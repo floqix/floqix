@@ -1,0 +1,50 @@
+/*
+ * The conversation's edge fades (MessageList.tsx; edgeFade.ts marks the edges).
+ * A mask on the scrolling list rather than a gradient painted over it, so it works on
+ * any background: 24px at the top while there's content above, 12px at the bottom
+ * while there's more below. The fade sizes are registered so they can ease, over 150ms;
+ * not where the list already is as it appears, and not under reduced motion.
+ */
+
+@property --conversation-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --conversation-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.conversation-list {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--conversation-fade-start),
+    #000 calc(100% - var(--conversation-fade-end)),
+    transparent
+  );
+  transition:
+    --conversation-fade-start 150ms ease-out,
+    --conversation-fade-end 150ms ease-out;
+}
+
+.conversation-list[data-fade-start] {
+  --conversation-fade-start: 24px;
+}
+
+.conversation-list[data-fade-end] {
+  --conversation-fade-end: 12px;
+}
+
+.conversation-list[data-fade-instant] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-list {
+    transition: none;
+  }
+}

@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Folders
+
+- `ui/` holds the app, Agentic IDE's desktop app, with its notes in `ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
+- `host/` holds what runs on a host, another computer that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its commands, such as `npm install` and `npm test`, run in that folder.
+- `toolbox/` holds the toolbox, a container with Node and Docker's command line that mounts the repository, for testing, building and checking it the same way from any computer that has Docker, with its notes in `toolbox/CLAUDE.md`.
+
+## What goes in CLAUDE.md
+
+Put each note in the deepest `CLAUDE.md` whose folder holds everything it's about, and keep each one, this file most of all, to what applies to its whole folder. Claude Code loads a `CLAUDE.md` when it reads a file in its folder or one below it, so a note placed higher than it needs to be is clutter in all the work it isn't about. A rule about the app goes in `ui/CLAUDE.md`, not here, and a rule about the files in `ui/src/components/ui/` goes in `ui/src/components/ui/CLAUDE.md`, not in `ui/src/components/CLAUDE.md`, which gets at most a line that points there.
+
+## Worktrees
+
+Every session works in its own git worktree, never in the main checkout. Several sessions may be working at once, so `main` must always stay stable.
+
+- Before you change any files, create a worktree with the `EnterWorktree` tool, named after the task, and work only there. The tool names the branch `worktree-<name>`. If the session started in a worktree, use that one.
+- On Windows, `EnterWorktree` can create the worktree and then refuse to enter it, because the session's path and git's path are spelled differently (`c:\` against `C:/`). When that happens, call it again with `path` set to the worktree's path exactly as `git worktree list` prints it. Always call it with `name` first, even when you expect the refusal, because `path` only enters a worktree that already exists. Given a path that isn't a worktree yet, it stops to ask the user for permission, even in auto mode and with `EnterWorktree` allowed, and then fails anyway.
+- As soon as the work is stable, merge it into `main` without waiting to be asked. Stable means the change is complete, and the build, tests, and lint pass and the app starts, for whichever of these the project has (see "Running the app" in `ui/CLAUDE.md`). If you can't get the work stable, don't merge: tell the user what's wrong.
+- To merge:
+  1. In the worktree, commit and push anything left.
+  2. Fetch and merge the latest `origin/main` into the branch, and resolve any conflicts there. If the right resolution isn't clear, ask the user. If anything came in, run the checks again, because two stable changes can still break each other.
+  3. Push the branch to `main` with `git push origin HEAD:main`. Git accepts it only as a fast-forward, so if another session merged first, the push is rejected: go back to step 2.
+  4. Leave with `ExitWorktree` (`action: "keep"`), which returns you to the main checkout. If that checkout has no uncommitted changes, update it with `git pull --ff-only`. If it has some, someone is working there, so leave it alone.
+  5. Remove the worktree with `git worktree remove <path>` (run `git worktree unlock <path>` first if git says it's locked). On Windows this can stop partway with "Permission denied", often because folders in it are marked read-only. Git checks that the worktree is clean before it starts deleting, so finish the job with `Remove-Item -Recurse -Force` on the worktree folder and on `.git/worktrees/<name>`. Then delete the branch locally with `git branch -d <branch>` and on `origin` with `git push origin --delete <branch>`.
+- The user reviews merged work afterwards. Any further changes, including fixes from that review, start in a new worktree.
+
+## Commits and pushes
+
+- Commit each time you finish a meaningful unit of work, such as a feature, a bug fix, a refactor, or a setup step. Don't wait to be asked, and don't let unrelated changes pile up into one large commit.
+- When you do a major refactoring, such as moving every component onto a new set of shared styles, try to break it up into one commit per file, each saying what changed in that file, so each can be reviewed and reverted on its own. Order them so the app still builds and works after each one, such as the new shared file first and the check that enforces it last. Two files that can't change apart without breaking it share a commit.
+- Write a commit message that says what changed and why: a short summary line in the imperative mood (for example "Add file tree panel", never "update" or "changes"), then a body when the reason isn't obvious from the diff.
+- Push every commit to `origin` right after you make it.
+- Stage files by name, never with `git add -A` or `git add .`, so another session's files can't end up in your commit.
+
+## Scope
+
+Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.
+
+## Code from other projects
+
+This repository is licensed under Apache-2.0 (see `LICENSE`). Before you copy, port, or adapt anything from another open-source repository, follow the `open-source-licensing` skill (`.claude/skills/open-source-licensing/SKILL.md`): read the source's license first, stop and tell the user if it conflicts with Apache-2.0, and always remove the source project's branding.

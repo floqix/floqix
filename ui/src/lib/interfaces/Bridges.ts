@@ -1,0 +1,24 @@
+import type { ClaudeBridge } from './ClaudeBridge.ts';
+import type { SessionsBridge } from './SessionsBridge.ts';
+import type { NotificationsBridge } from './NotificationsBridge.ts';
+import type { ProjectsBridge } from './ProjectsBridge.ts';
+import type { SkillsBridge } from './SkillsBridge.ts';
+import type { ForksBridge } from './ForksBridge.ts';
+import type { ClipboardBridge } from './ClipboardBridge.ts';
+import type { FilesBridge } from './FilesBridge.ts';
+import type { AppWindowBridge } from './AppWindowBridge.ts';
+import type { PerformanceMonitorBridge } from './PerformanceMonitorBridge.ts';
+
+// Each API preload.ts gives the page, by its name on window.
+export interface Bridges {
+  claude: ClaudeBridge;
+  sessions: SessionsBridge;
+  notifications: NotificationsBridge;
+  projects: ProjectsBridge;
+  skills: SkillsBridge;
+  forks: ForksBridge;
+  clipboard: ClipboardBridge;
+  files: FilesBridge;
+  appWindow: AppWindowBridge;
+  performanceMonitor: PerformanceMonitorBridge;
+}

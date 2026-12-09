@@ -1,0 +1,537 @@
+// The sessions, each a tab, with the projects and hosts they're in, and what the panel
+// beside the sidebar shows: the chat of the tab you're in (openId), or a page (page).
+// The app's main page hands them to the sidebar, which lists them and changes them, and
+// to the panel, whose chats report on them. Every tab has its own chat, with its own
+// conversation and Claude session. + opens a new tab with a new chat and selects it;
+// clicking a tab brings its chat back as it was. The other tabs' chats are hidden, not
+// closed, so a reply that arrives for one of them is there when you go back to it, and
+// the sidebar shows what each tab's agent is doing meanwhile. Fork, under one of
+// Claude's replies, opens a fork of the conversation in a new tab right under its own,
+// in a git worktree of its own (see forkTab).
+//
+// A tab is in a project (projectId) or in none. A project is a folder with a name:
+// { id, name, path, open, hostId }, open being whether the sidebar shows its tabs, and
+// hostId the host its folder is on, when it isn't on this computer. A host is another
+// computer, running the app's container, that sessions can run on: { id, name, address }.
+// A new project starts with one new tab in it, which is selected, with the cursor in its
+// text box (see NewProjectDialog). A tab in a project works in the project's folder: its
+// chat starts claude there, as if claude were started from that folder. A tab in none
+// works where the app was started.
+// A fork works in its own worktree's copy of the folder it was forked from (folder),
+// whichever it's in. Deleting a project deletes its tabs, and its forks' worktrees, but
+// not its folder.
+//
+// A tab takes its name from the latest message you send in it, until you rename it,
+// in the sidebar or with /rename in its chat; after that it keeps the name you gave it.
+// Deleting a tab closes its chat for good, which stops Claude if it's working there (see
+// SessionStore.deleteChat, and SessionStore.onChatDeleted in ClaudeInput.main.ts), and
+// removes a fork's worktree, with any changes in it. Dragging a tab in the sidebar moves
+// it to another place in the list, and the order is kept with the tabs.
+//
+// A tab is unseen from when its agent is done, its answer having come while you were
+// out of its chat, in another tab's or on a page, until you open it. The tab whose chat
+// you're in (openId) is never left unseen, as the user asked: an answer that comes in it
+// leaves it seen, and coming into it marks it seen, however you came: from the sidebar,
+// with a click or a right-click on its row, from a notification, or as the app opens on
+// it or deleting the tab you were in takes you there. Once seen, its status mark can
+// make it unseen again, even while you're in it, and then a click on its row marks it
+// seen. An answer with a queued message to go next leaves the tab as it was, as the
+// agent goes on working (see ClaudeInput). While a tab's agent waits on you to allow or
+// deny something (asking), its row stands out as an unseen tab's does, until you answer
+// (see SidebarTab), as the user asked.
+//
+// When a tab's agent is done and waits for you, or waits on you to allow something,
+// while you're away from the app, a notification from the system says so (see
+// notifications), and clicking it opens the tab, as a click on its row does.
+//
+// The Skills and Performance rows at the sidebar's foot open the Skills page and the
+// Performance page in the panel, in the chat's place (page), with no tab selected in the
+// sidebar, until you open a tab, start one or fork one, or a notification opens one. The
+// chats stay open behind them.
+//
+// The tabs, and each one's conversation with its claude session, are saved as they
+// change (see SessionStore), so the app opens with them as they were when it last
+// closed (saved), each chat picking up its session where it left off, as does the page
+// when it reloads while the app runs.
+//
+// One Sessions keeps them for the whole page, a service that components are handed
+// rather than import: renderer.tsx makes it from the sessions saved, once it has read
+// them, and provides it (Sessions.Context), and the main page gets it with
+// Sessions.useSessions. As it keeps them, rather than the main page, the page starting
+// over while the app runs, as when a change to its code is hot-loaded under npm run dev,
+// finds them as they were.
+import { createContext, useContext, useSyncExternalStore } from 'react';
+import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import type { Chat, Host, Project, SavedSessions, SavedTab, Tab } from '@/lib/bridge';
+import { SessionStore } from '@/lib/sessionStore';
+import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
+import { Notifications } from './notifications';
+import type { Page } from './Sidebar';
+
+// The sessions as they are at one moment: the tabs, the projects and the hosts, the
+// number of the tab selected (selectedId), and what the panel shows (page). Each change
+// makes a new one, with a new list for each list that changed, so React tells one from
+// the next.
+type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts'> & { page: Page };
+
+export class Sessions {
+  // The app's first start opens one tab, so there's a chat to type into right away.
+  private static readonly FIRST_TAB: SavedTab = { id: 1, title: 'Tab 1' };
+
+  // What the panel shows (see Page), kept in the page's sessionStorage, which lasts until
+  // the app closes, so a page open in the chat's place stays open when the page reloads.
+  private static readonly PAGE_KEY = 'open-page';
+
+  // The longest name a tab takes, in characters, as long as a name you type in the
+  // sidebar can be (see RenameField).
+  private static readonly MAX_TITLE = 100;
+
+  // Hands the one Sessions down from renderer.tsx to the main page. It holds null
+  // outside it, where there's none.
+  static readonly Context = createContext<Sessions | null>(null);
+
+  // Where the sessions are saved as they change.
+  private readonly store: SessionStore;
+  private now: SessionsNow;
+  // The numbers the next new tab, project and host get. Numbers aren't reused, so a new
+  // tab never takes the place of one you deleted.
+  private nextId: number;
+  private nextProjectId: number;
+  private nextHostId: number;
+  // What to tell each time the sessions change.
+  private readonly listeners = new Set<() => void>();
+
+  // The sessions the app opens with, from those it last closed with (saved), which are
+  // saved to store as they change. Opening on a tab's chat marks it seen (see above).
+  constructor(saved: SavedSessions | undefined, store: SessionStore) {
+    this.store = store;
+    const opening = Sessions.openingTabs(saved);
+    this.nextId = opening.nextId;
+    this.nextProjectId = opening.nextProjectId;
+    this.nextHostId = opening.nextHostId;
+    const page = Sessions.openingPage();
+    this.now = {
+      tabs: page === 'chat' ? Sessions.withSeen(opening.tabs, opening.selectedId) : opening.tabs,
+      selectedId: opening.selectedId,
+      projects: opening.projects,
+      hosts: opening.hosts,
+      page,
+    };
+    this.save();
+    // A notification you click opens its tab, unless the tab has been deleted since. It
+    // does so for as long as the page is open, as the page has one Sessions all along.
+    Notifications.onOpen((id) => {
+      if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
+    });
+  }
+
+  // The Sessions that renderer.tsx made, for the main page, which draws again each time
+  // the sessions change.
+  static useSessions(): Sessions {
+    const sessions = useContext(Sessions.Context);
+    if (!sessions) throw new Error('useSessions found no Sessions.Context above it (see renderer.tsx).');
+    useSyncExternalStore(sessions.subscribe, sessions.getNow);
+    return sessions;
+  }
+
+  get tabs() {
+    return this.now.tabs;
+  }
+
+  get projects() {
+    return this.now.projects;
+  }
+
+  get hosts() {
+    return this.now.hosts;
+  }
+
+  // What the panel shows: the chat of the tab selected, or a page in its place.
+  get page() {
+    return this.now.page;
+  }
+
+  // The tab whose chat you're in: the one selected, while the panel shows its chat rather
+  // than a page.
+  get openId() {
+    return Sessions.openIdOf(this.now);
+  }
+
+  // A new tab, in the project numbered projectId or in none (null), selected.
+  readonly addTab = (projectId: number | null) => {
+    const tab = this.newTab(projectId);
+    this.change({
+      tabs: [...this.now.tabs, tab],
+      selectedId: tab.id,
+      page: 'chat',
+      projects: this.withProjectOpen(projectId),
+    });
+  };
+
+  // The folder a tab's chat works in: a fork's own, or its project's, or undefined for a
+  // tab in no project, whose chat works where the app started.
+  readonly folderOf = (tab: Tab) => {
+    return tab.folder ?? this.now.projects.find((project) => project.id === tab.projectId)?.path;
+  };
+
+  // The host a tab's chat runs on, as its project is on it, or undefined for this
+  // computer.
+  readonly hostOf = (tab: Tab) => {
+    const hostId = this.now.projects.find((project) => project.id === tab.projectId)?.hostId;
+    return hostId === undefined ? undefined : this.now.hosts.find((host) => host.id === hostId);
+  };
+
+  // A fork of the tab numbered id, as its chat hands it over (chat, see fork in
+  // ClaudeInput): a new tab right under it, in its project, named "Fork of" its name and
+  // then after the messages you send it, as a new tab is, and selected. It works in a git
+  // worktree of its own, made first, with the files of the tab's folder as they are now
+  // (see Worktrees.make in worktrees.main.ts), so the fork and the tab never change each
+  // other's files; and its Claude is told the folders the conversation worked in before
+  // (formerFolders). Its chat starts from chat, which is saved for it first. Resolves with
+  // what kept the fork from opening ({ error }), such as a folder that isn't in a git
+  // repository, or with {}.
+  readonly forkTab = async (id: number, chat: Chat): Promise<ForkResult> => {
+    const source = this.now.tabs.find((tab) => tab.id === id);
+    if (!source) return {};
+    const made = await window.forks.makeWorktree(this.folderOf(source) ?? null);
+    if (made.error !== undefined) return { error: made.error };
+    // The tab may have been deleted meanwhile, with its project or on its own.
+    const index = this.now.tabs.findIndex((tab) => tab.id === id);
+    if (index < 0) {
+      Sessions.removeWorktreeOf(made.folder);
+      return {};
+    }
+    const tab: Tab = {
+      ...this.newTab(source.projectId),
+      title: Sessions.titleFrom(`Fork of ${source.title}`),
+      folder: made.folder,
+      formerFolders: [...(source.formerFolders ?? []), made.from],
+    };
+    this.store.saveChat(tab.id, chat);
+    this.change({
+      tabs: this.now.tabs.toSpliced(index + 1, 0, tab),
+      selectedId: tab.id,
+      page: 'chat',
+      projects: this.withProjectOpen(source.projectId),
+    });
+    return {};
+  };
+
+  // The tab you open from the sidebar, which marks it seen, as you've opened its answer,
+  // even when you're in it already.
+  readonly selectTab = (id: number) => {
+    this.change({ selectedId: id, page: 'chat', tabs: Sessions.withSeen(this.now.tabs, id) });
+  };
+
+  // A page the sidebar opens in the chat's place: the Skills page or the Performance page.
+  readonly openPage = (next: Exclude<Page, 'chat'>) => {
+    this.change({ page: next });
+  };
+
+  // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
+  // one in another list, keeps its place after the others.
+  readonly reorderTabs = (ids: number[]) => {
+    const place = new Map(ids.map((id, index) => [id, index]));
+    this.change({
+      tabs: [...this.now.tabs].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity)),
+    });
+  };
+
+  // Whether you've seen the tab's latest answer, as its status mark marks it unseen again.
+  readonly setSeen = (id: number, seen: boolean) => {
+    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, unseen: !seen } : tab)) });
+  };
+
+  // A name you gave the tab, in the sidebar or with /rename, which messages then leave
+  // alone.
+  readonly renameTab = (id: number, name: string) => {
+    const title = Sessions.titleFrom(name);
+    if (!title) return;
+    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, title, renamed: true } : tab)) });
+  };
+
+  // A tab you haven't renamed takes each message you send in it as its name. A message
+  // of only files leaves the name as it was.
+  readonly nameAfterMessage = (id: number, text: string) => {
+    const title = Sessions.titleFrom(text);
+    if (!title) return;
+    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) });
+  };
+
+  // The tab goes, with its chat. Deleting the tab you're in takes you to the one below
+  // it in its list, or above it when it was last, or else to the first tab there is;
+  // deleting the only tab opens a new one in its place, so there's always a chat to type
+  // into.
+  readonly deleteTab = (id: number) => {
+    this.store.deleteChat(id);
+    const { tabs, selectedId } = this.now;
+    const gone = tabs.find((tab) => tab.id === id);
+    Sessions.removeWorktreeOf(gone?.folder);
+    const rest = tabs.filter((tab) => tab.id !== id);
+    if (rest.length === 0) {
+      const tab = this.newTab(gone?.projectId ?? null);
+      this.change({ tabs: [tab], selectedId: tab.id });
+      return;
+    }
+    if (id !== selectedId) {
+      this.change({ tabs: rest });
+      return;
+    }
+    const siblings = tabs.filter((tab) => tab.projectId === gone?.projectId);
+    const index = siblings.findIndex((tab) => tab.id === id);
+    this.change({ tabs: rest, selectedId: (siblings[index + 1] ?? siblings[index - 1] ?? rest[0]).id });
+  };
+
+  // A project from the New project popup ({ name, path, hostId }), on this computer, or on
+  // the host numbered hostId, open, with one new tab in it, selected, as the user asked, so
+  // its chat is there to type into right away.
+  readonly addProject = ({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>) => {
+    const project: Project = { id: this.nextProjectId++, name: Sessions.titleFrom(name), path, open: true };
+    if (hostId !== undefined) project.hostId = hostId;
+    const tab = this.newTab(project.id);
+    this.change({
+      projects: [...this.now.projects, project],
+      tabs: [...this.now.tabs, tab],
+      selectedId: tab.id,
+      page: 'chat',
+    });
+  };
+
+  // A host from the Add a host popup ({ name, address }), given back with its number, for
+  // the popup that asked to pick it.
+  readonly addHost = ({ name, address }: Pick<Host, 'name' | 'address'>): Host => {
+    const host = { id: this.nextHostId++, name: Sessions.titleFrom(name), address: address.trim() };
+    this.change({ hosts: [...this.now.hosts, host] });
+    return host;
+  };
+
+  // The project's tabs fold away in the sidebar, or come back.
+  readonly toggleProject = (id: number) => {
+    this.change({
+      projects: this.now.projects.map((project) => (project.id === id ? { ...project, open: !project.open } : project)),
+    });
+  };
+
+  readonly renameProject = (id: number, name: string) => {
+    const title = Sessions.titleFrom(name);
+    if (!title) return;
+    this.change({
+      projects: this.now.projects.map((project) => (project.id === id ? { ...project, name: title } : project)),
+    });
+  };
+
+  // The project goes, with its tabs and their chats, and its forks' worktrees; its folder
+  // stays.
+  readonly deleteProject = (id: number) => {
+    this.change(this.deleteProjects([id]));
+  };
+
+  // The host goes, with its projects, their tabs and their chats, from this computer;
+  // nothing on the host changes.
+  readonly removeHost = (id: number) => {
+    const ids = this.now.projects.filter((project) => project.hostId === id).map((project) => project.id);
+    this.change({ ...this.deleteProjects(ids), hosts: this.now.hosts.filter((host) => host.id !== id) });
+  };
+
+  // Whether Claude's latest answer in a tab was an error, as its chat reports it.
+  readonly updateFailed = (id: number, failed: boolean) => {
+    const { tabs } = this.now;
+    if (!tabs.some((tab) => tab.id === id && Boolean(tab.failed) !== failed)) return;
+    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, failed } : tab)) });
+  };
+
+  // Whether a tab's agent waits on you to allow or deny something, as its chat reports it.
+  readonly updateAsking = (id: number, asking: boolean) => {
+    const { tabs } = this.now;
+    if (!tabs.some((tab) => tab.id === id && Boolean(tab.asking) !== asking)) return;
+    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, asking } : tab)) });
+  };
+
+  // What a tab's agent is doing, as its chat reports it: working from when you send it
+  // a message (at) until it's done, through any queued messages (at, when its answer
+  // came), which leaves the tab unseen unless you're in its chat (see above).
+  readonly updateWorking = (id: number, working: boolean, at: number) => {
+    const openId = this.openId;
+    this.change({
+      tabs: this.now.tabs.map((tab) => {
+        if (tab.id !== id) return tab;
+        return working ? { ...tab, working, lastMessageAt: at } : { ...tab, working, answeredAt: at, unseen: id !== openId };
+      }),
+    });
+  };
+
+  // Tells you, with a notification from the system, that a tab's agent is done and waits
+  // for you, as its chat reports it: it answered, or it ran into a problem (failed).
+  readonly notifyTabDone = (id: number, failed: boolean) => {
+    const tab = this.now.tabs.find((each) => each.id === id);
+    if (tab) Notifications.notifyDone(tab, failed);
+  };
+
+  // Tells you, with a notification from the system, that a tab's agent waits on you to
+  // allow or deny something, as its chat reports it, with what it asks (question).
+  readonly notifyTabPermission = (id: number, question: string) => {
+    const tab = this.now.tabs.find((each) => each.id === id);
+    if (tab) Notifications.notifyPermission(tab, question);
+  };
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private readonly getNow = () => this.now;
+
+  // The sessions with changes made, unless none of them changes anything. Coming into a
+  // tab's chat marks it seen, however you came (see above), in the same change, so its row
+  // is never drawn unseen while you're in it. The tabs are saved when they, the projects,
+  // the hosts or the tab selected changed, and what the panel shows when it changed.
+  private change(changes: Partial<SessionsNow>) {
+    const before = this.now;
+    const now = { ...before, ...changes };
+    const openId = Sessions.openIdOf(now);
+    if (openId !== null && openId !== Sessions.openIdOf(before)) now.tabs = Sessions.withSeen(now.tabs, openId);
+    const toSave =
+      now.tabs !== before.tabs ||
+      now.selectedId !== before.selectedId ||
+      now.projects !== before.projects ||
+      now.hosts !== before.hosts;
+    if (!toSave && now.page === before.page) return;
+    this.now = now;
+    if (toSave) this.save();
+    if (now.page !== before.page) sessionStorage.setItem(Sessions.PAGE_KEY, now.page);
+    for (const listener of this.listeners) listener();
+  }
+
+  private save() {
+    const { tabs, selectedId, projects, hosts } = this.now;
+    this.store.saveTabs({
+      tabs,
+      selectedId,
+      nextId: this.nextId,
+      projects,
+      nextProjectId: this.nextProjectId,
+      hosts,
+      nextHostId: this.nextHostId,
+    });
+  }
+
+  // A new tab, in the project numbered projectId or in none (null), with the next number.
+  private newTab(projectId: number | null): Tab {
+    const id = this.nextId++;
+    return { id, title: `Tab ${id}`, projectId };
+  }
+
+  // The projects, with the one numbered projectId opened if it's folded, to show a new tab
+  // in it. A tab in no project (null) has nothing to open, and the projects stay as they
+  // are when there's nothing to open.
+  private withProjectOpen(projectId: number | null) {
+    const { projects } = this.now;
+    if (!projects.some((project) => project.id === projectId && !project.open)) return projects;
+    return projects.map((project) => (project.id === projectId ? { ...project, open: true } : project));
+  }
+
+  // Deletes the chats of the tabs in the projects numbered ids, and their forks'
+  // worktrees, and gives back the changes that take the projects and their tabs out of the
+  // sessions, as deleteProject says, for the caller to make. When the tab you're in goes
+  // with them, the first tab left is selected, or a new one when none is.
+  private deleteProjects(ids: number[]): Partial<SessionsNow> {
+    if (ids.length === 0) return {};
+    const { tabs, selectedId, projects } = this.now;
+    const inThem = (tab: Tab) => tab.projectId != null && ids.includes(tab.projectId);
+    const gone = tabs.filter(inThem);
+    const rest = tabs.filter((tab) => !inThem(tab));
+    for (const tab of gone) {
+      this.store.deleteChat(tab.id);
+      Sessions.removeWorktreeOf(tab.folder);
+    }
+    const left = projects.filter((project) => !ids.includes(project.id));
+    if (rest.length === 0) {
+      const tab = this.newTab(null);
+      return { projects: left, tabs: [tab], selectedId: tab.id };
+    }
+    return { projects: left, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };
+  }
+
+  // The tab whose chat you're in, in now (see openId).
+  private static openIdOf(now: SessionsNow) {
+    return now.page === 'chat' ? now.selectedId : null;
+  }
+
+  // The tabs, with the one numbered id marked seen (see above). When it's seen already,
+  // they're the same list, so the tabs aren't saved again when nothing has changed.
+  private static withSeen(tabs: Tab[], id: number) {
+    return tabs.some((tab) => tab.id === id && tab.unseen)
+      ? tabs.map((tab) => (tab.id === id ? { ...tab, unseen: false } : tab))
+      : tabs;
+  }
+
+  // A deleted fork's worktree goes with it, with any changes in it (see Worktrees.remove in
+  // worktrees.main.ts), given the folder the fork worked in. Any other tab has no folder
+  // of its own (undefined), and works in its project's, which stays.
+  private static removeWorktreeOf(folder: string | undefined) {
+    if (!folder) return;
+    window.forks.removeWorktree(folder).catch((error: unknown) => console.error("Couldn't remove a fork's worktree:", error));
+  }
+
+  // What the panel shows as the page starts: what it showed before a reload, or the chat.
+  private static openingPage(): Page {
+    const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
+    return kept === 'skills' || kept === 'performance' ? kept : 'chat';
+  }
+
+  // Whether something saved as a project is one: { id, name, path, open }, and hostId when
+  // it's on a host.
+  private static isProject(project: Project) {
+    return (
+      Number.isSafeInteger(project?.id) &&
+      typeof project.name === 'string' &&
+      typeof project.path === 'string' &&
+      (project.hostId === undefined || Number.isSafeInteger(project.hostId))
+    );
+  }
+
+  // Whether something saved as a host is one: { id, name, address }.
+  private static isHost(host: Host) {
+    return Number.isSafeInteger(host?.id) && typeof host.name === 'string' && typeof host.address === 'string';
+  }
+
+  // The tabs, projects and hosts the app opens with: the ones it had when it last closed
+  // (saved; see SessionStore), with the tab that was selected, or else one new tab and no
+  // projects or hosts. nextId, nextProjectId and nextHostId are the numbers the next new
+  // tab, project and host get. A tab whose conversation reopens ending in an error starts
+  // marked failed, so its alert is there from the start rather than popping in, and one
+  // the app closed on before its answer came (cutShort, see SessionStore.load) starts
+  // unseen, as the note saying so is new. Tabs saved before tabs kept unseen were unseen
+  // while an answer had come since you last left them (seenAt). A project on a host
+  // that's gone is gone too, and a tab in a project that's gone is in none.
+  private static openingTabs(saved: SavedSessions | undefined): OpenTabs {
+    const hosts = (saved?.hosts ?? []).filter(Sessions.isHost);
+    const hostIds = new Set(hosts.map((host) => host.id));
+    const projects = (saved?.projects ?? []).filter(
+      (project) => Sessions.isProject(project) && (project.hostId === undefined || hostIds.has(project.hostId)),
+    );
+    const projectIds = new Set(projects.map((project) => project.id));
+    const tabs = (saved?.tabs?.length ? saved.tabs : [Sessions.FIRST_TAB]).map(({ seenAt, ...tab }) => {
+      const chat = saved?.chats?.[tab.id];
+      return {
+        ...tab,
+        projectId: tab.projectId != null && projectIds.has(tab.projectId) ? tab.projectId : null,
+        failed: SessionStore.restoredMessages(chat).at(-1)?.role === 'error',
+        unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
+      };
+    });
+    const selectedId = saved && tabs.some((tab) => tab.id === saved.selectedId) ? saved.selectedId : tabs[0].id;
+    const nextId = Math.max(saved?.nextId ?? 0, ...tabs.map((tab) => tab.id + 1));
+    const nextProjectId = Math.max(saved?.nextProjectId ?? 0, 1, ...projects.map((project) => project.id + 1));
+    const nextHostId = Math.max(saved?.nextHostId ?? 0, 1, ...hosts.map((host) => host.id + 1));
+    return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId };
+  }
+
+  // Text as a tab's name, such as a message or a name /rename gave: on one line, and cut
+  // to MAX_TITLE characters.
+  private static titleFrom(text: string) {
+    return Array.from(text.replace(/\s+/g, ' ').trim()).slice(0, Sessions.MAX_TITLE).join('');
+  }
+}

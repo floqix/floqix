@@ -1,0 +1,29 @@
+# TextBox
+
+The box you type a message into, with the row of tools under it. It starts one line tall and grows with your text up to ten lines, then scrolls.
+
+- As the user asked, it grows and scrolls as the message box of the Claude Code extension for VS Code does, with room for its scrollbar from the start.
+- Queueing and steering messages, with the send button's queue and steer states and editing a queued message in the box, are noted in `components/queued-messages/CLAUDE.md`.
+- The send button's Stop and Stopping states are part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
+- While Claude waits on you to allow or deny something, the box gives its place to the card noted in `components/permission-prompt/CLAUDE.md`, and keeps what you were writing.
+- While the chat can't send, as while its session's host is offline, its hint says when you can, and it keeps what you write but sends nothing.
+- The + menu's Skills, which installs skills in the session, and the pill that counts them are noted in `components/add-menu/CLAUDE.md`.
+
+## Attaching files to a message
+
+With the + and its menu's Files, by dropping files on the box, or by pasting them into it. They show as tiles above your text, and above your message once it's sent. Claude gets the images inside the message, and the other files listed for it to read.
+
+- Pasting files, such as a screenshot, attaches them, as in the Claude Code extension for VS Code, which the user asked for. A copy that holds text as well, as from Excel or Word, pastes its text too, which the user chose over the extension, where only the files go in.
+- As the user asked, images go inside the message, ahead of its text, so Claude sees them without opening them, as the extension sends them.
+
+## AgentsPill: the button that opens the agent map
+
+Once the conversation has started a subagent, a small round button after the context meter, with a path icon and a dot that's green while a subagent works, red once one failed, and grey otherwise. It has no words, as the extension draws it in a narrow panel; pointing at it says the state, and a screen reader also hears how many are at work. Clicking it opens the agent map (see `../agent-map/CLAUDE.md`).
+
+- As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look). Once a turn is over, none of its subagents counts as at work, those in the background too, as the app stops following them then.
+
+## ModelLabel: the model and effort level after the context meter
+
+It only shows them.
+
+- As the user asked, the effort is drawn as Claude Code's own UI draws it: after the model in a lighter grey, with an amber warning triangle at max.

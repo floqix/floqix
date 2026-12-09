@@ -1,0 +1,25 @@
+import type { ComponentProps } from 'react';
+import { Check } from '@mynaui/icons-react';
+import { Checkbox as RadixCheckbox } from 'radix-ui';
+
+// A checkbox, such as each skill's in the Add skills popup. It takes what Radix's
+// Checkbox takes, such as checked, disabled, onCheckedChange and aria-label; wrapped in a
+// label, a click anywhere on the label checks it.
+//
+// Its look: a 16px square with 4px corners, a faint 4% edge and a fill as near as the
+// palette has to 4% at 90%, that turns near-black with a white tick, 12px with a 2.5
+// stroke, when checked, its colours easing over 150ms. Pointing at it darkens its edge
+// while it's enabled; keyboard focus shows the app's grey outline 2px out. While
+// disabled it fades to 60%.
+export function Checkbox(props: ComponentProps<typeof RadixCheckbox.Root>) {
+  return (
+    <RadixCheckbox.Root
+      {...props}
+      className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-sm border border-border-strong bg-field text-primary-foreground outline-none transition-[background-color,border-color] duration-150 enabled:hover:border-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 data-[state=checked]:border-primary data-[state=checked]:bg-primary"
+    >
+      <RadixCheckbox.Indicator>
+        <Check size={12} stroke={2.5} aria-hidden="true" />
+      </RadixCheckbox.Indicator>
+    </RadixCheckbox.Root>
+  );
+}

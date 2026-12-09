@@ -1,0 +1,3 @@
+# ResizablePanel
+
+A panel whose edge you drag to resize it: its right edge, such as the sidebar's, or its left edge, for a panel at the right of a page, which can keep room for what's beside it. One that opens and closes, such as the chat's side panel, slides in and out past its other edge while what's beside it narrows and widens.

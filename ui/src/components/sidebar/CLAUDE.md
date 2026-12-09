@@ -1,0 +1,28 @@
+# Sidebar
+
+The left sidebar, with its two sections, Sessions and Projects, and the Skills and Performance rows at its foot. A heading's chevron folds its list away, and a + ends it.
+
+## PerformanceSection
+
+The Performance row, pinned at the sidebar's foot under the sections, which opens the Performance page (see `src/components/performance-monitor/CLAUDE.md`). While the page is open, the row is selected and no session's row is.
+
+- As the user asked, it looks like the Sessions and Projects headings without the chevron, as nothing folds under it.
+
+## SkillsSection
+
+The Skills row, over the Performance row at the sidebar's foot, which opens the Skills page (see `src/components/skills-page/CLAUDE.md`). It looks and behaves as the Performance row does. Only one page opens in the chat's place at a time.
+
+- The user asked for a row "like Sessions or Projects"; the design review placed it at the foot with the other row that opens a page, rather than under Projects, where a long list of projects would push it out of sight.
+
+## Forks
+
+A fork of a session opens in a tab right under the session's, and works in a git worktree of its own, which `worktrees.main.ts` in this folder makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+
+## Notifications when an agent is done
+
+When a tab's agent is done and waits for you while the app's window isn't focused, the system's own notification says so, such as "Tab 3 needs your input" over "Your agent is waiting on you to continue." Clicking it brings the window forward and opens the tab, as a click on its row does. Until you come back, the window asks for your attention: its taskbar button flashes on Windows and Linux, and its Dock icon bounces on macOS. It comes when Claude has answered as well as when it ran into a problem, as the user asked, but not while a queued message goes next, or while Claude goes straight on to a command or subagent of its own that ended in the background as it answered, such as after an API error (see `src/components/claude-input/CLAUDE.md`), as Claude isn't waiting on you then. As the user asked, such a run marks its tab unread and tells you once, when Claude is done, rather than at each answer on the way.
+
+It also comes when Claude waits on you to allow or deny something before it goes on (see `PermissionPrompt`), such as "Tab 3 needs your permission" over "Do you want to make this edit to CLAUDE.md?", as Claude Code tells you when it needs your permission.
+
+- Our files: `notifications.ts` and `notifications.main.ts` in this folder; in `sessions.ts` beside them, `notifyTabDone` and `notifyTabPermission`, which each chat's `onDone` and `onPermission` call, and the listener that opens a tab; and `onDone` and `onPermission` in `src/components/claude-input/ClaudeInput.tsx`.
+- On Windows, which shows notifications only from an app with a Start Menu shortcut, Electron makes one for the app, `agentic-ide`, the first time it shows a notification. It starts electron.exe on its own, so opened from the Start Menu it shows Electron's welcome window rather than the app.

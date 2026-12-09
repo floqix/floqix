@@ -1,0 +1,29 @@
+/*
+ * The card a command step opens onto (CommandBody.tsx): one soft surface, the command
+ * on a slightly darker band, and what it printed under a hairline, with no scrollbars
+ * showing, though both still scroll.
+ *
+ * Adapted from the reference design's opened command, in its light theme; see
+ * THIRD_PARTY_NOTICES.md. Modified from the original: written under our own class
+ * names with the light theme's colours from our palette (src/styles/colors.css).
+ */
+.step-command {
+  border-color: var(--color-command-border);
+  background: var(--color-command-card);
+}
+
+.step-command-line {
+  background: var(--color-command-line);
+  color: var(--color-command-text);
+}
+
+.step-command-line,
+.step-command-output {
+  scrollbar-width: none;
+}
+
+.step-command-line::-webkit-scrollbar,
+.step-command-output::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}

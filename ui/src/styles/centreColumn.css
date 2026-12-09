@@ -1,0 +1,30 @@
+/*
+ * centre-column: the column the centre panel's content sits in, such as a chat's
+ * conversation and its text box, and the Skills and Performance pages. As the user
+ * asked, it stays where it is in the window whatever the panels beside it do, such as
+ * the sidebar or a side panel opening, closing or changing width.
+ *
+ * Its place is up to 48rem wide, Tailwind's max-w-3xl, centred on --centre-home: the
+ * middle of the centre panel with the sidebar at its starting width and no side panel
+ * open, which the panel sets on itself (see CentrePanel). A panel that reaches into
+ * that place narrows the column from its own side rather than moving it, as far as
+ * 24rem; only then does the column move over, as little as it can. Where its container
+ * is narrower than 24rem, it fills it.
+ *
+ * It needs to know where its container starts in the window, --column-area-left, which
+ * ColumnArea.ref (src/lib/columnArea.ts), the ref of the element it sits in, keeps there.
+ * Outside the centre panel, with neither value set, it's simply centred in its
+ * container.
+ *
+ * In this repo: ClaudeInput.tsx and MessageList.tsx, for the chat; SkillsPage.tsx;
+ * PerformanceMonitor.tsx.
+ */
+@utility centre-column {
+  /* Where its place starts, from its container's left edge, and how wide it is there. */
+  --column-start: calc(var(--centre-home, 50%) - 24rem - var(--column-area-left, 0px));
+  --column-width: max(min(100%, 24rem), min(100%, var(--column-start) + 48rem) - max(0px, var(--column-start)));
+  width: 100%;
+  max-width: var(--column-width);
+  margin-left: min(max(0px, var(--column-start)), 100% - var(--column-width));
+  margin-right: auto;
+}

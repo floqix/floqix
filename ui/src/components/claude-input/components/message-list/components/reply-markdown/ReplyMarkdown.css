@@ -1,0 +1,224 @@
+/*
+ * How Claude's replies look (ReplyMarkdown.tsx, beside this file; src/styles/app.css
+ * imports it). Words
+ * (@pierre/words) draws a reply's Markdown as plain HTML elements, each with a
+ * data-markdown attribute naming what it is, and these rules style them.
+ *
+ * Adapted from the reference design's styles for Words' output, its chat's text,
+ * its links and its code colours, in its light theme; see THIRD_PARTY_NOTICES.md.
+ * Modified from the original: written as plain CSS with the light theme's colours
+ * from our palette in colors.css, the chat's text sizes folded into each rule, and
+ * type from our scale in typography.css. Left out: the fade-in while a reply
+ * streams, and the code block's copy button.
+ */
+
+.reply-markdown {
+  /* The reply's text and its muted parts, which a summary of Claude's thinking draws in
+     greys of its own (reply-markdown-thinking, below). Its other colours come straight
+     from the palette (src/styles/colors.css). */
+  --reply-text: var(--color-foreground);
+  --reply-muted: var(--color-chat-muted);
+
+  /* Code's colours (codeHighlighter.ts names these variables), the light theme's
+     terminal colours: keywords and tags violet, strings green, numbers ochre,
+     function names blue, types teal, and variables, properties and attributes red.
+     Comments are the theme's muted grey, and italic. Everything else keeps the code's
+     colour. */
+  --reply-code-keyword: var(--color-code-keyword);
+  --reply-code-string: var(--color-code-string);
+  --reply-code-number: var(--color-code-number);
+  --reply-code-title: var(--color-code-title);
+  --reply-code-type: var(--color-code-type);
+  --reply-code-variable: var(--color-code-variable);
+  --reply-code-comment: var(--color-muted-foreground);
+
+  @apply text-reply wrap-break-word;
+  color: var(--reply-text);
+}
+
+/* The summary of Claude's thinking (tone="thinking", which ThinkingStep's summary is drawn
+   with), in the chat's grey rather than near-black. Its muted parts, such as a quote, are
+   that grey at 64% again (thinking-muted), as they're 64% of a reply's text. */
+.reply-markdown.reply-markdown-thinking {
+  --reply-text: var(--color-chat-muted);
+  --reply-muted: var(--color-thinking-muted);
+}
+
+/* Headings step down: the top level a little larger than the text, the next two
+   the text's size, the fourth small and muted, and the last two plain. */
+.reply-markdown [data-markdown="h1"] {
+  @apply mt-4 mb-1.5 text-subtitle first:mt-0;
+  color: var(--reply-text);
+}
+.reply-markdown [data-markdown="h2"] {
+  @apply mt-3.5 mb-1.5 text-title first:mt-0;
+  color: var(--reply-text);
+}
+.reply-markdown [data-markdown="h3"] {
+  @apply mt-3 mb-1 text-title first:mt-0;
+  color: var(--reply-text);
+}
+.reply-markdown [data-markdown="h4"] {
+  @apply mt-3 mb-1 text-small font-semibold first:mt-0;
+  color: var(--reply-muted);
+}
+/* A finished reply's fifth and sixth levels are plain text: no weight or margins of
+   their own, the fifth at the text's size and the sixth at 12px. */
+.reply-markdown [data-markdown="h5"] {
+  @apply text-label font-normal;
+}
+.reply-markdown [data-markdown="h6"] {
+  @apply text-small font-normal;
+}
+
+.reply-markdown [data-markdown="p"] {
+  @apply my-2 first:mt-0 last:mb-0;
+}
+
+.reply-markdown [data-markdown="ul"] {
+  @apply my-2 ml-4 list-disc space-y-1 first:mt-0;
+}
+.reply-markdown [data-markdown="ol"] {
+  @apply my-2 ml-4 list-decimal space-y-1 first:mt-0;
+}
+/* Bullets and numbers stay the theme's grey (muted-foreground), rather than the chat's
+   muted text's 64% of near-black. */
+.reply-markdown [data-markdown="li"]::marker {
+  color: var(--color-muted-foreground);
+}
+/* In a task list the checkbox is the marker. */
+.reply-markdown [data-markdown="li"]:has(> [data-markdown="input"][type="checkbox"]) {
+  @apply list-none;
+}
+.reply-markdown [data-markdown="input"][type="checkbox"] {
+  @apply mr-1.5 -ml-4 size-3 translate-y-px;
+  accent-color: var(--color-accent);
+}
+
+.reply-markdown [data-markdown="strong"] {
+  @apply font-semibold;
+  color: var(--reply-text);
+}
+.reply-markdown [data-markdown="del"] {
+  color: var(--reply-muted);
+}
+/* A link's underline is its colour at 45%. Pointing at it darkens both, the
+   underline to 75%, over 150ms. */
+.reply-markdown [data-markdown="a"] {
+  @apply underline underline-offset-2 transition-colors;
+  color: var(--color-link);
+  text-decoration-color: var(--color-link-underline);
+}
+@media (hover: hover) {
+  .reply-markdown [data-markdown="a"]:hover {
+    color: var(--color-link-hover);
+    text-decoration-color: var(--color-link-hover-underline);
+  }
+}
+.reply-markdown [data-markdown="blockquote"] {
+  @apply my-2.5 border-l-2 pl-3;
+  border-color: var(--color-border-strong);
+  color: var(--reply-muted);
+}
+.reply-markdown [data-markdown="hr"] {
+  @apply my-3;
+  border-color: var(--color-border);
+}
+
+/* Each table sits in a frame (see ReplyMarkdown.tsx). A wide table scrolls sideways
+   inside it, not the whole conversation. */
+.reply-markdown [data-reply-table] {
+  @apply my-2.5 overflow-x-auto rounded-lg border;
+  border-color: var(--color-border);
+}
+.reply-markdown [data-markdown="table"] {
+  @apply w-full text-small;
+  border-collapse: collapse;
+}
+.reply-markdown [data-markdown="thead"] {
+  background-color: var(--color-block-header);
+}
+.reply-markdown [data-markdown="th"] {
+  @apply border-b px-2.5 py-1.5 text-left font-medium;
+  border-color: var(--color-border);
+  color: var(--reply-muted);
+}
+.reply-markdown [data-markdown="td"] {
+  @apply border-b px-2.5 py-1.5 align-top;
+  border-color: var(--color-divider);
+}
+
+/* Inline code. */
+.reply-markdown :not(pre) > [data-markdown="code"] {
+  @apply rounded px-[5px] py-[2px] font-mono text-small;
+  background-color: var(--color-card);
+  color: var(--color-link);
+}
+
+/* A code block: a header with the language, then the code, which scrolls sideways
+   without showing a scrollbar. A tab is four spaces wide, not the browser's eight,
+   which would waste half of a narrow block on tab-indented code. */
+.reply-markdown [data-markdown="code-block"] {
+  @apply my-2.5 overflow-hidden rounded-lg border;
+  border-color: var(--color-border);
+  background-color: var(--color-card);
+}
+.reply-markdown [data-markdown="code-header"] {
+  @apply flex items-center gap-2 border-b px-2.5 py-1 text-caption;
+  /* Room for a 28px button, the header's 8px of padding and its 1px border. */
+  min-height: calc(28px + 0.5rem + 1px);
+  border-color: var(--color-border);
+  background-color: var(--color-block-header);
+  color: var(--reply-muted);
+}
+.reply-markdown [data-markdown="code-block"] pre {
+  @apply m-0 overflow-x-auto px-3 py-2.5;
+  scrollbar-width: none;
+  tab-size: 4;
+}
+.reply-markdown pre > [data-markdown="code"] {
+  @apply font-mono text-small-relaxed;
+  color: var(--reply-text);
+}
+
+/* A diff, a code block marked diff, udiff or patch (diffRenderer.ts), takes a code
+   block's place, drawn as the diff of a file Claude changed (WriteStep.tsx), as the
+   user asked: each line in 12px mono after a 16px column for its mark, an added line
+   on a faint green band with a green +, and a removed one on a faint red band with a
+   red -, in a box with a 1px border and 10px corners that scrolls once it's taller
+   than 256px or wider than the reply. The lines sit in one column as wide as the
+   longest of them, or the box if that's wider, so every band fills it. The
+   scrollbar is thin, in near-black at 26%, with no track. Its colours are those of
+   a file Claude changed: the green and red (success and destructive), their bands
+   (diff-added and diff-removed), the canvas behind it, and its text (diff-text). */
+.reply-markdown [data-reply-diff] {
+  @apply my-2.5 max-h-64 overflow-auto rounded-lg border py-1 font-mono text-small-code;
+  border-color: var(--color-border);
+  background-color: var(--color-background);
+  scrollbar-color: var(--color-scrollbar) transparent;
+  scrollbar-width: thin;
+}
+.reply-markdown [data-diff-lines] {
+  @apply w-max min-w-full;
+}
+.reply-markdown [data-diff-line] {
+  @apply flex px-2.5 whitespace-pre;
+}
+.reply-markdown [data-diff-line="add"] {
+  background-color: var(--color-diff-added);
+}
+.reply-markdown [data-diff-line="remove"] {
+  background-color: var(--color-diff-removed);
+}
+.reply-markdown [data-diff-mark] {
+  @apply w-4 shrink-0 text-center select-none;
+}
+.reply-markdown [data-diff-line="add"] [data-diff-mark] {
+  color: var(--color-success);
+}
+.reply-markdown [data-diff-line="remove"] [data-diff-mark] {
+  color: var(--color-destructive);
+}
+.reply-markdown [data-diff-text] {
+  color: var(--color-diff-text);
+}

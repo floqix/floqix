@@ -1,0 +1,419 @@
+// Partly adapted from the reference design's grouping of a turn's tool calls into runs,
+// and which of them stay in view once it's done (turnItems and staysInView below); see
+// THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps this app
+// keeps (see src/components/claude-input/claudeSteps.main.ts); and, as the Claude Code
+// extension for VS Code shows them, as the user asked, a file Claude changes kept out of
+// the runs, on its own with its diff, and so is each subagent, with the steps it takes,
+// both staying in view once the turn is done.
+
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import type { Transition } from 'motion/react';
+import { Rollback } from '@/components/claude-input/lib/rollback';
+import { Subagents } from '@/components/claude-input/subagents';
+import type { ChatMessage, Step, ToolStep } from '@/lib/bridge';
+import { ClaudeSteps } from './claudeSteps';
+import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
+import { JumpToLatest } from './components/JumpToLatest';
+import { ReplyActions } from './components/reply-actions/ReplyActions';
+import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import { ReplyMarkdown } from './components/reply-markdown/ReplyMarkdown';
+import { StepRun } from './components/step-run/StepRun';
+import { ThinkingRow } from './components/thinking-row/ThinkingRow';
+import { ThinkingStep } from './components/thinking-step/ThinkingStep';
+import { TurnError } from './components/TurnError';
+import { TurnMinimap } from './components/turn-minimap/TurnMinimap';
+import { TurnStopped } from './components/TurnStopped';
+import { UserMessage } from './components/user-message/UserMessage';
+import { WorkedFor } from './components/WorkedFor';
+import { WriteStep } from './components/WriteStep';
+import { EdgeFade } from './edgeFade';
+import { FollowEnd } from './followEnd';
+import { LiveStep } from './liveStep';
+import { Minimap } from './minimap';
+import type { AgentItem } from './lib/interfaces/AgentItem';
+
+// The conversation, oldest first: what you sent as grey bubbles on the right (see
+// UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
+// went wrong when Claude couldn't answer (see TurnError), and where you stopped Claude
+// before it answered (see TurnStopped). Its scrollbar is the turn minimap at its right
+// edge (see TurnMinimap).
+//
+// Between your message and the answer come the steps Claude took on the way (see
+// turnItems): its tool calls, back-to-back ones folded into one line (StepRun), each
+// file it changed (WriteStep), the text it wrote between them, and a summary of its
+// thinking when claude sent one (ThinkingStep). Each subagent Claude started is drawn
+// instead as the Claude Code extension for VS Code draws one, as the user asked, with
+// the steps it took (AgentStep). While Claude works they come in as it takes them
+// (steps). Once it answers, they fold under "Worked for" (WorkedFor), except what stays
+// in view (see staysInView): as the Claude Code extension for VS Code shows them, as the
+// user asked, each file it changed, with its diff, and each subagent; and a run with a
+// call that failed. Those go between "Worked for" and the answer.
+//
+// A message you send rises into place (see UserMessage), and Claude's replies and errors
+// appear in place.
+
+// When the reply comes, the thinking row fades out over 120ms where it was. It leaves
+// the layout at once (popLayout), so "Worked for" takes its place instead of waiting
+// under it. Under reduced motion it goes at once.
+const LEAVE: Transition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
+
+// "Worked for" fades in over 240ms in that place, with the answer under it. Under
+// reduced motion it shows at once.
+const FADE_IN: Transition = { duration: 0.24, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
+
+// The parts of a turn sit 10px apart: your message with its row, "Worked for" and the
+// answer. The next message comes 18px under the turn, the gap between turns.
+//
+// The conversation always ends the same way, so its last line keeps the same
+// distance from the text box: a 28px row, then 18px of bottom padding down to the box.
+// While Claude works, the row is the thinking row, 10px under your message's row. Once
+// it answers, it's the row that ends the answer: under a reply, 4px down, its buttons
+// and time (ReplyActions); under an error or a stop, TurnError's or TurnStopped's own. A
+// reply with nothing in it to copy gets this empty row instead, when it ends the
+// conversation. The row's 4px margin merges with the bottom margin of whatever ends the
+// reply, such as a list.
+const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
+
+// A stretch of text Claude wrote, or a summary of its thinking: a step that isn't a
+// tool call.
+type TextOrThinking = Exclude<Step, ToolStep>;
+
+// What turnItems makes of a turn's steps.
+type TurnItem =
+  | { kind: 'run'; key: string; steps: ToolStep[] }
+  | { kind: 'write'; key: string; step: ToolStep }
+  | { kind: 'text' | 'thinking'; key: string; step: TextOrThinking }
+  | AgentItem;
+
+// A turn's steps as the chat draws them, in order: back-to-back tool calls as one run
+// ({ kind: 'run', key, steps }); on its own each file Claude changed ('write'), each
+// stretch of text Claude wrote ('text') and each thinking summary ('thinking'), as
+// { kind, key, step }; and each subagent, its call with the steps it took (those whose
+// parent is the call), as { kind: 'agent', key, step, steps }. A run keeps its first
+// step's ID as its key, so it stays the same element as more steps join it.
+function turnItems(steps: Step[]) {
+  const items: TurnItem[] = [];
+  const agents = new Map<string, AgentItem>();
+  for (const step of steps) {
+    if (step.parent) {
+      agents.get(step.parent)?.steps.push(step);
+    } else if (Subagents.isAgentCall(step)) {
+      const item: AgentItem = { kind: 'agent', key: step.id, step, steps: [] };
+      agents.set(step.id, item);
+      items.push(item);
+    } else if (step.type === 'tool' && step.kind !== 'write') {
+      const last = items.at(-1);
+      if (last?.kind === 'run') last.steps.push(step);
+      else items.push({ kind: 'run', key: step.id, steps: [step] });
+    } else if (step.type === 'tool') {
+      items.push({ kind: 'write', key: step.id, step });
+    } else {
+      items.push({ kind: step.type, key: step.id, step });
+    }
+  }
+  return items;
+}
+
+// Whether an item stays in view once its turn is done, rather than folding under
+// "Worked for": as the Claude Code extension for VS Code shows them, as the user asked,
+// a file Claude changed, with its diff, and a subagent, with its steps; and a run
+// holding a call that failed.
+function staysInView(item: TurnItem) {
+  if (item.kind === 'write' || item.kind === 'agent') return true;
+  return item.kind === 'run' && item.steps.some(ClaudeSteps.isFailedCall);
+}
+
+// Text Claude wrote between its steps, or a summary of its thinking (step), drawn as a
+// reply is, with its links to files from the folder Claude works in (cwd), the thinking
+// in its frame. A subagent's are drawn the same way (see AgentStep), in the
+// conversation and in the chat's map of its subagents (see AgentMap).
+export function renderStepText(step: TextOrThinking, cwd: string | undefined) {
+  if (step.type === 'thinking') {
+    return (
+      <ThinkingStep>
+        <ReplyMarkdown text={step.text} cwd={cwd} tone="thinking" />
+      </ThinkingStep>
+    );
+  }
+  return <ReplyMarkdown text={step.text} cwd={cwd} />;
+}
+
+// A turn's steps as the conversation draws them (items, see turnItems), 10px apart like
+// the rest of the turn, or 8px in the fold. A file Claude changed is named by its path
+// from the folder Claude works in (cwd), and text Claude wrote is drawn by renderText
+// (see renderStepText). enter fades in a run as it forms, while Claude works, and a
+// subagent's steps as they come. The step the live row names (onLiveRow, see
+// LiveStep.useLiveStep) is left out until it moves up from there.
+function renderItems(
+  items: TurnItem[],
+  cwd: string | undefined,
+  enter: boolean,
+  renderText: (step: TextOrThinking) => ReactNode,
+  onLiveRow?: ToolStep,
+) {
+  return items.map((item) => {
+    if (item.kind === 'run') {
+      const shown = item.steps.filter((step) => step !== onLiveRow);
+      return shown.length > 0 && <StepRun key={item.key} steps={shown} enter={enter} />;
+    }
+    if (item.kind === 'write') return item.step !== onLiveRow && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
+    if (item.kind === 'agent') {
+      return <AgentStep key={item.key} step={item.step} steps={item.steps} live={enter} renderText={renderText} />;
+    }
+    return <Fragment key={item.key}>{renderText(item.step)}</Fragment>;
+  });
+}
+
+// One message of the conversation (message, at index in it): what you sent, or Claude's
+// answer, headed by how long Claude took on it (workedMs), with the steps it took on the
+// way: those that fold under "Worked for", and those that stay in view after it. The
+// answer is a reply, what went wrong (see TurnError), or that you stopped it (see
+// TurnStopped). A note with no time, such as one saying the app closed before the answer
+// came, has no heading. working says whether Claude is working on a later message,
+// latest whether this is the latest answer, and last whether the conversation ends here.
+// rollbackable says whether the conversation can be rolled back to before it (see
+// Rollback.points), which gives a reply its row even when it has no text to copy, so a
+// turn that only changed files isn't left without a way back.
+//
+// Drawn again only when one of these changes: a message stays the same once it's in the
+// conversation, so the steps Claude takes, which come in many times a second when many
+// chats are working, redraw only the end of the conversation, not every message before
+// it. renderText, onRollback and onFork are the list's, which stay the same functions
+// from one render to the next (see MessageList).
+interface TurnProps {
+  message: ChatMessage;
+  index: number;
+  cwd: string | undefined;
+  working: boolean;
+  latest: boolean;
+  last: boolean;
+  rollbackable: boolean;
+  reduceMotion: boolean | null;
+  renderText: (step: TextOrThinking) => ReactNode;
+  onRollback?: (index: number) => void;
+  onFork?: (index: number) => Promise<ForkResult | undefined>;
+}
+
+const Turn = memo(function Turn({ message, index, cwd, working, latest, last, rollbackable, reduceMotion, renderText, onRollback, onFork }: TurnProps) {
+  // A message saved when the app last closed (restored) is drawn in place.
+  if (message.role === 'user') {
+    return <UserMessage text={message.text} at={message.at} files={message.files} restored={message.restored} />;
+  }
+  const items = turnItems(message.steps ?? []);
+  const folded: TurnItem[] = message.workedMs === undefined ? [] : items.filter((item) => !staysInView(item));
+  const kept = items.filter((item) => !folded.includes(item));
+  const rollback = rollbackable && onRollback ? () => onRollback(index) : undefined;
+  const fork = message.forkPoint && onFork ? () => onFork(index) : undefined;
+  return (
+    <>
+      {message.workedMs !== undefined && (
+        <motion.div
+          initial={reduceMotion || message.restored ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={FADE_IN}
+        >
+          <WorkedFor durationMs={message.workedMs}>{folded.length > 0 ? renderItems(folded, cwd, false, renderText) : undefined}</WorkedFor>
+        </motion.div>
+      )}
+      {renderItems(kept, cwd, false, renderText)}
+      {message.role === 'claude' ? (
+        // A reply is one hover area with its copy-and-time row, so pointing anywhere on
+        // it brings up its time.
+        <div className="group/message">
+          <ReplyMarkdown text={message.text} cwd={cwd} />
+          {/* A reply with nothing to copy has no time either. */}
+          {message.text?.trim() ? (
+            <ReplyActions text={message.text} at={message.at} onRollback={rollback} onFork={fork} working={working} latest={latest} />
+          ) : rollback ? (
+            <ReplyActions onRollback={rollback} onFork={fork} working={working} latest={latest} />
+          ) : (
+            last && !working && ANSWER_ROW
+          )}
+        </div>
+      ) : message.role === 'stopped' ? (
+        <TurnStopped onRollback={rollback} onFork={fork} working={working} latest={latest} />
+      ) : (
+        <TurnError text={message.text} />
+      )}
+    </>
+  );
+});
+
+// waitingSince is when the prompt Claude is working on was sent (a Date.now() time), or
+// null while it isn't working on one, and steps the steps it has taken on it so far. cwd
+// is the folder Claude works in, the project's, if the chat is in one. A reply, or a
+// turn you stopped, that the conversation can be rolled back to before (see
+// Rollback.points) has a Roll back button, which asks for the rollback through
+// onRollback(index), with the turn's place in messages; it's disabled while Claude works.
+// One that says where the conversation can be forked at it (forkPoint) has a Fork
+// button, which asks for the fork through onFork(index) and shows what that resolves
+// with. It forks while Claude works too, and says when the fork gets the files as they
+// are now: those of a turn before the latest answer, or ones Claude is still changing.
+interface MessageListProps {
+  messages: ChatMessage[];
+  waitingSince: number | null;
+  steps?: Step[];
+  cwd: string | undefined;
+  onRollback?: (index: number) => void;
+  onFork?: (index: number) => Promise<ForkResult | undefined>;
+}
+
+export function MessageList({ messages, waitingSince, steps = [], cwd, onRollback, onFork }: MessageListProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = useReducedMotion();
+  // Keeps you at the end of the conversation while you're there, with your latest
+  // message near the top (see FollowEnd).
+  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef);
+  // Where the minimap's ticks go and which turn you're reading.
+  const minimap = Minimap.useTurnMinimap(listRef, contentRef);
+  // Which edges of the list fade out (see EdgeFade).
+  const fade = EdgeFade.useEdgeFade(listRef, contentRef);
+  // The step the live row names while Claude works on it, if any (see LiveStep).
+  const liveStep = LiveStep.useLiveStep(steps, waitingSince !== null);
+  // Where the latest answer is in messages, whose fork, while Claude isn't working, gets
+  // the files as that answer left them.
+  const latestAnswer = messages.findLastIndex((message) => message.role !== 'user');
+  // The answers the conversation can be rolled back to before.
+  const rollbackable = useMemo(() => Rollback.points(messages), [messages]);
+  // The jump-to-latest button shows while the list isn't following and isn't at its
+  // end. Not following isn't enough: the end can come to you, with nowhere to jump.
+  const following = useSyncExternalStore(follow.subscribe, follow.isFollowing);
+  const atEnd = useSyncExternalStore(minimap.subscribe, () => minimap.getSnapshot().atEnd);
+  // The same functions from one render to the next, so a message's Turn isn't drawn
+  // again only because the list was. A fork asks through the latest onFork, and a
+  // rollback through the latest onRollback.
+  const renderText = useCallback((step: TextOrThinking) => renderStepText(step, cwd), [cwd]);
+  const onForkNow = useRef(onFork);
+  const onRollbackNow = useRef(onRollback);
+  useLayoutEffect(() => {
+    onForkNow.current = onFork;
+    onRollbackNow.current = onRollback;
+  });
+  const forkAt = useCallback((index: number) => onForkNow.current?.(index) ?? Promise.resolve(undefined), []);
+  const rollbackAt = useCallback((index: number) => onRollbackNow.current?.(index), []);
+
+  // A message you send brings you back to the end, even if you had scrolled up.
+  const count = useRef(messages.length);
+  useLayoutEffect(() => {
+    const added = messages.length > count.current;
+    count.current = messages.length;
+    if (added && messages.at(-1)?.role === 'user') follow.sent();
+  }, [messages, follow]);
+
+  // While Claude works, a small nudge up returns to the end by itself (see FollowEnd).
+  useLayoutEffect(() => follow.setLive(waitingSince !== null), [follow, waitingSince]);
+
+  // A key that could take you up the conversation lets the scroll it causes decide
+  // whether you stay at the end, as a wheel does. Not one typed into something.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="menu"]')) return;
+    const up = event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home';
+    if (up || (event.key === ' ' && event.shiftKey)) follow.pause();
+  }
+
+  // Pressing something that opens more of the conversation, such as "Show more" under
+  // a long message you sent, stops the following, so the list doesn't pull what you're
+  // opening away from you. A button that opens a menu doesn't, and nor does a press
+  // anywhere else.
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest('[aria-expanded]:not([aria-haspopup])')) follow.release();
+  }
+
+  return (
+    // The conversation reaches out over ClaudeInput's side padding, 16px on the left and
+    // 44px on the right, to the chat's edges, so the minimap sits 4px in from the edge;
+    // the list puts the padding back for the messages, which keeps the minimap's room at
+    // the right clear of them. Nothing paints outside it.
+    <div className="relative -mr-11 -ml-4 flex min-h-0 flex-1 flex-col [contain:layout_paint]">
+      <div
+        ref={listRef}
+        // The conversation, for screen readers: a log, whose new messages they announce.
+        // Focusable from a click, so the keyboard can scroll it.
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+        tabIndex={-1}
+        onScroll={() => {
+          follow.scrolled();
+          minimap.measure();
+          fade.sync();
+        }}
+        onScrollEnd={follow.scrollEnded}
+        // A wheel or swipe that could take you up lets the scroll it causes decide
+        // whether you stay at the end.
+        onWheel={(event) => {
+          if (event.deltaY < 0) follow.pause();
+        }}
+        onTouchMove={follow.pause}
+        onKeyDown={handleKeyDown}
+        onPointerDown={handlePointerDown}
+        // It never scrolls sideways: wide tables and code scroll in their own frames.
+        // Its own scrollbar is hidden: the minimap takes its place. The browser's
+        // scroll anchoring is off, so only FollowEnd moves the list when its content
+        // changes. It's positioned, so the minimap can measure the messages' places
+        // in it. Its edges fade (conversation-list, in MessageList.css).
+        className="conversation-list relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-11 pl-4 outline-none [overflow-anchor:none] [scrollbar-width:none]"
+      >
+        {/* In the panel's column (centre-column), which stays put as the panels beside
+            it change. Positioned, so the thinking row fades where it was once it leaves
+            the layout, and scrolls with the conversation while it does. The first message
+            starts 20px down. */}
+        <div ref={contentRef} className="centre-column relative flex flex-col gap-2.5 pt-5 pb-4.5">
+          {messages.map((message, index) => (
+            <Turn
+              key={index}
+              message={message}
+              index={index}
+              cwd={cwd}
+              working={waitingSince !== null}
+              latest={index === latestAnswer}
+              last={index === messages.length - 1}
+              rollbackable={rollbackable.has(index)}
+              reduceMotion={reduceMotion}
+              renderText={renderText}
+              onRollback={onRollback ? rollbackAt : undefined}
+              onFork={onFork ? forkAt : undefined}
+            />
+          ))}
+          {waitingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, liveStep)}
+          {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
+              Keyed by when the prompt was sent, so each prompt gets a row of its own. A
+              file Claude changes is named there by its path, which wraps. */}
+          <AnimatePresence mode="popLayout">
+            {waitingSince !== null && (
+              <motion.div
+                key={waitingSince}
+                exit={{ opacity: 0 }}
+                transition={reduceMotion ? { duration: 0 } : LEAVE}
+              >
+                <ThinkingRow
+                  startedAt={waitingSince}
+                  step={liveStep && ClaudeSteps.liveStepText(liveStep, cwd)}
+                  settled={liveStep !== undefined && !ClaudeSteps.stepInProgress(liveStep)}
+                  wraps={liveStep?.kind === 'write'}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        {/* Room under the conversation, so your latest message can sit near the top
+            when the list is at its end (FollowEnd sizes it). */}
+        <div ref={spacerRef} aria-hidden="true" className="pointer-events-none" />
+      </div>
+      <TurnMinimap minimap={minimap} messages={messages} onInput={follow.pause} onJump={follow.jumping} />
+      {/* Over the middle of the conversation's column, wherever the column sits: a row
+          as wide as the list inside its padding, at its foot, holding the column. */}
+      {!following && !atEnd && (
+        <div className="absolute right-11 bottom-0 left-4">
+          <div className="centre-column relative">
+            <JumpToLatest onJump={follow.jumpToLatest} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

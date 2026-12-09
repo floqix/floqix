@@ -1,0 +1,26 @@
+/*
+ * The stylesheet the app loads (src/renderer.tsx imports it). shadcn/ui's theme
+ * comes first, as its CLI wrote it, then our own styles that the whole app shares,
+ * which live in this folder: the colours, which take the place of shadcn's, the
+ * text styles, and the column the centre panel's content sits in.
+ */
+@import "../index.css";
+@import "./colors.css";
+@import "./typography.css";
+@import "./centreColumn.css";
+
+/* Style files that belong to one component live beside it (see src/CLAUDE.md) but are
+   imported here, so that Tailwind builds every style together. Tailwind writes out a
+   theme value, such as a size from the type scale, only when the one build uses it. */
+@import "../components/claude-input/components/agent-map/AgentMap.css";
+@import "../components/claude-input/components/agent-step/components/timeline-step/TimelineStep.css";
+@import "../components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css";
+@import "../components/claude-input/components/message-list/components/step-run/StepRun.css";
+@import "../components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.css";
+@import "../components/claude-input/components/message-list/components/thinking-row/ThinkingRow.css";
+@import "../components/claude-input/components/message-list/components/turn-minimap/TurnMinimap.css";
+@import "../components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.css";
+@import "../components/claude-input/components/message-list/MessageList.css";
+@import "../components/claude-input/components/text-box/components/queued-messages/QueuedMessages.css";
+@import "../components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css";
+@import "../components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css";

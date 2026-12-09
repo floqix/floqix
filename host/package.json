@@ -1,0 +1,27 @@
+{
+  "name": "agentic-ide-host-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "//": {
+    "note": [
+      "Every package in devDependencies and dependencies is listed below, grouped by purpose, with why we added it. When you add, remove or replace one, update this list in the same commit.",
+      "The host server itself needs none: it runs on Node's own modules, so the container gets src/ and this file, and no node_modules."
+    ],
+    "TypeScript": {
+      "typescript": "TypeScript's compiler, version 7, its native one, as the app's, which checks the code's types (npm run typecheck). It doesn't build anything: Node removes the types as it loads each file.",
+      "@types/node": "Node's types. Its major version is that of the Node the container runs the server on (Node 26)."
+    }
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc",
+    "build": "docker build -t agentic-ide .",
+    "check": "node scripts/check.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "~7.0.2"
+  }
+}

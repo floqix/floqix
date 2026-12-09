@@ -1,0 +1,45 @@
+/*
+ * How a long message you sent folds (MessageFold.tsx): its text fades out over the
+ * last 40px of the fold, so it reads as going on, and opening or closing it moves the
+ * height over 220ms, with the fade going or coming over the same time. Under reduced
+ * motion it changes at once.
+ *
+ * Adapted from the reference design's fold for a long message you sent; see
+ * THIRD_PARTY_NOTICES.md. Modified from the original: written under our own class
+ * and variable names, without the scrolling fold of its message editor, and without
+ * its rule that keeps the text out of scroll anchoring while it closes, as the
+ * conversation never anchors (MessageList.tsx).
+ */
+
+/* Registered, so the fade's length moves with the height instead of jumping. */
+@property --message-fold-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.message-fold[data-folded] {
+  --message-fold-fade: 40px;
+}
+
+/* A mask, not a cover, so the fade shows whatever the bubble is filled with. Open and
+   settled, the text has no mask or clip at all. Clip, not hidden: a hidden box still
+   scrolls when focus reaches the text it hides, which would leave the fold showing a
+   slice from the middle. */
+.message-fold[data-folded],
+.message-fold[data-animating] {
+  overflow: clip;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--message-fold-fade)), transparent);
+}
+
+.message-fold[data-animating] {
+  transition:
+    height 220ms cubic-bezier(0.4, 0, 0.2, 1),
+    --message-fold-fade 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-fold[data-animating] {
+    transition: none;
+  }
+}

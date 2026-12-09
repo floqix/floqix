@@ -1,0 +1,141 @@
+{
+  "name": "agentic-ide",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "main.ts",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/check-text-styles.ts && node scripts/check-colors.ts && tsc -b && vite build && node scripts/build-preload.ts",
+    "start": "npm run build && electron .",
+    "dev": "node scripts/dev.ts",
+    "canary": "node scripts/dev.ts --instance=canary",
+    "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
+    "typecheck": "tsc -b"
+  },
+  "//": {
+    "note": [
+      "Every package in devDependencies and dependencies is listed below, grouped by purpose, with why we added it. When you add, remove or replace one, update this list in the same commit.",
+      "Anything else in node_modules is a transitive dependency that these packages pull in (npm explain <name> shows which). Don't add a package to this file just because one of ours needs it."
+    ],
+    "build and desktop app": {
+      "electron": "Runs the app as a desktop window (main.ts).",
+      "vite": "Bundles index.html and src/ into dist/, which Electron loads, and serves them to the app as you work on it, swapping in each change as you save it (npm run dev, scripts/dev.ts). It also bundles preload.ts into dist/preload.cjs (scripts/build-preload.ts).",
+      "@vitejs/plugin-react": "Vite's React plugin, which compiles our JSX, and React Fast Refresh, which redraws a changed component in place under npm run dev.",
+      "tailwindcss": "Tailwind CSS, which the UI is styled with.",
+      "@tailwindcss/vite": "Runs Tailwind as part of the Vite build."
+    },
+    "TypeScript": {
+      "typescript": "TypeScript's compiler, version 7, its native one, which checks the code's types (npm run typecheck, and npm run build before Vite builds the page). It doesn't build anything: Vite and Node remove the types themselves (see \"TypeScript\" in CLAUDE.md).",
+      "@types/react": "React's types, which React doesn't ship.",
+      "@types/react-dom": "React DOM's types, which React DOM doesn't ship.",
+      "@types/node": "Node's types, for the main process, the tests and the scripts. Its major version is that of the Node that Electron runs the main process in (Node 24 in Electron 45), which Electron's own types also ask for."
+    },
+    "React": {
+      "react": "The UI library the app is written in.",
+      "react-dom": "Renders React into the window (src/renderer.tsx)."
+    },
+    "shadcn/ui (added by shadcn init)": {
+      "shadcn": "shadcn's CLI, which adds components, and the shadcn/tailwind.css that src/index.css imports.",
+      "class-variance-authority": "Defines component variants, such as Button's (button.tsx).",
+      "radix-ui": "Accessible primitives under shadcn components (Slot in button.tsx), and the dropdown menu behind the permission mode picker (PermissionModePicker.tsx and its options), and the tooltip on a reply's copy button (CopyButton.tsx), and a sidebar tab's right-click menu (TabMenu.tsx) and the tooltip on its trash button (DeleteButton.tsx), a project's ⋯ menu (ProjectMenu.tsx), the menu of more ways to allow under a permission prompt's Allow (PermissionPrompt.tsx), the sidebar's icon buttons' tooltips (IconButton.tsx), and the app's popups (Dialog.tsx), such as the one that asks before deleting a session or a project (ConfirmDialog.tsx) and the New project popup.",
+      "lucide-react": "Icons for shadcn components (iconLibrary in components.json), and the few icons we take from lucide rather than Myna, such as the check mark and Bypass Permissions' shield in the permission mode menu, the copy icon under a reply or a message you sent, the grip on a queued message, and the ⋯ on a project's row.",
+      "tw-animate-css": "Animation classes for shadcn components (src/index.css).",
+      "@fontsource-variable/geist": "Geist, the UI font that shadcn's Nova preset sets (src/index.css)."
+    },
+    "fonts, icons and animation": {
+      "@fontsource-variable/geist-mono": "Geist Mono, the code font (src/index.css).",
+      "@mynaui/icons-react": "The app's main icon set.",
+      "@react-symbols/icons": "File and folder icons by file type.",
+      "motion": "Animations and transitions."
+    },
+    "terminal tabs": {
+      "@xterm/xterm": "xterm.js, the terminal emulator.",
+      "@xterm/addon-fit": "Sizes the terminal to fill its panel.",
+      "@xterm/addon-search": "Find in terminal output.",
+      "@xterm/addon-web-links": "Makes URLs in terminal output clickable.",
+      "@xterm/addon-webgl": "Draws the terminal with WebGL, which is faster."
+    },
+    "editors": {
+      "lexical": "The text editor framework behind the chat composer.",
+      "@lexical/react": "Lexical's React components.",
+      "codemirror": "CodeMirror 6 with its basic setup, the code editor.",
+      "@codemirror/lang-markdown": "Markdown support in CodeMirror, for editing Markdown files."
+    },
+    "files, diffs and lists": {
+      "@pierre/trees": "The file tree.",
+      "@pierre/diffs": "Renders diffs and files with syntax highlighting, for reviewing changes.",
+      "@tanstack/react-virtual": "Renders only the visible rows of long lists, such as the chat transcript and diff views.",
+      "@dnd-kit/core": "Drag and drop, such as dragging queued messages (QueuedMessages.tsx) or the sidebar's tabs (common/ReorderList) into another order.",
+      "@dnd-kit/sortable": "Drag to reorder, such as queued messages, the sidebar's tabs and browser tabs."
+    },
+    "Markdown in chat and file previews": {
+      "react-markdown": "Renders Markdown as React.",
+      "@pierre/words": "A fast WebAssembly Markdown renderer, for chat messages.",
+      "@pierre/highlights": "Pierre's WebAssembly syntax highlighter, which colours the code in Claude's replies through Words' highlights plugin. Words lists it as an optional peer, so it's ours to install.",
+      "remark-gfm": "GitHub-flavored Markdown: tables, task lists, strikethrough, autolinks and footnotes.",
+      "rehype-raw": "Renders HTML inside Markdown.",
+      "rehype-sanitize": "Strips unsafe HTML from rendered Markdown.",
+      "rehype-slug": "Gives headings id attributes.",
+      "rehype-autolink-headings": "Turns headings into links to themselves, using those ids.",
+      "rehype-github-alerts": "GitHub-style alert boxes, such as > [!NOTE].",
+      "github-markdown-css": "GitHub's Markdown styles, for Markdown file previews.",
+      "katex": "Typesets math formulas.",
+      "mermaid": "Draws diagrams from Mermaid code blocks."
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.5.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.2",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@lexical/react": "^0.53.0",
+    "@mynaui/icons-react": "^0.4.12",
+    "@pierre/diffs": "^1.7.2",
+    "@pierre/highlights": "^0.6.0",
+    "@pierre/trees": "^1.0.0",
+    "@pierre/words": "^0.3.0",
+    "@react-symbols/icons": "^1.4.1",
+    "@tanstack/react-virtual": "^3.14.28",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/addon-search": "^0.16.0",
+    "@xterm/addon-web-links": "^0.12.0",
+    "@xterm/addon-webgl": "^0.19.0",
+    "@xterm/xterm": "^6.0.0",
+    "class-variance-authority": "^0.7.1",
+    "codemirror": "^6.0.2",
+    "github-markdown-css": "^5.9.0",
+    "katex": "^0.19.1",
+    "lexical": "^0.53.0",
+    "lucide-react": "^1.82.0",
+    "mermaid": "^12.4.0",
+    "motion": "^14.14.0",
+    "radix-ui": "^1.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-autolink-headings": "^7.1.0",
+    "rehype-github-alerts": "^4.2.0",
+    "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
+    "shadcn": "^4.23.1",
+    "tw-animate-css": "^1.4.0"
+  }
+}

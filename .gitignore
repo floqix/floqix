@@ -1,0 +1,9 @@
+# Claude Code: personal settings and local worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/

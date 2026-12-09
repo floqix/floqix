@@ -1,0 +1,217 @@
+// What passes between the page and the main process, and what each may ask of the other.
+// The page calls the functions in Bridges, which preload.ts gives it as window.claude,
+// window.sessions and the rest. preload.ts makes each one a request on a channel in
+// Requests, which the main process answers (see handle in bridge.main.ts), or a listener
+// on a channel in Events, which the main process sends on (see send in bridge.main.ts).
+// TypeScript checks the page, preload.ts and the main process against this file, so a
+// misspelled channel, or a call with the wrong arguments, fails the type check (npm run
+// typecheck) rather than in the running app.
+//
+// It holds only types, so nothing in it runs, and both sides can import it. Each interface
+// is in a file of its own in interfaces/ beside this file (see "TypeScript" in
+// ui/CLAUDE.md), and this file exports them all, with its type aliases, where they stood,
+// so the rest of the app imports them from here.
+
+import type { AnswerDetails } from './interfaces/AnswerDetails.ts';
+import type { Bridges } from './interfaces/Bridges.ts';
+import type { ClaudeMessage } from './interfaces/ClaudeMessage.ts';
+import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
+import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
+import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
+import type { Tab } from './interfaces/Tab.ts';
+import type { TextStep } from './interfaces/TextStep.ts';
+import type { ThinkingStep } from './interfaces/ThinkingStep.ts';
+import type { ToolStep } from './interfaces/ToolStep.ts';
+import type { UserMessage } from './interfaces/UserMessage.ts';
+
+// ---- Sessions: the tabs and projects -------------------------------------------------
+
+export type { Project } from './interfaces/Project.ts';
+export type { Host } from './interfaces/Host.ts';
+export type { Tab } from './interfaces/Tab.ts';
+
+// A tab as it's saved, without whether its agent is working or asking (see
+// SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you
+// last left it, and the first tab of the app's first start has no projectId.
+export type SavedTab = Omit<Tab, 'working' | 'asking' | 'projectId'> & { projectId?: number | null; seenAt?: number };
+
+export type { SavedTabs } from './interfaces/SavedTabs.ts';
+export type { SavedSessions } from './interfaces/SavedSessions.ts';
+
+// ---- A chat's conversation ------------------------------------------------------------
+
+// The permission modes a message can be sent in, as claude's --permission-mode flag names
+// them (see PermissionModePicker).
+export type PermissionMode = 'auto' | 'manual' | 'acceptEdits' | 'dontAsk' | 'bypassPermissions';
+
+export type { SentFile } from './interfaces/SentFile.ts';
+export type { ForkPoint } from './interfaces/ForkPoint.ts';
+export type { UserMessage } from './interfaces/UserMessage.ts';
+export type { ClaudeMessage } from './interfaces/ClaudeMessage.ts';
+export type { ErrorMessage } from './interfaces/ErrorMessage.ts';
+export type { StoppedMessage } from './interfaces/StoppedMessage.ts';
+
+// A message in a chat's conversation, by who it's from (role). restored marks one that
+// came with the conversation when the chat opened, which is drawn in place rather than
+// animated in (see SessionStore.restoredMessages).
+export type ChatMessage = UserMessage | ClaudeMessage | ErrorMessage | StoppedMessage;
+
+export type { Chat } from './interfaces/Chat.ts';
+export type { SavedChat } from './interfaces/SavedChat.ts';
+
+// ---- The steps Claude takes on the way to an answer (see claudeSteps.main.ts) ---------
+//
+// A step a subagent took has parent, the ID of the call that started the subagent.
+
+export type { TextStep } from './interfaces/TextStep.ts';
+export type { ThinkingStep } from './interfaces/ThinkingStep.ts';
+export type { CutPayload } from './interfaces/CutPayload.ts';
+export type { FileChange } from './interfaces/FileChange.ts';
+export type { AgentDetails } from './interfaces/AgentDetails.ts';
+export type { ToolStep } from './interfaces/ToolStep.ts';
+
+export type Step = TextStep | ThinkingStep | ToolStep;
+
+// ---- A claude run -----------------------------------------------------------------------
+
+export type { ContextReading } from './interfaces/ContextReading.ts';
+export type { UsageLimit } from './interfaces/UsageLimit.ts';
+export type { ClaudeSettings } from './interfaces/ClaudeSettings.ts';
+
+// What claude answered: its reply, what went wrong (error), or that you stopped it before
+// it answered (stopped), with the rest it said.
+export type AnswerContent = AnswerDetails &
+  (
+    | { reply: string; error?: undefined; stopped?: undefined }
+    | { error: string; reply?: undefined; stopped?: undefined }
+    | { stopped: true; reply?: undefined; error?: undefined }
+  );
+
+// An answer, as the main process tells the page: what claude answered, with the answer's
+// ID (id), when claude started on it and when it came (startedAt and at, Date.now()
+// times), and whether the run ends with it (final).
+export type Answer = AnswerContent & {
+  id: string;
+  startedAt: number;
+  at: number;
+  final: boolean;
+};
+
+// ---- Asking you before Claude acts (see claudePermissions.main.ts) ---------------------
+
+export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
+
+// Your answer to a permission request: allow it this once ('allow'), allow it and the
+// same again for the rest of the session ('allow-session', see sessionAllow), allow it
+// and what it offers to allow from now on ('allow-always', see alwaysAllow), or deny it,
+// which stops Claude, as No does in Claude Code.
+export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
+
+export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
+export type { StopAgentRequest } from './interfaces/StopAgentRequest.ts';
+
+// Something that happens in a tab's runs, as the main process tells the page:
+// - 'step': a step Claude takes in a run, as it takes it and each time it changes.
+// - 'answer': an answer from a run.
+// - 'permissions': what Claude waits on you to allow or deny in a run, the oldest first,
+//   each time that changes: as claude asks, and as each is answered, or dropped because
+//   claude no longer needs it, such as when you stop Claude.
+// - 'run': a run the main process still has, for a chat that's starting over to take it
+//   up (see 'claude:follow'), or one the chat is to take up as its run working now: a
+//   turn the chat's claude started by itself, as when a command it ran in the
+//   background ends, or a message that waited for such a turn, as claude starts on it.
+//   It says whether the run's finished, whether you've stopped what it's answering now
+//   (stopping), when claude started on that (turnStartedAt), its steps on it so far, what
+//   it waits on you to allow or deny (permissions), and its answers that the tab's
+//   conversation hasn't been saved with.
+// - 'background': a subagent in the background of an answer the chat has had, which
+//   works on after it: its agent call as claude says of it now (call), each time that
+//   changes until it has ended, the last time as it ended, or as stopped when claude
+//   ends; and for a chat taking up its runs (see 'claude:follow'), each still at work.
+// - 'followed': all the main process has of the tab's runs has been told.
+export type RunEvent =
+  | { type: 'step'; runId: string; step: Step }
+  | { type: 'background'; call: ToolStep }
+  | { type: 'answer'; runId: string; answer: Answer }
+  | { type: 'permissions'; runId: string; permissions: PermissionRequest[] }
+  | {
+      type: 'run';
+      runId: string;
+      finished: boolean;
+      stopping: boolean;
+      turnStartedAt: number;
+      steps: Step[];
+      permissions: PermissionRequest[];
+      answers: Answer[];
+    }
+  | { type: 'followed' };
+
+export type { AskRequest } from './interfaces/AskRequest.ts';
+export type { SteerRequest } from './interfaces/SteerRequest.ts';
+export type { SendResult } from './interfaces/SendResult.ts';
+export type { RollbackFiles } from './interfaces/RollbackFiles.ts';
+export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
+
+// What a rollback would do to the files Claude changed (see RollbackFiles): the files it
+// would put back as they were, each by its path from the session's folder, or by its
+// whole path when it's anywhere else (files, empty when none has changed since); or why
+// none can be put back (unavailable), in words that follow "Files can't be restored: ",
+// when only the conversation would be rolled back.
+export type RollbackPreview = { files: string[]; unavailable?: undefined } | { unavailable: string; files?: undefined };
+
+// Whether text names a folder that's there: its full path, or what to say in the popup.
+export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
+
+// Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
+// your personal skills, which Claude loads in every session; a project's .claude/skills,
+// which it loads in sessions in that project; or any other folder, which it doesn't load
+// skills from.
+export type SkillScope = 'personal' | 'project' | 'other';
+
+export type { Skill } from './interfaces/Skill.ts';
+export type { FoundSkill } from './interfaces/FoundSkill.ts';
+export type { SkillSearch } from './interfaces/SkillSearch.ts';
+export type { SessionSkill } from './interfaces/SessionSkill.ts';
+
+// A git worktree made for a fork (see worktrees.main.ts): the folder the fork works in,
+// its copy of the folder it was forked from (from), or what kept it from being made.
+export type MadeWorktree =
+  | { folder: string; from: string; error?: undefined }
+  | { error: string; folder?: undefined; from?: undefined };
+
+// A picture pasted into the text box, saved to disk: where it was saved and its file's
+// name, or what went wrong.
+export type SavedPaste = { path: string; name: string; error?: undefined } | { error: string; path?: undefined; name?: undefined };
+
+// ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------
+
+export type { ProcessReading } from './interfaces/ProcessReading.ts';
+export type { ChannelTraffic } from './interfaces/ChannelTraffic.ts';
+export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
+export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
+
+// ---- The channels ---------------------------------------------------------------------
+
+export type { Requests } from './interfaces/Requests.ts';
+export type { Events } from './interfaces/Events.ts';
+
+// ---- What the page gets: window.claude and the rest -------------------------------------
+
+// Calling it stops the calls to the listener it was returned for.
+export type Unsubscribe = () => void;
+
+export type { ClaudeBridge } from './interfaces/ClaudeBridge.ts';
+export type { SessionsBridge } from './interfaces/SessionsBridge.ts';
+export type { NotificationsBridge } from './interfaces/NotificationsBridge.ts';
+export type { ProjectsBridge } from './interfaces/ProjectsBridge.ts';
+export type { SkillsBridge } from './interfaces/SkillsBridge.ts';
+export type { ForksBridge } from './interfaces/ForksBridge.ts';
+export type { ClipboardBridge } from './interfaces/ClipboardBridge.ts';
+export type { FilesBridge } from './interfaces/FilesBridge.ts';
+export type { AppWindowBridge } from './interfaces/AppWindowBridge.ts';
+export type { PerformanceMonitorBridge } from './interfaces/PerformanceMonitorBridge.ts';
+export type { Bridges } from './interfaces/Bridges.ts';
+
+declare global {
+  interface Window extends Bridges {}
+}

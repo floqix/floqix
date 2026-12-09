@@ -1,0 +1,51 @@
+import { Path } from '@mynaui/icons-react';
+import type { SubagentState } from '@/components/claude-input/subagents';
+import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
+
+// What the pill says of the subagents when you point at it, as the Claude Code extension
+// for VS Code words it.
+const TITLES: Record<SubagentState, string> = {
+  running: 'Agents are working · Click to open the agent map',
+  failed: 'An agent failed · Click to open the agent map',
+  idle: 'Click to open the agent map',
+};
+
+// The dot's colour: the extension's busy green while one works, the red once one
+// failed, and the quiet grey otherwise.
+const DOTS: Record<SubagentState, string> = {
+  running: 'bg-agents-working',
+  failed: 'bg-destructive',
+  idle: 'bg-status-quiet',
+};
+
+// The button that opens the chat's map of its subagents (onOpen; see AgentMap), in the
+// row under the text box, as the Claude Code extension for VS Code shows its subagents
+// under its message box, as the user asked. Once the conversation has started a subagent
+// (agents, see Subagents.summary), it's the extension's pill as it draws it in a narrow
+// panel: a 13px path icon in the chat's grey and a 6px dot in the colour of their state,
+// with no words, 18px tall and fully round, on a quiet grey that darkens while pointed at,
+// 6px after what's before it (4px, and the row's 2px gap). Pointing at it says their
+// state, and a screen reader hears how many are at work too. Keyboard focus shows a 2px
+// grey outline 2px out.
+interface AgentsPillProps {
+  agents: SubagentSummary | undefined;
+  onOpen: () => void;
+}
+
+export function AgentsPill({ agents, onOpen }: AgentsPillProps) {
+  if (!agents) return null;
+  const count = `${agents.working} ${agents.working === 1 ? 'agent' : 'agents'}`;
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`${count} · ${TITLES[agents.state]}`}
+      title={TITLES[agents.state]}
+      onClick={onOpen}
+      className="ml-1 flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-secondary px-2 text-chat-muted outline-none select-none transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-agents-pill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
+    >
+      <Path size={13} aria-hidden="true" className="shrink-0" />
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${DOTS[agents.state]}`} />
+    </button>
+  );
+}

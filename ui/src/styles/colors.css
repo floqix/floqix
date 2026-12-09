@@ -1,0 +1,445 @@
+/*
+ * Colours
+ * =======
+ * All colour in the app comes from this file, a fixed set, as all text comes from
+ * the text styles in typography.css. Each colour is a Tailwind theme colour,
+ * --color-<name>, so every colour utility takes it: text-<name>, bg-<name>,
+ * border-<name>, outline-<name>, ring-<name>, fill-<name>, decoration-<name>,
+ * placeholder:text-<name>, and from-, via- and to-<name> in a gradient. A CSS
+ * file reads it as var(--color-<name>). The shadows at the end work the same way,
+ * as shadow-<name> and var(--shadow-<name>).
+ *
+ * Use a colour as it is. Nothing else in the app writes a colour: no raw values
+ * such as text-[oklch(0.48_0_0)], #9d0006 or rgb(), no opacity on a colour such as
+ * bg-destructive/12, no color-mix() outside this file, and none of Tailwind's own
+ * colours such as bg-white or bg-neutral-50. transparent and currentColor are fine,
+ * and so is black in a mask, which only uses its opacity. src/styles/CLAUDE.md
+ * says how to use the colours and how to add one; npm run build checks
+ * (scripts/check-colors.ts).
+ *
+ * The comment above each colour says where it goes. The common ones are used all
+ * over, so the notes name files only for a colour one component uses; search for a
+ * class, such as bg-interactive-hover, to find the rest. A shade mixed from another
+ * colour is written that way, so it follows that colour if it changes.
+ *
+ * shadcn/ui's theme in src/index.css has colours under some of these names
+ * (foreground, background, border and so on). These come after it and take their
+ * place, so shadcn's components and index.css's base styles, the page's text and
+ * background and every element's border and outline, use these colours too.
+ * index.css's own colour values are left as the CLI wrote them, unused.
+ *
+ * The app has only a light theme so far. A dark one would set these again under a
+ * selector of its own.
+ *
+ * Adapted from the reference design's light theme; see THIRD_PARTY_NOTICES.md.
+ * Modified from the original: kept only the colours this app uses, written as
+ * Tailwind theme variables, some under names of our own, with the shades the app's
+ * components mix from them gathered here under names that say what each is for.
+ */
+
+@theme static {
+  /* ---- Text and icons ---- */
+
+  /* Near-black: the text you read and act on, and an icon you point at. A title,
+     a name, a reply, what you type, a quiet button's icon while pointed at, and
+     the text of a popup or menu. Text with no colour of its own takes it (body, in
+     index.css). */
+  --color-foreground: oklch(0.18 0 0);
+
+  /* Grey: secondary text and icons outside the chat. A sidebar row or heading at
+     rest, a hint, a menu row at rest, the line under a popup's title, a field's
+     placeholder, the model under the text box, a bullet in a reply, and a comment
+     in a reply's code. */
+  --color-muted-foreground: oklch(0.48 0 0);
+
+  /* Light grey, for what you glance at: the time at the end of a sidebar row, the
+     effort level after the model, and the small heading of a menu. */
+  --color-passive: oklch(0.62 0 0);
+
+  /* The chat's grey, 64% of near-black: muted text and icons in the chat, the
+     conversation and the text box. "Worked for 12s", a step's line, a reply's
+     time, a file tile's details, the queued messages' count, and the buttons made
+     for the chat, such as copy, edit, delete, reorder and add, with the grip of a
+     dragged tab. */
+  --color-chat-muted: color-mix(in oklch, var(--color-foreground) 64%, transparent);
+
+  /* The chat's passive grey, 48% of near-black: the folders of a file's path, on the
+     line of a file Claude changed.
+     In this repo: src/components/claude-input/components/message-list/components/WriteStep.tsx. */
+  --color-chat-passive: color-mix(in oklch, var(--color-foreground) 48%, transparent);
+
+  /* A file's name at the end of its path, after the folders (chat-passive), and each
+     path in the list of files a rollback puts back, at 80% of near-black.
+     In this repo: src/components/claude-input/components/message-list/components/WriteStep.tsx
+     and src/components/claude-input/components/RollbackDialog.tsx. */
+  --color-path-name: color-mix(in oklch, var(--color-foreground) 80%, transparent);
+
+  /* The muted parts of a summary of Claude's thinking, such as a quote or a table's
+     header: 64% of the chat's grey, as the summary is in that grey to start with.
+     In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css. */
+  --color-thinking-muted: color-mix(in oklch, var(--color-chat-muted) 64%, transparent);
+
+  /* What a step acted on, after what it did: the file in "Read a.ts", at 65% of
+     near-black.
+     In this repo: src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx. */
+  --color-step-target: color-mix(in oklch, var(--color-foreground) 65%, transparent);
+
+  /* The command at the top of a command step's card, at 86% of near-black.
+     In this repo: src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.css. */
+  --color-command-text: color-mix(in oklch, var(--color-foreground) 86%, transparent);
+
+  /* The lines of a diff, at 90% of near-black: of a file Claude changed, and in a
+     reply.
+     In this repo: src/components/claude-input/components/Diff.tsx, and
+     reply-markdown/ReplyMarkdown.css in
+     src/components/claude-input/components/message-list/components/. */
+  --color-diff-text: color-mix(in oklch, var(--color-foreground) 90%, transparent);
+
+  /* The text of a design review, at 72% of near-black.
+     In this repo: src/pages/ReviewPage.tsx. */
+  --color-review-text: color-mix(in oklch, var(--color-foreground) 72%, transparent);
+
+  /* White, for text and icons on a dark fill: the send button's arrow, a popup's
+     red button, a permission prompt's Allow once and its chevron, and the window's
+     close button while pointed at. */
+  --color-on-dark: oklch(1 0 0);
+
+  /* Black, for text on a light fill (see on-dark): a popup's grey button, such as
+     Cancel, and a permission prompt's Deny. */
+  --color-on-light: oklch(0 0 0);
+
+  /* Near-white, for text on primary: a popup's main button, such as Create
+     project. */
+  --color-primary-foreground: oklch(0.97 0 0);
+
+  /* Text on secondary, for shadcn/ui's Button (src/components/ui/button.tsx). */
+  --color-secondary-foreground: oklch(0.18 0 0);
+
+  /* ---- Surfaces ---- */
+
+  /* The window's own grey: the sidebar, the title bar, and the edge around the
+     centre panel. main.ts paints the window #f4f4f4, this colour, before the page
+     draws; change both together. */
+  --color-sidebar: oklch(0.968 0 0);
+
+  /* The canvas: the centre panel and the chat on it, and the wells in the chat that
+     hold a tool's input or answer, a diff, or a note, or what a permission prompt is
+     about. */
+  --color-background: oklch(0.985 0 0);
+
+  /* White, raised on the canvas: the text box, the queued messages over it, the
+     well that says why a turn failed, a design review's cards, and the
+     jump-to-latest button while pointed at. */
+  --color-card: oklch(1 0 0);
+
+  /* White, floating over everything: a tooltip and its arrow, a menu, a popup. Edged
+     with border-overlay and lifted with shadow-popover. */
+  --color-popover: oklch(1 0 0);
+
+  /* A quiet grey fill: your message bubble, the jump-to-latest button, a turn's
+     preview card, a popup's grey button, such as Cancel, and a permission prompt's
+     Deny. */
+  --color-secondary: oklch(0.955 0 0);
+
+  /* The same grey, for sub-surfaces: what the bands of a reply's tables and code
+     blocks and a command's card are mixed from, and shadcn/ui's Button. */
+  --color-muted: oklch(0.955 0 0);
+
+  /* The checkbox of a task in a reply (accent-color). */
+  --color-accent: oklch(0.945 0 0);
+
+  /* Near-black, the fill of the one main action: the send button, and a popup's
+     main button, such as Create project. */
+  --color-primary: oklch(0.24 0 0);
+
+  /* A text field's fill in a popup, 2% of black, and a search field's and a
+     checkbox's.
+     In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
+     src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
+     search) and src/components/common/Checkbox.tsx. */
+  --color-field: oklch(0 0 0 / 2%);
+
+  /* The fill of a key's hint on a grey button, 10% of near-black: Esc on a
+     permission prompt's Deny.
+     In this repo: src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx. */
+  --color-key-hint: color-mix(in oklch, var(--color-foreground) 10%, transparent);
+
+  /* The band across the top of a table or a code block in a reply.
+     In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css. */
+  --color-block-header: color-mix(in oklab, var(--color-muted) 40%, transparent);
+
+  /* A command step's card, white with a little of the grey, and the band its
+     command sits on.
+     In this repo: src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.css. */
+  --color-command-card: color-mix(in srgb, var(--color-card) 82%, var(--color-muted));
+  --color-command-line: color-mix(in srgb, var(--color-muted) 55%, transparent);
+
+  /* The text box while files are dragged over it: its white with 6% of the accent
+     blue.
+     In this repo: src/components/claude-input/components/text-box/TextBox.tsx. */
+  --color-drop-target: color-mix(in oklch, var(--color-card) 94%, var(--color-accent-blue));
+
+  /* The round button that takes an attached file off the text box: its fill, 18% of
+     near-black over the box's white, 26% while pointed at, and its ✕.
+     In this repo: src/components/claude-input/components/text-box/components/attached-files/components/RemoveButton.tsx. */
+  --color-tile-remove: color-mix(in oklch, var(--color-foreground) 18%, var(--color-card));
+  --color-tile-remove-hover: color-mix(in oklch, var(--color-foreground) 26%, var(--color-card));
+  --color-tile-remove-foreground: color-mix(in oklch, var(--color-foreground) 88%, transparent);
+
+  /* ---- Edges ---- */
+
+  /* The hairline, 8% of black: around a card, a well, a file's tile or the queued
+     messages, between a menu's groups, and under a table's header. Every element's
+     border is this colour unless it says otherwise (index.css). */
+  --color-border: oklch(0 0 0 / 8%);
+
+  /* A fainter hairline, 4% of black, in spite of its name: the edge of the
+     jump-to-latest button and of the well in a permission prompt, the line beside
+     Claude's thinking, and a quote's bar in a reply. */
+  --color-border-strong: oklch(0 0 0 / 4%);
+
+  /* The faint edge of what floats: a tooltip, a menu, a popup, a turn's preview
+     card. */
+  --color-border-overlay: color-mix(in oklch, var(--color-foreground) 2%, transparent);
+
+  /* The hairline between the parts of one box: a command and what it printed, and
+     the rows of a table in a reply. The border at 60%. */
+  --color-divider: color-mix(in oklab, var(--color-border) 60%, transparent);
+
+  /* The line down a subagent's timeline that joins its steps' dots, 10% of black.
+     In this repo: src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.css. */
+  --color-timeline-line: oklch(0 0 0 / 10%);
+
+  /* The edge of the box beside an item of Claude's plan in a subagent, 20% of black.
+     In this repo: src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx. */
+  --color-todo-border: oklch(0 0 0 / 20%);
+
+  /* The edge of a command step's card, 12% of near-black.
+     In this repo: CommandBody.css (see command-card). */
+  --color-command-border: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+
+  /* The line between the halves of a split button on a coloured fill, white at 20%:
+     between a permission prompt's Allow and the chevron that opens what else it can
+     allow.
+     In this repo: PermissionPrompt.tsx (see key-hint). */
+  --color-split-line: color-mix(in oklch, var(--color-on-dark) 20%, transparent);
+
+  /* The edge of a note that says why a step failed, the red at 30%.
+     In this repo: ToolBody.tsx and WriteStep.tsx, under
+     src/components/claude-input/components/message-list/components/. */
+  --color-destructive-border: color-mix(in oklab, var(--color-destructive) 30%, transparent);
+
+  /* Grey, for keyboard focus: the outline 2px out from a button or field. */
+  --color-ring: oklch(0.64 0 0);
+
+  /* The ring around the turn minimap while it has keyboard focus, the accent blue at
+     60%.
+     In this repo: src/components/claude-input/components/message-list/components/turn-minimap/TurnMinimap.tsx. */
+  --color-minimap-focus: color-mix(in oklab, var(--color-accent-blue) 60%, transparent);
+
+  /* ---- Pointing, pressing and selecting ---- */
+
+  /* The tint of what you point at or reach with the keyboard, 4% of near-black: a
+     sidebar row, a quiet button, a menu's highlighted row. Also the faint fill of a
+     file's tile. */
+  --color-interactive-hover: color-mix(in oklch, var(--color-foreground) 4%, transparent);
+
+  /* The tint of what's pressed, open or picked, 7% of near-black: a pressed quiet
+     button, the button of an open menu, the selected tab. */
+  --color-interactive-active: color-mix(in oklch, var(--color-foreground) 7%, transparent);
+
+  /* A delete button's red tint while pointed at (12%) and pressed (20%).
+     In this repo: src/components/common/DeleteButton.tsx. */
+  --color-destructive-hover: color-mix(in oklab, var(--color-destructive) 12%, transparent);
+  --color-destructive-active: color-mix(in oklab, var(--color-destructive) 20%, transparent);
+
+  /* The window's buttons on Windows: the grey while pointed at (8% of near-black)
+     and pressed (12%), and the close button's red, as Windows has them, while
+     pointed at and pressed.
+     In this repo: src/components/window-titlebar/components/WindowControls.tsx. */
+  --color-titlebar-hover: color-mix(in oklch, var(--color-foreground) 8%, transparent);
+  --color-titlebar-active: color-mix(in oklch, var(--color-foreground) 12%, transparent);
+  --color-titlebar-close: #c42b1c;
+  --color-titlebar-close-active: #a92015;
+
+  /* Selected text in a name you're renaming: the working blue at 25%.
+     In this repo: src/components/common/RenameField.tsx. */
+  --color-selection: color-mix(in oklab, var(--color-working) 25%, transparent);
+
+  /* Over the app behind a popup, 45% of near-black. */
+  --color-scrim: color-mix(in oklch, var(--color-foreground) 45%, transparent);
+
+  /* A thin scrollbar's thumb, 26% of near-black: the text box, the queued messages,
+     a design review, the Performance page, the Skills page, a side panel, the agent
+     map and its cards, and a confirmation's body and the list of files a rollback puts
+     back. */
+  --color-scrollbar: color-mix(in oklch, var(--color-foreground) 26%, transparent);
+
+  /* The line on the edge you drag to resize the sidebar or a side panel, while you
+     point at it, 28% of near-black, fading out at both ends.
+     In this repo: src/components/common/resizable-panel/ResizablePanel.tsx. */
+  --color-resize-line: color-mix(in oklch, var(--color-foreground) 28%, transparent);
+
+  /* ---- Status ---- */
+
+  /* The red: what failed or went wrong, and deleting. The alert on a tab whose run
+     failed, "The agent ran into a problem", a failed step or subagent, lines a change took away,
+     a field that's wrong, Delete in a menu, a popup's red button, and the context
+     meter and usage-limit sign once full. */
+  --color-destructive: #9d0006;
+
+  /* The working blue: the spinner of a tab whose agent is working. The glow of a
+     renamed tab and the selection in a name are mixed from it. */
+  --color-working: #2563eb;
+
+  /* The green of what's done: the check on a tab with an answer, the check after
+     copying, and lines a change added. */
+  --color-success: #16a34a;
+
+  /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
+     a steer that failed, and the note that a diff was cut short. */
+  --color-warning: #c2412d;
+
+  /* The line under Bypass Permissions' name, the orange at 80%.
+     In this repo: src/components/claude-input/components/text-box/components/permission-mode-picker/components/BypassPermissionsOption.tsx. */
+  --color-warning-muted: color-mix(in oklab, var(--color-warning) 80%, transparent);
+
+  /* Amber, for a limit coming up: the context meter past 70%, the usage-limit sign
+     before the limit, and the warning beside the highest effort level. */
+  --color-caution: #d97706;
+
+  /* The heading of the usage-limit sign's tooltip, the amber or, once the limit is
+     reached, the red, with 20% of near-black.
+     In this repo: src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css. */
+  --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
+  --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
+
+  /* The dot of a step on a subagent's timeline once it went fine, or failed, in the
+     Claude Code extension for VS Code's own green and red, as the user asked for the
+     timeline to look as the extension's does.
+     In this repo: TimelineStep.css (see timeline-line). */
+  --color-timeline-done: #74c991;
+  --color-timeline-failed: #c74e39;
+
+  /* The dot of a subagent at work, and of the agents pill under the text box while one
+     works: the Claude Code extension for VS Code's own busy green, as the user asked for
+     subagents to show as they do there.
+     In this repo: src/components/claude-input/components/AgentDot.tsx
+     and src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
+  --color-agents-working: #89d185;
+
+  /* The agents pill under the text box while you point at it, 10% of near-black, as the
+     Claude Code extension for VS Code darkens its pills, as the user asked for subagents
+     to show as they do there.
+     In this repo: src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
+  --color-agents-pill-hover: color-mix(in oklch, var(--color-foreground) 10%, transparent);
+
+  /* The question mark in a circle on a tab whose agent needs your input, such as to
+     allow an edit: the amber with 20% of near-black, as the user picked in a design
+     review, which holds 4.1:1 on the sidebar and 3.6:1 on a selected row, where the
+     amber itself holds 2.9:1.
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx. */
+  --color-needs-input: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
+
+  /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or
+     was stopped, and of the agents pill under the text box while no subagent works.
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     src/components/claude-input/components/AgentDot.tsx
+     and src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
+  --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
+
+  /* The glow of a tab just renamed, the working blue at 14%.
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css. */
+  --color-renamed-glow: color-mix(in oklab, var(--color-working) 14%, transparent);
+
+  /* The fill of a line a diff adds (the green at 10%) or takes away (the red): in a
+     file Claude changed, and in a reply.
+     In this repo: src/components/claude-input/components/Diff.tsx, and
+     reply-markdown/ReplyMarkdown.css in
+     src/components/claude-input/components/message-list/components/. */
+  --color-diff-added: color-mix(in oklab, var(--color-success) 10%, transparent);
+  --color-diff-removed: color-mix(in oklab, var(--color-destructive) 10%, transparent);
+
+  /* The tree's lines down the left of an open run of tool calls, the grey at 15%.
+     In this repo: src/components/claude-input/components/message-list/components/step-run/StepRun.css. */
+  --color-step-tree: color-mix(in srgb, var(--color-muted-foreground) 15%, transparent);
+
+  /* The turn minimap's ticks: at rest (the grey at 40%), while you point at the
+     minimap (72%), and the turn you're reading (near-black at 82%).
+     In this repo: src/components/claude-input/components/message-list/components/turn-minimap/TurnMinimap.css. */
+  --color-minimap-tick: color-mix(in srgb, var(--color-muted-foreground) 40%, transparent);
+  --color-minimap-tick-hover: color-mix(in srgb, var(--color-muted-foreground) 72%, transparent);
+  --color-minimap-tick-current: color-mix(in srgb, var(--color-foreground) 82%, transparent);
+
+  /* ---- Meters and graphs ---- */
+
+  /* The track under a meter's bar, and the lines across a graph, 6% of near-black:
+     the bars and graphs of the Performance page.
+     In this repo: src/components/performance-monitor/components/MeterBar.tsx and
+     src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx. */
+  --color-meter-track: color-mix(in oklch, var(--color-foreground) 6%, transparent);
+
+  /* A graph of how busy the whole computer is: its line, the orange at 80%, and the
+     area under it, the orange at 15%.
+     In this repo: CpuGraph.tsx (see meter-track). */
+  --color-graph-computer: color-mix(in oklab, var(--color-warning) 80%, transparent);
+  --color-graph-computer-fill: color-mix(in oklab, var(--color-warning) 15%, transparent);
+
+  /* The area under a graph of the app itself, primary at 10%, under a line in
+     primary.
+     In this repo: CpuGraph.tsx (see meter-track). */
+  --color-graph-app-fill: color-mix(in oklch, var(--color-primary) 10%, transparent);
+
+  /* ---- Accent, links and code ---- */
+
+  /* The accent blue: the context meter's ring while there's room, and the fill of a
+     permission prompt's Allow once, a decision the turn waits on. The minimap's
+     focus ring and the text box's tint under dragged files are mixed from it. */
+  --color-accent-blue: #338ad3;
+
+  /* A link, and code inside a line of a reply, in the accent's darker blue, and its
+     underline at 45%. Pointing at a link darkens both, the underline to 75%. */
+  --color-link: #2f6da4;
+  --color-link-underline: color-mix(in oklab, var(--color-link) 45%, transparent);
+  --color-link-hover: #295984;
+  --color-link-hover-underline: color-mix(in oklab, var(--color-link-hover) 75%, transparent);
+
+  /* Code in a reply, in light terminal colours: keywords and tags violet, strings
+     green, numbers ochre, function names blue, types teal, and variables,
+     properties and attributes red. Comments are muted-foreground.
+     In this repo: ReplyMarkdown.css and codeHighlighter.ts, in
+     src/components/claude-input/components/message-list/components/reply-markdown/. */
+  --color-code-keyword: #7b5799;
+  --color-code-string: #2e6b3e;
+  --color-code-number: #87660f;
+  --color-code-title: #3b5aa6;
+  --color-code-type: #3d7a7a;
+  --color-code-variable: #a13c37;
+
+  /* ---- Shadows ---- */
+
+  /* The barely-there lift under what floats: a tooltip, a menu, a popup, a turn's
+     preview card. */
+  --shadow-popover: 0 4px 12px -4px oklch(0.18 0 0 / 5%);
+
+  /* A filled button's bevel: a faint light line along the top inside, a dark one
+     along the bottom, and a 1% shadow under it. The send button and a popup's
+     buttons (see button below). */
+  --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
+
+  /* A 1px line of 6% near-black under a small raised button: jump-to-latest. */
+  --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
+}
+
+/* A filled button: it sets --button-color to its fill, one of the colours above, such
+   as [--button-color:var(--color-primary)], and takes bg-button, border-button-edge,
+   hover:bg-button-hover and active:bg-button-active for its edge 13% darker than the
+   fill, and the fill 7% darker while pointed at and 14% while pressed. Inline, so
+   each is mixed where the button sets its fill. The send button and a popup's
+   buttons. */
+@theme inline {
+  --color-button: var(--button-color);
+  --color-button-edge: color-mix(in oklab, var(--button-color), #000 13%);
+  --color-button-hover: color-mix(in oklab, var(--button-color), #000 7%);
+  --color-button-active: color-mix(in oklab, var(--button-color), #000 14%);
+}

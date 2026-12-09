@@ -1,0 +1,23 @@
+import type { SessionSkill } from './SessionSkill.ts';
+import type { Skill } from './Skill.ts';
+import type { SkillSearch } from './SkillSearch.ts';
+
+// The skills on the Skills page, kept in the app's data folder, and finding more on disk
+// (see SkillsPage.main.ts).
+export interface SkillsBridge {
+  // The skills in the list, in the order they were added, each as its folder is now.
+  load(): Promise<Skill[]>;
+  // Saves the list: the skills' folders (paths), in the order they were added.
+  save(paths: string[]): Promise<void>;
+  // Opens the system's folder picker, and resolves with the folder picked, or null.
+  chooseFolder(): Promise<string | null>;
+  // Searches folder, and the folders in it, for skills (see SkillSearch).
+  search(folder: string): Promise<SkillSearch>;
+  // Opens the skill's folder (path) in the system's file manager, with its SKILL.md
+  // picked out.
+  showInFolder(path: string): Promise<void>;
+  // The skills in the list whose folders are still there, in the order they were added,
+  // as the + menu lists them for a chat whose session works in folder, or in the app's
+  // own folder when the chat has none (see SessionSkill).
+  forSession(folder: string | undefined): Promise<SessionSkill[]>;
+}

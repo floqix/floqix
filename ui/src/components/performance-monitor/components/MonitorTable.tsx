@@ -1,0 +1,64 @@
+import type { ReactNode } from 'react';
+import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+
+// The widths a column can have (see MonitorColumn), in px, each with the class that sets
+// it, written out in full for Tailwind.
+const COLUMN_WIDTHS: Record<NonNullable<MonitorColumn<unknown>['width']>, string> = {
+  64: 'w-16',
+  72: 'w-18',
+  80: 'w-20',
+  96: 'w-24',
+  160: 'w-40',
+  176: 'w-44',
+};
+
+// A table in a section's card on the Performance page (see MonitorSection), with its
+// columns (see MonitorColumn), a row for each of rows, keyed by rowKey, and what it says
+// when there are none (empty).
+//
+// Its look: 12px text, the headings medium and grey, 12px above them and 8px below, over
+// a hairline, then the rows, 10px above and below and parted by hairlines, every column
+// left-aligned, figures too, 12px apart, the first and last 16px in from the card's
+// edges.
+interface MonitorTableProps<Row> {
+  label: string;
+  columns: MonitorColumn<Row>[];
+  rows: Row[];
+  rowKey: (row: Row) => string;
+  empty?: ReactNode;
+}
+
+const EDGES = 'px-3 first:pl-4 last:pr-4';
+
+export function MonitorTable<Row>({ label, columns, rows, rowKey, empty }: MonitorTableProps<Row>) {
+  if (rows.length === 0 && empty) return <p className="px-4 py-2.5 text-control text-muted-foreground">{empty}</p>;
+  return (
+    <table aria-label={label} className="w-full table-fixed border-collapse text-small tabular-nums">
+      <colgroup>
+        {columns.map((column) => (
+          <col key={column.header} className={column.width && COLUMN_WIDTHS[column.width]} />
+        ))}
+      </colgroup>
+      <thead>
+        <tr className="border-b border-border text-muted-foreground">
+          {columns.map((column) => (
+            <th key={column.header} scope="col" className={`pt-3 pb-2 text-left font-medium ${EDGES}`}>
+              {column.header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="[&>tr+tr]:border-t [&>tr+tr]:border-border">
+        {rows.map((row) => (
+          <tr key={rowKey(row)}>
+            {columns.map((column) => (
+              <td key={column.header} className={`py-2.5 align-top break-words text-foreground ${EDGES}`}>
+                {column.cell(row)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

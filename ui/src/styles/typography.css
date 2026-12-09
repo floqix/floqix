@@ -1,0 +1,507 @@
+/*
+ * Text styles
+ * ===========
+ * All text in the app uses one of the text styles in this file, a fixed set.
+ * Each is one class, text-<name>, that sets the size, line height and
+ * letter-spacing together, and a heading's weight too, through Tailwind's
+ * theme variables for text (--text-<name>--line-height and the like). Use a
+ * style on its own: nothing else in the app sets a size, line height or
+ * letter-spacing, so no leading-* or tracking-* classes, no Tailwind sizes
+ * such as text-xs or text-sm, and no raw values such as text-[13px].
+ * src/styles/CLAUDE.md says how to use them and how to add one.
+ *
+ * The comment above each style says what it's for and where it goes in this
+ * app; pick the one whose uses match.
+ *
+ * On top of a style, text may take:
+ *   - a weight, Tailwind's:
+ *     - regular (400): nearly all text.
+ *     - font-medium (500): controls and small hierarchy, such as the name in
+ *       a row or card, sidebar section and nav items, and a selected value.
+ *     - font-semibold (600): headings and titles only (pages, dialogs, empty
+ *       states, headings inside a reply, status pills), which have it
+ *       already, and real emphasis, such as what's unread in the sidebar: a
+ *       session's title, and the name of a project or the heading of a
+ *       section with an unread session in it.
+ *     - font-bold (700): only the main heading of a dashboard-style page.
+ *   - font-mono, for code-like values: code, file paths, URLs, branches,
+ *     commands and terminal output. Fonts come from src/index.css: Geist for
+ *     all text, and Geist Mono for font-mono.
+ *   - tabular-nums, for numbers that should line up: times, counts, sizes,
+ *     line counts in diffs, usage figures.
+ *   - a colour, one of those in colors.css.
+ *
+ * Adapted from the reference design's type scale; see THIRD_PARTY_NOTICES.md.
+ * Modified from the original: kept only the font sizes, line heights and
+ * letter-spacing, combined into whole styles of one class each, written as
+ * Tailwind theme variables, some under names of our own; and wrote our own
+ * notes on where each style goes, from an audit of where the reference design
+ * uses them.
+ */
+
+@theme {
+  /* ---- Text styles, smallest first ---- */
+
+  /* 10px on a 16px line. The smallest readable text:
+     - line counts beside a changed file (+12 −3) and its status letter (M, A, D)
+     - the time at the right of a sidebar session row
+     - durations and timestamps on tool steps in the chat
+     - the note under an unavailable model in a model picker
+     - text inside thumbnail previews
+     Usually muted, and font-mono with tabular-nums for numbers.
+     In this repo:
+     src/components/sidebar/components/session-list/components/sidebar-tab/components/MessageAge.tsx
+     (how long since you last sent a tab's agent a message, in the sans font
+     with tabular-nums) and
+     src/components/claude-input/components/message-list/components/user-message/components/SentFiles.tsx
+     (a sent file's type tag, and its size with tabular-nums),
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx
+     ("exit 1", "failed" and "stopped" after a command, font-mono, with
+     tabular-nums for the figures) and
+     src/components/claude-input/components/message-list/components/WriteStep.tsx
+     (the lines a change added and took away, "failed" and "stopped", font-mono,
+     with tabular-nums for the figures) and
+     src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
+     (the value on a graph's top line, light grey, tabular-nums). */
+  --text-micro: 10px;
+  --text-micro--line-height: 16px;
+
+  /* 10px on a 16px line, letters spaced 0.06em apart: a menu's small heading,
+     such as "Add" over the text box's add menu.
+     In this repo:
+     src/components/claude-input/components/text-box/components/add-menu/AddMenu.tsx
+     (the "Add" heading of the add menu). */
+  --text-micro-wide: 10px;
+  --text-micro-wide--line-height: 16px;
+  --text-micro-wide--letter-spacing: 0.06em;
+
+  /* 11px on a 16px line. Captions and metadata beside or under the main text:
+     - help text under a setting, an approval or a form field
+     - counts at the right of a sidebar section
+     - URLs and file paths (font-mono)
+     - times and sizes (tabular-nums)
+     - keyboard-shortcut hints in <kbd>
+     - small errors inside a card (text-destructive)
+     - secondary details in notifications, the browser panel, and terminal
+       and script panels
+     - the language in the header of a code block in a reply
+     Regular and muted.
+     In this repo:
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (a code block's language),
+     src/components/claude-input/components/message-list/components/reply-actions/ReplyActions.tsx
+     (when a reply came, with tabular-nums),
+     src/components/claude-input/components/message-list/components/user-message/UserMessage.tsx
+     (when you sent a message, with tabular-nums) and
+     src/components/sidebar/components/UnreadCount.tsx
+     (how many sessions under a project or a sidebar heading are unread, with
+     tabular-nums),
+     src/components/claude-input/components/message-list/components/step-run/StepRun.tsx
+     (how many of a run's commands exited non-zero, and how many calls you stopped) and
+     src/components/claude-input/components/message-list/components/thinking-step/ThinkingStep.tsx
+     ("Thought" over a summary of Claude's thinking) and
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     ("Arguments" over what a tool was called with) and
+     src/components/claude-input/components/agent-step/AgentStep.tsx
+     (how a subagent in the background is doing, under its call) and
+     src/components/claude-input/components/agent-map/AgentMap.tsx
+     (a row's figures under its name, such as "4s · 24.0k tokens", with
+     tabular-nums) and
+     src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
+     (on a subagent's timeline, the line under a step's title, such as "Found 3
+     files", and the tick by a done todo) and
+     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     ("IN" and "OUT" in the box under a step) and
+     src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     (the Esc on a permission prompt's Deny, and how many more wait, with
+     tabular-nums) and on the Skills page, in src/components/skills-page/components/:
+     SkillRow.tsx (what a skill is for, under its name) and
+     SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
+     src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
+     red). */
+  --text-caption: 11px;
+  --text-caption--line-height: 16px;
+
+  /* 11px on tight lines (1.25), for a name over two lines in a small tile.
+     In this repo:
+     src/components/claude-input/components/message-list/components/user-message/components/SentFiles.tsx
+     (a sent file's tile, for its name). */
+  --text-caption-tight: 11px;
+  --text-caption-tight--line-height: 1.25;
+
+  /* 11px on snug lines (1.42), for a short description that may wrap, such as
+     the line under the name of an option in a menu.
+     In this repo: the five option files in
+     src/components/claude-input/components/text-box/components/permission-mode-picker/components/
+     (what each permission mode does, under its name). */
+  --text-caption-snug: 11px;
+  --text-caption-snug--line-height: 1.42;
+
+  /* 11px on relaxed lines (1.625), for 11px text over several lines in a step
+     Claude took:
+     - a command and what it printed, opened from its row (font-mono)
+     - the note in place of a tool's input or answer too big to keep
+     In this repo:
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.tsx
+     (a command and what it printed, font-mono) and
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     (the note in place of a tool's input or answer too big to keep) and
+     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     (what a step on a subagent's timeline was given and what came of it,
+     font-mono) and
+     src/components/claude-input/components/agent-map/components/AgentCard.tsx
+     (the prompt on a subagent's card, font-mono). */
+  --text-caption-relaxed: 11px;
+  --text-caption-relaxed--line-height: 1.625;
+
+  /* 11.5px on a 16px line.
+     - status pills, such as a session's state (semibold)
+     - details in a tooltip, such as how much of the usage limit is used
+     In this repo:
+     src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     (how much of the usage limit is used and when it resets, in its tooltip,
+     with tabular-nums). */
+  --text-detail: 11.5px;
+  --text-detail--line-height: 16px;
+
+  /* 11.5px on tight lines (1.25), for the line under a name in a small tile
+     (text-control-tight).
+     In this repo:
+     src/components/claude-input/components/text-box/components/attached-files/components/FileCard.tsx
+     (an attached file's type and size, with tabular-nums). */
+  --text-detail-tight: 11.5px;
+  --text-detail-tight--line-height: 1.25;
+
+  /* 12px on a 16px line. Secondary text, and the most used style:
+     - tooltips
+     - items in menus and dropdowns, such as the names in the text box's
+       permission mode menu
+     - small quiet buttons, such as "Show more" under a long message you sent
+     - form errors and alerts (text-destructive, role="alert")
+     - detail in lists and tables, such as a table in a reply
+     - code inside a line of a reply (font-mono)
+     - the smallest heading in a reply (semibold, muted)
+     - the queue of messages over the text box: its count (font-medium, muted),
+       its Steer button and what's happening to a message, and "Editing queued
+       message" with "Cancel edit" in the box
+     Regular. For 12px text over several lines, see text-small-relaxed.
+     In this repo:
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (tables, inline code, and the fourth and sixth levels of heading in a
+     reply), the five option files in
+     src/components/claude-input/components/text-box/components/permission-mode-picker/components/
+     (the names in the permission mode menu),
+     src/components/common/copy-button/CopyButton.tsx (its tooltip),
+     src/components/claude-input/components/message-list/components/reply-actions/components/RollbackButton.tsx
+     (its tooltip),
+     src/components/claude-input/components/RollbackDialog.tsx (what a rollback
+     costs, its first line in font-medium, and the files it puts back, in
+     font-mono),
+     src/components/common/IconButton.tsx (its tooltip),
+     src/components/sidebar/components/session-list/components/sidebar-tab/components/DeleteButton.tsx
+     (its tooltip),
+     src/components/sidebar/components/session-list/components/sidebar-tab/components/MarkUnseenButton.tsx
+     (its tooltip),
+     src/components/claude-input/components/text-box/components/context-meter/ContextMeter.tsx
+     (its tooltip, headed in font-medium, the counts in tabular-nums),
+     src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     (its tooltip, headed in font-medium),
+     src/components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.tsx
+     ("Show more" and "Show less"),
+     src/components/claude-input/components/text-box/components/queued-messages/QueuedMessages.tsx
+     (the count of queued messages, in font-medium),
+     src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
+     (a queued message's Steer button, and the line under it while it's
+     steered or when steering failed),
+     src/components/claude-input/components/text-box/components/EditingQueuedMessage.tsx
+     ("Editing queued message" and "Cancel edit"),
+     src/components/common/error-boundary/ErrorBoundary.tsx
+     (Try again and Reload where a part of the app crashed, and the error, in
+     font-mono, there and where the page as a whole crashed),
+     src/components/common/SidePanel.tsx
+     (the line under a side panel's title, and the captions over its sections,
+     in font-medium) and
+     src/pages/ReviewPage.tsx
+     (a design review's kicker, in font-medium, what an option follows, and
+     the note under the recommendation),
+     src/components/claude-input/components/message-list/components/step-run/StepRun.tsx
+     (the line that sums up a run of tool calls, and how many failed),
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx
+     (what a step did and what it did it to, and "failed" and "stopped") and
+     src/components/claude-input/components/message-list/components/WriteStep.tsx
+     ("Edited" and the file's path) and
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.tsx
+     (the note under a long output) and
+     src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     (a permission prompt's Deny and Allow once, and why an answer couldn't go,
+     in red),
+     src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
+     (a step's title on a subagent's timeline, set as a step's row sets one, and a
+     plan's items),
+     src/components/claude-input/components/agent-map/components/AgentCard.tsx
+     (that a subagent couldn't be stopped, in red),
+     src/components/claude-input/components/agent-map/components/SessionCard.tsx
+     (how many subagents are in each state, muted), and on the Performance page,
+     in src/components/performance-monitor/: PerformanceMonitor.tsx (its Clear
+     button), components/MonitorTable.tsx (its tables, the headings in
+     font-medium, figures in tabular-nums), components/TypingSection.tsx (the
+     legends under its bars, and the figures beside their headings),
+     components/ProcessesSection.tsx (the app's CPU and memory in all, beside its
+     heading) and components/cpu-section/components/CpuGraph.tsx (a graph's name,
+     in font-medium), and on the Skills page, in src/components/skills-page/:
+     pageButtons.ts (its buttons, such as Add skills) and
+     components/AddSkillsDialog.tsx (where a skill a search found is, what it's
+     for, and why it starts unchecked). */
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+
+  /* 12px on relaxed lines (1.6), for 12px text over several lines:
+     - descriptions and help text under a title, and the hint or the problem
+       under a field
+     - code blocks in a reply (font-mono)
+     - what went wrong in a failed turn, as it was reported (font-mono, muted,
+       in a quiet block)
+     - a queued message over the text box, and the start of a reply on a
+       turn's card
+     In this repo:
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (code blocks in a reply),
+     src/components/claude-input/components/message-list/components/TurnError.tsx
+     (what went wrong when Claude couldn't answer),
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     (why a tool call failed, in red, and what a tool answered, in font-mono),
+     src/components/claude-input/components/message-list/components/WriteStep.tsx
+     (why a change failed, in red),
+     src/components/claude-input/components/Diff.tsx
+     (the note under a diff cut short),
+     src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
+     (the start of the reply on a turn's card),
+     src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
+     (a queued message, on one line),
+     src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
+     (the hint or the problem under a field) and
+     src/pages/ReviewPage.tsx
+     (each option's for and against) and
+     src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     (why claude asks, under a permission prompt's question) and
+     src/components/skills-page/components/SkillDetails.tsx
+     (a skill's instructions, in font-mono, as a code block in a reply). */
+  --text-small-relaxed: 12px;
+  --text-small-relaxed--line-height: 1.6;
+
+  /* 12px on 1.55 lines, for code in a step Claude took (font-mono):
+     - the diff of a file Claude changed, and a diff in a reply, drawn the same
+       way
+     - what a tool was called with
+     In this repo:
+     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     (what a tool was called with),
+     src/components/claude-input/components/Diff.tsx
+     (the diff of a file Claude changed, or a subagent changed, or that Claude
+     asks to make),
+     src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     (the command, path or input a permission request is about) and
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (a diff in a reply). */
+  --text-small-code: 12px;
+  --text-small-code--line-height: 1.55;
+
+  /* 13px on a 20px line. Dense controls and compact rows:
+     - the pickers under the text box, such as the model and permission mode
+       (muted)
+     - toolbar and board buttons
+     - rows in settings lists and tables
+     - small dialog titles, such as an artifact's name
+     - the empty message inside a panel
+     - the name on a card (font-medium)
+     - rows in a right-click or ⋯ menu, such as a session's
+     - the line under a confirmation popup's title (muted)
+     Regular; medium for the name of a row or card.
+     In this repo:
+     src/components/claude-input/components/text-box/components/permission-mode-picker/PermissionModePicker.tsx
+     (the permission mode picker beside the send button),
+     src/components/claude-input/components/text-box/components/ModelLabel.tsx
+     (the model and effort level after the context meter),
+     src/components/claude-input/components/text-box/components/add-menu/components/FilesItem.tsx
+     (the add menu's Files row),
+     src/components/common/menuStyles.ts
+     (the rows of a tab's right-click menu and of a project's ⋯ menu),
+     src/components/common/dialog/Dialog.tsx
+     (the line under a popup's title),
+     src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
+     (the labels over its fields, semibold),
+     src/components/claude-input/components/agent-map/AgentMap.tsx
+     (a row's name, medium, or the conversation's, semibold),
+     src/components/claude-input/components/agent-map/components/AgentCard.tsx
+     (what a subagent is doing now, why it failed, the headings it folds under,
+     and its tool calls, each tool's name in medium),
+     src/components/claude-input/components/agent-map/components/SessionCard.tsx
+     (how many subagents the conversation has started), and on the Performance
+     page, in muted grey, in src/components/performance-monitor/:
+     PerformanceMonitor.tsx (the line under its title),
+     components/MonitorSection.tsx (the line under a section's heading),
+     components/MonitorRow.tsx (the line under a row's label),
+     components/MonitorTable.tsx (what an empty table says) and
+     components/TypingSection.tsx (what most of a slow key's time went on), and
+     on the Skills page, in src/components/skills-page/: SkillsPage.tsx (the line
+     under its title, and what it says with no skills, or none that match),
+     components/SkillRow.tsx (a skill's name, medium), components/ToolbarSearch.tsx
+     (what you type into its search) and components/AddSkillsDialog.tsx (what the
+     popup says while it searches, and when it found nothing). */
+  --text-control: 13px;
+  --text-control--line-height: 20px;
+
+  /* 13px on tight lines (1.25), for a name with a line under it in a small tile.
+     In this repo:
+     src/components/claude-input/components/text-box/components/attached-files/components/FileCard.tsx
+     (an attached file's name). */
+  --text-control-tight: 13px;
+  --text-control-tight--line-height: 1.25;
+
+  /* 14px on a 20px line, for 14px text on one line, in rows and controls:
+     - sidebar rows: session and tab titles; section and nav items in
+       font-medium
+     - buttons, such as a dialog's Cancel and Delete, and suggestion chips
+     - what you type in a field, and a name as you rename it
+     - "Worked for 12s" above a reply (muted)
+     - what the agent is doing while it works, such as "Thinking" (muted,
+       with a band sweeping across it), and beside it for how long (muted,
+       tabular-nums)
+     - how a turn ended without an answer, such as "The agent ran into a
+       problem" (font-medium and text-destructive when it failed)
+     - a reply's fifth level of heading, as plain text at this size
+     In this repo:
+     src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.tsx (tab titles,
+     semibold while unread),
+     src/components/sidebar/components/SectionHeading.tsx (the "Sessions" and "Projects" headings,
+     medium, or semibold while a session under them is unread),
+     src/components/sidebar/components/PerformanceSection.tsx (the Performance
+     row at the sidebar's foot, medium),
+     src/components/sidebar/components/SkillsSection.tsx (the Skills row over it,
+     medium),
+     src/components/sidebar/components/projects-section/components/project-item/ProjectItem.tsx
+     (a project's name, medium, or semibold while a session in it is unread),
+     src/components/common/RenameField.tsx
+     (a tab's or project's name as you rename it),
+     src/components/common/dialog/Dialog.tsx
+     (a popup's buttons, such as Cancel and Delete),
+     src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
+     (what you type in its fields),
+     src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
+     (the "Thinking" label and its timer),
+     src/components/claude-input/components/message-list/components/WorkedFor.tsx
+     ("Worked for 12s"),
+     src/components/claude-input/components/message-list/components/TurnError.tsx
+     ("The agent ran into a problem"),
+     src/components/claude-input/components/message-list/components/TurnStopped.tsx
+     ("The agent was interrupted by you", muted),
+     src/components/common/error-boundary/ErrorBoundary.tsx
+     ("The app hit an unexpected error." where a part of the app crashed, and
+     "Restart the app if this keeps happening." where the page as a whole
+     crashed, muted)
+     and
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (a reply's fifth level of heading) and
+     src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
+     (a permission prompt's question), and on the Performance page, in
+     src/components/performance-monitor/components/: MonitorSection.tsx (a
+     section's heading, medium), MonitorRow.tsx (a row's label, and its figure
+     in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
+     the Skills page, in src/components/skills-page/components/AddSkillsDialog.tsx
+     (the name of a skill a search found, medium). */
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+
+  /* 14px on 1.5 lines. Body text: the default for anything a person reads that
+     has no style of its own (see body at the end of this file):
+     - body copy in settings, dialogs and pages, and errors that fill a page or
+       panel
+     - a popup's title (semibold)
+     In this repo: all text with no style of its own,
+     src/components/common/dialog/Dialog.tsx
+     (a popup's title, semibold),
+     src/pages/ReviewPage.tsx (a design review's text) and
+     src/components/skills-page/components/SkillDetails.tsx (what a skill's
+     details say, such as what it's for). */
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+
+  /* 14px on 1.58 lines: the agent's reply, and in the chat your message
+     bubbles too.
+     In this repo:
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (Claude's replies) and
+     src/components/claude-input/components/message-list/components/user-message/UserMessage.tsx
+     (your message bubbles). */
+  --text-reply: 14px;
+  --text-reply--line-height: 1.58;
+
+  /* 14px on 1.6 lines: what you type in the text box, and its hint.
+     In this repo:
+     src/components/claude-input/components/text-box/TextBox.tsx
+     (typed text and hint). */
+  --text-prompt: 14px;
+  --text-prompt--line-height: 1.6;
+
+  /* 14px on snug lines (1.42), semibold: a small heading or title that may wrap
+     onto a second line, such as the middle headings in a reply.
+     In this repo:
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (a reply's second- and third-level headings) and
+     src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
+     (your message on a turn's card, in font-medium). */
+  --text-title: 14px;
+  --text-title--line-height: 1.42;
+  --text-title--font-weight: 600;
+
+  /* 15px on snug lines (1.42), semibold. Titles one step above body text:
+     - dialog and section titles
+     - titles of cards and items in larger views, such as an automation's name
+     - the title of an empty board
+     - stat values
+     - the top heading in a reply
+     Semibold, or font-medium on top.
+     In this repo:
+     src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     (a reply's top heading) and
+     src/pages/ReviewPage.tsx (a design review's section and option titles) and
+     src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
+     (the figure on a graph of the Performance page, a stat value, font-medium,
+     tabular-nums) and
+     src/components/common/SidePanel.tsx (a side panel's title, such as the
+     name over a skill's details). */
+  --text-subtitle: 15px;
+  --text-subtitle--line-height: 1.42;
+  --text-subtitle--font-weight: 600;
+
+  /* 17px on 1.5 lines, semibold: the heading of a state that takes the place of
+     what's usually there, such as the screen that a crash in the page as a
+     whole leaves, or a "nothing here yet" screen.
+     In this repo: src/components/common/error-boundary/ErrorBoundary.tsx (the heading where
+     the page as a whole crashed). */
+  --text-state-heading: 17px;
+  --text-state-heading--line-height: 1.5;
+  --text-state-heading--font-weight: 600;
+
+  /* 21px on tight lines (1.25), semibold, letters 0.025em closer together: a
+     page's title, such as the main heading of a dashboard-style page (font-bold
+     on top) or a page title you edit in place.
+     In this repo: src/pages/ReviewPage.tsx (a design review's title),
+     src/components/performance-monitor/PerformanceMonitor.tsx (the Performance
+     page's title) and src/components/skills-page/SkillsPage.tsx (the Skills
+     page's title). */
+  --text-heading: 21px;
+  --text-heading--line-height: 1.25;
+  --text-heading--letter-spacing: -0.025em;
+  --text-heading--font-weight: 600;
+
+}
+
+/* Text with no style of its own is body text (text-body). */
+@layer base {
+  body {
+    font-size: --theme(--text-body);
+    line-height: --theme(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+}

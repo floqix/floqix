@@ -1,0 +1,5 @@
+{
+  // A Debug button above each script in a package.json, such as the app's canary
+  // (npm run canary, in ui/package.json), rather than one above them all that asks which.
+  "debug.javascript.codelens.npmScripts": "all"
+}

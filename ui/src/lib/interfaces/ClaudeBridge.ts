@@ -1,0 +1,50 @@
+import type { AskRequest } from './AskRequest.ts';
+import type { SendResult } from './SendResult.ts';
+import type { SteerRequest } from './SteerRequest.ts';
+import type { PermissionAnswer } from './PermissionAnswer.ts';
+import type { StopAgentRequest } from './StopAgentRequest.ts';
+import type { RollbackFiles } from './RollbackFiles.ts';
+import type { RollbackRequest } from './RollbackRequest.ts';
+import type { RollbackPreview, RunEvent, Unsubscribe } from '../bridge.ts';
+import type { ClaudeSettings } from './ClaudeSettings.ts';
+
+// The claude CLI, which the main process runs for the page (see ClaudeInput.main.ts and
+// modelSettings.main.ts).
+export interface ClaudeBridge {
+  // Sends a prompt (see AskRequest). What comes of it comes as run events.
+  ask(request: AskRequest): Promise<SendResult>;
+  // Steers a message into a run while claude works on it (see SteerRequest).
+  steer(request: SteerRequest): Promise<SendResult>;
+  // Stops what claude is answering in the run with the ID runId, as Esc does in Claude
+  // Code. The answer then says it was stopped. Resolves with {} once claude has been
+  // asked, or { error } when the run has ended.
+  stop(runId: string): Promise<SendResult>;
+  // Answers what Claude waits on you to allow or deny (see PermissionAnswer). Resolves
+  // with {} once claude has the answer, or { error } when it no longer waits on it.
+  answerPermission(answer: PermissionAnswer): Promise<SendResult>;
+  // Stops a subagent of a run while it works (see StopAgentRequest), as Stop agent does
+  // in the Claude Code extension for VS Code. Resolves with {} once claude has been
+  // asked, or { error } when the run has ended.
+  stopAgent(request: StopAgentRequest): Promise<SendResult>;
+  // Says what rolling a chat back would do to the files Claude changed (see
+  // RollbackPreview), without changing anything.
+  previewRollback(request: RollbackFiles): Promise<RollbackPreview>;
+  // Rolls a chat back (see RollbackRequest): its claude ends, with anything it runs in
+  // the background, the main process forgets the tab's runs, and the files go back as
+  // they were when restoreFiles asks. Resolves with {} once that's done, after which the
+  // chat drops the exchange and what came after it, or with { error } when it couldn't
+  // be, such as while Claude works or when the files couldn't be put back.
+  rollback(request: RollbackRequest): Promise<SendResult>;
+  // Calls listener(tabId, event) for each thing that happens in a tab's runs (see
+  // RunEvent).
+  onRunEvent(listener: (tabId: number, event: RunEvent) => void): Unsubscribe;
+  // Asks for all the main process has of the tab's runs, which comes as run events, for a
+  // chat that's starting over to take them up.
+  follow(tabId: number): Promise<void>;
+  // The numbers of the tabs whose runs the main process still has.
+  runningTabs(): Promise<number[]>;
+  // The model and effort level claude works with, or undefined when it doesn't say.
+  settings(): Promise<ClaudeSettings | undefined>;
+  // Calls listener(settings) each time a run says them.
+  onSettings(listener: (settings: ClaudeSettings) => void): Unsubscribe;
+}

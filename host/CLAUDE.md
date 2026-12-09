@@ -1,0 +1,82 @@
+# host
+
+What runs on a host, another computer that a project's sessions run on (see "Projects on another computer" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` makes the container, and `src/` is the host server, its main program. The app is to start the container on a host over SSH, with the user's own SSH login, and reach the host server through it. The Dockerfile's comments say why each part is there.
+
+## The container
+
+Debian, with Claude Code, git and Node, and claude run as a user of its own, `claude`, not root, as is the host server, which starts it.
+
+## The host server
+
+The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever its computer sleeps or the network goes.
+
+- The app reaches it with `ssh <host> docker exec -i agentic-ide host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
+- Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
+- It runs claude with the arguments and folder the app gives, as the app runs claude on this computer (see `ui/src/components/claude-input/ClaudeInput.main.ts`), and passes on its output without reading it.
+- When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
+
+Its files, in `src/`:
+
+- `main.ts`: the `host-server` command. `host-server` serves, and `host-server connect` joins its input and output to the server.
+- `server.ts`: the socket, and the requests each connection sends.
+- `processes.ts`: the claude processes, their events and their input.
+- `eventLog.ts`: a process's events, in its file.
+- `protocol.ts`: the messages, which the app is to import too.
+
+## Working on the server
+
+In this folder, `npm install`, then `npm test` and `npm run typecheck`.
+
+- It's TypeScript as the app's main process is (see "TypeScript" in `ui/CLAUDE.md`): Node runs it as it is, with no build, so use only TypeScript that can simply be removed, and import our own files with their `.ts` extension.
+- It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
+- The tests run a stand-in for claude, `src/fakeClaude.ts`, and share their helpers in `src/testing.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
+- The server runs on Linux only, in the container, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `socketPath` in `src/testing.ts`), and the test of a socket file left behind is skipped. So run them on Linux as well, in the toolbox (see `toolbox/CLAUDE.md`): `docker compose -f toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
+
+## Building and starting it
+
+The image builds from this folder. The app is to send it to a host as a tar archive over SSH, which `docker build` takes on standard input as the folder to build from: `tar -c --exclude=node_modules . | ssh <host> docker build -t agentic-ide -`. Docker doesn't read `.dockerignore` from such an archive, so the archive leaves out `node_modules` itself. Here, in this folder, where `npm run build` runs the first of these:
+
+```sh
+docker build -t agentic-ide .
+docker run -d --name agentic-ide --restart unless-stopped \
+  -v agentic-ide-claude:/home/claude/.claude \
+  -v agentic-ide-workspace:/workspace \
+  -v agentic-ide-server:/var/lib/host-server \
+  agentic-ide
+docker exec -it agentic-ide claude
+```
+
+- The volume `agentic-ide-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is made again, from the same image or a newer one.
+- The volume `agentic-ide-workspace` holds the projects' folders, such as `/workspace/my-project`.
+- The volume `agentic-ide-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is made again.
+- `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
+- In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
+
+## Signing Claude in
+
+A host signs in once, with a sign-in of its own: this computer's is never copied there. Any one of:
+
+- Run `docker exec -it agentic-ide claude` and follow its sign-in. Open the link it prints in a browser on any computer, sign in, and paste the code the browser shows into claude's prompt.
+- Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
+- Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
+
+## Keep in mind
+
+- Claude Code comes from Anthropic's apt repository, on its stable channel, about a week behind the newest release. A package install doesn't update itself, so the container keeps the version of the image's last build. For a newer one, build the image again and make the container again from it; the volumes keep the sign-in and the history.
+- The managed settings file keeps history ten years, as claude otherwise deletes a session's history 30 days after its last use. But when the account claude signs in with gets settings from its organization's admin console, claude reads those in place of the file, and history goes after 30 days unless they set `cleanupPeriodDays`.
+- The host server keeps every event of a process until the app forgets the process (`forget`), so the app is to forget each one once it has its end.
+- Anything that runs as `claude` in the container can reach the host server's socket, the commands claude runs included, and so could write to or end any session's claude. That's no more than it could do already, as `claude` owns every file there, including each session's history.
+
+## Checking a change
+
+Run the tests and the type check, here and in the toolbox (see "Working on the server"). Then check the image end to end with `npm run check`, which needs Docker running, or in the toolbox: `docker compose -f toolbox/compose.yaml run --rm toolbox check`, from the repository's folder. `scripts/check.ts` builds the image under a name of its own, so a real one isn't touched, starts a container from it, and checks that:
+
+- the host server is the container's main program, under tini, as the `claude` user;
+- Claude Code runs: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
+- the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
+- a claude started as the app starts it keeps running through a dropped connection. The next connection sends it a message, twice, as the app sends again what it isn't sure arrived, and claude takes it once. That connection gets everything it missed;
+- the host server's tests pass in the container;
+- `docker stop` takes a moment, as the server ends each claude itself;
+- once the container is made again from the same volumes, Claude's sign-in file and the server's records are still there.
+
+It removes its image, container and volumes when it ends, as it does when it fails or is stopped. If one is killed, `npm run check -- --clean` removes what it left. That also removes whatever a check that's running has made, so run it only when no other check runs. When you're done, if Docker Desktop wasn't running before, stop it with `docker desktop stop`.

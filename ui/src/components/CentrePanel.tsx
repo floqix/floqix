@@ -1,0 +1,120 @@
+import { Profiler, type CSSProperties } from 'react';
+import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
+import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
+import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
+import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
+import { SkillsPage } from '@/components/skills-page/SkillsPage';
+import type { Chat, Host, SavedSessions, Tab } from '@/lib/bridge';
+import { PagePerformance } from '@/lib/pagePerformance';
+import { SessionStore } from '@/lib/sessionStore';
+
+// The middle of the panel with the sidebar at its starting width and no side panel
+// open: half-way between the sidebar's edge there and the panel's right edge, 8px in
+// from the window's (its mr-2). What the panel shows stays centred there in the window,
+// whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).
+const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
+  '--centre-home': `calc((${SIDEBAR_WIDTH}px + 100vw - 8px) / 2)`,
+};
+
+// The panel beside the sidebar: the chat of the tab you're in (openId), or, in its
+// place, the page the sidebar opened (page), the Skills page (SkillsPage) or the
+// Performance page (PerformanceMonitor). Every tab in tabs has its own chat
+// (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes
+// for it is there when you go back. Each picks up its conversation where it was saved
+// (restored), works in its tab's folder (folderOf) on its host (hostOf), saves its
+// conversation as it changes, and reports on its tab, by the tab's number, through
+// onTabMessage and the props after it. A chat's + menu can open the Skills page
+// (onOpenSkills; see AddMenu). A crash in a chat or a page takes only its own
+// place (see ErrorBoundary), and React's Profilers time each one for the Performance
+// page (see recordRender).
+//
+// Its look: 8px in from the title bar above it and the window's right and bottom edges,
+// 12px corners, in the background colour, with no edge, so nothing separates it from the
+// sidebar. What it shows sits in a column (centre-column) that stays where it is in the
+// window, centred on CENTRE_HOME, as the panels beside it change.
+interface CentrePanelProps {
+  tabs: Tab[];
+  openId: number | null;
+  page: Page;
+  restored: SavedSessions['chats'] | undefined;
+  folderOf: (tab: Tab) => string | undefined;
+  hostOf: (tab: Tab) => Host | undefined;
+  onTabMessage: (id: number, text: string) => void;
+  onRenameTab: (id: number, name: string) => void;
+  onTabWorkingChange: (id: number, working: boolean, at: number) => void;
+  onTabFailedChange: (id: number, failed: boolean) => void;
+  onTabDone: (id: number, failed: boolean) => void;
+  onTabPermission: (id: number, question: string) => void;
+  onTabAskingChange: (id: number, asking: boolean) => void;
+  onForkTab: (id: number, chat: Chat) => Promise<ForkResult>;
+  onOpenSkills: () => void;
+}
+
+export function CentrePanel({
+  tabs,
+  openId,
+  page,
+  restored,
+  folderOf,
+  hostOf,
+  onTabMessage,
+  onRenameTab,
+  onTabWorkingChange,
+  onTabFailedChange,
+  onTabDone,
+  onTabPermission,
+  onTabAskingChange,
+  onForkTab,
+  onOpenSkills,
+}: CentrePanelProps) {
+  const { recordRender } = PagePerformance.usePagePerformance();
+  // Where each chat saves its conversation (see SessionStore).
+  const sessionStore = SessionStore.useSessionStore();
+
+  return (
+    <main style={CENTRE_HOME} className="my-2 mr-2 min-w-0 flex-1 overflow-hidden rounded-[12px] bg-background">
+      {tabs.map((tab) => (
+        <ErrorBoundary
+          key={tab.id}
+          fallback={(tryAgain, error) => tab.id === openId && <CrashPanel onTryAgain={tryAgain} error={error} />}
+        >
+          <Profiler id={`chat:${tab.id}`} onRender={recordRender}>
+            <ClaudeInput
+              tabId={tab.id}
+              active={tab.id === openId}
+              cwd={folderOf(tab)}
+              host={hostOf(tab)}
+              formerFolders={tab.formerFolders}
+              restored={restored?.[tab.id]}
+              onMessage={(text) => onTabMessage(tab.id, text)}
+              onRename={(name) => onRenameTab(tab.id, name)}
+              onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
+              onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
+              onDone={(failed) => onTabDone(tab.id, failed)}
+              onPermission={(request) => onTabPermission(tab.id, request.question)}
+              onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
+              onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
+              onFork={(chat) => onForkTab(tab.id, chat)}
+              onOpenSkills={onOpenSkills}
+            />
+          </Profiler>
+        </ErrorBoundary>
+      ))}
+      {page === 'skills' && (
+        <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+          <Profiler id="skills" onRender={recordRender}>
+            <SkillsPage />
+          </Profiler>
+        </ErrorBoundary>
+      )}
+      {page === 'performance' && (
+        <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+          <Profiler id="performance" onRender={recordRender}>
+            <PerformanceMonitor tabs={tabs} />
+          </Profiler>
+        </ErrorBoundary>
+      )}
+    </main>
+  );
+}

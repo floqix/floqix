@@ -1,0 +1,82 @@
+/*
+ * The turn minimap's ticks (TurnMinimap.tsx), in the light theme's colours: grey is
+ * muted-foreground and near-black foreground, and the ticks' shades of them are the
+ * palette's minimap-tick colours (src/styles/colors.css).
+ *
+ * Each tick is a 2px dash, its right end 3px from the column's right edge, growing to
+ * the left. Resting, it's 7px of 40% grey at 28% opacity; the turn you're reading is
+ * 13px of 82% near-black. Pointing at the column (or keyboard focus on it) brings them
+ * up to 9px of 72% grey, and the turn you're reading to 11px of solid grey. Around the
+ * tick under the pointer they swell: 15px two ticks away, 21px next to it, and the tick
+ * itself 28px of solid near-black. Widths ease over 180ms on an expo ease-out, colour
+ * and opacity over 140ms; nothing moves under reduced motion.
+ */
+
+/* An 8px strip around each tick takes the pointer for the ticks. Where they crowd
+   closer than that, the strips overlap, and a press goes to the tick nearest the
+   pointer (TurnMinimap.tsx). */
+.turn-minimap-hit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  transform: translateY(-50%);
+}
+
+.turn-minimap-tick {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  width: 7px;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: var(--color-minimap-tick);
+  opacity: 0.28;
+  transition:
+    width 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+.turn-minimap-tick.is-current {
+  width: 13px;
+  background: var(--color-minimap-tick-current);
+  opacity: 1;
+}
+
+.turn-minimap:is(:hover, :focus-visible) .turn-minimap-tick {
+  width: 9px;
+  background: var(--color-minimap-tick-hover);
+  opacity: 0.96;
+}
+
+.turn-minimap:is(:hover, :focus-visible) .turn-minimap-tick.is-current {
+  width: 11px;
+  background: var(--color-muted-foreground);
+}
+
+/* These come last and are as specific as the rules above, so the swelling wins over
+   them, also on the tick of the turn you're reading. */
+.turn-minimap .turn-minimap-tick.is-near,
+.turn-minimap:is(:hover, :focus-visible) .turn-minimap-tick.is-near {
+  width: 15px;
+}
+
+.turn-minimap .turn-minimap-tick.is-adjacent,
+.turn-minimap:is(:hover, :focus-visible) .turn-minimap-tick.is-adjacent {
+  width: 21px;
+}
+
+.turn-minimap .turn-minimap-tick.is-pointed,
+.turn-minimap:is(:hover, :focus-visible) .turn-minimap-tick.is-pointed {
+  width: 28px;
+  background: var(--color-foreground);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-minimap-tick {
+    transition: none;
+  }
+}

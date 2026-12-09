@@ -1,0 +1,24 @@
+# SidebarTab
+
+A session's row in the sidebar.
+
+## Deleting a tab
+
+The trash that takes the time's place on the row while you point at it, and the popup that asks first. For a fork, the popup says its worktree goes too.
+
+## A tab's right-click menu, and renaming in place
+
+The menu has Rename and Delete session, and Rename turns the title into a field.
+
+- As the user asked, the right-click also makes the session current, as a click does.
+- From a design review of how renaming should feel, the user picked motion: the title turns into a field once the menu has faded out, and once you keep a new name, the row lights up in the rename field's light blue and fades back over a second, as Basecamp's "yellow fade" shows what just changed.
+
+## What each tab's agent is doing
+
+On its row: a spinner while the agent works, on through the messages you've queued, even when you stop it with one waiting; an amber question mark in a circle in the spinner's place while the agent waits on you to allow or deny something, such as an edit; once it's done, a green check while an answer you haven't opened waits, a red alert instead when that answer was an error, and a small grey dot when there's nothing new; and how long since you last sent it a message. Opening a tab marks it seen, and as the user asked, the tab you're in never turns unread: an answer that comes while you're in it leaves it seen. A button over a seen tab's mark marks it unseen again.
+
+- From design reviews, the user picked the green check and the small dot, so a finished tab isn't taken for a working one; and an unread tab's title in semibold near-black.
+- From a design review, the user picked the question mark in a circle, drawn as the check and the alert are, in an amber darker than the light theme's, as a bare question mark in the lighter amber was the faintest mark in the sidebar at 12px.
+- As the user asked, so a question doesn't hide behind a spinner, a tab whose agent waits on you is also as an unread one is: its title in semibold near-black, and counted with the unread ones by its project and section.
+- As the user asked, a working tab's title stays as it is.
+- The button that marks a tab unseen is the user's design.

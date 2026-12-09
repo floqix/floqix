@@ -1,0 +1,27 @@
+# toolbox
+
+A container for testing, building and checking the rest of the repository the same way from any computer that has Docker: Linux, with Node and Docker's command line. `compose.yaml` mounts the repository into it, at `/repo`, and this computer's Docker, so the images it builds and the containers it starts are this computer's, beside the toolbox rather than inside it. `Dockerfile` makes it from Docker's official Node and Docker images, with nothing from apt.
+
+## Running it
+
+From the repository's folder, with Docker running:
+
+```sh
+docker compose -f toolbox/compose.yaml run --rm toolbox <command>
+```
+
+Its commands are the host server's npm scripts (see `host/package.json`), and without one it lists them:
+
+- `test`: the host server's tests, on Linux, where it runs, so with the one test Windows skips.
+- `typecheck`: the host server's type check.
+- `build`: the host's image, as `agentic-ide`.
+- `check`: builds the host's image under a name of its own and checks it end to end (see "Checking a change" in `host/CLAUDE.md`). `check -- --clean` removes what a check that was killed left behind.
+
+Each run first installs the host server's packages for Linux, in place of the repository's `host/node_modules`, which holds this computer's: they go into a volume of the run's own, which goes with it. npm's cache stays in the volume `agentic-ide-toolbox_npm-cache`, so that takes about a second.
+
+## Keep in mind
+
+- What the toolbox runs with Docker runs on this computer's Docker, which can't see the toolbox's own folders: a path such as `/repo` in `docker run -v` would be one on Docker's side, not the repository. So `host/scripts/check.ts` gives the containers it starts volumes, never folders. `docker build` is fine, as the docker command sends Docker the folder to build from.
+- Anything that runs in the toolbox can do whatever this computer's Docker can, through the socket `compose.yaml` mounts.
+- The first run makes the toolbox's image, `agentic-ide-toolbox`. After a change to `Dockerfile`, add `--build` after `run` to make it again.
+- To remove it from a computer: `docker image rm agentic-ide-toolbox` and `docker volume rm agentic-ide-toolbox_npm-cache`.

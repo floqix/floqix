@@ -1,0 +1,45 @@
+// Runs in the main process (see the top of main.ts): how the app starts claude, for the
+// files beside it that run it, ClaudeInput.main.ts and modelSettings.main.ts.
+import { spawn as spawnProcess, type SpawnOptionsWithoutStdio } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export class ClaudeCommand {
+  // Claude Code's installer puts claude in ~/.local/bin, which isn't always on PATH.
+  private static readonly INSTALLED = path.join(os.homedir(), '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude');
+  private static readonly CLAUDE = fs.existsSync(ClaudeCommand.INSTALLED) ? ClaudeCommand.INSTALLED : 'claude';
+
+  // The variable that has claude keep file checkpoints when it runs for an app (see
+  // environment).
+  private static readonly CHECKPOINTS = 'CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING';
+
+  // The environment claude runs in: the app's (env), without NODE_OPTIONS. The app picks
+  // that up from wherever it was started, for Node programs: VS Code's debugger, for one,
+  // sets it in VS Code's terminals (Auto Attach). The claude that Claude Code's installer
+  // puts in place isn't Node, but it reads NODE_OPTIONS all the same, and given an option
+  // it doesn't know, such as the debugger's --inspect-publish-uid, it exits at once and
+  // prints nothing. Names are compared in capitals, as on some systems an environment
+  // variable's name can be written in any case.
+  //
+  // It also has claude keep file checkpoints, as Claude Code does when you use it in a
+  // terminal: before Claude first changes a file after each message, claude keeps a copy
+  // of it, so a rollback can put the files back as they were at that message (see
+  // rewindFiles.main.ts). claude keeps none when it runs for an app (-p) unless asked.
+  // Claude Code's own settings still have the last word: one that turns checkpoints off
+  // (fileCheckpointingEnabled, or CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING) keeps them off.
+  static environment(env: NodeJS.ProcessEnv = process.env) {
+    const kept = Object.entries(env).filter(([name]) => {
+      const upper = name.toUpperCase();
+      return upper !== 'NODE_OPTIONS' && upper !== ClaudeCommand.CHECKPOINTS;
+    });
+    return { ...Object.fromEntries(kept), [ClaudeCommand.CHECKPOINTS]: 'true' };
+  }
+
+  // Starts claude with args, in its environment (see environment), with any other
+  // options for spawn, such as cwd. windowsHide stops Windows from opening a console
+  // window for it.
+  static spawn(args: string[], options: SpawnOptionsWithoutStdio = {}) {
+    return spawnProcess(ClaudeCommand.CLAUDE, args, { ...options, env: ClaudeCommand.environment(), windowsHide: true });
+  }
+}

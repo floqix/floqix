@@ -1,0 +1,85 @@
+import { ChevronDown, Monitor, Plus, Servers } from '@mynaui/icons-react';
+import { DropdownMenu } from 'radix-ui';
+import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { MenuStyles } from '@/components/common/menuStyles';
+import type { Host } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
+
+// A row of the menu that's a computer to pick: the app's menu row (MenuStyles.ROW),
+// with the 7% fill of what's picked on the one picked.
+const PICK_ROW = `${MenuStyles.ROW} ${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
+
+// The New project popup's Machine field: the computer the project's folder is on, This
+// computer (hostId undefined) or one of the hosts (hosts), whose number goes to
+// onChange. A host the app can't reach says Offline after its name, and can still be
+// picked, as the app can't reach any host yet (see HostStatuses). Add a host…, under a
+// line at the end, asks for the Add a host popup through onAddHost. id names the button
+// for the field's label.
+//
+// Its look: a raised grey button showing what's picked, with its icon, a monitor or a
+// server, and a 16px chevron at half strength; and the list under it, lined up with its
+// right end, in the app's menu (see menuStyles), at least as wide as the button. It's a
+// menu rather than a select, as it also holds Add a host….
+interface MachineSelectProps {
+  id: string;
+  hosts: Host[];
+  hostId: number | undefined;
+  onChange: (hostId: number | undefined) => void;
+  onAddHost: () => void;
+}
+
+export function MachineSelect({ id, hosts, hostId, onChange, onAddHost }: MachineSelectProps) {
+  const hostStatuses = HostStatuses.useHostStatuses();
+  const host = hosts.find((each) => each.id === hostId);
+  const Icon = host ? Servers : Monitor;
+
+  // Radix hands back the value of the row picked: "this" or a host's number.
+  function handleValueChange(value: string) {
+    if (value === 'this') onChange(undefined);
+    else if (hosts.some((each) => String(each.id) === value)) onChange(Number(value));
+  }
+
+  function handleAddHost() {
+    onAddHost();
+  }
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button id={id} type="button" className={`${DIALOG_BUTTONS.secondary} max-w-[65%]`}>
+          <Icon size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate">{host?.name ?? 'This computer'}</span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 opacity-50" />
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        {/* The app's menu panel (MenuStyles.PANEL), at least as wide as the button. */}
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={6}
+          collisionPadding={16}
+          className="z-50 flex w-max max-w-80 min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) flex-col gap-px overflow-hidden rounded-lg border border-border-overlay bg-popover p-1 text-foreground shadow-popover outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=closed]:duration-100 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:duration-150 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)]"
+        >
+          <DropdownMenu.RadioGroup value={hostId === undefined ? 'this' : String(hostId)} onValueChange={handleValueChange} className="flex flex-col gap-px">
+            <DropdownMenu.RadioItem value="this" className={PICK_ROW}>
+              <Monitor size={15} aria-hidden="true" />
+              This computer
+            </DropdownMenu.RadioItem>
+            {hosts.map((each) => (
+              <DropdownMenu.RadioItem key={each.id} value={String(each.id)} className={PICK_ROW}>
+                <Servers size={15} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{each.name}</span>
+                {hostStatuses.statusOf(each.id) !== 'connected' && <span className="shrink-0 text-small text-muted-foreground">Offline</span>}
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />
+          <DropdownMenu.Item onSelect={handleAddHost} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+            <Plus size={15} aria-hidden="true" />
+            Add a host…
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}

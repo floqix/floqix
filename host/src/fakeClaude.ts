@@ -1,0 +1,27 @@
+// A stand-in for claude in the tests, which the processes there run with Node. It prints
+// how it was started as a line of JSON, and then answers each line it reads: "exit N"
+// ends it with code N, "stderr TEXT" writes TEXT to its errors, and any other line comes
+// back as {"echo": line}. When its input ends, it prints {"bye": true} and ends.
+import readline from 'node:readline';
+
+function say(message: unknown) {
+  process.stdout.write(`${JSON.stringify(message)}\n`);
+}
+
+say({ args: process.argv.slice(2), cwd: process.cwd(), nodeOptions: process.env.NODE_OPTIONS ?? null });
+const lines = readline.createInterface({ input: process.stdin });
+let exiting = false;
+lines.on('line', (line) => {
+  const [word, ...rest] = line.split(' ');
+  const text = rest.join(' ');
+  if (word === 'exit') {
+    exiting = true;
+    process.exitCode = Number(text);
+    lines.close();
+    process.stdin.destroy();
+  } else if (word === 'stderr') process.stderr.write(`${text}\n`);
+  else say({ echo: line });
+});
+lines.on('close', () => {
+  if (!exiting) say({ bye: true });
+});

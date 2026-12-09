@@ -1,0 +1,23 @@
+# ReplyActions
+
+The row a turn ends on: under each of Claude's replies, its copy button, its Roll back and Fork buttons, and the time it came, which shows while you point at the reply; and under a turn you stopped (`TurnStopped`), its Roll back and Fork buttons alone.
+
+## RollbackButton: rolling the conversation back to before a turn
+
+As the user asked, a small Roll back icon sits beside Fork, before it. It asks first, in a popup (`RollbackDialog`, see `src/components/claude-input/CLAUDE.md`), "Roll back to this point?", which lists the files that will go back as they were. Confirmed, the agent forgets the exchange the turn ends, your message and its answer, and everything after it; the files Claude changed in them go back to how they were before it, from the copies Claude Code keeps of a file before Claude first changes it after each message you send (its file checkpoints, which the app has claude keep); and your next message carries on from the answer before it. Rolling back the first exchange leaves the chat empty. It can't be undone.
+
+Only the changes Claude made with its own file tools go back: what a command it ran changed stays, and the popup says so. A turn from before the app had Claude Code keep those copies, or one whose copies are gone, rolls back only the conversation, and the popup says that the files are left as they are. While Claude works the button is faded and does nothing, so the row doesn't shift; rolling back ends the chat's claude, with the commands and subagents it left running in the background, so nothing it does later lands in the conversation rolled back. A fork rolls back its own worktree's copies.
+
+A turn that only follows on from the one before it, such as one Claude started by itself when a command it ran in the background ended, has no Roll back of its own and goes with the turn before it, and so does a turn after an answer that doesn't say where the session went on, such as one from before rollbacks came in or one claude couldn't start.
+
+As the files come back from claude's checkpoints, the popup's list says nothing of how each file changes or of commits made since. A reply with no text still gets the row, but without the time. There's no note afterwards saying how many turns were rolled back.
+
+## ForkButton: forking the session at a reply, or where you stopped it
+
+Fork opens a new session right under this one in the sidebar, in the same project, named "Fork of" this one's name, with the conversation up to and including the reply. The first message you send it starts Claude from this session as it was at that reply, and the fork carries on in a session of its own, while this one carries on unchanged. Like any new session, the fork then takes its name from the messages you send it. A reply from before forks came in, or one Claude wrote nothing for, such as a slash command's, has no Fork.
+
+Under a turn you stopped, Fork forks the conversation as the stop left it: with whatever Claude did before you stopped it, and the fork's Claude knows it was interrupted, as this session's does. A turn stopped before claude had started on it has no Fork, and neither has one stopped before stopped turns could be forked.
+
+As the user asked, so that the two never change each other's files, the fork works in a git worktree of its own: `.claude/worktrees/fork-<n>` in the repository's main checkout, on a branch `worktree-fork-<n>`, as Claude Code places its own worktrees. It has the files as they are when you fork, with uncommitted changes and new files, uncommitted there too, and without the ones git ignores, such as `node_modules`. Its Claude is told that the files the conversation named before are the other session's. Under a reply before the latest answer, Fork's tooltip says the fork gets the files as they are now. As the user asked, Fork doesn't wait for Claude to finish: while Claude works, the fork gets the files partway through Claude's changes, which its conversation doesn't include, and the tooltip says the agent is still changing them. A session whose folder isn't in a git repository can't be forked, and Fork's tooltip says why. Deleting a fork removes its worktree, with any changes in it that aren't committed, and its branch, unless the branch has commits of its own.
+
+There's no "Fork 2 of" for a second fork of the same session.

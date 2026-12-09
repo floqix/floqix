@@ -1,0 +1,70 @@
+import { Pencil, Trash } from '@mynaui/icons-react';
+import { EllipsisVertical } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
+import { IconButton } from '@/components/common/IconButton';
+import { MenuStyles } from '@/components/common/menuStyles';
+
+// The ⋯ on a project's row and the menu it opens: Rename, then below a line, Delete
+// project. Choosing one calls onRename or onDelete; ProjectItem turns the name into a
+// field to type the new one into, or asks before deleting. name names the project for
+// screen readers, as "Project actions for Website".
+//
+// Its look: the quiet 24px button (IconButton) with lucide's vertical ellipsis at 14px
+// and its 1.5 stroke, which stays lit while the menu is open; and the menu 6px to the
+// right of it, lined up with its top, drawn as the tab's right-click menu is (see
+// menuStyles), with Myna's pencil and trash. Up and Down move between rows, Enter or a
+// click chooses one, and Escape or a click outside closes it, as with any menu.
+interface ProjectMenuProps {
+  name: string;
+  onRename: () => void;
+  onDelete: () => void;
+}
+
+export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
+  function handleRename() {
+    onRename();
+  }
+
+  function handleDelete() {
+    onDelete();
+  }
+
+  // Once the menu has gone, Radix puts focus back on the ⋯ a moment later. A choice may
+  // have moved it on by then, to the field to rename the project in or the popup that
+  // asks before deleting it, so it stays there.
+  function handleCloseAutoFocus(event: Event) {
+    const active = document.activeElement;
+    const menu = event.currentTarget;
+    if (active && active !== document.body && menu instanceof Node && !menu.contains(active)) event.preventDefault();
+  }
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <IconButton label={`Project actions for ${name}`}>
+          <EllipsisVertical size={14} strokeWidth={1.5} aria-hidden="true" />
+        </IconButton>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          side="right"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          onCloseAutoFocus={handleCloseAutoFocus}
+          className={`${MenuStyles.PANEL} origin-(--radix-dropdown-menu-content-transform-origin)`}
+        >
+          <DropdownMenu.Item onSelect={handleRename} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+            <Pencil size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
+            <span className="min-w-0 truncate">Rename</span>
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />
+          <DropdownMenu.Item onSelect={handleDelete} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>
+            <Trash size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
+            <span className="min-w-0 truncate">Delete project</span>
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}

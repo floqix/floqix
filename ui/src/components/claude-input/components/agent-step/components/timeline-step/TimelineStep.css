@@ -1,0 +1,78 @@
+/*
+ * An entry on the timeline down the left of a subagent (TimelineStep.tsx, which
+ * AgentStep.tsx lays out), as the Claude Code extension for VS Code draws a
+ * conversation's steps, as the user asked: a 7px dot beside the first line of each
+ * entry, its colour saying how the step went, and a 1px line that joins the dots, from
+ * the first entry's to the last's. Each entry draws its own dot and its own piece of the
+ * line, by where it is on the timeline (data-first, data-last). Our own rules, written
+ * to look as the extension's timeline does, with the chat's colours.
+ *
+ * As there, each entry has 8px above and below it, the dot sits 7px down from the top
+ * of its first line, and the line runs through the dots' middles. The first entry has
+ * nothing above it and the last nothing below, so the chat's own gap sits around the
+ * subagent: what ends the last entry drops its own margin below too
+ * (ENDS_TIMELINE in agent-step/lib/timelineEnd.ts). Where the extension starts each
+ * entry 30px in, with its dot 9px in, here the entry starts 20px in and the dot 3px, so
+ * the titles line up with the labels of the chat's other steps, whose 12px marks the
+ * dots stand in for.
+ */
+.timeline-step {
+  --timeline-entry-top: 8px;
+  position: relative;
+  padding: var(--timeline-entry-top) 0 8px 20px;
+}
+
+.timeline-step[data-first] {
+  --timeline-entry-top: 0px;
+}
+
+.timeline-step[data-last] {
+  padding-bottom: 0;
+}
+
+/* The dot: the chat's grey while the step has no outcome, blinking on and off each
+   second while it runs (see BLINK in TimelineStep.tsx); then green once it went fine,
+   or red when it failed, in the extension's own colours. */
+.timeline-step::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--timeline-entry-top) + 7px);
+  left: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-chat-muted);
+}
+
+.timeline-step[data-state="done"]::before {
+  background: var(--color-timeline-done);
+}
+
+.timeline-step[data-state="failed"]::before {
+  background: var(--color-timeline-failed);
+}
+
+/* The line, in the chat's hairline grey, behind the dots. */
+.timeline-step::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 1px;
+  background: var(--color-timeline-line);
+}
+
+.timeline-step[data-first]::after {
+  top: calc(var(--timeline-entry-top) + 10px);
+}
+
+.timeline-step[data-last]::after {
+  bottom: auto;
+  height: calc(var(--timeline-entry-top) + 10px);
+}
+
+.timeline-step[data-first][data-last]::after {
+  display: none;
+}

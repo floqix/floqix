@@ -1,0 +1,5 @@
+# The packages that check the server's types, which the image doesn't need, so a build
+# from this folder doesn't send them to Docker. A build from a tar archive on standard
+# input, as the app sends this folder to a host, doesn't read this file, so the archive
+# leaves them out itself (see CLAUDE.md).
+node_modules

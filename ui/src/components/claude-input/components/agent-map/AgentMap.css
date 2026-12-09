@@ -1,0 +1,90 @@
+/*
+ * The lines of the chat's map of its subagents (AgentMap.tsx), as the Claude Code
+ * extension for VS Code draws its agent map, as the user asked: the conversation's row
+ * on the left, and to its right the subagents Claude started, one under another, 8px
+ * apart, each joined to it by a 1px hairline, and each with those it started to its own
+ * right, joined the same way. Our own rules, written to look as the extension's map
+ * does, with the app's hairline.
+ *
+ * As there, a row's subagents sit 32px to its right: a 16px line from the row's middle
+ * to a line down their side, and from that a 16px line to each one's middle. The line
+ * down their side runs from the first one's middle to the last one's, through the gaps
+ * between them, which the extension leaves open.
+ */
+.agent-map-node {
+  display: flex;
+  align-items: center;
+}
+
+.agent-map-children {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 32px;
+}
+
+/* From a subagent's row to the line down the side of those it started. */
+.agent-map-children::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -32px;
+  width: 16px;
+  height: 1px;
+  background: var(--color-border);
+}
+
+/* The conversation's row stays in view as the map scrolls (see AgentMap), so its line
+   goes with it, from its right edge, in place of its children's. */
+.agent-map-main + .agent-map-children::before {
+  display: none;
+}
+
+.agent-map-main:not(:only-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 1px);
+  width: 16px;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.agent-map-child {
+  position: relative;
+}
+
+/* From the line down the side to the subagent's row. */
+.agent-map-child::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -16px;
+  width: 16px;
+  height: 1px;
+  background: var(--color-border);
+}
+
+/* The line down the side, 4px into the gap above and below, so it joins up. */
+.agent-map-child::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: -16px;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.agent-map-child:first-child::after {
+  top: 50%;
+}
+
+.agent-map-child:last-child::after {
+  bottom: 50%;
+}
+
+.agent-map-child:only-child::after {
+  display: none;
+}

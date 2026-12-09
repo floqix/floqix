@@ -1,0 +1,83 @@
+// Tests for where the answers of a run can be forked (forkPoints.main.ts). The messages
+// are written as claude prints them in stream-json. npm test runs them.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
+import { ForkPoints } from './forkPoints.main.ts';
+
+const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
+const ENTRY = 'c94e60c8-1b51-48ed-8439-9e077be688b6';
+
+// One block of a message of Claude's, as claude prints it: a message of its own, with
+// its own ID (uuid), from the subagent started by the call with the ID parent when there
+// is one.
+function assistant(uuid: string, type: 'thinking' | 'text' | 'tool_use', parent: string | null = null): StreamMessage {
+  const block = type === 'tool_use' ? { type, id: `call-${uuid}`, name: 'Read' } : type === 'text' ? { type, text: 'OK' } : { type, thinking: '' };
+  return { type: 'assistant', uuid, parent_tool_use_id: parent, message: { content: [block] } };
+}
+
+// A message claude prints as sent to Claude, in the session's own conversation: the
+// prompt it echoes (isReplay), a tool's result, or the note it adds when you stop it.
+function user(uuid: string, text: string, { replay = false, parent = null }: { replay?: boolean; parent?: string | null } = {}): StreamMessage {
+  return { type: 'user', uuid, isReplay: replay, parent_tool_use_id: parent, message: { content: [{ type: 'text', text }] } };
+}
+
+test("a reply is forked at the last entry Claude wrote for it, not at a subagent's", () => {
+  const forkPoints = new ForkPoints();
+  for (const message of [
+    assistant('thinking-1', 'thinking'),
+    assistant('call-1', 'tool_use'),
+    assistant('subagent-1', 'text', 'call-call-1'),
+    assistant('thinking-2', 'thinking'),
+    assistant(ENTRY, 'text'),
+    assistant('subagent-2', 'text', 'call-call-1'),
+    { type: 'result', result: 'OK', session_id: SESSION },
+  ]) {
+    forkPoints.read(message);
+  }
+  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: ENTRY });
+});
+
+test('each answer in a run has its own fork point, and one Claude wrote nothing for has none', () => {
+  const forkPoints = new ForkPoints();
+  forkPoints.read(assistant(ENTRY, 'text'));
+  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: ENTRY });
+  // An answer to a slash command, which claude gives without Claude writing anything.
+  assert.equal(forkPoints.take(SESSION), undefined);
+  forkPoints.read(assistant('later', 'text'));
+  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: 'later' });
+});
+
+test('an answer that names no session has no fork point', () => {
+  const forkPoints = new ForkPoints();
+  forkPoints.read(assistant(ENTRY, 'text'));
+  assert.equal(forkPoints.take(undefined), undefined);
+});
+
+test("a turn you stopped is forked at the note claude ends it with, after all Claude did, not at a subagent's", () => {
+  const forkPoints = new ForkPoints();
+  for (const message of [
+    user('prompt', 'Run sleep 40', { replay: true }),
+    assistant('thinking-1', 'thinking'),
+    assistant('call-1', 'tool_use'),
+    user('subagent-result', 'done', { parent: 'call-call-1' }),
+    { type: 'user', uuid: 'result-1', parent_tool_use_id: null, message: { content: [{ type: 'tool_result', tool_use_id: 'call-call-1', content: 'Blocked' }] } },
+    { type: 'system', subtype: 'thinking_tokens', uuid: 'not-an-entry' },
+    user(ENTRY, '[Request interrupted by user]'),
+    { type: 'result', is_error: true, session_id: SESSION },
+  ] satisfies StreamMessage[]) {
+    forkPoints.read(message);
+  }
+  assert.deepEqual(forkPoints.take(SESSION, true), { sessionId: SESSION, at: ENTRY });
+});
+
+test('a turn stopped before Claude wrote anything is forked at the note too', () => {
+  const forkPoints = new ForkPoints();
+  forkPoints.read(user('prompt', 'Write an essay', { replay: true }));
+  forkPoints.read(user(ENTRY, '[Request interrupted by user]'));
+  assert.deepEqual(forkPoints.take(SESSION, true), { sessionId: SESSION, at: ENTRY });
+  // Nor does a reply take a message sent to Claude for the end of what Claude wrote.
+  forkPoints.read(assistant('reply', 'text'));
+  forkPoints.read(user('steered', 'And this', { replay: true }));
+  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: 'reply' });
+});

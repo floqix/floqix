@@ -1,0 +1,103 @@
+import { Folder, Trash } from '@mynaui/icons-react';
+import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
+import type { Skill } from '@/lib/bridge';
+import { PageButtons } from '@/components/skills-page/pageButtons';
+
+// Where the panel's width is remembered between runs.
+const WIDTH_KEY = 'skill-details-width';
+
+// What Claude does with a skill, by where its folder is.
+function whereClaudeUsesIt(skill: Skill) {
+  if (skill.scope === 'personal') return "Claude loads it in every session, as it's in your personal skills.";
+  if (skill.scope === 'project') return `Claude loads it in sessions in ${skill.place}, from that project's .claude/skills.`;
+  return "Claude doesn't load skills from this folder. Copy it into your personal skills, or a project's .claude/skills, for Claude to use it.";
+}
+
+// The details of the skill picked in the Skills page's list, in a side panel beside it
+// (SidePanel), whose left edge you drag to resize it: its name and where it is, its ✕
+// (onClose), Show in folder, which opens its folder in the system's file manager, and
+// Remove (onRemove), which asks first; then what it's for, where Claude uses it, its
+// instructions, the rest of its SKILL.md as written, its folder and the other files in
+// it. For a skill whose folder is gone, it says so, with Remove alone.
+//
+// Its look is SidePanel's, with a grey Show in folder and a quiet Remove with a trash
+// icon. The instructions are in a white box with the hairline edge and 8px corners, in
+// 12px monospace, as a code block in a reply.
+interface SkillDetailsProps {
+  skill: Skill;
+  onClose: () => void;
+  onRemove: () => void;
+}
+
+export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
+  function handleShowInFolder() {
+    window.skills.showInFolder(skill.path).catch((error: unknown) => console.error("Couldn't show the skill's folder:", error));
+  }
+
+  function handleRemove() {
+    onRemove();
+  }
+
+  return (
+    <SidePanel
+      title={skill.name}
+      subtitle={skill.place}
+      storageKey={WIDTH_KEY}
+      onClose={onClose}
+      actions={
+        <>
+          {!skill.missing && (
+            <button type="button" onClick={handleShowInFolder} className={PageButtons.SECONDARY_SM}>
+              <Folder size={14} aria-hidden="true" />
+              Show in folder
+            </button>
+          )}
+          <button type="button" onClick={handleRemove} className={PageButtons.QUIET_SM}>
+            <Trash size={14} aria-hidden="true" />
+            Remove
+          </button>
+        </>
+      }
+    >
+      {skill.missing ? (
+        <SidePanelSection title="Not found">
+          <p className="text-body text-foreground">
+            Its folder isn't there anymore, at {skill.path}. Remove it from the list, or put the folder back.
+          </p>
+        </SidePanelSection>
+      ) : (
+        <>
+          {skill.description && (
+            <SidePanelSection title="What it's for">
+              <p className="text-body text-foreground">{skill.description}</p>
+            </SidePanelSection>
+          )}
+          <SidePanelSection title="Where Claude uses it">
+            <p className="text-body text-foreground">{whereClaudeUsesIt(skill)}</p>
+          </SidePanelSection>
+          {skill.instructions && (
+            <SidePanelSection title="Instructions (SKILL.md)">
+              <pre className="rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-small-relaxed break-words whitespace-pre-wrap text-foreground">
+                {skill.instructions}
+              </pre>
+            </SidePanelSection>
+          )}
+          <SidePanelSection title="Folder">
+            <p className="font-mono text-caption break-all text-foreground">{skill.path}</p>
+          </SidePanelSection>
+          {skill.files.length > 0 && (
+            <SidePanelSection title="Other files">
+              <ul className="flex flex-col">
+                {skill.files.map((file) => (
+                  <li key={file} className="font-mono text-caption text-foreground">
+                    {file}
+                  </li>
+                ))}
+              </ul>
+            </SidePanelSection>
+          )}
+        </>
+      )}
+    </SidePanel>
+  );
+}

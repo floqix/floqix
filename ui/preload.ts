@@ -1,0 +1,107 @@
+// Gives the page what it can ask of the main process: window.claude, window.sessions and
+// the rest, each described in Bridges in src/lib/bridge.ts. Each function asks on a
+// channel there (Requests), or listens on one (Events), which the main process answers
+// or sends on in the .main.ts file of the part of the page it's for (see the top of
+// main.ts). TypeScript checks each one against src/lib/bridge.ts.
+//
+// Electron runs this in the page's process, before the page, in a sandbox that runs only
+// JavaScript and can't load files besides the electron module, so it's bundled into
+// dist/preload.cjs, which is what main.ts loads (see scripts/build-preload.ts).
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron';
+import type { Bridges, Events, Requests } from './src/lib/bridge.ts';
+
+// A function that asks the main process on channel, with the arguments it's called with,
+// and resolves with the answer.
+function invoke<C extends keyof Requests>(channel: C) {
+  return (...args: Parameters<Requests[C]>): Promise<Awaited<ReturnType<Requests[C]>>> =>
+    ipcRenderer.invoke(channel, ...args);
+}
+
+// A function that calls listener with what the main process sends on channel, and
+// returns a function that stops the calls.
+function subscribe<C extends keyof Events>(channel: C) {
+  return (listener: (...args: Events[C]) => void) => {
+    const handler = (_event: IpcRendererEvent, ...args: unknown[]) => listener(...(args as Events[C]));
+    ipcRenderer.on(channel, handler);
+    return () => {
+      ipcRenderer.off(channel, handler);
+    };
+  };
+}
+
+// Gives the page api as window[name].
+function expose<K extends keyof Bridges>(name: K, api: Bridges[K]) {
+  contextBridge.exposeInMainWorld(name, api);
+}
+
+expose('claude', {
+  ask: invoke('claude:ask'),
+  steer: invoke('claude:steer'),
+  stop: invoke('claude:stop'),
+  answerPermission: invoke('claude:answer-permission'),
+  stopAgent: invoke('claude:stop-agent'),
+  previewRollback: invoke('claude:preview-rollback'),
+  rollback: invoke('claude:rollback'),
+  onRunEvent: subscribe('claude:run-event'),
+  follow: invoke('claude:follow'),
+  runningTabs: invoke('claude:running-tabs'),
+  settings: invoke('claude:settings'),
+  onSettings: subscribe('claude:settings'),
+});
+
+expose('sessions', {
+  load: invoke('sessions:load'),
+  saveTabs: invoke('sessions:save-tabs'),
+  saveChat: invoke('sessions:save-chat'),
+  deleteChat: invoke('sessions:delete-chat'),
+});
+
+expose('notifications', {
+  show: invoke('notifications:show'),
+  onOpen: subscribe('notifications:open'),
+});
+
+expose('projects', {
+  chooseFolder: invoke('projects:choose-folder'),
+  checkFolder: invoke('projects:check-folder'),
+});
+
+expose('skills', {
+  load: invoke('skills:load'),
+  save: invoke('skills:save'),
+  chooseFolder: invoke('skills:choose-folder'),
+  search: invoke('skills:search'),
+  showInFolder: invoke('skills:show-in-folder'),
+  forSession: invoke('skills:for-session'),
+});
+expose('forks', {
+  makeWorktree: invoke('forks:make-worktree'),
+  removeWorktree: invoke('forks:remove-worktree'),
+});
+
+expose('clipboard', {
+  writeText: invoke('clipboard:write-text'),
+});
+
+// pathOf is answered here rather than by the main process: a File can't be sent to it,
+// and Electron tells where one is on disk only here, in the page's process. For the
+// same reason, savePasted sends the main process the picture's type and bytes.
+expose('files', {
+  pathOf: (file) => webUtils.getPathForFile(file),
+  savePasted: async (file) => invoke('files:save-pasted')(file.type, new Uint8Array(await file.arrayBuffer())),
+  open: invoke('files:open'),
+});
+
+expose('appWindow', {
+  platform: process.platform,
+  minimize: invoke('window:minimize'),
+  toggleMaximize: invoke('window:toggle-maximize'),
+  close: invoke('window:close'),
+  isMaximized: invoke('window:is-maximized'),
+  onMaximizedChange: subscribe('window:maximized'),
+});
+
+expose('performanceMonitor', {
+  read: invoke('performance:read'),
+  traffic: invoke('performance:traffic'),
+});

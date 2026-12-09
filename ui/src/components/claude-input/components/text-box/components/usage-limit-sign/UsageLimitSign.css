@@ -1,0 +1,82 @@
+/*
+ * How the usage-limit sign under the text box and its tooltip look
+ * (UsageLimitSign.tsx): amber while the account nears its limit, red once it's
+ * reached, on the icon and the tooltip's heading only.
+ *
+ * Adapted from the reference design's usage-limit sign, in its light theme; see
+ * THIRD_PARTY_NOTICES.md. Modified from the original: written under our own class
+ * names with the light theme's colours from our palette (src/styles/colors.css),
+ * type from our scale in typography.css, and no pop-in under reduced motion.
+ */
+
+/* The tone, amber or red, and the tooltip heading's darker shade of it. */
+.usage-limit-sign,
+.usage-limit-tip-title {
+  --usage-limit-tone: var(--color-caution);
+  --usage-limit-heading: var(--color-caution-heading);
+}
+.usage-limit-sign[data-full],
+.usage-limit-tip-title[data-full] {
+  --usage-limit-tone: var(--color-destructive);
+  --usage-limit-heading: var(--color-destructive-heading);
+}
+
+.usage-limit-sign {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: var(--usage-limit-tone);
+  cursor: default;
+  outline: none;
+  animation: usage-limit-sign-in 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.usage-limit-sign:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 1px;
+}
+.usage-limit-sign > svg {
+  width: 14px;
+  height: 14px;
+}
+
+@keyframes usage-limit-sign-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-limit-sign {
+    animation: none;
+  }
+}
+
+/* The tooltip: the heading over the detail, 3px apart. */
+.usage-limit-tip {
+  @apply text-small;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.usage-limit-tip-title {
+  @apply font-medium;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--usage-limit-heading);
+}
+.usage-limit-tip-title > svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--usage-limit-tone);
+}
+.usage-limit-tip-meta {
+  @apply text-detail tabular-nums;
+  color: var(--color-muted-foreground);
+}

@@ -1,0 +1,77 @@
+import { Profiler } from 'react';
+import { CentrePanel } from '@/components/CentrePanel';
+import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
+import { Sidebar } from '@/components/sidebar/Sidebar';
+import { Sessions } from '@/components/sidebar/sessions';
+import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
+import type { SavedSessions } from '@/lib/bridge';
+import { PagePerformance } from '@/lib/pagePerformance';
+
+// The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
+// beside it the centre panel (CentrePanel), which shows the chat of the tab you're in,
+// or a page the sidebar opened in its place. The tabs, and what the panel shows, are
+// kept by Sessions, which says how they behave, and the page hands them to both, with
+// each chat's conversation as the app last closed with it (saved). React's Profiler
+// times the sidebar for the Performance page (see recordRender), as the panel times its
+// chats and pages.
+interface MainPageProps {
+  saved: SavedSessions | undefined;
+}
+
+export function MainPage({ saved }: MainPageProps) {
+  const sessions = Sessions.useSessions();
+  const { recordRender } = PagePerformance.usePagePerformance();
+
+  return (
+    // The page has the sidebar's grey, which shows around the panel. On Windows the
+    // title bar runs across the top (WindowTitlebar), with the sidebar and the panel
+    // under it. A crash in the sidebar takes only its own place, at its starting width
+    // (see ErrorBoundary), as one in a chat or a page of the panel takes only its own.
+    <div className="flex h-screen flex-col bg-sidebar">
+      <WindowTitlebar />
+      <div className="flex min-h-0 flex-1">
+        <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} inSidebar />}>
+          <Profiler id="sidebar" onRender={recordRender}>
+            <Sidebar
+              tabs={sessions.tabs}
+              projects={sessions.projects}
+              hosts={sessions.hosts}
+              selectedId={sessions.openId}
+              onAddTab={sessions.addTab}
+              onSelectTab={sessions.selectTab}
+              onRenameTab={sessions.renameTab}
+              onDeleteTab={sessions.deleteTab}
+              onTabSeenChange={sessions.setSeen}
+              onReorderTabs={sessions.reorderTabs}
+              onAddProject={sessions.addProject}
+              onToggleProject={sessions.toggleProject}
+              onRenameProject={sessions.renameProject}
+              onDeleteProject={sessions.deleteProject}
+              onAddHost={sessions.addHost}
+              onRemoveHost={sessions.removeHost}
+              page={sessions.page}
+              onOpenPage={sessions.openPage}
+            />
+          </Profiler>
+        </ErrorBoundary>
+        <CentrePanel
+          tabs={sessions.tabs}
+          openId={sessions.openId}
+          page={sessions.page}
+          restored={saved?.chats}
+          folderOf={sessions.folderOf}
+          hostOf={sessions.hostOf}
+          onTabMessage={sessions.nameAfterMessage}
+          onRenameTab={sessions.renameTab}
+          onTabWorkingChange={sessions.updateWorking}
+          onTabFailedChange={sessions.updateFailed}
+          onTabDone={sessions.notifyTabDone}
+          onTabPermission={sessions.notifyTabPermission}
+          onTabAskingChange={sessions.updateAsking}
+          onForkTab={sessions.forkTab}
+          onOpenSkills={() => sessions.openPage('skills')}
+        />
+      </div>
+    </div>
+  );
+}

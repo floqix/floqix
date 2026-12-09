@@ -1,0 +1,35 @@
+/*
+ * The queued messages' place over the text box (QueuedMessages.tsx): the room of the box
+ * with one row, its 32px header, a 40px row and its edges, with the box at the bottom of
+ * it. Open with more rows, the box grows up over the conversation instead of pushing the
+ * text box down. Folded, it's only its header, and its place shrinks to that, giving the
+ * room back to the conversation. Its list shows up to five rows, then scrolls, with a
+ * thin scrollbar in near-black at 26% (scrollbar). While a row is dragged, the list
+ * doesn't scroll.
+ */
+
+.queued-messages-slot {
+  height: calc(2rem + 2.5rem + 2px);
+}
+
+.queued-messages-slot[data-folded] {
+  height: calc(2rem + 2px);
+}
+
+.queued-messages {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+}
+
+.queued-messages-list {
+  max-height: calc(2.5rem * 5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+.queued-messages[data-dragging] .queued-messages-list {
+  overflow: hidden;
+}

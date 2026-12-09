@@ -1,0 +1,85 @@
+/*
+ * The tree's lines down the left of an open run of tool calls (StepRun.tsx).
+ *
+ * Adapted from the reference design's tree in its chat, in its light theme; see
+ * THIRD_PARTY_NOTICES.md. Modified from the original: written under our own class
+ * name with the sizes filled in and the light theme's colour from our palette
+ * (step-tree, in src/styles/colors.css).
+ *
+ * Rows open in place, so the line can't be painted once by the list: the box around
+ * each row, a div of the run's own, paints its own piece of the spine, bridging the gap
+ * above it, and an arm out to the middle of its row's first line, and the last box turns
+ * the spine into its arm with one rounded elbow. The spine is 4px in from the list's left edge, 1.5px wide, in the muted text
+ * colour at 15%; each arm is 8px long, meeting the spine with 2px fillets, and the rows
+ * start 16px in.
+ */
+.step-tree {
+  --step-tree-x: 4px;
+  --step-tree-head: 10px; /* the middle of a row's first line: 2px padding, then half its 16px line */
+  --step-tree-gap: 4px;
+  --step-tree-stroke: 1.5px;
+  --step-tree-arm: 8px;
+  --step-tree-fillet: 2px;
+  --step-tree-elbow: 5px;
+  --step-tree-indent: calc(var(--step-tree-x) + var(--step-tree-arm) + 4px);
+  --step-tree-line: var(--color-step-tree);
+  padding-left: var(--step-tree-indent);
+}
+
+.step-tree > * {
+  position: relative;
+}
+
+.step-tree > *::before,
+.step-tree > *::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+/* The spine beside a row that has rows below it. */
+.step-tree > :not(:last-child)::before {
+  top: calc(-1 * var(--step-tree-gap));
+  bottom: 0;
+  left: calc(var(--step-tree-x) - var(--step-tree-indent) - var(--step-tree-stroke) / 2);
+  width: var(--step-tree-stroke);
+  background: var(--step-tree-line);
+}
+
+/* Its arm, with a concave fillet above and below where it leaves the spine. */
+.step-tree > :not(:last-child)::after {
+  top: calc(var(--step-tree-head) - var(--step-tree-stroke) / 2 - var(--step-tree-fillet));
+  left: calc(var(--step-tree-x) - var(--step-tree-indent) + var(--step-tree-stroke) / 2);
+  width: calc(var(--step-tree-arm) - var(--step-tree-stroke) / 2);
+  height: calc(var(--step-tree-stroke) + var(--step-tree-fillet) * 2);
+  background:
+    radial-gradient(circle at 100% 0, transparent calc(var(--step-tree-fillet) - 0.5px), var(--step-tree-line) var(--step-tree-fillet))
+      0 0 / var(--step-tree-fillet) var(--step-tree-fillet) no-repeat,
+    radial-gradient(circle at 100% 100%, transparent calc(var(--step-tree-fillet) - 0.5px), var(--step-tree-line) var(--step-tree-fillet))
+      0 100% / var(--step-tree-fillet) var(--step-tree-fillet) no-repeat,
+    linear-gradient(var(--step-tree-line), var(--step-tree-line)) 0 50% / 100% var(--step-tree-stroke) no-repeat;
+}
+
+/* The last row: the spine runs down to its first line and turns into its arm. */
+.step-tree > :last-child::before {
+  top: calc(-1 * var(--step-tree-gap));
+  left: calc(var(--step-tree-x) - var(--step-tree-indent) - var(--step-tree-stroke) / 2);
+  width: calc(var(--step-tree-arm) + var(--step-tree-stroke) / 2);
+  height: calc(var(--step-tree-gap) + var(--step-tree-head) + var(--step-tree-stroke) / 2);
+  border-left: var(--step-tree-stroke) solid var(--step-tree-line);
+  border-bottom: var(--step-tree-stroke) solid var(--step-tree-line);
+  border-bottom-left-radius: var(--step-tree-elbow);
+}
+
+.step-tree > :last-child::after {
+  display: none;
+}
+
+/* The first row's spine starts at the list's top edge, not above it. */
+.step-tree > :first-child::before {
+  top: 0;
+}
+
+.step-tree > :first-child:last-child::before {
+  height: calc(var(--step-tree-head) + var(--step-tree-stroke) / 2);
+}

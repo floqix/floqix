@@ -1,0 +1,80 @@
+/*
+ * The glow once a tab has a new name (SidebarTab.tsx), as the user picked in a design
+ * review: the row lights up in the blue its name was selected in while it was renamed,
+ * here 14% of the working blue (renamed-glow) over the row's tint, holds it for 150ms,
+ * then fades back over a second, easing in and out. Basecamp's "yellow fade" shows what
+ * just changed the same way. Only its opacity moves, so the browser fades it without
+ * repainting the row. Under reduced motion there's no glow.
+ */
+
+.tab-renamed-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--color-renamed-glow);
+  animation: tab-renamed-glow 1150ms ease-in-out both;
+}
+
+@keyframes tab-renamed-glow {
+  0%,
+  13% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-renamed-glow {
+    display: none;
+  }
+}
+
+/*
+ * The row's trash button (DeleteButton) and its time (MessageAge) take turns at the
+ * row's end. The button waits unseen at 80% of its size and takes no clicks. While you
+ * point at the row with a mouse, or keyboard focus is anywhere in it, the button shows
+ * at full size, with no fade, as the time hides itself (MessageAge), and the title
+ * stops 36px short of the row's end, clear of the button. A mouse also tints the row 4%
+ * unless it's selected; keyboard focus tints it from SidebarTab.tsx.
+ */
+
+[data-tab-actions] {
+  scale: 0.8;
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-tab-row]:has(:focus-visible) [data-tab-actions] {
+  scale: 1;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+[data-tab-row]:has(:focus-visible) [data-tab-select] {
+  padding-right: 36px;
+}
+
+/* While the row is dragged to another place (data-reordering, from ReorderList), its
+   grip takes the time's place, and the title stops short of it, as of the trash. */
+[data-reordering] [data-tab-select] {
+  padding-right: 36px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-tab-row]:not([data-selected]):hover {
+    background-color: var(--color-interactive-hover);
+  }
+
+  [data-tab-row]:hover [data-tab-actions] {
+    scale: 1;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  [data-tab-row]:hover [data-tab-select] {
+    padding-right: 36px;
+  }
+}

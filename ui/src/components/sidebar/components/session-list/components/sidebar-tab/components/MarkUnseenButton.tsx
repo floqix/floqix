@@ -1,0 +1,54 @@
+import type { ReactNode } from 'react';
+import { Tooltip } from 'radix-ui';
+
+// A button over a seen tab's status mark that marks the tab unseen again, such as to
+// come back to it later, reported through onMarkUnseen. A tab is marked seen by opening
+// it (see Sessions), so an unseen tab has no button, as the user asked. Its icon
+// (children) is the mark the tab would get, which SidebarTab hands it: the green check
+// of a new answer, or the red alert when the latest answer was an error (StatusMark).
+// SidebarTab hides the status mark while the button is pointed at or has keyboard
+// focus, so the dot seems to turn into that mark. Otherwise the button shows nothing,
+// and the dot under it shows through.
+//
+// Its look is the sidebar's quiet 24px icon button, as DeleteButton's: a fill 4px inside
+// the button that grows to its edge over 150ms and darkens from 4% to 7% while pressed,
+// with no focus ring. After 400ms on it, or at once with keyboard focus, a tooltip above
+// it says "Mark as unseen", as DeleteButton's says "Delete session". Screen readers hear
+// the same.
+interface MarkUnseenButtonProps {
+  onMarkUnseen: () => void;
+  children: ReactNode;
+}
+
+export function MarkUnseenButton({ onMarkUnseen, children }: MarkUnseenButtonProps) {
+  function handleClick() {
+    onMarkUnseen();
+  }
+
+  return (
+    <Tooltip.Provider delayDuration={400} disableHoverableContent>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <button
+            type="button"
+            aria-label="Mark as unseen"
+            onClick={handleClick}
+            className="group/seen relative isolate inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none select-none before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] motion-reduce:before:inset-0 motion-reduce:before:transition-none!"
+          >
+            <span className="flex opacity-0 group-hover/seen:opacity-100 group-focus-visible/seen:opacity-100">{children}</span>
+          </button>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content
+            side="top"
+            sideOffset={0}
+            className="pointer-events-none z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md bg-popover px-3 py-1.5 text-small text-wrap text-foreground shadow-popover fade-in-0 zoom-in-95 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+          >
+            Mark as unseen
+            <Tooltip.Arrow className="z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-popover fill-popover" />
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
+  );
+}

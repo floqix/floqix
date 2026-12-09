@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { ErrorBoundary, PageCrash } from '@/components/common/error-boundary/ErrorBoundary';
+import { AccountUsage } from '@/components/claude-input/accountUsage';
+import { Sessions } from '@/components/sidebar/sessions';
+import { HostStatuses } from '@/lib/hostStatuses';
+import { PagePerformance } from '@/lib/pagePerformance';
+import { SessionStore } from '@/lib/sessionStore';
+import { ReviewPage } from '@/pages/ReviewPage';
+import { MainPage } from '@/pages/MainPage';
+import './styles/app.css';
+
+// The page's services, each made once, here, and provided to the whole page (see draw),
+// where a component asks for one with its use hook, such as
+// PagePerformance.usePagePerformance (see "Classes" in CLAUDE.md). What the page measures
+// of its own speed, for the Performance page, is made before anything else, so it watches
+// from the moment the page loads. The sessions (Sessions) are made later, once they're
+// read, for the main page alone.
+const pagePerformance = new PagePerformance();
+const hostStatuses = new HostStatuses();
+const accountUsage = new AccountUsage();
+const sessionStore = new SessionStore();
+
+// The element in index.html that the page is drawn in.
+const container = document.getElementById('root');
+if (!container) throw new Error('index.html has no element with the ID root to draw the page in.');
+const root = createRoot(container);
+
+// Draws page, or, should it crash outside the parts that take a crash in their own
+// place, a screen that says so (PageCrash) rather than an empty window. Every part of it
+// can ask for the page's services.
+function draw(page: ReactNode) {
+  root.render(
+    <PagePerformance.Context value={pagePerformance}>
+      <HostStatuses.Context value={hostStatuses}>
+        <AccountUsage.Context value={accountUsage}>
+          <SessionStore.Context value={sessionStore}>
+            <ErrorBoundary fallback={(_tryAgain, error) => <PageCrash error={error} />}>{page}</ErrorBoundary>
+          </SessionStore.Context>
+        </AccountUsage.Context>
+      </HostStatuses.Context>
+    </PagePerformance.Context>,
+  );
+}
+
+// Started with --review=<Name> (see main.ts), the app opens on that design review
+// instead (see ReviewPage), and leaves the sessions alone. Otherwise the page draws once
+// the sessions saved when the app last closed are read, so they're there from the start,
+// with the one Sessions that keeps them from then on, which the main page gets.
+const review = new URLSearchParams(location.search).get('review');
+if (review) {
+  draw(<ReviewPage name={review} />);
+} else {
+  sessionStore.load().then((saved) => {
+    const sessions = new Sessions(saved, sessionStore);
+    draw(
+      <Sessions.Context value={sessions}>
+        <MainPage saved={saved} />
+      </Sessions.Context>,
+    );
+  });
+}

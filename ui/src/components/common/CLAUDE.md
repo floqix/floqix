@@ -1,0 +1,17 @@
+# common
+
+The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a folder of its own has its notes there.
+
+- `ResizablePanel`, in `resizable-panel/`, a panel whose edge you drag to resize it.
+- `SidePanel`, a panel at the right of a page, beside what it's about, such as a skill's details on the Skills page: its title with a grey line under it, its ✕, a row of buttons, and what it says in captioned sections (`SidePanelSection`), scrolling on its own. Drag its left edge to resize it, from 340 to 640px, though never leaving what's beside it under 480px; each use remembers its own width.
+- `ReorderList`, in `reorder-list/`, a list whose items you drag into another order.
+- `CollapseChevron`, the arrow on something that folds away, such as the queued messages and the sidebar's headings.
+- `RenameField`, a name in the sidebar edited in place. From a design review, the user picked a light selection blue for the selected name, as a Mac shows it, rather than Windows' solid blue, and a long name that stays at its start rather than jumping to its end.
+- `menuStyles`, how the app's menus look.
+- `AddButton`, a round + such as the one under the text box.
+- `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
+- `CopyButton`, in `copy-button/`, which copies a message's text.
+- `IconButton`, a quiet button with an icon, such as a project's + and ⋯.
+- `Checkbox`, such as each skill's in the Skills page's Add skills popup.
+- In `dialog/`, `Dialog`, the popup every dialog is drawn in, and `ConfirmDialog`, the one that asks before something can't be undone.
+- `ErrorBoundary`, in `error-boundary/`, what takes the place of a part of the app that crashed.
