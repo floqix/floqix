@@ -7,3 +7,6 @@ node_modules/
 
 # Build output
 dist/
+
+# The e2e tests' new screenshots, from a run that failed (see e2e/CLAUDE.md)
+e2e/results/

@@ -1,0 +1,28 @@
+{
+  "name": "agentic-ide-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "//": {
+    "note": [
+      "Every package in devDependencies and dependencies is listed below, grouped by purpose, with why we added it. When you add, remove or replace one, update this list in the same commit.",
+      "The tests themselves need none: they run on Node's own modules, and start the app with the Electron in ui/node_modules. So npm test runs without npm install here."
+    ],
+    "TypeScript": {
+      "typescript": "TypeScript's compiler, version 7, its native one, as the app's, which checks the code's types (npm run typecheck). It doesn't build anything: Node removes the types as it loads each file.",
+      "@types/node": "Node's types. Its major version is that of the Node that GitHub runs the tests on (Node 26, in .github/workflows/e2e.yml)."
+    }
+  },
+  "scripts": {
+    "test": "node --test \"*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "~7.0.2"
+  }
+}

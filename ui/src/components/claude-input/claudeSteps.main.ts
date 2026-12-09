@@ -213,6 +213,13 @@ export class ClaudeSteps {
     return [...this.later.values()].filter((call) => call.agent?.state === 'working').map((call) => ({ ...call }));
   }
 
+  // Whether claude still has a subagent of an answer already taken in the background: one
+  // at work, or one it has said is done (task_updated) but not yet that it has ended
+  // (task_notification), after which it tells Claude what the subagent found.
+  anyInBackground() {
+    return this.later.size > 0;
+  }
+
   // claude has ended, and the subagents it ran in the background with it: each still at
   // work is stopped, and said so (see onBackground).
   end() {

@@ -52,6 +52,18 @@ docker exec -it agentic-ide claude
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 
+## Versions
+
+Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `CLAUDE.md`), has GitHub publish the image as `ghcr.io/pedrumj2/agentic-ide`, through `.github/workflows/host-image.yml`:
+
+- It runs `check` in the toolbox first (see "Checking a change"), and publishes nothing if that fails.
+- It builds the image for both kinds of processor a host may have, x86 (amd64) and ARM (arm64), and Docker on a host pulls the one it runs.
+- It tags the image with the version, its first two numbers, its first one, and `latest`: `1.0.0`, `1.0`, `1` and `latest` for `v1.0.0`. A host can stay on that one version, or follow the newest `1.0.x`, the newest `1.x.x`, or the newest of all.
+- It builds the image afresh, so Claude Code in it is the newest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
+- The image is private, like the repository, so a host pulls it only once signed in: `docker login ghcr.io` with a GitHub personal access token (classic) that has the `read:packages` scope. It can be made public in the package's settings on GitHub, but never private again.
+
+To run a version, put its image, such as `ghcr.io/pedrumj2/agentic-ide:1.0.0`, in place of `agentic-ide` in the `docker run` above. The app doesn't use them yet: it's still to build the image on each host.
+
 ## Signing Claude in
 
 A host signs in once, with a sign-in of its own: this computer's is never copied there. Any one of:

@@ -48,7 +48,7 @@ The app is meant to run on Windows, macOS and Linux, and making its code as inde
 - Write each piece once for every system, on Node's and Electron's cross-platform APIs: `path.join` and `path.resolve` for paths; `os.homedir()`, `os.tmpdir()` and `app.getPath()` for folders; `spawn` with a list of arguments rather than a shell command; `CommandOrControl` in Electron, or either `ctrlKey` or `metaKey` in the page, for shortcuts; and Node rather than bash, PowerShell or cmd in `scripts/` and in `package.json`'s scripts. Don't rely on how one system treats file names, such as whether case matters, or on its line endings.
 - Before you add anything that depends on the operating system, stop and tell the user what it is, why it's needed and what you could do instead, and wait for their answer. That includes a `process.platform` check; a path, command, program, package or API that only some systems have; and an API that behaves differently from one system to another in a way the code relies on. It holds for a one-line branch too, and in the middle of a task.
 - When the user agrees to one, keep the difference in one small function or module, with a comment that says what each system does and why, so nothing else branches, and add it to the list below.
-- Sessions here run the app on Windows only, so what it does on macOS and Linux goes unchecked: one more reason to avoid differences.
+- Sessions here run the app on Windows only. GitHub starts it on macOS and Linux too, but checks only its first screen (see `e2e/CLAUDE.md`, at the repository's root), so the rest of what it does there goes unchecked: one more reason to avoid differences.
 
 Where the code depends on the operating system now:
 
@@ -75,6 +75,7 @@ Everything about running the app is in the `run-agentic-ide` skill (`.claude/ski
 - A test file sits beside the file it tests, with the same name ending in `.test.ts` instead of `.ts`, such as `src/components/claude-input/claudeCommand.main.test.ts`. The tests run on Node's own test runner (`node:test`), so they need no packages (see "Running the app").
 - The tests run in Node, not Electron, so a test can load a `.main.ts` file only when that file doesn't need Electron. Keep what a test needs in such a file, as `claudeCommand.main.ts` keeps how the app starts claude.
 - A test may start the real claude, if nothing it asks goes to the model, such as claude's settings. It skips itself where claude isn't installed.
+- The e2e tests, in `e2e/` at the repository's root, start the built app on Windows, macOS and Linux, and compare its first screen with a screenshot kept for each system. A change to what that screen shows, such as the sidebar, the title bar or the text box, needs new screenshots from GitHub in the same merge: see "When the first screen changes" in `e2e/CLAUDE.md`.
 - The app runs in the environment of wherever it was started, and passes it on to claude. Your checks run in your shell's environment, which isn't the user's, so when something depends on a variable that a terminal or tool may set, write a test that sets it.
 
 ## Code from other projects

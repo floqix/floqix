@@ -392,6 +392,8 @@ function launchClaude(
   let idle: NodeJS.Timeout | undefined;
   // How many commands and subagents claude runs in the background, as it last said.
   let background = 0;
+  // Whether the page was last told that claude has work under way (see tellBusy).
+  let toldBusy = false;
   // What claude waits on you to allow or deny, by its ID for each request, the oldest
   // first: the request as claude made it (ask), which the answer goes by, and as the
   // chat shows it (request; see claudePermissions.main.ts).
@@ -408,7 +410,7 @@ function launchClaude(
   const closed = new Promise<void>((resolve) => {
     markClosed = resolve;
   });
-  const claude: TabClaude = { takes, ask, control, inBackground: steps.inBackground, end, closed };
+  const claude: TabClaude = { takes, ask, control, inBackground: () => steps.inBackground(), busy, end, closed };
 
   function takes(wanted: string | null, folder: string | undefined) {
     return !ending && folder === cwd && wanted !== null && wanted === session;
@@ -441,6 +443,7 @@ function launchClaude(
   async function begin(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, waited: boolean) {
     page = from;
     current = { id: runId, run };
+    tellBusy();
     clearTimeout(idle);
     if (waited) tellRun(runId, run);
     run.interrupt = () => {};
@@ -489,12 +492,43 @@ function launchClaude(
     run.interrupt = interrupt;
     run.answerPermission = answerPermission;
     tellRun(runId, run);
+    tellBusy();
   }
 
   // Tells the page about the run claude works on now, for it to take up as its own.
   function tellRun(runId: string, run: Run) {
     const { finished, stopping, turnStartedAt } = run;
     tell(page, tabId, { type: 'run', runId, finished, stopping, turnStartedAt, steps: run.steps, permissions: run.permissions, answers: [] });
+  }
+
+  // Whether claude has work under way for the chat: a turn; a subagent in the background
+  // of an answer it gave, until it says the subagent has ended; or the end of a task in
+  // the background that it has still to tell Claude of, which it starts a turn for at once
+  // (see TaskNotifications). The page counts the tab as at work until none is left (see
+  // 'busy' in RunEvent), so a tab isn't done while its subagents work on, nor done and
+  // then at work again as Claude starts on what one found.
+  function busy() {
+    return current !== null || steps.anyInBackground() || notifications.pending();
+  }
+
+  // Tells the page whether claude has work under way (see busy), each time that changes.
+  function tellBusy() {
+    const now = busy();
+    if (now === toldBusy) return;
+    toldBusy = now;
+    tell(page, tabId, { type: 'busy', busy: now });
+  }
+
+  // claude starts a turn by itself at once when a task in the background ends while it
+  // works on none, to tell Claude of it. If it hasn't within STALL_MS, it has nothing left
+  // to tell after all, so that no longer keeps it at work (see busy).
+  function awaitTurn() {
+    if (current || !notifications.pending()) return;
+    clearTimeout(stall);
+    stall = setTimeout(() => {
+      notifications.clear();
+      tellBusy();
+    }, STALL_MS);
   }
 
   // Gives the page the answer held back at the end of claude's last turn (see held), as
@@ -523,6 +557,7 @@ function launchClaude(
     untaken.clear();
     deliver(page, now.id, now.run, answer, true, at);
     next();
+    tellBusy();
   }
 
   // Starts on the next run waiting, or else waits for one (see rest). Once claude is
@@ -573,6 +608,8 @@ function launchClaude(
       finishRun(now.run.stopping ? { stopped: true, limit, title, steps: steps.take() } : { error, limit, title, steps: steps.take() });
     } else next();
     steps.end();
+    notifications.clear();
+    tellBusy();
   }
 
   // A turn you stopped (see interrupt), or that stopped as you denied what Claude asked
@@ -790,6 +827,8 @@ function launchClaude(
     const lines = (partial + chunk).split('\n');
     partial = lines.pop() ?? '';
     lines.forEach(read);
+    awaitTurn();
+    tellBusy();
   });
   child.stderr.setEncoding('utf8');
   child.stderr.on('data', (chunk: string) => {
@@ -1031,8 +1070,9 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // tab's conversation hasn't been saved with, and for one still working, whether you've
 // stopped it, when claude started on what it's answering now, its steps on that so far
 // and what it waits on you to allow or deny; then { type: 'background', call } for each
-// subagent the tab's claude runs in the background of an answer it has given; and then
-// { type: 'followed' }, after the last.
+// subagent the tab's claude runs in the background of an answer it has given; then
+// { type: 'busy', busy }, whether it has work under way; and then { type: 'followed' },
+// after the last.
 Bridge.handle('claude:follow', (event, tabId) => {
   for (const [runId, run] of runs) {
     if (run.tabId !== tabId) continue;
@@ -1040,6 +1080,7 @@ Bridge.handle('claude:follow', (event, tabId) => {
     tell(event.sender, tabId, { type: 'run', runId, finished, stopping, turnStartedAt, steps, permissions, answers });
   }
   for (const call of claudes.get(tabId)?.inBackground() ?? []) tell(event.sender, tabId, { type: 'background', call });
+  tell(event.sender, tabId, { type: 'busy', busy: claudes.get(tabId)?.busy() ?? false });
   tell(event.sender, tabId, { type: 'followed' });
 });
 

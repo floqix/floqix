@@ -308,6 +308,30 @@ test("a subagent that ended with its answer, or worked in the foreground, isn't 
   assert.deepEqual(told, []);
 });
 
+test('claude has a subagent in the background from its answer until it says the subagent ended, past saying it was done', () => {
+  const steps = new ClaudeSteps();
+  assert.equal(steps.anyInBackground(), false);
+  launchInBackground(steps, 'agent-10');
+  // While the turn that started it is under way, the subagent is that turn's.
+  assert.equal(steps.anyInBackground(), false);
+  steps.take('Done.');
+  assert.equal(steps.anyInBackground(), true);
+  // Done, as task_updated says, but claude has still to say it ended, and tell Claude.
+  steps.read(task('task_updated', { task_id: 'task-agent-10', patch: { status: 'completed', end_time: 1234 } }));
+  assert.deepEqual(steps.inBackground(), []);
+  assert.equal(steps.anyInBackground(), true);
+  steps.read(task('task_notification', { task_id: 'task-agent-10', status: 'completed' }));
+  assert.equal(steps.anyInBackground(), false);
+});
+
+test('claude has no subagent in the background once it has ended', () => {
+  const steps = new ClaudeSteps();
+  launchInBackground(steps, 'agent-11');
+  steps.take();
+  steps.end();
+  assert.equal(steps.anyInBackground(), false);
+});
+
 test('a subagent still at work in the background is stopped when claude ends', () => {
   const told: ToolStep[] = [];
   const steps = new ClaudeSteps((call) => told.push(call));

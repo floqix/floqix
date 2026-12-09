@@ -112,11 +112,14 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // /rename gave the session, once claude reports it. onWorkingChange(working, at) says
 // when Claude starts working on a message you sent (true, when you sent it) and when
 // it's done, as onDone below has it (false, when its answer came), so the sidebar can
-// show it: an answer with a queued message to go next leaves Claude at work.
+// show it: an answer with a queued message to go next leaves Claude at work, and so, as
+// the user asked, do subagents that work on in the background of an answer, until
+// they've ended and Claude has answered what they found.
 // onFailedChange(failed) says whether Claude's latest answer was an error, or a note
 // that none came, as the chat opens and whenever that changes; the next message you
 // send clears it. onDone(failed) says when Claude is done and waits for you: its answer
-// came, or what went wrong (failed), and no queued message goes next.
+// came, or what went wrong (failed), no queued message goes next, and no subagent works
+// on.
 //
 // The chat is the one of the tab numbered tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills }), when
@@ -215,6 +218,9 @@ export function ClaudeInput({
   // When Claude started on what it's working on (a Date.now() time), or null while it
   // isn't working.
   const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  // Whether the tab's claude has work under way, as the main process says (see 'busy' in
+  // RunEvent): a turn, or a subagent that works on in the background of an answer.
+  const [claudeBusy, setClaudeBusy] = useState(false);
   // Whether you've stopped what Claude is working on, and its answer hasn't come yet (see
   // stop).
   const [stopping, setStopping] = useState(false);
@@ -311,25 +317,36 @@ export function ClaudeInput({
     if (following) onAskingChange?.(asking);
   }, [asking, following]);
 
-  // Whether Claude was working as of the last render, to tell when it stops, and when the
-  // answer that ended its run came (see take), until the sidebar has been told.
-  const wasWorking = useRef(false);
+  // Whether the session is at work, as the sidebar shows it: Claude works on a run, or the
+  // tab's claude has other work under way, such as a subagent that works on in the
+  // background of an answer, as the user asked (see claudeBusy).
+  const busy = working || claudeBusy;
+  // Whether the session was at work as of the last render, to tell when it starts and
+  // stops, and when the answer that ended its last run came (see take), until the sidebar
+  // has been told.
+  const wasBusy = useRef(false);
   const answeredAt = useRef<number | null>(null);
-  // Claude is done once its answer has come and it isn't working, unless the next queued
-  // message goes now (see below), which keeps it at work, as when you stop Claude with a
-  // message waiting. Only then is the sidebar told that it stopped, so the tab isn't
-  // marked as having an answer you haven't seen while Claude goes on to the queued
-  // message. It's told before the window paints, so the tab never shows a finished tab's
-  // mark for a frame on the way, and this checks after every render rather than only when
-  // Claude stops working, as an answer a chat takes up as it starts over comes while
-  // Claude wasn't working (see takeUp).
+  // The session is done once Claude's answer has come and nothing is at work, unless the
+  // next queued message goes now (see below), which keeps it at work, as when you stop
+  // Claude with a message waiting. Only then is the sidebar told that it stopped, so the
+  // tab isn't marked as having an answer you haven't seen while Claude goes on to the
+  // queued message, or while its subagents work on and Claude answers what they found. A
+  // session at work without a run, such as one whose subagents work on as the chat starts
+  // over, is told as working from the last message you sent. It's told before the window
+  // paints, so the tab never shows a finished tab's mark for a frame on the way, and this
+  // checks after every render rather than only when the session stops, as an answer a
+  // chat takes up as it starts over comes while it wasn't at work (see takeUp).
   useLayoutEffect(() => {
-    const stopped = wasWorking.current && !working;
-    wasWorking.current = working;
-    if (working || nextGoes) return;
+    const was = wasBusy.current;
+    wasBusy.current = busy;
+    if (busy && !was && !working) {
+      onWorkingChange?.(true, messages.findLast((message) => message.role === 'user')?.at ?? Date.now());
+    }
+    if (busy || nextGoes) return;
     if (answeredAt.current !== null) onWorkingChange?.(false, answeredAt.current);
+    else if (was) onWorkingChange?.(false, Date.now());
     answeredAt.current = null;
-    if (stopped) onDone?.(failed);
+    if (was) onDone?.(failed);
   });
 
   // Shows the prompt, with when it was sent and the files attached to it, and sends it to
@@ -493,6 +510,7 @@ export function ClaudeInput({
       } else if (event.type === 'answer') take(event.runId, event.answer);
       else if (event.type === 'run') takeUp(event);
       else if (event.type === 'background') followBackground(event.call);
+      else if (event.type === 'busy') setClaudeBusy(event.busy);
       else if (event.type === 'followed') setFollowing(true);
     };
   });

@@ -1,0 +1,75 @@
+# Starts the app on Windows, macOS and Linux, and checks that it looks as it does in the
+# screenshots in e2e/screenshots/ and quits when its window closes (see e2e/CLAUDE.md).
+name: e2e
+
+on:
+  # Each merge, as the repository is private and GitHub counts each minute on macOS as
+  # ten of its free ones.
+  push:
+    branches: [main]
+  # And on any branch, from its Actions page or with gh workflow run e2e.yml --ref <branch>.
+  workflow_dispatch:
+
+# A newer run on the same branch stops the one before it.
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    strategy:
+      # Each system's result counts on its own, so one failing doesn't stop the others.
+      fail-fast: false
+      matrix:
+        # Set versions rather than -latest, so the screenshots change only when we change
+        # these, not when GitHub moves -latest to a newer system.
+        os: [windows-2025, macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install the app's packages
+        working-directory: ui
+        run: npm ci
+
+      - name: Build the app
+        working-directory: ui
+        run: npm run build
+
+      # Ubuntu stops a program with no AppArmor profile of its own, such as the Electron in
+      # node_modules, from making the user namespaces Chromium's sandbox runs in, and
+      # Electron stops rather than run without its sandbox.
+      - name: Let Electron's sandbox start
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # The tests need no packages of their own, so they run without npm ci in e2e/.
+      - name: Test
+        if: runner.os != 'Linux'
+        working-directory: e2e
+        run: npm test
+
+      # Electron needs a display on Linux even with its window hidden, and GitHub's
+      # machines have none, so xvfb-run gives it a virtual one.
+      - name: Test
+        if: runner.os == 'Linux'
+        working-directory: e2e
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" npm test
+
+      - name: Keep the new screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-${{ runner.os }}
+          path: e2e/results/
+          if-no-files-found: ignore
