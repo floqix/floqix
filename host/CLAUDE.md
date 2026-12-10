@@ -62,7 +62,7 @@ Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `C
 - It builds the image afresh, so Claude Code in it is the newest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
 - GitHub made the image private when it first published it, though the repository is public, so until it's made public a host pulls it only once signed in: `docker login ghcr.io` with a GitHub personal access token (classic) that has the `read:packages` scope. It can be made public under Package settings on its page, https://github.com/orgs/floqix/packages/container/package/floqix, but never private again, and GitHub has no API for it.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `agentic-ide` in the `docker run` above. The app doesn't use them yet: it's still to build the image on each host.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `agentic-ide` in the `docker run` above. The app's Add a host popup sets up a new host this way, with `latest`, in a snippet to paste there (see `ui/src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/CLAUDE.md`), so a change to the `docker run` above goes there too.
 
 ## Signing Claude in
 

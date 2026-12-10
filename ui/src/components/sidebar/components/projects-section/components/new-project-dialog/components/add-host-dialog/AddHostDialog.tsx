@@ -1,33 +1,41 @@
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { Tabs } from 'radix-ui';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { Host } from '@/lib/bridge';
-import type { Problems } from './lib/Problems';
+import { IpField } from './components/IpField';
+import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
+import { HostSetup, type HostSystem } from './lib/hostSetup';
 
-// The longest name a host takes, in characters.
-const MAX_NAME = 64;
+// A tab: 28px tall, 13px medium text, grey and darkening as you point at it, until it's
+// the one open, which is white, with a 1px shadow under it and near-black text. Changes
+// ease over 150ms. Keyboard focus shows the app's grey outline 2px out. Kept whole for
+// Tailwind to find.
+const TAB =
+  'h-7 cursor-pointer rounded-md text-control font-medium outline-none transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-elevation-sm data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground';
 
-// An address as host:port: a name or an IP address, a colon, and the port, such as
-// 192.168.1.20:7682 or build-box.local:7682.
-const ADDRESS = /^[a-z0-9.-]+:\d{1,5}$/i;
+// What a tab holds: 20px in at the sides and under the tabs, scrolling with a thin
+// scrollbar when it's taller than the popup has room for, while the tabs and the
+// buttons stay. It's no stop for Tab of its own, as its fields are. Kept whole for
+// Tailwind to find.
+const PANEL =
+  'min-h-0 overflow-y-auto px-5 pt-5 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]';
 
-// As in the New project popup (NewProjectDialog). Kept whole for Tailwind to find.
-const FIELD =
-  'h-8 w-full min-w-0 rounded-md border border-transparent bg-field px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';
-const LABEL = 'text-control font-semibold text-foreground';
-const HINT = 'text-small-relaxed text-muted-foreground';
-const PROBLEM = 'text-small-relaxed text-destructive';
-
-// The popup that adds a host, while open is set: its name, and its address, where the
-// app's container listens on it. Add host, or Enter in a field, checks there's a name and
-// an address as host:port, and then hands them to onAdd({ name, address }); otherwise it
-// says under the field what's wrong, until that field changes. Cancel, the ✕, Escape or
-// a click outside close it through onOpenChange(false). It opens empty, with the name's
-// field focused, and when it closes, focus goes to returnFocusTo, such as a field of the
-// popup it opened over, unless the keyboard had it somewhere else.
+// The popup that adds a host, while open is set, in one of two ways, as two tabs across
+// its top. Existing host, a computer that already runs the app's container, takes its
+// IP address alone. New host sets one up in three steps on one page (NewHostSteps):
+// pick its system, paste the snippet for it there, which starts the container, and give
+// the IP address the snippet printed. The two share the address, and the system picked
+// stays while you go between them. Add host, or Enter in the field, checks the address
+// and hands it to onAdd as the host's address and its name too, as the popup asks for
+// no name; otherwise it says under the field what's wrong, until the address changes.
+// Cancel, the ✕, Escape or a click outside close it through onOpenChange(false). It
+// opens on Existing host, empty, with the address's field focused, and when it closes,
+// focus goes to returnFocusTo, such as a field of the popup it opened over, unless the
+// keyboard had it somewhere else.
 //
-// It's the app's popup (Dialog) with its fields, as New project draws them: Name and
-// Address. A pairing code comes here with the connection to the host, as does signing
-// Claude in there.
+// It's the app's popup (Dialog), 560px wide, with its tabs in a light grey track under
+// the title, 20px in, then what the tab asks, and Cancel and the near-black Add host at
+// the bottom right. Signing Claude in on the host comes with the connection to hosts.
 interface AddHostDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -36,39 +44,35 @@ interface AddHostDialogProps {
 }
 
 export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo }: AddHostDialogProps) {
-  const [name, setName] = useState('');
+  // The tab open: "existing" or "new".
+  const [way, setWay] = useState('existing');
+  const [system, setSystem] = useState<HostSystem | undefined>(undefined);
   const [address, setAddress] = useState('');
-  const [problems, setProblems] = useState<Problems>({});
-  const nameRef = useRef<HTMLInputElement>(null);
-  const nameId = useId();
-  const addressId = useId();
+  // What's wrong with the address, once Add host has checked it.
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  const addressRef = useRef<HTMLInputElement>(null);
 
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
-    setName('');
+    setWay('existing');
+    setSystem(undefined);
     setAddress('');
-    setProblems({});
+    setProblem(undefined);
   }, [open]);
 
-  function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
-    setName(event.target.value);
-    setProblems(({ name: _, ...rest }) => rest);
-  }
-
-  function handleAddressChange(event: ChangeEvent<HTMLInputElement>) {
-    setAddress(event.target.value);
-    setProblems(({ address: _, ...rest }) => rest);
+  function handleAddressChange(next: string) {
+    setAddress(next);
+    setProblem(undefined);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const next: Problems = {};
-    if (!name.trim()) next.name = 'Give the host a name.';
-    if (!ADDRESS.test(address.trim())) next.address = 'Write the address as host:port, such as 192.168.1.20:7682.';
-    setProblems(next);
-    if (next.name || next.address) return;
-    onAdd({ name: name.trim(), address: address.trim() });
+    const found = HostSetup.problemWith(address);
+    setProblem(found);
+    if (found) return;
+    const trimmed = address.trim();
+    onAdd({ name: trimmed, address: trimmed });
   }
 
   return (
@@ -76,55 +80,28 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo }: AddH
       open={open}
       onOpenChange={onOpenChange}
       title="Add a host"
-      description="Another computer, running the app's container. The sessions of its projects run there."
-      focusOnOpen={nameRef}
+      description="A computer that runs the app's container, for your projects' sessions."
+      wide
+      focusOnOpen={addressRef}
       returnFocusTo={returnFocusTo}
     >
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
-        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-2">
-          <div className="flex flex-col gap-2">
-            <label htmlFor={nameId} className={LABEL}>
-              Name
-            </label>
-            <input
-              ref={nameRef}
-              id={nameId}
-              value={name}
-              onChange={handleNameChange}
-              maxLength={MAX_NAME}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="build-box"
-              aria-invalid={problems.name ? true : undefined}
-              aria-describedby={problems.name ? `${nameId}-problem` : undefined}
-              className={FIELD}
-            />
-            {problems.name && (
-              <p id={`${nameId}-problem`} className={PROBLEM}>
-                {problems.name}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor={addressId} className={LABEL}>
-              Address
-            </label>
-            <input
-              id={addressId}
-              value={address}
-              onChange={handleAddressChange}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="192.168.1.20:7682"
-              aria-invalid={problems.address ? true : undefined}
-              aria-describedby={`${addressId}-note`}
-              className={FIELD}
-            />
-            <p id={`${addressId}-note`} className={problems.address ? PROBLEM : HINT}>
-              {problems.address ?? "The computer's address, and the port the container listens on."}
-            </p>
-          </div>
-        </div>
+        <Tabs.Root value={way} onValueChange={setWay} className="flex min-h-0 flex-col">
+          <Tabs.List aria-label="Which host" className="mx-5 mt-1 grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-secondary p-0.5">
+            <Tabs.Trigger value="existing" className={TAB}>
+              Existing host
+            </Tabs.Trigger>
+            <Tabs.Trigger value="new" className={TAB}>
+              New host
+            </Tabs.Trigger>
+          </Tabs.List>
+          <Tabs.Content value="existing" tabIndex={-1} className={PANEL}>
+            <IpField ref={addressRef} value={address} hint="It already runs the container." problem={problem} onChange={handleAddressChange} />
+          </Tabs.Content>
+          <Tabs.Content value="new" tabIndex={-1} className={PANEL}>
+            <NewHostSteps system={system} address={address} problem={problem} onSystemChange={setSystem} onAddressChange={handleAddressChange} />
+          </Tabs.Content>
+        </Tabs.Root>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
           <DialogClose asChild>
             <button type="button" className={DIALOG_BUTTONS.secondary}>

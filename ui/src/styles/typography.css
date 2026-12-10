@@ -118,7 +118,10 @@
      SkillRow.tsx (what a skill is for, under its name) and
      SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
-     red). */
+     red), and in the Add a host popup, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/:
+     NewHostSteps.tsx (each step's number, semibold, with tabular-nums) and
+     components/SetupSnippet.tsx (the shell's name over the snippet). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -251,7 +254,9 @@
      in font-medium), and on the Skills page, in src/components/skills-page/:
      pageButtons.ts (its buttons, such as Add skills) and
      components/AddSkillsDialog.tsx (where a skill a search found is, what it's
-     for, and why it starts unchecked). */
+     for, and why it starts unchecked), and in the Add a host popup,
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/components/SystemPicker.tsx
+     (what each system needs, under its name). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -279,7 +284,11 @@
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
      (a queued message, on one line),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (the hint or the problem under a field) and
+     (the hint or the problem under a field) and, in the Add a host popup, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
+     IpField.tsx (the hint or the problem under the IP address) and
+     new-host-steps/components/SetupSnippet.tsx (the snippet that sets up a new
+     host, in font-mono, as a code block in a reply) and
      src/pages/ReviewPage.tsx
      (each option's for and against) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
@@ -329,7 +338,13 @@
      src/components/common/dialog/Dialog.tsx
      (the line under a popup's title),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (the labels over its fields, semibold),
+     (the labels over its fields, semibold), and in the Add a host popup, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/:
+     AddHostDialog.tsx (its tabs, medium), components/IpField.tsx (the label over
+     the IP address, semibold), components/new-host-steps/NewHostSteps.tsx (each
+     step's title, semibold) and
+     components/new-host-steps/components/SetupSnippet.tsx (where to paste the
+     snippet, and what it does),
      src/components/claude-input/components/agent-map/AgentMap.tsx
      (a row's name, medium, or the conversation's, semibold),
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
@@ -386,7 +401,10 @@
      src/components/common/dialog/Dialog.tsx
      (a popup's buttons, such as Cancel and Delete),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (what you type in its fields),
+     (what you type in its fields), and in the Add a host popup, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
+     IpField.tsx (what you type in it) and
+     new-host-steps/components/SystemPicker.tsx (a system's name, medium),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
      (the "Thinking" label and its timer),
      src/components/claude-input/components/message-list/components/WorkedFor.tsx
