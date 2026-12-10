@@ -34,8 +34,8 @@ import './src/components/sidebar/notifications.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
 
 // --hidden runs the app without ever showing its window, so Claude can check the UI
-// while you work (see "Checking the app" in the run-agentic-ide skill, in
-// .claude/skills/run-agentic-ide/SKILL.md). The page draws offscreen,
+// while you work (see "Checking the app" in the run-floqix skill, in
+// .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
 // link or a notification is only logged (see
@@ -51,7 +51,7 @@ const HIDDEN = app.commandLine.hasSwitch('hidden');
 // over them, and both can run at once. Its window's title ends with its name, such as
 // "Agentic IDE (canary)", to tell the two apart, as in the taskbar. A folder given with
 // --user-data-dir, as Claude's checks give one (see "Checking the app" in the
-// run-agentic-ide skill), is kept, so a check never touches the copy's own folder.
+// run-floqix skill), is kept, so a check never touches the copy's own folder.
 function instanceName() {
   if (!app.commandLine.hasSwitch('instance')) return undefined;
   const name = app.commandLine.getSwitchValue('instance');

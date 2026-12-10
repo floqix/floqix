@@ -1,9 +1,9 @@
 ---
-name: run-agentic-ide
-description: How to set up, run, build, type-check, test and check Agentic IDE, this repo's Electron app, in ui/. Covers npm install in a new worktree; npm start and npm run dev, which hot-loads the page as you save it; npm run canary, a separate copy of the app with its own data; npm run build, npm run typecheck and npm test; npm run installers, which packs the app into this system's installers; how the TypeScript runs with no build step but the preload's; what comes through a reload, and when the user's running app needs a restart; and checking the app hidden, over Chromium's DevTools protocol, without putting anything on the user's screen. Use this skill whenever you are about to install, start, build, type-check, test or check the app, or to merge a change to main.ts, preload.ts or a .main.ts file, even when the user only says "run it" or "check that it works", and use it instead of the generic run skill's Playwright recipe.
+name: run-floqix
+description: How to set up, run, build, type-check, test and check Floqix, this repo's Electron app, in ui/. Covers npm install in a new worktree; npm start and npm run dev, which hot-loads the page as you save it; npm run canary, a separate copy of the app with its own data; npm run build, npm run typecheck and npm test; npm run installers, which packs the app into this system's installers; how the TypeScript runs with no build step but the preload's; what comes through a reload, and when the user's running app needs a restart; and checking the app hidden, over Chromium's DevTools protocol, without putting anything on the user's screen. Use this skill whenever you are about to install, start, build, type-check, test or check the app, or to merge a change to main.ts, preload.ts or a .main.ts file, even when the user only says "run it" or "check that it works", and use it instead of the generic run skill's Playwright recipe.
 ---
 
-# Running Agentic IDE
+# Running Floqix
 
 ## Setting up a worktree
 

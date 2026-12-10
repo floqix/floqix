@@ -13,7 +13,7 @@ export default {
   // Not dist/, electron-builder's own, which holds the page Vite builds.
   directories: { output: 'release' },
   // Only what the app runs: main.ts and the TypeScript the main process imports, which
-  // Node runs as it is (see "How the TypeScript runs" in the run-agentic-ide skill), and
+  // Node runs as it is (see "How the TypeScript runs" in the run-floqix skill), and
   // dist/, the page and the preload as Vite builds them. electron-builder adds
   // package.json itself.
   files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*'],
