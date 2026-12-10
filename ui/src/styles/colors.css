@@ -137,8 +137,8 @@
   --color-popover: oklch(1 0 0);
 
   /* A quiet grey fill: your message bubble, the jump-to-latest button, a turn's
-     preview card, a popup's grey button, such as Cancel, and a permission prompt's
-     Deny. */
+     preview card, a popup's grey button, such as Cancel, a permission prompt's
+     Deny, and the track behind the Add a host popup's tabs. */
   --color-secondary: oklch(0.955 0 0);
 
   /* The same grey, for sub-surfaces: what the bands of a reply's tables and code
@@ -155,6 +155,8 @@
   /* A text field's fill in a popup, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/IpField.tsx
+     (the Add a host popup's IP address),
      src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
      search) and src/components/common/Checkbox.tsx. */
   --color-field: oklch(0 0 0 / 2%);
@@ -164,8 +166,10 @@
      In this repo: src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx. */
   --color-key-hint: color-mix(in oklch, var(--color-foreground) 10%, transparent);
 
-  /* The band across the top of a table or a code block in a reply.
-     In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css. */
+  /* The band across the top of a table or a code block in a reply, and of the
+     snippet that sets up a new host.
+     In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
+     and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/components/SetupSnippet.tsx. */
   --color-block-header: color-mix(in oklab, var(--color-muted) 40%, transparent);
 
   /* A command step's card, white with a little of the grey, and the band its
@@ -188,9 +192,10 @@
 
   /* ---- Edges ---- */
 
-  /* The hairline, 8% of black: around a card, a well, a file's tile or the queued
-     messages, between a menu's groups, and under a table's header. Every element's
-     border is this colour unless it says otherwise (index.css). */
+  /* The hairline, 8% of black: around a card, a well, a file's tile, the queued
+     messages or the menu of more ways to allow under a permission prompt's Allow,
+     between a menu's groups, and under a table's header. Every element's border is
+     this colour unless it says otherwise (index.css). */
   --color-border: oklch(0 0 0 / 8%);
 
   /* A fainter hairline, 4% of black, in spite of its name: the edge of the
@@ -217,12 +222,6 @@
   /* The edge of a command step's card, 12% of near-black.
      In this repo: CommandBody.css (see command-card). */
   --color-command-border: color-mix(in oklch, var(--color-foreground) 12%, transparent);
-
-  /* The edge of a permission prompt's card, 20% of black, darker than the hairline
-     (border) of the text box whose place it takes, as the user asked, so the card
-     stands out from the canvas.
-     In this repo: PermissionPrompt.tsx (see key-hint). */
-  --color-permission-border: oklch(0 0 0 / 20%);
 
   /* The line between the halves of a split button on a coloured fill, white at 20%:
      between a permission prompt's Allow and the chevron that opens what else it can
@@ -277,8 +276,8 @@
 
   /* A thin scrollbar's thumb, 26% of near-black: the text box, the queued messages,
      a design review, the Performance page, the Skills page, a side panel, the agent
-     map and its cards, and a confirmation's body and the list of files a rollback puts
-     back. */
+     map and its cards, a confirmation's body and the list of files a rollback puts
+     back, and what a tab of the Add a host popup holds, and its snippet. */
   --color-scrollbar: color-mix(in oklch, var(--color-foreground) 26%, transparent);
 
   /* The line on the edge you drag to resize the sidebar or a side panel, while you
@@ -433,7 +432,8 @@
      buttons (see button below). */
   --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
 
-  /* A 1px line of 6% near-black under a small raised button: jump-to-latest. */
+  /* A 1px line of 6% near-black under a small raised button: jump-to-latest, and the
+     open tab in the Add a host popup. */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }
 

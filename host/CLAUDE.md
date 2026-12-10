@@ -60,9 +60,9 @@ Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `C
 - It builds the image for both kinds of processor a host may have, x86 (amd64) and ARM (arm64), and Docker on a host pulls the one it runs.
 - It tags the image with the version, its first two numbers, its first one, and `latest`: `1.0.0`, `1.0`, `1` and `latest` for `v1.0.0`. A host can stay on that one version, or follow the newest `1.0.x`, the newest `1.x.x`, or the newest of all.
 - It builds the image afresh, so Claude Code in it is the newest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
-- GitHub made the image private when it first published it, though the repository is public, so until it's made public a host pulls it only once signed in: `docker login ghcr.io` with a GitHub personal access token (classic) that has the `read:packages` scope. It can be made public under Package settings on its page, https://github.com/orgs/floqix/packages/container/package/floqix, but never private again, and GitHub has no API for it.
+- The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `agentic-ide` in the `docker run` above. The app doesn't use them yet: it's still to build the image on each host.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `agentic-ide` in the `docker run` above. The app's Add a host popup sets up a new host this way, with `latest`, in a snippet to paste there (see `ui/src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/CLAUDE.md`), so a change to the `docker run` above goes there too.
 
 ## Signing Claude in
 
