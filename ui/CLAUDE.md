@@ -55,6 +55,7 @@ Where the code depends on the operating system now:
 - The title bar: on Windows the page draws the window's title bar and its buttons in place of Windows' own (`src/components/window-titlebar/`). Other systems keep theirs.
 - Finding claude: `src/components/claude-input/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
 - The example folder in the New project popup (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
+- Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
 
 ## TypeScript
 

@@ -8,7 +8,7 @@ import type { FoundSkill, Skill, SkillScope, SkillSearch } from '../../lib/bridg
 
 export class SkillFolders {
   // The file that makes a folder a skill, named as Claude Code names it.
-  private static readonly SKILL_FILE = 'SKILL.md';
+  static readonly SKILL_FILE = 'SKILL.md';
 
   // The most folders a search looks in, so that searching a big folder, such as your home
   // folder, ends in seconds rather than going through the whole disk.
