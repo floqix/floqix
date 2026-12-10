@@ -10,6 +10,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
+import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
@@ -103,7 +104,9 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // run Claude is working on (runId), edit one in the text box, delete one, or drag them
 // into another order. A message you're editing holds the queue until you save or cancel
 // the edit. A message steered in, from the queue or straight from the text box, leaves
-// the queue and shows in the conversation as one you sent.
+// the queue and shows in the conversation as one you sent. As the user asked, stopping
+// Claude releases the messages waiting then: once Claude has stopped, they go at once,
+// as one message, rather than one per answer (see releaseQueue).
 //
 // onMessage(text) says what you said to the agent as you send it, but not a slash
 // command, so the sidebar can name the tab after it. onRename(title) says the name a
@@ -394,7 +397,8 @@ export function ClaudeInput({
   // next: it goes above them, and Claude starts on them. Such an answer with nothing in
   // it and no steps is left out, such as one to a background task's note that claude
   // reads before the prompt when a session resumes, unless you stopped it. Whatever it
-  // is, it's the answer to what you stopped, if you did.
+  // is, it's the answer to what you stopped, if you did, and one that says you stopped
+  // Claude releases the queue (see releaseQueue).
   //
   // An answer names claude's session, which the next message continues. In a fork that
   // has no session yet (forkFrom), the first answer names the fork's own, unless it's an
@@ -415,6 +419,7 @@ export function ClaudeInput({
       setSteps([]);
       setPermissions([]);
       setStopping(false);
+      if (answer.stopped) releaseQueue();
     }
     const empty = !answer.final && !answer.error && !answer.stopped && !answer.reply?.trim() && !answer.steps?.length;
     if (!empty) {
@@ -555,25 +560,37 @@ export function ClaudeInput({
   }
 
   // Once Claude stops working, the next queued message goes, unless you're editing it:
-  // then it waits for you, and the rest with it (nextGoes).
+  // then it waits for you, and the rest with it (nextGoes). Messages released by a stop
+  // go together, as one (see releaseQueue).
   useEffect(() => {
     if (!following || working || !nextGoes) return;
-    const [next, ...rest] = queue;
-    setQueue(rest);
-    run(next.text, next.permissionMode, next.files);
+    const going = QueueRelease.next(queue, editingId);
+    setQueue(queue.slice(going.length));
+    const { text, permissionMode, files } = QueueRelease.joined(going);
+    run(text, permissionMode, files);
   }, [following, working, queue, editingId]);
+
+  // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
+  // again as the answer that says you stopped it comes, for those you queued meanwhile,
+  // which also comes when you deny what Claude asks for (see take). As the user asked,
+  // once Claude is done they go at once, as one message, rather than one per answer (see
+  // QueueRelease). Those you queue after that go as usual.
+  function releaseQueue() {
+    setQueue(QueueRelease.released);
+  }
 
   // Stops what Claude is working on, from the text box's Stop button, Escape or Ctrl+C
   // (see handleKeyDown), as Esc does in Claude Code: claude ends its turn and any command
   // it's running, and its answer says you stopped it (see ClaudeInput.main.ts). It keeps
   // the session, so your next message carries on the conversation. A message steered in
-  // that Claude hadn't read yet is answered next, and queued messages go on as after any
-  // answer, as in the Claude Code extension for VS Code. Until the answer comes, the
-  // button says Claude is stopping.
+  // that Claude hadn't read yet is answered next, as in the Claude Code extension for VS
+  // Code, and then the queue, which the stop releases, goes at once (see releaseQueue).
+  // Until the answer comes, the button says Claude is stopping.
   async function stop() {
     const id = runIdNow.current;
     if (!id || stopping) return;
     setStopping(true);
+    releaseQueue();
     let result: SendResult;
     try {
       result = await window.claude.stop(id);
