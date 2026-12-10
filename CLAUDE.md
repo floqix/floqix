@@ -39,7 +39,7 @@ Every session works in its own git worktree, never in the main checkout. Several
 
 ## Versions
 
-Make a version only when the user says to: never on your own, not after a merge, and not because one seems due. A version is a git tag on `main`, `v` and three numbers, as in `v1.0.0`. If the user doesn't say which number, add one to the middle number of the newest version and make the last 0, as they asked: `v1.1.0` after `v1.0.0`, then `v1.2.0`. The newest is the first that `git tag -l 'v*' --sort=-v:refname` lists after `git fetch --tags`, as sorted as plain text, `v1.9.0` would seem newer than `v1.10.0`. Never move or delete a version's tag unless they say to. Pushing one to `origin` publishes the host's container image as that version (see "Versions" in `host/CLAUDE.md`).
+Make a version only when the user says to: never on your own, not after a merge, and not because one seems due. A version is a git tag on `main`, `v` and three numbers, as in `v1.0.0`. If the user doesn't say which number, add one to the middle number of the newest version and make the last 0, as they asked: `v1.1.0` after `v1.0.0`, then `v1.2.0`. The newest is the first that `git tag -l 'v*' --sort=-v:refname` lists after `git fetch --tags`, as sorted as plain text, `v1.9.0` would seem newer than `v1.10.0`. Never move or delete a version's tag unless they say to. Pushing one to `origin` has GitHub publish the version, through `.github/workflows/release.yml`: the host's container image (see "Versions" in `host/CLAUDE.md`), then a release on the repository's Releases page that carries the app's installers for Windows, macOS and Linux (see "Installers" in `ui/CLAUDE.md`). If any of it fails, the version gets no release.
 
 ## Scope
 
