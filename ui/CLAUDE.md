@@ -78,6 +78,17 @@ Everything about running the app is in the `run-agentic-ide` skill (`.claude/ski
 - The e2e tests, in `e2e/` at the repository's root, start the built app on Windows, macOS and Linux, and compare its first screen with a screenshot kept for each system. A change to what that screen shows, such as the sidebar, the title bar or the text box, needs new screenshots from GitHub in the same merge: see "When the first screen changes" in `e2e/CLAUDE.md`.
 - The app runs in the environment of wherever it was started, and passes it on to claude. Your checks run in your shell's environment, which isn't the user's, so when something depends on a variable that a terminal or tool may set, write a test that sets it.
 
+## Screenshots in commits
+
+As the user asked, a commit that changes what the app shows, such as how a component looks, a popup's layout or a new piece of UI, includes a screenshot of the change.
+
+- Take it from the app run hidden, with a data folder of its own (see "Checking the app" in the `run-agentic-ide` skill), and crop it to what changed, with a little around it, at one pixel to each of the page's. The repository is public, so nothing from this computer goes in it: none of the user's sessions, paths or names.
+- It goes in `screenshots/` in this folder, named for the part of the app it shows, in lower case with hyphens, such as `add-host-dialog.png`, or for the state of it that changed, such as `add-host-dialog-new-host.png`. A change to a part that has one already replaces it, so GitHub shows the commit's screenshot before and after; otherwise it adds one.
+- It goes in the same commit as the change it shows, and the commit message names it.
+- A commit that changes nothing on screen, such as a refactor or a change to the main process alone, takes none. Nor does a design review, as it's gone before the merge: the commit that builds the pick does.
+- When a merge brings in another change to the same part, take the screenshot again once both are in, rather than keep either side's.
+- These are apart from the e2e tests' screenshots of the first screen (see "Tests"): a change to the first screen takes both.
+
 ## Code from other projects
 
 When the `shadcn` package's version changes, re-run the shadcn commands in `src/CLAUDE.md` and `src/components/ui/CLAUDE.md`. shadcn/ui's entry in `THIRD_PARTY_NOTICES.md`, at the repository's root, changes only if its license or copyright line has changed.
