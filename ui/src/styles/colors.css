@@ -188,9 +188,10 @@
 
   /* ---- Edges ---- */
 
-  /* The hairline, 8% of black: around a card, a well, a file's tile or the queued
-     messages, between a menu's groups, and under a table's header. Every element's
-     border is this colour unless it says otherwise (index.css). */
+  /* The hairline, 8% of black: around a card, a well, a file's tile, the queued
+     messages or the menu of more ways to allow under a permission prompt's Allow,
+     between a menu's groups, and under a table's header. Every element's border is
+     this colour unless it says otherwise (index.css). */
   --color-border: oklch(0 0 0 / 8%);
 
   /* A fainter hairline, 4% of black, in spite of its name: the edge of the

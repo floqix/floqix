@@ -175,9 +175,11 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
-                {/* Escape closes the menu, and only the menu, rather than denying too. Its
-                    width, set here, wins over the app's menu panel's (MenuStyles.PANEL). Radix
-                    moves a menu aligned at its end the other way, hence -shift. */}
+                {/* Escape closes the menu, and only the menu, rather than denying too. It's
+                    the app's menu panel with a card's hairline for an edge, as the user
+                    found the menus' faint one hard to see over the chat
+                    (MenuStyles.PANEL_EDGED). Its width, set here, wins over the panel's.
+                    Radix moves a menu aligned at its end the other way, hence -shift. */}
                 <DropdownMenu.Content
                   side="top"
                   align="end"
@@ -186,7 +188,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
                   avoidCollisions={false}
                   onEscapeKeyDown={(event) => event.stopPropagation()}
                   style={menuPlacement ? { width: menuPlacement.width } : undefined}
-                  className={`${MenuStyles.PANEL} origin-(--radix-dropdown-menu-content-transform-origin)`}
+                  className={`${MenuStyles.PANEL_EDGED} origin-(--radix-dropdown-menu-content-transform-origin)`}
                 >
                   {request.sessionAllow && (
                     <DropdownMenu.Item onSelect={() => answer('allow-session')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>

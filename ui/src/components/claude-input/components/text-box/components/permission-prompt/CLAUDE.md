@@ -8,4 +8,5 @@ It's what makes the `ask` rules in a project's `.claude/settings.json` ask you: 
 
 - Enter doesn't allow, since the card takes the place of the box you may be typing in. An edit shows its diff, as the conversation draws one; claude says why it asks, which shows under the question; and the card is the text box's white box itself. The chevron's menu holds allowing for the session first, then what claude offers to allow from now on.
 - As the user asked, the chevron's menu is lined up with the text box, as its + menu is: just above the card and as wide as it, with each choice on one line, cut short with an ellipsis when it's wider still.
+- As the user asked, the chevron's menu is edged with the card's own hairline, as the faint edge of the app's other menus made it hard to see over the chat.
 - A question asked through a permission request (AskUserQuestion) isn't shown: claude is told the app can't show one, and Claude asks in its reply.
