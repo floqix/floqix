@@ -1,6 +1,6 @@
 <div align="center">
 
-# Agentic IDE
+# Floqix
 
 A desktop app for working with Claude Code.
 
@@ -8,12 +8,12 @@ A desktop app for working with Claude Code.
 
 </div>
 
-![The Agentic IDE window. The sidebar shows a session on its own and three in a project called pantry: one where Claude fixed a bug, its fork, and one still working. The chat shows Claude's edit to src/parse.ts as a diff, then its explanation of the fix.](docs/images/main-window.png)
+![The Floqix window. The sidebar shows a session on its own and three in a project called pantry: one where Claude fixed a bug, its fork, and one still working. The chat shows Claude's edit to src/parse.ts as a diff, then its explanation of the fix.](docs/images/main-window.png)
 
-Agentic IDE runs Claude Code in chats, as many as you like, side by side. It shows every step Claude takes as it works, asks you before Claude edits a file or runs a command, and lets you fork a conversation into its own git worktree or roll it back to an earlier message.
+Floqix runs Claude Code in chats, as many as you like, side by side. It shows every step Claude takes as it works, asks you before Claude edits a file or runs a command, and lets you fork a conversation into its own git worktree or roll it back to an earlier message.
 
 > [!NOTE]
-> Agentic IDE is in early development, and you run it from source. It's built and tested on Windows. It's meant to run on macOS and Linux too, but isn't checked there yet.
+> Floqix is in early development, and you run it from source. It's built and tested on Windows. It's meant to run on macOS and Linux too, but isn't checked there yet.
 
 ## Features
 
@@ -73,8 +73,8 @@ You need:
 Then:
 
 ```sh
-git clone https://github.com/pedrumj2/agentic-ide.git
-cd agentic-ide/ui
+git clone https://github.com/floqix/floqix.git
+cd floqix/ui
 npm install
 npm start
 ```
