@@ -13,3 +13,18 @@ ui/release/
 
 # The e2e tests' new screenshots, from a run that failed (see e2e/CLAUDE.md)
 e2e/results/
+
+# Impeccable, the design skill the website is made with: its screenshots,
+# caches and session state stay on each computer. Its shared files
+# (config.json, design.json, surfaces/ and critique/ignore.md) are committed.
+**/.impeccable/config.local.json
+**/.impeccable/hook.cache.json
+**/.impeccable/hook.pending.json
+**/.impeccable/*.png
+**/.impeccable/build/
+**/.impeccable/mocks/
+**/.impeccable/questions/
+**/.impeccable/reference/
+**/.impeccable/review/
+**/.impeccable/shots/
+**/.impeccable/live/
