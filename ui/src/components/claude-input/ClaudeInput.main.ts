@@ -28,7 +28,7 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import { TaskNotifications } from './lib/taskNotifications.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
-import { ClaudeCommand } from './claudeCommand.main.ts';
+import { RealClaudeCli } from './lib/realClaudeCli.main.ts';
 import { ModelSettings } from './modelSettings.main.ts';
 import { SessionStore } from '../../lib/sessionStore.main.ts';
 import { FileLinks } from './components/message-list/components/reply-markdown/fileLinks.main.ts';
@@ -355,7 +355,7 @@ function launchClaude(
     '--append-system-prompt', FileLinks.PROMPT,
     ...ClaudeSession.args(sessionId, forkFrom),
   ];
-  const child = ClaudeCommand.spawn(args, { cwd });
+  const cli = new RealClaudeCli(args, cwd);
   // The page the chat is in, which what comes of claude's runs goes to: the one that
   // asked last.
   let page = sender;
@@ -455,7 +455,7 @@ function launchClaude(
     run.steer = write;
     run.interrupt = interrupt;
     run.answerPermission = answerPermission;
-    child.stdin.write(ModelSettings.REQUEST);
+    cli.write(ModelSettings.REQUEST);
     write(runId, content);
   }
 
@@ -475,7 +475,7 @@ function launchClaude(
         mode = name;
         resolve(undefined);
       });
-      child.stdin.write(controlLine(id, { subtype: 'set_permission_mode', mode: name }));
+      cli.write(controlLine(id, { subtype: 'set_permission_mode', mode: name }));
     });
   }
 
@@ -588,7 +588,7 @@ function launchClaude(
     ending = true;
     clearTimeout(idle);
     if (claudes.get(tabId) === claude) claudes.delete(tabId);
-    child.stdin.end();
+    cli.end();
   }
 
   // claude has ended, or never started (error): the run it worked on ends with what went
@@ -751,7 +751,7 @@ function launchClaude(
     const id = message.request_id;
     if (typeof id !== 'string') return;
     if (message.request?.subtype !== 'can_use_tool') {
-      child.stdin.write(ClaudePermissions.refusal(id, message.request?.subtype));
+      cli.write(ClaudePermissions.refusal(id, message.request?.subtype));
       return;
     }
     // claude's request to use a tool, by its subtype: the fields
@@ -759,7 +759,7 @@ function launchClaude(
     const ask = message.request as ToolPermissionAsk;
     const automatic = ClaudePermissions.automaticAnswer(id, ask) ?? tabGrants.grantedAnswer(id, ask);
     if (automatic) {
-      child.stdin.write(automatic);
+      cli.write(automatic);
       return;
     }
     asked.set(id, { ask, request: ClaudePermissions.requestOf(id, ask) });
@@ -782,12 +782,12 @@ function launchClaude(
       steps.stop();
     }
     tabGrants.grant(waitingOn.ask, decision);
-    child.stdin.write(ClaudePermissions.answer(requestId, waitingOn.ask, decision));
+    cli.write(ClaudePermissions.answer(requestId, waitingOn.ask, decision));
     for (const [otherId, other] of asked) {
       const granted = tabGrants.grantedAnswer(otherId, other.ask);
       if (!granted) continue;
       asked.delete(otherId);
-      child.stdin.write(granted);
+      cli.write(granted);
     }
     showPermissions();
     return true;
@@ -796,7 +796,7 @@ function launchClaude(
   // Writes a message (its content; see messageLine) to claude, with the ID id.
   function write(id: string, content: MessageContent) {
     untaken.add(id);
-    child.stdin.write(messageLine(id, content));
+    cli.write(messageLine(id, content));
   }
 
   // Stops what claude is answering, and any command it's running, as Esc does in
@@ -807,46 +807,42 @@ function launchClaude(
   function interrupt() {
     if (ending) return;
     steps.stop();
-    child.stdin.write(interruptRequest(false));
+    cli.write(interruptRequest(false));
   }
 
   function control(request: Record<string, string>) {
-    if (!ending) child.stdin.write(controlLine(crypto.randomUUID(), request));
+    if (!ending) cli.write(controlLine(crypto.randomUUID(), request));
   }
 
   function end() {
     if (ending) return;
-    child.stdin.write(interruptRequest(true));
+    cli.write(interruptRequest(true));
     for (const each of waiting.splice(0)) deliver(each.from, each.id, each.run, { stopped: true }, true);
     close();
     finishRun({ stopped: true, title, steps: steps.take() });
   }
 
-  child.stdout.setEncoding('utf8');
-  child.stdout.on('data', (chunk: string) => {
+  cli.on('stdout', (chunk) => {
     const lines = (partial + chunk).split('\n');
     partial = lines.pop() ?? '';
     lines.forEach(read);
     awaitTurn();
     tellBusy();
   });
-  child.stderr.setEncoding('utf8');
-  child.stderr.on('data', (chunk: string) => {
+  cli.on('stderr', (chunk) => {
     stderr = (stderr + chunk).slice(-MAX_STDERR);
   });
-  child.on('error', (error: NodeJS.ErrnoException) => {
+  cli.on('error', (error) => {
     gone(error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : error.message);
   });
   // Ended without answering, claude says why on stderr, if anything; how it ended says
   // the rest, such as when it exits at once, printing nothing.
-  child.on('close', (code, signal) => {
+  cli.on('close', (code, signal) => {
     read(partial);
     const how = code === null ? `was ended by ${signal}` : `exited with code ${code}`;
     gone(stderr.trim() || `claude ${how} without replying.`);
     markClosed();
   });
-  // If claude never started, writing to it fails as well; the error event says why.
-  child.stdin.on('error', () => {});
   return claude;
 }
 
