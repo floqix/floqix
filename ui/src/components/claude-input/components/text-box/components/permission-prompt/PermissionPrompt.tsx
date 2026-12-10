@@ -55,8 +55,10 @@ interface PermissionPromptProps {
 // session switches Claude to another permission mode, such as Accept Edits for every
 // edit, that mode goes to onModeChange, for the chat's later messages to go in it too.
 //
-// Its look: the box is the text box's own white box, with the card's text 16px in from
-// its sides and 14px from its top and bottom; the question in near-black 14px text; the
+// Its look: the box is the text box's own white box, but edged in 20% black
+// (permission-border) rather than the text box's faint hairline, so it stands out from
+// the canvas, with the card's text 16px in from its sides and 14px from its top and
+// bottom; the question in near-black 14px text; the
 // well's text in grey 12px mono; and the buttons small pills, 6px apart, 8px under
 // what's above them. Deny is the grey pill with its key, Esc, on a faint darker pill
 // inside it, and Allow once is the blue one. The card takes the focus as it comes,
@@ -131,7 +133,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
       aria-label="Permission request"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      className="rounded-2xl border bg-card px-4 py-3.5 outline-none"
+      className="rounded-2xl border border-permission-border bg-card px-4 py-3.5 outline-none"
     >
       <p className="text-label break-words text-foreground">{request.question}</p>
       {request.reason && <p className="mt-0.5 text-small-relaxed break-words text-chat-muted">{request.reason}</p>}
