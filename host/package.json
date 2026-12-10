@@ -1,5 +1,5 @@
 {
-  "name": "agentic-ide-host-server",
+  "name": "floqix-host-server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,7 @@
     "start": "node src/main.ts",
     "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc",
-    "build": "docker build -t agentic-ide .",
+    "build": "docker build -t floqix .",
     "check": "node scripts/check.ts"
   },
   "devDependencies": {

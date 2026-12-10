@@ -17,6 +17,7 @@
 // "TypeScript" in CLAUDE.md).
 import path from 'node:path';
 import { app, BrowserWindow, shell } from 'electron';
+import { DataFolder } from './src/lib/dataFolder.main.ts';
 
 // The parts of the page that need the main process (see above). Each answers the page
 // from the moment it's imported.
@@ -34,8 +35,8 @@ import './src/components/sidebar/notifications.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
 
 // --hidden runs the app without ever showing its window, so Claude can check the UI
-// while you work (see "Checking the app" in the run-agentic-ide skill, in
-// .claude/skills/run-agentic-ide/SKILL.md). The page draws offscreen,
+// while you work (see "Checking the app" in the run-floqix skill, in
+// .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
 // link or a notification is only logged (see
@@ -46,12 +47,12 @@ const HIDDEN = app.commandLine.hasSwitch('hidden');
 // --instance=<name> runs a separate copy of the app, called <name>, beside the one you
 // work in, such as to try out new changes while yours runs on undisturbed (`npm run
 // canary` starts one called canary). It keeps everything in a data folder of its own,
-// agentic-ide-<name> beside the app's (in %APPDATA% on Windows): its sessions, settings,
+// floqix-<name> beside the app's (in %APPDATA% on Windows): its sessions, settings,
 // window place and the page's storage. So it starts with none of yours and saves nothing
 // over them, and both can run at once. Its window's title ends with its name, such as
-// "Agentic IDE (canary)", to tell the two apart, as in the taskbar. A folder given with
+// "Floqix (canary)", to tell the two apart, as in the taskbar. A folder given with
 // --user-data-dir, as Claude's checks give one (see "Checking the app" in the
-// run-agentic-ide skill), is kept, so a check never touches the copy's own folder.
+// run-floqix skill), is kept, so a check never touches the copy's own folder.
 function instanceName() {
   if (!app.commandLine.hasSwitch('instance')) return undefined;
   const name = app.commandLine.getSwitchValue('instance');
@@ -61,8 +62,10 @@ function instanceName() {
   return name;
 }
 const INSTANCE = instanceName();
-if (INSTANCE && !app.commandLine.hasSwitch('user-data-dir')) {
-  app.setPath('userData', path.join(app.getPath('appData'), `${app.name}-${INSTANCE}`));
+// The data folder, the app's or the copy's, moved over from the app's name before it was
+// Floqix on the first start after the rename (see DataFolder).
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', DataFolder.take(app.getPath('appData'), app.name, INSTANCE));
 }
 
 // --review=<Name> opens the app on the design review in src/pages/<Name>/ in place of the

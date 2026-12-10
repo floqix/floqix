@@ -71,7 +71,7 @@ export class DevServer {
   // calls them with a this of its own.
   private keepPage(): Plugin {
     return {
-      name: 'agentic-ide:keep-page',
+      name: 'floqix:keep-page',
       configureServer: (server) => {
         this.logger = server.config.logger;
         server.watcher.on('all', (_event, file) => {

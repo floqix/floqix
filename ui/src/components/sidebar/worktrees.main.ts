@@ -29,10 +29,10 @@ export class Worktrees {
   // Who the commit of a fork's files is by (see filesCommit): no one's own, as it's only
   // how the files get to the fork, and no branch keeps it.
   private static readonly IDENTITY = {
-    GIT_AUTHOR_NAME: 'Agentic IDE',
-    GIT_AUTHOR_EMAIL: 'agentic-ide@localhost',
-    GIT_COMMITTER_NAME: 'Agentic IDE',
-    GIT_COMMITTER_EMAIL: 'agentic-ide@localhost',
+    GIT_AUTHOR_NAME: 'Floqix',
+    GIT_AUTHOR_EMAIL: 'floqix@localhost',
+    GIT_COMMITTER_NAME: 'Floqix',
+    GIT_COMMITTER_EMAIL: 'floqix@localhost',
   };
 
   // The worktree folder of a fork (see make), from the folder its session worked in, which
@@ -146,7 +146,7 @@ export class Worktrees {
     }
     const exclude = path.resolve(main, await Worktrees.git(main, ['rev-parse', '--git-path', 'info/exclude']));
     await fs.promises.mkdir(path.dirname(exclude), { recursive: true });
-    await fs.promises.appendFile(exclude, '\n# Agentic IDE: the worktrees of forked sessions\n/.claude/worktrees/\n');
+    await fs.promises.appendFile(exclude, '\n# Floqix: the worktrees of forked sessions\n/.claude/worktrees/\n');
   }
 
   // The commit the worktree at top is checked out at, or '' when its branch has none yet.
@@ -165,7 +165,7 @@ export class Worktrees {
   // worktree's own, so the session's index, branch and stash stay as they are, and git
   // only reads the files that changed.
   private static async filesCommit(top: string, head: string) {
-    const index = path.join(os.tmpdir(), `agentic-ide-fork-${crypto.randomUUID()}.index`);
+    const index = path.join(os.tmpdir(), `floqix-fork-${crypto.randomUUID()}.index`);
     try {
       const own = path.resolve(top, await Worktrees.git(top, ['rev-parse', '--git-path', 'index']));
       try {

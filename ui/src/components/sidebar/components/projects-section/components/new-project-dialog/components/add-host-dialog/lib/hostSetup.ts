@@ -38,11 +38,11 @@ export class HostSetup {
   // PowerShell's backtick.
   private static run(sudo: string, goesOn: string) {
     return [
-      `${sudo}docker run -d --name agentic-ide ${goesOn}`,
+      `${sudo}docker run -d --name floqix ${goesOn}`,
       `  --restart unless-stopped ${goesOn}`,
-      `  -v agentic-ide-claude:/home/claude/.claude ${goesOn}`,
-      `  -v agentic-ide-workspace:/workspace ${goesOn}`,
-      `  -v agentic-ide-server:/var/lib/host-server ${goesOn}`,
+      `  -v floqix-claude:/home/claude/.claude ${goesOn}`,
+      `  -v floqix-workspace:/workspace ${goesOn}`,
+      `  -v floqix-server:/var/lib/host-server ${goesOn}`,
       `  ${HostSetup.IMAGE}`,
     ].join('\n');
   }

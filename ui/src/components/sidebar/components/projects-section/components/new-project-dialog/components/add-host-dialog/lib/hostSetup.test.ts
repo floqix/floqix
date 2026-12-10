@@ -32,11 +32,11 @@ test('each snippet starts the container from the published image, as host/CLAUDE
   for (const system of HostSetup.SYSTEMS) {
     const snippet = HostSetup.GUIDES[system].snippet;
     for (const part of [
-      'docker run -d --name agentic-ide',
+      'docker run -d --name floqix',
       '--restart unless-stopped',
-      '-v agentic-ide-claude:/home/claude/.claude',
-      '-v agentic-ide-workspace:/workspace',
-      '-v agentic-ide-server:/var/lib/host-server',
+      '-v floqix-claude:/home/claude/.claude',
+      '-v floqix-workspace:/workspace',
+      '-v floqix-server:/var/lib/host-server',
       `  ${HostSetup.IMAGE}\n`,
     ]) {
       assert.ok(snippet.includes(part), `${system}: ${part}`);

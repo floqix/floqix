@@ -13,7 +13,7 @@ import { SkillFolders } from './skillFolders.main.ts';
 
 // A folder to search, removed once the test is over, its path as fs.realpath gives it.
 async function scratch(t: TestContext) {
-  const made = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'agentic-ide-skills-'));
+  const made = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'floqix-skills-'));
   t.after(() => fs.promises.rm(made, { recursive: true, force: true }));
   return fs.promises.realpath(made);
 }

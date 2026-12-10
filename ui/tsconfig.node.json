@@ -18,5 +18,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["main.ts", "preload.ts", "src/**/*.main.ts", "src/**/*.test.ts", "scripts", "vite.config.ts"]
+  "include": ["main.ts", "preload.ts", "src/**/*.main.ts", "src/**/*.test.ts", "scripts", "vite.config.ts", "electron-builder.ts"]
 }

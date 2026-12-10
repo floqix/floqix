@@ -1,6 +1,6 @@
 # ui
 
-Agentic IDE's desktop app: an Electron app written in TypeScript, with its page in React. Its `package.json` is in this folder, so its commands, such as `npm install` and `npm start`, run here.
+Floqix's desktop app: an Electron app written in TypeScript, with its page in React. Its `package.json` is in this folder, so its commands, such as `npm install` and `npm start`, run here.
 
 ## What goes in CLAUDE.md
 
@@ -55,6 +55,7 @@ Where the code depends on the operating system now:
 - The title bar: on Windows the page draws the window's title bar and its buttons in place of Windows' own (`src/components/window-titlebar/`). Other systems keep theirs.
 - Finding claude: `src/components/claude-input/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
 - The example folder in the New project popup (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
+- The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way (see "Installers").
 - Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
 
 ## TypeScript
@@ -62,14 +63,14 @@ Where the code depends on the operating system now:
 The app is written in TypeScript, with strict checking, which catches a wrong argument, a missing field or a misspelled channel before the app runs. Everything is TypeScript: `main.ts`, `preload.ts`, the `.main.ts` files, the tests, the scripts and the page. The page's type check takes no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
 
 - Two projects check the types: `tsconfig.app.json` for the page (`src/`, with the DOM's types), and `tsconfig.node.json` for what Node runs (with Node's). A type error fails the build.
-- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the preload (the `run-agentic-ide` skill says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the page's files import without it, and through `@/`, as Vite finds both.
+- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the preload (the `run-floqix` skill says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the page's files import without it, and through `@/`, as Vite finds both.
 - As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so its file goes in the `lib/` of what uses it (see "Where files go"), and when a `lib/` holds more than one interface, they go in an `interfaces/` folder inside it, such as `src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the main process uses ends in `.main.ts`, as the files it serves do, such as `TabClaude.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props" in `src/components/CLAUDE.md`), and a type alias (`type X = …`) stays in the file it's written in.
 - What the page and the main process send each other is typed in one place, `src/lib/bridge.ts`: the data, such as tabs, messages, Claude's steps and its answers; each channel, with its arguments and answer (`Requests`) or what it carries (`Events`); and what the page gets as `window.claude` and the rest (`Bridges`). Its interfaces are each in their own file in `src/lib/interfaces/`, and `bridge.ts` exports them all with its type aliases, so the rest of the app imports them from `bridge.ts`. `preload.ts` makes each of those functions, the main process answers through `Bridge.handle()` and `Bridge.send()` in `src/lib/bridge.main.ts`, and TypeScript checks all three against `bridge.ts`. For the page to ask something new, add its channel to `Requests`, its function to the bridge it belongs in, such as `ClaudeBridge`, its line to `preload.ts`, and its `Bridge.handle()` beside the part of the app it's for.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app (JSON from claude or from disk, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
 
 ## Running the app
 
-Everything about running the app is in the `run-agentic-ide` skill (`.claude/skills/run-agentic-ide/SKILL.md` in this folder): setting up a worktree with `npm install`, `npm start` and `npm run dev`, building, type-checking and testing, how the TypeScript runs, checking the app without putting anything on the user's screen, the state that must come through a reload or a hot reload, and telling the user when a merge means their running app needs a restart. Use it before you install, start, build, test or check the app, and before you merge a change to `main.ts`, `preload.ts` or a `.main.ts` file.
+Everything about running the app is in the `run-floqix` skill (`.claude/skills/run-floqix/SKILL.md` in this folder): setting up a worktree with `npm install`, `npm start` and `npm run dev`, building, type-checking and testing, how the TypeScript runs, checking the app without putting anything on the user's screen, the state that must come through a reload or a hot reload, and telling the user when a merge means their running app needs a restart. Use it before you install, start, build, test or check the app, and before you merge a change to `main.ts`, `preload.ts` or a `.main.ts` file.
 
 ## Tests
 
@@ -79,16 +80,29 @@ Everything about running the app is in the `run-agentic-ide` skill (`.claude/ski
 - The e2e tests, in `e2e/` at the repository's root, start the built app on Windows, macOS and Linux, and compare its first screen with a screenshot kept for each system. A change to what that screen shows, such as the sidebar, the title bar or the text box, needs new screenshots from GitHub in the same merge: see "When the first screen changes" in `e2e/CLAUDE.md`.
 - The app runs in the environment of wherever it was started, and passes it on to claude. Your checks run in your shell's environment, which isn't the user's, so when something depends on a variable that a terminal or tool may set, write a test that sets it.
 
-## Screenshots in commits
+## Screenshots of what changes on screen
 
-As the user asked, a commit that changes what the app shows, such as how a component looks, a popup's layout or a new piece of UI, includes a screenshot of the change.
+As the user asked, the pull request a change merges through (see "Worktrees" in the repository's `CLAUDE.md`) shows a screenshot of it when it changes what the app shows, such as how a component looks, a popup's layout or a new piece of UI. GitHub keeps the screenshots, as it keeps an image dragged into a pull request, never this repository.
 
-- Take it from the app run hidden, with a data folder of its own (see "Checking the app" in the `run-agentic-ide` skill), and crop it to what changed, with a little around it, at one pixel to each of the page's. The repository is public, so nothing from this computer goes in it: none of the user's sessions, paths or names.
-- It goes in `screenshots/` in this folder, named for the part of the app it shows, in lower case with hyphens, such as `add-host-dialog.png`, or for the state of it that changed, such as `add-host-dialog-new-host.png`. A change to a part that has one already replaces it, so GitHub shows the commit's screenshot before and after; otherwise it adds one.
-- It goes in the same commit as the change it shows, and the commit message names it.
-- A commit that changes nothing on screen, such as a refactor or a change to the main process alone, takes none. Nor does a design review, as it's gone before the merge: the commit that builds the pick does.
-- When a merge brings in another change to the same part, take the screenshot again once both are in, rather than keep either side's.
-- These are apart from the e2e tests' screenshots of the first screen (see "Tests"): a change to the first screen takes both.
+1. Take each screenshot from the app run hidden, with a data folder of its own (see "Checking the app" in the `run-floqix` skill), cropped to what changed with a little around it, at one pixel to each of the page's. Keep it in your scratchpad, named for what it shows, such as `new-host.png`. The repository is public, and so is what its pull requests show, so nothing from this computer goes in a screenshot: none of the user's sessions, paths or names.
+2. Write the pull request's description in a file beside the screenshots, with each screenshot where it belongs, as `![Add a host's New host tab](./new-host.png)`, and attach each as you open it, which uploads it to GitHub and puts it where the description names it:
+
+   ```sh
+   gh pr create --repo floqix/floqix --base main --head <branch> --title "<title>" \
+     --body-file <scratchpad>/pr.md --attach <scratchpad>/new-host.png
+   ```
+
+- A change that shows nothing new, such as a refactor or a change to the main process alone, takes no screenshot. Nor does a design review, which goes before the merge: the change that builds the pick does.
+- The first screen's screenshots for the e2e tests are another matter (see above): a change to the first screen takes both.
+- `--attach` is new to the GitHub CLI: 2.106.0 has it. If `gh pr create --help` doesn't list it, tell the user that `gh` needs updating, rather than keep the screenshots anywhere else.
+
+## Installers
+
+`npm run installers` builds the app and packs it, with electron-builder, into installers for the system it runs on, in `release/`: on Windows an installer (`.exe`), on macOS a disk image (`.dmg`) for Macs with Apple's processors and one for Intel's, and on Linux a `.deb` and an AppImage. `electron-builder.ts` says what goes in them and what each system gets. When a version's tag is pushed, GitHub makes all three systems' and attaches them to the version's release (see "Versions" in the repository's `CLAUDE.md`). `gh workflow run release.yml --ref <branch>` makes them from a branch, to try them without making a version, and keeps them with the run.
+
+- They hold `main.ts`, the TypeScript in `src/`, and `dist/`, but nothing from `node_modules`: the main process imports no package but Electron, and Vite bundles the page's into `dist/`. A main-process file that imports a package, or reads a file of ours as the app runs, needs `files` in `electron-builder.ts` to change with it.
+- They aren't signed. Where Windows' Smart App Control is on, Windows won't run the installer or the app at all; elsewhere it warns before the installer runs, until you choose More info, then Run anyway. macOS opens the app, signed only ad hoc, once you allow it under System Settings → Privacy & Security. Signing them takes a code-signing certificate for Windows and an Apple Developer ID for macOS.
+- An installed app keeps its data in the same folder as a copy run from source (see "Checking the app" in the `run-floqix` skill), as both take the folder's name from `package.json`'s `name`.
 
 ## Code from other projects
 
