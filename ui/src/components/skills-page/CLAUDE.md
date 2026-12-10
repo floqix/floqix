@@ -6,6 +6,6 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 
 - The user picked this layout from a design review. As the user asked, it has no filters by where skills are, and Add skills sits beside the title, with the line under the title clear of it.
 - As the user asked, a row doesn't say where its skill is: only the details do.
-- The list doesn't change what Claude loads: Claude Code loads skills from where their folders are.
+- The list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
 - As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/pages/CLAUDE.md`).
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
