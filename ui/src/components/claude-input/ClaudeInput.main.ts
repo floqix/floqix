@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { WebContents } from 'electron';
+import { app, type WebContents } from 'electron';
 import type {
   Answer,
   AnswerContent,
@@ -28,6 +28,7 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import { TaskNotifications } from './lib/taskNotifications.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
+import { SessionSkills } from './lib/sessionSkills.main.ts';
 import { ClaudeCommand } from './claudeCommand.main.ts';
 import { ModelSettings } from './modelSettings.main.ts';
 import { SessionStore } from '../../lib/sessionStore.main.ts';
@@ -117,6 +118,13 @@ function grantsOf(tabId: number) {
     grants.set(tabId, tabGrants);
   }
   return tabGrants;
+}
+
+// The folder the app keeps in its data folder for the chat of the tab numbered tabId, which
+// the skills installed in the chat's session are linked into for its claude to load (see
+// SessionSkills in lib/sessionSkills.main.ts).
+function skillsFolderOf(tabId: number) {
+  return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
 }
 
 // How long a run waits, after an earlier answer, for claude to start on the messages it
@@ -229,7 +237,7 @@ function claudeMode(mode: PermissionMode) {
 }
 
 // A control request (request) for claude's stdin, with the ID id.
-function controlLine(id: string, request: Record<string, string>) {
+function controlLine(id: string, request: Record<string, unknown>) {
   return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
 }
 
@@ -339,8 +347,12 @@ function launchClaude(
   // with the rules and folders you've allowed for the tab's session.
   // --allow-dangerously-skip-permissions lets the chat switch it to Bypass Permissions
   // for a later message (see switchMode), which claude allows only when it was started
-  // so; it doesn't start in that mode unless the message's is that.
+  // so; it doesn't start in that mode unless the message's is that. claude also starts
+  // with the chat's skills folder, which it loads the skills installed in the chat's
+  // session from, and those skills' own folders to read (see SessionSkills in
+  // lib/sessionSkills.main.ts).
   const tabGrants = grantsOf(tabId);
+  const skills = SessionSkills.prepare(skillsFolderOf(tabId));
   const args = [
     '-p',
     '--input-format', 'stream-json',
@@ -350,8 +362,9 @@ function launchClaude(
     '--permission-mode', permissionMode,
     '--allow-dangerously-skip-permissions',
     '--permission-prompt-tool', 'stdio',
-    '--add-dir', Attachments.FOLDER, ...tabGrants.grantedFolders(),
+    '--add-dir', Attachments.FOLDER, skills, ...tabGrants.grantedFolders(),
     ...tabGrants.grantArgs(),
+    ...SessionSkills.settingsArgs(SessionSkills.linked(skills)),
     '--append-system-prompt', FileLinks.PROMPT,
     ...ClaudeSession.args(sessionId, forkFrom),
   ];
@@ -410,7 +423,7 @@ function launchClaude(
   const closed = new Promise<void>((resolve) => {
     markClosed = resolve;
   });
-  const claude: TabClaude = { takes, ask, control, inBackground: () => steps.inBackground(), busy, end, closed };
+  const claude: TabClaude = { takes, ask, control, useSkills, inBackground: () => steps.inBackground(), busy, end, closed };
 
   function takes(wanted: string | null, folder: string | undefined) {
     return !ending && folder === cwd && wanted !== null && wanted === session;
@@ -814,6 +827,11 @@ function launchClaude(
     if (!ending) child.stdin.write(controlLine(crypto.randomUUID(), request));
   }
 
+  function useSkills(folders: string[]) {
+    if (ending) return;
+    for (const request of SessionSkills.requests(folders)) child.stdin.write(controlLine(crypto.randomUUID(), request));
+  }
+
   function end() {
     if (ending) return;
     child.stdin.write(interruptRequest(true));
@@ -948,16 +966,28 @@ SessionStore.onChatSaved((tabId, chat) => {
   }
 });
 
+// A chat saved with other skills installed in its session than before has its skills
+// folder's links made to match (see SessionSkills in lib/sessionSkills.main.ts), and its
+// claude, if one is running, loads or drops the skills at once, and is given their folders
+// to read.
+SessionStore.onChatSaved((tabId, chat) => {
+  const skills = skillsFolderOf(tabId);
+  if (SessionSkills.sync(skills, chat?.skills)) claudes.get(tabId)?.useSkills(SessionSkills.linked(skills));
+});
+
 // Deleting a tab, or a project with it, ends the tab's claude, and its run if it's still
 // working, rather than leave claude editing files and running commands for no one (see
 // end in launchClaude), and its runs are forgotten, as is what you allowed for its
-// session.
+// session. Its skills folder goes too, once its claude, which watches it, has ended,
+// though not the skills linked into it.
 SessionStore.onChatDeleted((tabId) => {
-  claudes.get(tabId)?.end();
+  const claude = claudes.get(tabId);
+  claude?.end();
   for (const [runId, run] of runs) {
     if (run.tabId === tabId) runs.delete(runId);
   }
   grants.delete(tabId);
+  void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(skillsFolderOf(tabId)));
 });
 
 // Starts a run (see askClaude) and resolves with {} once it's on its way, or with

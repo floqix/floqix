@@ -17,6 +17,10 @@ export interface TabClaude {
   // Code asks it. What claude does comes as the subagent's own messages, so its answer
   // goes unread.
   control(request: Record<string, string>): void;
+  // Has claude, as it runs, load the skills installed in the chat's session again, from
+  // their links, and gives it their folders (folders) to read, in place of those it had
+  // (see SessionSkills in ../sessionSkills.main.ts).
+  useSkills(folders: string[]): void;
   // The subagents it runs in the background of answers it has given, each as claude last
   // said of it (see ClaudeSteps in claudeSteps.main.ts), for a chat that starts over.
   inBackground(): ToolStep[];

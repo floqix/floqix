@@ -8,8 +8,8 @@ import type { ContextReading } from './ContextReading.ts';
 // ClaudeInput.tsx), where its first message starts its session from, until it has one of
 // its own; context, how full its context window was after the last answer; and skills,
 // the skills installed in its session from the + menu (see AddMenu), by their folders, in
-// the order they were installed. For now the app only keeps which skills are installed:
-// Claude doesn't get them.
+// the order they were installed, which Claude gets once the conversation is saved with
+// them (see SessionSkills in src/components/claude-input/lib/sessionSkills.main.ts).
 export interface Chat {
   messages: ChatMessage[];
   sessionId: string | null;

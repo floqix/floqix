@@ -129,8 +129,9 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // before that. Queued messages aren't part of it.
 //
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
-// Manage skills opens the Skills page (onOpenSkills). For now the chat only keeps which
-// skills are installed, with the conversation: Claude doesn't get them.
+// Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
+// installed, with the conversation, and Claude gets them as it's saved with them (see
+// SessionSkills in lib/sessionSkills.main.ts).
 //
 // React's Profilers time the conversation and the text box apart, for the Performance
 // page to show which renders as you type (see recordRender).
