@@ -16,6 +16,13 @@ While Claude works and the text box is empty, the send button is Stop, and Escap
 - As the user asked, Stop works as it does in the Claude Code extension for VS Code: a message steered in that claude hasn't read yet is answered next, and queued messages go on as after any answer. Stop has no tooltip, as the send button has none, and nothing offers to continue a stopped turn.
 - As the user asked, Ctrl+C stops Claude as Escape does. It's the Ctrl key on a Mac too, as in its terminal, where Cmd+C only copies.
 
+## A stand-in for claude
+
+Started with `--mock-claude`, every chat works with a stand-in for claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
+
+- As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
+- Only the chat's claude stands in: the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
+
 ## While the session's host is offline
 
 A chat in a project on another computer, a host, has a strip across its top while the app can't reach the host, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the host connects. The app has no connection to hosts yet, so every chat on a host shows this for now.

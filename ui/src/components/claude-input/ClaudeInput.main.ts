@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { WebContents } from 'electron';
+import { app, type WebContents } from 'electron';
 import type {
   Answer,
   AnswerContent,
@@ -28,7 +28,9 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import { TaskNotifications } from './lib/taskNotifications.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
+import type { ClaudeCli } from './lib/claudeCli.main.ts';
 import { RealClaudeCli } from './lib/realClaudeCli.main.ts';
+import { MockClaudeCli } from './lib/mockClaudeCli.main.ts';
 import { ModelSettings } from './modelSettings.main.ts';
 import { SessionStore } from '../../lib/sessionStore.main.ts';
 import { FileLinks } from './components/message-list/components/reply-markdown/fileLinks.main.ts';
@@ -132,6 +134,14 @@ const IDLE_MS = 30 * 60_000;
 // The most of what claude says on stderr that's kept, its last, for an error when it
 // ends: it can run for hours.
 const MAX_STDERR = 16 * 1024;
+
+// --mock-claude has each chat work with a stand-in for claude that calls no model
+// (MockClaudeCli, in lib/mockClaudeCli.main.ts) in place of the claude that's installed,
+// so the chat can be tried and checked at no cost: it answers every message with the same
+// fixed messages, at the pace claude printed them. Only the chat's claude stands in: the
+// model the text box names before a chat's first message, and a rollback, still ask the
+// claude that's installed (see modelSettings.main.ts and lib/rewindFiles.main.ts).
+const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
 // The steps so far with step, which claude sent as it took it or as it changed, in the
 // place of the one with its ID, or added at the end.
@@ -355,7 +365,8 @@ function launchClaude(
     '--append-system-prompt', FileLinks.PROMPT,
     ...ClaudeSession.args(sessionId, forkFrom),
   ];
-  const cli = new RealClaudeCli(args, cwd);
+  // The claude that's installed, or the stand-in for it (see MOCK_CLAUDE above).
+  const cli: ClaudeCli = MOCK_CLAUDE ? new MockClaudeCli(args, cwd) : new RealClaudeCli(args, cwd);
   // The page the chat is in, which what comes of claude's runs goes to: the one that
   // asked last.
   let page = sender;
