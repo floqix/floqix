@@ -7,6 +7,6 @@ Allowing for the session, which the user asked for, as Claude Code's "don't ask 
 It's what makes the `ask` rules in a project's `.claude/settings.json` ask you: claude asks for what they hold in every permission mode but Don't Ask, which denies instead, and in Manual mode for any edit or command it doesn't allow by itself. The requests come through `ClaudeInput.main.ts` and `claudePermissions.main.ts`, beside `ClaudeInput.tsx`.
 
 - Enter doesn't allow, since the card takes the place of the box you may be typing in. An edit shows its diff, as the conversation draws one; claude says why it asks, which shows under the question; and the card is the text box's white box itself. The chevron's menu holds allowing for the session first, then what claude offers to allow from now on.
-- As the user asked, the card's edge is darker than the text box's, whose faint hairline made the card hard to see.
 - As the user asked, the chevron's menu is lined up with the text box, as its + menu is: just above the card and as wide as it, with each choice on one line, cut short with an ellipsis when it's wider still.
+- As the user asked, the chevron's menu is edged with the card's own hairline, as the faint edge of the app's other menus made it hard to see over the chat.
 - A question asked through a permission request (AskUserQuestion) isn't shown: claude is told the app can't show one, and Claude asks in its reply.

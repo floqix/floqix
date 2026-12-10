@@ -192,9 +192,10 @@
 
   /* ---- Edges ---- */
 
-  /* The hairline, 8% of black: around a card, a well, a file's tile or the queued
-     messages, between a menu's groups, and under a table's header. Every element's
-     border is this colour unless it says otherwise (index.css). */
+  /* The hairline, 8% of black: around a card, a well, a file's tile, the queued
+     messages or the menu of more ways to allow under a permission prompt's Allow,
+     between a menu's groups, and under a table's header. Every element's border is
+     this colour unless it says otherwise (index.css). */
   --color-border: oklch(0 0 0 / 8%);
 
   /* A fainter hairline, 4% of black, in spite of its name: the edge of the
@@ -221,12 +222,6 @@
   /* The edge of a command step's card, 12% of near-black.
      In this repo: CommandBody.css (see command-card). */
   --color-command-border: color-mix(in oklch, var(--color-foreground) 12%, transparent);
-
-  /* The edge of a permission prompt's card, 20% of black, darker than the hairline
-     (border) of the text box whose place it takes, as the user asked, so the card
-     stands out from the canvas.
-     In this repo: PermissionPrompt.tsx (see key-hint). */
-  --color-permission-border: oklch(0 0 0 / 20%);
 
   /* The line between the halves of a split button on a coloured fill, white at 20%:
      between a permission prompt's Allow and the chevron that opens what else it can
