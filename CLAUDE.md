@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Folders
 
-- `ui/` holds the app, Agentic IDE's desktop app, with its notes in `ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
+- `ui/` holds the app, Floqix's desktop app, with its notes in `ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
 - `host/` holds what runs on a host, another computer that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its commands, such as `npm install` and `npm test`, run in that folder.
 - `toolbox/` holds the toolbox, a container with Node and Docker's command line that mounts the repository, for testing, building and checking it the same way from any computer that has Docker, with its notes in `toolbox/CLAUDE.md`.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.

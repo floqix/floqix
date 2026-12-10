@@ -1,6 +1,6 @@
 # ui
 
-Agentic IDE's desktop app: an Electron app written in TypeScript, with its page in React. Its `package.json` is in this folder, so its commands, such as `npm install` and `npm start`, run here.
+Floqix's desktop app: an Electron app written in TypeScript, with its page in React. Its `package.json` is in this folder, so its commands, such as `npm install` and `npm start`, run here.
 
 ## What goes in CLAUDE.md
 
