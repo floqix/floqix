@@ -1,6 +1,6 @@
 ---
 name: run-agentic-ide
-description: How to set up, run, build, type-check, test and check Agentic IDE, this repo's Electron app, in ui/. Covers npm install in a new worktree; npm start and npm run dev, which hot-loads the page as you save it; npm run canary, a separate copy of the app with its own data; npm run build, npm run typecheck and npm test; how the TypeScript runs with no build step but the preload's; what comes through a reload, and when the user's running app needs a restart; and checking the app hidden, over Chromium's DevTools protocol, without putting anything on the user's screen. Use this skill whenever you are about to install, start, build, type-check, test or check the app, or to merge a change to main.ts, preload.ts or a .main.ts file, even when the user only says "run it" or "check that it works", and use it instead of the generic run skill's Playwright recipe.
+description: How to set up, run, build, type-check, test and check Agentic IDE, this repo's Electron app, in ui/. Covers npm install in a new worktree; npm start and npm run dev, which hot-loads the page as you save it; npm run canary, a separate copy of the app with its own data; npm run build, npm run typecheck and npm test; npm run installers, which packs the app into this system's installers; how the TypeScript runs with no build step but the preload's; what comes through a reload, and when the user's running app needs a restart; and checking the app hidden, over Chromium's DevTools protocol, without putting anything on the user's screen. Use this skill whenever you are about to install, start, build, type-check, test or check the app, or to merge a change to main.ts, preload.ts or a .main.ts file, even when the user only says "run it" or "check that it works", and use it instead of the generic run skill's Playwright recipe.
 ---
 
 # Running Agentic IDE
@@ -20,6 +20,7 @@ description: How to set up, run, build, type-check, test and check Agentic IDE, 
 - `npm run build` checks the text styles, the colours and the types, then builds the page and the preload into `dist/`, as `npm start` does. A type error fails it.
 - `npm run typecheck` checks the types alone (`tsc -b`, over `tsconfig.app.json` and `tsconfig.node.json`).
 - `npm test` runs every `.test.ts` file under `src/` and `scripts/` on Node's own test runner (`node:test`), so the tests need no packages.
+- `npm run installers` builds the app, then packs it into installers for this system in `release/` (see "Installers" in `ui/CLAUDE.md`), with the app as packed in `release/win-unpacked/` on Windows. This computer's Smart App Control won't run the packed app, as it's unsigned, so check what's in it by running its `resources/app.asar` with Electron's own `electron.exe`, which Windows allows, in place of `npm run dev` in "Checking the app": `<electron.exe> release/win-unpacked/resources/app.asar --hidden ...`. electron-builder keeps Electron's zip in `%LOCALAPPDATA%\electron\Cache`, so unpack the `electron.exe` from there into your scratchpad.
 
 ## How the TypeScript runs
 

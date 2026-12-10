@@ -1,6 +1,8 @@
 {
   "name": "agentic-ide",
   "version": "0.1.0",
+  "description": "A desktop app for working with Claude Code.",
+  "homepage": "https://github.com/floqix/floqix",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -14,7 +16,8 @@
     "dev": "node scripts/dev.ts",
     "canary": "node scripts/dev.ts --instance=canary",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "installers": "npm run build && electron-builder --publish never"
   },
   "//": {
     "note": [
@@ -26,7 +29,8 @@
       "vite": "Bundles index.html and src/ into dist/, which Electron loads, and serves them to the app as you work on it, swapping in each change as you save it (npm run dev, scripts/dev.ts). It also bundles preload.ts into dist/preload.cjs (scripts/build-preload.ts).",
       "@vitejs/plugin-react": "Vite's React plugin, which compiles our JSX, and React Fast Refresh, which redraws a changed component in place under npm run dev.",
       "tailwindcss": "Tailwind CSS, which the UI is styled with.",
-      "@tailwindcss/vite": "Runs Tailwind as part of the Vite build."
+      "@tailwindcss/vite": "Runs Tailwind as part of the Vite build.",
+      "electron-builder": "Packs the app into installers for Windows, macOS and Linux (npm run installers, electron-builder.ts), which each version's GitHub release carries."
     },
     "TypeScript": {
       "typescript": "TypeScript's compiler, version 7, its native one, which checks the code's types (npm run typecheck, and npm run build before Vite builds the page). It doesn't build anything: Vite and Node remove the types themselves (see \"TypeScript\" in CLAUDE.md).",
@@ -94,6 +98,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"

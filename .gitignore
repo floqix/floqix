@@ -8,5 +8,8 @@ node_modules/
 # Build output
 dist/
 
+# The app's installers, from npm run installers (see "Installers" in ui/CLAUDE.md)
+ui/release/
+
 # The e2e tests' new screenshots, from a run that failed (see e2e/CLAUDE.md)
 e2e/results/
