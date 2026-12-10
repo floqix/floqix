@@ -12,6 +12,7 @@ import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { Rollback } from './lib/rollback';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
+import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
 import { Subagents } from './subagents';
 import { AccountUsage } from './accountUsage';
@@ -41,9 +42,6 @@ import { ColumnArea } from '@/lib/columnArea';
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
 
-// Text that runs one of Claude Code's slash commands, such as /compact or /rename,
-// rather than saying something to the agent. A path such as /etc/hosts isn't one.
-const SLASH_COMMAND = /^\/[\w:-]+(?:\s|$)/;
 // Claude Code's /rename, which names the session: as you say, or as it makes up.
 const RENAME = /^\/rename(?:\s|$)/;
 
@@ -366,7 +364,7 @@ export function ClaudeInput({
     setStopping(false);
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
     setWaitingSince(sentAt);
-    if (!SLASH_COMMAND.test(text.trim())) onMessage?.(text);
+    if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
     let started: SendResult;
     try {
@@ -622,7 +620,7 @@ export function ClaudeInput({
   function addSteered({ id, text, files, at }: { id: string; text: string; files: SentFile[]; at: number }) {
     setQueue((list) => list.filter((queued) => queued.id !== id));
     setMessages((list) => [...list, { role: 'user', text, at, files, steerId: id }]);
-    if (!SLASH_COMMAND.test(text.trim())) onMessage?.(text);
+    if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, at);
   }
 
