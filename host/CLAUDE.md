@@ -54,7 +54,7 @@ docker exec -it agentic-ide claude
 
 ## Versions
 
-Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `CLAUDE.md`), has GitHub publish the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`:
+Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `CLAUDE.md`), has GitHub publish the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/release.yml`, before it makes the version's release:
 
 - It runs `check` in the toolbox first (see "Checking a change"), and publishes nothing if that fails.
 - It builds the image for both kinds of processor a host may have, x86 (amd64) and ARM (arm64), and Docker on a host pulls the one it runs.

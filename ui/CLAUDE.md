@@ -55,6 +55,7 @@ Where the code depends on the operating system now:
 - The title bar: on Windows the page draws the window's title bar and its buttons in place of Windows' own (`src/components/window-titlebar/`). Other systems keep theirs.
 - Finding claude: `src/components/claude-input/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
 - The example folder in the New project popup (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
+- The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way (see "Installers").
 
 ## TypeScript
 
@@ -97,6 +98,14 @@ As the user asked, a change to what the app shows, such as how a component looks
 
 - A change that shows nothing new, such as a refactor or a change to the main process alone, takes no screenshot and no pull request. Nor does a design review, which goes before the merge: the change that builds the pick does.
 - The first screen's screenshots for the e2e tests are another matter (see above): a change to the first screen takes both.
+
+## Installers
+
+`npm run installers` builds the app and packs it, with electron-builder, into installers for the system it runs on, in `release/`: on Windows an installer (`.exe`), on macOS a disk image (`.dmg`) for Macs with Apple's processors and one for Intel's, and on Linux a `.deb` and an AppImage. `electron-builder.ts` says what goes in them and what each system gets. When a version's tag is pushed, GitHub makes all three systems' and attaches them to the version's release (see "Versions" in the repository's `CLAUDE.md`). `gh workflow run release.yml --ref <branch>` makes them from a branch, to try them without making a version, and keeps them with the run.
+
+- They hold `main.ts`, the TypeScript in `src/`, and `dist/`, but nothing from `node_modules`: the main process imports no package but Electron, and Vite bundles the page's into `dist/`. A main-process file that imports a package, or reads a file of ours as the app runs, needs `files` in `electron-builder.ts` to change with it.
+- They aren't signed. Where Windows' Smart App Control is on, Windows won't run the installer or the app at all; elsewhere it warns before the installer runs, until you choose More info, then Run anyway. macOS opens the app, signed only ad hoc, once you allow it under System Settings → Privacy & Security. Signing them takes a code-signing certificate for Windows and an Apple Developer ID for macOS.
+- An installed app keeps its data in the same folder as a copy run from source (see "Checking the app" in the `run-agentic-ide` skill), as both take the folder's name from `package.json`'s `name`.
 
 ## Code from other projects
 
