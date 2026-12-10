@@ -81,23 +81,21 @@ Everything about running the app is in the `run-agentic-ide` skill (`.claude/ski
 
 ## Screenshots of what changes on screen
 
-As the user asked, a change to what the app shows, such as how a component looks, a popup's layout or a new piece of UI, merges through a pull request on GitHub whose description shows a screenshot of it. The screenshots are kept in a repository of their own, `floqix/screenshots`, never in this one.
+As the user asked, a change to what the app shows, such as how a component looks, a popup's layout or a new piece of UI, merges through a pull request on GitHub whose description shows a screenshot of it. GitHub keeps the screenshots, as it keeps an image dragged into a pull request, never this repository.
 
-1. Take each screenshot from the app run hidden, with a data folder of its own (see "Checking the app" in the `run-agentic-ide` skill), cropped to what changed with a little around it, at one pixel to each of the page's. Both repositories are public, so nothing from this computer goes in one: none of the user's sessions, paths or names.
-2. Upload it into a folder named for the day and your branch, without its `worktree-`, such as `2026-12-09-add-host-setup/new-host.png`. In Git Bash:
+1. Take each screenshot from the app run hidden, with a data folder of its own (see "Checking the app" in the `run-agentic-ide` skill), cropped to what changed with a little around it, at one pixel to each of the page's. Keep it in your scratchpad, named for what it shows, such as `new-host.png`. The repository is public, and so is what its pull requests show, so nothing from this computer goes in a screenshot: none of the user's sessions, paths or names.
+2. To merge, follow "Worktrees" in the repository's `CLAUDE.md`, but between its steps 2 and 3, push your branch and open the pull request from it. Write its description in a file beside the screenshots: what changed, and each screenshot where it belongs, as `![Add a host's New host tab](./new-host.png)`. Then attach each screenshot, which uploads it to GitHub and puts it where the description names it:
 
    ```sh
-   base64 -w0 new-host.png > new-host.b64
-   gh api -X PUT repos/floqix/screenshots/contents/2026-12-09-add-host-setup/new-host.png \
-     -f message="Add a host's New host tab" -F content=@new-host.b64 --jq .content.download_url
+   gh pr create --repo floqix/floqix --base main --head <branch> --title "<title>" \
+     --body-file <scratchpad>/pr.md --attach <scratchpad>/new-host.png
    ```
 
-   It prints the image's address. `-F content=@` reads the file, as Windows takes no command line that long. If GitHub answers 409, another upload went in at the same moment: run it again.
-3. Give the image's address in the message of the commit it shows.
-4. To merge, follow "Worktrees" in the repository's `CLAUDE.md`, but between its steps 2 and 3, push your branch and open the pull request from it, titled for the change, with what changed and each screenshot under it as `![Add a host's New host tab](<address>)`: `gh pr create --base main --head <branch> --title "<title>" --body-file <file>`. Step 3's push to `main` then merges it: GitHub marks the pull request merged once its commits are there. Before step 5 deletes the branch, wait until `gh pr view <branch> --json state` says `MERGED`, or GitHub closes the pull request instead.
+   Step 3's push to `main` then merges it: GitHub marks the pull request merged once its commits are there. Before step 5 deletes the branch, wait until `gh pr view <branch> --repo floqix/floqix --json state` says `MERGED`, or GitHub closes the pull request instead.
 
 - A change that shows nothing new, such as a refactor or a change to the main process alone, takes no screenshot and no pull request. Nor does a design review, which goes before the merge: the change that builds the pick does.
 - The first screen's screenshots for the e2e tests are another matter (see above): a change to the first screen takes both.
+- `--attach` is new to the GitHub CLI: 2.106.0 has it. If `gh pr create --help` doesn't list it, tell the user that `gh` needs updating, rather than keep the screenshots anywhere else.
 
 ## Installers
 
