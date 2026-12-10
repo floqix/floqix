@@ -1,6 +1,6 @@
 // The host server's messages (see CLAUDE.md, beside src/), for the server and for the app,
 // which talks to it. Each is one line of JSON, both ways, over whatever joins the two,
-// such as `ssh … docker exec -i agentic-ide host-server connect`.
+// such as `ssh … docker exec -i floqix host-server connect`.
 //
 // The app sends requests, { id, method, params }, and the server answers each, in the
 // order they came, with { id, result } or { id, error: { message } }. What a process

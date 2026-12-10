@@ -10,7 +10,7 @@ Debian, with Claude Code, git and Node, and claude run as a user of its own, `cl
 
 The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever its computer sleeps or the network goes.
 
-- The app reaches it with `ssh <host> docker exec -i agentic-ide host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
+- The app reaches it with `ssh <host> docker exec -i floqix host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
 - Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on this computer (see `ui/src/components/claude-input/ClaudeInput.main.ts`), and passes on its output without reading it.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
@@ -34,21 +34,21 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 ## Building and starting it
 
-The image builds from this folder. The app is to send it to a host as a tar archive over SSH, which `docker build` takes on standard input as the folder to build from: `tar -c --exclude=node_modules . | ssh <host> docker build -t agentic-ide -`. Docker doesn't read `.dockerignore` from such an archive, so the archive leaves out `node_modules` itself. Here, in this folder, where `npm run build` runs the first of these:
+The image builds from this folder. The app is to send it to a host as a tar archive over SSH, which `docker build` takes on standard input as the folder to build from: `tar -c --exclude=node_modules . | ssh <host> docker build -t floqix -`. Docker doesn't read `.dockerignore` from such an archive, so the archive leaves out `node_modules` itself. Here, in this folder, where `npm run build` runs the first of these:
 
 ```sh
-docker build -t agentic-ide .
-docker run -d --name agentic-ide --restart unless-stopped \
-  -v agentic-ide-claude:/home/claude/.claude \
-  -v agentic-ide-workspace:/workspace \
-  -v agentic-ide-server:/var/lib/host-server \
-  agentic-ide
-docker exec -it agentic-ide claude
+docker build -t floqix .
+docker run -d --name floqix --restart unless-stopped \
+  -v floqix-claude:/home/claude/.claude \
+  -v floqix-workspace:/workspace \
+  -v floqix-server:/var/lib/host-server \
+  floqix
+docker exec -it floqix claude
 ```
 
-- The volume `agentic-ide-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is made again, from the same image or a newer one.
-- The volume `agentic-ide-workspace` holds the projects' folders, such as `/workspace/my-project`.
-- The volume `agentic-ide-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is made again.
+- The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is made again, from the same image or a newer one.
+- The volume `floqix-workspace` holds the projects' folders, such as `/workspace/my-project`.
+- The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is made again.
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 
@@ -62,13 +62,13 @@ Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `C
 - It builds the image afresh, so Claude Code in it is the newest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
 - The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `agentic-ide` in the `docker run` above. The app's Add a host popup sets up a new host this way, with `latest`, in a snippet to paste there (see `ui/src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/CLAUDE.md`), so a change to the `docker run` above goes there too.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a host popup sets up a new host this way, with `latest`, in a snippet to paste there (see `ui/src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/CLAUDE.md`), so a change to the `docker run` above goes there too.
 
 ## Signing Claude in
 
 A host signs in once, with a sign-in of its own: this computer's is never copied there. Any one of:
 
-- Run `docker exec -it agentic-ide claude` and follow its sign-in. Open the link it prints in a browser on any computer, sign in, and paste the code the browser shows into claude's prompt.
+- Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any computer, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
 - Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
 
