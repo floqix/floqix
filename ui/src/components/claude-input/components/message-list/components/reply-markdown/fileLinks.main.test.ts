@@ -14,7 +14,7 @@ import { FileLinks } from './fileLinks.main.ts';
 // sub/notes.txt and "Open Source/shot 1.png". Its path is as fs.realpath gives it, as
 // FileLinks.linkedFile gives a file's.
 async function project(t: TestContext) {
-  const made = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'agentic-ide-test-'));
+  const made = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'floqix-test-'));
   t.after(() => fs.promises.rm(made, { recursive: true, force: true }));
   const folder = await fs.promises.realpath(made);
   await fs.promises.mkdir(path.join(folder, 'sub'));

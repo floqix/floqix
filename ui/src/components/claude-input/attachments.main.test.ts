@@ -24,7 +24,7 @@ function imageBlock(type: string, bytes: Uint8Array) {
 // Writes a file named name with the given bytes in a folder of its own, removed once the
 // test is over.
 async function fileWith(t: TestContext, name: string, bytes: Uint8Array | string) {
-  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'agentic-ide-test-'));
+  const folder = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'floqix-test-'));
   t.after(() => fs.promises.rm(folder, { recursive: true, force: true }));
   const file = path.join(folder, name);
   await fs.promises.writeFile(file, bytes);
