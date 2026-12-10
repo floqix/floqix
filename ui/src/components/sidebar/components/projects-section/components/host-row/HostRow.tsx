@@ -56,7 +56,11 @@ export function HostRow({ host, status, hasProjects, onRetry, onRemove }: HostRo
           type="button"
           disabled={!offline}
           aria-label={offline ? `Retry ${host.name}` : `${host.name}, connecting`}
-          title={offline ? `The app can't reach ${host.name} at ${host.address}. Showing its projects as the app last had them.` : undefined}
+          title={
+            offline
+              ? `The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. Showing its projects as the app last had them.`
+              : undefined
+          }
           onClick={handleRetry}
           className="flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg pr-[34px] pl-2.5 text-left text-label text-muted-foreground outline-none group-hover/host:text-foreground disabled:cursor-default"
         >

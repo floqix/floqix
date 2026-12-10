@@ -33,7 +33,7 @@ export function HostOfflineBanner({ host, status, saved, onRetry }: HostOfflineB
     <div role="status" className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-4 py-2 text-small">
       <span
         className="inline-flex min-w-0 shrink-0 items-center gap-1.5 text-warning"
-        title={`The app can't reach ${host.name} at ${host.address}. You can read this chat, and send once ${host.name} connects.`}
+        title={`The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. You can read this chat, and send once ${host.name} connects.`}
       >
         <WifiOff size={13} aria-hidden="true" className="shrink-0" />
         {host.name} is offline
