@@ -1,7 +1,7 @@
-// Runs in the main process (see UpdateBanner.main.ts): whether a release on GitHub is a
+// Runs in the main process (see appUpdates.main.ts): whether a release on GitHub is a
 // newer version of the app than the one running, and what it says changed. It needs
 // nothing from Electron, so its test runs in Node.
-import type { AppUpdate } from '../../../lib/bridge.ts';
+import type { AppUpdate } from './bridge.ts';
 
 export class ReleaseCheck {
   // A version's three numbers, from a release's tag, such as v1.2.0, or from the app's

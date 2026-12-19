@@ -15,7 +15,7 @@ import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
-import type { AppUpdate } from './AppUpdate.ts';
+import type { UpdateStatus } from './UpdateStatus.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
 // the main process answers with, which the page gets as a promise.
@@ -56,5 +56,6 @@ export interface Requests {
   'window:is-maximized': () => boolean;
   'performance:read': () => PerformanceReading;
   'performance:traffic': () => ChannelTraffic[];
-  'updates:latest': () => AppUpdate | null;
+  'updates:status': () => UpdateStatus;
+  'updates:check': () => UpdateStatus;
 }

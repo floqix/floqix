@@ -1,0 +1,6 @@
+# SettingsPage
+
+The Settings page, which the sidebar's Settings row opens in the chat's place, as the Skills and Performance rows open theirs. Its tabs are listed down its left, with the open one beside them. Updates is the only tab so far.
+
+- The user picked this layout in a design review, over a popup with its tabs down the left and a page with its tabs across the top.
+- The Updates tab shows the version the app runs, and whether a newer one is out, with Update and what it changed, then when the app last looked, with Check now. As the user asked, it's where you find an update again after closing its banner, whose ✕ hides that version for good (see `src/components/update-banner/CLAUDE.md`). Check now looks on GitHub even in a copy run from source, which otherwise never looks.
