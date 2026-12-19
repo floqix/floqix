@@ -331,16 +331,16 @@
   // headline ("title": x across the hero, y down the headline). Widths and ripples are in
   // pixels for a 760-pixel-wide window and scale with it.
   const WIDE = [
-    { // When should a recipe…: answered, a wide dim sheet along the bottom
+    { // a session that has answered: a wide dim sheet along the bottom
       pts: [[-0.642, 1.809], [-0.063, 1.653], [0.463, 1.590], [0.858, 1.528], [1.2, 1.466]],
       w: [8, 130], twists: 1.1, phi0: 0.7, threads: 44, step: 3.2, ripples: 9, ripple: 5, alpha: 0.4, fadeIn: 0.3, fadeOut: 0.1, pulse: 0 },
-    { // Review pantry for inputs: working, sweeping under the window through its label
+    { // a working session, sweeping under the window
       pts: [[-0.984, 1.705], [-0.379, 1.507], [0.147, 1.33], [0.68, 1.235], [0.95, 1.26], [1.2, 1.181]],
       w: [4, 104], twists: 1.75, phi0: 1.25, threads: 70, step: 3.0, ripples: 13, ripple: 5, alpha: 0.8, fadeIn: 0.34, fadeOut: 0.05, pulse: 0.16 },
-    { // Fork of Parse fractions: working, rising through its label and arcing over the window
+    { // a working session, arcing over the window
       pts: [[-0.38, 0.02], [-0.06, -0.12], [0.3, -0.34], [0.66, -0.3], [0.98, -0.2], [1.25, -0.3]],
       w: [4, 92], twists: 1.3, phi0: 0.55, threads: 62, step: 3.0, ripples: 12, ripple: 5, alpha: 0.8, fadeIn: 0.3, fadeOut: 0.05, pulse: 0.2 },
-    { // Parse fractions in recipes: from its label to the ring under the window; the one that asks
+    { // the session that asks: through its label to the ring under the window
       pts: [[-0.6, 1.6], [-0.25, 1.3], [0.12, 1.14], [0.476, 1.148], [0.753, 1.21], [0.989, 1.351], [1.213, 1.466]],
       w: [3, 118], twists: 1.6, phi0: -0.25, threads: 84, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0.24 },
   ];

@@ -25,7 +25,7 @@
     <span class="for">For Claude Code</span>
     <span class="rule" aria-hidden="true"></span>
     <nav aria-label="Site">
-      <a href="#morning">How it works</a>
+      <a href="#how">How it works</a>
       <a href="#download">Download</a>
       <a href="#questions">Questions</a>
       <a href="https://github.com/floqix/floqix">GitHub</a>
@@ -58,14 +58,12 @@
 
         <div class="app-wrap">
           <figure class="app">
-            <img src="images/app-done.webp" width="1600" height="1013" alt="The Floqix window. The sidebar lists four sessions: one on its own and three in a project called pantry. The chat shows Claude's edit to src\parse.ts as a diff, then its explanation of the fix." fetchpriority="high">
+            <img src="images/app-done.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, and one session's chat with the edit Claude just made, as a diff, then its explanation." fetchpriority="high">
             <img class="asking" src="images/app-asking.webp" width="1600" height="1013" alt="" decoding="async">
             <span class="press" aria-hidden="true"></span>
-            <figcaption class="vh">Every few seconds the window shows the moment before that edit: Parse fractions in recipes waits, and in place of the message box it asks, Do you want to make this edit to src\parse.ts? with the diff, Deny and Allow once.</figcaption>
+            <figcaption class="vh">Every few seconds the window shows the moment before that edit: the session waits, marked in the sidebar, and in place of the message box it asks whether to make the edit, with the diff, Deny and Allow once.</figcaption>
           </figure>
-          <p class="lbl l3" aria-hidden="true"><i class="dot"></i>Fork of Parse fractions<span class="cyc"><em>Reading <code>src\scale.ts</code></em><em>Running <code>npm test</code></em><em>Thought for 6s</em></span></p>
-          <p class="lbl l2" aria-hidden="true"><i class="dot"></i>Review pantry for inputs<span class="cyc"><em>Review parsing code</em><em>Review scaling and CLI code</em><em>2 subagents working</em></span></p>
-          <p class="lbl l4" aria-hidden="true"><i class="dot"></i>Parse fractions in recipes<span><em class="s-waiting">Waiting for you</em><em class="s-done">Edited <code>src\parse.ts</code> +30 −4</em></span></p>
+          <p class="lbl l4" aria-hidden="true"><i class="dot"></i>Asks before it acts<span><em class="s-waiting">Waiting for you</em><em class="s-done">Allowed once</em></span></p>
           <span class="crest" aria-hidden="true"><i></i><b></b></span>
           <span class="lead" aria-hidden="true"></span>
         </div>
@@ -77,46 +75,52 @@
       </p>
     </section>
 
-    <section class="morning" id="morning" aria-labelledby="morning-title">
+    <section class="how" id="how" aria-labelledby="how-title">
       <div class="wrap">
-        <h2 id="morning-title">A morning with four sessions</h2>
-        <p class="intro">One developer, one project, four Claude Code sessions in one window. Here is what Floqix shows them, and what they decide, from the first message to the last answer.</p>
+        <h2 id="how-title">How it works</h2>
+        <p class="intro">What Floqix does for each session, in the order you meet it.</p>
         <div class="line">
           <canvas class="spine" aria-hidden="true"></canvas>
           <ol class="moments">
           <li class="moment">
-            <span class="time">9:02</span>
-            <div class="txt"><h3>Start four sessions</h3><p>One on its own, and three in a project called pantry: a fix for how recipes read fractions, a fork of that fix, and a review of the project.</p></div>
-            <figure class="shot" style="--w:219px"><img src="images/sidebar.webp" width="476" height="500" loading="lazy" alt="The sidebar: When should a recipe… on its own, and Parse fractions in recipes, Fork of Parse fractions and Review pantry for inputs in the pantry project."></figure>
+            <div class="txt"><h3>Run sessions side by side</h3><p>Start as many chats as you like, each with its own Claude Code, on their own or under a project. The sidebar shows which are working, which have answered since you last looked, and which are waiting for you, and a system notification tells you when one needs you while the window is in the background.</p></div>
+            <figure class="shot" style="--w:219px"><img src="images/sidebar.webp" width="476" height="500" loading="lazy" alt="The sidebar: one session on its own, and three under a project, one of them still working."></figure>
           </li>
           <li class="moment">
-            <span class="time">9:06</span>
-            <div class="txt"><h3>Watch every step</h3><p>Each session shows what Claude does as it works: the commands it runs, what it thought, the file it's editing. You can read back through all of it, in order.</p></div>
-            <figure class="shot" style="--w:718px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/steps-narrow.webp" width="720" height="448"><img src="images/steps.webp" width="1560" height="448" loading="lazy" alt="A session's steps: running the tests against the unchanged parser, a thought, and Editing src\parse.ts."></picture></figure>
+            <div class="txt"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen, then fold under one line, such as "Worked for 12m", once Claude answers. Messages you send while it works wait their turn, or you can steer one into the turn it's on. Escape stops Claude.</p></div>
+            <figure class="shot" style="--w:718px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/steps-narrow.webp" width="720" height="448"><img src="images/steps.webp" width="1560" height="448" loading="lazy" alt="A session's steps as Claude works: a command with its exit code, Claude's thinking, and the file it's editing."></picture></figure>
           </li>
           <li class="moment ask">
-            <span class="time">9:14</span>
-            <div class="txt"><h3>One stops to ask</h3><p>Parse fractions in recipes wants to edit <code>src\parse.ts</code>. A notification tells you, and the question waits where the text box was, with the diff. Deny it, or allow it once, for the session, or from now on.</p></div>
-            <figure class="shot gold" style="--w:707px;--wn:320px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="696" height="210"><img src="images/question.webp" width="1538" height="446" loading="lazy" alt="The question: Do you want to make this edit to src\parse.ts? with the diff, Deny and Allow once."></picture><img class="foot-narrow" src="images/question-narrow-actions.webp" width="440" height="72" loading="lazy" alt=""></figure>
+            <div class="txt"><h3>Decide what runs</h3><p>In Manual mode, a session stops before it edits a file or runs a command and shows you the diff or the command where the text box was. Deny it, allow it once, allow it for the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches to Accept Edits, Auto, Bypass Permissions or Don't Ask.</p></div>
+            <figure class="shot gold" style="--w:707px;--wn:320px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="696" height="210"><img src="images/question.webp" width="1538" height="446" loading="lazy" alt="A session asking whether to make an edit to a file, with the diff, Deny and Allow once."></picture><img class="foot-narrow" src="images/question-narrow-actions.webp" width="440" height="72" loading="lazy" alt=""></figure>
           </li>
           <li class="moment">
-            <span class="time">9:15</span>
-            <div class="txt"><h3>Allow it once</h3><p>Claude makes the edit, <code>+30 −4</code>, and runs the tests again. All 16 pass, and the diff stays in the timeline.</p></div>
-            <figure class="shot" style="--w:713px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/edit-narrow.webp" width="720" height="572"><img src="images/edit.webp" width="1550" height="572" loading="lazy" alt="Edited src\parse.ts, +30 −4: the diff adds a table of fraction characters such as ½ and what each is worth."></picture></figure>
+            <div class="txt"><h3>Keep each change in view</h3><p>Every file Claude changes stays in the session with its diff, so you can read what it did after the fact, not only while it happens.</p></div>
+            <figure class="shot" style="--w:713px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/edit-narrow.webp" width="720" height="572"><img src="images/edit.webp" width="1550" height="572" loading="lazy" alt="An edit Claude made to a file, with the lines it added and removed."></picture></figure>
           </li>
           <li class="moment">
-            <span class="time">9:31</span>
-            <div class="txt"><h3>Roll back a wrong turn</h3><p>The fork went the wrong way, so you roll it back to before that message. Claude forgets what came after, and the three files it changed go back too.</p></div>
-            <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="Roll back to this point? The agent will forget this exchange and everything after it, and three files go back: test\parse.test.ts, test\scale.test.ts and src\parse.ts."></figure>
+            <div class="txt"><h3>Fork or roll back</h3><p>Fork any reply into a new session in a git worktree of its own, so the two never change each other's files. Or roll back to before a message: Claude forgets that exchange and everything after it, and the files it changed go back, from Claude Code's own checkpoints. Changes made by commands it ran stay as they are.</p></div>
+            <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="The Roll back to this point? popup, listing the files that will go back to how they were."></figure>
           </li>
           <li class="moment">
-            <span class="time">9:48</span>
-            <div class="txt"><h3>See what the subagents did</h3><p>The review started two subagents. The agent map shows both, how long each ran and how many tokens it used, and each one's own timeline is a click away.</p></div>
-            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="270"><img src="images/agent-map.webp" width="1120" height="446" loading="lazy" alt="The agent map: Review pantry for inputs, and its two subagents, Review parsing code (10m 11s, 110.3k tokens) and Review scaling and CLI code (8m 43s, 100.6k tokens)."></picture></figure>
+            <div class="txt"><h3>See every subagent</h3><p>When Claude starts subagents, the agent map shows them all, and the ones they start in turn: what state each is in, how long it has worked and how many tokens it has used. Open one for its prompt, its tool calls and its transcript, or stop it while it works.</p></div>
+            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="270"><img src="images/agent-map.webp" width="1120" height="446" loading="lazy" alt="The agent map: a session and the two subagents it started, each with how long it worked and how many tokens it used."></picture></figure>
           </li>
           </ol>
         </div>
-        <p class="note">The times are the story's; the screens are the app's own.</p>
+      </div>
+    </section>
+
+    <section class="more" aria-labelledby="more-title">
+      <div class="wrap">
+        <h2 id="more-title">And more</h2>
+        <dl>
+          <div><dt>Files in messages</dt><dd>Paste or drop files into a message. Claude sees images inside it, and gets other files to read.</dd></div>
+          <div><dt>Context, model and effort</dt><dd>Under the text box: how full the context window is, the model and its effort level, and a warning as your account nears its usage limit.</dd></div>
+          <div><dt>Skills</dt><dd>A page of the skills on your computer, each a folder with a SKILL.md: what it's for, where Claude uses it, and its instructions.</dd></div>
+          <div><dt>Readable replies</dt><dd>Replies render as Markdown with highlighted code, and the files and folders they name open in your system's apps.</dd></div>
+          <div><dt>Performance</dt><dd>A page that measures what makes the app slow: how long keys take to show, slow frames, renders, the main process and CPU.</dd></div>
+        </dl>
       </div>
     </section>
 
@@ -133,7 +137,7 @@
             <h2 id="download-title">Download Floqix</h2>
             <p class="ver"><span data-version>Version 1.1.0</span><span data-release-date>10 December 2026</span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
           </div>
-          <p>Floqix runs the Claude Code you already have, with your own sign-in and settings, so install Claude Code and sign in first. Forking a chat into its own worktree also needs Git.</p>
+          <p>Install Claude Code and sign in to it first: Floqix runs it with your sign-in and settings. Forking a chat into its own worktree also needs Git.</p>
         </div>
         <div class="oses">
           <div class="os" id="os-win">
