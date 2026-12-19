@@ -107,6 +107,8 @@
      src/components/claude-input/components/agent-map/AgentMap.tsx
      (a row's figures under its name, such as "4s · 24.0k tokens", with
      tabular-nums) and
+     src/components/claude-input/components/text-box/components/AgentsPill.tsx
+     (how many subagents are at work, such as "2 agents", with tabular-nums) and
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (on a subagent's timeline, the line under a step's title, such as "Found 3
      files", and the tick by a done todo) and

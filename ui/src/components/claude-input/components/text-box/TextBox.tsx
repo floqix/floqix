@@ -73,8 +73,8 @@ function payload(files: AttachedFile[]): SentFile[] {
 //
 // Beside the + is how full the conversation's context window is (context, from
 // Claude's last answer; see ContextMeter), then, once the conversation has started a
-// subagent, the button that opens the chat's map of them, with their state (agents),
-// through onOpenAgentMap (see AgentsPill), then the model Claude works
+// subagent, the button that opens the chat's map of them, with how many are at work and
+// their state (agents), through onOpenAgentMap (see AgentsPill), then the model Claude works
 // with and its effort level (see ModelLabel), and then a warning once your account
 // nears its usage limit (see UsageLimitSign).
 //
