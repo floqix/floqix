@@ -254,7 +254,7 @@ The page is a single column of full-width sections on the void, content held to 
 - **How it works:** six features down the spine, each a row of text (up to 360px) and the app's screen (the rest), 64px apart, with 104px between features. The rows start 56px in; the spine runs down 10px in, at every width.
 - **The split:** a heading on the left (460px) and its content on the right, 80px apart: And more, the downloads' head, run-from-source, the questions.
 - **Hairline columns:** three equal columns divided by hairlines, for the facts (48px either side of a divider) and for the systems (40px); two equal columns 48px apart, under one hairline, for the And more list.
-- **1180px:** the header drops its descriptor and rule; the hero's copy narrows to 440px; the features' text narrows to 300px, 44px from its screen.
+- **1180px:** the header drops its descriptor and rule; the hero's copy narrows to 440px; the features' text narrows to 300px, 44px from its screen; And more and run-from-source put their heading above their content, which then takes the full width.
 - **900px:** one column. The nav keeps only its round download button; the window moves under the copy and the label under the window, set left; the status line keeps only the working and waiting counts; each feature stacks, text over screen, 44px in from the spine; screenshots switch to tighter cuts at the same scale; the facts, the systems, the splits and the And more list stack.
 - **560px, and 901 to 1180px:** the hero's copy is too narrow for its two actions side by side, so they stack at its full width: the download spread across it with its arrow at the right, the GitHub button centred.
 
@@ -336,7 +336,7 @@ The hero holds one moment, a session waiting for you, and nothing in it moves.
 - **Feature:** a moment on the spine: its title (Title) and text (16.5px/1.6, Body) beside the app's screen, in the order you meet them.
 
 ### And more
-- **Style:** a two-column definition list in the split's right column, under one hairline: each item's name in condensed capitals (400, 26px/1, 0.01em, Mist) and its description beneath (15.5px/1.55, Soft), closed by a hairline that runs under the item's whole cell, so a row's hairlines line up. An odd last item takes the whole row, its words kept to one column, so its hairline closes the list. 48px between the columns; one column at 900px, where the last item drops its hairline, since the facts' hairline follows.
+- **Style:** a two-column definition list in the split's right column, under one hairline: each item's name in condensed capitals (400, 26px/1, 0.01em, Mist) and its description beneath (15.5px/1.55, Soft), closed by a hairline that runs under the item's whole cell, so a row's hairlines line up. An odd last item takes the whole row, its words kept to one column, so its hairline closes the list. 48px between the columns. At 1180px the list takes the full width under its heading, and the last item drops its hairline, since the facts' full-width hairline follows; one column at 900px.
 
 ### Code well
 - **Style:** the run-from-source commands in Martian Mono (14px/1.75, Mist), with unselectable Soft prompts; 22px 26px padding, 6px corners, a rgb(3 5 16 / .7) fill, darker than the void, ringed by a hairline.

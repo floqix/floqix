@@ -197,6 +197,11 @@ picture { display: block; }
   .top { justify-content: space-between; }
   .hero-in { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); padding-top: 150px; }
   .moment { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); column-gap: 44px; }
+  /* Beside the heading, And more's two columns would be under 160px each, and the clone command
+     wouldn't fit its well: put the heading above. And more's list then runs full width, like the
+     facts' hairline below it, so its last item drops its own. */
+  .more .wrap, .src { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .more dl > div:last-child { border-bottom: 0; }
 }
 @media (max-width: 900px) {
   .top { padding: 24px var(--pad) 0; }
@@ -216,7 +221,6 @@ picture { display: block; }
   .dl-top, .src, .faq .wrap, .more .wrap { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .more dl { grid-template-columns: minmax(0, 1fr); }
   .more dl > div:last-child:nth-child(odd) { padding-right: 0; }
-  .more dl > div:last-child { border-bottom: 0; }
   .oses { grid-template-columns: minmax(0, 1fr); }
   .os, .os + .os { padding: 30px 0 12px; border-left: 0; }
   .os + .os { border-top: 1px solid var(--line); }
