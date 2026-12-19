@@ -397,9 +397,11 @@
 
   /* ---- Accent, links and code ---- */
 
-  /* The accent blue: the context meter's ring while there's room, and the fill of a
-     permission prompt's Allow once, a decision the turn waits on. The minimap's
-     focus ring and the text box's tint under dragged files are mixed from it. */
+  /* The accent blue: the context meter's ring while there's room, the fill of a
+     permission prompt's Allow once, a decision the turn waits on, and the arrow on
+     the banner that says a newer version of the app is out (UpdateBanner.tsx). The
+     minimap's focus ring and the text box's tint under dragged files are mixed from
+     it. */
   --color-accent-blue: #338ad3;
 
   /* A link, and code inside a line of a reply, in the accent's darker blue, and its
@@ -433,7 +435,8 @@
   --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
 
   /* A 1px line of 6% near-black under a small raised button: jump-to-latest, and the
-     open tab in the Add a host popup. */
+     open tab in the Add a host popup. And under the banner that says a newer version
+     of the app is out (UpdateBanner.tsx). */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }
 

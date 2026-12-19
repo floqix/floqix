@@ -3,13 +3,15 @@ import { CentrePanel } from '@/components/CentrePanel';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
 import { Sidebar } from '@/components/sidebar/Sidebar';
 import { Sessions } from '@/components/sidebar/sessions';
+import { UpdateBanner } from '@/components/update-banner/UpdateBanner';
 import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
 import type { SavedSessions } from '@/lib/bridge';
 import { PagePerformance } from '@/lib/pagePerformance';
 
 // The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
 // beside it the centre panel (CentrePanel), which shows the chat of the tab you're in,
-// or a page the sidebar opened in its place. The tabs, and what the panel shows, are
+// or a page the sidebar opened in its place, under the banner that says when a newer
+// version of the app is out (UpdateBanner). The tabs, and what the panel shows, are
 // kept by Sessions, which says how they behave, and the page hands them to both, with
 // each chat's conversation as the app last closed with it (saved). React's Profiler
 // times the sidebar for the Performance page (see recordRender), as the panel times its
@@ -70,6 +72,7 @@ export function MainPage({ saved }: MainPageProps) {
           onTabAskingChange={sessions.updateAsking}
           onForkTab={sessions.forkTab}
           onOpenSkills={() => sessions.openPage('skills')}
+          banner={<UpdateBanner />}
         />
       </div>
     </div>
