@@ -55,7 +55,7 @@ Where the code depends on the operating system now:
 - The title bar: on Windows the page draws the window's title bar and its buttons in place of Windows' own (`src/components/window-titlebar/`). Other systems keep theirs.
 - Finding claude: `src/components/claude-input/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
 - The example folder in the New project popup (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
-- The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way (see "Installers").
+- The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way, and each system checks a different signature, so only Windows' is signed for now (see "Installers").
 - Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
 - Reaching a host over SSH (`src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/ssh.main.ts`): Add a host's check runs the system's ssh, as the user agreed, which Windows 10 and later, macOS and most Linux systems come with. Where there's none, the check says so.
 
@@ -102,8 +102,18 @@ As the user asked, the pull request a change merges through (see "Worktrees" in 
 `npm run installers` builds the app and packs it, with electron-builder, into installers for the system it runs on, in `release/`: on Windows an installer (`.exe`), on macOS a disk image (`.dmg`) for Macs with Apple's processors and one for Intel's, and on Linux a `.deb` and an AppImage. `electron-builder.ts` says what goes in them and what each system gets. When a version's tag is pushed, GitHub makes all three systems' and attaches them to the version's release (see "Versions" in the repository's `CLAUDE.md`). `gh workflow run release.yml --ref <branch>` makes them from a branch, to try them without making a version, and keeps them with the run.
 
 - They hold `main.ts`, the TypeScript in `src/`, and `dist/`, but nothing from `node_modules`: the main process imports no package but Electron, and Vite bundles the page's into `dist/`. A main-process file that imports a package, or reads a file of ours as the app runs, needs `files` in `electron-builder.ts` to change with it.
-- They aren't signed. Where Windows' Smart App Control is on, Windows won't run the installer or the app at all; elsewhere it warns before the installer runs, until you choose More info, then Run anyway. macOS opens the app, signed only ad hoc, once you allow it under System Settings → Privacy & Security. Signing them takes a code-signing certificate for Windows and an Apple Developer ID for macOS.
+- The Windows installer that the release workflow makes is signed, and so is every program and library in it (see "Signing on Windows"), as where Smart App Control is on, Windows runs nothing unsigned, and offers no way around it. One made anywhere else, such as with `npm run installers` here, comes out unsigned, so this computer won't run it. macOS opens the app, signed only ad hoc, once you allow it under System Settings → Privacy & Security; signing it takes an Apple Developer ID. Linux checks no signature.
 - An installed app keeps its data in the same folder as a copy run from source (see "Checking the app" in the `run-floqix` skill), as both take the folder's name from `package.json`'s `name`.
+
+### Signing on Windows
+
+The release workflow signs with Microsoft's Artifact Signing, in the user's own Azure subscription, as an individual: the certificate names the user, with their city, state and country, and nothing more.
+
+- In Azure, the Artifact Signing account `floqix-signing`, in East US on the Basic tier, costs about $10 a month, and its certificate profile `floqix-public` (Public Trust) is what signs. The profile rests on the user's identity validation, which expires: it has to be renewed under the account's Identity validations before then, or signing stops.
+- GitHub signs in as the app registration `floqix-github-signing`, which has no password or secret. A federated credential lets in GitHub's token for a job in this repository's `release` environment, by GitHub's IDs for the organization and the repository, which a rename doesn't change: `repo:floqix@366806998/floqix@1489376056:environment:release`. The Artifact Signing Certificate Profile Signer role on the account lets it sign.
+- The `release` environment's variables name all of it: the app's client ID, the tenant and subscription it's in, and the account's endpoint, name and profile, with the name the certificate is issued to, which electron-builder requires. The installers job runs in that environment, signs in with `azure/login`, and hands the signing variables to `electron-builder.ts`, which signs only when they're set.
+- A Windows build signs the installer, its uninstaller, and every `.exe` and DLL in the app, about ten files, and the job's last step fails it if any `.exe` or `.dll` in `release/` isn't validly signed. Each file signed is one of the Basic tier's 5,000 signatures a month.
+- A version's release now needs Azure: if the sign-in or the signing fails, the version gets no release, as when any other step fails.
 
 ## Code from other projects
 
