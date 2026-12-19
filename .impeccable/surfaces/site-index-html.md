@@ -21,7 +21,7 @@ OWN-WORLD: Indigo dusk. Void #060918 ground, ribbons of particle light from indi
 
 STORY: The visitor sees four sessions working side by side and one stop to ask, understands that Floqix keeps every session in view and asks before it acts, follows one morning through six real moments on a spine of light, trusts it because it runs their own claude and is open source with no account or telemetry, and downloads it for their system.
 
-FIRST VIEWPORT: Tracked links across the top. Left: "CLAUDE CODE, SIDE BY SIDE." in giant condensed capitals, two lines of subcopy, Download for Windows (Windows logo, indigo, the primary action) and Source on GitHub (GitHub logo, gold outline), then the version line. Right: the real Floqix window, about half the width, on screen from the first frame. The field fills the page: ribbons arc over the window and sweep under it, labelled with their session and step. Every 14 seconds one turns gold, a ring rises under the window, the real question takes the place of its text box, Allow once lights, and it cools. Session status line at the bottom left.
+FIRST VIEWPORT: Tracked links across the top. Left: "CLAUDE CODE, SIDE BY SIDE." in giant condensed capitals, a short paragraph of subcopy, Download for Windows (Windows logo, indigo, the primary action) and Source on GitHub (gold outline; its GitHub mark waits on the user's licensing decision), then the version line. Right: the real Floqix window, about half the width, on screen from the first frame. The field fills the page: ribbons arc over the window and sweep under it, labelled with their session and step. Every ten seconds or so one turns gold, a ring rises under the window, the window shows the real question in place of its text box, Allow once lights, and it cools. Session status line at the bottom left.
 
 FORM: Shader portal (catalog world webgl-shader-portal, adopted by the user from the declined row and made about Floqix, so not on my ordered list), in the Indigo dusk palette, with the content round's option 2 of 3, "A morning with four sessions". seed:56e6f45692ebe277
 
@@ -30,4 +30,5 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Open decisions
 
 - Publishing: the site is static and ready for GitHub Pages, but turning Pages on for the repository is the user's call.
-- Screenshots: the hero combines two real screenshots (the main window, and the question from the permission prompt). A matching set taken from one moment of the app would replace them.
+- Licensing, for the user under the repository's licensing rule: self-hosting the fonts (SIL Open Font License 1.1), and the GitHub mark and any Apple or Linux logos.
+- Screenshots: the hero crossfades two whole windows, after the edit and waiting on its question; the waiting one places the main window's session list on the permission prompt's window. A pair taken at one moment of the app would replace them.
