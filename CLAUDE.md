@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `toolbox/` holds the toolbox, a container with Node and Docker's command line that mounts the repository, for testing, building and checking it the same way from any computer that has Docker, with its notes in `toolbox/CLAUDE.md`.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
+- `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md`. Its design is in `DESIGN.md`.
 
 ## What goes in CLAUDE.md
 
