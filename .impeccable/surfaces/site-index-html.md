@@ -15,13 +15,13 @@ Proof on hand: the app's real screenshots in `docs/images/`, the README's featur
 
 ## Direction contract
 
-THESIS: One living field of light where every Claude Code session is a ribbon; the one that needs you turns gold while the real app shows its question. It refuses the category default: a centred headline over a product screenshot on a flat dark gradient, then a row of icon feature cards.
+THESIS: One field of light where every Claude Code session is a ribbon; the one that needs you is gold, beside the real app showing its question. It refuses the category default: a centred headline over a product screenshot on a flat dark gradient, then a row of icon feature cards.
 
 OWN-WORLD: Indigo dusk. Void #060918 ground, ribbons of particle light from indigo #3A4890 through #5A6BB0 and periwinkle #8E9CE6 to mist #D2D7EE, fine film grain. Gold #FFC24B only for a session waiting for you and for hovers; rose #E79CA4 only inside the warm ribbon. Sofia Sans Extra Condensed 300 capitals for display, Sofia Sans for text and tiny tracked uppercase labels at the margins, Martian Mono only for paths and commands. Hairline rules, square 4px buttons: indigo fill, or gold outline.
 
 STORY: The visitor sees four sessions working side by side and one stop to ask, understands that Floqix keeps every session in view and asks before it acts, reads what Floqix does for each session, six features in the order they meet them, each with a real screen, down a spine of light, trusts it because it runs their own claude and is open source with no account or telemetry, and downloads it for their system.
 
-FIRST VIEWPORT: Tracked links across the top. Left: "CLAUDE CODE, SIDE BY SIDE." in giant condensed capitals, a short paragraph of subcopy, Download for Windows (Windows logo, indigo, the primary action) and Source on GitHub (gold outline; its GitHub mark waits on the user's licensing decision), then the version line. Right: the real Floqix window, about half the width, on screen from the first frame. The field fills the page: ribbons arc over the window and sweep under it, one per session; only the session that asks carries a label, "Asks before it acts". Every ten seconds or so one turns gold, a ring rises under the window, the window shows the real question in place of its text box, Allow once lights, and it cools. Session status line at the bottom left.
+FIRST VIEWPORT: Tracked links across the top. Left: "CLAUDE CODE, SIDE BY SIDE." in giant condensed capitals, a short paragraph of subcopy, Download for Windows (Windows logo, indigo, the primary action) and Source on GitHub (gold outline, with the GitHub mark), then the version line. Right: the real Floqix window, about half the width, on screen from the first frame. The field fills the page: ribbons arc over the window and sweep under it, one per session; only the session that asks carries a label, "Asks before it acts". The hero holds one moment and nothing in it moves, as the user asked: that session's ribbon is gold, a ring marks where it crests under the window, and the window shows its real question in place of the text box. Session status line at the bottom left.
 
 FORM: Shader portal (catalog world webgl-shader-portal, adopted by the user from the declined row and made about Floqix, so not on my ordered list), in the Indigo dusk palette, with the content round's option 2 of 3, "A morning with four sessions". seed:56e6f45692ebe277
 
@@ -30,5 +30,5 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Open decisions
 
 - Publishing: the site is static and ready for GitHub Pages, but turning Pages on for the repository is the user's call.
-- Licensing, for the user under the repository's licensing rule: self-hosting the fonts (SIL Open Font License 1.1), and the GitHub mark and any Apple or Linux logos.
-- Screenshots: the hero crossfades two whole windows, after the edit and waiting on its question; the waiting one places the main window's session list on the permission prompt's window. A pair taken at one moment of the app would replace them.
+- Licensing, for the user under the repository's licensing rule: self-hosting the fonts (SIL Open Font License 1.1), and any Apple or Linux logos. The GitHub mark is settled: the user approved it on 19 December 2026.
+- Screenshots: the hero's window, waiting on its question, places the main window's session list on the permission prompt's window. A screenshot taken at one such moment of the app would replace it.

@@ -36,7 +36,7 @@
   </header>
 
   <main id="main">
-    <section class="hero" aria-labelledby="hero-title" data-state="done">
+    <section class="hero" aria-labelledby="hero-title">
       <canvas class="field" aria-hidden="true"></canvas>
       <div class="hero-in">
         <div class="hero-copy">
@@ -58,12 +58,9 @@
 
         <div class="app-wrap">
           <figure class="app">
-            <img src="images/app-done.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, and one session's chat with the edit Claude just made, as a diff, then its explanation." fetchpriority="high">
-            <img class="asking" src="images/app-asking.webp" width="1600" height="1013" alt="" decoding="async">
-            <span class="press" aria-hidden="true"></span>
-            <figcaption class="vh">Every few seconds the window shows the moment before that edit: the session waits, marked in the sidebar, and in place of the message box it asks whether to make the edit, with the diff, Deny and Allow once.</figcaption>
+            <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, one of them marked as waiting, and that session's chat, where in place of the message box it asks whether to make an edit to a file, with the diff, Deny and Allow once." fetchpriority="high">
           </figure>
-          <p class="lbl l4" aria-hidden="true"><i class="dot"></i>Asks before it acts<span><em class="s-waiting">Waiting for you</em><em class="s-done">Allowed once</em></span></p>
+          <p class="lbl l4" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
           <span class="crest" aria-hidden="true"><i></i><b></b></span>
           <span class="lead" aria-hidden="true"></span>
         </div>
@@ -71,7 +68,8 @@
       <p class="status" aria-hidden="true">
         <span class="all"><i class="dot"></i>4 sessions</span>
         <span class="all"><i class="dot"></i>2 working</span>
-        <span class="swap"><span class="s-n"><i class="dot done"></i>2 answered</span><span class="s-w"><i class="dot gold"></i>1 waiting for you<span class="then"><i class="dot done"></i>1 answered</span></span></span>
+        <span class="waiting"><i class="dot gold"></i>1 waiting for you</span>
+        <span class="later"><i class="dot done"></i>1 answered</span>
       </p>
     </section>
 

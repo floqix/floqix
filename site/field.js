@@ -1,8 +1,8 @@
 // The field of light: ribbons of particles drawn with WebGL, one ribbon per session.
-// The hero's field is laid out around the app window, and the ribbon of the session that
-// asks turns gold while the hero waits for you. The morning's spine is one thin ribbon,
-// gold where the session stops to ask. Without WebGL the page keeps its CSS; with reduced
-// motion each field draws one still frame.
+// The hero's field is one still frame laid out around the app window, with the ribbon of
+// the session that asks for you in gold. The spine down "How it works" is one thin ribbon
+// that moves, gold beside the feature where a session asks. Without WebGL the page keeps
+// its CSS; with reduced motion the spine holds still too.
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -163,9 +163,9 @@
     return { L, n, xs, ys, nx, ny };
   }
 
-  // One canvas of ribbons. `spec()` describes the ribbons in pixels; `warmth()` says how
-  // gold the asking ribbon should be (0 to 1).
-  function createField(canvas, { transparent = false, maxDpr = 1.5, spec, warmth = () => 0 }) {
+  // One canvas of ribbons, which `spec()` describes in pixels. A ribbon with `warm` set is
+  // rose and gold from `warmFrom` to `warmTo` along it. A `still` field draws one frame.
+  function createField(canvas, { transparent = false, maxDpr = 1.5, still = false, spec }) {
     const gl = canvas.getContext('webgl', { alpha: transparent, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
     if (!gl) return null;
     let ribbons, ground;
@@ -183,7 +183,7 @@
 
     let seed = 1;
     const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    let S = null, batches = [], dpr = 1, warm = 0, lost = false;
+    let S = null, batches = [], dpr = 1, lost = false;
 
     function layout() {
       S = spec();
@@ -219,10 +219,8 @@
       gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * 8), gl.STATIC_DRAW);
     }
 
-    function draw(time, dt) {
+    function draw(time) {
       if (!S || lost) return;
-      const target = warmth();
-      warm = dt > 0 ? warm + (target - warm) * (1 - Math.exp(-dt / 0.45)) : target;
       gl.viewport(0, 0, canvas.width, canvas.height);
       if (ground) {
         gl.disable(gl.BLEND);
@@ -277,10 +275,10 @@
           gl.uniform1f(u.uAlpha, r.alpha);
           gl.uniform1f(u.uFadeIn, r.fadeIn);
           gl.uniform1f(u.uFadeOut, r.fadeOut);
-          gl.uniform1f(u.uWarm, r.warm === 'always' ? 1 : r.warm ? warm : 0);
+          gl.uniform1f(u.uWarm, r.warm ? 1 : 0);
           gl.uniform1f(u.uWarmFrom, r.warmFrom === undefined ? 0 : r.warmFrom);
           gl.uniform1f(u.uWarmTo, r.warmTo === undefined ? 1 : r.warmTo);
-          gl.uniform1f(u.uPulse, r.warm === true ? r.pulse * (1 - warm) : r.pulse);
+          gl.uniform1f(u.uPulse, r.pulse);
           gl.uniform1f(u.uPulseSpeed, r.pulseSpeed || 0.11);
           gl.drawArrays(gl.POINTS, first, count);
         }
@@ -289,20 +287,18 @@
       gl.disableVertexAttribArray(aB);
     }
 
-    // Runs while the canvas is on screen; holds a still frame with reduced motion.
+    // Moves while the canvas is on screen; a still field, or reduced motion, holds one frame.
     const STILL = 3.2;
-    let running = false, visible = true, raf = 0, last = 0, pending = 0, shape = '';
+    let running = false, visible = true, raf = 0, pending = 0, shape = '';
     function frame(now) {
-      const t = now / 1000;
-      draw(t, last ? Math.min(0.1, t - last) : 0);
-      last = t;
+      draw(now / 1000);
       raf = requestAnimationFrame(frame);
     }
     function update() {
-      const go = visible && !document.hidden && !reduce.matches && !lost;
-      if (go && !running) { running = true; last = 0; raf = requestAnimationFrame(frame); }
+      const go = !still && visible && !document.hidden && !reduce.matches && !lost;
+      if (go && !running) { running = true; raf = requestAnimationFrame(frame); }
       if (!go && running) { running = false; cancelAnimationFrame(raf); }
-      if (!go) draw(STILL, 0);
+      if (!go) draw(STILL);
     }
     function relayout(key) {
       cancelAnimationFrame(pending);
@@ -311,14 +307,14 @@
         if (now === shape) return;
         shape = now;
         layout();
-        if (!running) draw(STILL, 0);
+        if (!running) draw(STILL);
       });
     }
     canvas.addEventListener('webglcontextlost', () => { lost = true; running = false; cancelAnimationFrame(raf); canvas.hidden = true; });
     document.addEventListener('visibilitychange', update);
     reduce.addEventListener('change', update);
     new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }).observe(canvas);
-    return { relayout, update, redraw: () => { if (!running) draw(STILL, 0); } };
+    return { relayout, update };
   }
 
   const box = (el, origin) => {
@@ -342,7 +338,7 @@
       w: [4, 92], twists: 1.3, phi0: 0.55, threads: 62, step: 3.0, ripples: 12, ripple: 5, alpha: 0.8, fadeIn: 0.3, fadeOut: 0.05, pulse: 0.2 },
     { // the session that asks: through its label to the ring under the window
       pts: [[-0.6, 1.6], [-0.25, 1.3], [0.12, 1.14], [0.476, 1.148], [0.753, 1.21], [0.989, 1.351], [1.213, 1.466]],
-      w: [3, 118], twists: 1.6, phi0: -0.25, threads: 84, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0.24 },
+      w: [3, 118], twists: 1.6, phi0: -0.25, threads: 84, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0 },
   ];
   const NARROW = [
     { // behind the headline
@@ -356,7 +352,7 @@
       w: [4, 104], twists: 1.75, phi0: 1.25, threads: 56, step: 3.0, ripples: 13, ripple: 5, alpha: 0.75, fadeIn: 0.3, fadeOut: 0.05, pulse: 0.16 },
     { // the one that asks, through its label to the ring
       pts: [[-0.45, 1.6], [0.01, 1.31], [0.3, 1.2], [0.476, 1.148], [0.75, 1.2], [1.0, 1.33], [1.3, 1.45]],
-      w: [3, 118], twists: 1.6, phi0: -0.25, threads: 66, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0.24 },
+      w: [3, 118], twists: 1.6, phi0: -0.25, threads: 66, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0 },
   ];
 
   const hero = document.querySelector('.hero');
@@ -366,7 +362,7 @@
   const header = document.querySelector('.top');
   if (heroCanvas && win && title) {
     const field = createField(heroCanvas, {
-      warmth: () => (hero.dataset.state === 'waiting' ? 1 : 0),
+      still: true,
       spec() {
         const o = hero.getBoundingClientRect();
         const a = box(win, o), t = box(title, o);
@@ -401,13 +397,11 @@
       field.relayout(key);
       new ResizeObserver(() => field.relayout(key)).observe(hero);
       if (document.fonts) document.fonts.ready.then(() => field.relayout(key));
-      // With reduced motion the hero holds on one state; redraw when it changes.
-      new MutationObserver(field.redraw).observe(hero, { attributes: true, attributeFilter: ['data-state'] });
       field.update();
     }
   }
 
-  // ---- The morning's spine ----
+  // ---- The spine down "How it works" ----
   const line = document.querySelector('.line');
   const spineCanvas = line && line.querySelector('.spine');
   if (spineCanvas) {
@@ -429,7 +423,7 @@
         const warmTo = ask >= 0 && tops[ask + 1] ? (tops[ask + 1] - y0) / L : warmFrom;
         return {
           W, H, scale: 1, glow: [0, 0, 1],
-          ribbons: [{ pts, w: [1.5, 7], twists: 14, phi0: 0.3, threads: 10, step: 2.2, ripples: 60, ripple: 1.2, sheetOff: 3, alpha: 1, fadeIn: 0.015, fadeOut: 0.08, pulse: 0.45, pulseSpeed: 0.05, warm: 'always', warmFrom, warmTo }],
+          ribbons: [{ pts, w: [1.5, 7], twists: 14, phi0: 0.3, threads: 10, step: 2.2, ripples: 60, ripple: 1.2, sheetOff: 3, alpha: 1, fadeIn: 0.015, fadeOut: 0.08, pulse: 0.45, pulseSpeed: 0.05, warm: true, warmFrom, warmTo }],
         };
       },
     });

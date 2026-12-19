@@ -23,13 +23,13 @@ The visitor is a developer who works with agents, most likely already running Cl
 
 - `index.html`: the page. The hero; "How it works", six features in the order you meet them, down a spine of light; "And more"; three facts about how Floqix runs; the downloads; the questions; and the footer.
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
-- `field.js`: the field of light, drawn with WebGL: the hero's, where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works". Without WebGL the page keeps its CSS; with reduced motion each field draws one still frame.
-- `page.js`: the hero's loop, the download button for the visitor's system, and the links to the newest release.
+- `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
+- `page.js`: the download button for the visitor's system, and the links to the newest release.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
 
-## The hero's loop
+## The hero
 
-`page.js` moves `data-state` on `.hero` between `done` and `waiting`, and sets `data-press` while Allow once lights up. The CSS crossfades the window to the moment it asks, and shows the ring, the label's state and the status line from those attributes; `field.js` turns the ribbon of the session that asks gold while the state is `waiting`. With reduced motion the hero holds on `waiting`.
+As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `field.js` draws the field as one still frame with that session's ribbon in gold, a ring marks where the ribbon crests under the window, and the status line counts the four sessions at that moment. If the screenshot changes, keep the label, the ring and the status line true to it.
 
 ## Downloads
 

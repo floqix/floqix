@@ -1,38 +1,5 @@
-// The hero's loop, the download button for the visitor's system, and links to the newest release.
+// The download button for the visitor's system, and links to the newest release.
 (() => {
-  const hero = document.querySelector('.hero');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-
-  // The hero loops through one session's moment: waiting for you, Allow once lighting up,
-  // then done. With reduced motion it holds on waiting.
-  const LOOP = [['waiting', 4600], ['pressing', 1300], ['done', 4600]];
-  let step = 0;
-  let timer = 0;
-  function show(state) {
-    hero.dataset.state = state === 'pressing' ? 'waiting' : state;
-    hero.toggleAttribute('data-press', state === 'pressing');
-  }
-  function next() {
-    const [state, ms] = LOOP[step];
-    show(state);
-    step = (step + 1) % LOOP.length;
-    timer = setTimeout(next, ms);
-  }
-  function start() {
-    clearTimeout(timer);
-    if (reduce.matches) { show('waiting'); return; }
-    show('done');
-    step = 0;
-    timer = setTimeout(next, 2200);
-  }
-  if (hero) {
-    reduce.addEventListener('change', start);
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) clearTimeout(timer);
-      else if (!reduce.matches) { clearTimeout(timer); timer = setTimeout(next, 1200); }
-    });
-    start();
-  }
 
   // The primary button downloads the Windows installer. On a Mac or Linux it names
   // that system and goes to its downloads instead, where there's a choice to make.
