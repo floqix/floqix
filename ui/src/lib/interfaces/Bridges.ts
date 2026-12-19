@@ -8,6 +8,7 @@ import type { ClipboardBridge } from './ClipboardBridge.ts';
 import type { FilesBridge } from './FilesBridge.ts';
 import type { AppWindowBridge } from './AppWindowBridge.ts';
 import type { PerformanceMonitorBridge } from './PerformanceMonitorBridge.ts';
+import type { UpdatesBridge } from './UpdatesBridge.ts';
 
 // Each API preload.ts gives the page, by its name on window.
 export interface Bridges {
@@ -21,4 +22,5 @@ export interface Bridges {
   files: FilesBridge;
   appWindow: AppWindowBridge;
   performanceMonitor: PerformanceMonitorBridge;
+  updates: UpdatesBridge;
 }

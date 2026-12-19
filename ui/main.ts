@@ -32,6 +32,7 @@ import './src/components/claude-input/modelSettings.main.ts';
 import './src/lib/sessionStore.main.ts';
 import './src/components/sidebar/forks.main.ts';
 import './src/components/sidebar/notifications.main.ts';
+import './src/components/update-banner/UpdateBanner.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
 
 // --hidden runs the app without ever showing its window, so Claude can check the UI
