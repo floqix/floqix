@@ -168,6 +168,10 @@ export type RollbackPreview = { files: string[]; unavailable?: undefined } | { u
 // Whether text names a folder that's there: its full path, or what to say in the popup.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
+// What kept a step of Add a host's check from reaching a host (see hostCheck.main.ts):
+// what went wrong, in a sentence, and what to do about it, in another.
+export type HostCheckProblem = { what: string; fix: string };
+
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
 // your personal skills, which Claude loads in every session; a project's .claude/skills,
 // which it loads in sessions in that project; or any other folder, which it doesn't load
@@ -215,6 +219,7 @@ export type { ClaudeBridge } from './interfaces/ClaudeBridge.ts';
 export type { SessionsBridge } from './interfaces/SessionsBridge.ts';
 export type { NotificationsBridge } from './interfaces/NotificationsBridge.ts';
 export type { ProjectsBridge } from './interfaces/ProjectsBridge.ts';
+export type { HostsBridge } from './interfaces/HostsBridge.ts';
 export type { SkillsBridge } from './interfaces/SkillsBridge.ts';
 export type { ForksBridge } from './interfaces/ForksBridge.ts';
 export type { ClipboardBridge } from './interfaces/ClipboardBridge.ts';

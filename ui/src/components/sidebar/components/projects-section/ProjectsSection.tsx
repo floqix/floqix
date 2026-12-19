@@ -37,7 +37,11 @@ const OPEN_KEY = 'sidebar-projects-open';
 // This computer's projects come first, then each host's, in the order the hosts were
 // added, each with the host's name in a badge. While the app can't reach a host (see
 // HostStatuses), a row over its projects says so (HostRow), even when it has none, where
-// a click tries again and its ⋯ removes the host (onRemoveHost(id)).
+// a click tries again and its ⋯ removes the host (onRemoveHost(id)). A host the app has
+// reached has that row only while it has no projects, where a click opens the New project
+// popup on it. A host the New project popup adds, once Add a host has reached it, is
+// marked reached, and its row lights up as it comes, with focus on it, as the user asked,
+// the section opening to show it.
 interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
   projects: Project[];
   hosts: Host[];
@@ -68,6 +72,12 @@ export function ProjectsSection({
 }: ProjectsSectionProps) {
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== 'false');
   const [creating, setCreating] = useState(false);
+  // The host the New project popup opens on, when it opens from a host's row.
+  const [creatingOn, setCreatingOn] = useState<number | undefined>(undefined);
+  // The host just added, whose row lights up as it comes, and that row's button, which the
+  // popups that added it give focus to as they close.
+  const [arrived, setArrived] = useState<number | null>(null);
+  const arrivedRow = useRef<HTMLButtonElement>(null);
   const shownSelection = useRef(selectedId);
   const hostStatuses = HostStatuses.useHostStatuses();
 
@@ -83,6 +93,12 @@ export function ProjectsSection({
   }
 
   function handleNewProject() {
+    setCreatingOn(undefined);
+    setCreating(true);
+  }
+
+  function handleNewProjectOn(hostId: number) {
+    setCreatingOn(hostId);
     setCreating(true);
   }
 
@@ -90,6 +106,15 @@ export function ProjectsSection({
     setCreating(false);
     setOpen(true);
     onAddProject(project);
+  }
+
+  // A host the New project popup adds, which Add a host has just reached.
+  function handleAddHost(host: Pick<Host, 'name' | 'address'>) {
+    const added = onAddHost(host);
+    hostStatuses.reached(added.id);
+    setArrived(added.id);
+    setOpen(true);
+    return added;
   }
 
   // A project's row, with its sessions under it, and the name of the host it's on, if any.
@@ -132,15 +157,20 @@ export function ProjectsSection({
           {hosts.map((host) => {
             const status = hostStatuses.statusOf(host.id);
             const hostProjects = projects.filter((project) => project.hostId === host.id);
+            const arriving = host.id === arrived;
             return (
               <Fragment key={`host-${host.id}`}>
-                {status !== 'connected' && (
+                {(status !== 'connected' || hostProjects.length === 0) && (
                   <HostRow
+                    ref={arriving ? arrivedRow : undefined}
                     host={host}
                     status={status}
                     hasProjects={hostProjects.length > 0}
+                    arriving={arriving}
                     onRetry={() => hostStatuses.retry(host.id)}
+                    onNewProject={() => handleNewProjectOn(host.id)}
                     onRemove={() => onRemoveHost(host.id)}
+                    onArrived={() => setArrived(null)}
                   />
                 )}
                 {hostProjects.map((project) => projectItem(project, host))}
@@ -149,7 +179,15 @@ export function ProjectsSection({
           })}
         </div>
       )}
-      <NewProjectDialog open={creating} hosts={hosts} onOpenChange={setCreating} onCreate={handleCreate} onAddHost={onAddHost} />
+      <NewProjectDialog
+        open={creating}
+        hosts={hosts}
+        startOn={creatingOn}
+        focusOnHostAdded={arrivedRow}
+        onOpenChange={setCreating}
+        onCreate={handleCreate}
+        onAddHost={handleAddHost}
+      />
     </section>
   );
 }

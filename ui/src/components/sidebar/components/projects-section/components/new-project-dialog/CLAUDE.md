@@ -7,7 +7,7 @@ The popup that the Projects heading's + opens: the machine the project is on, th
 
 ## The machine a project is on
 
-From a design review, the user picked how sessions run on another computer, a host. The Machine row picks This computer or a host, and on a host the popup is titled "New project on" the host and takes the folder's full path there. The list ends with Add a host…, which opens the Add a host popup (see `components/add-host-dialog/CLAUDE.md`), and then picks the host it added.
+From a design review, the user picked how sessions run on another computer, a host. The Machine row picks This computer or a host, and on a host the popup is titled "New project on" the host and takes the folder's full path there. The list ends with Add a host…, which opens the Add a host popup (see `components/add-host-dialog/CLAUDE.md`). As the user asked, once that popup has reached the host and added it, both popups close, with focus on the host's row in the sidebar, which opens this popup on the host.
 
 - The app can't reach hosts yet, so a host it can't reach can still be picked, its folder is taken as written, with no Browse… for it, and Add a host… is in the Machine list, as the app has no settings.
 - A pairing code for the host, and signing Claude in on it, come with the connection to hosts. Their design is in the `RemoteHostReview` design review (see `src/pages/CLAUDE.md`).

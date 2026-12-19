@@ -1,7 +1,8 @@
 // Whether the app can reach each host (see Host in bridge.ts), for the sidebar and the
-// chats, which both show it. The app has no connection to hosts yet, so it reaches none:
-// every host is offline, and Retry (retry) shows it trying for a moment, as it will
-// once there is a connection to try. That connection's state comes in here.
+// chats, which both show it. The app keeps no connection to hosts yet: a host is
+// connected once Add a host's check has reached it (reached), until the app restarts, and
+// otherwise offline, and Retry (retry) shows it trying for a moment, as it will once
+// there is a connection to try. That connection's state comes in here.
 //
 // One HostStatuses keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it
@@ -21,8 +22,10 @@ export class HostStatuses {
   // null outside it, where there's none.
   static readonly Context = createContext<HostStatuses | null>(null);
 
-  // The hosts the app is trying to reach, by number, and what to tell when that changes.
+  // The hosts the app is trying to reach, and those a check has reached since the app
+  // started, by number, and what to tell when that changes.
   private readonly trying = new Set<number>();
+  private readonly reachedHosts = new Set<number>();
   private readonly listeners = new Set<() => void>();
   // Goes up with each change, for React to tell one state from the next.
   private version = 0;
@@ -38,7 +41,16 @@ export class HostStatuses {
 
   // Whether the app can reach the host numbered id.
   statusOf(id: number): HostStatus {
-    return this.trying.has(id) ? 'connecting' : 'offline';
+    if (this.trying.has(id)) return 'connecting';
+    return this.reachedHosts.has(id) ? 'connected' : 'offline';
+  }
+
+  // Marks the host numbered id as reached, as Add a host's check has just found it, so it
+  // shows as connected until the app restarts. With no connection kept to it, the app
+  // can't tell if it goes, and a chat on it still can't send (see ClaudeInput).
+  reached(id: number) {
+    this.reachedHosts.add(id);
+    this.changed();
   }
 
   // Tries to reach the host numbered id again, as Retry asks.

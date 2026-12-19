@@ -66,6 +66,11 @@ expose('projects', {
   checkFolder: invoke('projects:check-folder'),
 });
 
+expose('hosts', {
+  checkStep: invoke('hosts:check-step'),
+  stopCheck: invoke('hosts:stop-check'),
+});
+
 expose('skills', {
   load: invoke('skills:load'),
   save: invoke('skills:save'),

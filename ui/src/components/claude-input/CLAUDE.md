@@ -26,7 +26,7 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 
 ## While the session's host is offline
 
-A chat in a project on another computer, a host, has a strip across its top while the app can't reach the host, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the host connects. The app has no connection to hosts yet, so every chat on a host shows this for now.
+A chat in a project on another computer, a host, has a strip across its top while the app can't reach the host, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the host connects. The app can't run sessions on hosts yet, so once Add a host has reached the host, the strip goes, but the text box still won't send, and says so.
 
 - The strip names the host, as the chat has no top bar to name it.
 

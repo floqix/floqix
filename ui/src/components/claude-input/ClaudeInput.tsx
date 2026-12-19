@@ -148,9 +148,10 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // it had been started from that folder. Without one, it starts where the app did.
 //
 // A chat in a project on a host runs there (host). While the app can't reach the host
-// (see HostStatuses), which for now is always, a strip across the top of the chat says
-// so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
-// send it, saying when you can.
+// (see HostStatuses), a strip across the top of the chat says so, with Retry
+// (HostOfflineBanner), and the text box keeps what you write but won't send it, saying
+// when you can. The app can't run a session on a host yet, so once Add a host has reached
+// one, the text box still won't send, and says that instead.
 //
 // The conversation can be forked at a reply of Claude's (see fork below):
 // onFork(conversation) hands over a new conversation, with the messages up to that
@@ -212,6 +213,11 @@ export function ClaudeInput({
   // Whether the app can reach the host the chat's session runs on, if it runs on one.
   const hostStatuses = HostStatuses.useHostStatuses();
   const hostStatus = host ? hostStatuses.statusOf(host.id) : 'connected';
+  // Why the text box won't send, when the chat's session is on a host (see above).
+  let hostUnavailable: string | undefined;
+  if (host) {
+    hostUnavailable = hostStatus === 'connected' ? `The app can't run sessions on ${host.name} yet` : `You can send once ${host.name} connects`;
+  }
   // What times the conversation and the text box for the Performance page (see above).
   const { recordRender } = PagePerformance.usePagePerformance();
   // Where the account's usage limit goes, as each answer reports it (see AccountUsage).
@@ -804,7 +810,7 @@ export function ClaudeInput({
                       folder={cwd}
                       skills={skills}
                       placeholder={started ? 'Message the agent' : 'Explain how this project is structured'}
-                      unavailable={host && hostStatus !== 'connected' ? `You can send once ${host.name} connects` : undefined}
+                      unavailable={hostUnavailable}
                       working={working}
                       stopping={stopping}
                       runId={runId}
