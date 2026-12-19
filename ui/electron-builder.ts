@@ -4,6 +4,28 @@
 // (.github/workflows/release.yml, at the repository's root).
 import type { Configuration } from 'electron-builder';
 
+// Signing the Windows installer, as Windows' Smart App Control runs no program or library
+// that isn't signed (see "Installers" in CLAUDE.md). Only the release workflow signs: it
+// signs in to Azure, then names the Artifact Signing account to sign with in these
+// variables, which it takes from its release environment. Anywhere else, such as npm run
+// installers on your own computer, they're unset, and the installer comes out unsigned.
+const {
+  ARTIFACT_SIGNING_ENDPOINT: endpoint,
+  ARTIFACT_SIGNING_ACCOUNT: codeSigningAccountName,
+  ARTIFACT_SIGNING_PROFILE: certificateProfileName,
+  // The name the certificate is issued to, which electron-builder requires.
+  ARTIFACT_SIGNING_PUBLISHER: publisherName,
+} = process.env;
+const windowsSigning =
+  endpoint && codeSigningAccountName && certificateProfileName && publisherName
+    ? {
+        azureSignOptions: { endpoint, codeSigningAccountName, certificateProfileName, publisherName },
+        // electron-builder signs only .exe files unless told more, and Smart App Control
+        // also checks each library a program loads, such as Electron's own DLLs.
+        signExts: ['.dll'],
+      }
+    : {};
+
 export default {
   // The app's id with each system: its bundle's id on macOS, and on Windows what ties the
   // installer's Start menu shortcut to the app. A new id would make it another app to
@@ -30,8 +52,9 @@ export default {
   // apps its own way (see "Operating systems" in CLAUDE.md).
 
   // Windows: an installer that puts the app in the user's own programs folder, without
-  // asking for an administrator, and adds it to the Start menu and the desktop.
-  win: { target: 'nsis' },
+  // asking for an administrator, and adds it to the Start menu and the desktop. The
+  // release workflow's is signed, as are the programs and libraries in it (see above).
+  win: { target: 'nsis', ...windowsSigning },
   // macOS: a disk image to drag the app from into Applications, one for Macs with Apple's
   // processors and one for Intel's. Without an Apple Developer ID, the app is signed only
   // ad hoc ('-'), which macOS opens once you allow it under System Settings → Privacy &
