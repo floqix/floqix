@@ -3,11 +3,12 @@ import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePan
 import { PerformanceSection } from './components/PerformanceSection';
 import { ProjectsSection } from './components/projects-section/ProjectsSection';
 import { SessionsSection } from './components/sessions-section/SessionsSection';
+import { SettingsSection } from './components/SettingsSection';
 import { SkillsSection } from './components/SkillsSection';
 
 // What the panel beside the sidebar shows: the chat of the session you're in, or a page
 // that one of the rows at the sidebar's foot opened in its place.
-export type Page = 'chat' | 'skills' | 'performance';
+export type Page = 'chat' | 'skills' | 'performance' | 'settings';
 
 // The sidebar: its two sections, Sessions above Projects. Sessions (SessionsSection)
 // holds the sessions in no project, and its + asks for a new one through onAddTab(null).
@@ -25,8 +26,9 @@ export type Page = 'chat' | 'skills' | 'performance';
 // open in the chat's place (page), so no session's row is selected then. The sections
 // scroll as one list, with no scrollbar: Windows draws it as a grey bar along the
 // sidebar's edge. It still scrolls with the wheel and the keyboard. Under them, at the
-// sidebar's foot, the Skills row (SkillsSection) and the Performance row
-// (PerformanceSection) stay in place as they scroll, and open their pages through
+// sidebar's foot, the Skills row (SkillsSection), the Performance row
+// (PerformanceSection) and the Settings row (SettingsSection) stay in place as they
+// scroll, and open their pages through
 // onOpenPage, each selected while its page is open.
 //
 // The sidebar's parts take their colours from src/styles/colors.css: the
@@ -99,6 +101,7 @@ export function Sidebar({
         </div>
         <SkillsSection open={page === 'skills'} onOpen={() => onOpenPage('skills')} />
         <PerformanceSection open={page === 'performance'} onOpen={() => onOpenPage('performance')} />
+        <SettingsSection open={page === 'settings'} onOpen={() => onOpenPage('settings')} />
       </nav>
     </ResizablePanel>
   );

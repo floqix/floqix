@@ -478,7 +478,7 @@ export class Sessions {
   // What the panel shows as the page starts: what it showed before a reload, or the chat.
   private static openingPage(): Page {
     const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
-    return kept === 'skills' || kept === 'performance' ? kept : 'chat';
+    return kept === 'skills' || kept === 'performance' || kept === 'settings' ? kept : 'chat';
   }
 
   // Whether something saved as a project is one: { id, name, path, open }, and hostId when

@@ -4,6 +4,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
+import { SettingsPage } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import type { Chat, Host, SavedSessions, Tab } from '@/lib/bridge';
 import { PagePerformance } from '@/lib/pagePerformance';
@@ -18,8 +19,9 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 };
 
 // The panel beside the sidebar: the chat of the tab you're in (openId), or, in its
-// place, the page the sidebar opened (page), the Skills page (SkillsPage) or the
-// Performance page (PerformanceMonitor). Every tab in tabs has its own chat
+// place, the page the sidebar opened (page), the Skills page (SkillsPage), the
+// Performance page (PerformanceMonitor) or the Settings page (SettingsPage). Every tab
+// in tabs has its own chat
 // (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes
 // for it is there when you go back. Each picks up its conversation where it was saved
 // (restored), works in its tab's folder (folderOf) on its host (hostOf), saves its
@@ -119,6 +121,13 @@ export function CentrePanel({
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="performance" onRender={recordRender}>
               <PerformanceMonitor tabs={tabs} />
+            </Profiler>
+          </ErrorBoundary>
+        )}
+        {page === 'settings' && (
+          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+            <Profiler id="settings" onRender={recordRender}>
+              <SettingsPage />
             </Profiler>
           </ErrorBoundary>
         )}

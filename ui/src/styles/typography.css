@@ -368,7 +368,9 @@
      (what you type into its search) and components/AddSkillsDialog.tsx (what the
      popup says while it searches, and when it found nothing), and
      src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
-     says when a newer version of the app is out, and its What's new). */
+     says when a newer version of the app is out, and its What's new), and
+     src/components/settings-page/components/UpdatesTab.tsx (what the app does
+     about updates, and the grey line under each row's words). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -432,7 +434,11 @@
      section's heading, medium), MonitorRow.tsx (a row's label, and its figure
      in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
      the Skills page, in src/components/skills-page/components/AddSkillsDialog.tsx
-     (the name of a skill a search found, medium). */
+     (the name of a skill a search found, medium), and on the Settings page, in
+     src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium)
+     and UpdatesTab.tsx (its heading, medium, and a row's words), and the
+     sidebar's Settings row,
+     src/components/sidebar/components/SettingsSection.tsx (medium). */
   --text-label: 14px;
   --text-label--line-height: 20px;
 
@@ -514,8 +520,9 @@
      on top) or a page title you edit in place.
      In this repo: src/pages/ReviewPage.tsx (a design review's title),
      src/components/performance-monitor/PerformanceMonitor.tsx (the Performance
-     page's title) and src/components/skills-page/SkillsPage.tsx (the Skills
-     page's title). */
+     page's title), src/components/skills-page/SkillsPage.tsx (the Skills
+     page's title) and src/components/settings-page/SettingsPage.tsx (the
+     Settings page's title). */
   --text-heading: 21px;
   --text-heading--line-height: 1.25;
   --text-heading--letter-spacing: -0.025em;
