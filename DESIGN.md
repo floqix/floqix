@@ -208,7 +208,7 @@ One cool indigo family, hue 272 to 279, runs from the void to paper and carries 
 - **App Surface** (#F5F5F5): only behind the app's own screenshots, matching the app's background so a frame never flashes dark while its image loads. Never a page surface.
 
 ### The field's light
-Each particle's brightness runs through a ramp built from these colours. Cool ribbons go Deep Ribbon Indigo, Ribbon Indigo, Dusk Blue, Periwinkle, Mist, Paper. A warm stretch, the whole of the asking ribbon and the spine beside the feature that asks, mixes a rose ramp (#4A2440, #8E4F66, #C9808E, Ember Rose, #F6C9C9, #FFF1EC) at its ends with a gold ramp (#5A3A2A, #B9707F, Ember Rose, Waiting Gold, #FFE3A6, #FFF8EA) toward its middle. Particles blend additively, so where ribbons cross they brighten rather than cover each other. A working session's ribbon carries a pulse of light, held in the hero's still frame as a brighter band along it; an answered one is dimmer, with no pulse; the asking one is gold, with no pulse.
+Each particle's brightness runs through a ramp built from these colours. Cool ribbons go Deep Ribbon Indigo, Ribbon Indigo, Dusk Blue, Periwinkle, Mist, Paper. A warm stretch, the whole of the asking ribbon and the spine beside the feature that asks, mixes a rose ramp (#4A2440, #8E4F66, #C9808E, Ember Rose, #F6C9C9, #FFF1EC) at its ends with a gold ramp (#5A3A2A, Ember Rose, Waiting Gold, #FFD173, #FFE3A6, #FFF8EA) toward its middle, gold from mid-brightness up. Particles blend additively, so where ribbons cross they brighten rather than cover each other. The hero's ribbons carry no pulse, which its still frame would hold as a bright patch: the working session's ribbon is the brightest of the cool ones, the two that have answered are dimmer, and the asking one is gold.
 
 ### Named Rules
 **The Gold Means You Rule.** Gold marks only what concerns the visitor: a session waiting for them, and their own hand (hover, focus, selection, caret). The secondary action's outline is the one resting exception. Never use gold for decoration, headings, section accents or data.
@@ -256,7 +256,7 @@ The page is a single column of full-width sections on the void, content held to 
 - **Hairline columns:** three equal columns divided by hairlines, for the facts (48px either side of a divider) and for the systems (40px); two equal columns 48px apart, under one hairline, for the And more list.
 - **1180px:** the header drops its descriptor and rule; the hero's copy narrows to 440px; the features' text narrows to 300px, 44px from its screen.
 - **900px:** one column. The nav keeps only its round download button; the window moves under the copy and the label under the window, set left; the status line keeps only the working and waiting counts; each feature stacks, text over screen, 44px in from the spine; screenshots switch to tighter cuts at the same scale; the facts, the systems, the splits and the And more list stack.
-- **560px:** the hero's two actions stack full width: the download spread across it with its arrow at the right, the GitHub button centred.
+- **560px, and 901 to 1180px:** the hero's copy is too narrow for its two actions side by side, so they stack at its full width: the download spread across it with its arrow at the right, the GitHub button centred.
 
 ## Elevation & Depth
 
@@ -297,7 +297,7 @@ Square, quiet and tracked: the download's arrow leans forward on hover and its e
 - **Primary:** Download for your system. Indigo fill (the vertical gradient in the hero; flat Action Indigo elsewhere) with a 1px Action Edge border and a Paper label. The drawn Windows mark (17px) leads it only while it downloads the Windows installer; on macOS and Linux the label names that system and the link goes to its downloads.
 - **Ghost:** Source on GitHub. No fill, a 1px gold border at 75%, a gold label led by GitHub's mark (16px, white, unchanged from GitHub's drawing), and no arrow; hover fills it with gold at 8%.
 - **Hover / Focus:** the primary's border turns gold and its arrow moves 3px right (.4s, house ease); colours change over .3s. Focus is a 1.5px gold outline 4px out.
-- **Narrow:** at 560px and below the two stack full width; the primary spreads its contents across the width, arrow at the right, and the ghost centres its mark and label.
+- **Narrow:** at 560px and below, and from 901 to 1180px, the two stack full width; the primary spreads its contents across the width, arrow at the right, and the ghost centres its mark and label.
 
 ### Download links
 - **Style:** at least 56px tall, 0 20px padding, 4px corners, a 1px periwinkle border at 40%; the label in Button type, Paper, and the file type at the right in Martian Mono (13px, Soft, its own case).
@@ -315,13 +315,13 @@ The words on the field.
 - **Label:** one, on the ribbon of the session that asks: a 7px gold dot, what the app does there in Label type (Mist), "Asks before it acts", and under it the session's state in sentence case (13.5px, gold), "Waiting for you". It says what the app does, never a session's name.
 - **Dots:** working is Periwinkle with a 3px halo at 20%; answered is a hollow 1.5px Soft ring; waiting is gold with a gold halo at 25%.
 - **Legibility:** the Word halo, and the shader darkens the field under the label's words but not its dot, so the dot still sits in the light.
-- **Status line:** at the hero's bottom left, in Label type (Soft, 26px apart): the total, working, waiting and answered counts, the waiting one in gold.
+- **Status line:** at the hero's bottom left, in Label type (Soft, 26px apart): the total, without a dot, then the working, waiting and answered counts as the window's sidebar shows them (1, 1 and 2), the waiting one in gold.
 
 ### The hero's moment
 The hero holds one moment, a session waiting for you, and nothing in it moves.
 - **Window:** the app asking, its question with the diff in place of the text box, framed by the Window shadow's gold ring and underglow.
-- **Crest:** where the asking ribbon crests under the window, a 10px glowing gold point inside a 28px ring (1.5px, gold at 60%), joined to the window by a 1px lead line that fades from gold at the point to 20% at the window.
-- **Field:** one still frame (drawn at 3.2s), redrawn only when the layout changes; the asking ribbon gold, rose at its ends, with no pulse.
+- **Crest:** where the asking ribbon crests under the window, a 10px gold point inside a 28px ring (1.5px, gold), each edged in void (the point by 2px, the ring by 1.5px inside and out, at 60 to 70%) so they stand apart from the gold light they sit on; the point carries a 3px halo at 22%. They are joined to the window by a 1px lead line that fades from gold at the point to 20% at the window.
+- **Field:** one still frame (drawn at 3.2s), redrawn only when the layout changes; no ribbon carries a pulse; the asking ribbon is gold, rose at its ends, and folds edge-on just past the ring, where it glows brightest (at the ring itself on phones, where the fold is smaller).
 - **No WebGL:** the hero keeps its CSS ground, the same void and dusk glow, with the window, the label, the crest and the status line intact.
 
 ### Screenshot frames
@@ -336,7 +336,7 @@ The hero holds one moment, a session waiting for you, and nothing in it moves.
 - **Feature:** a moment on the spine: its title (Title) and text (16.5px/1.6, Body) beside the app's screen, in the order you meet them.
 
 ### And more
-- **Style:** a two-column definition list in the split's right column, under one hairline: each item's name in condensed capitals (400, 26px/1, 0.01em, Mist) and its description beneath (15.5px/1.55, Soft), closed by a hairline; 48px between the columns; one column at 900px.
+- **Style:** a two-column definition list in the split's right column, under one hairline: each item's name in condensed capitals (400, 26px/1, 0.01em, Mist) and its description beneath (15.5px/1.55, Soft), closed by a hairline that runs under the item's whole cell, so a row's hairlines line up. An odd last item takes the whole row, its words kept to one column, so its hairline closes the list. 48px between the columns; one column at 900px, where the last item drops its hairline, since the facts' hairline follows.
 
 ### Code well
 - **Style:** the run-from-source commands in Martian Mono (14px/1.75, Mist), with unselectable Soft prompts; 22px 26px padding, 6px corners, a rgb(3 5 16 / .7) fill, darker than the void, ringed by a hairline.
@@ -349,7 +349,7 @@ The hero holds one moment, a session waiting for you, and nothing in it moves.
 ### Do:
 - **Do** keep the Void (#060918) the one ground; any texture over it must average out to it, as the grain overlay, centred on mid-grey, does.
 - **Do** place the hero's ribbons in units of the app window (and, below 900px, of the headline), so the field follows the window at every width.
-- **Do** darken the field under every word on it: the header, the label's words (not its dot), the status line.
+- **Do** darken the field under every word on it: the header, the copy under the headline, the label's words (not its dot), the status line.
 - **Do** show the app only through crops of its real screenshots, one scale per section (0.46 in How it works), each crop's box recorded in `site/images/SOURCES.md`.
 - **Do** frame every app surface with a 1px ring and a long soft drop, at the corner of what it frames: periwinkle, or gold where the screen shows a session asking.
 - **Do** theme the browser's own surfaces from the palette: gold selection with void text, a gold caret, an indigo scrollbar on the void, a 1.5px gold focus outline 4px out.

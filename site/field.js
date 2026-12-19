@@ -61,7 +61,7 @@
 
       vec3 cool = ramp(b, vec3(0.165, 0.208, 0.439), vec3(0.227, 0.282, 0.565), vec3(0.353, 0.42, 0.69), vec3(0.557, 0.612, 0.902), vec3(0.824, 0.843, 0.933), vec3(0.953, 0.957, 0.98));
       vec3 rose = ramp(b, vec3(0.29, 0.141, 0.251), vec3(0.557, 0.31, 0.4), vec3(0.788, 0.502, 0.557), vec3(0.906, 0.612, 0.643), vec3(0.965, 0.788, 0.788), vec3(1.0, 0.945, 0.925));
-      vec3 gold = ramp(b, vec3(0.353, 0.227, 0.165), vec3(0.725, 0.439, 0.498), vec3(0.906, 0.612, 0.643), vec3(1.0, 0.761, 0.294), vec3(1.0, 0.89, 0.651), vec3(1.0, 0.973, 0.918));
+      vec3 gold = ramp(b, vec3(0.353, 0.227, 0.165), vec3(0.906, 0.612, 0.643), vec3(1.0, 0.761, 0.294), vec3(1.0, 0.82, 0.45), vec3(1.0, 0.89, 0.651), vec3(1.0, 0.973, 0.918));
       // Rose at the ends of the warm stretch, gold toward its middle.
       float span = max(uWarmTo - uWarmFrom, 0.001);
       float along = clamp((u - uWarmFrom) / span, 0.0, 1.0);
@@ -100,7 +100,7 @@
     precision mediump float;
     #endif
     uniform vec2 uRes, uGlowAt;
-    uniform float uGlowR, uDpr, uTime;
+    uniform float uGlowR, uDpr;
     void main() {
       vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr;
       vec3 col = vec3(0.024, 0.035, 0.094);
@@ -108,8 +108,8 @@
       col = mix(col, vec3(0.18, 0.227, 0.486), g1 * g1 * 0.66);
       float g2 = 1.0 - smoothstep(0.0, uRes.x * 0.55, distance(p, uRes * vec2(0.1, 0.1)));
       col = mix(col, vec3(0.102, 0.125, 0.298), g2 * g2 * 0.5);
-      // Fine film grain, a new frame of it 24 times a second.
-      float n = fract(sin(dot(floor(gl_FragCoord.xy) + floor(uTime * 24.0) * 17.0, vec2(12.9898, 78.233))) * 43758.5453);
+      // Fine film grain, still like the rest of the hero.
+      float n = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
       gl_FragColor = vec4(col + (n - 0.5) * 0.055, 1.0);
     }`;
 
@@ -234,7 +234,6 @@
         gl.uniform2f(g.uGlowAt, S.glow[0], S.glow[1]);
         gl.uniform1f(g.uGlowR, S.glow[2]);
         gl.uniform1f(g.uDpr, dpr);
-        gl.uniform1f(g.uTime, time);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.disableVertexAttribArray(aPos);
       } else {
@@ -278,7 +277,7 @@
           gl.uniform1f(u.uWarm, r.warm ? 1 : 0);
           gl.uniform1f(u.uWarmFrom, r.warmFrom === undefined ? 0 : r.warmFrom);
           gl.uniform1f(u.uWarmTo, r.warmTo === undefined ? 1 : r.warmTo);
-          gl.uniform1f(u.uPulse, r.pulse);
+          gl.uniform1f(u.uPulse, r.pulse || 0);
           gl.uniform1f(u.uPulseSpeed, r.pulseSpeed || 0.11);
           gl.drawArrays(gl.POINTS, first, count);
         }
@@ -311,9 +310,11 @@
       });
     }
     canvas.addEventListener('webglcontextlost', () => { lost = true; running = false; cancelAnimationFrame(raf); canvas.hidden = true; });
-    document.addEventListener('visibilitychange', update);
-    reduce.addEventListener('change', update);
-    new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }).observe(canvas);
+    if (!still) {
+      document.addEventListener('visibilitychange', update);
+      reduce.addEventListener('change', update);
+      new IntersectionObserver(entries => { visible = entries[0].isIntersecting; update(); }).observe(canvas);
+    }
     return { relayout, update };
   }
 
@@ -325,34 +326,37 @@
   // ---- The hero ----
   // Ribbons in units of the app window (x 0 to 1 across it, y 0 to 1 down it), or of the
   // headline ("title": x across the hero, y down the headline). Widths and ripples are in
-  // pixels for a 760-pixel-wide window and scale with it.
+  // pixels for a 760-pixel-wide window and scale with it. In the still frame (3.2s) the asking
+  // ribbon's phi0 turns it edge-on, facing forward, at the ring on phones and a little past it
+  // on wider screens, where a fold at the ring would glare white over the gold point. Move its
+  // points or twists and work phi0 out again.
   const WIDE = [
     { // a session that has answered: a wide dim sheet along the bottom
       pts: [[-0.642, 1.809], [-0.063, 1.653], [0.463, 1.590], [0.858, 1.528], [1.2, 1.466]],
-      w: [8, 130], twists: 1.1, phi0: 0.7, threads: 44, step: 3.2, ripples: 9, ripple: 5, alpha: 0.4, fadeIn: 0.3, fadeOut: 0.1, pulse: 0 },
-    { // a working session, sweeping under the window
+      w: [8, 130], twists: 1.1, phi0: 0.7, threads: 44, step: 3.2, ripples: 9, ripple: 5, alpha: 0.4, fadeIn: 0.3, fadeOut: 0.1 },
+    { // the working session, sweeping under the window
       pts: [[-0.984, 1.705], [-0.379, 1.507], [0.147, 1.33], [0.68, 1.235], [0.95, 1.26], [1.2, 1.181]],
-      w: [4, 104], twists: 1.75, phi0: 1.25, threads: 70, step: 3.0, ripples: 13, ripple: 5, alpha: 0.8, fadeIn: 0.34, fadeOut: 0.05, pulse: 0.16 },
-    { // a working session, arcing over the window
+      w: [4, 104], twists: 1.75, phi0: 1.25, threads: 70, step: 3.0, ripples: 13, ripple: 5, alpha: 0.8, fadeIn: 0.34, fadeOut: 0.05 },
+    { // another session that has answered, arcing over the window
       pts: [[-0.38, 0.02], [-0.06, -0.12], [0.3, -0.34], [0.66, -0.3], [0.98, -0.2], [1.25, -0.3]],
-      w: [4, 92], twists: 1.3, phi0: 0.55, threads: 62, step: 3.0, ripples: 12, ripple: 5, alpha: 0.8, fadeIn: 0.3, fadeOut: 0.05, pulse: 0.2 },
-    { // the session that asks: through its label to the ring under the window
+      w: [4, 92], twists: 1.3, phi0: 0.55, threads: 62, step: 3.0, ripples: 12, ripple: 5, alpha: 0.7, fadeIn: 0.3, fadeOut: 0.05 },
+    { // the session that asks: through its label, folding through the ring under the window
       pts: [[-0.6, 1.6], [-0.25, 1.3], [0.12, 1.14], [0.476, 1.148], [0.753, 1.21], [0.989, 1.351], [1.213, 1.466]],
-      w: [3, 118], twists: 1.6, phi0: -0.25, threads: 84, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0 },
+      w: [3, 118], twists: 1.6, phi0: -2.29, threads: 84, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true },
   ];
   const NARROW = [
     { // behind the headline
       anchor: 'title', pts: [[-0.15, 1.15], [0.25, 0.75], [0.6, 0.35], [0.9, 0.55], [1.15, 0.2]],
-      w: [4, 70], twists: 1.4, phi0: 0.9, threads: 46, step: 3.0, ripples: 11, ripple: 4, alpha: 0.6, fadeIn: 0.2, fadeOut: 0.1, pulse: 0.2 },
+      w: [4, 70], twists: 1.4, phi0: 0.9, threads: 46, step: 3.0, ripples: 11, ripple: 4, alpha: 0.6, fadeIn: 0.2, fadeOut: 0.1 },
     { // over the window's top edge
       pts: [[-0.3, 0.12], [0.15, -0.12], [0.5, -0.2], [0.85, -0.1], [1.3, -0.28]],
-      w: [4, 80], twists: 1.3, phi0: 0.4, threads: 52, step: 3.0, ripples: 12, ripple: 4, alpha: 0.75, fadeIn: 0.15, fadeOut: 0.1, pulse: 0.16 },
+      w: [4, 80], twists: 1.3, phi0: 0.4, threads: 52, step: 3.0, ripples: 12, ripple: 4, alpha: 0.75, fadeIn: 0.15, fadeOut: 0.1 },
     { // below it
       pts: [[-0.5, 1.9], [0.2, 1.65], [0.6, 1.55], [1.0, 1.6], [1.4, 1.45]],
-      w: [4, 104], twists: 1.75, phi0: 1.25, threads: 56, step: 3.0, ripples: 13, ripple: 5, alpha: 0.75, fadeIn: 0.3, fadeOut: 0.05, pulse: 0.16 },
-    { // the one that asks, through its label to the ring
+      w: [4, 104], twists: 1.75, phi0: 1.25, threads: 56, step: 3.0, ripples: 13, ripple: 5, alpha: 0.75, fadeIn: 0.3, fadeOut: 0.05 },
+    { // the one that asks, through its label, folding through the ring
       pts: [[-0.45, 1.6], [0.01, 1.31], [0.3, 1.2], [0.476, 1.148], [0.75, 1.2], [1.0, 1.33], [1.3, 1.45]],
-      w: [3, 118], twists: 1.6, phi0: -0.25, threads: 66, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true, pulse: 0 },
+      w: [3, 118], twists: 1.6, phi0: -1.73, threads: 66, step: 2.8, ripples: 15, ripple: 6, alpha: 0.9, fadeIn: 0.22, fadeOut: 0.05, warm: true },
   ];
 
   const hero = document.querySelector('.hero');
@@ -373,15 +377,17 @@
           threads: Math.max(16, Math.round(r.threads * density)),
           pts: r.pts.map(([x, y]) => (r.anchor === 'title' ? [x * o.width, t.y + y * t.h] : [a.x + x * a.w, a.y + y * a.h])),
         }));
-        // Darken the field under the header and under each label's words, not its dot.
+        // Darken the field under every word on it: the header, the copy under the headline,
+        // the label's words (not its dot) and the status line. At most 8.
         const shades = [];
         if (header) { const h = box(header, o); shades.push([0, 0, o.width, h.b + 18, 0.72]); }
+        for (const el of hero.querySelectorAll('.sub, .act, .fine')) { const s = box(el, o); shades.push([s.x - 6, s.y - 4, s.r + 8, s.b + 4, 0.88]); }
         for (const lbl of hero.querySelectorAll('.lbl')) {
           if (!lbl.offsetParent) continue;
           const l = box(lbl, o), dot = box(lbl.querySelector('.dot'), o);
           shades.push([dot.r + 3, l.y - 2, l.r + 4, dot.b + 5, 0.9]);
-          const step = lbl.querySelector('span');
-          if (step) { const s = box(step, o); shades.push([s.x - 4, s.y - 2, s.r + 4, s.b + 3, 0.9]); }
+          const state = lbl.querySelector('span');
+          if (state) { const s = box(state, o); shades.push([s.x - 4, s.y - 2, s.r + 4, s.b + 3, 0.9]); }
         }
         const status = hero.querySelector('.status');
         if (status && status.offsetParent) { const s = box(status, o); shades.push([s.x - 6, s.y - 6, s.r + 8, s.b + 6, 0.88]); }
@@ -389,15 +395,18 @@
       },
     });
     if (field) {
+      // What the ribbons and shades are laid out from. The version line, the last of the copy,
+      // moves whenever the copy above it reflows.
+      const fine = hero.querySelector('.fine');
       const key = () => {
         const o = hero.getBoundingClientRect(), a = win.getBoundingClientRect(), t = title.getBoundingClientRect();
-        return [o.width, o.height, a.left - o.left, a.top - o.top, a.width, t.top - o.top, t.height].map(Math.round).join();
+        const f = fine ? fine.getBoundingClientRect() : o;
+        return [o.width, o.height, a.left - o.left, a.top - o.top, a.width, t.top - o.top, t.height, f.top - o.top, f.height].map(Math.round).join();
       };
       hero.classList.add('has-field');
       field.relayout(key);
       new ResizeObserver(() => field.relayout(key)).observe(hero);
       if (document.fonts) document.fonts.ready.then(() => field.relayout(key));
-      field.update();
     }
   }
 

@@ -60,16 +60,16 @@
           <figure class="app">
             <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, one of them marked as waiting, and that session's chat, where in place of the message box it asks whether to make an edit to a file, with the diff, Deny and Allow once." fetchpriority="high">
           </figure>
-          <p class="lbl l4" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
+          <p class="lbl" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
           <span class="crest" aria-hidden="true"><i></i><b></b></span>
           <span class="lead" aria-hidden="true"></span>
         </div>
       </div>
       <p class="status" aria-hidden="true">
-        <span class="all"><i class="dot"></i>4 sessions</span>
-        <span class="all"><i class="dot"></i>2 working</span>
+        <span class="total">4 sessions</span>
+        <span><i class="dot"></i>1 working</span>
         <span class="waiting"><i class="dot gold"></i>1 waiting for you</span>
-        <span class="later"><i class="dot done"></i>1 answered</span>
+        <span class="answered"><i class="dot done"></i>2 answered</span>
       </p>
     </section>
 
@@ -124,7 +124,7 @@
 
     <section class="facts" aria-label="How Floqix runs">
       <div><h2>Your Claude Code</h2><p>Floqix runs the <code>claude</code> you already have, with your own sign-in and settings.</p></div>
-      <div><h2>One process per chat</h2><p>Each chat keeps its Claude Code running between messages, so what you allowed is still allowed.</p></div>
+      <div><h2>One process per chat</h2><p>Each chat keeps its Claude Code running between messages, so what you allowed, the tools it loaded and the commands it left running are all still there.</p></div>
       <div><h2>Open source</h2><p>Apache-2.0, on GitHub. No account and no telemetry.</p></div>
     </section>
 
@@ -135,7 +135,7 @@
             <h2 id="download-title">Download Floqix</h2>
             <p class="ver"><span data-version>Version 1.1.0</span><span data-release-date>10 December 2026</span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
           </div>
-          <p>Install Claude Code and sign in to it first: Floqix runs it with your sign-in and settings. Forking a chat into its own worktree also needs Git.</p>
+          <p>Install Claude Code and sign in to it first. Forking a chat into its own worktree also needs Git.</p>
         </div>
         <div class="oses">
           <div class="os" id="os-win">
@@ -174,11 +174,9 @@
         <h2 id="questions-title">Questions</h2>
         <dl>
           <dt>Is Floqix made by Anthropic?</dt>
-          <dd>No. It's an independent, open-source project under the Apache-2.0 license. It runs Claude Code, which you install and sign in to yourself.</dd>
+          <dd>No. It's an independent open-source project. Claude Code, which it runs, is made by Anthropic.</dd>
           <dt>Which Claude Code does it run?</dt>
-          <dd>Yours: the <code>claude</code> that Claude Code's installer puts in <code>~/.local/bin</code>, or the one on your <code>PATH</code>, with your own sign-in and settings.</dd>
-          <dt>What happens to a session between messages?</dt>
-          <dd>Each chat keeps one Claude Code process alive, so what you've allowed, the tools it loaded and the commands it left running are all still there.</dd>
+          <dd>Yours: the <code>claude</code> that Claude Code's installer puts in <code>~/.local/bin</code>, or the one on your <code>PATH</code>.</dd>
           <dt>Can it run sessions on another computer?</dt>
           <dd>Not yet. The host side is ready, but in the app hosts show as offline for now. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet either.</dd>
           <dt>Which systems does it run on?</dt>
