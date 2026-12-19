@@ -75,8 +75,17 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
   # The app's installers, each made on the system it's for, as electron-builder makes a
-  # .dmg only on macOS (see "Installers" in ui/CLAUDE.md).
+  # .dmg only on macOS (see "Installers" in ui/CLAUDE.md). The Windows one is signed with
+  # Microsoft's Artifact Signing, as Windows' Smart App Control runs nothing unsigned.
   installers:
+    # The release environment holds, as variables, what signing takes: the Azure app the
+    # job signs in as, and the Artifact Signing account it signs with. Azure lets that app
+    # sign in only from a job in this environment of this repository.
+    environment: release
+    # id-token lets the job ask GitHub for the token that proves that to Azure.
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       # Each system's result counts on its own, so one failing doesn't hide the others'.
       fail-fast: false
@@ -97,14 +106,48 @@ jobs:
         working-directory: ui
         run: npm ci
 
+      # Signs in as the Azure app with no password or secret: Azure takes GitHub's token,
+      # which says this is a job in the release environment, in their place.
+      - name: Sign in to Azure
+        if: runner.os == 'Windows'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # GitHub's token lasts only minutes, which may be over before the first file is
+      # signed, so this gets Artifact Signing's own token with it now. Azure's command line
+      # keeps that one for an hour, and hands it over for each file the build signs.
+      - name: Get a token for Artifact Signing
+        if: runner.os == 'Windows'
+        run: az account get-access-token --resource https://codesigning.azure.net --output none
+
       # A version's tag gives the installers its number, 1.1.0 for v1.1.0, in place of
-      # package.json's, which a run started by hand keeps.
+      # package.json's, which a run started by hand keeps. On Windows, electron-builder.ts
+      # signs with the Artifact Signing account these variables name.
       - name: Make the installers
         working-directory: ui
         shell: bash
+        env:
+          ARTIFACT_SIGNING_ENDPOINT: ${{ vars.ARTIFACT_SIGNING_ENDPOINT }}
+          ARTIFACT_SIGNING_ACCOUNT: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
+          ARTIFACT_SIGNING_PROFILE: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
+          ARTIFACT_SIGNING_PUBLISHER: ${{ vars.ARTIFACT_SIGNING_PUBLISHER }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then set -- --config.extraMetadata.version="${GITHUB_REF_NAME#v}"; fi
           npm run installers -- "$@"
+
+      # Smart App Control would block anything left unsigned, so this fails the job unless
+      # the installer, and every program and library in the app it installs, carries a
+      # valid signature.
+      - name: Check that everything is signed
+        if: runner.os == 'Windows'
+        working-directory: ui/release
+        shell: pwsh
+        run: |
+          $unsigned = Get-ChildItem -Recurse -Include *.exe, *.dll | Get-AuthenticodeSignature | Where-Object Status -ne Valid
+          if ($unsigned) { $unsigned | Format-List Path, Status, StatusMessage; exit 1 }
 
       - uses: actions/upload-artifact@v7
         with:
