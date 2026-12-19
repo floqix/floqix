@@ -10,7 +10,7 @@ const WIDTH_KEY = 'skill-details-width';
 function whereClaudeUsesIt(skill: Skill) {
   if (skill.scope === 'personal') return "Claude loads it in every session, as it's in your personal skills.";
   if (skill.scope === 'project') return `Claude loads it in sessions in ${skill.place}, from that project's .claude/skills.`;
-  return "Claude doesn't load skills from this folder. Copy it into your personal skills, or a project's .claude/skills, for Claude to use it.";
+  return 'Claude loads it in each session you install it in, from the + menu under the text box.';
 }
 
 // The details of the skill picked in the Skills page's list, in a side panel beside it

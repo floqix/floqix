@@ -20,13 +20,13 @@ export class Attachments {
   // may read all of it on every message (--add-dir), so it can open a file you attached
   // earlier in the conversation again, or one on a message steered into its turn, while
   // your own folders stay as out of its reach as before.
-  static readonly FOLDER = path.join(os.tmpdir(), 'agentic-ide', 'attachments');
+  static readonly FOLDER = path.join(os.tmpdir(), 'floqix', 'attachments');
 
   // Where a picture pasted into the text box is saved until its message goes, which copies
   // it into FOLDER as it does any file (see savePastedImage): a folder beside FOLDER, so
   // Claude can't read a picture you pasted and then took off the message, with one folder
   // in it per picture, so two pastes don't share a name.
-  static readonly PASTED = path.join(os.tmpdir(), 'agentic-ide', 'pasted');
+  static readonly PASTED = path.join(os.tmpdir(), 'floqix', 'pasted');
 
   // The kinds of image Claude can see in a message: each one's type, the extension a pasted
   // one is saved with, and whether a file's first 12 bytes (head, as latin1 text) start a

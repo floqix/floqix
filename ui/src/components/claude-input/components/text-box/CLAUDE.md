@@ -18,9 +18,10 @@ With the + and its menu's Files, by dropping files on the box, or by pasting the
 
 ## AgentsPill: the button that opens the agent map
 
-Once the conversation has started a subagent, a small round button after the context meter, with a path icon and a dot that's green while a subagent works, red once one failed, and grey otherwise. It has no words, as the extension draws it in a narrow panel; pointing at it says the state, and a screen reader also hears how many are at work. Clicking it opens the agent map (see `../agent-map/CLAUDE.md`).
+Once the conversation has started a subagent, a small round button after the context meter that says how many subagents are at work, "2 agents", after a dot that's green while one works, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the agent map (see `../agent-map/CLAUDE.md`).
 
-- As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look). Once a turn is over, none of its subagents counts as at work, those in the background too, as the app stops following them then.
+- As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look), and it counts as the extension does: only the subagents at work, so it says "0 agents" once they've all ended. One in the background counts until claude says it has ended, after its turn too.
+- Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the count, and the model's name is cut short instead.
 
 ## ModelLabel: the model and effort level after the context meter
 

@@ -6,7 +6,7 @@
 //
 // Windows shows notifications only from an app it knows through a Start Menu shortcut.
 // As the app isn't installed, Electron makes that shortcut itself the first time the
-// app shows a notification, named after the app (agentic-ide). It starts electron.exe
+// app shows a notification, named after the app (floqix). It starts electron.exe
 // on its own, though, so opening it from the Start Menu shows Electron's welcome window
 // rather than the app.
 import { app, BrowserWindow, Notification } from 'electron';

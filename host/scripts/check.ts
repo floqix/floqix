@@ -4,7 +4,7 @@
 // catches the next one up, ends each claude when the container stops, and keeps its
 // records, and Claude's sign-in, when the container is made again.
 //
-// The image, the container and its volumes are named for this run (agentic-ide-check-…)
+// The image, the container and its volumes are named for this run (floqix-check-…)
 // and labelled, and go when it ends, as long as it isn't killed. `--clean` removes what
 // checks that were killed left behind, and what any check that's running has made, so
 // run it only when no other check runs.
@@ -19,8 +19,8 @@ import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
 
 // The folder the image builds from: host/, beside scripts/.
 const HOST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const LABEL = 'agentic-ide.check';
-const NAME = `agentic-ide-check-${randomBytes(3).toString('hex')}`;
+const LABEL = 'floqix.check';
+const NAME = `floqix-check-${randomBytes(3).toString('hex')}`;
 const VOLUMES = [
   [`${NAME}-claude`, '/home/claude/.claude'],
   [`${NAME}-workspace`, '/workspace'],

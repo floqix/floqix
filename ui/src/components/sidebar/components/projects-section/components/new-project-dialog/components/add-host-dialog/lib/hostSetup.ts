@@ -23,8 +23,9 @@ type SystemGuide = {
 // run, and for each the snippet to paste on it, which starts the app's container there
 // from the image GitHub publishes, as host/CLAUDE.md starts it, so change the two
 // together, and then prints the computer's IP address for the popup's last step. Each
-// line is short enough for the popup to show whole. Also the check on the IP address a
-// host is added with.
+// line is short enough for the popup to show whole, and the snippet goes on the
+// clipboard on one line (oneLine). Also the check on the IP address a host is added
+// with.
 export class HostSetup {
   // The container's image, as GitHub publishes it (see "Versions" in host/CLAUDE.md):
   // the newest version, which a host keeps until its container is made again.
@@ -38,11 +39,11 @@ export class HostSetup {
   // PowerShell's backtick.
   private static run(sudo: string, goesOn: string) {
     return [
-      `${sudo}docker run -d --name agentic-ide ${goesOn}`,
+      `${sudo}docker run -d --name floqix ${goesOn}`,
       `  --restart unless-stopped ${goesOn}`,
-      `  -v agentic-ide-claude:/home/claude/.claude ${goesOn}`,
-      `  -v agentic-ide-workspace:/workspace ${goesOn}`,
-      `  -v agentic-ide-server:/var/lib/host-server ${goesOn}`,
+      `  -v floqix-claude:/home/claude/.claude ${goesOn}`,
+      `  -v floqix-workspace:/workspace ${goesOn}`,
+      `  -v floqix-server:/var/lib/host-server ${goesOn}`,
       `  ${HostSetup.IMAGE}`,
     ].join('\n');
   }
@@ -84,6 +85,26 @@ export class HostSetup {
       does: "It starts the container and prints the PC's IP address.",
     },
   };
+
+  // Text from a snippet, the whole of one or what's selected in it, on one line, as it
+  // goes on the clipboard, since many terminals stop to ask before they paste a line
+  // break, some even one at the end (see the popup's CLAUDE.md). A line that starts with
+  // spaces goes on from the one before, so it joins that one after a space, in place of
+  // the shell's mark that the command goes on where that one ends in it. A line at the
+  // edge is a command of its own, so it follows the one before after a semicolon, which
+  // runs it next in each of these shells, as a new line does. The spaces at each line's
+  // ends go, as do lines with nothing on them.
+  static oneLine(text: string): string {
+    let joined = '';
+    for (const line of text.split(/\r?\n/)) {
+      const words = line.trim();
+      if (!words) continue;
+      if (!joined) joined = words;
+      else if (/^\s/.test(line)) joined = `${joined.replace(/ [\\`]$/, '')} ${words}`;
+      else joined = `${joined}; ${words}`;
+    }
+    return joined;
+  }
 
   // An IPv4 address: four numbers from 0 to 255, with dots between them.
   private static readonly IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;

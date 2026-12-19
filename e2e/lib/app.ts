@@ -33,7 +33,7 @@ export class App {
     // The electron package names Electron's executable for this system, and downloads
     // it first if npm didn't.
     const electron: string = createRequire(path.join(App.UI, 'package.json'))('electron');
-    const dataFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'agentic-ide-e2e-'));
+    const dataFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-'));
     // Port 0 lets Chromium pick a free port, which it prints as it starts. --disable-gpu
     // has Chromium draw on the processor, as it does on GitHub's machines, which have no
     // graphics card, as a graphics card smooths the edges of icons a little differently.

@@ -4,11 +4,11 @@
 #
 # where <command> is one of the host server's npm scripts (see host/package.json), such as
 # test, typecheck, build or check. Without one, npm lists them.
-name: agentic-ide-toolbox
+name: floqix-toolbox
 services:
   toolbox:
     build: .
-    image: agentic-ide-toolbox
+    image: floqix-toolbox
     working_dir: /repo/host
     volumes:
       # The repository: the folder above this one.

@@ -5,7 +5,7 @@
 // component's hooks. claude's runs aren't touched, as they run in the main process.
 //
 // Anything after `--` goes to Electron, as with `npm start`, such as --hidden and the
-// other flags in "Checking the app" in the run-agentic-ide skill, or --review=<Name>.
+// other flags in "Checking the app" in the run-floqix skill, or --review=<Name>.
 //
 // `npm run canary` runs this with --instance=canary: a separate copy of the app, with
 // data of its own, for trying out changes beside the copy you work in (see main.ts). It

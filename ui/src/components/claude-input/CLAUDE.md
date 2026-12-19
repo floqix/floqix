@@ -13,8 +13,16 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 While Claude works and the text box is empty, the send button is Stop, and Escape or Ctrl+C anywhere in the chat stops Claude too, unless something in the chat takes Escape first, such as a menu, the edit of a queued message or a queued message's drag. Ctrl+C stops Claude only while no text is selected: with some selected, it copies it, as in a terminal. claude ends its turn and any command it's running, as it does for Esc in Claude Code, and the turn ends with "The agent was interrupted by you", with "stopped" on a call it was in the middle of. The session is kept, so your next message carries on the conversation. Deleting a tab ends its run the same way, and also drops the messages claude hasn't started on, so it doesn't go on to them for no one.
 
-- As the user asked, Stop works as it does in the Claude Code extension for VS Code: a message steered in that claude hasn't read yet is answered next, and queued messages go on as after any answer. Stop has no tooltip, as the send button has none, and nothing offers to continue a stopped turn.
+- As the user asked, Stop works as it does in the Claude Code extension for VS Code: a message steered in that claude hasn't read yet is answered next. Stop has no tooltip, as the send button has none, and nothing offers to continue a stopped turn.
+- As the user asked, Escape releases the queue: once Claude has stopped, the messages waiting in it all go at once, as one message, their texts one after another with a blank line between, and all their files, rather than one at a time, each after Claude's answer to the one before. Stop, Ctrl+C and denying what Claude asks for do the same, as they stop Claude as Escape does. A slash command still goes on its own, and a message queued in another permission mode, or one you're editing, waits for the ones before it to be answered, then goes together with the released ones after it. Messages you queue once Claude has stopped go as usual.
 - As the user asked, Ctrl+C stops Claude as Escape does. It's the Ctrl key on a Mac too, as in its terminal, where Cmd+C only copies.
+
+## A stand-in for claude
+
+Started with `--mock-claude`, every chat works with a stand-in for claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
+
+- As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
+- Only the chat's claude stands in: the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
 
 ## While the session's host is offline
 

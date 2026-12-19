@@ -33,7 +33,7 @@ function write(root: string, name: string, text: string) {
 // Vite's client in the page connects, with what the server has sent it since. The page
 // has asked for its module, so the server knows the page uses it.
 async function serve(t: TestContext) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentic-ide-dev-server-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-dev-server-'));
   for (const [name, text] of Object.entries(APP)) write(root, name, text);
   const warnings: string[] = [];
   const logger: Logger = { ...createLogger('silent'), warn: (message) => void warnings.push(message) };

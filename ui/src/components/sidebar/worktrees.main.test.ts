@@ -17,7 +17,7 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 const saved = { global: process.env.GIT_CONFIG_GLOBAL, system: process.env.GIT_CONFIG_NOSYSTEM };
 let scratch = '';
 before(() => {
-  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'agentic-ide-worktrees-'));
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-worktrees-'));
   const config = path.join(scratch, 'gitconfig');
   fs.writeFileSync(config, '');
   process.env.GIT_CONFIG_GLOBAL = config;

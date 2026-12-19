@@ -25,7 +25,7 @@ export function CpuSection({ readings, slots }: CpuSectionProps) {
     <MonitorSection title={`CPU · ${latest.computer.cores} cores`} description={latest.computer.model || undefined} card={false}>
       <div className="grid gap-3 @lg:grid-cols-2">
         <CpuGraph title="This computer" value={computer.at(-1) ?? 0} values={computer} slots={slots} tone="computer" />
-        <CpuGraph title="Agentic IDE" value={app.at(-1) ?? 0} values={app} slots={slots} tone="app" />
+        <CpuGraph title="Floqix" value={app.at(-1) ?? 0} values={app} slots={slots} tone="app" />
       </div>
     </MonitorSection>
   );

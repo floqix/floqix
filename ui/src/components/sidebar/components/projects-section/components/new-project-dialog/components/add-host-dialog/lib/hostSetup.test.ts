@@ -32,11 +32,11 @@ test('each snippet starts the container from the published image, as host/CLAUDE
   for (const system of HostSetup.SYSTEMS) {
     const snippet = HostSetup.GUIDES[system].snippet;
     for (const part of [
-      'docker run -d --name agentic-ide',
+      'docker run -d --name floqix',
       '--restart unless-stopped',
-      '-v agentic-ide-claude:/home/claude/.claude',
-      '-v agentic-ide-workspace:/workspace',
-      '-v agentic-ide-server:/var/lib/host-server',
+      '-v floqix-claude:/home/claude/.claude',
+      '-v floqix-workspace:/workspace',
+      '-v floqix-server:/var/lib/host-server',
       `  ${HostSetup.IMAGE}\n`,
     ]) {
       assert.ok(snippet.includes(part), `${system}: ${part}`);
@@ -61,6 +61,32 @@ test('Linux installs Docker when it is missing, and uses sudo as the others need
   assert.match(HostSetup.GUIDES.linux.snippet, /\nsudo docker run /);
   assert.ok(!HostSetup.GUIDES.macos.snippet.includes('sudo'));
   assert.ok(!HostSetup.GUIDES.windows.snippet.includes('sudo'));
+});
+
+test('each snippet goes on the clipboard as the same commands on one line', () => {
+  const run =
+    'docker run -d --name floqix --restart unless-stopped -v floqix-claude:/home/claude/.claude -v floqix-workspace:/workspace -v floqix-server:/var/lib/host-server ghcr.io/floqix/floqix:latest';
+  assert.equal(
+    HostSetup.oneLine(HostSetup.GUIDES.linux.snippet),
+    `command -v docker >/dev/null || curl -fsSL https://get.docker.com | sudo sh; sudo ${run}; hostname -I | cut -d' ' -f1`,
+  );
+  assert.equal(HostSetup.oneLine(HostSetup.GUIDES.macos.snippet), `${run}; ipconfig getifaddr en0 || ipconfig getifaddr en1`);
+  assert.equal(
+    HostSetup.oneLine(HostSetup.GUIDES.windows.snippet),
+    `${run}; (Get-NetIPConfiguration | Where-Object IPv4DefaultGateway).IPv4Address.IPAddress`,
+  );
+});
+
+test('what goes on the clipboard has no line break, even at its end, nor a tab or other control character, which terminals stop to ask about', () => {
+  for (const system of HostSetup.SYSTEMS) {
+    assert.doesNotMatch(HostSetup.oneLine(HostSetup.GUIDES[system].snippet), /[\x00-\x1f\x7f]/, system);
+  }
+});
+
+test('a part of a snippet goes on one line too, as when it is selected and copied', () => {
+  assert.equal(HostSetup.oneLine('unless-stopped `\r\n  -v floqix-claude:/home/claude/.claude `\r\n'), 'unless-stopped -v floqix-claude:/home/claude/.claude `');
+  assert.equal(HostSetup.oneLine('  ghcr.io/floqix/floqix:latest\nipconfig getifaddr en0'), 'ghcr.io/floqix/floqix:latest; ipconfig getifaddr en0');
+  assert.equal(HostSetup.oneLine('floqix:latest'), 'floqix:latest');
 });
 
 test('no line is too long for the popup to show whole', () => {

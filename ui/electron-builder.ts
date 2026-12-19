@@ -7,13 +7,14 @@ import type { Configuration } from 'electron-builder';
 export default {
   // The app's id with each system: its bundle's id on macOS, and on Windows what ties the
   // installer's Start menu shortcut to the app. A new id would make it another app to
-  // each system, which an earlier version's installer wouldn't update.
-  appId: 'io.github.floqix.agentic-ide',
-  productName: 'Agentic IDE',
+  // each system, which an earlier version's installer wouldn't update. It's in the form
+  // io.github.<owner>.<repository>, as for an app on GitHub.
+  appId: 'io.github.floqix.floqix',
+  productName: 'Floqix',
   // Not dist/, electron-builder's own, which holds the page Vite builds.
   directories: { output: 'release' },
   // Only what the app runs: main.ts and the TypeScript the main process imports, which
-  // Node runs as it is (see "How the TypeScript runs" in the run-agentic-ide skill), and
+  // Node runs as it is (see "How the TypeScript runs" in the run-floqix skill), and
   // dist/, the page and the preload as Vite builds them. electron-builder adds
   // package.json itself.
   files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*'],
@@ -22,8 +23,7 @@ export default {
   // Answering false tells electron-builder that node_modules is seen to elsewhere, so it
   // copies none of it.
   beforeBuild: async () => false,
-  // Such as agentic-ide-1.1.0-win-x64.exe: without the space in the product's name,
-  // which GitHub would make a dot in a release's file.
+  // Such as floqix-1.2.0-win-x64.exe, after package.json's name.
   artifactName: '${name}-${version}-${os}-${arch}.${ext}',
 
   // What each system gets is the one place the build differs by system, as each installs

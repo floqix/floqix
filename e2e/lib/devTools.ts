@@ -1,7 +1,7 @@
 // A connection to one of the app's pages over Chromium's DevTools protocol
 // (https://chromedevtools.github.io/devtools-protocol/), on the WebSocket that Node has
 // had built in since version 22, so the tests need no packages. It's how Claude checks
-// the app too (see "Checking the app" in ui/.claude/skills/run-agentic-ide/SKILL.md).
+// the app too (see "Checking the app" in ui/.claude/skills/run-floqix/SKILL.md).
 export class DevTools {
   // How long a call may go unanswered before it fails, so a page that has stopped
   // answering fails the test with the call's name rather than hang it.
