@@ -1,3 +1,4 @@
+import type { ClipboardEvent } from 'react';
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
 import {
   HostSetup,
@@ -9,13 +10,25 @@ import {
 // running; then the snippet, as a reply's code block draws code: a white box with a 1px
 // edge and 8px corners, headed by a grey band with the shell's name in 11px grey and the
 // copy button at its right end, and under it the snippet in 12px mono, which scrolls
-// sideways with a thin scrollbar should a line not fit.
+// sideways with a thin scrollbar should a line not fit. It shows over several lines, but
+// goes on the clipboard on one (see HostSetup.oneLine), from the copy button or as a
+// copy of what's selected in it.
 interface SetupSnippetProps {
   system: HostSystem;
 }
 
 export function SetupSnippet({ system }: SetupSnippetProps) {
   const guide = HostSetup.GUIDES[system];
+
+  // A copy of what's selected in the snippet puts it on one line too. A selection that
+  // reaches outside the snippet copies as it would anywhere else.
+  function handleCopy(event: ClipboardEvent<HTMLPreElement>) {
+    const snippet = event.currentTarget;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !snippet.contains(selection.anchorNode) || !snippet.contains(selection.focusNode)) return;
+    event.preventDefault();
+    event.clipboardData.setData('text/plain', HostSetup.oneLine(selection.toString()));
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -36,9 +49,12 @@ export function SetupSnippet({ system }: SetupSnippetProps) {
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="flex items-center gap-2 border-b border-border bg-block-header py-1 pr-1 pl-3 text-caption text-muted-foreground">
           <span className="min-w-0 flex-1 truncate">{guide.shell}</span>
-          <CopyButton text={guide.snippet} label="Copy the snippet" />
+          <CopyButton text={HostSetup.oneLine(guide.snippet)} label="Copy the snippet" />
         </div>
-        <pre className="m-0 overflow-x-auto px-3 py-2.5 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+        <pre
+          onCopy={handleCopy}
+          className="m-0 overflow-x-auto px-3 py-2.5 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
+        >
           <code className="font-mono text-small-relaxed text-foreground">{guide.snippet}</code>
         </pre>
       </div>
