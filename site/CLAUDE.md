@@ -49,6 +49,11 @@ The download links in `index.html` point at the v1.1.0 release's files, so they 
 
 The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the installers aren't signed. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
+Two things change with the first release after v1.1.0, which `page.js` will link to as soon as it's out:
+
+- The release workflow signs the Windows installer from then on (see "Installers" in `ui/CLAUDE.md`), so the Windows note about the unsigned installer and Smart App Control goes. The macOS one stays until the Mac builds are signed.
+- v1.1.0 came out before the rename and installs as Agentic IDE; the next release installs as Floqix.
+
 ## Checking a change
 
 Screenshot it with headless Edge. Two things to know:
