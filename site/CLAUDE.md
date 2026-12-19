@@ -31,6 +31,16 @@ The visitor is a developer who works with agents, most likely already running Cl
 
 As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `field.js` draws the field as one still frame with that session's ribbon in gold, a ring marks where the ribbon crests under the window, and the status line counts the four sessions at that moment. If the screenshot changes, keep the label, the ring and the status line true to it.
 
+## GitHub's mark
+
+The "Source on GitHub" button carries GitHub's mark, as the user decided on 19 December 2026: the path of `mark-github-16.svg` from Primer's Octicons (https://github.com/primer/octicons), unchanged. Octicons' MIT license doesn't cover GitHub's logos. They're GitHub's trademarks, and Octicons' README points to GitHub's logo guidelines for them (https://brand.github.com/foundations/logo). Those allow the mark as a button that links to your project on GitHub, and ask that it:
+
+- stays as GitHub drew it, with no change to its shape and no effects;
+- is white or black, so here it's white, though the button's words are gold;
+- never suggests that GitHub endorses Floqix, and is less prominent than Floqix's own name.
+
+Their legal section also asks for GitHub's written permission for any use of its logos, without saying how that fits the uses they list as allowed. So use the mark only on links to the repository, and read the guidelines again before using it anywhere new. It needs no entry in `THIRD_PARTY_NOTICES.md`, which holds the notices licenses require: the guidelines ask for none.
+
 ## Downloads
 
 The download links in `index.html` point at the v1.1.0 release's files, so they work without JavaScript. `page.js` asks the GitHub API for the newest release and replaces each link with the file whose name ends the same way (`ENDINGS` in `page.js`), and updates the version, date and release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
