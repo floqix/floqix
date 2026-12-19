@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T22:05:32.855Z",
+  "generatedAt": "2026-12-19T22:54:00.000Z",
   "title": "Design System: Floqix",
   "extensions": {
     "colorMeta": {
@@ -256,11 +256,7 @@
       },
       "title": {
         "displayName": "Title",
-        "purpose": "The moments' titles and sub-section titles, uppercase; names such as Windows, macOS and Linux keep their own case and drop the tracking. The facts' titles sit at a fixed 32px/1."
-      },
-      "numeral": {
-        "displayName": "Numeral",
-        "purpose": "The morning's times, tabular, in Soft, or gold for the moment that asks; 34px on narrow screens."
+        "purpose": "The features' titles in How it works and sub-section titles, uppercase. The facts' titles sit at a fixed 32px/1 and the And more list's names at 26px/1. Names such as Windows, macOS and Linux keep their own case and drop the tracking."
       },
       "lead": {
         "displayName": "Lead",
@@ -268,15 +264,15 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "The base text; the moments and the answers read at 16.5px/1.6, the answers no wider than 40em."
+        "purpose": "The base text; the features in How it works and the answers read at 16.5px/1.6, the answers no wider than 40em; the And more list's descriptions at 15.5px/1.55."
       },
       "small": {
         "displayName": "Small",
-        "purpose": "The version line, the morning's footnote, the footer's disclaimer; the installer notes run at 14.5px/1.55."
+        "purpose": "The version line and the footer's disclaimer; the install notes run at 14.5px/1.55."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Tracked uppercase words at the margins of the field: session names and the status line. The header's descriptor and release metadata track at 0.26em."
+        "purpose": "Tracked uppercase words at the margins of the field: the label on the asking session's ribbon and the status line. The header's descriptor and release metadata track at 0.26em. The label's state sits under it in sentence case, 13.5px, gold."
       },
       "nav": {
         "displayName": "Nav",
@@ -298,18 +294,13 @@
     "shadows": [
       {
         "name": "window",
-        "value": "0 0 0 1px rgb(142 156 230 / .38), 0 4px 10px rgb(3 5 16 / .5), 0 40px 90px -24px rgb(3 5 16 / .95)",
-        "purpose": "The hero's app window at rest."
-      },
-      {
-        "name": "window-asking",
         "value": "0 0 0 1px rgb(255 194 75 / .7), 0 4px 10px rgb(3 5 16 / .5), 0 36px 70px -20px rgb(255 194 75 / .32)",
-        "purpose": "The window while a session waits: the ring turns gold and the long drop becomes a gold underglow, over .8s."
+        "purpose": "The hero's app window, which shows a session asking: a gold ring and a gold underglow."
       },
       {
         "name": "screenshot",
         "value": "0 0 0 1px rgb(142 156 230 / .3), 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(3 5 16 / .95)",
-        "purpose": "Every crop of the app in the morning."
+        "purpose": "Every crop of the app in How it works."
       },
       {
         "name": "screenshot-asking",
@@ -324,7 +315,7 @@
       {
         "name": "word-halo",
         "value": "0 0 3px #060918, 0 0 10px #060918, 0 0 18px #060918",
-        "purpose": "A text-shadow: a scrim of void behind the session labels on the field."
+        "purpose": "A text-shadow: a scrim of void behind the label on the field."
       },
       {
         "name": "code-well",
@@ -332,91 +323,51 @@
         "purpose": "The hairline ring of the recessed code well."
       },
       {
-        "name": "glow-press",
-        "value": "0 0 0 2px #FFC24B, 0 0 14px rgb(255 194 75 / .7)",
-        "purpose": "Emitted light: Allow once lighting up."
-      },
-      {
         "name": "glow-point",
         "value": "0 0 0 4px rgb(255 194 75 / .18), 0 0 22px 4px rgb(255 194 75 / .55)",
-        "purpose": "Emitted light: the gold point under the window while a session waits."
+        "purpose": "Emitted light: the gold point under the window, where the asking ribbon crests."
       },
       {
         "name": "glow-node",
         "value": "0 0 0 5px rgb(142 156 230 / .18), 0 0 18px rgb(142 156 230 / .9)",
-        "purpose": "Emitted light: a node on the spine drawn without WebGL."
+        "purpose": "Emitted light: a node on the spine, at each feature's title."
       },
       {
         "name": "glow-node-asking",
         "value": "0 0 0 6px rgb(255 194 75 / .2), 0 0 22px rgb(255 194 75 / .9)",
-        "purpose": "Emitted light: the asking moment's node on the spine drawn without WebGL."
+        "purpose": "Emitted light: the node of the feature that asks."
       }
     ],
     "motion": [
       {
         "name": "ease",
         "value": "cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "The house ease for transforms and crossfades: the arrow's nudge, the window's crossfade and glow, the gold point, the lead line, the press."
+        "purpose": "The house ease for transforms: the download's arrow leaning forward on hover."
       },
       {
         "name": "hover",
         "value": ".3s",
-        "purpose": "Colour, border and background changes on hover."
+        "purpose": "Colour, border, background and underline changes on hover."
       },
       {
         "name": "arrow-nudge",
         "value": "transform .4s cubic-bezier(.16, 1, .3, 1); translateX(3px)",
-        "purpose": "An action's arrow leaning forward on hover."
+        "purpose": "The download's arrow leaning forward on hover."
       },
       {
-        "name": "crossfade",
-        "value": "opacity .7s cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "The window crossfading to the asking moment; the lead line grows on the same timing (transform .7s)."
+        "name": "spine",
+        "value": "a pulse down its length every 20s (0.05 a second); twist, ripple and a few pixels of drift running on time",
+        "purpose": "The spine down How it works, the page's one moving thing. It runs only while on screen in a visible tab."
       },
       {
-        "name": "window-glow",
-        "value": "box-shadow .8s cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "The window's ring and underglow turning gold and back."
-      },
-      {
-        "name": "point",
-        "value": "opacity .4s, transform .6s cubic-bezier(.16, 1, .3, 1); scale(.2) to 1",
-        "purpose": "The gold point swelling in under the window."
-      },
-      {
-        "name": "ripple",
-        "value": "2.6s ease-out infinite, .4s delay; scale 1 to 3.2, opacity .9 to 0",
-        "purpose": "The ring rippling out from the gold point while a session waits."
-      },
-      {
-        "name": "press",
-        "value": "opacity .25s, transform .4s cubic-bezier(.16, 1, .3, 1); scale(1.35) to 1",
-        "purpose": "Allow once lighting up."
-      },
-      {
-        "name": "step-cycle",
-        "value": "12s steps(1, end) infinite; 4s per step",
-        "purpose": "A working session's label cycling through its three current steps."
-      },
-      {
-        "name": "hero-loop",
-        "value": "done 2.2s on load, then waiting 4.6s, press 1.3s, done 4.6s",
-        "purpose": "The hero's one authored moment; it pauses while the tab is hidden."
-      },
-      {
-        "name": "warmth",
-        "value": "exponential approach, time constant 0.45s",
-        "purpose": "The asking ribbon warming to gold and cooling, in the shader."
-      },
-      {
-        "name": "grain",
-        "value": "24 frames per second",
-        "purpose": "The hero shader's film grain."
+        "name": "still-frame",
+        "value": "t = 3.2s",
+        "purpose": "The one frame a still field draws: the hero's always, redrawn only when its layout changes; the spine's off screen, in a hidden tab or with reduced motion."
       },
       {
         "name": "reduced-motion",
-        "value": "transitions .01ms, animations none",
-        "purpose": "The hero holds on waiting, the field draws one still frame, each label shows its first step."
+        "value": "transitions .01ms, animations none, scroll-behavior auto",
+        "purpose": "The spine holds its still frame, hovers change at once, and links to the page's sections jump instead of scrolling smoothly."
       }
     ],
     "breakpoints": [
@@ -447,9 +398,9 @@
       "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "The secondary action, Source on GitHub: gold outline and label, gold at 8% on hover. Gold's one resting use outside a waiting session.",
-      "html": "<div class=\"ds-stage\"><a class=\"ds-btn ds-btn-ghost\" href=\"#\"><span>Source on GitHub</span><svg class=\"ds-arw\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M3 10h14M12 5l5 5-5 5\"/></svg></a></div>",
-      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-btn { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px; border-radius: 4px; font: 600 12px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .17em; text-transform: uppercase; white-space: nowrap; text-decoration: none; transition: border-color .3s, color .3s, background-color .3s; } .ds-btn .ds-arw { width: 18px; height: 18px; margin-left: 8px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s cubic-bezier(.16, 1, .3, 1); } .ds-btn:hover .ds-arw { transform: translateX(3px); } .ds-btn:focus-visible { outline: 1.5px solid var(--gold, #FFC24B); outline-offset: 4px; } .ds-btn-ghost { border: 1px solid rgb(255 194 75 / .75); color: var(--gold, #FFC24B); } .ds-btn-ghost:hover { background: rgb(255 194 75 / .08); }"
+      "description": "The secondary action, Source on GitHub: GitHub's mark in white (16px, unchanged; GitHub's guidelines allow it only in white or black) before a gold label, a gold outline, and no arrow; gold at 8% on hover. Gold's one resting use outside a waiting session.",
+      "html": "<div class=\"ds-stage\"><a class=\"ds-btn ds-btn-ghost\" href=\"https://github.com/floqix/floqix\"><svg class=\"ds-logo-gh\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656\"/></svg><span>Source on GitHub</span></a></div>",
+      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-btn { display: inline-flex; align-items: center; gap: 12px; height: 54px; padding: 0 18px; border-radius: 4px; font: 600 12px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .17em; text-transform: uppercase; white-space: nowrap; text-decoration: none; transition: border-color .3s, color .3s, background-color .3s; } .ds-btn:focus-visible { outline: 1.5px solid var(--gold, #FFC24B); outline-offset: 4px; } .ds-btn .ds-logo-gh { width: 16px; height: 16px; fill: #FFFFFF; } .ds-btn-ghost { border: 1px solid rgb(255 194 75 / .75); color: var(--gold, #FFC24B); } .ds-btn-ghost:hover { background: rgb(255 194 75 / .08); }"
     },
     {
       "name": "Download Links",
@@ -468,36 +419,35 @@
       "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-top { display: flex; align-items: center; gap: 22px; } .ds-mark { font: 500 19px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .42em; color: var(--paper, #F3F4FA); text-decoration: none; } .ds-for { font: 500 11px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .26em; text-transform: uppercase; color: var(--soft, #AEB8E6); } .ds-rule { flex: 1; min-width: 48px; height: 1px; position: relative; background: linear-gradient(90deg, rgb(142 156 230 / .35), rgb(142 156 230 / .12)); } .ds-rule::after { content: \"\"; position: absolute; left: 50%; top: -6px; width: 1px; height: 13px; background: rgb(142 156 230 / .5); } .ds-nav { display: flex; align-items: center; gap: 32px; font: 500 12px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .26em; text-transform: uppercase; color: var(--mist, #D2D7EE); } .ds-nav a { color: inherit; text-decoration: none; transition: color .3s; } .ds-nav a:hover { color: var(--gold, #FFC24B); } .ds-nav a:focus-visible, .ds-mark:focus-visible { outline: 1.5px solid var(--gold, #FFC24B); outline-offset: 4px; } .ds-round { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgb(142 156 230 / .45); transition: border-color .3s, color .3s; } .ds-round svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; } .ds-round:hover { border-color: var(--gold, #FFC24B); }"
     },
     {
-      "name": "Session Labels",
+      "name": "Words on the Field",
       "kind": "custom",
       "refersTo": "session-label",
-      "description": "The words on the field, one per ribbon: a dot, the session's name in tracked capitals, and its current step beneath. Working dots are Periwinkle; the waiting session's dot and step are gold.",
-      "html": "<div class=\"ds-stage ds-field\"><p class=\"ds-lbl\"><i class=\"ds-dot\"></i>Fork of Parse fractions<span>Reading <code>src\\scale.ts</code></span></p><p class=\"ds-lbl\"><i class=\"ds-dot ds-dot-gold\"></i>Parse fractions in recipes<span class=\"ds-waiting\">Waiting for you</span></p></div>",
-      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-stage code { font: 400 .86em/1 var(--mono, \"Martian Mono\", ui-monospace, \"Cascadia Mono\", Menlo, monospace); letter-spacing: 0; text-transform: none; font-variant-ligatures: none; } .ds-dot { display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; vertical-align: 1px; background: var(--peri, #8E9CE6); outline: 3px solid rgb(142 156 230 / .2); } .ds-dot-gold { background: var(--gold, #FFC24B); outline-color: rgb(255 194 75 / .25); } .ds-dot-done { background: none; outline: 0; border: 1.5px solid var(--soft, #AEB8E6); } .ds-field { display: grid; gap: 26px; background: radial-gradient(60% 70% at 72% 52%, rgb(46 58 124 / .62), transparent 70%), var(--void, #060918); } .ds-lbl { margin: 0; font: 500 11px/1.3 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--mist, #D2D7EE); text-shadow: 0 0 3px #060918, 0 0 10px #060918, 0 0 18px #060918; } .ds-lbl > span { display: block; margin-top: 7px; font: 400 13.5px/17px var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .01em; text-transform: none; color: var(--soft, #AEB8E6); } .ds-lbl > span.ds-waiting { color: var(--gold, #FFC24B); }"
-    },
-    {
-      "name": "Status Line",
-      "kind": "custom",
-      "refersTo": "status-line",
-      "description": "The hero's count of sessions at its bottom left, in tracked capitals; while a session waits, \"1 waiting for you\" swaps in, in gold. Answered sessions take a hollow ring.",
-      "html": "<div class=\"ds-stage\"><p class=\"ds-status\"><span><i class=\"ds-dot\"></i>4 sessions</span><span><i class=\"ds-dot\"></i>2 working</span><span class=\"ds-status-wait\"><i class=\"ds-dot ds-dot-gold\"></i>1 waiting for you</span><span><i class=\"ds-dot ds-dot-done\"></i>1 answered</span></p></div>",
-      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-dot { display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; vertical-align: 1px; background: var(--peri, #8E9CE6); outline: 3px solid rgb(142 156 230 / .2); } .ds-dot-gold { background: var(--gold, #FFC24B); outline-color: rgb(255 194 75 / .25); } .ds-dot-done { background: none; outline: 0; border: 1.5px solid var(--soft, #AEB8E6); } .ds-status { margin: 0; display: flex; flex-wrap: wrap; gap: 14px 26px; font: 500 11px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--soft, #AEB8E6); } .ds-status .ds-dot { margin-right: 9px; } .ds-status .ds-status-wait { color: var(--gold, #FFC24B); }"
+      "description": "The hero's words on the field: its one label, on the ribbon of the session that asks (a gold dot, what the app does in tracked capitals, and \"Waiting for you\" in gold beneath), and the status line at its bottom left, the waiting count in gold. Working dots are Periwinkle; an answered one is a hollow ring.",
+      "html": "<div class=\"ds-stage ds-field\"><p class=\"ds-lbl\"><i class=\"ds-dot ds-dot-gold\"></i>Asks before it acts<span>Waiting for you</span></p><p class=\"ds-status\"><span><i class=\"ds-dot\"></i>4 sessions</span><span><i class=\"ds-dot\"></i>2 working</span><span class=\"ds-status-wait\"><i class=\"ds-dot ds-dot-gold\"></i>1 waiting for you</span><span><i class=\"ds-dot ds-dot-done\"></i>1 answered</span></p></div>",
+      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-field { display: grid; gap: 56px; background: radial-gradient(60% 70% at 72% 52%, rgb(46 58 124 / .62), transparent 70%), var(--void, #060918); } .ds-dot { display: inline-block; box-sizing: border-box; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; vertical-align: 1px; background: var(--peri, #8E9CE6); outline: 3px solid rgb(142 156 230 / .2); } .ds-dot-gold { background: var(--gold, #FFC24B); outline-color: rgb(255 194 75 / .25); } .ds-dot-done { background: none; outline: 0; border: 1.5px solid var(--soft, #AEB8E6); } .ds-lbl { margin: 0; font: 500 11px/1.3 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--mist, #D2D7EE); text-shadow: 0 0 3px #060918, 0 0 10px #060918, 0 0 18px #060918; } .ds-lbl > span { display: block; margin-top: 7px; font: 400 13.5px/17px var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .01em; text-transform: none; color: var(--gold, #FFC24B); } .ds-status { margin: 0; display: flex; flex-wrap: wrap; gap: 14px 26px; font: 500 11px/1 var(--text, \"Sofia Sans\", system-ui, sans-serif); letter-spacing: .22em; text-transform: uppercase; color: var(--soft, #AEB8E6); } .ds-status .ds-dot { margin-right: 9px; } .ds-status .ds-status-wait { color: var(--gold, #FFC24B); }"
     },
     {
       "name": "Screenshot Frame",
       "kind": "card",
       "refersTo": "screenshot",
-      "description": "The frame for a crop of the app's own screenshot, never a redrawn screen: App Surface behind, a 1px periwinkle ring and a long soft drop, at the corner of what it frames. The question's crop takes the gold outline.",
-      "html": "<div class=\"ds-stage ds-shots\"><figure class=\"ds-shot\" aria-label=\"Crop of an app screenshot\"></figure><figure class=\"ds-shot ds-shot-asking\" aria-label=\"The question crop, outlined in gold\"></figure></div>",
-      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-shots { display: flex; flex-wrap: wrap; gap: 40px; padding-bottom: 56px; } .ds-shot { margin: 0; width: 220px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #F5F5F5; box-shadow: 0 0 0 1px rgb(142 156 230 / .3), 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(3 5 16 / .95); } .ds-shot-asking { outline: 1px solid rgb(255 194 75 / .7); box-shadow: 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(0 0 0 / .8); }"
+      "description": "The frame for a crop of the app's own screenshot, never a redrawn screen: App Surface behind, a 1px periwinkle ring and a long soft drop, at the corner of what it frames. The question's crop takes the gold outline; the hero's window, which shows a session asking, takes a gold ring and a gold underglow.",
+      "html": "<div class=\"ds-stage ds-shots\"><figure class=\"ds-shot\" aria-label=\"Crop of an app screenshot\"></figure><figure class=\"ds-shot ds-shot-asking\" aria-label=\"The question's crop, outlined in gold\"></figure><figure class=\"ds-shot ds-shot-window\" aria-label=\"The hero's window, ringed in gold\"></figure></div>",
+      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-shots { display: flex; flex-wrap: wrap; gap: 40px; padding-bottom: 56px; } .ds-shot { margin: 0; width: 220px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: #F5F5F5; box-shadow: 0 0 0 1px rgb(142 156 230 / .3), 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(3 5 16 / .95); } .ds-shot-asking { outline: 1px solid rgb(255 194 75 / .7); box-shadow: 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(0 0 0 / .8); } .ds-shot-window { box-shadow: 0 0 0 1px rgb(255 194 75 / .7), 0 4px 10px rgb(3 5 16 / .5), 0 36px 70px -20px rgb(255 194 75 / .32); }"
     },
     {
-      "name": "Timeline Moment",
+      "name": "Spine Feature",
       "kind": "custom",
-      "refersTo": "time-marker",
-      "description": "A moment on the morning's spine: the time in condensed numerals, a glowing node, the title in capitals and the text. The moment that asks turns gold. This is the spine drawn without WebGL; with it, one thin ribbon of light replaces the line.",
-      "html": "<div class=\"ds-stage\"><ol class=\"ds-moments\"><li class=\"ds-moment\"><span class=\"ds-time\">9:06</span><div class=\"ds-txt\"><h3>Watch every step</h3><p>Each session shows what Claude does as it works: the commands it runs, what it thought, the file it's editing.</p></div></li><li class=\"ds-moment ds-ask\"><span class=\"ds-time\">9:14</span><div class=\"ds-txt\"><h3>One stops to ask</h3><p>Parse fractions in recipes wants to edit <code>src\\parse.ts</code>.</p></div></li></ol></div>",
-      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-stage code { font: 400 .86em/1 var(--mono, \"Martian Mono\", ui-monospace, \"Cascadia Mono\", Menlo, monospace); letter-spacing: 0; text-transform: none; font-variant-ligatures: none; } .ds-moments { list-style: none; margin: 0; padding: 0; } .ds-moment { position: relative; display: grid; grid-template-columns: 96px minmax(0, 340px); column-gap: 48px; align-items: start; padding-bottom: 64px; } .ds-moment::before { content: \"\"; position: absolute; left: 117px; top: 20px; bottom: -12px; width: 2px; border-radius: 1px; background: linear-gradient(rgb(210 215 238 / .85), rgb(142 156 230 / .45)); box-shadow: 0 0 16px rgb(142 156 230 / .45); } .ds-moment::after { content: \"\"; position: absolute; left: 112px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--mist, #D2D7EE); box-shadow: 0 0 0 5px rgb(142 156 230 / .18), 0 0 18px rgb(142 156 230 / .9); } .ds-moment.ds-ask::before { background: linear-gradient(var(--gold, #FFC24B), rgb(255 194 75 / .35)); box-shadow: 0 0 18px rgb(255 194 75 / .45); } .ds-moment.ds-ask::after { background: var(--gold, #FFC24B); box-shadow: 0 0 0 6px rgb(255 194 75 / .2), 0 0 22px rgb(255 194 75 / .9); } .ds-time { text-align: right; font: 300 40px/1 var(--display, \"Sofia Sans Extra Condensed\", \"Arial Narrow\", sans-serif); color: var(--soft, #AEB8E6); font-variant-numeric: tabular-nums; } .ds-ask .ds-time { color: var(--gold, #FFC24B); } .ds-txt { padding-left: 24px; } .ds-txt h3 { margin: 0; font: 400 clamp(30px, 2.8vw, 40px)/.95 var(--display, \"Sofia Sans Extra Condensed\", \"Arial Narrow\", sans-serif); letter-spacing: .01em; text-transform: uppercase; color: var(--mist, #D2D7EE); } .ds-txt p { margin: 16px 0 0; font-size: 16.5px; line-height: 1.6; color: var(--body, #C3CAEB); }"
+      "refersTo": "spine-node",
+      "description": "A feature on the spine down How it works: a glowing Mist node at its title, the title in capitals and its text beside the app's screen. The feature that asks has a gold node and a gold stretch of spine to the next. This is the spine drawn without WebGL; with it, one thin twisting ribbon of light replaces the line and the nodes stay.",
+      "html": "<div class=\"ds-stage\"><ol class=\"ds-moments\"><li class=\"ds-moment\"><div class=\"ds-txt\"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen.</p></div><figure class=\"ds-shot\" aria-label=\"Crop of an app screenshot\"></figure></li><li class=\"ds-moment ds-ask\"><div class=\"ds-txt\"><h3>Decide what runs</h3><p>In Manual mode, a session stops before it edits a file or runs a command and shows you the diff or the command where the text box was.</p></div><figure class=\"ds-shot ds-shot-asking\" aria-label=\"Crop of the question, outlined in gold\"></figure></li></ol></div>",
+      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-moments { list-style: none; margin: 0; padding: 0; } .ds-moment { position: relative; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); column-gap: 64px; align-items: start; padding: 0 0 64px 56px; } .ds-moment::before { content: \"\"; position: absolute; left: 9px; top: 20px; bottom: -12px; width: 2px; border-radius: 1px; background: linear-gradient(rgb(210 215 238 / .85), rgb(142 156 230 / .45)); box-shadow: 0 0 16px rgb(142 156 230 / .45); } .ds-moment::after { content: \"\"; position: absolute; left: 4px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--mist, #D2D7EE); box-shadow: 0 0 0 5px rgb(142 156 230 / .18), 0 0 18px rgb(142 156 230 / .9); } .ds-moment.ds-ask::before { background: linear-gradient(var(--gold, #FFC24B), rgb(255 194 75 / .35)); box-shadow: 0 0 18px rgb(255 194 75 / .45); } .ds-moment.ds-ask::after { background: var(--gold, #FFC24B); box-shadow: 0 0 0 6px rgb(255 194 75 / .2), 0 0 22px rgb(255 194 75 / .9); } .ds-txt h3 { margin: 0; font: 400 clamp(30px, 2.8vw, 40px)/.95 var(--display, \"Sofia Sans Extra Condensed\", \"Arial Narrow\", sans-serif); letter-spacing: .01em; text-transform: uppercase; color: var(--mist, #D2D7EE); } .ds-txt p { margin: 16px 0 0; font-size: 16.5px; line-height: 1.6; color: var(--body, #C3CAEB); } .ds-shot { margin: 0; aspect-ratio: 7 / 2; border-radius: 10px; overflow: hidden; background: #F5F5F5; box-shadow: 0 0 0 1px rgb(142 156 230 / .3), 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(3 5 16 / .95); } .ds-shot-asking { outline: 1px solid rgb(255 194 75 / .7); box-shadow: 0 3px 8px rgb(3 5 16 / .5), 0 34px 70px -24px rgb(0 0 0 / .8); }"
+    },
+    {
+      "name": "And More List",
+      "kind": "custom",
+      "description": "Smaller features as a two-column definition list under one hairline: each name in condensed capitals, its description in Soft beneath, closed by a hairline. The No Boxes Rule applied to a list of features.",
+      "html": "<div class=\"ds-stage\"><dl class=\"ds-more\"><div><dt>Files in messages</dt><dd>Paste or drop files into a message. Claude sees images inside it, and gets other files to read.</dd></div><div><dt>Context, model and effort</dt><dd>Under the text box: how full the context window is, the model and its effort level, and a warning as your account nears its usage limit.</dd></div><div><dt>Skills</dt><dd>A page of the skills on your computer, each a folder with a SKILL.md: what it's for, where Claude uses it, and its instructions.</dd></div><div><dt>Readable replies</dt><dd>Replies render as Markdown with highlighted code, and the files and folders they name open in your system's apps.</dd></div></dl></div>",
+      "css": ".ds-stage { background: var(--void, #060918); color: var(--paper, #F3F4FA); padding: 32px; font: 400 16px/1.5 var(--text, \"Sofia Sans\", system-ui, sans-serif); } .ds-more { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; align-content: start; border-top: 1px solid rgb(142 156 230 / .22); } .ds-more dt { padding-top: 22px; font: 400 26px/1 var(--display, \"Sofia Sans Extra Condensed\", \"Arial Narrow\", sans-serif); letter-spacing: .01em; text-transform: uppercase; color: var(--mist, #D2D7EE); } .ds-more dd { margin: 0; padding: 10px 0 24px; border-bottom: 1px solid rgb(142 156 230 / .22); font-size: 15.5px; line-height: 1.55; color: var(--soft, #AEB8E6); }"
     },
     {
       "name": "Code Well",
@@ -517,14 +467,15 @@
   ],
   "narrative": {
     "northStar": "The Dusk Field",
-    "overview": "The page is one living field of light on an indigo void. Every Claude Code session is a ribbon of particles, labelled with its session and its current step; the one that needs you turns gold while the real app, on screen from the first frame, shows its question. The field is not atmosphere around the product but a picture of it: one ribbon per session, laid out around the app window and following it at every width. Type sits directly on the field, never in boxes.\n\nThe voice is dark, quiet and exact. Density is low and the contrast steep: giant light capitals against small calm text, long dark intervals, hairlines in place of panels. Colour is almost all one indigo family from void to paper; gold is held for the one thing that concerns the visitor, and rose exists only as light inside the warm ribbon. The only light surfaces on the page are the app's own screens, shown as real crops at one scale.\n\nMotion is one authored moment, the hero's loop: a session stops to ask, Allow once lights, the field cools. Everything else holds still or drifts slowly. The direction refused the category default for developer tools, a centred headline over a product screenshot on a flat dark gradient followed by a row of icon feature cards, and nothing here should drift back toward it.",
+    "overview": "The page is one living field of light on an indigo void. Every Claude Code session is a ribbon of particles; the one that needs you is gold, its label on the field reads \"Waiting for you\", and the real app, on screen from the first frame, shows its question. The field is not atmosphere around the product but a picture of it: one ribbon per session, laid out around the app window and following it at every width. Below the hero the same light runs down the page as one thin spine past the app's features. Type sits directly on the field, never in boxes.\n\nThe voice is dark, quiet and exact. Density is low and the contrast steep: giant light capitals against small calm text, long dark intervals, hairlines in place of panels. Colour is almost all one indigo family from void to paper; gold is held for the one thing that concerns the visitor, and rose exists only as light inside a warm ribbon. The only light surfaces on the page are the app's own screens, shown as real crops at one scale.\n\nThe hero holds one moment still: a session has stopped to ask, and its gold ribbon, its label, the ring under the window and the window itself all say so. The page's one moving thing is the spine of light down How it works, twisting slowly as a pulse runs down it; otherwise only hovers move. The direction refused the category default for developer tools, a centred headline over a product screenshot on a flat dark gradient followed by a row of icon feature cards, and nothing here should drift back toward it.",
     "keyCharacteristics": [
       "One WebGL field of particle ribbons owns the hero, one ribbon per session, laid out in units of the app window.",
       "The real app window is on screen from the first frame; every other screen is a real crop at one scale.",
       "One cool indigo family from Void to Paper; gold only for you; rose only in the light.",
       "Giant extra-condensed capitals over small Sofia Sans text, with tiny tracked labels at the margins.",
       "No cards: hairlines and space divide everything.",
-      "Fine film grain over the whole page, tuned so the void stays the void."
+      "Fine film grain over the whole page, tuned so the void stays the void.",
+      "The hero holds still; the only moving light is the spine down How it works."
     ],
     "rules": [
       {
@@ -534,12 +485,12 @@
       },
       {
         "name": "The Rose Is Light Rule",
-        "body": "Ember Rose appears only inside the warm ribbon, as light. It never fills, borders or colours text.",
+        "body": "Ember Rose appears only inside a warm ribbon, as light. It never fills, borders or colours text.",
         "section": "colors"
       },
       {
         "name": "The One Family Rule",
-        "body": "Every neutral on the page, grounds, text and lines alike, is tinted from the indigo family; there is no neutral grey. The only greys are the app's own, in and behind its screenshots.",
+        "body": "Every neutral on the page, grounds, text and lines alike, is tinted from the indigo family; there is no neutral grey. The only greys are the app's own, in and behind its screenshots, and the one pure white is GitHub's mark, which GitHub's guidelines allow only in white or black.",
         "section": "colors"
       },
       {
@@ -549,7 +500,7 @@
       },
       {
         "name": "The Margin Label Rule",
-        "body": "Tiny tracked capitals live at the margins: the header, the ribbons' labels, the status line, release metadata under a heading. Never put one above a heading as an eyebrow; the heading carries itself.",
+        "body": "Tiny tracked capitals live at the margins: the header, the label on the field, the status line, release metadata under a heading. Never put one above a heading as an eyebrow; the heading carries itself.",
         "section": "typography"
       },
       {
@@ -559,12 +510,12 @@
       },
       {
         "name": "The No Boxes Rule",
-        "body": "One field owns the page and type sits on it, never in boxes. Facts, downloads and questions are divided by hairlines and space; no card, panel or tinted container holds content. The only filled surfaces are the app's own screens and the code well, which is recessed, darker than the void, not raised.",
+        "body": "One field owns the page and type sits on it, never in boxes. Facts, the And more list, downloads and questions are divided by hairlines and space; no card, panel or tinted container holds content. The only filled surfaces are the app's own screens and the code well, which is recessed, darker than the void, not raised.",
         "section": "elevation"
       },
       {
         "name": "The Emitted Light Rule",
-        "body": "A zero-offset coloured glow belongs only to things that give off light: the particles, the spine and its nodes, a session's dot, the gold point and ring, Allow once lighting up. A surface never glows to look raised; it takes an offset, soft-blurred shadow.",
+        "body": "A zero-offset coloured glow belongs only to things that give off light: the particles, the spine and its nodes, a session's dot, the gold point under the window. A surface never glows to look raised; it takes an offset, soft-blurred shadow.",
         "section": "elevation"
       },
       {
@@ -576,17 +527,17 @@
     "dos": [
       "Do keep the Void (#060918) the one ground; any texture over it must average out to it, as the grain overlay, centred on mid-grey, does.",
       "Do place the hero's ribbons in units of the app window (and, below 900px, of the headline), so the field follows the window at every width.",
-      "Do darken the field under every word on it: the header, each label's words (not its dot), the status line.",
-      "Do show the app only through crops of its real screenshots, one scale per section (0.46 in the morning), each crop's box recorded in `site/images/SOURCES.md`.",
-      "Do frame every app surface with a 1px periwinkle ring and a long soft drop, at the corner of what it frames.",
+      "Do darken the field under every word on it: the header, the label's words (not its dot), the status line.",
+      "Do show the app only through crops of its real screenshots, one scale per section (0.46 in How it works), each crop's box recorded in `site/images/SOURCES.md`.",
+      "Do frame every app surface with a 1px ring and a long soft drop, at the corner of what it frames: periwinkle, or gold where the screen shows a session asking.",
       "Do theme the browser's own surfaces from the palette: gold selection with void text, a gold caret, an indigo scrollbar on the void, a 1.5px gold focus outline 4px out.",
-      "Do keep one authored motion moment, the hero's loop; ease transforms on cubic-bezier(.16, 1, .3, 1); hold a still frame for reduced motion, and keep the CSS ground when WebGL is missing."
+      "Do hold the hero on one still moment and let the spine of light be the page's one moving thing; ease transforms on cubic-bezier(.16, 1, .3, 1); hold the spine still for reduced motion, and keep the CSS ground when WebGL is missing."
     ],
     "donts": [
       "Don't put content in cards, panels or tinted boxes; divide with hairlines and space.",
       "Don't fall back to the category default the direction refused: a centred headline over a product screenshot on a flat dark gradient, then a row of icon feature cards.",
       "Don't use gold for anything but a session waiting for you and the visitor's own hand; the secondary action's outline is the one resting exception.",
-      "Don't use Ember Rose anywhere but inside the warm ribbon's light.",
+      "Don't use Ember Rose anywhere but inside a warm ribbon's light.",
       "Don't put a tracked label above a heading as an eyebrow; tracked capitals live at the margins.",
       "Don't set prose, labels or headings in Martian Mono.",
       "Don't mock up, redraw, recolour or restyle the app's screens.",
