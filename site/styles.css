@@ -28,8 +28,8 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--void); scroll-behavior: smooth; scrollbar-color: var(--ind-3) var(--void); }
-body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .82 0 0 0 0 .84 0 0 0 0 .93 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.6' intercept='.2'/%3E%3CfeFuncG type='linear' slope='.6' intercept='.2'/%3E%3CfeFuncB type='linear' slope='.6' intercept='.2'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body { color: var(--paper); font: 400 16px/1.5 var(--text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; caret-color: var(--gold); }
 ::selection { background: var(--gold); color: var(--void); }
@@ -166,6 +166,7 @@ h3 { font: 400 clamp(30px, 2.8vw, 40px)/.95 var(--display); text-transform: uppe
 .moment .shot { width: min(var(--w, 100%), 100%); }
 .moment .shot.modal { border-radius: 11px; }
 picture { display: block; }
+.foot-narrow { display: none; }
 .morning .note { margin: 0 0 0 144px; font-size: 13.5px; color: var(--dim); }
 
 /* Three facts about how it runs */
@@ -238,6 +239,7 @@ picture { display: block; }
   .moment::before { left: 9px; top: 28px; } .moment::after { left: 4px; top: 14px; }
   .line { --spine-x: 10px; }
   .moment .shot { width: min(var(--wn, var(--w, 100%)), 100%); }
+  .foot-narrow { display: block; width: 63.2%; margin-left: auto; border-top: 1px dashed #D5D7DE; }
   .time { text-align: left; font-size: 34px; }
   .moment .txt { padding-left: 0; }
   .morning .note { margin-left: 44px; }
