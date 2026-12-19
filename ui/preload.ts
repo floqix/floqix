@@ -107,6 +107,7 @@ expose('performanceMonitor', {
 });
 
 expose('updates', {
-  latest: invoke('updates:latest'),
-  onFound: subscribe('updates:found'),
+  status: invoke('updates:status'),
+  check: invoke('updates:check'),
+  onStatus: subscribe('updates:status'),
 });

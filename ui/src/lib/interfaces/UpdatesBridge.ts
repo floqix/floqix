@@ -1,11 +1,13 @@
 import type { Unsubscribe } from '../bridge.ts';
-import type { AppUpdate } from './AppUpdate.ts';
+import type { UpdateStatus } from './UpdateStatus.ts';
 
 // A newer version of the app, which the main process looks for on GitHub (see
-// UpdateBanner.main.ts).
+// appUpdates.main.ts).
 export interface UpdatesBridge {
-  // The newer version found so far, or null while there's none.
-  latest(): Promise<AppUpdate | null>;
-  // Calls listener(update) each time a look finds a newer version than it found before.
-  onFound(listener: (update: AppUpdate) => void): Unsubscribe;
+  // What the app knows about its updates so far.
+  status(): Promise<UpdateStatus>;
+  // Looks on GitHub now, and resolves with what the app knows once it has.
+  check(): Promise<UpdateStatus>;
+  // Calls listener(status) after each look, whoever asked for it.
+  onStatus(listener: (status: UpdateStatus) => void): Unsubscribe;
 }

@@ -1,0 +1,14 @@
+import type { AppUpdate } from './AppUpdate.ts';
+
+// What the app knows about its updates (see appUpdates.main.ts): the version it runs;
+// the newer version found on GitHub, or null for none; when it last looked there and
+// heard back, in ms since 1970, or null before the first look; whether its last look
+// failed, such as while offline; and whether it looks by itself, as an installed copy
+// does, or only when asked to, as a copy run from source does.
+export interface UpdateStatus {
+  running: string;
+  found: AppUpdate | null;
+  checkedAt: number | null;
+  failed: boolean;
+  automatic: boolean;
+}

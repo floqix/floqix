@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ArrowUpCircle, X } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { IconButton } from '@/components/common/IconButton';
-import type { AppUpdate } from '@/lib/bridge';
+import { AppUpdates } from '@/lib/appUpdates';
 import { ColumnArea } from '@/lib/columnArea';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { DismissedUpdate } from './lib/dismissedUpdate';
 
 // The banner at the top of the centre panel that says a newer version of the app is out,
-// once the main process finds one on GitHub (see UpdateBanner.main.ts): "Floqix 1.2.0 is
+// once the main process finds one on GitHub (see AppUpdates): "Floqix 1.2.0 is
 // available.", then What's new, which opens what changed (WhatsNewDialog), Update, which
 // opens the release on GitHub to download the installer there, as the app doesn't install
 // it itself yet, and a ✕. As the user asked, the ✕ hides that version's banner for good,
-// even after the app restarts (DismissedUpdate); a newer version shows it again.
+// even after the app restarts (DismissedUpdate); a newer version shows it again, and
+// Settings' Updates tab still shows the one you closed (see UpdatesTab).
 //
 // Its look, the user's pick in a design review: a white card (card) at the top of the
 // panel's column (centre-column), 12px down, 44px tall, with the hairline edge, 10px
@@ -21,24 +22,11 @@ import { DismissedUpdate } from './lib/dismissedUpdate';
 // blue, the words in 13px near-black, What's new as a link, Update as a popup's smaller
 // main button, and a quiet ✕ (IconButton) whose tooltip says it hides this update.
 export function UpdateBanner() {
-  const [update, setUpdate] = useState<AppUpdate | null>(null);
+  const { status } = AppUpdates.useAppUpdates();
   const [dismissed, setDismissed] = useState(DismissedUpdate.version);
   const [notesOpen, setNotesOpen] = useState(false);
 
-  // Asked once, as the main process may have found one before the page came, then told
-  // of each newer one it finds.
-  useEffect(() => {
-    let mounted = true;
-    window.updates.latest().then((found) => {
-      if (mounted && found) setUpdate(found);
-    });
-    const stop = window.updates.onFound(setUpdate);
-    return () => {
-      mounted = false;
-      stop();
-    };
-  }, []);
-
+  const update = status?.found;
   if (!update || update.version === dismissed) return null;
   const { version } = update;
 
