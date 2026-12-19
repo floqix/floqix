@@ -200,6 +200,10 @@ export type { ChannelTraffic } from './interfaces/ChannelTraffic.ts';
 export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 
+// ---- A newer version of the app (see UpdateBanner.main.ts) ----------------------------
+
+export type { AppUpdate } from './interfaces/AppUpdate.ts';
+
 // ---- The channels ---------------------------------------------------------------------
 
 export type { Requests } from './interfaces/Requests.ts';
@@ -221,6 +225,7 @@ export type { ClipboardBridge } from './interfaces/ClipboardBridge.ts';
 export type { FilesBridge } from './interfaces/FilesBridge.ts';
 export type { AppWindowBridge } from './interfaces/AppWindowBridge.ts';
 export type { PerformanceMonitorBridge } from './interfaces/PerformanceMonitorBridge.ts';
+export type { UpdatesBridge } from './interfaces/UpdatesBridge.ts';
 export type { Bridges } from './interfaces/Bridges.ts';
 
 declare global {

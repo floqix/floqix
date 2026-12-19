@@ -110,3 +110,8 @@ expose('performanceMonitor', {
   read: invoke('performance:read'),
   traffic: invoke('performance:traffic'),
 });
+
+expose('updates', {
+  latest: invoke('updates:latest'),
+  onFound: subscribe('updates:found'),
+});

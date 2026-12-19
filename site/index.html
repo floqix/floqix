@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Floqix · Claude Code, side by side</title>
+  <meta name="description" content="Floqix is a desktop app that runs as many Claude Code sessions as you like, side by side. Every step stays in view, and a session asks before it edits a file or runs a command. Free and open source.">
+  <meta name="theme-color" content="#060918">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Floqix · Claude Code, side by side">
+  <meta property="og:description" content="A desktop app that runs as many Claude Code sessions as you like, side by side, and asks before any of them edits a file or runs a command.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@300;400&family=Sofia+Sans:wght@400;500;600&family=Martian+Mono:wght@400&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="page.js" defer></script>
+  <script src="field.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <a class="mark" href="./" aria-label="Floqix, home">FLOQIX</a>
+    <span class="for">For Claude Code</span>
+    <span class="rule" aria-hidden="true"></span>
+    <nav aria-label="Site">
+      <a href="#morning">How it works</a>
+      <a href="#download">Download</a>
+      <a href="#questions">Questions</a>
+      <a href="https://github.com/floqix/floqix">GitHub</a>
+      <a class="round" href="#download" aria-label="Download Floqix">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 17h12"/></svg>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title" data-state="done">
+      <canvas class="field" aria-hidden="true"></canvas>
+      <div class="hero-in">
+        <div class="hero-copy">
+          <h1 id="hero-title">Claude Code,<br> side by side.</h1>
+          <p class="sub">Floqix runs as many Claude Code sessions as you like, side by side. Every step each one takes stays in view, and a session stops and asks before it edits a file or runs a command.</p>
+          <div class="act">
+            <a class="btn primary" id="get" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-win-x64.exe" data-asset="win">
+              <svg class="logo-win" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/></svg>
+              <span class="get-label">Download for Windows</span>
+              <svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M12 5l5 5-5 5"/></svg>
+            </a>
+            <a class="btn ghost" href="https://github.com/floqix/floqix">
+              <span>Source on GitHub</span>
+              <svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M12 5l5 5-5 5"/></svg>
+            </a>
+          </div>
+          <p class="fine"><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes><span data-version>Version 1.1.0</span></a>, also for <a href="#download">macOS</a> and <a href="#download">Linux</a>. Free and open source, Apache-2.0.</p>
+        </div>
+
+        <div class="app-wrap">
+          <figure class="app">
+            <img src="images/app-done.webp" width="1600" height="1013" alt="The Floqix window. The sidebar lists four sessions: one on its own and three in a project called pantry. The chat shows Claude's edit to src\parse.ts as a diff, then its explanation of the fix." fetchpriority="high">
+            <img class="asking" src="images/app-asking.webp" width="1600" height="1013" alt="" decoding="async">
+            <span class="press" aria-hidden="true"></span>
+            <figcaption class="vh">Every few seconds the window shows the moment before that edit: Parse fractions in recipes waits, and in place of the message box it asks, Do you want to make this edit to src\parse.ts? with the diff, Deny and Allow once.</figcaption>
+          </figure>
+          <p class="lbl l3" aria-hidden="true"><i class="dot"></i>Fork of Parse fractions<span class="cyc"><em>Reading <code>src\scale.ts</code></em><em>Running <code>npm test</code></em><em>Thought for 6s</em></span></p>
+          <p class="lbl l2" aria-hidden="true"><i class="dot"></i>Review pantry for inputs<span class="cyc"><em>Review parsing code</em><em>Review scaling and CLI code</em><em>2 subagents working</em></span></p>
+          <p class="lbl l4" aria-hidden="true"><i class="dot"></i>Parse fractions in recipes<span><em class="s-waiting">Waiting for you</em><em class="s-done">Edited <code>src\parse.ts</code> +30 −4</em></span></p>
+          <span class="crest" aria-hidden="true"><i></i><b></b></span>
+          <span class="lead" aria-hidden="true"></span>
+        </div>
+      </div>
+      <p class="status" aria-hidden="true">
+        <span class="all"><i class="dot"></i>4 sessions</span>
+        <span class="all"><i class="dot"></i>2 working</span>
+        <span class="swap"><span class="s-n"><i class="dot done"></i>2 answered</span><span class="s-w"><i class="dot gold"></i>1 waiting for you<span class="then"><i class="dot done"></i>1 answered</span></span></span>
+      </p>
+    </section>
+
+    <section class="morning" id="morning" aria-labelledby="morning-title">
+      <div class="wrap">
+        <h2 id="morning-title">A morning with four sessions</h2>
+        <p class="intro">One developer, one project, four Claude Code sessions in one window. Here is what Floqix shows them, and what they decide, from the first message to the last answer.</p>
+        <div class="line">
+          <canvas class="spine" aria-hidden="true"></canvas>
+          <ol class="moments">
+          <li class="moment">
+            <span class="time">9:02</span>
+            <div class="txt"><h3>Start four sessions</h3><p>One on its own, and three in a project called pantry: a fix for how recipes read fractions, a fork of that fix, and a review of the project.</p></div>
+            <figure class="shot" style="--w:219px"><img src="images/sidebar.webp" width="476" height="500" loading="lazy" alt="The sidebar: When should a recipe… on its own, and Parse fractions in recipes, Fork of Parse fractions and Review pantry for inputs in the pantry project."></figure>
+          </li>
+          <li class="moment">
+            <span class="time">9:06</span>
+            <div class="txt"><h3>Watch every step</h3><p>Each session shows what Claude does as it works: the commands it runs, what it thought, the file it's editing. You can read back through all of it, in order.</p></div>
+            <figure class="shot" style="--w:718px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/steps-narrow.webp" width="720" height="448"><img src="images/steps.webp" width="1560" height="448" loading="lazy" alt="A session's steps: running the tests against the unchanged parser, a thought, and Editing src\parse.ts."></picture></figure>
+          </li>
+          <li class="moment ask">
+            <span class="time">9:14</span>
+            <div class="txt"><h3>One stops to ask</h3><p>Parse fractions in recipes wants to edit <code>src\parse.ts</code>. A notification tells you, and the question waits where the text box was, with the diff. Deny it, or allow it once, for the session, or from now on.</p></div>
+            <figure class="shot gold" style="--w:707px;--wn:320px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="696" height="210"><img src="images/question.webp" width="1538" height="446" loading="lazy" alt="The question: Do you want to make this edit to src\parse.ts? with the diff, Deny and Allow once."></picture><img class="foot-narrow" src="images/question-narrow-actions.webp" width="440" height="72" loading="lazy" alt=""></figure>
+          </li>
+          <li class="moment">
+            <span class="time">9:15</span>
+            <div class="txt"><h3>Allow it once</h3><p>Claude makes the edit, <code>+30 −4</code>, and runs the tests again. All 16 pass, and the diff stays in the timeline.</p></div>
+            <figure class="shot" style="--w:713px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/edit-narrow.webp" width="720" height="572"><img src="images/edit.webp" width="1550" height="572" loading="lazy" alt="Edited src\parse.ts, +30 −4: the diff adds a table of fraction characters such as ½ and what each is worth."></picture></figure>
+          </li>
+          <li class="moment">
+            <span class="time">9:31</span>
+            <div class="txt"><h3>Roll back a wrong turn</h3><p>The fork went the wrong way, so you roll it back to before that message. Claude forgets what came after, and the three files it changed go back too.</p></div>
+            <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="Roll back to this point? The agent will forget this exchange and everything after it, and three files go back: test\parse.test.ts, test\scale.test.ts and src\parse.ts."></figure>
+          </li>
+          <li class="moment">
+            <span class="time">9:48</span>
+            <div class="txt"><h3>See what the subagents did</h3><p>The review started two subagents. The agent map shows both, how long each ran and how many tokens it used, and each one's own timeline is a click away.</p></div>
+            <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="270"><img src="images/agent-map.webp" width="1120" height="446" loading="lazy" alt="The agent map: Review pantry for inputs, and its two subagents, Review parsing code (10m 11s, 110.3k tokens) and Review scaling and CLI code (8m 43s, 100.6k tokens)."></picture></figure>
+          </li>
+          </ol>
+        </div>
+        <p class="note">The times are the story's; the screens are the app's own.</p>
+      </div>
+    </section>
+
+    <section class="facts" aria-label="How Floqix runs">
+      <div><h2>Your Claude Code</h2><p>Floqix runs the <code>claude</code> you already have, with your own sign-in and settings.</p></div>
+      <div><h2>One process per chat</h2><p>Each chat keeps its Claude Code running between messages, so what you allowed is still allowed.</p></div>
+      <div><h2>Open source</h2><p>Apache-2.0, on GitHub. No account and no telemetry.</p></div>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="download-title">
+      <div class="wrap">
+        <div class="dl-top">
+          <div>
+            <h2 id="download-title">Download Floqix</h2>
+            <p class="ver"><span data-version>Version 1.1.0</span><span data-release-date>10 December 2026</span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
+          </div>
+          <p>Floqix runs the Claude Code you already have, with your own sign-in and settings, so install Claude Code and sign in first. Forking a chat into its own worktree also needs Git.</p>
+        </div>
+        <div class="oses">
+          <div class="os" id="os-win">
+            <h3>Windows</h3>
+            <div class="files"><a class="file main" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-win-x64.exe" data-asset="win">Installer<small>.exe</small></a></div>
+            <p class="os-note">The installer isn't signed yet, so Windows warns before it runs: choose More info, then Run anyway. Where Smart App Control is on, Windows won't run it.</p>
+          </div>
+          <div class="os" id="os-mac">
+            <h3>macOS</h3>
+            <div class="files">
+              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-mac-arm64.dmg" data-asset="macArm">Apple silicon<small>.dmg</small></a>
+              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-mac-x64.dmg" data-asset="macIntel">Intel<small>.dmg</small></a>
+            </div>
+            <p class="os-note">Not signed yet either: open it once, then allow it under System Settings, Privacy &amp; Security.</p>
+          </div>
+          <div class="os" id="os-linux">
+            <h3>Linux</h3>
+            <div class="files">
+              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-linux-amd64.deb" data-asset="deb">Debian and Ubuntu<small>.deb</small></a>
+              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-linux-x86_64.AppImage" data-asset="appimage">Any distribution<small>AppImage</small></a>
+            </div>
+          </div>
+        </div>
+        <div class="src">
+          <div><h3>Or run it from source</h3><p>You need Node.js 22.18 or later.</p></div>
+          <pre><code><span class="pr" aria-hidden="true">$ </span>git clone https://github.com/floqix/floqix.git
+<span class="pr" aria-hidden="true">$ </span>cd floqix/ui
+<span class="pr" aria-hidden="true">$ </span>npm install
+<span class="pr" aria-hidden="true">$ </span>npm start</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="questions" aria-labelledby="questions-title">
+      <div class="wrap">
+        <h2 id="questions-title">Questions</h2>
+        <dl>
+          <dt>Is Floqix made by Anthropic?</dt>
+          <dd>No. It's an independent, open-source project under the Apache-2.0 license. It runs Claude Code, which you install and sign in to yourself.</dd>
+          <dt>Which Claude Code does it run?</dt>
+          <dd>Yours: the <code>claude</code> that Claude Code's installer puts in <code>~/.local/bin</code>, or the one on your <code>PATH</code>, with your own sign-in and settings.</dd>
+          <dt>What happens to a session between messages?</dt>
+          <dd>Each chat keeps one Claude Code process alive, so what you've allowed, the tools it loaded and the commands it left running are all still there.</dd>
+          <dt>Can it run sessions on another computer?</dt>
+          <dd>Not yet. The host side is ready, but in the app hosts show as offline for now. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet either.</dd>
+          <dt>Which systems does it run on?</dt>
+          <dd>Windows, macOS and Linux. It's built on Windows, and its end-to-end tests run on all three.</dd>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <a class="mark" href="./">FLOQIX</a>
+    <nav aria-label="Project">
+      <a href="https://github.com/floqix/floqix">GitHub</a>
+      <a href="https://github.com/floqix/floqix/releases">Releases</a>
+      <a href="https://github.com/floqix/floqix/blob/main/LICENSE">Apache-2.0</a>
+    </nav>
+    <p>Floqix is an independent project, not made or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+  </footer>
+</body>
+</html>

@@ -107,6 +107,8 @@
      src/components/claude-input/components/agent-map/AgentMap.tsx
      (a row's figures under its name, such as "4s · 24.0k tokens", with
      tabular-nums) and
+     src/components/claude-input/components/text-box/components/AgentsPill.tsx
+     (how many subagents are at work, such as "2 agents", with tabular-nums) and
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (on a subagent's timeline, the line under a step's title, such as "Found 3
      files", and the tick by a done todo) and
@@ -256,7 +258,9 @@
      components/AddSkillsDialog.tsx (where a skill a search found is, what it's
      for, and why it starts unchecked), and in the Add a host popup,
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/components/SystemPicker.tsx
-     (what each system needs, under its name). */
+     (what each system needs, under its name), and
+     src/components/update-banner/components/WhatsNewDialog.tsx ("What's new",
+     over what a newer version of the app changed). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -362,7 +366,9 @@
      under its title, and what it says with no skills, or none that match),
      components/SkillRow.tsx (a skill's name, medium), components/ToolbarSearch.tsx
      (what you type into its search) and components/AddSkillsDialog.tsx (what the
-     popup says while it searches, and when it found nothing). */
+     popup says while it searches, and when it found nothing), and
+     src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
+     says when a newer version of the app is out, and its What's new). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -438,9 +444,11 @@
      In this repo: all text with no style of its own,
      src/components/common/dialog/Dialog.tsx
      (a popup's title, semibold),
-     src/pages/ReviewPage.tsx (a design review's text) and
+     src/pages/ReviewPage.tsx (a design review's text),
      src/components/skills-page/components/SkillDetails.tsx (what a skill's
-     details say, such as what it's for). */
+     details say, such as what it's for) and
+     src/components/update-banner/components/WhatsNewDialog.tsx (what a newer
+     version of the app changed). */
   --text-body: 14px;
   --text-body--line-height: 1.5;
 

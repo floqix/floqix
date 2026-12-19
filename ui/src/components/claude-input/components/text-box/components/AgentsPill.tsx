@@ -1,4 +1,3 @@
-import { Path } from '@mynaui/icons-react';
 import type { SubagentState } from '@/components/claude-input/subagents';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 
@@ -21,12 +20,12 @@ const DOTS: Record<SubagentState, string> = {
 // The button that opens the chat's map of its subagents (onOpen; see AgentMap), in the
 // row under the text box, as the Claude Code extension for VS Code shows its subagents
 // under its message box, as the user asked. Once the conversation has started a subagent
-// (agents, see Subagents.summary), it's the extension's pill as it draws it in a narrow
-// panel: a 13px path icon in the chat's grey and a 6px dot in the colour of their state,
-// with no words, 18px tall and fully round, on a quiet grey that darkens while pointed at,
-// 6px after what's before it (4px, and the row's 2px gap). Pointing at it says their
-// state, and a screen reader hears how many are at work too. Keyboard focus shows a 2px
-// grey outline 2px out.
+// (agents, see Subagents.summary), it's the extension's pill: a 6px dot in the colour of
+// their state, then how many are at work, "2 agents", or "0 agents" once none is, in the
+// chat's grey 11px text, 4px apart. It's 18px tall and fully round, 8px in at the sides,
+// on a quiet grey that darkens while pointed at, 6px after what's before it (4px, and
+// the row's 2px gap). Pointing at it says their state, and a screen reader hears the
+// count with it. Keyboard focus shows a 2px grey outline 2px out.
 interface AgentsPillProps {
   agents: SubagentSummary | undefined;
   onOpen: () => void;
@@ -44,8 +43,8 @@ export function AgentsPill({ agents, onOpen }: AgentsPillProps) {
       onClick={onOpen}
       className="ml-1 flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-secondary px-2 text-chat-muted outline-none select-none transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-agents-pill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none"
     >
-      <Path size={13} aria-hidden="true" className="shrink-0" />
       <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${DOTS[agents.state]}`} />
+      <span className="text-caption whitespace-nowrap tabular-nums">{count}</span>
     </button>
   );
 }

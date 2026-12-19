@@ -1,4 +1,4 @@
-import { Profiler, type CSSProperties } from 'react';
+import { Profiler, type CSSProperties, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -27,7 +27,9 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // onTabMessage and the props after it. A chat's + menu can open the Skills page
 // (onOpenSkills; see AddMenu). A crash in a chat or a page takes only its own
 // place (see ErrorBoundary), and React's Profilers time each one for the Performance
-// page (see recordRender).
+// page (see recordRender). Over them all, at the top of the panel, is what the page puts
+// there (banner), such as the banner that says a newer version of the app is out (see
+// UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
 // 12px corners, in the background colour, with no edge, so nothing separates it from the
@@ -49,6 +51,7 @@ interface CentrePanelProps {
   onTabAskingChange: (id: number, asking: boolean) => void;
   onForkTab: (id: number, chat: Chat) => Promise<ForkResult>;
   onOpenSkills: () => void;
+  banner?: ReactNode;
 }
 
 export function CentrePanel({
@@ -67,54 +70,59 @@ export function CentrePanel({
   onTabAskingChange,
   onForkTab,
   onOpenSkills,
+  banner,
 }: CentrePanelProps) {
   const { recordRender } = PagePerformance.usePagePerformance();
   // Where each chat saves its conversation (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
 
   return (
-    <main style={CENTRE_HOME} className="my-2 mr-2 min-w-0 flex-1 overflow-hidden rounded-[12px] bg-background">
-      {tabs.map((tab) => (
-        <ErrorBoundary
-          key={tab.id}
-          fallback={(tryAgain, error) => tab.id === openId && <CrashPanel onTryAgain={tryAgain} error={error} />}
-        >
-          <Profiler id={`chat:${tab.id}`} onRender={recordRender}>
-            <ClaudeInput
-              tabId={tab.id}
-              active={tab.id === openId}
-              cwd={folderOf(tab)}
-              host={hostOf(tab)}
-              formerFolders={tab.formerFolders}
-              restored={restored?.[tab.id]}
-              onMessage={(text) => onTabMessage(tab.id, text)}
-              onRename={(name) => onRenameTab(tab.id, name)}
-              onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
-              onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
-              onDone={(failed) => onTabDone(tab.id, failed)}
-              onPermission={(request) => onTabPermission(tab.id, request.question)}
-              onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
-              onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
-              onFork={(chat) => onForkTab(tab.id, chat)}
-              onOpenSkills={onOpenSkills}
-            />
-          </Profiler>
-        </ErrorBoundary>
-      ))}
-      {page === 'skills' && (
-        <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-          <Profiler id="skills" onRender={recordRender}>
-            <SkillsPage />
-          </Profiler>
-        </ErrorBoundary>
-      )}
-      {page === 'performance' && (
-        <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-          <Profiler id="performance" onRender={recordRender}>
-            <PerformanceMonitor tabs={tabs} />
-          </Profiler>
-        </ErrorBoundary>
-      )}
+    <main style={CENTRE_HOME} className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-background">
+      {banner}
+      {/* What the panel shows takes the room the banner leaves. */}
+      <div className="min-h-0 flex-1">
+        {tabs.map((tab) => (
+          <ErrorBoundary
+            key={tab.id}
+            fallback={(tryAgain, error) => tab.id === openId && <CrashPanel onTryAgain={tryAgain} error={error} />}
+          >
+            <Profiler id={`chat:${tab.id}`} onRender={recordRender}>
+              <ClaudeInput
+                tabId={tab.id}
+                active={tab.id === openId}
+                cwd={folderOf(tab)}
+                host={hostOf(tab)}
+                formerFolders={tab.formerFolders}
+                restored={restored?.[tab.id]}
+                onMessage={(text) => onTabMessage(tab.id, text)}
+                onRename={(name) => onRenameTab(tab.id, name)}
+                onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
+                onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
+                onDone={(failed) => onTabDone(tab.id, failed)}
+                onPermission={(request) => onTabPermission(tab.id, request.question)}
+                onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
+                onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
+                onFork={(chat) => onForkTab(tab.id, chat)}
+                onOpenSkills={onOpenSkills}
+              />
+            </Profiler>
+          </ErrorBoundary>
+        ))}
+        {page === 'skills' && (
+          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+            <Profiler id="skills" onRender={recordRender}>
+              <SkillsPage />
+            </Profiler>
+          </ErrorBoundary>
+        )}
+        {page === 'performance' && (
+          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+            <Profiler id="performance" onRender={recordRender}>
+              <PerformanceMonitor tabs={tabs} />
+            </Profiler>
+          </ErrorBoundary>
+        )}
+      </div>
     </main>
   );
 }
