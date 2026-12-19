@@ -27,6 +27,7 @@ import './src/components/claude-input/components/message-list/components/reply-m
 import './src/components/common/copy-button/CopyButton.main.ts';
 import './src/components/performance-monitor/PerformanceMonitor.main.ts';
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.main.ts';
+import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/AddHostDialog.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/modelSettings.main.ts';
 import './src/lib/sessionStore.main.ts';

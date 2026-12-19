@@ -2,6 +2,7 @@ import type { ClaudeBridge } from './ClaudeBridge.ts';
 import type { SessionsBridge } from './SessionsBridge.ts';
 import type { NotificationsBridge } from './NotificationsBridge.ts';
 import type { ProjectsBridge } from './ProjectsBridge.ts';
+import type { HostsBridge } from './HostsBridge.ts';
 import type { SkillsBridge } from './SkillsBridge.ts';
 import type { ForksBridge } from './ForksBridge.ts';
 import type { ClipboardBridge } from './ClipboardBridge.ts';
@@ -15,6 +16,7 @@ export interface Bridges {
   sessions: SessionsBridge;
   notifications: NotificationsBridge;
   projects: ProjectsBridge;
+  hosts: HostsBridge;
   skills: SkillsBridge;
   forks: ForksBridge;
   clipboard: ClipboardBridge;

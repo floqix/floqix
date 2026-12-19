@@ -9,7 +9,7 @@ import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { FolderCheck, MadeWorktree, RollbackPreview, SavedPaste } from '../bridge.ts';
+import type { FolderCheck, HostCheckProblem, MadeWorktree, RollbackPreview, SavedPaste } from '../bridge.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
@@ -36,6 +36,8 @@ export interface Requests {
   'notifications:show': (tabId: number, title: string, body: string) => void;
   'projects:choose-folder': (start: string) => string | null;
   'projects:check-folder': (text: string) => FolderCheck;
+  'hosts:check-step': (check: string, address: string, step: number) => HostCheckProblem | null;
+  'hosts:stop-check': (check: string) => void;
   'skills:load': () => Skill[];
   'skills:save': (paths: string[]) => void;
   'skills:choose-folder': () => string | null;

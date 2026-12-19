@@ -57,6 +57,7 @@ Where the code depends on the operating system now:
 - The example folder in the New project popup (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
 - The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way (see "Installers").
 - Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
+- Reaching a host over SSH (`src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/ssh.main.ts`): Add a host's check runs the system's ssh, as the user agreed, which Windows 10 and later, macOS and most Linux systems come with. Where there's none, the check says so.
 
 ## TypeScript
 
