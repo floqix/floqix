@@ -353,8 +353,10 @@
      and src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
-  /* The glow of a tab just renamed, the working blue at 14%.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css. */
+  /* The glow of a tab just renamed, and of a host's row just added, the working blue at
+     14%.
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css
+     and src/components/sidebar/components/projects-section/components/host-row/HostRow.tsx. */
   --color-renamed-glow: color-mix(in oklab, var(--color-working) 14%, transparent);
 
   /* The fill of a line a diff adds (the green at 10%) or takes away (the red): in a

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { Host, Project } from '@/lib/bridge';
 import { AddHostDialog } from './components/add-host-dialog/AddHostDialog';
@@ -30,16 +30,18 @@ const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
 // The popup the Projects heading's + opens, while open is set, to add a project: the
-// machine its folder is on (MachineSelect), this computer to start with or one of the
-// hosts (hosts), then its name, and the folder it's in.
+// machine its folder is on (MachineSelect), this computer to start with, or the host
+// numbered startOn when it opens from that host's row, or one of the other hosts (hosts),
+// then its name, and the folder it's in.
 //
 // On this computer, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty,
 // names the project after the folder. On a host, the popup is titled New project on the
 // host, and the folder is a full path there, typed in, as the app can't look at the
 // host's disk yet. Picking Add a host… for the machine opens the Add a host popup
-// (AddHostDialog) over this one, which hands the host to onAddHost, and then picks the
-// host it added.
+// (AddHostDialog) over this one, which checks that the app can reach the host. Once it
+// has, the host goes to onAddHost, and both popups close, as the user asked, with focus
+// going to focusOnHostAdded, the host's row in the sidebar.
 //
 // Create project, or Enter in a field, checks there's a name and that the folder is
 // there, or on a host that it's a full path, and then hands the project to
@@ -58,12 +60,14 @@ const PROBLEM = 'text-small-relaxed text-destructive';
 interface NewProjectDialogProps {
   open: boolean;
   hosts: Host[];
+  startOn?: number;
+  focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
   onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address'>) => Host;
 }
 
-export function NewProjectDialog({ open, hosts, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
+export function NewProjectDialog({ open, hosts, startOn, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
   // The host the project's folder is on, by its number, or undefined for this computer.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const [name, setName] = useState('');
@@ -75,6 +79,8 @@ export function NewProjectDialog({ open, hosts, onOpenChange, onCreate, onAddHos
   // session as it closes (see above).
   const [created, setCreated] = useState(false);
   const [addingHost, setAddingHost] = useState(false);
+  // Whether it closed as Add a host added a host, which sends focus to the host's row.
+  const [hostAdded, setHostAdded] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const machineId = useId();
   const nameId = useId();
@@ -84,12 +90,13 @@ export function NewProjectDialog({ open, hosts, onOpenChange, onCreate, onAddHos
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
-    setHostId(undefined);
+    setHostId(startOn);
     setName('');
     setFolder('');
     setProblems({});
     setChecking(false);
     setCreated(false);
+    setHostAdded(false);
   }, [open]);
 
   // A folder on one machine means nothing on another, so it goes with the machine.
@@ -100,8 +107,10 @@ export function NewProjectDialog({ open, hosts, onOpenChange, onCreate, onAddHos
   }
 
   function handleAddHost(added: Pick<Host, 'name' | 'address'>) {
+    setHostAdded(true);
     setAddingHost(false);
-    handleMachineChange(onAddHost(added).id);
+    onAddHost(added);
+    onOpenChange(false);
   }
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
@@ -161,6 +170,7 @@ export function NewProjectDialog({ open, hosts, onOpenChange, onCreate, onAddHos
         wide
         focusOnOpen={nameRef}
         focusPromptOnClose={created}
+        focusOnClose={hostAdded ? focusOnHostAdded : undefined}
       >
         <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
           <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-2">
@@ -232,7 +242,7 @@ export function NewProjectDialog({ open, hosts, onOpenChange, onCreate, onAddHos
           </div>
         </form>
       </Dialog>
-      <AddHostDialog open={addingHost} onOpenChange={setAddingHost} onAdd={handleAddHost} returnFocusTo={nameRef} />
+      <AddHostDialog open={addingHost} onOpenChange={setAddingHost} onAdd={handleAddHost} returnFocusTo={nameRef} focusOnAdd={focusOnHostAdded} />
     </>
   );
 }
