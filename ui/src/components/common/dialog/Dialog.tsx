@@ -74,7 +74,8 @@ function shownPrompt() {
 // what had keyboard focus when it opened, or else to returnFocusTo, and when that's gone
 // too, to the text box of the chat on screen. With focusPromptOnClose, it goes straight
 // to that text box, as when what was done in the dialog opened a chat to type into, such
-// as a new project's first session.
+// as a new project's first session. With focusOnClose, it goes there first, while it's
+// there, as to the sidebar's row of a host the dialog added.
 interface DialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -86,6 +87,7 @@ interface DialogProps {
   focusOnOpen?: RefObject<HTMLElement | null>;
   returnFocusTo?: RefObject<HTMLElement | null>;
   focusPromptOnClose?: boolean;
+  focusOnClose?: RefObject<HTMLElement | null>;
   children?: ReactNode;
 }
 
@@ -100,6 +102,7 @@ export function Dialog({
   focusOnOpen,
   returnFocusTo,
   focusPromptOnClose = false,
+  focusOnClose,
   children,
 }: DialogProps) {
   const returnTo = useRef<HTMLElement | null>(null);
@@ -120,7 +123,9 @@ export function Dialog({
 
   function handleCloseAutoFocus(event: Event) {
     event.preventDefault();
-    const back = focusPromptOnClose ? undefined : [returnTo.current, returnFocusTo?.current].find((element) => element?.isConnected);
+    const back = [focusOnClose?.current, ...(focusPromptOnClose ? [] : [returnTo.current, returnFocusTo?.current])].find(
+      (element) => element?.isConnected,
+    );
     (back ?? shownPrompt())?.focus();
   }
 
