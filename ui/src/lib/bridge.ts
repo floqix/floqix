@@ -8,9 +8,10 @@
 // typecheck) rather than in the running app.
 //
 // It holds only types, so nothing in it runs, and both sides can import it. Each interface
-// is in a file of its own in interfaces/ beside this file (see "TypeScript" in
-// ui/CLAUDE.md), and this file exports them all, with its type aliases, where they stood,
-// so the rest of the app imports them from here.
+// is in a file of its own in interfaces/ beside this file (see "TypeScript" in the
+// coding-style skill, in .claude/skills/ at the repository's root), and this file exports
+// them all, with its type aliases, where they stood, so the rest of the app imports them
+// from here.
 
 import type { AnswerDetails } from './interfaces/AnswerDetails.ts';
 import type { Bridges } from './interfaces/Bridges.ts';
