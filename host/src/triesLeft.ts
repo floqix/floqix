@@ -1,6 +1,6 @@
 // The tries left at something that's tried again until it works, such as asking Docker
-// whether a command has ended, for a loop to stop at once none is left. It keeps how many
-// are left, so the loop needn't count them.
+// whether a command has ended, for the loop that tries it to stop when none is left. It
+// keeps how many are left, so the loop needn't count them.
 export class TriesLeft {
   private left: number;
 
