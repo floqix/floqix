@@ -14,6 +14,7 @@ import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
+import { Conversation } from './lib/conversation';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { RunEvents } from './lib/runEvents';
@@ -27,9 +28,6 @@ import { AccountUsage } from './accountUsage';
 import type {
   Answer,
   Chat,
-  ChatMessage,
-  ClaudeMessage,
-  ErrorMessage,
   Host,
   PermissionMode,
   PermissionRequest,
@@ -39,7 +37,6 @@ import type {
   SendResult,
   SentFile,
   Step,
-  StoppedMessage,
   ToolStep,
 } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
@@ -52,22 +49,6 @@ const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-
 
 // Claude Code's /rename, which names the session: as you say, or as it makes up.
 const RENAME = /^\/rename(?:\s|$)/;
-
-// What an answer of claude's adds to the conversation: its reply, what went wrong, or
-// that you stopped Claude (see stop below), headed by how long Claude worked on it, from
-// when it started on it to when the answer came (startedAt and at, Date.now() times),
-// with the steps Claude took on the way, when it took any (see claudeSteps.main.ts
-// beside this file). It keeps the answer's ID (answerId), so it goes in only once, and
-// so the main process knows once it's saved. It keeps where the conversation can be
-// forked at it (forkPoint; see fork below), when it has one.
-function answerMessage(answer: Answer): ChatMessage {
-  const workedMs = answer.at - answer.startedAt;
-  let message: ClaudeMessage | ErrorMessage | StoppedMessage;
-  if (answer.error) message = { role: 'error', text: answer.error, workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-  else if (answer.stopped) message = { role: 'stopped', workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-  else message = { role: 'claude', text: answer.reply ?? '', workedMs, at: answer.at, answerId: answer.id, forkPoint: answer.forkPoint };
-  return answer.steps?.length ? { ...message, steps: answer.steps } : message;
-}
 
 // The steps so far with step, which claude sent as it took it or as it changed, in the
 // place of the one with its ID, or added at the end.
@@ -406,7 +387,7 @@ export function ClaudeInput({
     }
   }
 
-  // An answer from the run with the ID id (see answerMessage), which goes into the
+  // An answer from the run with the ID id (see Conversation), which goes into the
   // conversation once, however many times it comes. The run ends with its last (final).
   // One that isn't came before messages steered into Claude's turn, which it answers
   // next: it goes above them, and Claude starts on them. Such an answer with nothing in
@@ -431,17 +412,7 @@ export function ClaudeInput({
       setStopping(false);
       if (answer.stopped) releaseQueue();
     }
-    const empty = !answer.final && !answer.error && !answer.stopped && !answer.reply?.trim() && !answer.steps?.length;
-    if (!empty) {
-      const reply = answerMessage(answer);
-      setMessages((list) => {
-        if (list.some((message) => message.answerId === answer.id)) return list;
-        const later: ChatMessage[] = answer.final
-          ? []
-          : list.filter((message) => message.steerId !== undefined && answer.untaken?.includes(message.steerId));
-        return [...list.filter((message) => !later.includes(message)), reply, ...later];
-      });
-    }
+    if (!Conversation.leavesOut(answer)) setMessages((list) => Conversation.withAnswer(list, answer));
     if (!current) return;
     if (!answer.final) {
       setWaitingSince(answer.at);
