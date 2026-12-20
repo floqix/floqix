@@ -16,6 +16,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
+import type { Container } from './interfaces/Container.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
 
@@ -36,20 +37,6 @@ const PUBLIC_IP = 'https://checkip.amazonaws.com';
 
 // The port inside the container, as Docker names it.
 const PORT_KEY = `${Ssh.PORT}/tcp`;
-
-// The parts of what Docker says of a container that setup reads.
-export interface Container {
-  Id: string;
-  Image: string;
-  Config: { Image: string; Env?: string[] | null };
-  State: { Running: boolean };
-  HostConfig: {
-    Binds?: string[] | null;
-    Mounts?: { Target: string }[] | null;
-    PortBindings?: Record<string, { HostPort?: string }[] | null> | null;
-  };
-  NetworkSettings: { Ports?: Record<string, { HostPort?: string }[] | null> | null };
-}
 
 // A reply from Docker: its status, and what came with it.
 type Reply = { status: number; body: Buffer };

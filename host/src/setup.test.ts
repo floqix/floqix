@@ -3,7 +3,8 @@
 // it, with Docker, as the app's snippet does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { containerNameOf, demux, hostLine, nameOf, ownId, portOf, reusable, settings, type Container } from './setup.ts';
+import type { Container } from './interfaces/Container.ts';
+import { containerNameOf, demux, hostLine, nameOf, ownId, portOf, reusable, settings } from './setup.ts';
 import { SetupProblem } from './setupProblem.ts';
 
 const ID = 'a'.repeat(64);
