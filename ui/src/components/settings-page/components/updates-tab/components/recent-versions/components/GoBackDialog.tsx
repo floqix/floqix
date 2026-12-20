@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Download, EyeOff, Folder } from '@mynaui/icons-react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { AppRelease } from '@/lib/bridge';
+import { EarlyDevelopment } from '@/lib/earlyDevelopment';
 
 // Asks before going back from the version running (running) to an earlier one (release),
 // open while open is set: "Go back to Floqix 1.3.0?", with the version you have and the
@@ -9,10 +10,11 @@ import type { AppRelease } from '@/lib/bridge';
 // release on GitHub, to download its installer there, as the app doesn't install it
 // itself yet, and installing it puts it in place of the version you have; your sessions
 // and projects stay, as installing leaves the app's data alone; and the update banner
-// won't offer the version you left again, only a newer one. Under that, a link that opens
-// a new issue on GitHub, to say what went wrong in the version you left. Go back also
-// calls onGoBack and closes it; Cancel, the ✕ and Escape close it through
-// onOpenChange(false).
+// won't offer the version you left again, only a newer one. Under that, Report a problem
+// in the version you left, which opens a new issue on GitHub with the version and system
+// filled in, as the Updates tab's Report a problem does (see EarlyDevelopment), once the
+// main process has given the link. Go back also calls onGoBack and closes it; Cancel, the
+// ✕ and Escape close it through onOpenChange(false).
 //
 // Its look is the app's popup (Dialog) at its narrower size, with its buttons at the foot
 // as What's new has them, Go back the main one: what going back does as three lines of
@@ -31,9 +33,7 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
   const description = Number.isNaN(published.getTime())
     ? `You have ${running}.`
     : `You have ${running}. ${version} came out on ${published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
-  const report = new URL('https://github.com/floqix/floqix/issues/new');
-  report.searchParams.set('title', `A problem in Floqix ${running}`);
-  report.searchParams.set('body', `I went back from Floqix ${running} to ${version}.\n\nWhat went wrong:\n`);
+  const newIssueLink = EarlyDevelopment.useNewIssueLink();
 
   function handleGoBack() {
     onGoBack();
@@ -52,12 +52,14 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
             The update banner won't offer {running} again, only a newer version once it's out.
           </OutcomeLine>
         </ul>
-        <a
-          href={report.href}
-          className="self-start rounded-sm text-control text-link underline decoration-link-underline underline-offset-2 outline-none hover:text-link-hover hover:decoration-link-hover-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Tell us what went wrong in {running}
-        </a>
+        {newIssueLink && (
+          <a
+            href={newIssueLink}
+            className="self-start rounded-sm text-control text-link underline decoration-link-underline underline-offset-2 outline-none hover:text-link-hover hover:decoration-link-hover-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Report a problem in {running}
+          </a>
+        )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-1">
         <DialogClose asChild>
