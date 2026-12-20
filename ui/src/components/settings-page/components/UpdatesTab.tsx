@@ -19,7 +19,7 @@ import { AppUpdates } from '@/lib/appUpdates';
 export function UpdatesTab() {
   const { status, checking, check } = AppUpdates.useAppUpdates();
   if (!status) return null;
-  const { running, found, checkedAt, failed, automatic } = status;
+  const { runningVersion, found, checkedAt, failed, automatic } = status;
 
   function handleCheck() {
     check();
@@ -47,7 +47,7 @@ export function UpdatesTab() {
           <>
             <UpdateRow
               label={`Floqix ${found.version} is available`}
-              detail={youHave(running, found.publishedAt)}
+              detail={youHave(runningVersion, found.publishedAt)}
               action={
                 <a href={found.url} className={DIALOG_BUTTONS_SMALL.primary}>
                   Update
@@ -75,13 +75,13 @@ export function UpdatesTab() {
                 <span className="flex text-success">
                   <CheckCircle size={14} aria-hidden="true" />
                 </span>
-                Floqix {running} is up to date
+                Floqix {runningVersion} is up to date
               </span>
             }
             detail="You have the latest version."
           />
         ) : (
-          <UpdateRow label={`Floqix ${running}`} detail="The version you have." />
+          <UpdateRow label={`Floqix ${runningVersion}`} detail="The version you have." />
         )}
         <UpdateRow
           divided

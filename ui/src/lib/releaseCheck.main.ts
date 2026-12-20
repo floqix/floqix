@@ -34,7 +34,7 @@ export class ReleaseCheck {
     if (!version || ReleaseCheck.isSame(tag, running)) return null;
     return {
       version: version.join('.'),
-      running,
+      runningVersion: running,
       changes: typeof body === 'string' ? ReleaseCheck.changes(body) : [],
       url,
       publishedAt: typeof publishedAt === 'string' ? publishedAt : '',

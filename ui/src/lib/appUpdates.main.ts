@@ -57,7 +57,7 @@ export class AppUpdates {
   // What the app knows about its updates now.
   private static status(): UpdateStatus {
     return {
-      running: app.getVersion(),
+      runningVersion: app.getVersion(),
       found: AppUpdates.found,
       checkedAt: AppUpdates.checkedAt,
       failed: AppUpdates.failed,
