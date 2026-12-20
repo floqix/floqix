@@ -3,7 +3,7 @@ import { BookOpen } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
-import { AddSkillsDialog } from './components/AddSkillsDialog';
+import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
 import { SystemSkills } from './components/SystemSkills';
