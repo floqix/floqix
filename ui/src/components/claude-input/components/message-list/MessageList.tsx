@@ -152,7 +152,7 @@ export function renderStepText(step: TextOrThinking, cwd: string | undefined) {
 // the rest of the turn, or 8px in the fold. A file Claude changed is named by its path
 // from the folder Claude works in (cwd), and text Claude wrote is drawn by renderText
 // (see renderStepText). enter fades in a run as it forms, while Claude works, and a
-// subagent's steps as they come. The step the live row names (onLiveRow, see
+// subagent's steps as they come. The step the live row names (liveRowStep, see
 // LiveStep.useLiveStep) is left out until it moves up from there. A command in the
 // background opens its card through onOpenCommand, given its step's ID.
 function renderItems(
@@ -161,17 +161,17 @@ function renderItems(
   enter: boolean,
   renderText: (step: TextOrThinking) => ReactNode,
   onOpenCommand?: (id: string) => void,
-  onLiveRow?: ToolStep,
+  liveRowStep?: ToolStep,
 ) {
   return items.map((item) => {
     if (item.kind === 'run') {
-      const shown = item.steps.filter((step) => step !== onLiveRow);
+      const shown = item.steps.filter((step) => step !== liveRowStep);
       return shown.length > 0 && <StepRun key={item.key} steps={shown} enter={enter} />;
     }
-    if (item.kind === 'write') return item.step !== onLiveRow && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
+    if (item.kind === 'write') return item.step !== liveRowStep && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
     if (item.kind === 'background-command') {
       const { id } = item.step;
-      return item.step !== onLiveRow && <BackgroundCommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
+      return item.step !== liveRowStep && <BackgroundCommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
     }
     if (item.kind === 'agent') {
       return <AgentStep key={item.key} step={item.step} steps={item.steps} live={enter} renderText={renderText} />;
