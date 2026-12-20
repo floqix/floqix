@@ -17,7 +17,9 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROTOCOL, type EventMessage, type Method, type ProcessEvent, type Requests, type Response } from '../src/protocol.ts';
+import type { EventMessage } from '../src/interfaces/EventMessage.ts';
+import type { Requests } from '../src/interfaces/Requests.ts';
+import { PROTOCOL, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
 import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 

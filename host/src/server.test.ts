@@ -3,8 +3,10 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import { test, type TestContext } from 'node:test';
+import type { EventMessage } from './interfaces/EventMessage.ts';
+import type { Requests } from './interfaces/Requests.ts';
 import { createProcesses } from './processes.ts';
-import { PROTOCOL, type EventMessage, type Method, type Requests, type Response } from './protocol.ts';
+import { PROTOCOL, type Method, type Response } from './protocol.ts';
 import { listen } from './server.ts';
 import { ended, eventStore, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFor } from './testing.ts';
 

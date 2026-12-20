@@ -9,7 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { openLog, type EventLog } from './eventLog.ts';
-import { PROCESS_NAME, type Exit, type ProcessEvent, type ProcessEventBody, type ProcessInfo, type ProcessState, type Signal } from './protocol.ts';
+import type { Exit } from './interfaces/Exit.ts';
+import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
+import type { ProcessState } from './interfaces/ProcessState.ts';
+import { PROCESS_NAME, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 
 // Where a process's events go, such as a connection: each as text of one or more whole
 // lines, each with its line break.

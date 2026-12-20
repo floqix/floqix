@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { EventMessage, ProcessEvent } from './protocol.ts';
+import type { EventMessage } from './interfaces/EventMessage.ts';
+import type { ProcessEvent } from './protocol.ts';
 
 // The stand-in for claude, which the tests' processes run with Node (see fakeClaude.ts).
 export const FAKE_CLAUDE = fileURLToPath(new URL('./fakeClaude.ts', import.meta.url));
