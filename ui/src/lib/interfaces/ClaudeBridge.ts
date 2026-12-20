@@ -3,9 +3,10 @@ import type { SendResult } from './SendResult.ts';
 import type { SteerRequest } from './SteerRequest.ts';
 import type { PermissionAnswer } from './PermissionAnswer.ts';
 import type { StopAgentRequest } from './StopAgentRequest.ts';
+import type { TaskRequest } from './TaskRequest.ts';
 import type { RollbackFiles } from './RollbackFiles.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
-import type { RollbackPreview, RunEvent, Unsubscribe } from '../bridge.ts';
+import type { RollbackPreview, RunEvent, TaskOutput, Unsubscribe } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 
 // The claude CLI, which the main process runs for the page (see ClaudeInput.main.ts and
@@ -26,6 +27,12 @@ export interface ClaudeBridge {
   // in the Claude Code extension for VS Code. Resolves with {} once claude has been
   // asked, or { error } when the run has ended.
   stopAgent(request: StopAgentRequest): Promise<SendResult>;
+  // Reads the end of what a command in the background has printed (see TaskRequest and
+  // TaskOutput), without asking the model.
+  taskOutput(request: TaskRequest): Promise<TaskOutput>;
+  // Stops a command in the background (see TaskRequest), whichever answer started it.
+  // Resolves with {} once claude has been asked, or { error } when it has ended.
+  stopTask(request: TaskRequest): Promise<SendResult>;
   // Says what rolling a chat back would do to the files Claude changed (see
   // RollbackPreview), without changing anything.
   previewRollback(request: RollbackFiles): Promise<RollbackPreview>;

@@ -34,7 +34,8 @@ function toolCalls(steps: Step[]) {
 // draws text. Then its prompt, open while it works, and the tool calls it has made, each
 // folding away under its heading, and at the bottom "Open transcript" and, while it
 // works, "Stop agent". The back arrow, Escape or a click outside goes back to the map
-// (onBack), and focus to its row there (returnFocusTo).
+// (onBack), and focus to its row there (returnFocusTo); the ✕ closes the map with it
+// (onClose).
 //
 // "Open transcript" turns the card into the subagent's transcript, its prompt and steps
 // as the conversation shows them (see AgentStep), in the wider popup, under the same
@@ -48,9 +49,10 @@ interface AgentCardProps {
   renderText: (step: TextStep | ThinkingStep) => ReactNode;
   returnFocusTo: RefObject<HTMLElement | null>;
   onBack: () => void;
+  onClose: () => void;
 }
 
-export function AgentCard({ open, subagent, parent, now, runId, renderText, returnFocusTo, onBack }: AgentCardProps) {
+export function AgentCard({ open, subagent, parent, now, runId, renderText, returnFocusTo, onBack, onClose }: AgentCardProps) {
   const [transcript, setTranscript] = useState(false);
   const { call, state, steps, live } = subagent;
   const details = call.agent;
@@ -78,6 +80,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
       open={open}
       onOpenChange={handleOpenChange}
       back
+      onClose={onClose}
       wide={transcript}
       returnFocusTo={returnFocusTo}
       title={

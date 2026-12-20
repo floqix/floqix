@@ -29,7 +29,8 @@ type Card = { kind: 'session' } | { kind: 'agent'; id: string };
 // for the conversation how full its context window is.
 //
 // Clicking a row opens its card over the map (see AgentCard and SessionCard), whose back
-// arrow, Escape or a click outside goes back to the map. The map scrolls when the tree
+// arrow, Escape or a click outside goes back to the map, and whose ✕ closes the map with
+// it. The map scrolls when the tree
 // is bigger than the popup, and the conversation's row stays in view as it scrolls up
 // and down. runId is the claude run working now, which a subagent at work can be stopped
 // in, and renderText draws a subagent's text and thinking in its transcript, as the
@@ -95,7 +96,14 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
         </div>
       </div>
       {card?.kind === 'session' && (
-        <SessionCard open={cardOpen} session={session} subagents={subagents} returnFocusTo={openedFrom} onBack={() => setCardOpen(false)} />
+        <SessionCard
+          open={cardOpen}
+          session={session}
+          subagents={subagents}
+          returnFocusTo={openedFrom}
+          onBack={() => setCardOpen(false)}
+          onClose={() => handleOpenChange(false)}
+        />
       )}
       {shown && (
         <AgentCard
@@ -108,6 +116,7 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
           renderText={renderText}
           returnFocusTo={openedFrom}
           onBack={() => setCardOpen(false)}
+          onClose={() => handleOpenChange(false)}
         />
       )}
     </Dialog>
