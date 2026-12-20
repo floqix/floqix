@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NameCandidates } from '../../lib/nameCandidates.main.ts';
+import { ImageRoom } from './lib/imageRoom.main.ts';
 import type { ImageBlock } from './lib/interfaces/ImageBlock.main.ts';
 
 // What a message says to claude (see Attachments.messageContent): its text alone, or its
@@ -100,15 +101,14 @@ export class Attachments {
     const images: ImageBlock[] = [];
     const shown: string[] = [];
     const others: string[] = [];
-    let room = Attachments.IMAGES_IN_MESSAGE_BYTES;
+    const room = new ImageRoom(Attachments.IMAGES_IN_MESSAGE_BYTES);
     for (const copy of copies) {
       const type = await Attachments.imageType(copy);
       const size = type ? (await fs.promises.stat(copy)).size : 0;
-      if (!type || size > room) {
+      if (!type || !room.take(size)) {
         others.push(copy);
         continue;
       }
-      room -= size;
       const data = (await fs.promises.readFile(copy)).toString('base64');
       images.push({ type: 'image', source: { type: 'base64', media_type: type, data } });
       shown.push(copy);
