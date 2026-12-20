@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "Counters", "TypeScript", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
@@ -20,7 +20,7 @@ As the user asked, each TypeScript file is a class with public and private membe
 
 The rest:
 
-- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class. A class that only the file uses, such as an error it throws, can sit beside it.
+- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it.
 - Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
 - What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
 - A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
@@ -63,6 +63,20 @@ The type checks run strict, and take no JavaScript (`allowJs` is off), so write 
 - TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
 - As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it. When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `TabClaude.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
+
+## Choosing names
+
+As the user asked, a name says what a thing is to the code that uses it, in words that someone who has never read this code takes the right way. That holds for every name, of a file, folder, class, interface, method, field or variable, the website's too: "Naming files and folders" says how a name is written, and this says which words go in it.
+
+`Follower`, in `host/src/follower.ts`, shows what goes wrong otherwise. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. Its name says none of that. It comes from the host server's own word for what a listener does with a process, "follow", and to anyone who hasn't read that code, a follower is someone who follows an account on social media. `RecordingListener` would say what it is.
+
+- Write a name for where it's read, such as `new Follower()` in a test, by someone who hasn't opened its file. Name a thing for what it is and what it does, not for how it relates to something else.
+- Work a name out in three steps, which Feitelson's studies of how developers choose names found lead to better names: list what a reader needs to know about the thing, such as what kind of thing it is, what it does that others of its kind don't, and whether it's only for tests; choose the plainest word for each; and put the words together, with the kind of thing last, as in `RecordingListener`.
+- Before you keep a name, ask what else someone could take it to mean, as *The Art of Readable Code* says, and choose another if a meaning it has elsewhere would mislead them.
+- Build a name from the words the code already gives the same thing: the interface it implements, the class it extends, and what its callers call it, as the tests call a `Follower` `listener`. Not from a word only this code uses that way, a metaphor or an abbreviation, which a newcomer would have to look up.
+- A longer name that's clear beats a shorter one that isn't, as Swift's API Design Guidelines say: clarity where a name is used matters more than brevity.
+- If a name needs an analogy to explain it, as `Follower`'s comment does with "as a connection is to the processes it follows", choose another. The comment above a class starts by saying in plain words what it is and what it's for.
+- This holds for a name you keep, too: when you move or rewrite something, such as a helper you turn into a class, check its name rather than carry it over, as `Follower` carried over the name of the tests' `follower` helper.
 
 ## Naming files and folders
 
