@@ -2,6 +2,7 @@
 // be edited, deleted, moved, or sent all at once when you stop Claude (see
 // ui/src/components/claude-input/components/text-box/components/queued-messages/).
 import { test, type TestContext } from 'node:test';
+import type { App } from './lib/app.ts';
 import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -22,8 +23,15 @@ async function queued(t: TestContext, messages: string[] = []) {
   const app = await AppFolders.make(t).startApp({ claude: [running, answer] });
   await app.send('Check the build');
   await app.find(/^Run the tests/);
-  for (const message of messages) await app.send(message);
+  for (const message of messages) await sendToQueue(app, message);
   return app;
+}
+
+// Sends message while Claude works, and waits until it has settled in the queue, as a
+// user sees it there before writing the next: the queue grows as it takes it in.
+async function sendToQueue(app: App, message: string) {
+  await app.send(message);
+  await app.waitUntilStill(message);
 }
 
 test('messages sent while Claude works wait in a queue over the text box', { timeout: TIMEOUT }, async (t) => {
@@ -31,8 +39,8 @@ test('messages sent while Claude works wait in a queue over the text box', { tim
   const app = await queued(t);
 
   // When
-  await app.send('Then build it');
-  await app.send('And update the docs');
+  await sendToQueue(app, 'Then build it');
+  await sendToQueue(app, 'And update the docs');
   await app.find('2 Queued Messages');
 
   // Then
