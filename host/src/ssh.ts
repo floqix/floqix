@@ -16,7 +16,10 @@ export class Ssh {
   static readonly PORT = 2222;
 
   // The server's config, in the image.
-  static readonly SSHD_CONFIG = '/etc/floqix/sshd_config';
+  private static readonly SSHD_CONFIG = '/etc/floqix/sshd_config';
+
+  // How long takesConnections waits for the server, in ms.
+  private static readonly START_MS = 20_000;
 
   // The one command an app's key may run.
   private static readonly CONNECT = '/usr/local/bin/host-server connect';
@@ -34,11 +37,16 @@ export class Ssh {
 
   // Runs the server for as long as the host server runs, once its key is there (see
   // authorize), starting it again a second after it ends, as when it crashes. What it says
-  // goes to the container's output, as docker logs shows it.
-  constructor(dataDir: string, log: (message: string) => void) {
+  // goes to the container's output, as docker logs shows it. Gives undefined where there's
+  // no SSH server to run, as when the tests run the host server outside the container.
+  static start(dataDir: string, log: (message: string) => void) {
+    return fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(dataDir, log) : undefined;
+  }
+
+  private constructor(dataDir: string, log: (message: string) => void) {
     this.hostKey = Ssh.hostKeyFile(dataDir);
     this.log = log;
-    this.start();
+    this.run();
   }
 
   // text as an app's public key, its spaces made single, or null when it isn't one.
@@ -88,10 +96,11 @@ export class Ssh {
     this.child?.kill();
   }
 
-  private readonly start = () => {
+  // Starts sshd once the server's key is there, looking again each second until it is.
+  private readonly run = () => {
     if (this.stopped) return;
     if (!fs.existsSync(this.hostKey)) {
-      this.timer = setTimeout(this.start, 1000);
+      this.timer = setTimeout(this.run, 1000);
       return;
     }
     const child = spawn('/usr/sbin/sshd', ['-D', '-e', '-f', Ssh.SSHD_CONFIG], { stdio: ['ignore', 'inherit', 'inherit'] });
@@ -101,26 +110,30 @@ export class Ssh {
       this.child = undefined;
       if (this.stopped) return;
       this.log(`sshd ended (${signal ?? code}), so it starts again in a second`);
-      this.timer = setTimeout(this.start, 1000);
+      this.timer = setTimeout(this.run, 1000);
     });
   };
 
-  // Resolves with whether something takes connections on port, here, within ms, as the
-  // server does once it has started.
-  static async listening(port: number, ms: number) {
-    const until = Date.now() + ms;
+  // Resolves with whether the server takes connections here within 20 seconds, as it does
+  // once it has started.
+  static async takesConnections() {
+    const until = Date.now() + Ssh.START_MS;
     while (Date.now() < until) {
-      const answered = await new Promise<boolean>((resolve) => {
-        const socket = net.connect({ host: '127.0.0.1', port });
-        socket.once('connect', () => {
-          socket.destroy();
-          resolve(true);
-        });
-        socket.once('error', () => resolve(false));
-      });
-      if (answered) return true;
+      if (await Ssh.answers()) return true;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
     return false;
+  }
+
+  // Whether the server answers on its port now.
+  private static answers() {
+    return new Promise<boolean>((resolve) => {
+      const socket = net.connect({ host: '127.0.0.1', port: Ssh.PORT });
+      socket.once('connect', () => {
+        socket.destroy();
+        resolve(true);
+      });
+      socket.once('error', () => resolve(false));
+    });
   }
 }
