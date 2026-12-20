@@ -197,8 +197,7 @@ export class Sessions {
     const made = await window.forks.makeWorktree(this.folderOf(source) ?? null);
     if (made.error !== undefined) return { error: made.error };
     // The tab may have been deleted meanwhile, with its project or on its own.
-    const index = this.now.tabs.findIndex((tab) => tab.id === id);
-    if (index < 0) {
+    if (!this.now.tabs.some((tab) => tab.id === id)) {
       Sessions.removeWorktreeOf(made.folder);
       return {};
     }
@@ -210,7 +209,7 @@ export class Sessions {
     };
     this.store.saveChat(tab.id, chat);
     this.change({
-      tabs: this.now.tabs.toSpliced(index + 1, 0, tab),
+      tabs: Sessions.withTabUnder(this.now.tabs, id, tab),
       selectedId: tab.id,
       page: 'chat',
       projects: this.withProjectOpen(source.projectId),
@@ -232,10 +231,7 @@ export class Sessions {
   // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
   // one in another list, keeps its place after the others.
   readonly reorderTabs = (ids: number[]) => {
-    const place = new Map(ids.map((id, index) => [id, index]));
-    this.change({
-      tabs: [...this.now.tabs].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity)),
-    });
+    this.change({ tabs: Sessions.inOrder(this.now.tabs, ids) });
   };
 
   // Whether you've seen the tab's latest answer, as its status mark marks it unseen again.
@@ -278,9 +274,7 @@ export class Sessions {
       this.change({ tabs: rest });
       return;
     }
-    const siblings = tabs.filter((tab) => tab.projectId === gone?.projectId);
-    const index = siblings.findIndex((tab) => tab.id === id);
-    this.change({ tabs: rest, selectedId: (siblings[index + 1] ?? siblings[index - 1] ?? rest[0]).id });
+    this.change({ tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
   };
 
   // A project from the New project popup ({ name, path, hostId }), on this computer, or on
@@ -401,7 +395,7 @@ export class Sessions {
     if (!toSave && now.page === before.page) return;
     this.now = now;
     if (toSave) this.save();
-    if (now.page !== before.page) sessionStorage.setItem(Sessions.PAGE_KEY, now.page);
+    if (now.page !== before.page) Sessions.keepPage(now.page);
     for (const listener of this.listeners) listener();
   }
 
@@ -468,6 +462,28 @@ export class Sessions {
       : tabs;
   }
 
+  // The tabs, with tab put right under the one numbered id.
+  private static withTabUnder(tabs: Tab[], id: number, tab: Tab) {
+    return tabs.toSpliced(tabs.findIndex((each) => each.id === id) + 1, 0, tab);
+  }
+
+  // The tabs in the order of ids, and after them, in the order they were, any that aren't
+  // in it.
+  private static inOrder(tabs: Tab[], ids: number[]) {
+    const place = new Map(ids.map((id, index) => [id, index]));
+    return [...tabs].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
+  }
+
+  // The tab you go to when the one numbered id, which you're in, is deleted from tabs,
+  // leaving rest: the one below it in its list, or above it when it was last, or else the
+  // first tab left.
+  private static tabInPlaceOf(tabs: Tab[], id: number, rest: Tab[]) {
+    const projectId = tabs.find((tab) => tab.id === id)?.projectId;
+    const list = tabs.filter((tab) => tab.projectId === projectId);
+    const index = list.findIndex((tab) => tab.id === id);
+    return list[index + 1] ?? list[index - 1] ?? rest[0];
+  }
+
   // A deleted fork's worktree goes with it, with any changes in it (see Worktrees.remove in
   // worktrees.main.ts), given the folder the fork worked in. Any other tab has no folder
   // of its own (undefined), and works in its project's, which stays.
@@ -480,6 +496,11 @@ export class Sessions {
   private static openingPage(): Page {
     const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
     return kept === 'skills' || kept === 'performance' || kept === 'settings' ? kept : 'chat';
+  }
+
+  // Keeps what the panel shows (page), for openingPage to find after a reload.
+  private static keepPage(page: Page) {
+    sessionStorage.setItem(Sessions.PAGE_KEY, page);
   }
 
   // Whether something saved as a project is one: { id, name, path, open }, and hostId when

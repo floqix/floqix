@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
-import type { AppKeyResult, Host } from '@/lib/bridge';
+import type { Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
 import { HostAddressField } from './components/HostAddressField';
 import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
+import { AppKey } from './lib/appKey';
 import { ConnectionCheck } from './lib/connectionCheck';
 import { HostLine } from './lib/hostLine';
 import type { HostSystem } from './lib/hostSetup';
@@ -22,9 +23,6 @@ const TAB =
 // Tailwind to find.
 const PANEL =
   'min-h-0 overflow-y-auto px-5 pt-5 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]';
-
-// How long Add host says Connected before the host is added, in ms.
-const HOLD_MS = 650;
 
 // The popup that adds a host, while open is set, in one of two ways, as two tabs across
 // its top. Existing host, a computer that already runs the app's container, takes how to
@@ -76,13 +74,13 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   const [checkedName, setCheckedName] = useState('');
   // Whether it has handed over the host, which sends focus to focusOnAdd as it closes.
   const [added, setAdded] = useState(false);
-  // The app's public key for the snippets, or what kept it from being made, or nothing
-  // until the main process says.
-  const [appKey, setAppKey] = useState<AppKeyResult | undefined>(undefined);
   const addressRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const check = ConnectionCheck.useConnectionCheck();
   const state = check.state();
+  // The app's public key for the snippets, or what kept it from being made, or nothing
+  // until the main process says, asked for each time it opens.
+  const appKey = AppKey.useAppKey(open);
   const busy = state.phase === 'checking' || state.phase === 'connected';
 
   // Empty each time it opens, before it shows. Closing ends a check under way, but leaves
@@ -102,28 +100,11 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     check.reset();
   }, [open]);
 
-  // The app's public key, asked for each time it opens, which the main process makes the
-  // first time.
-  useEffect(() => {
-    if (!open) return undefined;
-    let current = true;
-    void window.hosts.appKey().then((result) => {
-      if (current) setAppKey(result);
-    });
-    return () => {
-      current = false;
-    };
-  }, [open]);
-
   // Once the host has answered, Add host says so for a moment, then the host is added.
-  useEffect(() => {
-    if (state.phase !== 'connected' || !open) return undefined;
-    const timer = window.setTimeout(() => {
-      setAdded(true);
-      onAdd({ name: checkedName, address: checkedName, reach: checkedLine });
-    }, HOLD_MS);
-    return () => window.clearTimeout(timer);
-  }, [state.phase, open]);
+  ConnectionCheck.useAfterConnected(state, open, () => {
+    setAdded(true);
+    onAdd({ name: checkedName, address: checkedName, reach: checkedLine });
+  });
 
   function handleAddressChange(next: string) {
     setAddress(next);

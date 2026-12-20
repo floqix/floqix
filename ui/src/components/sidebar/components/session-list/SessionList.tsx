@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
 import { ReorderItem, ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Tab } from '@/lib/bridge';
 import { SidebarTab } from './components/sidebar-tab/SidebarTab';
+import { SelectedRowInView } from './lib/selectedRowInView';
 
 // A list of sessions in the sidebar (tabs), as both of its sections show them: the
 // sessions in no project under Sessions (SessionsSection), and a project's under it
@@ -34,14 +34,9 @@ interface SessionListProps {
 }
 
 export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDeleteTab, onTabSeenChange, onReorderTabs }: SessionListProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-
-  // The selected session's row, when it's in this list, is scrolled into view: as it's
-  // selected, such as a new one once the sidebar is longer than the window, and as the
-  // list shows, such as when its section or project opens to show it.
-  useEffect(() => {
-    listRef.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }, [selectedId]);
+  // The selected session's row, when it's in this list, is kept in view as it's selected
+  // and as the list shows (see SelectedRowInView).
+  const listRef = SelectedRowInView.useSelectedRowInView<HTMLDivElement>(selectedId);
 
   // A session's name, for screen readers as it's dragged.
   function nameOf(id: number) {
