@@ -1,5 +1,6 @@
+import type { CSSProperties } from 'react';
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type Modifier } from '@dnd-kit/core';
-import { arrayMove, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 
 // Dragging queued messages into another order (see QueuedMessages and QueuedRow), with
 // dnd-kit: a row's grip starts a drag once the pointer has moved 4px, or from the
@@ -31,25 +32,14 @@ export class QueueReorder {
     return arrayMove(ids, ids.indexOf(active.id as string), ids.indexOf(over.id as string));
   }
 
-  // A row's part in the drag, for the queued message with the ID id, which can be dragged
-  // while draggable: ref, for the row; gripRef and grip, the ref and the props of the grip
-  // a drag starts from (see ReorderButton); dragged, whether it's the row being dragged;
-  // and style, which moves it only up and down, the row being dragged following the
-  // pointer at once.
-  static useRow(id: string, draggable: boolean) {
-    const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
-      id,
-      disabled: !draggable,
-    });
+  // How a row moves in a drag, from what dnd-kit's useSortable says of it: how far down
+  // it's moved (y, undefined while it isn't), its transition as the others slide aside,
+  // and whether it's the row being dragged (dragged). It moves only up and down, and the
+  // row being dragged follows the pointer at once.
+  static rowStyle(y: number | undefined, transition: string | undefined, dragged: boolean): CSSProperties {
     return {
-      ref: setNodeRef,
-      gripRef: setActivatorNodeRef,
-      grip: { ...attributes, ...listeners },
-      dragged: isDragging,
-      style: {
-        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
-        transition: isDragging ? undefined : transition,
-      },
+      transform: y === undefined ? undefined : `translate3d(0, ${Math.round(y)}px, 0)`,
+      transition: dragged ? undefined : transition,
     };
   }
 }

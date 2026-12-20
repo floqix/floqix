@@ -1,4 +1,5 @@
 import { Circle, CornerDownLeft } from '@mynaui/icons-react';
+import { useSortable } from '@dnd-kit/sortable';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { EditButton } from '@/components/common/EditButton';
 import { ReorderButton } from '@/components/common/ReorderButton';
@@ -36,7 +37,10 @@ interface QueuedRowProps {
 }
 
 export function QueuedRow({ message, next, canSteer, steering, error, showGrip, onSteer, onEdit, onDelete }: QueuedRowProps) {
-  const drag = QueueReorder.useRow(message.id, showGrip);
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: message.id,
+    disabled: !showGrip,
+  });
   const text = message.text.trim();
   const summary = text || message.files.map((file) => file.name).join(', ');
 
@@ -54,10 +58,10 @@ export function QueuedRow({ message, next, canSteer, steering, error, showGrip, 
 
   return (
     <div
-      ref={drag.ref}
-      data-dragging={drag.dragged || undefined}
-      style={drag.style}
-      className={`w-full min-w-0 overflow-hidden bg-card ${drag.dragged ? 'relative z-10 cursor-grabbing opacity-60' : ''}`}
+      ref={setNodeRef}
+      data-dragging={isDragging || undefined}
+      style={QueueReorder.rowStyle(transform?.y, transition, isDragging)}
+      className={`w-full min-w-0 overflow-hidden bg-card ${isDragging ? 'relative z-10 cursor-grabbing opacity-60' : ''}`}
     >
       <div className="flex h-10 w-full min-w-0 items-center gap-2.5 overflow-hidden px-3">
         <Circle
@@ -92,8 +96,9 @@ export function QueuedRow({ message, next, canSteer, steering, error, showGrip, 
           <DeleteButton label="Delete queued message" disabled={steering} onDelete={handleDelete} />
           {showGrip && (
             <ReorderButton
-              ref={drag.gripRef}
-              {...drag.grip}
+              ref={setActivatorNodeRef}
+              {...attributes}
+              {...listeners}
               label="Drag to reorder queued message"
               disabled={steering}
             />
