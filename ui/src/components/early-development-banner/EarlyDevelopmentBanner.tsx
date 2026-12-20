@@ -7,11 +7,12 @@ import { DismissedBanner } from './lib/dismissedBanner';
 
 // The banner at the top of the centre panel that says Floqix is in early development, from
 // the first time an installed copy of the app starts until you close it (see
-// EarlyDevelopment): "Floqix is in early development, so expect bugs.", then Report a
-// problem, which opens a new issue on GitHub with the app's version and system filled in,
-// and a ✕, which hides it for good, even after the app restarts (DismissedBanner). A copy run from source shows it only when
-// started with --early-development-banner. When the update banner shows too, it's under
-// this one (see MainPage), so it never moves this one down as it comes.
+// EarlyDevelopment): "Floqix is in early development.", then Report a problem, which
+// opens a new issue on GitHub with the app's version and system filled in, and a ✕,
+// which hides it for good, even after the app restarts (DismissedBanner). A copy run from
+// source shows it only when started with --early-development-banner. When the update
+// banner shows too, it's under this one (see MainPage), so it never moves this one down
+// as it comes.
 //
 // Its look is the update banner's (see UpdateBanner): a white card (card) at the top of
 // the panel's column (centre-column), 12px down, 44px tall, with the hairline edge, 10px
@@ -42,7 +43,7 @@ export function EarlyDevelopmentBanner() {
         <span className="flex text-accent-blue">
           <InfoCircle size={16} aria-hidden="true" />
         </span>
-        <p className="min-w-0 flex-1 truncate text-control text-foreground">Floqix is in early development, so expect bugs.</p>
+        <p className="min-w-0 flex-1 truncate text-control text-foreground">Floqix is in early development.</p>
         <a
           href={newIssueLink}
           className="shrink-0 cursor-pointer rounded-sm text-control whitespace-nowrap text-link underline decoration-link-underline underline-offset-2 outline-none hover:text-link-hover hover:decoration-link-hover-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"

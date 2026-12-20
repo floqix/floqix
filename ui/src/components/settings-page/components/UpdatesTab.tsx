@@ -93,7 +93,7 @@ export function UpdatesTab() {
         <UpdateRow
           divided
           label="Early development"
-          detail="Expect bugs, and changes between versions."
+          detail="Floqix is still being built."
           action={
             newIssueLink ? (
               <a href={newIssueLink} className={DIALOG_BUTTONS_SMALL.secondary}>

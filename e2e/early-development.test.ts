@@ -15,7 +15,7 @@ const TIMEOUT = 300_000;
 const SHOW_BANNER = ['--early-development-banner'];
 
 // What the banner says.
-const BANNER_TEXT = 'Floqix is in early development, so expect bugs.';
+const BANNER_TEXT = 'Floqix is in early development.';
 
 // The link Report a problem opens, which an app run hidden, as the tests run it, prints in
 // its place: a new issue on GitHub, in the form for a problem, with the version of a copy
