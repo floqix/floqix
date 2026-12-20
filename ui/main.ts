@@ -10,14 +10,16 @@
 // src/lib/sessionStore.main.ts beside sessionStore.ts. Such a file runs here, in
 // Node, not in the page: it answers what the page asks through preload.ts once this
 // file imports it below, and the page's own code never imports it. Only what is about
-// the whole app stays in this file: its window, and opening links outside it.
+// the whole app stays in this file: its window, which opens links outside it (see
+// src/lib/externalLinks.main.ts).
 //
 // Electron runs this file and the files it imports as they are, TypeScript and all:
 // Node, which Electron runs them in, removes the types as it loads each one (see
 // "TypeScript" in CLAUDE.md).
 import path from 'node:path';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import { DataFolder } from './src/lib/dataFolder.main.ts';
+import { ExternalLinks } from './src/lib/externalLinks.main.ts';
 
 // The parts of the page that need the main process (see above). Each answers the page
 // from the moment it's imported.
@@ -41,7 +43,7 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // .claude/skills/run-floqix/SKILL.md). The page draws offscreen,
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
-// link or a notification is only logged (see
+// link or a notification is only logged (see src/lib/externalLinks.main.ts and
 // src/components/sidebar/notifications.main.ts), and the title bar's minimize and
 // maximize do nothing (see WindowTitlebar.main.ts).
 const HIDDEN = app.commandLine.hasSwitch('hidden');
@@ -64,6 +66,15 @@ function instanceName() {
   return name;
 }
 const INSTANCE = instanceName();
+
+// Has win's title end with the copy's name (instance), after the title the page gives it.
+function showInstanceInTitle(win: BrowserWindow, instance: string) {
+  win.on('page-title-updated', (event, title) => {
+    event.preventDefault();
+    win.setTitle(`${title} (${instance})`);
+  });
+}
+
 // The data folder, the app's or the copy's, moved over from the app's name before it was
 // Floqix on the first start after the rename (see DataFolder).
 if (!app.commandLine.hasSwitch('user-data-dir')) {
@@ -95,15 +106,6 @@ function devServerPage() {
 }
 const DEV_SERVER_PAGE = devServerPage();
 
-// Opens a web or mail link, such as one in Claude's reply, in the default browser or
-// mail app. Other kinds of link are ignored rather than handed to the system. A link to
-// a file or folder in a reply never comes here: ReplyMarkdown.main.ts opens it.
-function openLink(url: string) {
-  if (!/^(https?|mailto):/i.test(url)) return;
-  if (HIDDEN) console.log(`Hidden, so not opening ${url}`);
-  else shell.openExternal(url);
-}
-
 app.whenReady().then(() => {
   const win = new BrowserWindow({
     // The window opens where it was when the app last closed: its place, its size and
@@ -125,24 +127,10 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(import.meta.dirname, 'dist', 'preload.cjs'), offscreen: HIDDEN },
   });
   // The window always shows the app: a clicked link opens outside it instead of
-  // replacing the page or opening a second window. Only the page reloading itself goes
-  // ahead, as it does under the dev server when a change can't be swapped in.
-  win.webContents.on('will-navigate', (event, url) => {
-    if (url === win.webContents.getURL()) return;
-    event.preventDefault();
-    openLink(url);
-  });
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    openLink(url);
-    return { action: 'deny' };
-  });
+  // replacing the page or opening a second window.
+  ExternalLinks.openOutside(win);
   // A separate copy of the app (--instance) puts its name after the page's title.
-  if (INSTANCE) {
-    win.on('page-title-updated', (event, title) => {
-      event.preventDefault();
-      win.setTitle(`${title} (${INSTANCE})`);
-    });
-  }
+  if (INSTANCE) showInstanceInTitle(win, INSTANCE);
   if (DEV_SERVER_PAGE) win.loadURL(DEV_SERVER_PAGE);
   else win.loadFile('dist/index.html', REVIEW ? { query: { review: REVIEW } } : undefined);
 });
