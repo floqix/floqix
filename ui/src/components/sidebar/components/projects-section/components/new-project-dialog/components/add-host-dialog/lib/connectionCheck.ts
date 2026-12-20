@@ -85,8 +85,8 @@ export class ConnectionCheck {
     this.finish({ phase: 'connected' });
   }
 
-  // Ends the check under way, and goes back to idle.
-  stop() {
+  // Ends any check under way, and goes back to idle.
+  reset() {
     this.end();
     this.change({ phase: 'idle' });
   }

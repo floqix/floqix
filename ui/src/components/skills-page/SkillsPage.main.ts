@@ -93,7 +93,7 @@ Bridge.handle('skills:choose-folder', (event) => {
 });
 
 Bridge.handle('skills:search', (_event, folder) => {
-  if (!isFullPath(folder)) return { name: '', skills: [], otherTools: 0, tests: 0, stopped: false };
+  if (!isFullPath(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
   return SkillFolders.searchForSkills(path.resolve(folder), SkillFolders.personalSkillsFolder());
 });
 

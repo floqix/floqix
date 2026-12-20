@@ -3,7 +3,7 @@ import { ChevronRight } from '@mynaui/icons-react';
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
 import { CommandCard } from '@/components/claude-input/components/command-card/CommandCard';
 import { CommandMark } from '@/components/claude-input/components/CommandMark';
-import { BackgroundCommands, type CommandCall } from '@/components/claude-input/lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { Dialog } from '@/components/common/dialog/Dialog';
 
@@ -22,8 +22,8 @@ import { Dialog } from '@/components/common/dialog/Dialog';
 interface CommandsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  commands: CommandCall[];
-  startedBy: (command: CommandCall) => string | undefined;
+  commands: BackgroundCommandCall[];
+  startedBy: (command: BackgroundCommandCall) => string | undefined;
   tabId: number;
 }
 
@@ -92,7 +92,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
 // popup; words too long for it end in an ellipsis. While pointed at, a soft grey fills
 // it; keyboard focus shows a 2px grey outline 2px out.
 interface CommandRowProps {
-  command: CommandCall;
+  command: BackgroundCommandCall;
   startedBy: string | undefined;
   now: number;
   onSelect: (row: HTMLButtonElement) => void;

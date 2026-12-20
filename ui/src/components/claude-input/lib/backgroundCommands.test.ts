@@ -42,7 +42,7 @@ test('the summary counts those running, says one failed once none runs, and is n
   // Given
   const running = command('a', RUNNING);
   const failed = command('b', FAILED);
-  if (!BackgroundCommands.isCommandCall(running) || !BackgroundCommands.isCommandCall(failed)) throw new Error('not commands');
+  if (!BackgroundCommands.isBackgroundCommandCall(running) || !BackgroundCommands.isBackgroundCommandCall(failed)) throw new Error('not commands');
   const chats = [[], [running, failed], [failed]];
 
   // When
@@ -61,7 +61,7 @@ test('a list of commands has those running first, the first started first, then 
     command('running first', { startedAt: 2000, state: 'running' }),
     command('stopped late', { startedAt: 1000, endedAt: 5000, state: 'stopped' }),
   ];
-  const commands = steps.filter(BackgroundCommands.isCommandCall);
+  const commands = steps.filter(BackgroundCommands.isBackgroundCommandCall);
 
   // When
   const listed = BackgroundCommands.inListOrder(commands).map((each) => each.id);

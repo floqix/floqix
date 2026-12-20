@@ -62,8 +62,8 @@ const QUIET_BUTTON =
 // Claude Code extension for VS Code draws its cards, goes back through
 // onOpenChange(false), as Escape and a click outside do. As the user asked, every popup
 // keeps its ✕ all the same, which there closes both it and the popup under it, through
-// onClose. With closeDisabled, such as while what it asked for is under way, the ✕ and
-// the arrow are disabled.
+// onCloseBoth. With closeDisabled, such as while what it asked for is under way, the ✕
+// and the arrow are disabled.
 //
 // focusOnOpen is the element to focus when it opens, such as the button it's for; by
 // default its first field or button. With none, or when the button that had focus goes,
@@ -80,7 +80,7 @@ interface DialogProps {
   description?: ReactNode;
   wide?: boolean;
   back?: boolean;
-  onClose?: () => void;
+  onCloseBoth?: () => void;
   closeDisabled?: boolean;
   focusOnOpen?: RefObject<HTMLElement | null>;
   returnFocusTo?: RefObject<HTMLElement | null>;
@@ -96,7 +96,7 @@ export function Dialog({
   description,
   wide = false,
   back = false,
-  onClose,
+  onCloseBoth,
   closeDisabled = false,
   focusOnOpen,
   returnFocusTo,
@@ -114,7 +114,7 @@ export function Dialog({
 
   // The ✕ of a popup over another closes both (see back above).
   function handleCloseBoth() {
-    if (onClose) onClose();
+    if (onCloseBoth) onCloseBoth();
     else onOpenChange(false);
   }
 

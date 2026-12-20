@@ -37,8 +37,8 @@ export class FoundSkills {
   // The folder that a skill a search found is in, within the folder searched, such as
   // .claude\skills, or '' for the folder searched itself.
   static folderOf(skill: FoundSkill) {
-    const cut = Math.max(skill.within.lastIndexOf('\\'), skill.within.lastIndexOf('/'));
-    return cut < 0 ? '' : skill.within.slice(0, cut);
+    const cut = Math.max(skill.relativePath.lastIndexOf('\\'), skill.relativePath.lastIndexOf('/'));
+    return cut < 0 ? '' : skill.relativePath.slice(0, cut);
   }
 
   // Whether Add adds group: it's checked, and isn't in the list already.

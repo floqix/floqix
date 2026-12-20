@@ -44,8 +44,8 @@ export function SkillsPage() {
   // The folder being searched, numbered so each search starts afresh (searchIdSource), and
   // whether its popup is open.
   const searchIdSource = IdSource.useIdSource();
-  const [search, setSearch] = useState<{ folder: string; id: number } | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   // The skill whose Remove was clicked, and whether the popup asking about it is open.
   const [removing, setRemoving] = useState<Skill | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -59,8 +59,8 @@ export function SkillsPage() {
   async function chooseFolder() {
     const folder = await window.skills.chooseFolder();
     if (!folder) return;
-    setSearch({ folder, id: searchIdSource.newId() });
-    setSearchOpen(true);
+    setFolderSearch({ folder, id: searchIdSource.newId() });
+    setAddDialogOpen(true);
   }
 
   function handleAddClick() {
@@ -69,12 +69,12 @@ export function SkillsPage() {
 
   function handleAdd(found: Skill[]) {
     lists.add(found);
-    setSearchOpen(false);
+    setAddDialogOpen(false);
     setQuery('');
   }
 
   function handleChooseAnother() {
-    setSearchOpen(false);
+    setAddDialogOpen(false);
     handleAddClick();
   }
 
@@ -169,13 +169,13 @@ export function SkillsPage() {
           onRemove={() => handleRemoveClick(selected)}
         />
       )}
-      {search && (
+      {folderSearch && (
         <AddSkillsDialog
-          key={search.id}
-          open={searchOpen}
-          folder={search.folder}
+          key={folderSearch.id}
+          open={addDialogOpen}
+          folder={folderSearch.folder}
           added={list}
-          onClose={() => setSearchOpen(false)}
+          onClose={() => setAddDialogOpen(false)}
           onAdd={handleAdd}
           onChooseAnother={handleChooseAnother}
         />

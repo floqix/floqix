@@ -38,7 +38,7 @@ export function SetupSnippet({ system, appKey }: SetupSnippetProps) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-control text-muted-foreground">
-        {guide.desktop ? (
+        {guide.needsDockerDesktop ? (
           <>
             With{' '}
             <a href="https://www.docker.com/products/docker-desktop/" className="text-link underline decoration-link-underline underline-offset-2">

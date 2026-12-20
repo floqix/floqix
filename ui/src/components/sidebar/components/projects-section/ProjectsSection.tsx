@@ -72,11 +72,11 @@ export function ProjectsSection({
   const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
   // The host the New project popup opens on, when it opens from a host's row.
-  const [creatingOn, setCreatingOn] = useState<number | undefined>(undefined);
-  // The host just added, whose row lights up as it comes, and that row's button, which the
-  // popups that added it give focus to as they close.
-  const [arrived, setArrived] = useState<number | null>(null);
-  const arrivedRow = useRef<HTMLButtonElement>(null);
+  const [newProjectHostId, setNewProjectHostId] = useState<number | undefined>(undefined);
+  // The host just added, whose row lights up, and that row's button, which the popups
+  // that added it give focus to as they close.
+  const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const justAddedRow = useRef<HTMLButtonElement>(null);
   const hostStatuses = HostStatuses.useHostStatuses();
 
   function handleToggle() {
@@ -84,12 +84,12 @@ export function ProjectsSection({
   }
 
   function handleNewProject() {
-    setCreatingOn(undefined);
+    setNewProjectHostId(undefined);
     setCreating(true);
   }
 
   function handleNewProjectOn(hostId: number) {
-    setCreatingOn(hostId);
+    setNewProjectHostId(hostId);
     setCreating(true);
   }
 
@@ -103,7 +103,7 @@ export function ProjectsSection({
   function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach'>) {
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
-    setArrived(added.id);
+    setJustAddedId(added.id);
     fold.show();
     return added;
   }
@@ -148,20 +148,20 @@ export function ProjectsSection({
           {hosts.map((host) => {
             const status = hostStatuses.statusOf(host.id);
             const hostProjects = projects.filter((project) => project.hostId === host.id);
-            const arriving = host.id === arrived;
+            const justAdded = host.id === justAddedId;
             return (
               <Fragment key={`host-${host.id}`}>
                 {(status !== 'connected' || hostProjects.length === 0) && (
                   <HostRow
-                    ref={arriving ? arrivedRow : undefined}
+                    ref={justAdded ? justAddedRow : undefined}
                     host={host}
                     status={status}
                     hasProjects={hostProjects.length > 0}
-                    arriving={arriving}
+                    justAdded={justAdded}
                     onRetry={() => hostStatuses.retry(host.id)}
                     onNewProject={() => handleNewProjectOn(host.id)}
                     onRemove={() => onRemoveHost(host.id)}
-                    onArrived={() => setArrived(null)}
+                    onGlowEnd={() => setJustAddedId(null)}
                   />
                 )}
                 {hostProjects.map((project) => projectItem(project, host))}
@@ -173,8 +173,8 @@ export function ProjectsSection({
       <NewProjectDialog
         open={creating}
         hosts={hosts}
-        startOn={creatingOn}
-        focusOnHostAdded={arrivedRow}
+        initialHostId={newProjectHostId}
+        focusOnHostAdded={justAddedRow}
         onOpenChange={setCreating}
         onCreate={handleCreate}
         onAddHost={handleAddHost}

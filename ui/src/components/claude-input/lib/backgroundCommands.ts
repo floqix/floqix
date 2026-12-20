@@ -1,12 +1,12 @@
 // The commands a chat has run in the background, for the pill under its text box (see
 // CommandsPill), the popup it opens (see CommandsDialog) and the line under each in the
-// conversation (see CommandStep). The types come by their path rather than through @/,
-// so the test beside this file, which Node runs, can check them too.
+// conversation (see BackgroundCommandStep). The types come by their path rather than
+// through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
-export type CommandCall = ToolStep & { background: BackgroundCommand };
+export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
 
 export class BackgroundCommands {
   // Where a command comes in a list of them (see inListOrder): those running first, then
@@ -14,22 +14,22 @@ export class BackgroundCommands {
   private static readonly LIST_PLACE: Record<BackgroundCommand['state'], number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
 
   // Whether step is a command that ran in the background, typed as exactly that.
-  static isCommandCall(step: Step): step is CommandCall {
+  static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {
     return step.type === 'tool' && step.kind === 'command' && step.background !== undefined;
   }
 
   // The commands a conversation (messages, each answer with the steps taken on the way)
   // and the turn Claude is on (live: its steps so far, or null when it's on none) have
   // run in the background, the first started first, a subagent's too.
-  static ofChat(messages: ChatMessage[], live: Step[] | null): CommandCall[] {
+  static ofChat(messages: ChatMessage[], live: Step[] | null): BackgroundCommandCall[] {
     const steps = messages.flatMap((message) => (message.role === 'user' ? [] : (message.steps ?? [])));
-    return [...steps, ...(live ?? [])].filter(BackgroundCommands.isCommandCall);
+    return [...steps, ...(live ?? [])].filter(BackgroundCommands.isBackgroundCommandCall);
   }
 
   // How many of a chat's commands (see ofChat) run, and their state as a whole, as the
   // agents pill sums up the subagents (see Subagents.summary): undefined while the chat has
   // run none in the background. One that was stopped didn't fail.
-  static summary(commands: CommandCall[]): CommandsSummary | undefined {
+  static summary(commands: BackgroundCommandCall[]): CommandsSummary | undefined {
     if (commands.length === 0) return undefined;
     const running = commands.filter((command) => command.background.state === 'running').length;
     const failed = commands.some((command) => command.background.state === 'failed');
@@ -39,7 +39,7 @@ export class BackgroundCommands {
   // A chat's commands (see ofChat) in the order a list of them shows them, as the popup
   // of them does (see CommandsDialog): those running first, the first started first, then
   // those that failed, then the rest, each the last to end first.
-  static inListOrder(commands: CommandCall[]): CommandCall[] {
+  static inListOrder(commands: BackgroundCommandCall[]): BackgroundCommandCall[] {
     return [...commands].sort(
       (a, b) => BackgroundCommands.LIST_PLACE[a.background.state] - BackgroundCommands.LIST_PLACE[b.background.state] || BackgroundCommands.byTime(a, b),
     );
@@ -86,7 +86,7 @@ export class BackgroundCommands {
 
   // Of two commands in the same place in a list of them, which comes first: of those
   // running, the first started; of the rest, the last to end.
-  private static byTime(a: CommandCall, b: CommandCall) {
+  private static byTime(a: BackgroundCommandCall, b: BackgroundCommandCall) {
     if (a.background.state === 'running') return a.background.startedAt - b.background.startedAt;
     return (b.background.endedAt ?? 0) - (a.background.endedAt ?? 0);
   }

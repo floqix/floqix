@@ -14,7 +14,7 @@ import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { BackgroundCalls } from './lib/backgroundCalls';
-import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
 import { BridgeRequest } from './lib/bridgeRequest';
 import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
@@ -219,7 +219,7 @@ export function ClaudeInput({
   );
   // When Claude started on what it's working on (a Date.now() time), or null while it
   // isn't working.
-  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  const [workingSince, setWorkingSince] = useState<number | null>(null);
   // Whether the tab's claude has work under way, as the main process says (see 'busy' in
   // RunEvent): a turn, or a command or subagent that works on in the background of an
   // answer.
@@ -255,10 +255,10 @@ export function ClaudeInput({
   // conversation to show while it works. Each answer keeps its own.
   const [steps, setSteps] = useState<Step[]>([]);
   // The subagents and commands of earlier answers still at work in the background, by
-  // their calls' IDs, each as claude last said of it (see followBackground), and the
+  // their calls' IDs, each as claude last said of it (see updateBackgroundCall), and the
   // conversation as the chat shows it, with each of them as it is now.
   const [background, setBackground] = useState<ReadonlyMap<string, ToolStep>>(() => new Map());
-  const shown = useMemo(() => Subagents.withAgentCalls(messages, background), [messages, background]);
+  const shown = useMemo(() => Subagents.withLatestCalls(messages, background), [messages, background]);
   // What Claude waits on you to allow or deny in the run working now, the oldest first,
   // as the main process tells it (see PermissionRequest in src/lib/bridge.ts), and the
   // IDs of those said through onPermission already.
@@ -267,7 +267,7 @@ export function ClaudeInput({
   // Whether the chat has taken up what the main process has of its runs (see the run
   // events below). Until then it can't know whether Claude is working, so a message you
   // send waits in the queue.
-  const [following, setFollowing] = useState(false);
+  const [caughtUp, setCaughtUp] = useState(false);
   // Which of the claude CLI's sessions the next prompt goes on in: the one it named for
   // this conversation, so that each prompt continues it, or in a chat forked from
   // another's, or rolled back, that has none of its own yet, where its next message starts
@@ -293,7 +293,7 @@ export function ClaudeInput({
     };
   }, []);
   const started = messages.length > 0;
-  const working = waitingSince !== null;
+  const working = workingSince !== null;
   // Whether the next queued message goes as soon as Claude isn't working, as it does
   // unless you're editing it (see the queue below).
   const nextGoes = queue.length > 0 && queue[0].id !== editingId;
@@ -318,7 +318,7 @@ export function ClaudeInput({
   const cardCommand = commandCard ? commands.find((command) => command.id === commandCard.id) : undefined;
 
   // The subagent that ran a command, by its name, when one did, rather than Claude.
-  function startedBy(command: CommandCall) {
+  function startedBy(command: BackgroundCommandCall) {
     const parent = command.parent ? subagents.find((subagent) => subagent.call.id === command.parent) : undefined;
     return parent ? MapText.agentName(parent) : undefined;
   }
@@ -338,13 +338,13 @@ export function ClaudeInput({
     onFailedChange?.(failed);
   }, [failed]);
 
-  // Whether Claude waits on you, said once the chat has taken up its runs (following), as
+  // Whether Claude waits on you, said once the chat has taken up its runs (caughtUp), as
   // only then does it know, so a chat that starts over leaves the tab as it was until
   // then; and before the window paints, so the sidebar's mark changes in the same frame
   // as the card that asks you comes or goes.
   useLayoutEffect(() => {
-    if (following) onAskingChange?.(asking);
-  }, [asking, following]);
+    if (caughtUp) onAskingChange?.(asking);
+  }, [asking, caughtUp]);
 
   // Whether the session is at work, as the sidebar shows it: Claude works on a run, or the
   // tab's claude has other work under way, such as a command or subagent that works on in
@@ -370,7 +370,7 @@ export function ClaudeInput({
     setPermissions([]);
     setStopping(false);
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
-    setWaitingSince(sentAt);
+    setWorkingSince(sentAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
     const started = await BridgeRequest.result(() =>
@@ -419,7 +419,7 @@ export function ClaudeInput({
     if (!Conversation.leavesOut(answer)) setMessages((list) => Conversation.withAnswer(list, answer));
     if (!current) return;
     if (!answer.final) {
-      setWaitingSince(answer.at);
+      setWorkingSince(answer.at);
       return;
     }
     // claude gives the session's name at the start of every turn once it has one, so
@@ -428,7 +428,7 @@ export function ClaudeInput({
     if (answer.title && SlashCommand.isRename(prompt?.text ?? '')) onRename?.(answer.title);
     runIdNow.current = null;
     setRunId(null);
-    setWaitingSince(null);
+    setWorkingSince(null);
     // The sidebar learns the answer came once Claude is done (see above).
     workReport.answered(answer.at);
   }
@@ -456,7 +456,7 @@ export function ClaudeInput({
     for (const answer of answers) take(id, answer);
     if (finished) return;
     setRunId(id);
-    setWaitingSince(turnStartedAt);
+    setWorkingSince(turnStartedAt);
     setSteps(taken);
     askFor(asked ?? []);
     setStopping(Boolean(stopped));
@@ -469,9 +469,9 @@ export function ClaudeInput({
   // conversation, the map and the popup of commands show how it's doing without the
   // conversation being saved each time; once it has ended, it goes into the answer that
   // took it, which keeps how it ended.
-  function followBackground(call: ToolStep) {
+  function updateBackgroundCall(call: ToolStep) {
     setBackground((calls) => BackgroundCalls.withCall(calls, call));
-    if (!BackgroundCalls.isAtWork(call)) setMessages((list) => Subagents.withAgentCalls(list, new Map([[call.id, call]])));
+    if (!BackgroundCalls.isAtWork(call)) setMessages((list) => Subagents.withLatestCalls(list, new Map([[call.id, call]])));
   }
 
   // What comes of the chat's runs, as the main process tells it: each step Claude takes
@@ -482,7 +482,7 @@ export function ClaudeInput({
   // it asks for all the main process has of its runs (see RunEvents), which comes the
   // same way, after anything already on its way: so the chat takes up a run Claude is
   // still working on, and any answer that came while there was no chat to take it. Only
-  // then does it know whether Claude is working (following).
+  // then does it know whether Claude is working (caughtUp).
   RunEvents.useRunEvents(tabId, (event) => {
     if (event.type === 'step') {
       if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
@@ -490,9 +490,9 @@ export function ClaudeInput({
       if (event.runId === runIdNow.current) askFor(event.permissions);
     } else if (event.type === 'answer') take(event.runId, event.answer);
     else if (event.type === 'run') takeUp(event);
-    else if (event.type === 'background') followBackground(event.call);
+    else if (event.type === 'background') updateBackgroundCall(event.call);
     else if (event.type === 'busy') setClaudeBusy(event.busy);
-    else if (event.type === 'followed') setFollowing(true);
+    else if (event.type === 'replayed') setCaughtUp(true);
     else if (event.type === 'artifact') setArtifacts((list) => ChatArtifacts.withReport(list, event.artifact));
   });
 
@@ -533,12 +533,12 @@ export function ClaudeInput({
   // then it waits for you, and the rest with it (nextGoes). Messages released by a stop
   // go together, as one (see releaseQueue).
   useEffect(() => {
-    if (!following || working || !nextGoes) return;
+    if (!caughtUp || working || !nextGoes) return;
     const going = QueueRelease.next(queue, editingId);
     setQueue(queue.slice(going.length));
     const { text, permissionMode, files } = QueueRelease.joined(going);
     run(text, permissionMode, files);
-  }, [following, working, queue, editingId]);
+  }, [caughtUp, working, queue, editingId]);
 
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
   // again as the answer that says you stopped it comes, for those you queued meanwhile,
@@ -588,7 +588,7 @@ export function ClaudeInput({
   // A message from the text box: sent now, or queued while Claude works or while
   // messages wait their turn, or while the chat is still taking up its runs.
   function send(text: string, permissionMode: PermissionMode, files: SentFile[] = []) {
-    if (!following || working || queue.length > 0) {
+    if (!caughtUp || working || queue.length > 0) {
       setQueue((list) => [...list, { id: crypto.randomUUID(), text, files, permissionMode }]);
       return;
     }
@@ -643,10 +643,10 @@ export function ClaudeInput({
   // Roll back button does (see Rollback.points): the confirmation opens, and asks the main
   // process what the rollback would do to the files, from claude's checkpoints in the
   // conversation's latest session. Not while Claude works, nor before the chat knows
-  // whether it does (following).
+  // whether it does (caughtUp).
   async function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
-    if (!point || working || !following) return;
+    if (!point || working || !caughtUp) return;
     const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
     const session = claudeSession.latest();
@@ -728,7 +728,7 @@ export function ClaudeInput({
                   <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                     <MessageList
                       messages={shown}
-                      waitingSince={waitingSince}
+                      workingSince={workingSince}
                       steps={steps}
                       cwd={cwd}
                       onRollback={askRollback}

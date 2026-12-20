@@ -57,7 +57,7 @@ export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDele
                 failed={Boolean(tab.failed)}
                 unread={Boolean(tab.unseen)}
                 lastMessageAt={tab.lastMessageAt}
-                forked={Boolean(tab.folder)}
+                isFork={Boolean(tab.folder)}
                 reordering={reordering}
                 reorderable={reorderable}
                 dragHandle={handle}

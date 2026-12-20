@@ -1393,7 +1393,7 @@ test('a command whose result says it went to the background has its output read 
 
 // ClaudeSteps that have taken the answer that started the command bash-6, whose task is
 // bdev, in the background, and what they've told onBackground since (told).
-function bdevTaken() {
+function devServerLeftRunning() {
   const told: ToolStep[] = [];
   const steps = new ClaudeSteps((each) => told.push(each));
   runInBackground(steps, 'bash-6', 'bdev');
@@ -1402,7 +1402,7 @@ function bdevTaken() {
 }
 
 // What claude says as bdev ends, with an exit code other than 0.
-const BDEV_ENDED = commandEnded('bdev', 'completed', 'Background command "Start the dev server" completed (exit code 1)');
+const DEV_SERVER_ENDED = commandEnded('bdev', 'completed', 'Background command "Start the dev server" completed (exit code 1)');
 
 test('a command running in the background is taken with its answer, still running', () => {
   // Given
@@ -1446,10 +1446,10 @@ test('claude has a command in the background from its answer', () => {
 
 test("what claude says as a command in the background ends doesn't come with the next turn's steps", () => {
   // Given
-  const { steps } = bdevTaken();
+  const { steps } = devServerLeftRunning();
 
   // When
-  const read = steps.read(BDEV_ENDED);
+  const read = steps.read(DEV_SERVER_ENDED);
 
   // Then
   assert.deepEqual(read, []);
@@ -1457,10 +1457,10 @@ test("what claude says as a command in the background ends doesn't come with the
 
 test('a command in the background ends as claude says, in what goes to onBackground', () => {
   // Given
-  const { steps, told } = bdevTaken();
+  const { steps, told } = devServerLeftRunning();
 
   // When
-  steps.read(BDEV_ENDED);
+  steps.read(DEV_SERVER_ENDED);
 
   // Then
   assert.equal(told.at(-1)?.background?.state, 'failed');
@@ -1468,10 +1468,10 @@ test('a command in the background ends as claude says, in what goes to onBackgro
 
 test('a command in the background is followed until it ends', () => {
   // Given
-  const { steps } = bdevTaken();
+  const { steps } = devServerLeftRunning();
 
   // When
-  steps.read(BDEV_ENDED);
+  steps.read(DEV_SERVER_ENDED);
 
   // Then
   assert.deepEqual(steps.inBackground(), []);
@@ -1479,10 +1479,10 @@ test('a command in the background is followed until it ends', () => {
 
 test('claude has no command in the background once it has ended', () => {
   // Given
-  const { steps } = bdevTaken();
+  const { steps } = devServerLeftRunning();
 
   // When
-  steps.read(BDEV_ENDED);
+  steps.read(DEV_SERVER_ENDED);
 
   // Then
   assert.equal(steps.anyInBackground(), false);
@@ -1490,8 +1490,8 @@ test('claude has no command in the background once it has ended', () => {
 
 test('a command in the background is forgotten once it has ended', () => {
   // Given
-  const { steps, told } = bdevTaken();
-  steps.read(BDEV_ENDED);
+  const { steps, told } = devServerLeftRunning();
+  steps.read(DEV_SERVER_ENDED);
 
   // When
   steps.read(task('task_updated', { task_id: 'bdev', patch: { status: 'running' } }));
@@ -1502,7 +1502,7 @@ test('a command in the background is forgotten once it has ended', () => {
 
 // ClaudeSteps that have read Claude starting the command bash-7, whose task is bvite, in
 // the background, and what they tell onBackground (told).
-function bviteRunning() {
+function viteStartedMidAnswer() {
   const told: ToolStep[] = [];
   const steps = new ClaudeSteps((each) => told.push(each));
   runInBackground(steps, 'bash-7', 'bvite');
@@ -1526,7 +1526,7 @@ test('a command running in the background has its output read while its answer i
 
 test('the last line a command printed is kept on its step', () => {
   // Given
-  const { steps } = bviteRunning();
+  const { steps } = viteStartedMidAnswer();
 
   // When
   const read = steps.output('bvite', VITE_READY);
@@ -1543,7 +1543,7 @@ test('the last line a command printed is kept on its step', () => {
 
 test('the same last line again changes nothing', () => {
   // Given
-  const { steps } = bviteRunning();
+  const { steps } = viteStartedMidAnswer();
   steps.output('bvite', VITE_READY);
 
   // When
@@ -1555,7 +1555,7 @@ test('the same last line again changes nothing', () => {
 
 test("the output of a task claude doesn't have is no one's", () => {
   // Given
-  const { steps } = bviteRunning();
+  const { steps } = viteStartedMidAnswer();
   steps.output('bvite', VITE_READY);
   steps.output('bvite', '  VITE v7.1.4  ready in 812 ms\n');
 
@@ -1568,7 +1568,7 @@ test("the output of a task claude doesn't have is no one's", () => {
 
 test('a command running in the background still has its output read once its answer is taken', () => {
   // Given
-  const { steps } = bviteRunning();
+  const { steps } = viteStartedMidAnswer();
   steps.output('bvite', VITE_READY);
   steps.output('bvite', '  VITE v7.1.4  ready in 812 ms\n');
   steps.output('bother', 'hello\n');
@@ -1582,7 +1582,7 @@ test('a command running in the background still has its output read once its ans
 
 test("the last line a command of an answer already taken printed doesn't come with the next turn's steps", () => {
   // Given
-  const { steps } = bviteRunning();
+  const { steps } = viteStartedMidAnswer();
   steps.output('bvite', VITE_READY);
   steps.output('bvite', '  VITE v7.1.4  ready in 812 ms\n');
   steps.output('bother', 'hello\n');
@@ -1597,7 +1597,7 @@ test("the last line a command of an answer already taken printed doesn't come wi
 
 test('the last line a command of an answer already taken printed is kept on its step, in what goes to onBackground', () => {
   // Given
-  const { steps, told } = bviteRunning();
+  const { steps, told } = viteStartedMidAnswer();
   steps.output('bvite', VITE_READY);
   steps.output('bvite', '  VITE v7.1.4  ready in 812 ms\n');
   steps.output('bother', 'hello\n');
@@ -1612,7 +1612,7 @@ test('the last line a command of an answer already taken printed is kept on its 
 
 test('a command in the background that has ended has no output to read', () => {
   // Given
-  const { steps } = bviteRunning();
+  const { steps } = viteStartedMidAnswer();
   steps.output('bvite', VITE_READY);
   steps.output('bvite', '  VITE v7.1.4  ready in 812 ms\n');
   steps.output('bother', 'hello\n');
@@ -1628,7 +1628,7 @@ test('a command in the background that has ended has no output to read', () => {
 
 // ClaudeSteps that have taken the answer that started the command bash-8, whose task is
 // bend, in the background, and what they tell onBackground (told).
-function bendTaken() {
+function commandLeftRunning() {
   const told: ToolStep[] = [];
   const steps = new ClaudeSteps((each) => told.push(each));
   runInBackground(steps, 'bash-8', 'bend');
@@ -1638,7 +1638,7 @@ function bendTaken() {
 
 test('a command still running in the background is stopped when claude ends', () => {
   // Given
-  const { steps, told } = bendTaken();
+  const { steps, told } = commandLeftRunning();
 
   // When
   steps.end();
@@ -1656,7 +1656,7 @@ test('a command still running in the background is stopped when claude ends', ()
 
 test('a command in the background stopped as claude ends says when it was stopped', () => {
   // Given
-  const { steps, told } = bendTaken();
+  const { steps, told } = commandLeftRunning();
 
   // When
   steps.end();
@@ -1667,7 +1667,7 @@ test('a command in the background stopped as claude ends says when it was stoppe
 
 test('a command in the background stopped as claude ends is no longer followed', () => {
   // Given
-  const { steps } = bendTaken();
+  const { steps } = commandLeftRunning();
 
   // When
   steps.end();
@@ -1678,7 +1678,7 @@ test('a command in the background stopped as claude ends is no longer followed',
 
 test('a command in the background stopped as claude ends has no output to read', () => {
   // Given
-  const { steps } = bendTaken();
+  const { steps } = commandLeftRunning();
 
   // When
   steps.end();

@@ -70,7 +70,7 @@ export class SkillFolders {
   // between the --- lines at its top, and its instructions, the rest of it. Only those two
   // keys are read, each as a plain, quoted or block (| or >) value, which is all a skill's
   // name and description need. A file with no frontmatter is all instructions.
-  static readSkillFile(text: string): { name?: string; description?: string; instructions: string } {
+  static parseSkillFile(text: string): { name?: string; description?: string; instructions: string } {
     const lines = text.replace(/^﻿/, '').split(/\r?\n/);
     const end = lines.findIndex((line, index) => index > 0 && line.trimEnd() === '---');
     if (lines[0]?.trimEnd() !== '---' || end < 0) return { instructions: lines.join('\n').trim() };
@@ -97,7 +97,7 @@ export class SkillFolders {
         fs.promises.readFile(path.join(folder, SkillFolders.SKILL_FILE), 'utf8'),
         fs.promises.readdir(folder, { withFileTypes: true }),
       ]);
-      const file = SkillFolders.readSkillFile(text);
+      const file = SkillFolders.parseSkillFile(text);
       const files = entries
         .filter((entry) => entry.name !== SkillFolders.SKILL_FILE && !entry.name.startsWith('.'))
         .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
@@ -137,11 +137,11 @@ export class SkillFolders {
     const tests = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === 'tests').length;
     const skills = await SkillFolders.mapLimited(kept, SkillFolders.AT_ONCE, async (folder): Promise<FoundSkill> => ({
       ...(await SkillFolders.readSkill(folder, personal)),
-      within: path.relative(root, folder) || path.basename(folder),
+      relativePath: path.relative(root, folder) || path.basename(folder),
       forClaude: SkillFolders.foldersAbove(root, folder).includes('.claude'),
     }));
     skills.sort((a, b) => a.name.localeCompare(b.name) || Number(b.forClaude) - Number(a.forClaude) || a.path.localeCompare(b.path));
-    return { name: path.basename(root) || root, skills, otherTools, tests, stopped: searchLimit.leftFoldersOut() };
+    return { name: path.basename(root) || root, skills, leftOutForOtherTools: otherTools, leftOutAsTests: tests, stopped: searchLimit.leftFoldersOut() };
   }
 
   // The names of the folders between root and the skill folder in it (folder).

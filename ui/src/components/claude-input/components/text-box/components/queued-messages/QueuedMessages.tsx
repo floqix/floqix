@@ -111,10 +111,10 @@ export function QueuedMessages({
           type="button"
           aria-expanded={open}
           onClick={handleToggle}
-          className="group/dock-toggle flex w-full cursor-pointer items-center gap-2 bg-card px-3 py-2 text-left outline-none"
+          className="group/queue-toggle flex w-full cursor-pointer items-center gap-2 bg-card px-3 py-2 text-left outline-none"
         >
           <CollapseChevron open={open} tone="chat" />
-          <span className="text-small font-medium text-chat-muted group-hover/dock-toggle:text-foreground">
+          <span className="text-small font-medium text-chat-muted group-hover/queue-toggle:text-foreground">
             {count} Queued {count === 1 ? 'Message' : 'Messages'}
             {editingId ? ' · editing' : ''}
           </span>

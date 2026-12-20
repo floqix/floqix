@@ -88,7 +88,7 @@ test("a fork's Claude is told where it works now", () => {
   const note = ClaudeSession.forkedFolderNote(forked, [original]) ?? '';
 
   // Then
-  assert.match(note, new RegExp(`works in ${escape(forked)} now`));
+  assert.match(note, new RegExp(`works in ${escapeRegExp(forked)} now`));
 });
 
 test("a fork's Claude is told whose the files it named before are", () => {
@@ -99,7 +99,7 @@ test("a fork's Claude is told whose the files it named before are", () => {
   const note = ClaudeSession.forkedFolderNote(forked, [original]) ?? '';
 
   // Then
-  assert.match(note, new RegExp(`name in ${escape(original)} are the copies of the session it was forked from`));
+  assert.match(note, new RegExp(`name in ${escapeRegExp(original)} are the copies of the session it was forked from`));
 });
 
 test('a fork of a fork names both folders its conversation worked in', () => {
@@ -111,7 +111,7 @@ test('a fork of a fork names both folders its conversation worked in', () => {
   const note = ClaudeSession.forkedFolderNote(again, [original, forked]) ?? '';
 
   // Then
-  assert.match(note, new RegExp(`${escape(original)} or ${escape(forked)}`));
+  assert.match(note, new RegExp(`${escapeRegExp(original)} or ${escapeRegExp(forked)}`));
 });
 
 test('a session that is no fork is told nothing', () => {
@@ -187,7 +187,7 @@ test('a message with no note goes as it is', () => {
 });
 
 // text as a regular expression that matches it as it is, such as a Windows path.
-function escape(text: string) {
+function escapeRegExp(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 

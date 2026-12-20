@@ -18,7 +18,7 @@ function count(n: number, one: string, many = `${one}s`) {
 
 // What a search left out, as the end of the line under the popup's title, such as ",
 // leaving out 19 skill folders made for other tools and 4 in tests", or ''.
-function leftOut({ otherTools, tests }: SkillSearch) {
+function leftOut({ leftOutForOtherTools: otherTools, leftOutAsTests: tests }: SkillSearch) {
   if (otherTools > 0 && tests > 0) return `, leaving out ${count(otherTools, 'skill folder')} made for other tools and ${tests} in tests`;
   if (otherTools > 0) return `, leaving out ${count(otherTools, 'skill folder')} made for other tools`;
   if (tests > 0) return `, leaving out ${count(tests, 'skill folder')} in tests`;
@@ -107,7 +107,7 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
         ? `Add skills from ${search.name}`
         : `No skills in ${search.name}`;
   const description = search && groups.length > 0 ? `${count(groups.length, 'skill')} in ${folder}${leftOut(search)}.` : undefined;
-  const allLeftOut = search !== undefined && search.otherTools + search.tests > 0;
+  const allLeftOut = search !== undefined && search.leftOutForOtherTools + search.leftOutAsTests > 0;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} title={title} description={description} wide>
@@ -224,7 +224,7 @@ function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange,
     <div className="border-b border-border last:border-0">
       <div className={['flex items-center gap-3 px-3 py-2.5', inList ? 'opacity-60' : ''].join(' ')}>
         <label
-          title={chosen.within}
+          title={chosen.relativePath}
           className={['flex min-w-0 flex-1 items-center gap-3', inList ? 'cursor-default' : 'cursor-pointer'].join(' ')}
         >
           <Checkbox
@@ -260,7 +260,7 @@ function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange,
           {group.copies.map((copy) => (
             <label key={copy.path} title={copy.path} className="flex cursor-pointer items-center gap-2.5 py-1">
               <RadioItem value={copy.path} />
-              <span className="min-w-0 truncate text-small text-foreground">{copy.within}</span>
+              <span className="min-w-0 truncate text-small text-foreground">{copy.relativePath}</span>
               {copy.forClaude && <span className="shrink-0 text-small text-muted-foreground">Claude Code's</span>}
             </label>
           ))}

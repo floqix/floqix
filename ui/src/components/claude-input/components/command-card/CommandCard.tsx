@@ -2,7 +2,7 @@ import { useState, type RefObject } from 'react';
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
 import { CopiedNote } from '@/components/claude-input/components/command-card/lib/copiedNote';
 import { CommandMark } from '@/components/claude-input/components/CommandMark';
-import { BackgroundCommands, type CommandCall } from '@/components/claude-input/lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
 import { OutputTail } from './components/OutputTail';
@@ -24,7 +24,7 @@ import { OutputTail } from './components/OutputTail';
 // the ✕ closes it (onBack).
 interface CommandCardProps {
   open: boolean;
-  command: CommandCall;
+  command: BackgroundCommandCall;
   startedBy: string | undefined;
   tabId: number;
   back?: boolean;
@@ -48,7 +48,7 @@ export function CommandCard({ open, command, startedBy, tabId, back = false, ret
       open={open}
       onOpenChange={handleOpenChange}
       back={back}
-      onClose={onClose}
+      onCloseBoth={onClose}
       returnFocusTo={returnFocusTo}
       title={
         <span className="flex min-w-0 items-center gap-2">
@@ -81,7 +81,7 @@ export function CommandCard({ open, command, startedBy, tabId, back = false, ret
 // clipboard and says "Copied" for a moment, and, while the command runs and claude has
 // named its task, "Stop command", which asks the tab's claude (tabId) to stop it.
 interface ActionsProps {
-  command: CommandCall;
+  command: BackgroundCommandCall;
   tabId: number;
 }
 

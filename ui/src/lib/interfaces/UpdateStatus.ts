@@ -7,7 +7,7 @@ import type { AppUpdate } from './AppUpdate.ts';
 // by itself, as an installed copy does, or only when asked to, as a copy run from source
 // does.
 export interface UpdateStatus {
-  running: string;
+  runningVersion: string;
   found: AppUpdate | null;
   checkedAt: number | null;
   failed: boolean;

@@ -3,8 +3,8 @@
 import type { ToolStep } from '../../../lib/bridge.ts';
 
 // The calls of a chat's earlier answers whose subagents or commands are still at work in
-// the background, by their IDs, each as claude last said of it (see followBackground in
-// ClaudeInput.tsx).
+// the background, by their IDs, each as claude last said of it (see updateBackgroundCall
+// in ClaudeInput.tsx).
 export class BackgroundCalls {
   // Whether claude says the subagent or command a call started (call) is at work.
   static isAtWork(call: ToolStep) {

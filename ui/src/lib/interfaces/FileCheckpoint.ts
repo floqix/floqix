@@ -4,7 +4,7 @@
 // starts the exchange rolled back, in claude's session sessionId, the conversation's
 // latest, whose checkpoints say how they were; in the session's folder (cwd: its
 // project's, or a fork's own, or null where the app started).
-export interface RollbackFiles {
+export interface FileCheckpoint {
   sessionId: string;
   messageId: string;
   cwd: string | null;

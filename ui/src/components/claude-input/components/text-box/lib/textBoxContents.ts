@@ -28,7 +28,7 @@ export class TextBoxContents {
   private readonly listeners = new Set<() => void>();
   // What you were writing when an edit began, put back when it ends; and the ID of the
   // queued message the box holds.
-  private setAside: Writing | null = null;
+  private draftBeforeEdit: Writing | null = null;
   private shownEdit: string | null = null;
 
   // A box with what its chat kept (kept), or empty, in the mode last picked.
@@ -124,19 +124,19 @@ export class TextBoxContents {
     if (editingId === this.shownEdit) return false;
     this.shownEdit = editingId;
     if (editing?.id) {
-      this.setAside ??= { text: this.now.text, files: this.now.files };
+      this.draftBeforeEdit ??= { text: this.now.text, files: this.now.files };
       this.change({ ...this.now, text: editing.text, files: MessageFiles.forEditing(editing.files) });
-    } else if (this.setAside) {
-      const setAside = this.setAside;
-      this.setAside = null;
-      this.change({ ...this.now, ...setAside });
+    } else if (this.draftBeforeEdit) {
+      const before = this.draftBeforeEdit;
+      this.draftBeforeEdit = null;
+      this.change({ ...this.now, ...before });
     }
     return true;
   }
 
   // What's in the box, as its chat keeps it: during an edit, what you set aside for it.
   private kept(): Draft {
-    return { ...this.now, ...this.setAside };
+    return { ...this.now, ...this.draftBeforeEdit };
   }
 
   private readonly subscribe = (listener: () => void) => {

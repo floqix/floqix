@@ -2,19 +2,19 @@
 
 The left sidebar, with its two sections, Sessions and Projects, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
 
-## PerformanceSection
+## PerformanceRow
 
 The Performance row, pinned at the sidebar's foot under the sections, which opens the Performance page (see `src/components/performance-monitor/CLAUDE.md`). While the page is open, the row is selected and no session's row is.
 
 - As the user asked, it looks like the Sessions and Projects headings without the chevron, as nothing folds under it.
 
-## SkillsSection
+## SkillsRow
 
 The Skills row, over the Performance row at the sidebar's foot, which opens the Skills page (see `src/components/skills-page/CLAUDE.md`). It looks and behaves as the Performance row does. Only one page opens in the chat's place at a time.
 
 - The user asked for a row "like Sessions or Projects"; the design review placed it at the foot with the other row that opens a page, rather than under Projects, where a long list of projects would push it out of sight.
 
-## SettingsSection
+## SettingsRow
 
 The Settings row, the last at the sidebar's foot, under the Performance row, which opens the Settings page (see `src/components/settings-page/CLAUDE.md`). It looks and behaves as the Performance row does.
 

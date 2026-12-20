@@ -1,8 +1,8 @@
-// Tests for how the chat names the steps Claude takes (claudeSteps.ts). npm test runs them.
+// Tests for how the chat names the steps Claude takes (stepLabels.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FileChange, ToolStep } from '../../../../lib/bridge.ts';
-import { ClaudeSteps } from './claudeSteps.ts';
+import { StepLabels } from './stepLabels.ts';
 
 test("a file in the project's folder is named by its path from there", () => {
   // Given
@@ -14,7 +14,7 @@ test("a file in the project's folder is named by its path from there", () => {
   ];
 
   // When
-  const named = files.map(([file, folder]) => ClaudeSteps.pathInFolder(file, folder));
+  const named = files.map(([file, folder]) => StepLabels.pathInFolder(file, folder));
 
   // Then
   assert.deepEqual(named, ['src\\a.ts', 'src/a.ts', 'src/a.ts']);
@@ -28,7 +28,7 @@ test('the folder matches whichever slashes either path is written with', () => {
   ];
 
   // When
-  const named = files.map(([file, folder]) => ClaudeSteps.pathInFolder(file, folder));
+  const named = files.map(([file, folder]) => StepLabels.pathInFolder(file, folder));
 
   // Then
   assert.deepEqual(named, ['src/a.ts', 'src\\a.ts']);
@@ -44,7 +44,7 @@ test('a file anywhere else keeps its whole path', () => {
   ];
 
   // When
-  const named = files.map(([file, folder]) => ClaudeSteps.pathInFolder(file, folder));
+  const named = files.map(([file, folder]) => StepLabels.pathInFolder(file, folder));
 
   // Then
   assert.deepEqual(named, ['/home/me/notes.md', '/home/me/app-old/a.ts', '/home/me/App/a.ts', '/home/me/app']);
@@ -59,7 +59,7 @@ test('without a folder, a path stays whole', () => {
   ];
 
   // When
-  const named = files.map(([file, folder]) => ClaudeSteps.pathInFolder(file, folder));
+  const named = files.map(([file, folder]) => StepLabels.pathInFolder(file, folder));
 
   // Then
   assert.deepEqual(named, ['/home/me/app/a.ts', '/home/me/app/a.ts', '']);
@@ -75,8 +75,8 @@ function write(status: ToolStep['status'], file?: Pick<FileChange, 'path' | 'add
 
 // The verb a stopped step's row shows, from its label, or undefined when it has none.
 function stoppedVerb(step: ToolStep) {
-  const label = ClaudeSteps.stepLabel(step);
-  return label && ClaudeSteps.stepVerb(step, label);
+  const label = StepLabels.stepLabel(step);
+  return label && StepLabels.stepVerb(step, label);
 }
 
 test('the live row names a file Claude changes by its path from the folder', () => {
@@ -89,7 +89,7 @@ test('the live row names a file Claude changes by its path from the folder', () 
   ];
 
   // When
-  const texts = steps.map(([step, folder]) => ClaudeSteps.liveStepText(step, folder));
+  const texts = steps.map(([step, folder]) => StepLabels.liveStepText(step, folder));
 
   // Then
   assert.deepEqual(texts, ['Editing src/a.ts', 'Edited src/b.ts', 'Editing /home/me/app/src/a.ts']);
@@ -100,7 +100,7 @@ test('the live row still names a file Claude reads by its name', () => {
   const read: ToolStep = { id: 't2', type: 'tool', tool: 'Read', kind: 'tool', status: 'running', input: { file_path: '/home/me/app/src/a.ts' } };
 
   // When
-  const text = ClaudeSteps.liveStepText(read, '/home/me/app');
+  const text = StepLabels.liveStepText(read, '/home/me/app');
 
   // Then
   assert.equal(text, 'Reading a.ts');

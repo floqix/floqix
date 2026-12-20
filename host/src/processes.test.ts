@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Follower } from './follower.ts';
+import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
 import { Refusal } from './refusal.ts';
@@ -17,9 +17,9 @@ function fakeProcesses(t: TestContext, options: Partial<ProcessesOptions> = {}) 
   return { dataDir, processes };
 }
 
-// Sends what the processes are to turn down, as a test of its own checks, for a test of
-// what comes after it.
-function turnedDown(send: () => unknown) {
+// Sends what the processes are to turn down, and passes over the refusal, which a test of
+// its own checks, for a test of what comes after it.
+function ignoringRefusal(send: () => unknown) {
   try {
     send();
   } catch {
@@ -33,7 +33,7 @@ function turnedDown(send: () => unknown) {
 function firstProcess(t: TestContext) {
   const { processes } = fakeProcesses(t);
   const cwd = Testing.tempFolder();
-  const listener = new Follower();
+  const listener = new RecordingListener();
   processes.start('first', ['-p', '--verbose'], cwd, listener);
   processes.write('first', 1, 'hello\n');
   processes.end('first', 2);
@@ -45,7 +45,7 @@ function firstProcess(t: TestContext) {
 // and the end of its input. watcher follows it meanwhile, from its start to its end.
 // Resolves once it has ended.
 async function awayWhileItGoesOn(processes: Processes) {
-  const away = new Follower();
+  const away = new RecordingListener();
   processes.start('chat', [], Testing.tempFolder(), away);
   processes.write('chat', 1, 'one\n');
   await away.until((events) => Testing.printed(events).length === 2);
@@ -55,7 +55,7 @@ async function awayWhileItGoesOn(processes: Processes) {
   processes.detach('chat', away);
   processes.write('chat', 2, 'two\n');
   processes.end('chat', 3);
-  const watcher = new Follower();
+  const watcher = new RecordingListener();
   processes.attach('chat', 0, watcher).follow();
   await watcher.until(Testing.ended);
   return { away, seen, watcher };
@@ -64,7 +64,7 @@ async function awayWhileItGoesOn(processes: Processes) {
 // The process 'typing', followed by listener.
 function typing(t: TestContext) {
   const { processes } = fakeProcesses(t);
-  const listener = new Follower();
+  const listener = new RecordingListener();
   processes.start('typing', [], Testing.tempFolder(), listener);
   return { processes, listener };
 }
@@ -83,7 +83,7 @@ function typed(t: TestContext) {
 // errors and then exit with code 3 (see fakeClaude.ts).
 function exiting(t: TestContext) {
   const { processes } = fakeProcesses(t);
-  const listener = new Follower();
+  const listener = new RecordingListener();
   processes.start('exiting', [], Testing.tempFolder(), listener);
   processes.write('exiting', 1, 'stderr something broke\n');
   processes.write('exiting', 2, 'exit 3\n');
@@ -93,7 +93,7 @@ function exiting(t: TestContext) {
 // The process 'killed', followed by listener, which is to be killed.
 function toKill(t: TestContext) {
   const { processes } = fakeProcesses(t);
-  const listener = new Follower();
+  const listener = new RecordingListener();
   processes.start('killed', [], Testing.tempFolder(), listener);
   return { processes, listener };
 }
@@ -105,7 +105,7 @@ function toKill(t: TestContext) {
 function killedServersData(t: TestContext) {
   const dataDir = Testing.tempFolder();
   const { processes } = fakeProcesses(t, { dataDir });
-  const listener = new Follower();
+  const listener = new RecordingListener();
   const finishedCwd = Testing.tempFolder();
   processes.start('finished', [], finishedCwd, listener);
   processes.end('finished', 1);
@@ -126,11 +126,11 @@ function restartedIn(dataDir: string) {
 // The process 'done', followed by listener, which the app has tried to forget while it
 // runs, which is turned down (see "won’t forget a process that runs"), and then has
 // ended the input of.
-function done(t: TestContext) {
+function toForget(t: TestContext) {
   const { dataDir, processes } = fakeProcesses(t);
-  const listener = new Follower();
+  const listener = new RecordingListener();
   processes.start('done', [], Testing.tempFolder(), listener);
-  turnedDown(() => processes.forget('done'));
+  ignoringRefusal(() => processes.forget('done'));
   processes.end('done', 1);
   return { dataDir, processes, listener };
 }
@@ -140,7 +140,7 @@ test('answers a start with where the new process has got to', (t) => {
   const { processes } = fakeProcesses(t);
 
   // When
-  const state = processes.start('first', ['-p', '--verbose'], Testing.tempFolder(), new Follower());
+  const state = processes.start('first', ['-p', '--verbose'], Testing.tempFolder(), new RecordingListener());
 
   // Then
   assert.deepEqual(state, { seq: 0, input: 0, running: true });
@@ -222,7 +222,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
     else process.env.NODE_OPTIONS = before;
   });
   const { processes } = fakeProcesses(t);
-  const listener = new Follower();
+  const listener = new RecordingListener();
 
   // When
   processes.start('plain', [], Testing.tempFolder(), listener);
@@ -330,12 +330,12 @@ test('writes each input once, however often it comes, and in order', async (t) =
   // Sent again, as the app sends what it isn't sure arrived.
   processes.write('typing', 1, 'a\n');
   // Turned down, as it comes before input 2, and so never written.
-  turnedDown(() => processes.write('typing', 3, 'c\n'));
+  ignoringRefusal(() => processes.write('typing', 3, 'c\n'));
   processes.write('typing', 2, 'b\n');
   processes.end('typing', 3);
   processes.end('typing', 3);
   // Turned down, as the input has ended.
-  turnedDown(() => processes.write('typing', 4, 'd\n'));
+  ignoringRefusal(() => processes.write('typing', 4, 'd\n'));
   await listener.until(Testing.ended);
   // After the line that says how it was started.
   const [, ...rest] = Testing.printed(listener.events);
@@ -423,7 +423,7 @@ test('turns down killing a process that has ended', async (t) => {
 test('says when claude can’t start', async (t) => {
   // Given
   const { processes } = fakeProcesses(t, { command: 'no-such-claude-anywhere', commandArgs: [] });
-  const listener = new Follower();
+  const listener = new RecordingListener();
 
   // When
   processes.start('missing', [], Testing.tempFolder(), listener);
@@ -447,7 +447,7 @@ test('turns down a name it can’t use', (t) => {
   const names = ['', '../up', 'a/b', '.hidden', 'x'.repeat(129)];
 
   // When
-  const refused = names.filter((name) => Testing.failsWith(() => processes.start(name, [], cwd, new Follower()), Refusal));
+  const refused = names.filter((name) => Testing.failsWith(() => processes.start(name, [], cwd, new RecordingListener()), Refusal));
 
   // Then
   assert.deepEqual(refused, names);
@@ -457,10 +457,10 @@ test('turns down a name it has already', (t) => {
   // Given
   const { processes } = fakeProcesses(t);
   const cwd = Testing.tempFolder();
-  processes.start('taken', [], cwd, new Follower());
+  processes.start('taken', [], cwd, new RecordingListener());
 
   // When
-  const start = () => processes.start('taken', [], cwd, new Follower());
+  const start = () => processes.start('taken', [], cwd, new RecordingListener());
 
   // Then
   assert.throws(start, /already/);
@@ -472,7 +472,7 @@ test('turns down a folder that isn’t there', (t) => {
   const missing = path.join(Testing.tempFolder(), 'missing');
 
   // When
-  const start = () => processes.start('nowhere', [], missing, new Follower());
+  const start = () => processes.start('nowhere', [], missing, new RecordingListener());
 
   // Then
   assert.throws(start, /no folder/);
@@ -483,7 +483,7 @@ test('turns down a folder’s path that isn’t absolute', (t) => {
   const { processes } = fakeProcesses(t);
 
   // When
-  const start = () => processes.start('relative', [], 'workspace', new Follower());
+  const start = () => processes.start('relative', [], 'workspace', new RecordingListener());
 
   // Then
   assert.throws(start, /no folder/);
@@ -519,7 +519,7 @@ test('knows the processes from before the server stopped, and which it lost', as
 test('catches a listener up on a process it lost, to its end', async (t) => {
   // Given
   const { dataDir, listener } = killedServersData(t);
-  const catchingUp = new Follower();
+  const catchingUp = new RecordingListener();
 
   // When
   await listener.until(Testing.ended);
@@ -549,7 +549,7 @@ test('turns down input to a process it lost', async (t) => {
 test('won’t forget a process that runs', (t) => {
   // Given
   const { processes } = fakeProcesses(t);
-  processes.start('done', [], Testing.tempFolder(), new Follower());
+  processes.start('done', [], Testing.tempFolder(), new RecordingListener());
 
   // When
   const forget = () => processes.forget('done');
@@ -560,7 +560,7 @@ test('won’t forget a process that runs', (t) => {
 
 test('forgets a process that has ended', async (t) => {
   // Given
-  const { processes, listener } = done(t);
+  const { processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
@@ -572,7 +572,7 @@ test('forgets a process that has ended', async (t) => {
 
 test('deletes the files of a process it forgets', async (t) => {
   // Given
-  const { dataDir, processes, listener } = done(t);
+  const { dataDir, processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
@@ -584,7 +584,7 @@ test('deletes the files of a process it forgets', async (t) => {
 
 test('knows no process it has forgotten', async (t) => {
   // Given
-  const { processes, listener } = done(t);
+  const { processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
@@ -597,13 +597,13 @@ test('knows no process it has forgotten', async (t) => {
 
 test('numbers the events of a process from 1 when its name is used again', async (t) => {
   // Given
-  const { processes, listener } = done(t);
+  const { processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
   processes.forget('done');
   // The name can be used again, from a fresh start.
-  const again = new Follower();
+  const again = new RecordingListener();
   processes.start('done', [], Testing.tempFolder(), again);
   processes.end('done', 1);
   await again.until(Testing.ended);
@@ -615,8 +615,8 @@ test('numbers the events of a process from 1 when its name is used again', async
 test('ends every process as the server stops, and records how', async (t) => {
   // Given
   const { processes } = fakeProcesses(t);
-  const one = new Follower();
-  const two = new Follower();
+  const one = new RecordingListener();
+  const two = new RecordingListener();
   processes.start('one', [], Testing.tempFolder(), one);
   processes.start('two', [], Testing.tempFolder(), two);
 

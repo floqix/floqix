@@ -1,6 +1,6 @@
-import type { SubagentState } from '../../subagents.ts';
+import type { SubagentSummaryState } from '../../subagents.ts';
 
 export interface SubagentSummary {
   working: number;
-  state: SubagentState;
+  state: SubagentSummaryState;
 }
