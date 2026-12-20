@@ -10,9 +10,9 @@ import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 
 const TIMEOUT = 300_000;
 
-// What the turn under way shows that changes each second, the timer on the row at the end
-// of the conversation.
-const THINKING_TIME = { selector: '.thinking-label ~ .tabular-nums' };
+// The row at the end of the conversation while Claude works, which never holds still: its
+// dots beat, a band of light sweeps its words, and its timer counts.
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // How long Claude worked, once it has, which takes in how long the test took to answer.
 const WORKED_TIME = { name: /^\d+s$/, within: { name: /^Worked for \d+s$/ } };
@@ -59,7 +59,7 @@ test('Claude asks before it edits a file, with the change as a diff, in the text
   await app.find('Do you want to make this edit to notes.txt?');
 
   // Then
-  Screenshots.check({ 'permissions-edit': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'permissions-edit': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('Allow once lets the edit go ahead, and Claude goes on', { timeout: TIMEOUT }, async (t) => {
@@ -108,7 +108,7 @@ test('the chevron beside Allow once offers to allow the edit for the session or 
   await app.find(/^Always allow Edit\(notes\.txt\) in this project/);
 
   // Then
-  Screenshots.check({ 'permissions-more': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'permissions-more': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('edits to a file allowed for the session go ahead without asking again', { timeout: TIMEOUT }, async (t) => {
@@ -167,5 +167,5 @@ test('Claude asks before it runs a command, showing the command', { timeout: TIM
   await app.find('Do you want to run this command?');
 
   // Then
-  Screenshots.check({ 'permissions-command': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'permissions-command': await app.screenshot({ mask: [THINKING_ROW] }) });
 });

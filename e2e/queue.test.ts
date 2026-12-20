@@ -8,9 +8,10 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
-// What the turn under way shows that changes each second, the timer on the row at the end
-// of the conversation.
-const THINKING_TIME = { selector: '.thinking-label ~ .tabular-nums' };
+// The row at the end of the conversation while Claude works, which never holds still: its
+// dots beat, a band of light sweeps its words, and its timer counts. The test waits for
+// what it says before it takes its screenshot.
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // An app whose Claude is running the tests, which take a minute, for the message it was
 // sent, with messages, when given, sent after it, which wait in the queue; then, once
@@ -35,7 +36,7 @@ test('messages sent while Claude works wait in a queue over the text box', { tim
   await app.find('2 Queued Messages');
 
   // Then
-  Screenshots.check({ 'queue-waiting': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'queue-waiting': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('a queued message edited in the text box keeps the change once Enter is pressed', { timeout: TIMEOUT }, async (t) => {
@@ -52,7 +53,7 @@ test('a queued message edited in the text box keeps the change once Enter is pre
   await app.find('Then build it and lint it');
 
   // Then
-  Screenshots.check({ 'queue-edited': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'queue-edited': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('deleting a queued message takes it out of the queue', { timeout: TIMEOUT }, async (t) => {
@@ -65,7 +66,7 @@ test('deleting a queued message takes it out of the queue', { timeout: TIMEOUT }
   await app.gone('Then deploy it');
 
   // Then
-  Screenshots.check({ 'queue-deleted': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'queue-deleted': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('dragging a queued message by its grip moves it', { timeout: TIMEOUT }, async (t) => {
@@ -77,7 +78,7 @@ test('dragging a queued message by its grip moves it', { timeout: TIMEOUT }, asy
   await app.drag({ name: 'Drag to reorder queued message', nth: 1 }, { x: 0, y: -40 });
 
   // Then
-  Screenshots.check({ 'queue-moved': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'queue-moved': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('folding the queue hides every queued message', { timeout: TIMEOUT }, async (t) => {
@@ -89,7 +90,7 @@ test('folding the queue hides every queued message', { timeout: TIMEOUT }, async
   await app.gone('Then build it');
 
   // Then
-  Screenshots.check({ 'queue-folded': await app.screenshot({ mask: [THINKING_TIME] }) });
+  Screenshots.check({ 'queue-folded': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test('Stop sends every queued message at once, as one message', { timeout: TIMEOUT }, async (t) => {

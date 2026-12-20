@@ -1,0 +1,239 @@
+// The sessions in the sidebar: a new one, renamed or deleted from its menu or its trash,
+// what each one's agent is doing, unread and seen, the notification when one is done,
+// dragging one into another place, folding the list, and the sessions coming back when
+// the app starts again (see ui/src/components/sidebar/ and the notes in its folders).
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import type { App } from './lib/app.ts';
+import { Computer } from './lib/computer.ts';
+import { Screenshots } from './lib/screenshots.ts';
+import { Turn } from './lib/turn.ts';
+
+const TIMEOUT = 300_000;
+
+// A turn in which Claude answers text at once.
+function answering(text: string) {
+  return new Turn().thinking().reply(text).lines;
+}
+
+// A session's row in the sidebar, by its title, which the time since its last message,
+// such as "now", follows once it has one.
+function row(title: string) {
+  return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+}
+
+// An app with the sessions titled more open beside its first, Tab 1, such as Tab 2, in
+// order, the last of them the one shown.
+async function sessions(t: TestContext, more: string[] = []) {
+  const app = await Computer.make(t).startApp({ claude: [answering('The beds are watered.')] });
+  for (const title of more) {
+    await app.click('New tab');
+    await app.find(row(title));
+  }
+  return app;
+}
+
+// Sends text from the text box, and waits until the box has moved to the bottom of the
+// chat, as it does after a chat's first message. Opened partway, another tab would leave
+// it there, partway up, when you came back.
+async function sendAndSettle(app: App, text: string) {
+  await app.send(text);
+  await app.until(
+    'the text box to stop moving',
+    `new Promise((resolve) => {
+      const box = document.querySelector('textarea[aria-label="Prompt"]');
+      const top = box.getBoundingClientRect().top;
+      setTimeout(() => resolve(box.getBoundingClientRect().top === top), 500);
+    })`,
+  );
+}
+
+// An app in which Claude answered Tab 1's message while you were in Tab 2.
+async function answeredElsewhere(t: TestContext) {
+  const app = await Computer.make(t).startApp({ claude: [answering('The beds are watered.')] });
+  await sendAndSettle(app, 'Water the beds');
+  await app.click('New tab');
+  await app.find(row('Tab 2'));
+  await app.find({ name: /^Sessions, 1 unread$/ });
+  return app;
+}
+
+test("the Sessions heading's + opens a new session, ready for a message", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await Computer.make(t).startApp();
+
+  // When
+  await app.click('New tab');
+  await app.find(row('Tab 2'));
+
+  // Then
+  Screenshots.check({ 'sessions-new': await app.screenshot() });
+});
+
+test("a session's right-click menu offers Rename and Delete session", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Tab 2']);
+
+  // When
+  await app.click(row('Tab 1'), { button: 'right' });
+  await app.find({ selector: '[role="menuitem"]', name: 'Delete session' });
+
+  // Then
+  Screenshots.check({ 'sessions-menu': await app.screenshot({ pointing: true }) });
+});
+
+test("Rename turns a session's title into a field, which keeps a new name on Enter", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Tab 2']);
+  await app.click(row('Tab 1'), { button: 'right' });
+  await app.click({ selector: '[role="menuitem"]', name: 'Rename Tab 1' });
+  await app.find({ selector: 'input' });
+  await app.type('Watering rota');
+
+  // When
+  await app.press('Enter');
+  await app.find(row('Watering rota'));
+
+  // Then
+  Screenshots.check({ 'sessions-renamed': await app.screenshot() });
+});
+
+test("a session's trash asks first before it deletes the session", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Tab 2']);
+  await app.hover(row('Tab 1'));
+
+  // When
+  await app.click({ name: 'Delete session', within: row('Tab 1') });
+  await app.find('Are you sure you want to delete this session?');
+
+  // Then
+  Screenshots.check({ 'sessions-delete-asks': await app.screenshot() });
+});
+
+test('Delete in the popup deletes the session', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Tab 2']);
+  await app.hover(row('Tab 1'));
+  await app.click({ name: 'Delete session', within: row('Tab 1') });
+
+  // When
+  await app.click({ selector: 'button', name: 'Delete' });
+  await app.gone(row('Tab 1'));
+
+  // Then
+  Screenshots.check({ 'sessions-deleted': await app.screenshot() });
+});
+
+test("a session whose agent answers while you're in another is marked unread, and its heading counts it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await Computer.make(t).startApp({ claude: [answering('The beds are watered.')] });
+  await sendAndSettle(app, 'Water the beds');
+
+  // When
+  await app.click('New tab');
+  await app.find({ name: /^Sessions, 1 unread$/ });
+
+  // Then
+  Screenshots.check({ 'sessions-unread': await app.screenshot() });
+});
+
+test("a notification says when a session's agent is done while the window isn't focused", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // An app run hidden, as the tests run it, never has the focus, and says what it would
+  // show rather than show it.
+  const app = await Computer.make(t).startApp({ claude: [answering('The beds are watered.')] });
+
+  // When
+  await app.send('Water the beds');
+  const line = await app.printedLine(/Hidden, so not showing the notification/);
+
+  // Then
+  assert.match(line, /"Water the beds needs your input: Your agent is waiting on you to continue\."$/);
+});
+
+test('opening an unread session marks it seen', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredElsewhere(t);
+
+  // When
+  await app.click(row('Water the beds'));
+  await app.find({ name: /^Sessions$/ });
+
+  // Then
+  Screenshots.check({ 'sessions-seen': await app.screenshot() });
+});
+
+test("the button over a seen session's mark marks it unseen again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answeredElsewhere(t);
+  await app.click(row('Water the beds'));
+  await app.click('New tab');
+  await app.find(row('Tab 3'));
+  await app.hover(row('Water the beds'));
+
+  // When
+  await app.click({ name: 'Mark as unseen', within: row('Water the beds') });
+  await app.find({ name: /^Sessions, 1 unread$/ });
+
+  // Then
+  Screenshots.check({ 'sessions-unseen': await app.screenshot() });
+});
+
+test("a session's row dragged into another place stays there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Tab 2', 'Tab 3']);
+
+  // When
+  await app.drag(row('Tab 3'), { x: 0, y: -68 });
+
+  // Then
+  Screenshots.check({ 'sessions-moved': await app.screenshot() });
+});
+
+test("the Sessions heading's chevron folds its list away", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t, ['Tab 2']);
+
+  // When
+  await app.click({ name: /^Sessions$/ });
+  await app.gone(row('Tab 1'));
+
+  // Then
+  Screenshots.check({ 'sessions-folded': await app.screenshot() });
+});
+
+test('the sessions and their conversations come back when the app starts again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const computer = Computer.make(t);
+  const first = await computer.startApp({ claude: [answering('The beds are watered.')] });
+  await sendAndSettle(first, 'Water the beds');
+  // Claude's text shows as it writes it, and the answer is the chat's, to be saved, once
+  // its turn ends, as "Worked for" says.
+  await first.find({ name: /^Worked for \d+s$/ });
+  await first.click('New tab');
+  await first.find(row('Tab 2'));
+  await first.click(row('Water the beds'));
+  await first.close();
+
+  // When
+  const again = await computer.startApp();
+  await again.find('The beds are watered.');
+
+  // Then
+  Screenshots.check({ 'sessions-restored': await again.screenshot() });
+});
+
+test("what's in the text box comes through a reload of the page", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await sessions(t);
+  await app.click('Prompt');
+  await app.type('Now the herb bed');
+
+  // When
+  await app.reload();
+  await app.find(row('Tab 1'));
+
+  // Then
+  Screenshots.check({ 'sessions-reloaded': await app.screenshot() });
+});
