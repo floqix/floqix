@@ -276,9 +276,9 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 // The tab's claude ends first, with any command or subagent it runs in the background,
 // so nothing it does later lands in the conversation rolled back or changes the files
 // put back (see TabClaude.exit); the chat's next message starts another, on the
-// conversation as it was before the exchange. Then the files go back as they were, when restoreFiles asks (see
-// RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's runs are forgotten, so a
-// chat that starts over doesn't take up the answers rolled back.
+// conversation as it was before the exchange. Then the files go back as they were, when
+// restoreFiles asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's
+// runs are forgotten, so a chat that starts over doesn't take up the answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab to roll back." };
   if ([...runs.values()].some((run) => run.tabId === tabId && !run.finished)) {
