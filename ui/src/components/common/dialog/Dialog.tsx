@@ -63,10 +63,12 @@ function shownPrompt() {
 // 60ms and 70ms. Under reduced motion the panel doesn't animate.
 //
 // With back, it's a popup over another that goes back to it, such as a subagent's card
-// over the chat's map of its subagents (see AgentMap): an arrow before the title takes
-// the ✕'s place, as the Claude Code extension for VS Code draws its cards, and closes it
-// as the ✕ would. With closeDisabled, such as while what it asked for is under way, the
-// ✕ or the arrow is disabled.
+// over the chat's map of its subagents (see AgentMap): an arrow before the title, as the
+// Claude Code extension for VS Code draws its cards, goes back through
+// onOpenChange(false), as Escape and a click outside do. As the user asked, every popup
+// keeps its ✕ all the same, which there closes both it and the popup under it, through
+// onClose. With closeDisabled, such as while what it asked for is under way, the ✕ and
+// the arrow are disabled.
 //
 // focusOnOpen is the element to focus when it opens, such as the button it's for; by
 // default its first field or button. With none, or when the button that had focus goes,
@@ -83,6 +85,7 @@ interface DialogProps {
   description?: ReactNode;
   wide?: boolean;
   back?: boolean;
+  onClose?: () => void;
   closeDisabled?: boolean;
   focusOnOpen?: RefObject<HTMLElement | null>;
   returnFocusTo?: RefObject<HTMLElement | null>;
@@ -98,6 +101,7 @@ export function Dialog({
   description,
   wide = false,
   back = false,
+  onClose,
   closeDisabled = false,
   focusOnOpen,
   returnFocusTo,
@@ -121,6 +125,12 @@ export function Dialog({
     focusOnOpen.current.focus();
   }
 
+  // The ✕ of a popup over another closes both (see back above).
+  function handleCloseBoth() {
+    if (onClose) onClose();
+    else onOpenChange(false);
+  }
+
   function handleCloseAutoFocus(event: Event) {
     event.preventDefault();
     const back = [focusOnClose?.current, ...(focusPromptOnClose ? [] : [returnTo.current, returnFocusTo?.current])].find(
@@ -141,14 +151,26 @@ export function Dialog({
           {...(!description && { 'aria-describedby': undefined })}
           className={`fixed top-1/2 left-1/2 z-50 flex max-h-[min(680px,calc(100svh-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[24px] border border-border-overlay bg-popover text-foreground shadow-popover outline-none sm:rounded-[10px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:duration-120 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:duration-70 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:animate-none ${wide ? 'w-[min(560px,calc(100vw-24px))]' : 'w-[min(420px,calc(100vw-24px))]'}`}
         >
-          {!back && (
+          {back ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              disabled={closeDisabled}
+              onClick={handleCloseBoth}
+              aria-label="Close dialog"
+              title="Close"
+              className={`absolute top-3 right-3 z-10 ${QUIET_BUTTON}`}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          ) : (
             <RadixDialog.Close asChild>
               <button type="button" tabIndex={-1} disabled={closeDisabled} aria-label="Close dialog" title="Close (Esc)" className={`absolute top-3 right-3 z-10 ${QUIET_BUTTON}`}>
                 <X size={16} aria-hidden="true" />
               </button>
             </RadixDialog.Close>
           )}
-          <div className={`flex shrink-0 flex-col gap-1 p-5 ${back ? '' : 'pr-12'}`}>
+          <div className="flex shrink-0 flex-col gap-1 p-5 pr-12">
             {back ? (
               // The arrow sits 8px before the title, its own left edge in line with the
               // line under it.

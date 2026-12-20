@@ -99,6 +99,7 @@ export function BackgroundMap({ open, onOpenChange, subagent, commands, renderTe
           renderText={renderText}
           returnFocusTo={openedFrom}
           onBack={() => setCardOpen(false)}
+          onClose={() => handleOpenChange(false)}
         />
       )}
       {shownCommand && (
