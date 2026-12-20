@@ -25,7 +25,8 @@ const EXPLORING_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS', 'WebSearch', 'Web
 // How a run of exploring calls sums itself up, by what each did: "Read 3 files ·
 // Searched for 2 patterns". Undefined when one of them is something else.
 function explorationSummary(steps: ToolStep[]) {
-  const counts = new Map<string, number>();
+  // What each call did, in order.
+  const kinds: string[] = [];
   for (const step of steps) {
     const label = step.kind === 'tool' ? StepLabels.stepLabel(step) : undefined;
     let kind;
@@ -57,11 +58,12 @@ function explorationSummary(steps: ToolStep[]) {
       default:
         return undefined;
     }
-    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    kinds.push(kind);
   }
   const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-  return [...counts]
-    .map(([kind, count]) => {
+  return [...new Set(kinds)]
+    .map((kind) => {
+      const count = kinds.filter((each) => each === kind).length;
       switch (kind) {
         case 'read':
           return `Read ${plural(count, 'file', 'files')}`;

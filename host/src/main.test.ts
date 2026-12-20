@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { test, type TestContext } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { HostServerCommand } from './hostServerCommand.ts';
 import { Protocol } from './protocol.ts';
 import { Testing } from './testing.ts';
-
-const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 
 // What the app asks the server here: hello, with the server's protocol, and then the list
 // of its processes.
@@ -20,34 +16,10 @@ function place() {
   return { socket: Testing.socketPath(), data: Testing.tempFolder() };
 }
 
-// Runs host-server with args, with the server's socket and folder (where) in its
-// environment, as the tests can't have the container's.
-function hostServer(args: string[], where: { socket: string; data: string }) {
-  const child = spawn(process.execPath, [MAIN, ...args], {
-    env: { ...process.env, HOST_SERVER_SOCKET: where.socket, HOST_SERVER_DATA: where.data },
-  });
-  child.stdout.setEncoding('utf8');
-  child.stderr.setEncoding('utf8');
-  let output = '';
-  let errors = '';
-  child.stdout.on('data', (chunk: string) => (output += chunk));
-  child.stderr.on('data', (chunk: string) => (errors += chunk));
-  return {
-    child,
-    output: () => output,
-    errors: () => errors,
-    // Resolves with its exit code once it has ended.
-    async ended() {
-      const [code] = await once(child, 'close');
-      return code;
-    },
-  };
-}
-
 // Runs host-server, to serve at where, and resolves once it says it's listening. It's
 // ended when the test t ends.
 async function serving(t: TestContext, where: { socket: string; data: string }) {
-  const server = hostServer([], where);
+  const server = new HostServerCommand([], where);
   t.after(() => server.child.kill());
   await new Promise<void>((resolve, reject) => {
     server.child.stderr.on('data', () => {
@@ -60,7 +32,7 @@ async function serving(t: TestContext, where: { socket: string; data: string }) 
 // Runs host-server connect at where, as the app does: it sends REQUESTS, and then lets go,
 // ending its input.
 function connect(where: { socket: string; data: string }) {
-  const app = hostServer(['connect'], where);
+  const app = new HostServerCommand(['connect'], where);
   for (const request of REQUESTS) app.child.stdin.write(`${JSON.stringify(request)}\n`);
   app.child.stdin.end();
   return app;
@@ -104,7 +76,7 @@ test('host-server won’t serve where a server runs already', async (t) => {
   await connect(where).ended();
 
   // When
-  const code = await hostServer([], where).ended();
+  const code = await new HostServerCommand([], where).ended();
 
   // Then
   assert.equal(code, 1);
@@ -118,7 +90,7 @@ test('host-server says so when a server runs already where it would serve', asyn
   await connect(where).ended();
 
   // When
-  const another = hostServer([], where);
+  const another = new HostServerCommand([], where);
   await another.ended();
 
   // Then
@@ -130,7 +102,7 @@ test('host-server connect ends with code 1 when there’s no server to reach', a
   const where = place();
 
   // When
-  const app = hostServer(['connect'], where);
+  const app = new HostServerCommand(['connect'], where);
   app.child.stdin.end();
   const code = await app.ended();
 
@@ -143,7 +115,7 @@ test('host-server connect says so when there’s no server to reach', async () =
   const where = place();
 
   // When
-  const app = hostServer(['connect'], where);
+  const app = new HostServerCommand(['connect'], where);
   app.child.stdin.end();
   await app.ended();
 
@@ -156,7 +128,7 @@ test('host-server ends with code 2 given a command it hasn’t got', async () =>
   const where = place();
 
   // When
-  const code = await hostServer(['dance'], where).ended();
+  const code = await new HostServerCommand(['dance'], where).ended();
 
   // Then
   assert.equal(code, 2);
@@ -167,7 +139,7 @@ test('host-server turns down a command it hasn’t got, saying which it has', as
   const where = place();
 
   // When
-  const app = hostServer(['dance'], where);
+  const app = new HostServerCommand(['dance'], where);
   await app.ended();
 
   // Then

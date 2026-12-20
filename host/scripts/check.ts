@@ -12,17 +12,14 @@
 // were killed left behind, and what any check that's running has made, so run it only
 // when no other check runs.
 import assert from 'node:assert/strict';
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EventRecorder } from '../src/eventRecorder.ts';
-import type { EventMessage } from '../src/interfaces/EventMessage.ts';
-import type { Requests } from '../src/interfaces/Requests.ts';
-import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
+import { Protocol, type ProcessEvent } from '../src/protocol.ts';
 import { Testing } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
+import { ContainerConnection } from './containerConnection.ts';
 
 // The folder the image builds from: host/, beside scripts/.
 const HOST_FOLDER = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -34,7 +31,7 @@ const VOLUMES = [
   [`${NAME}-server`, '/var/lib/host-server'],
 ];
 
-// How the app starts claude (see launchClaude in the app's ClaudeInput.main.ts), and a
+// How the app starts claude (see TabClaude in the app's tabClaude.main.ts), and a
 // message for it, as a line of stream-json.
 const APP_ARGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--replay-user-messages'];
 const MESSAGE = `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } })}\n`;
@@ -72,71 +69,12 @@ async function startContainer() {
   await Testing.waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
 }
 
-// Resolves once child has ended, as it may have already.
-async function exited(child: ChildProcess) {
-  if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
-}
-
-// Waits for promise, failing with message after ms.
-async function within<T>(promise: Promise<T>, ms: number, message: string) {
-  let timer: NodeJS.Timeout | undefined;
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(message)), ms);
-  });
-  try {
-    return await Promise.race([promise, late]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// A connection to the host server in the container, as the app makes one through ssh: it
-// says hello, sends requests and waits for their answers (request), and keeps the events
-// that come (events, until). drop ends it as a network that goes does, without a word.
+// A connection to the host server in the container (see ContainerConnection), which has
+// said hello, as the app does first.
 async function connect() {
-  const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
-  const recorder = new EventRecorder();
-  const answers = new Map<number, (response: Response) => void>();
-  let partial = '';
-  let lastId = 0;
-  child.stdout.setEncoding('utf8');
-  child.stdout.on('data', (chunk: string) => {
-    const lines = (partial + chunk).split('\n');
-    partial = lines.pop() ?? '';
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      // The host server's own messages.
-      const message = JSON.parse(line) as Response | EventMessage;
-      if (!('id' in message)) recorder.add([message.params]);
-      else if (typeof message.id === 'number') answers.get(message.id)?.(message);
-    }
-  });
-  // Writing after a drop fails, which the drop meant to happen.
-  child.stdin.on('error', () => {});
-
-  async function request<M extends Method>(method: M, params: Requests[M]['params']) {
-    const id = ++lastId;
-    const answered = new Promise<Response>((resolve) => answers.set(id, resolve));
-    child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
-    const response = await within(answered, 30000, `The host server didn't answer ${method}.`);
-    if ('error' in response) throw new Error(`The host server turned down ${method}: ${response.error.message}`);
-    // The server answers each method with that method's result (see Requests).
-    return response.result as Requests[M]['result'];
-  }
-
-  assert.deepEqual(await request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION });
-  return {
-    ...recorder,
-    request,
-    async close() {
-      child.stdin.end();
-      await exited(child);
-    },
-    async drop() {
-      child.kill('SIGKILL');
-      await exited(child);
-    },
-  };
+  const app = new ContainerConnection(NAME);
+  assert.deepEqual(await app.request('hello', { protocol: Protocol.VERSION }), { protocol: Protocol.VERSION });
+  return app;
 }
 
 // What a process printed, as text, and as the lines of JSON claude prints in stream-json.

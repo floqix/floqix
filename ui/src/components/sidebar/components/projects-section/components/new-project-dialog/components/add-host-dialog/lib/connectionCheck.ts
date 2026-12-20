@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { HostCheckProblem } from '@/lib/bridge';
 import { HostLine, type HostTarget } from './hostLine';
 
@@ -15,10 +15,19 @@ export type CheckState =
 // The Add a host popup's check that the app can reach a host, run from here a step at a
 // time, each by the main process (see hostCheck.main.ts), so the popup can say which step
 // is under way: the app's container on this computer, in one; or a host on another, in
-// two, reaching it, then signing in over SSH to its container.
+// two, reaching it, then signing in over SSH to its container. One ConnectionCheck runs
+// one popup's checks, one at a time, made for it by useConnectionCheck.
 export class ConnectionCheck {
   // How long a step runs before the popup says it's still trying, in ms.
   private static readonly SLOW_MS = 2000;
+
+  // Where the check is, and what to tell when that changes.
+  private now: CheckState = { phase: 'idle' };
+  private readonly listeners = new Set<() => void>();
+  // The name of the check under way, or null, so the answers of one that was ended are
+  // passed over.
+  private underWay: string | null = null;
+  private slowTimer: number | undefined;
 
   // What each step of a check of target says while it's under way.
   static steps(target: HostTarget) {
@@ -26,65 +35,79 @@ export class ConnectionCheck {
     return [`Reaching ${HostLine.addressesOf(target)}…`, 'Signing in over SSH…'];
   }
 
-  // A check for the popup to run: where it is (state); start(line), which checks the host
-  // line says how to reach (see HostLine), from the first step, ending any check under
-  // way; reset(), which ends the check under way and goes back to idle; and end(), which
-  // ends it and leaves state as it is, as when the popup closes, so what it shows stays as
-  // it fades. A check under way ends when the popup goes too.
+  // The check for the popup that calls it, made once for it, which draws the popup again
+  // each time where the check is changes. A check under way ends when the popup goes.
   static useConnectionCheck() {
-    const [state, setState] = useState<CheckState>({ phase: 'idle' });
-    // The name of the check under way, or null, so the answers of one that was ended are
-    // passed over.
-    const current = useRef<string | null>(null);
-    const slowTimer = useRef<number | undefined>(undefined);
+    const made = useRef<ConnectionCheck | null>(null);
+    made.current ??= new ConnectionCheck();
+    const check = made.current;
+    useSyncExternalStore(check.subscribe, check.state);
+    useEffect(() => () => check.end(), [check]);
+    return check;
+  }
 
-    useEffect(() => () => end(), []);
+  // Where the check is.
+  readonly state = () => this.now;
 
-    function end() {
-      window.clearTimeout(slowTimer.current);
-      const check = current.current;
-      current.current = null;
-      if (check) void window.hosts.stopCheck(check);
+  // Checks the host that line says how to reach (see HostLine), from the first step,
+  // ending any check under way.
+  async start(line: string) {
+    this.end();
+    const target = HostLine.read(line);
+    if ('problem' in target) {
+      this.change({ phase: 'failed', step: 0, problem: { what: target.problem, fix: '' } });
+      return;
     }
-
-    function reset() {
-      end();
-      setState({ phase: 'idle' });
-    }
-
-    async function start(line: string) {
-      end();
-      const target = HostLine.read(line);
-      if ('problem' in target) {
-        setState({ phase: 'failed', step: 0, problem: { what: target.problem, fix: '' } });
+    const steps = ConnectionCheck.steps(target);
+    const check = crypto.randomUUID();
+    this.underWay = check;
+    for (const [step, doing] of steps.entries()) {
+      this.change({ phase: 'checking', step, doing, slow: false });
+      this.slowTimer = window.setTimeout(() => {
+        if (this.underWay === check) this.change({ phase: 'checking', step, doing, slow: true });
+      }, ConnectionCheck.SLOW_MS);
+      let problem: HostCheckProblem | null;
+      try {
+        problem = await window.hosts.checkStep(check, line, step);
+      } catch (error) {
+        problem = { what: "The check didn't finish.", fix: error instanceof Error ? error.message : 'Try again.' };
+      }
+      if (this.underWay !== check) return;
+      window.clearTimeout(this.slowTimer);
+      if (problem) {
+        this.underWay = null;
+        this.change({ phase: 'failed', step, problem });
         return;
       }
-      const steps = ConnectionCheck.steps(target);
-      const check = crypto.randomUUID();
-      current.current = check;
-      for (const [step, doing] of steps.entries()) {
-        setState({ phase: 'checking', step, doing, slow: false });
-        slowTimer.current = window.setTimeout(() => {
-          if (current.current === check) setState({ phase: 'checking', step, doing, slow: true });
-        }, ConnectionCheck.SLOW_MS);
-        let problem: HostCheckProblem | null;
-        try {
-          problem = await window.hosts.checkStep(check, line, step);
-        } catch (error) {
-          problem = { what: "The check didn't finish.", fix: error instanceof Error ? error.message : 'Try again.' };
-        }
-        if (current.current !== check) return;
-        window.clearTimeout(slowTimer.current);
-        if (problem) {
-          current.current = null;
-          setState({ phase: 'failed', step, problem });
-          return;
-        }
-      }
-      current.current = null;
-      setState({ phase: 'connected' });
     }
+    this.underWay = null;
+    this.change({ phase: 'connected' });
+  }
 
-    return { state, start, reset, end };
+  // Ends any check under way, and goes back to idle.
+  reset() {
+    this.end();
+    this.change({ phase: 'idle' });
+  }
+
+  // Ends the check under way, and leaves where it was as it is, as when the popup closes,
+  // so what it shows stays as it fades.
+  end() {
+    window.clearTimeout(this.slowTimer);
+    const check = this.underWay;
+    this.underWay = null;
+    if (check) void window.hosts.stopCheck(check);
+  }
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private change(state: CheckState) {
+    this.now = state;
+    for (const listener of this.listeners) listener();
   }
 }

@@ -3,20 +3,14 @@
 // folder picker, and whether a folder typed in is there.
 import fs from 'node:fs';
 import path from 'node:path';
-import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron';
 import { Bridge } from '../../../../../../lib/bridge.main.ts';
+import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
 
 // Opens the system's folder picker over the window that asked, in the folder typed so far
 // (start) when there is one, and resolves with the folder picked, or null.
-Bridge.handle('projects:choose-folder', async (event, start) => {
-  const options: OpenDialogOptions = {
-    title: "Choose the project's folder",
-    properties: ['openDirectory'],
-    ...(typeof start === 'string' && path.isAbsolute(start.trim()) && { defaultPath: start.trim() }),
-  };
-  const window = BrowserWindow.fromWebContents(event.sender);
-  const result = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
-  return result.canceled ? null : (result.filePaths[0] ?? null);
+Bridge.handle('projects:choose-folder', (event, start) => {
+  const typed = typeof start === 'string' ? start.trim() : '';
+  return FolderPicker.pick(event.sender, "Choose the project's folder", path.isAbsolute(typed) ? typed : undefined);
 });
 
 // Whether text names a folder that's there: { path }, its full path, or { error }, what

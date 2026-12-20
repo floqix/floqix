@@ -16,6 +16,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { HostCheckProblem } from '../../../../../../../../../lib/bridge.ts';
 import { AppKey } from './appKey.main.ts';
 import { Docker } from './docker.main.ts';
+import { HostCheckStep } from './hostCheckStep.main.ts';
 import { HostLine, type HostTarget } from './hostLine.ts';
 import { Ssh } from './ssh.main.ts';
 
@@ -37,12 +38,7 @@ export class HostCheck {
   // installers can't take that file, so it's copied here: change the two together.
   private static readonly PROTOCOL_VERSION = 1;
 
-  // What a step ends with when its check is stopped, which the page passes over.
-  private static readonly STOPPED: HostCheckProblem = { what: 'Stopped.', fix: '' };
-
-  // What ends the step under way of each check, by the check's name, for stop; and the
-  // address each check reached in its first step, for its second.
-  private static readonly running = new Map<string, () => void>();
+  // The address each check reached in its first step, for its second.
   private static readonly reachedAt = new Map<string, Address>();
 
   // Runs the step numbered step of the check named check, of the host line (see
@@ -62,15 +58,13 @@ export class HostCheck {
   // stopped.
   static stop(check: string) {
     HostCheck.reachedAt.delete(check);
-    HostCheck.running.get(check)?.();
+    HostCheckStep.stop(check);
   }
 
   // A step of the check named check that passes after PRETEND_MS, as on a host that
   // answers, for an app started with --mock-hosts (see AddHostDialog.main.ts).
   static pretend(check: string): Promise<HostCheckProblem | null> {
-    return new Promise((resolve) => {
-      HostCheck.finisher(check, resolve, () => {}, HostCheck.PRETEND_MS, null);
-    });
+    return new HostCheckStep(check, HostCheck.PRETEND_MS, null, () => {}).result();
   }
 
   // Whether something at host takes connections on port, as the first step does for each
@@ -86,38 +80,42 @@ export class HostCheck {
   // network doesn't know, and otherwise that nothing answered, on the port of the first,
   // as a host's addresses share one.
   private static reachAny(check: string, addresses: Address[]): Promise<HostCheckProblem | null> {
-    return new Promise((resolve) => {
-      const all = addresses.map((each) => each.host).join(' or ');
-      const port = addresses[0]?.port ?? HostLine.SSH_PORT;
-      const sockets: net.Socket[] = [];
-      const codes: (string | undefined)[] = [];
-      const finish = HostCheck.finisher(
-        check,
-        resolve,
-        () => {
-          for (const socket of sockets) socket.destroy();
-        },
-        HostCheck.REACH_MS,
-        HostCheck.reachProblem(all, 'ETIMEDOUT', port),
-      );
-      addresses.forEach((address, index) => {
-        const socket = net.connect({ host: address.host, port: address.port });
-        sockets.push(socket);
-        socket.once('connect', () => {
-          HostCheck.reachedAt.set(check, address);
-          finish(null);
-        });
-        socket.once('error', (error: NodeJS.ErrnoException) => {
-          codes[index] = error.code ?? 'ERROR';
-          if (codes.filter(Boolean).length < addresses.length) return;
-          const refused = codes.indexOf('ECONNREFUSED');
-          const unknown = codes.findIndex((code) => code === 'ENOTFOUND' || code === 'EAI_AGAIN');
-          const closest = refused >= 0 ? refused : unknown;
-          const at = addresses[closest];
-          finish(at ? HostCheck.reachProblem(at.host, codes[closest], at.port) : HostCheck.reachProblem(all, 'ETIMEDOUT', port));
-        });
+    const sockets: net.Socket[] = [];
+    const codes: (string | undefined)[] = [];
+    const step = new HostCheckStep(check, HostCheck.REACH_MS, HostCheck.nothingAnswered(addresses), () => {
+      for (const socket of sockets) socket.destroy();
+    });
+    addresses.forEach((address, index) => {
+      const socket = net.connect({ host: address.host, port: address.port });
+      sockets.push(socket);
+      socket.once('connect', () => {
+        HostCheck.reachedAt.set(check, address);
+        step.end(null);
+      });
+      socket.once('error', (error: NodeJS.ErrnoException) => {
+        codes[index] = error.code ?? 'ERROR';
+        if (codes.filter(Boolean).length < addresses.length) return;
+        step.end(HostCheck.closestProblem(addresses, codes));
       });
     });
+    return step.result();
+  }
+
+  // What went wrong at the address that came closest, once none of addresses has answered,
+  // by the error each gave (codes, in the same order): one that turned the connection
+  // away, then one the network doesn't know, and otherwise that nothing answered.
+  private static closestProblem(addresses: Address[], codes: (string | undefined)[]) {
+    const refused = codes.indexOf('ECONNREFUSED');
+    const unknown = codes.findIndex((code) => code === 'ENOTFOUND' || code === 'EAI_AGAIN');
+    const closest = refused >= 0 ? refused : unknown;
+    const at = addresses[closest];
+    return at ? HostCheck.reachProblem(at.host, codes[closest], at.port) : HostCheck.nothingAnswered(addresses);
+  }
+
+  // What went wrong when nothing answered at any of addresses, on the port of the first, as
+  // a host's addresses share one.
+  private static nothingAnswered(addresses: Address[]) {
+    return HostCheck.reachProblem(addresses.map((each) => each.host).join(' or '), 'ETIMEDOUT', addresses[0]?.port ?? HostLine.SSH_PORT);
   }
 
   // The second step for a host on another computer: signing in at address with the app's
@@ -138,55 +136,27 @@ export class HostCheck {
   // this computer, or a host's address, which ssh reaches on port. The host server answers
   // with a line of JSON (see host/src/protocol.ts).
   private static talk(check: string, child: ChildProcessWithoutNullStreams, program: 'docker' | 'ssh', where: string, port = HostLine.SSH_PORT) {
-    return new Promise<HostCheckProblem | null>((resolve) => {
-      let stdout = '';
-      let stderr = '';
-      const finish = HostCheck.finisher(check, resolve, () => child.kill(), HostCheck.CONTAINER_MS, {
-        what: `The app's container ${HostCheck.on(where)} didn't answer.`,
-        fix: 'Start it again with the snippet in New host.',
-      });
-      child.stdout.setEncoding('utf8');
-      child.stdout.on('data', (chunk: string) => {
-        stdout += chunk;
-        const end = stdout.indexOf('\n');
-        if (end >= 0) finish(HostCheck.helloProblem(where, stdout.slice(0, end)));
-      });
-      child.stderr.setEncoding('utf8');
-      child.stderr.on('data', (chunk: string) => {
-        stderr += chunk;
-      });
-      child.once('error', (error: NodeJS.ErrnoException) => finish(HostCheck.startProblem(program, error)));
-      child.once('close', (code) =>
-        finish(program === 'ssh' && code === 255 ? HostCheck.signInProblem(where, stderr, port) : HostCheck.containerProblem(where, stderr)),
-      );
-      // What's written can't arrive when the program has already ended, which close says.
-      child.stdin.on('error', () => {});
-      child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: HostCheck.PROTOCOL_VERSION } })}\n`);
+    const step = new HostCheckStep(check, HostCheck.CONTAINER_MS, HostCheck.unansweredProblem(where), () => child.kill());
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      stdout += chunk;
+      const end = stdout.indexOf('\n');
+      if (end >= 0) step.end(HostCheck.helloProblem(where, stdout.slice(0, end)));
     });
-  }
-
-  // How a step ends: once only, whichever comes first of what it waits for, its timeout,
-  // which ends it with late, and stop, which ends it as stopped. end lets go of what the
-  // step started, such as its ssh.
-  private static finisher(
-    check: string,
-    resolve: (problem: HostCheckProblem | null) => void,
-    end: () => void,
-    timeoutMs: number,
-    late: HostCheckProblem | null,
-  ) {
-    let done = false;
-    const finish = (problem: HostCheckProblem | null) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      HostCheck.running.delete(check);
-      end();
-      resolve(problem);
-    };
-    const timer = setTimeout(() => finish(late), timeoutMs);
-    HostCheck.running.set(check, () => finish(HostCheck.STOPPED));
-    return finish;
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk: string) => {
+      stderr += chunk;
+    });
+    child.once('error', (error: NodeJS.ErrnoException) => step.end(HostCheck.startProblem(program, error)));
+    child.once('close', (code) =>
+      step.end(program === 'ssh' && code === 255 ? HostCheck.signInProblem(where, stderr, port) : HostCheck.containerProblem(where, stderr)),
+    );
+    // What's written can't arrive when the program has already ended, which close says.
+    child.stdin.on('error', () => {});
+    child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: HostCheck.PROTOCOL_VERSION } })}\n`);
+    return step.result();
   }
 
   // "on" where, for a sentence: on 192.168.1.20, or on this computer.
@@ -237,6 +207,12 @@ export class HostCheck {
     if (said.includes('could not resolve hostname')) return HostCheck.reachProblem(address, 'ENOTFOUND', port);
     if (said.includes('timed out') || said.includes('no route to host')) return HostCheck.reachProblem(address, 'ETIMEDOUT', port);
     return { what: `SSH couldn't sign in to ${address}.`, fix: HostCheck.lastLine(stderr) || 'Try again.' };
+  }
+
+  // What went wrong when the app's container at where, this computer or a host's address,
+  // didn't answer in time.
+  private static unansweredProblem(where: string): HostCheckProblem {
+    return { what: `The app's container ${HostCheck.on(where)} didn't answer.`, fix: 'Start it again with the snippet in New host.' };
   }
 
   // What went wrong reaching the app's container at where, this computer or a host's

@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): turns what claude prints while it
-// works on an answer, one stream-json message per line (see launchClaude in
-// ClaudeInput.main.ts beside this file), into the steps the chat shows. Each step is one
+// works on an answer, one stream-json message per line (see TabClaude in
+// lib/tabClaude.main.ts beside this file), into the steps the chat shows. Each step is one
 // of:
 // - { id, type: 'text', text }: what Claude wrote between its tool calls.
 // - { id, type: 'thinking', text }: the summary of Claude's thinking, when claude sends
@@ -195,13 +195,9 @@ export class ClaudeSteps {
   }
 
   take(reply?: string) {
-    let end = this.steps.length;
-    while (end > 0) {
-      const last = this.steps[end - 1];
-      if (last.type !== 'text' || last.parent || !reply?.includes(last.text.trim())) break;
-      end -= 1;
-    }
-    const taken = this.steps.slice(0, end);
+    // Up to the last step that isn't text of the reply's (see above).
+    const last = this.steps.findLastIndex((step) => step.type !== 'text' || step.parent || !reply?.includes(step.text.trim()));
+    const taken = this.steps.slice(0, last + 1);
     if (this.stopping) {
       for (const step of taken) {
         if (step.type !== 'tool' || step.status !== 'running') continue;

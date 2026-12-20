@@ -2,6 +2,7 @@
 // which Node runs, can check them too.
 import type { ChatMessage } from '../../../lib/bridge.ts';
 import type { RollbackPoint } from './interfaces/RollbackPoint.ts';
+import { ExchangeTracker } from './exchangeTracker.ts';
 
 export class Rollback {
   // Where each answer in the conversation (messages) can be rolled back to (see
@@ -15,17 +16,15 @@ export class Rollback {
   // exchange before it.
   static points(messages: ChatMessage[]) {
     const points = new Map<number, RollbackPoint>();
-    // Where the answer before the exchange is in messages, or -1 before the first.
-    let before = -1;
+    const exchanges = new ExchangeTracker();
     messages.forEach((message, index) => {
       if (message.role === 'user') return;
-      const start = before + 1;
+      const { start, before } = exchanges.end(message, index);
       const first = messages[start];
-      const resumeAt = before < 0 ? null : messages[before].forkPoint;
+      const resumeAt = before ? before.forkPoint : null;
       const messageId = first.role === 'user' ? (first.runId ?? first.steerId) : undefined;
       const answered = message.role === 'claude' || message.role === 'stopped';
       if (answered && start < index && messageId && resumeAt !== undefined) points.set(index, { start, resumeAt, messageId });
-      before = index;
     });
     return points;
   }

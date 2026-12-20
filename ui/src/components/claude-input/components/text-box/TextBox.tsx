@@ -3,6 +3,7 @@ import { Attachments } from '@/components/claude-input/attachments';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { ContextReading, PermissionMode, PermissionRequest, SavedPaste, SentFile } from '@/lib/bridge';
+import { IdSource } from '@/lib/idSource';
 import { SessionStore } from '@/lib/sessionStore';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
@@ -168,8 +169,10 @@ export function TextBox({
   const [modifierHeld, setModifierHeld] = useState(false);
   // A steer on its way: the box waits for it before taking another.
   const [steering, setSteering] = useState(false);
-  // How many times Ctrl/Cmd+Enter in the empty box has asked QueuedMessages to steer the
-  // next queued message.
+  // The latest press of Ctrl/Cmd+Enter in the empty box that asked QueuedMessages to steer
+  // the next queued message, 0 before the first: each gets a new id (steerNextIds), so
+  // QueuedMessages can tell a press it hasn't acted on yet.
+  const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lastSentAt = useRef(0);
@@ -337,7 +340,7 @@ export function TextBox({
     else if (!modifier || !working) send();
     else if (sendable) steer();
     else if (unavailable === undefined && queue.length > 0 && !event.repeat && Date.now() - lastSentAt.current >= STEER_NEXT_AFTER_SEND_MS) {
-      setSteerNextRequest((count) => count + 1);
+      setSteerNextRequest(steerNextIds.newId());
     }
   }
 

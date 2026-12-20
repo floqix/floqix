@@ -3,17 +3,18 @@
 // each call against.
 import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
 import type { ChannelTraffic, Events, Requests } from './bridge.ts';
+import { ChannelTrafficTotal } from './channelTrafficTotal.main.ts';
 
 export class Bridge {
   // What has passed on each channel since the app started, for the Performance page (see
   // ChannelTraffic in bridge.ts and PerformanceMonitor.main.ts), by direction and channel.
   // Counting costs a clock reading and an addition per message, so it's always on, and the
   // page sees what happened before it opened.
-  private static readonly passed = new Map<string, ChannelTraffic>();
+  private static readonly passed = new Map<string, ChannelTrafficTotal>();
 
   // What has passed on each channel since the app started, as copies.
   static traffic(): ChannelTraffic[] {
-    return [...Bridge.passed.values()].map((each) => ({ ...each }));
+    return [...Bridge.passed.values()].map((total) => total.traffic());
   }
 
   // Answers the page's requests on channel (see Requests) with handler, which gets the
@@ -57,10 +58,8 @@ export class Bridge {
 
   private static count(direction: ChannelTraffic['direction'], channel: string, busyMs: number, answerMs: number) {
     const key = `${direction} ${channel}`;
-    const each = Bridge.passed.get(key) ?? { channel, direction, count: 0, busyMs: 0, answerMs: 0 };
-    each.count += 1;
-    each.busyMs += busyMs;
-    each.answerMs += answerMs;
-    Bridge.passed.set(key, each);
+    const total = Bridge.passed.get(key) ?? new ChannelTrafficTotal(channel, direction);
+    total.record(busyMs, answerMs);
+    Bridge.passed.set(key, total);
   }
 }

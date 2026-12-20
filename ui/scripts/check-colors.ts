@@ -14,15 +14,13 @@
 //   bg-(--fill)
 // - one of shadcn/ui's colour names that colors.css doesn't set, such as
 //   text-card-foreground, which would draw shadcn's colour instead of ours
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { SourceFiles } from './lib/sourceFiles.ts';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const src = path.join(root, 'src');
-const colorsFile = path.join(src, 'styles', 'colors.css');
-const shadcnTheme = path.join(src, 'index.css');
-const ignored = [path.join(src, 'components', 'ui') + path.sep, colorsFile, shadcnTheme];
+const colorsFile = path.join(SourceFiles.SRC, 'styles', 'colors.css');
+const shadcnTheme = path.join(SourceFiles.SRC, 'index.css');
+const ignored = ['components/ui/', 'styles/colors.css', 'index.css'];
 
 // The palette's names: each --color-<name> and --shadow-<name> in colors.css.
 const palette = readFileSync(colorsFile, 'utf8');
@@ -57,39 +55,37 @@ const NAMED = new RegExp(String.raw`(?<![\w-])(?:${NAMES})(?![\w-])`, 'g');
 // Tailwind writes a space in an arbitrary value as _, so _ separates words there.
 CHECKS.push([new RegExp(String.raw`\[[^\]\s'"\x60]*?(?<![A-Za-z0-9-])(?:${NAMES})(?![A-Za-z0-9-])[^\]\s'"\x60]*\]`, 'g'), 'a named colour']);
 
-// Comments may name a colour, so they're blanked first, keeping the lines where they
-// were (as in check-text-styles.ts).
-function withoutComments(text: string, file: string) {
-  const blank = (match: string) => match.replace(/[^\n]/g, ' ');
-  const blocks = text.replace(/\/\*[\s\S]*?\*\//g, blank);
-  return file.endsWith('.css') ? blocks : blocks.replace(/(^|[^:])\/\/.*$/gm, (match, before: string) => before + blank(match.slice(before.length)));
-}
-
 // The line a character offset falls on, counting from 1.
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
 
-const problems: string[] = [];
-for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
-  if (!entry.isFile() || !/\.(jsx?|tsx?|css)$/.test(entry.name)) continue;
-  const file = path.join(entry.parentPath, entry.name);
-  if (ignored.some((skip) => file === skip || file.startsWith(skip))) continue;
-  const where = path.relative(root, file).split(path.sep).join('/');
-  let text = withoutComments(readFileSync(file, 'utf8'), file);
-  // A mask only uses a colour's opacity, so a class that sets one, such as
-  // [mask-image:linear-gradient(black,transparent)], is fine: blank it.
-  text = text.replace(/\[(?:-webkit-)?mask(?:-image)?:[^\]\s'"\x60]*\]/g, (match) => match.replace(/[^\n]/g, ' '));
-  if (file.endsWith('.css')) {
-    // A mask only uses a colour's opacity, so its black is fine: blank its value.
-    text = text.replace(/((?:-webkit-)?mask(?:-image)?\s*:)([^;{}]*)/g, (_match, property: string, value: string) => property + value.replace(/[^\n]/g, ' '));
-    for (const declaration of text.matchAll(/(?<=[{;\s])([a-z-]+)\s*:([^;{}]*)/g)) {
-      if (declaration[1].startsWith('--') && /^\s*var\(--color-[a-z0-9-]+\)\s*$/.test(declaration[2])) continue;
-      for (const match of declaration[2].matchAll(NAMED)) {
-        problems.push(`${where}:${lineOf(text, declaration.index + declaration[0].indexOf(declaration[2]) + match.index)}  ${match[0]} (a named colour)`);
-      }
+// text, a file's, with each mask blanked, keeping the lines where they were, as a mask
+// only uses a colour's opacity, so its black is fine: a class that sets one, such as
+// [mask-image:linear-gradient(black,transparent)], and in CSS (css), a mask's value.
+function withoutMasks(text: string, css: boolean) {
+  const classes = text.replace(/\[(?:-webkit-)?mask(?:-image)?:[^\]\s'"\x60]*\]/g, SourceFiles.blank);
+  if (!css) return classes;
+  return classes.replace(/((?:-webkit-)?mask(?:-image)?\s*:)([^;{}]*)/g, (_match, property: string, value: string) => property + SourceFiles.blank(value));
+}
+
+// Each named colour in a value in text, the CSS of the file at where, as a problem, but in
+// a variable whose value is a palette colour and nothing else.
+function namedColorsInCss(where: string, text: string) {
+  const found: string[] = [];
+  for (const declaration of text.matchAll(/(?<=[{;\s])([a-z-]+)\s*:([^;{}]*)/g)) {
+    if (declaration[1].startsWith('--') && /^\s*var\(--color-[a-z0-9-]+\)\s*$/.test(declaration[2])) continue;
+    for (const match of declaration[2].matchAll(NAMED)) {
+      found.push(`${where}:${lineOf(text, declaration.index + declaration[0].indexOf(declaration[2]) + match.index)}  ${match[0]} (a named colour)`);
     }
   }
+  return found;
+}
+
+const problems: string[] = [];
+for (const file of SourceFiles.read(ignored)) {
+  const text = withoutMasks(file.text, file.css);
+  if (file.css) problems.push(...namedColorsInCss(file.where, text));
   for (const [pattern, what] of CHECKS) {
-    for (const match of text.matchAll(pattern)) problems.push(`${where}:${lineOf(text, match.index)}  ${match[0]} (${what})`);
+    for (const match of text.matchAll(pattern)) problems.push(`${file.where}:${lineOf(text, match.index)}  ${match[0]} (${what})`);
   }
 }
 

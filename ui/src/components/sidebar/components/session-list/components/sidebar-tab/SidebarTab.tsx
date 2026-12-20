@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
+import { IdSource } from '@/lib/idSource';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnseenButton } from './components/MarkUnseenButton';
@@ -94,9 +95,10 @@ export function SidebarTab({
   onMarkUnseen,
 }: SidebarTabProps) {
   const [renaming, setRenaming] = useState(false);
-  // How many names the tab has been given here since its glow last faded, so that each
-  // new one lights the row up afresh.
-  const [renames, setRenames] = useState(0);
+  // The glow of the latest name the tab was given here, until it fades, numbered so that
+  // each new one lights the row up afresh (glowIdSource).
+  const glowIdSource = IdSource.useIdSource();
+  const [glowId, setGlowId] = useState<number | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const selectRef = useRef<HTMLButtonElement>(null);
   const { ref: dragRef, ...dragProps } = dragHandle;
@@ -125,7 +127,7 @@ export function SidebarTab({
 
   function handleRename(name: string) {
     setRenaming(false);
-    setRenames((count) => count + 1);
+    setGlowId(glowIdSource.newId());
     onRename(name);
   }
 
@@ -134,7 +136,7 @@ export function SidebarTab({
   }
 
   function handleGlowEnd() {
-    setRenames(0);
+    setGlowId(null);
   }
 
   function handleDeleteRequest() {
@@ -177,7 +179,7 @@ export function SidebarTab({
           className={`group/tab relative flex h-8 w-full shrink-0 rounded-lg ${tint}`}
         >
           {/* Under the row's button, which is placed over it, so the title stays as it is. */}
-          {renames > 0 && <span key={renames} aria-hidden="true" className="tab-renamed-glow" onAnimationEnd={handleGlowEnd} />}
+          {glowId !== null && <span key={glowId} aria-hidden="true" className="tab-renamed-glow" onAnimationEnd={handleGlowEnd} />}
           <button
             ref={setSelectRef}
             type="button"

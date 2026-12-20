@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): the claude a chat works with, as
-// launchClaude in ClaudeInput.main.ts talks to it. The app writes stream-json to its
+// TabClaude in tabClaude.main.ts talks to it. The app writes stream-json to its
 // stdin, and it tells the app, as events, what it prints on stdout and stderr and how it
 // ends, as a process does. RealClaudeCli (realClaudeCli.main.ts) runs the claude that's
 // installed; MockClaudeCli (mockClaudeCli.main.ts) stands in for it, calling no model, in

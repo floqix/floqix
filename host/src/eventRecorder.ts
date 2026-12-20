@@ -7,14 +7,12 @@ export class EventRecorder {
   readonly events: ProcessEvent[] = [];
   private readonly waiting = new Set<() => void>();
 
-  // add and until are arrow functions, so they still work from an object the recorder is
-  // spread into, as a test's connection is.
-  readonly add = (more: ProcessEvent[]) => {
+  add(more: ProcessEvent[]) {
     this.events.push(...more);
     for (const check of this.waiting) check();
-  };
+  }
 
-  readonly until = (done: (events: ProcessEvent[]) => boolean, ms = 10000) => {
+  until(done: (events: ProcessEvent[]) => boolean, ms = 10000) {
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.waiting.delete(check);
@@ -29,5 +27,5 @@ export class EventRecorder {
       this.waiting.add(check);
       check();
     });
-  };
+  }
 }

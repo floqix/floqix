@@ -3,6 +3,7 @@ import { BookOpen } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { IdSource } from '@/lib/idSource';
 import { AddSkillsDialog } from './components/AddSkillsDialog';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
@@ -42,9 +43,10 @@ export function SkillsPage() {
   const [systemOpen, setSystemOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
-  // The folder being searched, numbered so each search starts afresh, and whether its
-  // popup is open.
-  const [folderSearch, setFolderSearch] = useState<{ folder: string; n: number } | null>(null);
+  // The folder being searched, numbered so each search starts afresh (searchIdSource), and
+  // whether its popup is open.
+  const searchIdSource = IdSource.useIdSource();
+  const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   // The skill whose Remove was clicked, and whether the popup asking about it is open.
   const [removing, setRemoving] = useState<Skill | null>(null);
@@ -89,7 +91,7 @@ export function SkillsPage() {
   async function chooseFolder() {
     const folder = await window.skills.chooseFolder();
     if (!folder) return;
-    setFolderSearch((last) => ({ folder, n: (last?.n ?? 0) + 1 }));
+    setFolderSearch({ folder, id: searchIdSource.newId() });
     setAddDialogOpen(true);
   }
 
@@ -201,7 +203,7 @@ export function SkillsPage() {
       )}
       {folderSearch && (
         <AddSkillsDialog
-          key={folderSearch.n}
+          key={folderSearch.id}
           open={addDialogOpen}
           folder={folderSearch.folder}
           added={list}

@@ -3,6 +3,7 @@
 // the processes it follows, a line of JSON each (see protocol.ts).
 import fs from 'node:fs';
 import net from 'node:net';
+import { IncomingLines } from './incomingLines.ts';
 import type { Listener } from './interfaces/Listener.ts';
 import type { Processes } from './processes.ts';
 import { Protocol, type Response } from './protocol.ts';
@@ -30,25 +31,37 @@ export class Server {
   // there.
   static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}) {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
+    Server.removeOldSocketFile(socketPath);
+    const server = net.createServer((socket) => new Connection(socket, processes, log));
+    await Server.startListening(server, socketPath);
+    return server;
+  }
+
+  // Removes the socket file at socketPath that a server that was killed left there.
+  private static removeOldSocketFile(socketPath: string) {
     try {
       fs.rmSync(socketPath, { force: true });
     } catch {
       // A named pipe isn't a file, and goes when its server does.
     }
-    const server = net.createServer((socket) => new Connection(socket, processes, log));
-    await new Promise<void>((resolve, reject) => {
+  }
+
+  // Has server listen at socketPath, and resolves once it does, or rejects with why it
+  // can't.
+  private static startListening(server: net.Server, socketPath: string) {
+    return new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(socketPath, () => {
         server.off('error', reject);
         resolve();
       });
     });
-    return server;
   }
 }
 
-// A connection to the socket, which listen makes for each.
-class Connection {
+// A connection to the socket, which listen makes for each. It's the listener of the
+// processes it follows, which send it their events.
+class Connection implements Listener {
   // The longest request a connection may send, in characters. A message to claude can carry
   // images, so it's generous, but it keeps one connection from filling the server's memory.
   private static readonly MAX_REQUEST_LENGTH = 64 * 1024 * 1024;
@@ -56,56 +69,45 @@ class Connection {
   private readonly processes: Processes;
   private readonly log: (message: string) => void;
   private greeted = false;
-  // The request coming in, in pieces, until its line ends.
-  private pieces: string[] = [];
-  private length = 0;
+  // The requests coming in, a line each, with the one still coming kept in pieces until
+  // its line ends.
+  private readonly incoming = new IncomingLines();
   // Set once the connection is closing, for a request too long, after which nothing more
   // it sends is read.
   private closing = false;
-  // The connection, as the processes it follows send their events to it.
-  private readonly listener: Listener;
+  private readonly socket: net.Socket;
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
   // come. It has to say hello, with the server's protocol, before anything else.
   constructor(socket: net.Socket, processes: Processes, log: (message: string) => void) {
+    this.socket = socket;
     this.processes = processes;
     this.log = log;
-    this.listener = {
-      send(text) {
-        if (socket.writable) socket.write(text);
-      },
-    };
     log('a connection opened');
 
     socket.setEncoding('utf8');
     socket.on('data', (chunk: string) => {
       if (this.closing) return;
-      let start = 0;
-      for (let end = chunk.indexOf('\n'); end !== -1; end = chunk.indexOf('\n', start)) {
-        this.pieces.push(chunk.slice(start, end));
-        const line = this.pieces.join('');
-        this.pieces = [];
-        this.length = 0;
-        start = end + 1;
-        if (line.trim()) this.handle(line);
-      }
-      if (start < chunk.length) {
-        this.pieces.push(chunk.slice(start));
-        this.length += chunk.length - start;
-      }
-      if (this.length > Connection.MAX_REQUEST_LENGTH) {
+      for (const line of this.incoming.add(chunk)) if (line.trim()) this.handle(line);
+      if (this.incoming.isLongerThan(Connection.MAX_REQUEST_LENGTH)) {
         this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST_LENGTH} characters, so the connection is closing.` } });
         this.closing = true;
-        this.pieces = [];
+        this.incoming.drop();
         socket.end();
       }
     });
     socket.on('close', () => {
-      processes.detachAll(this.listener);
+      processes.detachAll(this);
       log('a connection closed');
     });
     // A connection that breaks closes, which is all that's done about it.
     socket.on('error', () => {});
+  }
+
+  // Sends text over the connection while it's open: an answer, or events of the processes
+  // it follows.
+  send(text: string) {
+    if (this.socket.writable) this.socket.write(text);
   }
 
   private static isObject(value: unknown): value is Params {
@@ -142,7 +144,7 @@ class Connection {
   }
 
   private reply(response: Response) {
-    this.listener.send(`${JSON.stringify(response)}\n`);
+    this.send(`${JSON.stringify(response)}\n`);
   }
 
   private handle(line: string) {
@@ -176,17 +178,17 @@ class Connection {
       return this.reply({ id, result: { protocol: Protocol.VERSION } });
     }
     if (!this.greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
-    const { processes, listener } = this;
+    const { processes } = this;
     switch (method) {
       case 'start':
-        return this.reply({ id, result: processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), listener) });
+        return this.reply({ id, result: processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), this) });
       case 'attach': {
-        const { result, follow } = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), listener);
-        this.reply({ id, result });
-        return follow();
+        const attachment = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), this);
+        this.reply({ id, result: attachment.result });
+        return attachment.follow();
       }
       case 'detach':
-        processes.detach(Connection.text(params, 'process'), listener);
+        processes.detach(Connection.text(params, 'process'), this);
         return this.reply({ id, result: {} });
       case 'write':
         processes.write(Connection.text(params, 'process'), Connection.count(params, 'input', 1), Connection.text(params, 'data'));
