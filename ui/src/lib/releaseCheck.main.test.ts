@@ -28,85 +28,180 @@ const RELEASE = {
 };
 
 test('the same three numbers are the same version, compared as numbers', () => {
-  assert.equal(ReleaseCheck.isSame('v1.1.0', '1.1.0'), true);
-  assert.equal(ReleaseCheck.isSame('1.1.0', 'v1.1.0'), true);
-  assert.equal(ReleaseCheck.isSame('v1.01.0', '1.1.0'), true);
+  // Given
+  const pairs: [string, string][] = [
+    ['v1.1.0', '1.1.0'],
+    ['1.1.0', 'v1.1.0'],
+    ['v1.01.0', '1.1.0'],
+  ];
+
+  // When
+  const same = pairs.map(([version, other]) => ReleaseCheck.isSame(version, other));
+
+  // Then
+  assert.deepEqual(same, [true, true, true]);
 });
 
 test('a higher or a lower number in any place is another version', () => {
-  assert.equal(ReleaseCheck.isSame('v1.2.0', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isSame('v2.0.0', '1.9.9'), false);
-  assert.equal(ReleaseCheck.isSame('v1.1.1', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isSame('v1.10.0', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isSame('v1.0.9', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isSame('v0.9.0', '1.0.0'), false);
+  // Given
+  const pairs: [string, string][] = [
+    ['v1.2.0', '1.1.0'],
+    ['v2.0.0', '1.9.9'],
+    ['v1.1.1', '1.1.0'],
+    ['v1.10.0', '1.1.0'],
+    ['v1.0.9', '1.1.0'],
+    ['v0.9.0', '1.0.0'],
+  ];
+
+  // When
+  const same = pairs.map(([version, other]) => ReleaseCheck.isSame(version, other));
+
+  // Then
+  assert.deepEqual(same, [false, false, false, false, false, false]);
 });
 
 test('a version without three numbers is never the same as another', () => {
-  assert.equal(ReleaseCheck.isSame('nightly', 'nightly'), false);
-  assert.equal(ReleaseCheck.isSame('v1.1', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isSame('v1.1.0', 'dev'), false);
+  // Given
+  const pairs: [string, string][] = [
+    ['nightly', 'nightly'],
+    ['v1.1', '1.1.0'],
+    ['v1.1.0', 'dev'],
+  ];
+
+  // When
+  const same = pairs.map(([version, other]) => ReleaseCheck.isSame(version, other));
+
+  // Then
+  assert.deepEqual(same, [false, false, false]);
 });
 
 test("the changes are the notes' list lines, without who made them, or the new contributors", () => {
-  assert.deepEqual(ReleaseCheck.changes(NOTES), [
-    'Send the whole queue at once when you stop Claude',
-    "Give each chat's claude the skills installed in its session",
-  ]);
+  // Given
+  const notes = NOTES;
+
+  // When
+  const changes = ReleaseCheck.changes(notes);
+
+  // Then
+  const expected = ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"];
+  assert.deepEqual(changes, expected);
 });
 
 test('notes written by hand keep their list lines as they are', () => {
-  assert.deepEqual(ReleaseCheck.changes('Fixes:\n- The sidebar keeps its width\n- Pasted pictures show at once\n\nThanks!'), [
-    'The sidebar keeps its width',
-    'Pasted pictures show at once',
-  ]);
-  assert.deepEqual(ReleaseCheck.changes(''), []);
+  // Given
+  const notes = 'Fixes:\n- The sidebar keeps its width\n- Pasted pictures show at once\n\nThanks!';
+
+  // When
+  const changes = ReleaseCheck.changes(notes);
+
+  // Then
+  assert.deepEqual(changes, ['The sidebar keeps its width', 'Pasted pictures show at once']);
+});
+
+test('empty notes list no changes', () => {
+  // Given
+  const notes = '';
+
+  // When
+  const changes = ReleaseCheck.changes(notes);
+
+  // Then
+  assert.deepEqual(changes, []);
 });
 
 test('a newer release is the update, with its version, page, date and changes', () => {
-  assert.deepEqual(ReleaseCheck.update(RELEASE, '1.1.0'), {
+  // Given
+  const running = '1.1.0';
+
+  // When
+  const update = ReleaseCheck.update(RELEASE, running);
+
+  // Then
+  const expected = {
     version: '1.2.0',
     running: '1.1.0',
     changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '2026-12-18T10:00:00Z',
-  });
+  };
+  assert.deepEqual(update, expected);
 });
 
 test('an older release is the update too, as it is another version', () => {
-  assert.deepEqual(ReleaseCheck.update(RELEASE, '1.3.0'), {
+  // Given
+  const running = '1.3.0';
+
+  // When
+  const update = ReleaseCheck.update(RELEASE, running);
+
+  // Then
+  const expected = {
     version: '1.2.0',
     running: '1.3.0',
     changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '2026-12-18T10:00:00Z',
-  });
+  };
+  assert.deepEqual(update, expected);
 });
 
 test('a release that is the version running is no update', () => {
-  assert.equal(ReleaseCheck.update(RELEASE, '1.2.0'), null);
+  // Given
+  const running = '1.2.0';
+
+  // When
+  const update = ReleaseCheck.update(RELEASE, running);
+
+  // Then
+  assert.equal(update, null);
 });
 
 test('a release whose tag has not three numbers is no update', () => {
-  assert.equal(ReleaseCheck.update({ ...RELEASE, tag_name: 'nightly' }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.update({ ...RELEASE, tag_name: 'v1.2' }, '1.1.0'), null);
+  // Given
+  const releases = [
+    { ...RELEASE, tag_name: 'nightly' },
+    { ...RELEASE, tag_name: 'v1.2' },
+  ];
+
+  // When
+  const updates = releases.map((release) => ReleaseCheck.update(release, '1.1.0'));
+
+  // Then
+  assert.deepEqual(updates, [null, null]);
 });
 
 test('a draft, a pre-release, or something that is no release is no update', () => {
-  assert.equal(ReleaseCheck.update({ ...RELEASE, draft: true }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.update({ ...RELEASE, prerelease: true }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.update({ ...RELEASE, html_url: 'https://example.com/release' }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.update({ message: 'Not Found' }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.update(null, '1.1.0'), null);
-  assert.equal(ReleaseCheck.update('v1.2.0', '1.1.0'), null);
+  // Given
+  const releases = [
+    { ...RELEASE, draft: true },
+    { ...RELEASE, prerelease: true },
+    { ...RELEASE, html_url: 'https://example.com/release' },
+    { message: 'Not Found' },
+    null,
+    'v1.2.0',
+  ];
+
+  // When
+  const updates = releases.map((release) => ReleaseCheck.update(release, '1.1.0'));
+
+  // Then
+  assert.deepEqual(updates, [null, null, null, null, null, null]);
 });
 
 test('a release without notes or a date still is one', () => {
-  assert.deepEqual(ReleaseCheck.update({ ...RELEASE, body: null, published_at: null }, '1.1.0'), {
+  // Given
+  const release = { ...RELEASE, body: null, published_at: null };
+
+  // When
+  const update = ReleaseCheck.update(release, '1.1.0');
+
+  // Then
+  const expected = {
     version: '1.2.0',
     running: '1.1.0',
     changes: [],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '',
-  });
+  };
+  assert.deepEqual(update, expected);
 });

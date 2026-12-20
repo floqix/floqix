@@ -11,107 +11,150 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 
-// The port the server listens on in the container, which setup publishes on the host.
-export const SSH_PORT = 2222;
+export class Ssh {
+  // The port the server listens on in the container, which setup publishes on the host.
+  static readonly PORT = 2222;
 
-// The server's config, in the image.
-export const SSHD_CONFIG = '/etc/floqix/sshd_config';
+  // The server's config, in the image.
+  private static readonly SSHD_CONFIG = '/etc/floqix/sshd_config';
 
-// The one command an app's key may run.
-const CONNECT = '/usr/local/bin/host-server connect';
+  // How long takesConnections waits for the server, in ms.
+  private static readonly START_MS = 20_000;
 
-// An app's public key, as setup is given it: a key's type, the key, and a word for a
-// comment, or none. Nothing else, so it can't bring options of its own into
-// authorized_keys, nor a second line.
-const APP_KEY = /^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa) [A-Za-z0-9+/]+={0,3}( [A-Za-z0-9._@-]+)?$/;
+  // The one command an app's key may run.
+  private static readonly CONNECT = '/usr/local/bin/host-server connect';
 
-// text as an app's public key, its spaces made single, or null when it isn't one.
-export function appKey(text: string | undefined): string | null {
-  const key = text?.trim().replace(/\s+/g, ' ');
-  return key && APP_KEY.test(key) ? key : null;
-}
+  // An app's public key, as setup is given it: a key's type, the key, and a word for a
+  // comment, or none. Nothing else, so it can't bring options of its own into
+  // authorized_keys, nor a second line.
+  private static readonly APP_KEY = /^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa) [A-Za-z0-9+/]+={0,3}( [A-Za-z0-9._@-]+)?$/;
 
-// The line of authorized_keys that lets key in to host-server connect alone: restrict
-// turns off forwarding, terminals and ~/.ssh/rc, and the command takes the place of any
-// the app asks for, as sshd_config's ForceCommand does too.
-export function authorizedLine(key: string) {
-  return `restrict,command="${CONNECT}" ${key}`;
-}
+  private readonly hostKey: string;
+  private readonly log: (message: string) => void;
+  private child: ChildProcess | undefined;
+  private timer: NodeJS.Timeout | undefined;
+  private stopped = false;
 
-// The server's own key, in dataDir's ssh folder, as sshd_config names it.
-export function hostKeyFile(dataDir: string) {
-  return path.join(dataDir, 'ssh', 'host_ed25519_key');
-}
+  // Runs the server for as long as the host server runs, once its key is there (see
+  // authorize), starting it again a second after it ends, as when it crashes. What it says
+  // goes to the container's output, as docker logs shows it. Gives undefined where there's
+  // no SSH server to run, as when the tests run the host server outside the container.
+  static start(dataDir: string, log: (message: string) => void) {
+    return fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(dataDir, log) : undefined;
+  }
 
-// Lets key, an app's, in to the server in dataDir's ssh folder, keeping those let in
-// before, as each computer whose app adds this host has a key of its own, and makes the
-// server's own key the first time, with ssh-keygen. Gives the server's public key, as
-// "ssh-ed25519 AAAA…", for the app to trust.
-export function authorize(dataDir: string, key: string) {
-  const dir = path.join(dataDir, 'ssh');
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  fs.chmodSync(dir, 0o700);
-  const hostKey = hostKeyFile(dataDir);
-  if (!fs.existsSync(hostKey)) {
-    const made = spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-host', '-f', hostKey], { encoding: 'utf8' });
+  private constructor(dataDir: string, log: (message: string) => void) {
+    this.hostKey = Ssh.hostKeyFile(dataDir);
+    this.log = log;
+    this.run();
+  }
+
+  // text as an app's public key, its spaces made single, or null when it isn't one.
+  static appKey(text: string | undefined): string | null {
+    const key = text?.trim().replace(/\s+/g, ' ');
+    return key && Ssh.APP_KEY.test(key) ? key : null;
+  }
+
+  // The line of authorized_keys that lets key in to host-server connect alone: restrict
+  // turns off forwarding, terminals and ~/.ssh/rc, and the command takes the place of any
+  // the app asks for, as sshd_config's ForceCommand does too.
+  static authorizedLine(key: string) {
+    return `restrict,command="${Ssh.CONNECT}" ${key}`;
+  }
+
+  // The server's own key, in dataDir's ssh folder, as sshd_config names it.
+  static hostKeyFile(dataDir: string) {
+    return path.join(dataDir, 'ssh', 'host_ed25519_key');
+  }
+
+  // Lets key, an app's, in to the server in dataDir's ssh folder, keeping those let in
+  // before, as each computer whose app adds this host has a key of its own, and makes the
+  // server's own key the first time. Gives the server's public key, as "ssh-ed25519 AAAA…",
+  // for the app to trust.
+  static authorize(dataDir: string, key: string) {
+    const folder = path.join(dataDir, 'ssh');
+    Ssh.makeKeysFolder(folder);
+    const hostKey = Ssh.hostKeyFile(dataDir);
+    if (!fs.existsSync(hostKey)) Ssh.makeHostKey(hostKey);
+    Ssh.addAuthorizedKey(path.join(folder, 'authorized_keys'), key);
+    return Ssh.publicKeyOf(hostKey);
+  }
+
+  // Makes folder, which keeps the server's keys, if it isn't there, and keeps it from the
+  // container's other users, which mkdir doesn't do for a folder that's there already.
+  private static makeKeysFolder(folder: string) {
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    fs.chmodSync(folder, 0o700);
+  }
+
+  // Makes the server's own key, at file, with ssh-keygen.
+  private static makeHostKey(file: string) {
+    const made = spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-host', '-f', file], { encoding: 'utf8' });
     if (made.status !== 0) throw new Error(`ssh-keygen couldn't make the SSH server's key: ${made.error?.message ?? made.stderr.trim()}`);
   }
-  const authorized = path.join(dir, 'authorized_keys');
-  const lines = fs.existsSync(authorized) ? fs.readFileSync(authorized, 'utf8').split('\n').filter(Boolean) : [];
-  if (!lines.includes(authorizedLine(key))) lines.push(authorizedLine(key));
-  fs.writeFileSync(authorized, lines.map((line) => `${line}\n`).join(''), { mode: 0o600 });
-  fs.chmodSync(authorized, 0o600);
-  const [type = '', base64 = ''] = fs.readFileSync(`${hostKey}.pub`, 'utf8').trim().split(/\s+/);
-  return `${type} ${base64}`;
-}
 
-// Runs the server for as long as the host server runs, once its key is there (see
-// authorize), starting it again a second after it ends, as when it crashes. What it says
-// goes to the container's output, as docker logs shows it. Gives a function that stops
-// it.
-export function supervise(dataDir: string, log: (message: string) => void) {
-  const hostKey = hostKeyFile(dataDir);
-  let child: ChildProcess | undefined;
-  let timer: NodeJS.Timeout | undefined;
-  let stopped = false;
-  const start = () => {
-    if (stopped) return;
-    if (!fs.existsSync(hostKey)) {
-      timer = setTimeout(start, 1000);
+  // Adds the line that lets key in (see authorizedLine) to the authorized_keys file at
+  // file, unless it's there already, keeping the lines before, and keeps the file from the
+  // container's other users.
+  private static addAuthorizedKey(file: string, key: string) {
+    const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
+    if (!lines.includes(Ssh.authorizedLine(key))) lines.push(Ssh.authorizedLine(key));
+    fs.writeFileSync(file, lines.map((line) => `${line}\n`).join(''), { mode: 0o600 });
+    fs.chmodSync(file, 0o600);
+  }
+
+  // The server's public key, from the file beside its key (hostKey) that ssh-keygen made,
+  // as "ssh-ed25519 AAAA…", without its comment.
+  private static publicKeyOf(hostKey: string) {
+    const [type = '', base64 = ''] = fs.readFileSync(`${hostKey}.pub`, 'utf8').trim().split(/\s+/);
+    return `${type} ${base64}`;
+  }
+
+  // Stops the server, as the host server stops, and doesn't start it again.
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    this.child?.kill();
+  }
+
+  // Starts sshd once the server's key is there, looking again each second until it is.
+  private readonly run = () => {
+    if (this.stopped) return;
+    if (!fs.existsSync(this.hostKey)) {
+      this.timer = setTimeout(this.run, 1000);
       return;
     }
-    child = spawn('/usr/sbin/sshd', ['-D', '-e', '-f', SSHD_CONFIG], { stdio: ['ignore', 'inherit', 'inherit'] });
-    child.once('error', (error) => log(`sshd didn't start: ${error.message}`));
+    const child = spawn('/usr/sbin/sshd', ['-D', '-e', '-f', Ssh.SSHD_CONFIG], { stdio: ['ignore', 'inherit', 'inherit'] });
+    this.child = child;
+    child.once('error', (error) => this.log(`sshd didn't start: ${error.message}`));
     child.once('exit', (code, signal) => {
-      child = undefined;
-      if (stopped) return;
-      log(`sshd ended (${signal ?? code}), so it starts again in a second`);
-      timer = setTimeout(start, 1000);
+      this.child = undefined;
+      if (this.stopped) return;
+      this.log(`sshd ended (${signal ?? code}), so it starts again in a second`);
+      this.timer = setTimeout(this.run, 1000);
     });
   };
-  start();
-  return () => {
-    stopped = true;
-    clearTimeout(timer);
-    child?.kill();
-  };
-}
 
-// Resolves with whether something takes connections on port, here, within ms, as the
-// server does once it has started.
-export async function listening(port: number, ms: number) {
-  const until = Date.now() + ms;
-  while (Date.now() < until) {
-    const answered = await new Promise<boolean>((resolve) => {
-      const socket = net.connect({ host: '127.0.0.1', port });
+  // Resolves with whether the server takes connections here within 20 seconds, as it does
+  // once it has started.
+  static async takesConnections() {
+    const until = Date.now() + Ssh.START_MS;
+    while (Date.now() < until) {
+      if (await Ssh.answers()) return true;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return false;
+  }
+
+  // Whether the server answers on its port now.
+  private static answers() {
+    return new Promise<boolean>((resolve) => {
+      const socket = net.connect({ host: '127.0.0.1', port: Ssh.PORT });
       socket.once('connect', () => {
         socket.destroy();
         resolve(true);
       });
       socket.once('error', () => resolve(false));
     });
-    if (answered) return true;
-    await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  return false;
 }

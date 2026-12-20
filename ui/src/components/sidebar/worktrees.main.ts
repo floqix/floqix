@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { MadeWorktree } from '../../lib/bridge.ts';
+import { NameCandidates } from '../../lib/nameCandidates.main.ts';
 
 // git exiting with a code other than 0 (code), saying why on stderr (message), or not
 // starting at all (missing, when it isn't installed).
@@ -72,15 +73,9 @@ export class Worktrees {
     }
     if (gitEntry && !gitEntry.isFile()) return;
     // The main checkout, as git has it while the worktree is there, or else as the
-    // worktree's place in it says (see worktreesFolder).
-    const main = (gitEntry && (await Worktrees.mainCheckout(root).catch(() => undefined))) || path.dirname(path.dirname(path.dirname(root)));
-    if (gitEntry) {
-      try {
-        await Worktrees.git(main, ['worktree', 'remove', '--force', root]);
-      } catch {
-        await fs.promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
-      }
-    }
+    // worktree's place in it says.
+    const main = (gitEntry && (await Worktrees.mainCheckout(root).catch(() => undefined))) || Worktrees.checkoutHolding(root);
+    if (gitEntry) await Worktrees.deleteWorktree(main, root);
     await Worktrees.git(main, ['worktree', 'prune']).catch(() => {});
     await Worktrees.git(main, ['branch', '--quiet', '-d', `worktree-${path.basename(root)}`]).catch(() => {});
   }
@@ -129,6 +124,23 @@ export class Worktrees {
   // Claude Code makes for its own sessions (claude --worktree).
   private static worktreesFolder(main: string) {
     return path.join(main, '.claude', 'worktrees');
+  }
+
+  // The main checkout that the fork's worktree at root is in, by where it is: the folder
+  // that holds the .claude/worktrees it's in (see worktreesFolder).
+  private static checkoutHolding(root: string) {
+    return path.dirname(path.dirname(path.dirname(root)));
+  }
+
+  // Removes the fork's worktree at root from the main checkout main, with any changes in
+  // it. When git can't, as while a claude that's ending still works in it, its folder is
+  // deleted, with a few tries, for git to forget it after.
+  private static async deleteWorktree(main: string, root: string) {
+    try {
+      await Worktrees.git(main, ['worktree', 'remove', '--force', root]);
+    } catch {
+      await fs.promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    }
   }
 
   // Leaves the forks' worktrees out of the repository's files, as Claude Code leaves out
@@ -189,9 +201,11 @@ export class Worktrees {
   // are both free: the branch is named worktree-fork-<n>, as Claude Code names the branches
   // of its own worktrees after them.
   private static async freeName(main: string) {
-    for (let n = 1; ; n += 1) {
-      const folder = path.join(Worktrees.worktreesFolder(main), `fork-${n}`);
-      const branch = `worktree-fork-${n}`;
+    const candidates = new NameCandidates((n) => `fork-${n}`);
+    while (true) {
+      const name = candidates.next();
+      const folder = path.join(Worktrees.worktreesFolder(main), name);
+      const branch = `worktree-${name}`;
       if (fs.existsSync(folder)) continue;
       try {
         await Worktrees.git(main, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);

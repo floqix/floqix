@@ -17,8 +17,13 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROTOCOL, type EventMessage, type Method, type ProcessEvent, type Requests, type Response } from '../src/protocol.ts';
-import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
+import { EventStore } from '../src/eventStore.ts';
+import { IdSource } from '../src/idSource.ts';
+import type { EventMessage } from '../src/interfaces/EventMessage.ts';
+import type { Requests } from '../src/interfaces/Requests.ts';
+import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
+import { Testing } from '../src/testing.ts';
+import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 // The folder the image builds from: host/, beside scripts/.
 const HOST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -65,7 +70,7 @@ function clean(run?: string) {
 async function startContainer() {
   const mounts = VOLUMES.flatMap(([volume, at]) => ['-v', `${volume}:${at}`]);
   docker(['run', '-d', '--name', NAME, '--label', `${LABEL}=${NAME}`, ...mounts, NAME]);
-  await waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
+  await Testing.waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
 }
 
 // Resolves once child has ended, as it may have already.
@@ -91,10 +96,10 @@ async function within<T>(promise: Promise<T>, ms: number, message: string) {
 // that come (events, until). drop ends it as a network that goes does, without a word.
 async function connect() {
   const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
-  const store = eventStore();
+  const store = new EventStore();
   const answers = new Map<number, (response: Response) => void>();
+  const ids = new IdSource();
   let partial = '';
-  let lastId = 0;
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {
     const lines = (partial + chunk).split('\n');
@@ -111,16 +116,16 @@ async function connect() {
   child.stdin.on('error', () => {});
 
   async function request<M extends Method>(method: M, params: Requests[M]['params']) {
-    const id = ++lastId;
+    const id = ids.newId();
     const answered = new Promise<Response>((resolve) => answers.set(id, resolve));
     child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     const response = await within(answered, 30000, `The host server didn't answer ${method}.`);
     if ('error' in response) throw new Error(`The host server turned down ${method}: ${response.error.message}`);
-    // The server answers each method with that method's result (see protocol.ts).
+    // The server answers each method with that method's result (see Requests).
     return response.result as Requests[M]['result'];
   }
 
-  assert.deepEqual(await request('hello', { protocol: PROTOCOL }), { protocol: PROTOCOL });
+  assert.deepEqual(await request('hello', { protocol: Protocol.PROTOCOL }), { protocol: Protocol.PROTOCOL });
   return {
     ...store,
     request,
@@ -138,12 +143,6 @@ async function connect() {
 // What a process printed, as text, and as the lines of JSON claude prints in stream-json.
 function output(events: ProcessEvent[]) {
   return events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
-}
-
-interface ClaudeMessage {
-  type?: string;
-  subtype?: string;
-  message?: { content?: unknown };
 }
 
 function messages(events: ProcessEvent[]): ClaudeMessage[] {
@@ -166,7 +165,7 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
 // to them over SSH, with keys it makes, as the app does from another computer.
 const SSH_NAME = `${NAME}-ssh`;
 const OLD_NAME = `${NAME}-old`;
-const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: PROTOCOL } })}\n`;
+const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.PROTOCOL } })}\n`;
 
 // Makes an app's key in the check's own container, at file there, and gives its public
 // key, as the app makes its own (see AppKey in the app).
@@ -196,7 +195,12 @@ function publishedPort(container: string) {
 // Signs in to container's SSH server from the check's own container, as user, with the
 // key at file there, trusting only hostKey, as the app does, with extra options, and runs
 // command, or none, with input. Gives how ssh ended and what it printed.
-function ssh(container: string, hostKey: string, file: string, { user = 'claude', extra = [] as string[], command = [] as string[], input = HELLO } = {}) {
+function ssh(
+  container: string,
+  hostKey: string,
+  file: string,
+  { user = 'claude', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
+) {
   const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
   docker(['exec', NAME, 'sh', '-c', `echo "[${ip}]:2222 ${hostKey}" > /tmp/known_hosts`]);
   const options = ['-F', 'none', '-T', '-i', file, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=/tmp/known_hosts'];
@@ -254,9 +258,9 @@ async function main() {
     const app = await connect();
     assert.deepEqual(await app.request('start', { process: 'once', args: ['-p', 'hi'], cwd: '/workspace' }), { seq: 0, input: 0, running: true });
     await app.request('end', { process: 'once', input: 1 });
-    await app.until(ended, 60000);
+    await app.until(Testing.ended, 60000);
     assert.match(output(app.events), /Not logged in/);
-    const exit = exitOf(app.events);
+    const exit = Testing.exitOf(app.events);
     assert.ok(exit?.type === 'exit' && exit.code === 1, JSON.stringify(exit));
     first = [...app.events];
     await app.close();
@@ -284,7 +288,7 @@ async function main() {
     await app.request('attach', { process: 'chat', after: 0 });
     await app.until((events) => messages(events).some((message) => message.type === 'result'), 60000);
     await app.request('end', { process: 'chat', input: 2 });
-    await app.until(ended, 60000);
+    await app.until(Testing.ended, 60000);
     const said = messages(app.events);
     assert.ok(said.some((message) => message.type === 'system' && message.subtype === 'init'), 'claude never started its turn');
     assert.equal(said.filter((message) => message.type === 'user' && message.message?.content === 'hi').length, 1);
@@ -317,7 +321,7 @@ async function main() {
   await check('lets the app’s key in over SSH, to the host server alone', () => {
     const hello = ssh(SSH_NAME, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
-    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: PROTOCOL } });
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.PROTOCOL } });
     const command = ssh(SSH_NAME, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
     const forward = ssh(SSH_NAME, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });

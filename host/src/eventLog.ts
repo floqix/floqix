@@ -4,93 +4,90 @@
 // the server keeps no events in memory, only where each line ends, which is how it reads
 // just the events a connection missed (see after).
 import fs from 'node:fs';
+import { FileRange } from './fileRange.ts';
+import { LineReader } from './lineReader.ts';
 
-export interface EventLog {
-  // How many events the file holds.
-  count(): number;
-  // Adds an event's message (line, without a line break) to the end of the file.
-  append(line: string): void;
-  // The events after the one numbered after, as their lines, each with its line break.
-  after(after: number): string;
-  // The last event's line, without its line break, or undefined when there's none.
-  last(): string | undefined;
-  // Done with appending, as the process has ended: from then on the file is only read.
-  close(): void;
-}
+export class EventLog {
+  private readonly file: string;
+  private readonly ends: number[];
+  private size: number;
+  private fd: number | undefined;
 
-// How much of the file is read at a time when opening it.
-const CHUNK = 1024 * 1024;
-
-// Where each line of file ends, in bytes, after its line break: the first's first.
-function lineEnds(file: string) {
-  const ends: number[] = [];
-  const buffer = Buffer.alloc(CHUNK);
-  const fd = fs.openSync(file, 'r');
-  try {
-    for (let done = 0; ; ) {
-      const read = fs.readSync(fd, buffer, 0, CHUNK, done);
-      if (read === 0) break;
-      for (let at = buffer.indexOf(10); at !== -1 && at < read; at = buffer.indexOf(10, at + 1)) ends.push(done + at + 1);
-      done += read;
-    }
-  } finally {
-    fs.closeSync(fd);
+  // Opens the events in file, which is made if it isn't there. A line the server was
+  // writing when it stopped, which has no line break yet, is cut off, as its event was
+  // never sent, and the next is numbered in its place. It's cut off through the file's
+  // path, before the file is opened for appending, as Windows, where the tests run too,
+  // doesn't let a file opened for appending be cut.
+  constructor(file: string) {
+    this.file = file;
+    fs.closeSync(fs.openSync(file, 'a'));
+    this.ends = EventLog.lineEnds(file);
+    this.size = this.ends.at(-1) ?? 0;
+    if (fs.statSync(file).size > this.size) fs.truncateSync(file, this.size);
+    this.fd = fs.openSync(file, 'a');
   }
-  return ends;
-}
 
-// Opens the events in file, which is made if it isn't there. A line the server was
-// writing when it stopped, which has no line break yet, is cut off, as its event was
-// never sent, and the next is numbered in its place. It's cut off through the file's
-// path, before the file is opened for appending, as Windows, where the tests run too,
-// doesn't let a file opened for appending be cut.
-export function openLog(file: string): EventLog {
-  fs.closeSync(fs.openSync(file, 'a'));
-  const ends = lineEnds(file);
-  let size = ends.at(-1) ?? 0;
-  if (fs.statSync(file).size > size) fs.truncateSync(file, size);
-  let fd: number | undefined = fs.openSync(file, 'a');
+  // How many events the file holds.
+  count() {
+    return this.ends.length;
+  }
+
+  // Adds an event's message (line, without a line break) to the end of the file.
+  append(line: string) {
+    if (this.fd === undefined) throw new Error(`The events in ${this.file} are closed.`);
+    const bytes = Buffer.from(`${line}\n`);
+    fs.writeSync(this.fd, bytes);
+    this.size += bytes.length;
+    this.ends.push(this.size);
+  }
+
+  // The events after the one numbered after, as their lines, each with its line break.
+  after(after: number) {
+    if (after >= this.ends.length) return '';
+    return this.read(this.endOf(after), this.size);
+  }
+
+  // The last event's line, without its line break, or undefined when there's none.
+  last() {
+    if (this.ends.length === 0) return undefined;
+    return this.read(this.endOf(this.ends.length - 1), this.size - 1);
+  }
+
+  // Where the event numbered seq ends in the file, after its line break, which is where
+  // the next one starts: 0 for seq 0, before the first.
+  private endOf(seq: number) {
+    return seq > 0 ? this.ends[seq - 1] : 0;
+  }
+
+  // Done with appending, as the process has ended: from then on the file is only read.
+  close() {
+    if (this.fd === undefined) return;
+    fs.closeSync(this.fd);
+    this.fd = undefined;
+  }
+
+  // Where each line of file ends, in bytes, after its line break: the first's first.
+  private static lineEnds(file: string) {
+    const ends: number[] = [];
+    const fd = fs.openSync(file, 'r');
+    try {
+      const lines = new LineReader(fd);
+      while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
+    } finally {
+      fs.closeSync(fd);
+    }
+    return ends;
+  }
 
   // The bytes from start to end, as text, read through a descriptor of their own, as the
   // one for appending is closed once the process has ended.
-  function read(start: number, end: number) {
+  private read(start: number, end: number) {
     if (end <= start) return '';
-    const bytes = Buffer.alloc(end - start);
-    const reader = fs.openSync(file, 'r');
+    const reader = fs.openSync(this.file, 'r');
     try {
-      let done = 0;
-      while (done < bytes.length) {
-        const got = fs.readSync(reader, bytes, done, bytes.length - done, start + done);
-        if (got === 0) break;
-        done += got;
-      }
-      return bytes.toString('utf8', 0, done);
+      return new FileRange(reader, start, end).text();
     } finally {
       fs.closeSync(reader);
     }
   }
-
-  return {
-    count: () => ends.length,
-    append(line) {
-      if (fd === undefined) throw new Error(`The events in ${file} are closed.`);
-      const bytes = Buffer.from(`${line}\n`);
-      fs.writeSync(fd, bytes);
-      size += bytes.length;
-      ends.push(size);
-    },
-    after(after) {
-      if (after >= ends.length) return '';
-      return read(after > 0 ? ends[after - 1] : 0, size);
-    },
-    last() {
-      if (ends.length === 0) return undefined;
-      return read(ends.length > 1 ? ends[ends.length - 2] : 0, size - 1);
-    },
-    close() {
-      if (fd === undefined) return;
-      fs.closeSync(fd);
-      fd = undefined;
-    },
-  };
 }

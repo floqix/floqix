@@ -7,6 +7,7 @@ A desktop app for working with Claude Code.
 [floqix.com](https://floqix.com)
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![e2e coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffloqix%2Ffloqix%2Fbadges%2Fe2e-coverage.json)](https://github.com/floqix/floqix/actions/workflows/e2e.yml?query=branch%3Amain)
 
 </div>
 
@@ -110,7 +111,7 @@ The app's commands run in `ui/`:
 
 Started with `--mock-claude`, as in `npm start -- --mock-claude`, every chat works with a stand-in for claude that calls no model, to try the chat at no cost.
 
-The end-to-end tests in `e2e/` start the app built in `ui/dist/` and compare its first screen with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge.
+The end-to-end tests in `e2e/` start the app built in `ui/dist/` and compare its first screen with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the e2e coverage badge above shows from each merge's run on Windows.
 
 The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way from any computer with Docker:
 

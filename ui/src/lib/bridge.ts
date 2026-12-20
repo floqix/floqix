@@ -8,9 +8,10 @@
 // typecheck) rather than in the running app.
 //
 // It holds only types, so nothing in it runs, and both sides can import it. Each interface
-// is in a file of its own in interfaces/ beside this file (see "TypeScript" in
-// ui/CLAUDE.md), and this file exports them all, with its type aliases, where they stood,
-// so the rest of the app imports them from here.
+// is in a file of its own in interfaces/ beside this file (see "TypeScript" in the
+// coding-style skill, in .claude/skills/ at the repository's root), and this file exports
+// them all, with its type aliases, where they stood, so the rest of the app imports them
+// from here.
 
 import type { AnswerDetails } from './interfaces/AnswerDetails.ts';
 import type { Bridges } from './interfaces/Bridges.ts';
@@ -207,9 +208,10 @@ export type AppKeyResult = { key: string; error?: undefined } | { error: string;
 
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
 // your personal skills, which Claude loads in every session; a project's .claude/skills,
-// which it loads in sessions in that project; or any other folder, which it doesn't load
-// skills from.
-export type SkillScope = 'personal' | 'project' | 'other';
+// which it loads in sessions in that project; any other folder, which it doesn't load
+// skills from; or the app's own plugin, whose skills, its system skills, come with the
+// app and are in every session (see AppPlugin in appPlugin.main.ts).
+export type SkillScope = 'personal' | 'project' | 'other' | 'system';
 
 export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
