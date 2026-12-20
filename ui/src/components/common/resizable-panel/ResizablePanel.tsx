@@ -58,6 +58,7 @@ export function ResizablePanel({
   const sliding = PanelSlide.useSliding(open);
   const panel = useRef<HTMLDivElement>(null);
   const width = PanelWidth.usePanelWidth(panel, { edge, defaultWidth, minWidth, maxWidth, roomBeside, storageKey });
+  const shown = width.shown();
 
   // A press of the main button on the edge starts a drag of it.
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -82,12 +83,12 @@ export function ResizablePanel({
       ref={panel}
       className={`relative shrink-0 ${sliding ? SLIDE : ''}`}
       style={{
-        width: open ? width.shown : 0,
+        width: open ? shown : 0,
         maxWidth: roomBeside === undefined ? undefined : `max(${minWidth}px, calc(100% - ${roomBeside}px))`,
       }}
     >
       {/* What's in it keeps the width it shows at as it slides. */}
-      <div inert={!open} className={`absolute inset-y-0 ${CONTENT[edge]}`} style={{ width: width.shown }}>
+      <div inert={!open} className={`absolute inset-y-0 ${CONTENT[edge]}`} style={{ width: shown }}>
         {children}
       </div>
       {open && (
@@ -110,7 +111,7 @@ export function ResizablePanel({
       )}
       {/* While dragging, a clear layer over the whole window keeps the resize cursor
           wherever the pointer goes and stops text being selected. */}
-      {width.resizing && <div className="fixed inset-0 z-50 cursor-col-resize select-none" />}
+      {width.resizing() && <div className="fixed inset-0 z-50 cursor-col-resize select-none" />}
     </div>
   );
 }
