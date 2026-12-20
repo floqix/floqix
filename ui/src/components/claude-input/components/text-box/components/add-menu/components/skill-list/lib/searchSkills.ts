@@ -2,7 +2,33 @@
 // Its tests run it in Node, which finds our files by their paths, with .ts.
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
 
+// What the list shows: a group's heading, or a skill (key tells the same skill apart in
+// two groups, such as Recently used and All skills).
+export type SkillListEntry = { kind: 'heading'; key: string; label: string } | { kind: 'skill'; key: string; skill: SessionSkill };
+
 export class SearchSkills {
+  // How many skills used lately the list shows.
+  private static readonly RECENT = 5;
+
+  // The list's rows for what's typed (query), from the skills on the Skills page
+  // (library). While you type, every skill that matches, best first (see search). With
+  // nothing typed: the skills the session had when the list opened (installedAtOpen, by
+  // folder), so a click doesn't move rows about under the pointer; then the ones
+  // installed lately in any session (recentAtOpen), five at most; then every skill A to
+  // Z; and last the ones Claude has in the session anyway, your personal skills and the
+  // project's own. Each group but the search's comes under its heading.
+  static entries(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): SkillListEntry[] {
+    if (query.trim()) return SearchSkills.search(library, query).map((skill) => ({ kind: 'skill', key: `found:${skill.path}`, skill }));
+    const installable = library.filter((skill) => !skill.always);
+    const pick = (paths: string[]) => paths.flatMap((path) => installable.filter((skill) => skill.path === path));
+    return [
+      ...SearchSkills.group('In this session', pick(installedAtOpen)),
+      ...SearchSkills.group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path))).slice(0, SearchSkills.RECENT)),
+      ...SearchSkills.group('All skills', SearchSkills.byName(installable)),
+      ...SearchSkills.group('Always on', SearchSkills.byName(library.filter((skill) => skill.always))),
+    ];
+  }
+
   // Skills A to Z, by name, then by folder.
   static byName(skills: SessionSkill[]) {
     return [...skills].sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
@@ -20,6 +46,14 @@ export class SearchSkills {
     }
     // A stable sort, so skills that match as well stay A to Z.
     return scored.sort((a, b) => a.score - b.score).map((each) => each.skill);
+  }
+
+  // A group of the list's rows: its heading (label), then its skills, or nothing when it
+  // has none.
+  private static group(label: string, skills: SessionSkill[]): SkillListEntry[] {
+    if (skills.length === 0) return [];
+    const heading: SkillListEntry = { kind: 'heading', key: `heading:${label}`, label };
+    return [heading, ...skills.map((skill): SkillListEntry => ({ kind: 'skill', key: `${label}:${skill.path}`, skill }))];
   }
 
   // How well a skill matches what was typed (query, in lower case and trimmed): lower is
