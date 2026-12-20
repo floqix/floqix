@@ -21,7 +21,7 @@ import { EventStore } from '../src/eventStore.ts';
 import type { EventMessage } from '../src/interfaces/EventMessage.ts';
 import type { Requests } from '../src/interfaces/Requests.ts';
 import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
-import { ended, exitOf, waitFor } from '../src/testing.ts';
+import { Testing } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 // The folder the image builds from: host/, beside scripts/.
@@ -69,7 +69,7 @@ function clean(run?: string) {
 async function startContainer() {
   const mounts = VOLUMES.flatMap(([volume, at]) => ['-v', `${volume}:${at}`]);
   docker(['run', '-d', '--name', NAME, '--label', `${LABEL}=${NAME}`, ...mounts, NAME]);
-  await waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
+  await Testing.waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
 }
 
 // Resolves once child has ended, as it may have already.
@@ -257,9 +257,9 @@ async function main() {
     const app = await connect();
     assert.deepEqual(await app.request('start', { process: 'once', args: ['-p', 'hi'], cwd: '/workspace' }), { seq: 0, input: 0, running: true });
     await app.request('end', { process: 'once', input: 1 });
-    await app.until(ended, 60000);
+    await app.until(Testing.ended, 60000);
     assert.match(output(app.events), /Not logged in/);
-    const exit = exitOf(app.events);
+    const exit = Testing.exitOf(app.events);
     assert.ok(exit?.type === 'exit' && exit.code === 1, JSON.stringify(exit));
     first = [...app.events];
     await app.close();
@@ -287,7 +287,7 @@ async function main() {
     await app.request('attach', { process: 'chat', after: 0 });
     await app.until((events) => messages(events).some((message) => message.type === 'result'), 60000);
     await app.request('end', { process: 'chat', input: 2 });
-    await app.until(ended, 60000);
+    await app.until(Testing.ended, 60000);
     const said = messages(app.events);
     assert.ok(said.some((message) => message.type === 'system' && message.subtype === 'init'), 'claude never started its turn');
     assert.equal(said.filter((message) => message.type === 'user' && message.message?.content === 'hi').length, 1);

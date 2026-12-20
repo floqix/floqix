@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Ssh } from './ssh.ts';
-import { tempFolder } from './testing.ts';
+import { Testing } from './testing.ts';
 
 // An app's key, as the app makes it.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
@@ -45,7 +45,7 @@ test('lets a key in to host-server connect alone', () => {
 });
 
 test("makes the server's key once, and lets each app's key in once, keeping the others", { skip: !hasKeygen && 'ssh-keygen isn’t here' }, () => {
-  const data = tempFolder();
+  const data = Testing.tempFolder();
   const hostKey = Ssh.authorize(data, KEY);
   assert.match(hostKey, /^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/);
   assert.ok(fs.existsSync(Ssh.hostKeyFile(data)));

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Protocol } from './protocol.ts';
-import { socketPath, tempFolder } from './testing.ts';
+import { Testing } from './testing.ts';
 
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 
@@ -33,7 +33,7 @@ function hostServer(args: string[], where: { socket: string; data: string }) {
 }
 
 test('host-server serves, and host-server connect joins the app to it until the app lets go', async (t) => {
-  const where = { socket: socketPath(), data: tempFolder() };
+  const where = { socket: Testing.socketPath(), data: Testing.tempFolder() };
   const server = hostServer([], where);
   t.after(() => server.child.kill());
   await new Promise<void>((resolve, reject) => {
@@ -62,14 +62,14 @@ test('host-server serves, and host-server connect joins the app to it until the 
 });
 
 test('host-server connect says so when there’s no server to reach', async () => {
-  const app = hostServer(['connect'], { socket: socketPath(), data: tempFolder() });
+  const app = hostServer(['connect'], { socket: Testing.socketPath(), data: Testing.tempFolder() });
   app.child.stdin.end();
   assert.equal(await app.ended(), 1);
   assert.match(app.errors(), /can't reach the server/);
 });
 
 test('host-server turns down a command it hasn’t got', async () => {
-  const app = hostServer(['dance'], { socket: socketPath(), data: tempFolder() });
+  const app = hostServer(['dance'], { socket: Testing.socketPath(), data: Testing.tempFolder() });
   assert.equal(await app.ended(), 2);
   assert.match(app.errors(), /host-server connect/);
 });
