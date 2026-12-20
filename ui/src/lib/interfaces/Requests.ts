@@ -4,7 +4,7 @@ import type { SteerRequest } from './SteerRequest.ts';
 import type { PermissionAnswer } from './PermissionAnswer.ts';
 import type { StopAgentRequest } from './StopAgentRequest.ts';
 import type { TaskRequest } from './TaskRequest.ts';
-import type { RollbackFiles } from './RollbackFiles.ts';
+import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { SavedSessions } from './SavedSessions.ts';
@@ -28,7 +28,7 @@ export interface Requests {
   'claude:stop-agent': (request: StopAgentRequest) => SendResult;
   'claude:task-output': (request: TaskRequest) => TaskOutput;
   'claude:stop-task': (request: TaskRequest) => SendResult;
-  'claude:preview-rollback': (request: RollbackFiles) => RollbackPreview;
+  'claude:preview-rollback': (request: FileCheckpoint) => RollbackPreview;
   'claude:rollback': (request: RollbackRequest) => SendResult;
   'claude:follow': (tabId: number) => void;
   'claude:running-tabs': () => number[];

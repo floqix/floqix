@@ -4,7 +4,7 @@ import type { SteerRequest } from './SteerRequest.ts';
 import type { PermissionAnswer } from './PermissionAnswer.ts';
 import type { StopAgentRequest } from './StopAgentRequest.ts';
 import type { TaskRequest } from './TaskRequest.ts';
-import type { RollbackFiles } from './RollbackFiles.ts';
+import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
 import type { RollbackPreview, RunEvent, TaskOutput, Unsubscribe } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
@@ -35,7 +35,7 @@ export interface ClaudeBridge {
   stopTask(request: TaskRequest): Promise<SendResult>;
   // Says what rolling a chat back would do to the files Claude changed (see
   // RollbackPreview), without changing anything.
-  previewRollback(request: RollbackFiles): Promise<RollbackPreview>;
+  previewRollback(request: FileCheckpoint): Promise<RollbackPreview>;
   // Rolls a chat back (see RollbackRequest): its claude ends, with anything it runs in
   // the background, the main process forgets the tab's runs, and the files go back as
   // they were when restoreFiles asks. Resolves with {} once that's done, after which the

@@ -165,10 +165,10 @@ export type RunEvent =
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
 export type { SendResult } from './interfaces/SendResult.ts';
-export type { RollbackFiles } from './interfaces/RollbackFiles.ts';
+export type { FileCheckpoint } from './interfaces/FileCheckpoint.ts';
 export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
 
-// What a rollback would do to the files Claude changed (see RollbackFiles): the files it
+// What a rollback would do to the files Claude changed (see FileCheckpoint): the files it
 // would put back as they were, each by its path from the session's folder, or by its
 // whole path when it's anywhere else (files, empty when none has changed since); or why
 // none can be put back (unavailable), in words that follow "Files can't be restored: ",
