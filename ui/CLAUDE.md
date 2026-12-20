@@ -10,7 +10,7 @@ Floqix's desktop app: an Electron app written in TypeScript, with its page in Re
 
 ## Where files go
 
-As the user asked, at every level of this folder, the TypeScript that isn't a component's own file, an entry point such as `main.ts` or `renderer.tsx`, or a test goes in one of two folders, each file a class (see "Classes"):
+As the user asked, at every level of this folder, the TypeScript that isn't a component's own file, an entry point such as `main.ts` or `renderer.tsx`, or a test goes in one of two folders, each file a class (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root):
 
 - `lib/` holds helpers: functions and constants, with the hooks and types that go with them, for the page or for the main process (`.main.ts`), such as `followEnd.ts` or `claudeCommand.main.ts`.
 - `services/` holds services: an object that keeps state several components share, made once and handed to them through React context rather than imported, as `PagePerformance` is (see the top of `src/lib/pagePerformance.ts`).
@@ -18,22 +18,6 @@ As the user asked, at every level of this folder, the TypeScript that isn't a co
 Each goes in the `lib/` or `services/` of what uses it: a component's own in the component's folder, such as `src/components/claude-input/lib/`; what several components use in the folder of the closest component that holds them all; and what no one component's folder holds in `src/lib/` or `src/services/` (see `src/lib/CLAUDE.md`). Only the files named after a component stay beside it: its `.tsx`, `.css` and `.main.ts` (see `src/components/CLAUDE.md`). A test sits beside the file it tests, so a helper's test goes in `lib/` with it. In `scripts/`, the scripts that npm runs stay at the top, and the files they import go in `scripts/lib/`.
 
 Some files from before this rule haven't moved yet, such as the helpers beside `ClaudeInput.tsx`, `src/lib/pagePerformance.ts` and `scripts/dev-server.ts`. Put new files where this section says, not beside those.
-
-## Classes
-
-As the user asked, each file in `lib/` and `services/` is a class with public and private members, rather than functions and constants loose in the file. So is each file that belongs there but hasn't moved yet (see "Where files go").
-
-- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class. A class that only the file uses, such as an error it throws, can sit beside it.
-- Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
-- What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
-- A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
-- What keeps state keeps it in an instance's private fields, and what others do with it is its public methods:
-  - A service in the page is made once, in `renderer.tsx`, and handed down through React context: its class's static `Context`, which `renderer.tsx` provides, and its static `use<Class>()` hook, which a component calls to get it, such as `PagePerformance.usePagePerformance()`.
-  - What each component needs one of, such as what keeps one list at its end, is made by its hook, once for each component that calls it: `FollowEnd.useFollowEnd()`.
-  - The main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `main.ts` imports it.
-- A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
-- No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
-- In `lib/`, the interface files aren't classes (see "TypeScript"), and nor are `src/lib/bridge.ts`, which holds only types, and `src/lib/utils.ts`, which shadcn/ui's CLI wrote, and whose `cn` its components import (see `src/CLAUDE.md`).
 
 ## Dependencies
 
@@ -62,13 +46,11 @@ Where the code depends on the operating system now:
 
 ## TypeScript
 
-The app is written in TypeScript, with strict checking, which catches a wrong argument, a missing field or a misspelled channel before the app runs. Everything is TypeScript: `main.ts`, `preload.ts`, the `.main.ts` files, the tests, the scripts and the page. The page's type check takes no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
+The app is written in TypeScript, with strict checking, which catches a wrong argument, a missing field or a misspelled channel before the app runs. Everything is TypeScript: `main.ts`, `preload.ts`, the `.main.ts` files, the tests, the scripts and the page. How to write it, from the TypeScript we avoid to where each interface goes, is in the `coding-style` skill.
 
 - Two projects check the types: `tsconfig.app.json` for the page (`src/`, with the DOM's types), and `tsconfig.node.json` for what Node runs (with Node's). A type error fails the build.
-- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the preload (the `run-floqix` skill says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the page's files import without it, and through `@/`, as Vite finds both.
-- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so its file goes in the `lib/` of what uses it (see "Where files go"), and when a `lib/` holds more than one interface, they go in an `interfaces/` folder inside it, such as `src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the main process uses ends in `.main.ts`, as the files it serves do, such as `TabClaude.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props" in `src/components/CLAUDE.md`), and a type alias (`type X = …`) stays in the file it's written in.
+- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the preload (the `run-floqix` skill says how).
 - What the page and the main process send each other is typed in one place, `src/lib/bridge.ts`: the data, such as tabs, messages, Claude's steps and its answers; each channel, with its arguments and answer (`Requests`) or what it carries (`Events`); and what the page gets as `window.claude` and the rest (`Bridges`). Its interfaces are each in their own file in `src/lib/interfaces/`, and `bridge.ts` exports them all with its type aliases, so the rest of the app imports them from `bridge.ts`. `preload.ts` makes each of those functions, the main process answers through `Bridge.handle()` and `Bridge.send()` in `src/lib/bridge.main.ts`, and TypeScript checks all three against `bridge.ts`. For the page to ask something new, add its channel to `Requests`, its function to the bridge it belongs in, such as `ClaudeBridge`, its line to `preload.ts`, and its `Bridge.handle()` beside the part of the app it's for.
-- No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app (JSON from claude or from disk, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
 
 ## Running the app
 
