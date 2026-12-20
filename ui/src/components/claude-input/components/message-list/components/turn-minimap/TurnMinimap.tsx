@@ -24,7 +24,7 @@ const KEY_STEP_PX = 48;
 // - The wheel over the column scrolls the list. With the keyboard on the column, the
 //   arrows move 48px, Page Up and Page Down most of a screen, Home and End to the ends.
 // - Any of these first stops the list following the newest message, as your own
-//   scrolling would (onInput); pressing a tick, as a jump (onJump), which the list
+//   scrolling would (onUserScroll); pressing a tick, as a jump (onJump), which the list
 //   doesn't return from by itself, even close to the end while Claude works.
 //
 // It shows as soon as there's a turn, even before the list needs to scroll. As the user
@@ -39,11 +39,11 @@ const KEY_STEP_PX = 48;
 interface TurnMinimapProps {
   minimap: Minimap;
   messages: ChatMessage[];
-  onInput: () => void;
+  onUserScroll: () => void;
   onJump: () => void;
 }
 
-export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapProps) {
+export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMinimapProps) {
   const geometry = useSyncExternalStore(minimap.subscribe, minimap.getSnapshot);
   const previews = useMemo(() => turnPreviews(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
@@ -87,7 +87,7 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
       minimap.scrollToTurn(index);
       return;
     }
-    onInput();
+    onUserScroll();
     if (!usable || event.button !== 0) return;
     scrollFromTrack(event.currentTarget, event.clientY);
     drag.current = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: minimap.metrics().scrollTop };
@@ -102,7 +102,7 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
       return;
     }
     if (active.pointerId !== event.pointerId) return;
-    onInput();
+    onUserScroll();
     const travel = Math.max(1, event.currentTarget.clientHeight - geometry.thumbHeight);
     minimap.scrollTo(active.startScrollTop + ((event.clientY - active.startY) / travel) * minimap.metrics().maxScroll);
   }
@@ -114,13 +114,13 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
   }
 
   function handleWheel(event: WheelEvent<HTMLDivElement>) {
-    onInput();
+    onUserScroll();
     if (!usable) return;
     minimap.scrollTo(minimap.metrics().scrollTop + event.deltaY);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    onInput();
+    onUserScroll();
     if (!usable) return;
     const { scrollTop, maxScroll, clientHeight } = minimap.metrics();
     const page = Math.max(KEY_STEP_PX, clientHeight * 0.85);

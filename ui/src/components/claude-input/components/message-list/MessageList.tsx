@@ -441,7 +441,7 @@ export function MessageList({ messages, workingSince, steps = [], cwd, onRollbac
             when the list is at its end (FollowEnd sizes it). */}
         <div ref={spacerRef} aria-hidden="true" className="pointer-events-none" />
       </div>
-      <TurnMinimap minimap={minimap} messages={messages} onInput={follow.pause} onJump={follow.jumping} />
+      <TurnMinimap minimap={minimap} messages={messages} onUserScroll={follow.pause} onJump={follow.jumping} />
       {/* Over the middle of the conversation's column, wherever the column sits: a row
           as wide as the list inside its padding, at its foot, holding the column. */}
       {!following && !atEnd && (
