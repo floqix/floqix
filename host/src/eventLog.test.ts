@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { openLog } from './eventLog.ts';
+import { EventLog } from './eventLog.ts';
 
 function tempFile() {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'host-server-log-'));
@@ -11,7 +11,7 @@ function tempFile() {
 }
 
 test('numbers events by their line, and gives those after a number', () => {
-  const log = openLog(tempFile());
+  const log = new EventLog(tempFile());
   assert.equal(log.count(), 0);
   assert.equal(log.after(0), '');
   assert.equal(log.last(), undefined);
@@ -28,13 +28,13 @@ test('numbers events by their line, and gives those after a number', () => {
 
 test('reads what it holds after it is closed and opened again', () => {
   const file = tempFile();
-  const first = openLog(file);
+  const first = new EventLog(file);
   first.append('{"n":1}');
   first.append('{"n":2}');
   first.close();
   assert.equal(first.after(1), '{"n":2}\n');
   assert.throws(() => first.append('{"n":3}'));
-  const again = openLog(file);
+  const again = new EventLog(file);
   assert.equal(again.count(), 2);
   assert.equal(again.last(), '{"n":2}');
   again.append('{"n":3}');
@@ -45,7 +45,7 @@ test('reads what it holds after it is closed and opened again', () => {
 test('cuts off a line that was being written when the server stopped', () => {
   const file = tempFile();
   fs.writeFileSync(file, '{"n":1}\n{"n":2}\n{"n":3,"te');
-  const log = openLog(file);
+  const log = new EventLog(file);
   assert.equal(log.count(), 2);
   assert.equal(log.last(), '{"n":2}');
   log.append('{"n":3}');
@@ -57,7 +57,7 @@ test('counts the lines of a file bigger than it reads at a time', () => {
   const file = tempFile();
   const line = `{"data":"${'x'.repeat(1000)}"}`;
   fs.writeFileSync(file, `${line}\n`.repeat(3000));
-  const log = openLog(file);
+  const log = new EventLog(file);
   assert.equal(log.count(), 3000);
   assert.equal(log.after(2998), `${line}\n${line}\n`);
   log.close();

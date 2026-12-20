@@ -8,7 +8,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { openLog, type EventLog } from './eventLog.ts';
+import { EventLog } from './eventLog.ts';
 import type { Exit } from './interfaces/Exit.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
@@ -107,7 +107,7 @@ export function createProcesses({ dataDir, command = 'claude', commandArgs = [],
 
   function newProcess(name: string, started: Started): Process {
     const { promise, resolve } = Promise.withResolvers<void>();
-    const events = openLog(fileOf(name, '.jsonl'));
+    const events = new EventLog(fileOf(name, '.jsonl'));
     return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: promise, setEnded: resolve };
   }
 
