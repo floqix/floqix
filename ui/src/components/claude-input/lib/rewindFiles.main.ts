@@ -6,8 +6,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import type { RollbackPreview } from '../../../lib/bridge.ts';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
-import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
+import { OneOffClaude, type OneOffAnswer } from './oneOffClaude.main.ts';
 
 // What came of asking claude to put the files back: the files it changes, or would, by
 // their full paths (files), or why it can't (error).
@@ -34,82 +33,43 @@ export class RewindFiles {
   // Resolves with what came of it (see Rewind).
   //
   // A claude of its own resumes the session in that folder and does it, without calling
-  // the model, as asked on its stdin (a rewind_files control request), and exits once
-  // stdin closes. claude keeps a checkpoint before Claude first changes each file after
-  // each message you send (see ClaudeCommand.environment in claudeCommand.main.ts), and
-  // puts back every file it has a checkpoint of: one Claude created since goes, and one it
-  // changed gets its contents back. A file changed only by a command Claude ran isn't one
-  // of them. A file in the session's folder is put back in cwd, as claude keeps its path
-  // from the folder, so a fork's rollback puts back its own worktree's copies.
-  static rewind({ sessionId, messageId, cwd, dryRun }: { sessionId: string; messageId: string; cwd: string | undefined; dryRun: boolean }): Promise<Rewind> {
+  // the model, as asked on its stdin (a rewind_files control request; see OneOffClaude),
+  // and exits once stdin closes. claude keeps a checkpoint before Claude first changes each
+  // file after each message you send (see ClaudeCommand.environment in
+  // claudeCommand.main.ts), and puts back every file it has a checkpoint of: one Claude
+  // created since goes, and one it changed gets its contents back. A file changed only by
+  // a command Claude ran isn't one of them. A file in the session's folder is put back in
+  // cwd, as claude keeps its path from the folder, so a fork's rollback puts back its own
+  // worktree's copies.
+  static async rewind({ sessionId, messageId, cwd, dryRun }: { sessionId: string; messageId: string; cwd: string | undefined; dryRun: boolean }): Promise<Rewind> {
     if (!RewindFiles.UUID.test(sessionId) || !RewindFiles.UUID.test(messageId)) {
-      return Promise.resolve({ error: "The app couldn't tell which message to go back to." });
+      return { error: "The app couldn't tell which message to go back to." };
     }
-    const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--resume', sessionId];
-    const child = ClaudeCommand.spawn(args, { cwd });
-    const id = `rewind-${crypto.randomUUID()}`;
-    return new Promise((resolve) => {
-      let settled = false;
-      let partial = '';
-      let stderr = '';
-      // Why claude ended without answering, when it said, such as a session that isn't
-      // there.
-      let failure: string | undefined;
-      const timer = setTimeout(() => {
-        settle({ error: "Claude didn't answer in time." });
-        child.kill();
-      }, RewindFiles.ANSWER_MS);
-
-      function settle(rewind: Rewind) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        // Closing stdin lets claude exit.
-        child.stdin.end();
-        resolve(rewind);
-      }
-
-      function read(line: string) {
-        let message: StreamMessage;
-        try {
-          message = JSON.parse(line);
-        } catch {
-          return;
-        }
-        if (message.type === 'result' && message.is_error) {
-          failure = message.errors?.filter((each) => typeof each === 'string').join('\n') || message.result || failure;
-        }
-        const response = message.type === 'control_response' ? message.response : undefined;
-        if (response?.request_id !== id) return;
-        if (response.subtype !== 'success') {
-          settle({ error: response.error || "Claude couldn't put the files back." });
-          return;
-        }
-        settle(RewindFiles.rewindOf(response.response));
-      }
-
-      child.stdout.setEncoding('utf8');
-      child.stdout.on('data', (chunk: string) => {
-        const lines = (partial + chunk).split('\n');
-        partial = lines.pop() ?? '';
-        lines.forEach(read);
-      });
-      child.stderr.setEncoding('utf8');
-      child.stderr.on('data', (chunk: string) => {
-        stderr = (stderr + chunk).slice(-4096);
-      });
-      child.on('error', (error: NodeJS.ErrnoException) => {
-        settle({ error: error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : error.message });
-      });
-      child.on('close', (code) => {
-        read(partial);
-        settle({ error: failure || stderr.trim() || `claude exited with code ${code} without putting the files back.` });
-      });
-      // If claude never started, writing to it fails as well; the error event says why.
-      child.stdin.on('error', () => {});
-      const request = { subtype: 'rewind_files', user_message_id: messageId, dry_run: dryRun };
-      child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`);
+    const asked = await OneOffClaude.ask({
+      args: ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--resume', sessionId],
+      cwd,
+      id: `rewind-${crypto.randomUUID()}`,
+      request: { subtype: 'rewind_files', user_message_id: messageId, dry_run: dryRun },
+      ms: RewindFiles.ANSWER_MS,
     });
+    return RewindFiles.outcomeOf(asked);
+  }
+
+  // What came of the rewind, from what came of asking claude for it (asked; see
+  // OneOffAnswer): what claude's answer says (see rewindOf), or why it couldn't put the
+  // files back, such as a session that isn't there, in claude's words when it gave some.
+  private static outcomeOf(asked: OneOffAnswer): Rewind {
+    switch (asked.kind) {
+      case 'answered':
+        if (asked.response.subtype !== 'success') return { error: asked.response.error || "Claude couldn't put the files back." };
+        return RewindFiles.rewindOf(asked.response.response);
+      case 'late':
+        return { error: "Claude didn't answer in time." };
+      case 'failed':
+        return { error: asked.error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : asked.error.message };
+      case 'ended':
+        return { error: asked.failure || asked.stderr.trim() || `claude exited with code ${asked.code} without putting the files back.` };
+    }
   }
 
   // What a rewind came to, from claude's answer to the request (reply): whether it can put
