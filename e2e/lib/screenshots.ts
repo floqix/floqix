@@ -42,6 +42,14 @@ export class Screenshots {
     return Screenshots.compare(first, second).differing <= Screenshots.STRAY;
   }
 
+  // Keeps screenshot, a PNG of what the page showed when the test named test gave up
+  // waiting, in results/, as GitHub keeps that folder from a failed run, and says where.
+  static keepFailed(test: string, screenshot: Buffer) {
+    const file = `${test.replace(/[^\w-]+/g, '-').slice(0, 80)}-${process.platform}-failed.png`;
+    Screenshots.save(file, screenshot);
+    return `results/${file}`;
+  }
+
   // What's wrong with screenshot, a PNG, against the one kept as name for this system, or
   // undefined when nothing is. When anything is, it goes in results/.
   private static problem(name: string, screenshot: Buffer) {

@@ -1,0 +1,140 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { AppEnvironment } from './appEnvironment.ts';
+import type { AppFolders } from './appFolders.ts';
+import { DevTools } from './devTools.ts';
+import { ElectronExecutable } from './electronExecutable.ts';
+import type { AppOptions } from './interfaces/AppOptions.ts';
+import { TimeLimit } from './timeLimit.ts';
+import { Wait } from './wait.ts';
+
+// The app's process: Electron, running the app from ui/ on what `npm run build` put in
+// ui/dist/, as `npm start` runs it, but hidden (see ui/main.ts), so it never shows a
+// window, here or on GitHub's machines, in the folders a test starts it in (see
+// AppFolders), with what it prints kept, for when the test fails.
+export class AppProcess {
+  private static readonly UI = path.join(import.meta.dirname, '..', '..', 'ui');
+  // How long the app may take to quit once its window has closed.
+  private static readonly QUIT_MS = 30_000;
+
+  // The process's ID, which names the file of its page's coverage (see AppCoverage).
+  readonly pid: number | undefined;
+  private readonly child: ChildProcess;
+  private readonly printed: string[] = [];
+
+  private constructor(child: ChildProcess) {
+    this.child = child;
+    this.pid = child.pid;
+    child.stdout?.on('data', (chunk: Buffer) => this.printed.push(chunk.toString()));
+    child.stderr?.on('data', (chunk: Buffer) => this.printed.push(chunk.toString()));
+  }
+
+  // Starts the app in folders, as options say (see AppOptions), with its clock at now as
+  // it starts.
+  static async start(folders: AppFolders, options: AppOptions, now: number) {
+    AppProcess.checkBuilt();
+    const child = spawn(await ElectronExecutable.path(), AppProcess.commandLine(folders, options), {
+      cwd: folders.start,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: AppEnvironment.of(folders, options, now),
+    });
+    return new AppProcess(child);
+  }
+
+  // Connects to the app's page over Chromium's DevTools protocol, once the app has opened
+  // its window.
+  async connectToPage() {
+    const address = await Wait.until("the app's DevTools port", async () => this.devToolsAddress(), { app: this });
+    const page = await Wait.until("the app's page", () => DevTools.pageAt(address), { app: this });
+    return DevTools.connect(page);
+  }
+
+  // What the app has printed so far.
+  output() {
+    return this.printed.join('');
+  }
+
+  // The first line the app has printed that pattern finds, if any.
+  lineMatching(pattern: RegExp) {
+    return this.output()
+      .split(/\r?\n/)
+      .find((line) => pattern.test(line));
+  }
+
+  isRunning() {
+    return this.child.exitCode === null && this.child.signalCode === null;
+  }
+
+  // Throws if the app has quit, saying that it did so when, as in "while waiting for the
+  // page", and with what code.
+  checkRunning(when: string) {
+    if (!this.isRunning()) throw new Error(`The app quit ${when}, with code ${this.child.exitCode ?? this.child.signalCode}.`);
+  }
+
+  // Does quit, which has the app quit, such as a click on its window's close button, and
+  // resolves with the app's exit code once it has, or fails if it hasn't within QUIT_MS.
+  async exitAfter(quit: () => Promise<unknown>) {
+    const exited = this.exited();
+    // The page goes with the window, so its last call may never be answered.
+    quit().catch(() => {});
+    return TimeLimit.on(exited, AppProcess.QUIT_MS, `The app didn't quit within ${AppProcess.QUIT_MS / 1000} seconds of its window closing.`);
+  }
+
+  // Ends the app if it's still running.
+  async end() {
+    if (!this.isRunning()) return;
+    const exited = this.exited();
+    this.child.kill();
+    await exited;
+  }
+
+  // error, which kept the app from starting, with what the app printed, once the app has
+  // ended.
+  async failedToStart(error: unknown) {
+    await this.end();
+    return new Error(`${error instanceof Error ? error.message : error}\nThe app printed:\n${this.output()}`);
+  }
+
+  // Throws unless the app is built, as the tests run what's built.
+  private static checkBuilt() {
+    if (!fs.existsSync(path.join(AppProcess.UI, 'dist', 'index.html'))) throw new Error("The app isn't built: run npm run build in ui/ first.");
+  }
+
+  // The app's command line: hidden, with its data in folders, its DevTools on a port that
+  // Chromium picks and prints as it starts (port 0), its page's console printed, and
+  // drawing on the processor, as on GitHub's machines, which have no graphics card, as a
+  // graphics card smooths the edges of icons a little differently; then claude's
+  // stand-in and the rest of what options ask for.
+  private static commandLine(folders: AppFolders, options: AppOptions) {
+    return [
+      AppProcess.UI,
+      '--hidden',
+      `--user-data-dir=${folders.data}`,
+      '--remote-debugging-port=0',
+      '--enable-logging',
+      '--disable-gpu',
+      ...AppProcess.claudeStandIn(folders, options),
+      ...(options.args ?? []),
+    ];
+  }
+
+  // The switch for the stand-in for claude that options ask for, if any (see AppOptions):
+  // the app's own, or one that answers with the turns given, from a file in folders.
+  private static claudeStandIn(folders: AppFolders, options: AppOptions) {
+    if (options.claude === true) return ['--mock-claude'];
+    if (!options.claude) return [];
+    const script = { turns: options.claude, outputs: options.outputs ?? {} };
+    return [`--mock-claude=${folders.write(['claude-turns.json'], JSON.stringify(script))}`];
+  }
+
+  // Where Chromium's DevTools listen, once the app has printed it.
+  private devToolsAddress() {
+    return /DevTools listening on ws:\/\/([^/\s]+)\//.exec(this.output())?.[1];
+  }
+
+  // Resolves with the app's exit code once it has quit.
+  private exited() {
+    return new Promise<number | null>((resolve) => this.child.once('exit', resolve));
+  }
+}

@@ -1,6 +1,6 @@
 // Loaded into the app's main process, ahead of main.ts, when the tests collect coverage
-// (see "Coverage" in e2e/CLAUDE.md): App.environment() gives it to the app with --require
-// in NODE_OPTIONS. V8 writes the main process's coverage on its own, into the folder
+// (see "Coverage" in e2e/CLAUDE.md): AppEnvironment gives it to the app with --require in
+// NODE_OPTIONS. V8 writes the main process's coverage on its own, into the folder
 // that NODE_V8_COVERAGE names, as the app quits, but not the page's, which runs in a
 // process of its own, without Node. So this starts V8's coverage in the window's page
 // before the page runs a line, through Electron's own connection to the page's DevTools,
@@ -34,7 +34,7 @@ if ('type' in process && process.type === 'browser') {
       // The window's page, which is offscreen in an app run hidden, as the tests run it.
       if (!['window', 'offscreen'].includes(contents.getType())) return;
       const page = contents.debugger;
-      // standIns.cts, loaded first, has attached it already (see App.environment).
+      // standIns.cts, loaded first, has attached it already (see AppEnvironment).
       if (!page.isAttached()) page.attach();
       // Sent before main.ts loads the page into the window, so that V8 counts each block
       // of code the page runs from its first line, as it does for the main process.

@@ -1,9 +1,9 @@
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { App } from './app.ts';
+import { GitRepository } from './gitRepository.ts';
 import type { AppOptions } from './interfaces/AppOptions.ts';
 
 // The folders one test starts the app in, made empty for it in the system's temporary
@@ -11,12 +11,12 @@ import type { AppOptions } from './interfaces/AppOptions.ts';
 // starts in (start), its temporary folder (temp), where it copies the files attached to a
 // message, and whatever the test puts beside them first, such as a project's folder or
 // the sessions the app opens with. So the app starts as it does the first time, finds no
-// claude (see App.environment), and changes nothing of yours. They're deleted once the
+// claude (see AppEnvironment), and changes nothing of yours. They're deleted once the
 // test ends, with every app started in them closed first, as an app saves its coverage
 // as it closes (see App.close).
 export class AppFolders {
-  // The test's name, for the screenshot an app in them takes when the test fails (see
-  // App.waitFor).
+  // The test's name, for the screenshot an app in them keeps when the test fails (see
+  // Screenshots.keepFailed).
   readonly test: string;
   readonly root: string;
   readonly data: string;
@@ -73,14 +73,7 @@ export class AppFolders {
   repository(name: string, files: Record<string, string>) {
     const folder = this.folder(name);
     for (const [file, text] of Object.entries(files)) this.write([name, ...file.split('/')], text);
-    // Signed as no one, so it needs nothing of git's settings on this folders.
-    const git = (...args: string[]) => {
-      const run = spawnSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', ...args], { cwd: folder, encoding: 'utf8' });
-      if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
-    };
-    git('init', '--quiet', '--initial-branch=main');
-    git('add', '--all');
-    git('commit', '--quiet', '--message', 'Start');
+    GitRepository.create(folder);
     return folder;
   }
 

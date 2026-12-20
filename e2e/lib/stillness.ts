@@ -1,22 +1,27 @@
-import { Screenshots } from './screenshots.ts';
-
-// Whether a page has stopped changing, from screenshots taken of it one after another
-// (see App.screenshot): once FRAMES in a row look the same, as Screenshots compares them.
-export class Stillness {
-  private static readonly FRAMES = 3;
-
-  private last: Buffer | undefined;
-  // How many screenshots in a row, up to the last, have looked the same.
+// Whether something has stopped changing, from looks at it one after another, such as
+// screenshots of the page (see PageScreenshots) or where an element is (see
+// PageElements): once the last few have been alike, as same compares them.
+export class Stillness<T> {
+  // How many looks in a row must be alike.
+  private readonly looks: number;
+  private readonly same: (one: T, other: T) => boolean;
+  private last: T | undefined;
+  // How many looks in a row, up to the last, have been alike.
   private alike = 0;
 
-  // Takes in the next screenshot.
-  see(screenshot: Buffer) {
-    this.alike = this.last && Screenshots.same(this.last, screenshot) ? this.alike + 1 : 1;
-    this.last = screenshot;
+  constructor(looks: number, same: (one: T, other: T) => boolean) {
+    this.looks = looks;
+    this.same = same;
   }
 
-  // Whether the last FRAMES screenshots have looked the same.
+  // Takes in the next look.
+  see(look: T) {
+    this.alike = this.last !== undefined && this.same(this.last, look) ? this.alike + 1 : 1;
+    this.last = look;
+  }
+
+  // Whether the last looks have been alike, as many as it takes.
   isStill() {
-    return this.alike >= Stillness.FRAMES;
+    return this.alike >= this.looks;
   }
 }

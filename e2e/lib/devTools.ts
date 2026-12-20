@@ -1,3 +1,5 @@
+import { IdSource } from './idSource.ts';
+
 // A connection to one of the app's pages over Chromium's DevTools protocol
 // (https://chromedevtools.github.io/devtools-protocol/), on the WebSocket that Node has
 // had built in since version 22, so the tests need no packages. It's how Claude checks
@@ -8,12 +10,12 @@ export class DevTools {
   private static readonly TIMEOUT = 30_000;
 
   private readonly socket: WebSocket;
-  private nextId = 1;
+  private readonly ids = new IdSource();
   // The calls sent and not answered yet, by id.
   private readonly calls = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
-  // What listens for each of the protocol's events, by the event's name, such as
-  // Page.fileChooserOpened (see on).
-  private readonly listeners = new Map<string, Set<(params: unknown) => void>>();
+  // What waits for the next of each of the protocol's events, by the event's name, such
+  // as Page.fileChooserOpened (see next).
+  private readonly waiting = new Map<string, ((params: unknown) => void)[]>();
 
   private constructor(socket: WebSocket) {
     this.socket = socket;
@@ -24,7 +26,17 @@ export class DevTools {
     });
   }
 
-  // Connects to the page whose webSocketDebuggerUrl is url.
+  // The address of the connection to the page that Chromium, its DevTools listening at
+  // address, such as 127.0.0.1:9222, lists, or undefined while it lists none, as before
+  // the app has opened its window.
+  static async pageAt(address: string) {
+    const response = await fetch(`http://${address}/json/list`);
+    // As Chromium says the list is.
+    const targets = (await response.json()) as { type: string; webSocketDebuggerUrl: string }[];
+    return targets.find((each) => each.type === 'page')?.webSocketDebuggerUrl;
+  }
+
+  // Connects to the page whose webSocketDebuggerUrl is url (see pageAt).
   static async connect(url: string) {
     const socket = new WebSocket(url);
     await new Promise<void>((resolve, reject) => {
@@ -37,7 +49,7 @@ export class DevTools {
   // Calls one of the protocol's methods, such as Page.captureScreenshot, and resolves
   // with its result.
   send(method: string, params: object = {}) {
-    const id = this.nextId++;
+    const id = this.ids.newId();
     this.socket.send(JSON.stringify({ id, method, params }));
     return new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -68,14 +80,13 @@ export class DevTools {
     return result.value;
   }
 
-  // Calls listener with the params of each of the protocol's events named method, such
-  // as Page.fileChooserOpened, from now until the function it returns is called. An
-  // event comes only once its domain is enabled, such as with Page.enable.
-  on(method: string, listener: (params: unknown) => void) {
-    const listeners = this.listeners.get(method) ?? new Set();
-    listeners.add(listener);
-    this.listeners.set(method, listeners);
-    return () => listeners.delete(listener);
+  // Resolves with the params of the next of the protocol's events named method, such as
+  // Page.fileChooserOpened. An event comes only once its domain is enabled, such as with
+  // Page.enable.
+  next(method: string) {
+    return new Promise<unknown>((resolve) => {
+      this.waiting.set(method, [...(this.waiting.get(method) ?? []), resolve]);
+    });
   }
 
   close() {
@@ -88,7 +99,7 @@ export class DevTools {
     // event, with its method and params instead.
     const message = JSON.parse(data) as { id?: number; result?: unknown; error?: { message: string }; method?: string; params?: unknown };
     if (message.id === undefined) {
-      for (const listener of this.listeners.get(message.method ?? '') ?? []) listener(message.params);
+      this.happened(message.method ?? '', message.params);
       return;
     }
     const call = this.calls.get(message.id);
@@ -96,5 +107,12 @@ export class DevTools {
     this.calls.delete(message.id);
     if (message.error) call.reject(new Error(message.error.message));
     else call.resolve(message.result);
+  }
+
+  // Hands the params of an event named method to all that wait for the next one.
+  private happened(method: string, params: unknown) {
+    const waiting = this.waiting.get(method) ?? [];
+    this.waiting.delete(method);
+    for (const resolve of waiting) resolve(params);
   }
 }

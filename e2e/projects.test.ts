@@ -163,14 +163,9 @@ test("a project folded away shows how many of its sessions are unread, in its na
   // Given
   const { app } = await garden(t);
   await app.send('Water the beds');
-  await app.until(
-    'the text box to stop moving',
-    `new Promise((resolve) => {
-      const box = document.querySelector('textarea[aria-label="Prompt"]');
-      const top = box.getBoundingClientRect().top;
-      setTimeout(() => resolve(box.getBoundingClientRect().top === top), 500);
-    })`,
-  );
+  // As the text box slides down after the chat's first message, which another tab would
+  // leave partway.
+  await app.waitUntilStill('Prompt');
   await app.click('New tab');
   await app.find({ name: 'Toggle Garden sessions, 1 unread' });
 

@@ -38,14 +38,7 @@ async function sessions(t: TestContext, more: string[] = []) {
 // it there, partway up, when you came back.
 async function sendAndSettle(app: App, text: string) {
   await app.send(text);
-  await app.until(
-    'the text box to stop moving',
-    `new Promise((resolve) => {
-      const box = document.querySelector('textarea[aria-label="Prompt"]');
-      const top = box.getBoundingClientRect().top;
-      setTimeout(() => resolve(box.getBoundingClientRect().top === top), 500);
-    })`,
-  );
+  await app.waitUntilStill('Prompt');
 }
 
 // An app in which Claude answered Tab 1's message while you were in Tab 2.
