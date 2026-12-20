@@ -22,8 +22,10 @@ export class EdgeFade {
   private settling = false;
   private settleFrame: number | null = null;
   private instantLimit: number | undefined;
+  // The frame a change of size is marked in, while one is on its way.
+  private resizeFrame: number | null = null;
 
-  constructor(getList: () => HTMLElement | null) {
+  private constructor(getList: () => HTMLElement | null) {
     this.getList = getList;
   }
 
@@ -49,39 +51,58 @@ export class EdgeFade {
     const top = list.scrollTop;
     list.toggleAttribute('data-fade-start', overflow > 1 && top > 1);
     list.toggleAttribute('data-fade-end', overflow > 1 && top < overflow - 1);
-    if (overflow <= 1 || this.settling || !list.hasAttribute('data-fade-instant')) return;
-    this.settling = true;
-    this.settleFrame = requestAnimationFrame(() => {
-      this.settleFrame = requestAnimationFrame(() => this.endInstant(list));
-    });
+    if (overflow > 1) this.settle(list);
   }
 
   // Marks the list's edges whenever it or its content changes size, until the returned
-  // function is called.
-  watch(list: HTMLElement | null, content: HTMLElement | null) {
+  // function is called. Where the list is as it appears isn't a change, so the fades
+  // apply at once until it settles.
+  private watch(list: HTMLElement | null, content: HTMLElement | null) {
     if (!list || !content) return;
-    list.setAttribute('data-fade-instant', '');
-    this.settling = false;
-    this.instantLimit = setTimeout(() => {
-      if (this.settleFrame === null) this.endInstant(list);
-    }, EdgeFade.INSTANT_LIMIT_MS);
-    let frame: number | null = null;
-    const schedule = () => {
-      if (frame !== null) return;
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        this.sync();
-      });
-    };
-    const observer = new ResizeObserver(schedule);
+    this.startInstant(list);
+    const observer = new ResizeObserver(this.syncNextFrame);
     observer.observe(list);
     observer.observe(content);
     this.sync();
     return () => {
       observer.disconnect();
-      if (frame !== null) cancelAnimationFrame(frame);
+      this.cancelNextFrame();
       this.endInstant(list);
     };
+  }
+
+  // Marks the edges a frame from now, once layout has settled, however many sizes change
+  // before then.
+  private readonly syncNextFrame = () => {
+    if (this.resizeFrame !== null) return;
+    this.resizeFrame = requestAnimationFrame(() => {
+      this.resizeFrame = null;
+      this.sync();
+    });
+  };
+
+  private cancelNextFrame() {
+    if (this.resizeFrame !== null) cancelAnimationFrame(this.resizeFrame);
+    this.resizeFrame = null;
+  }
+
+  // The fades apply at once (data-fade-instant) until the list settles, or for a second
+  // at most.
+  private startInstant(list: HTMLElement) {
+    list.setAttribute('data-fade-instant', '');
+    this.settling = false;
+    this.instantLimit = setTimeout(() => {
+      if (this.settleFrame === null) this.endInstant(list);
+    }, EdgeFade.INSTANT_LIMIT_MS);
+  }
+
+  // The list's content overflows: once it has held for two frames, the fades ease again.
+  private settle(list: HTMLElement) {
+    if (this.settling || !list.hasAttribute('data-fade-instant')) return;
+    this.settling = true;
+    this.settleFrame = requestAnimationFrame(() => {
+      this.settleFrame = requestAnimationFrame(() => this.endInstant(list));
+    });
   }
 
   private endInstant(list: HTMLElement) {
