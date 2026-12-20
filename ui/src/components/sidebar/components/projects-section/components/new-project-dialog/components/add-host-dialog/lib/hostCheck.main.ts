@@ -4,9 +4,10 @@
 // HostLine):
 // - the app's container on this computer, in one step: docker exec -i floqix host-server
 //   connect, here (Docker), and the host server answering hello;
-// - a host on another computer, in two: one of its addresses answering on its SSH port,
-//   then signing in there over SSH with the app's own key (Ssh), which the host lets in
-//   to the app's connect command alone, and the host server answering hello.
+// - a host on another computer, in two: one of its addresses answering on its port, then
+//   signing in there over SSH with the app's own key (Ssh), which the container's own SSH
+//   server lets in to the app's connect command alone, and the host server answering
+//   hello.
 // Each step resolves with null once it has passed, or with what went wrong and what to do
 // about it (HostCheckProblem). The page runs them in turn (see ConnectionCheck), so it can
 // say which is under way, and stops a check when you do (stop).
@@ -79,13 +80,15 @@ export class HostCheck {
   }
 
   // The first step for a host on another computer: whether something at one of its
-  // addresses takes connections on its SSH port. All are tried at once, and the first to
+  // addresses takes connections on its port. All are tried at once, and the first to
   // answer is the one the next step signs in at. When none does, it says what went wrong
   // at the one that came closest: one that turned the connection away, then one the
-  // network doesn't know, and otherwise that nothing answered.
+  // network doesn't know, and otherwise that nothing answered, on the port of the first,
+  // as a host's addresses share one.
   private static reachAny(check: string, addresses: Address[]): Promise<HostCheckProblem | null> {
     return new Promise((resolve) => {
       const all = addresses.map((each) => each.host).join(' or ');
+      const port = addresses[0]?.port ?? HostLine.SSH_PORT;
       const sockets: net.Socket[] = [];
       const codes: (string | undefined)[] = [];
       const finish = HostCheck.finisher(
@@ -95,7 +98,7 @@ export class HostCheck {
           for (const socket of sockets) socket.destroy();
         },
         HostCheck.REACH_MS,
-        HostCheck.reachProblem(all, 'ETIMEDOUT'),
+        HostCheck.reachProblem(all, 'ETIMEDOUT', port),
       );
       addresses.forEach((address, index) => {
         const socket = net.connect({ host: address.host, port: address.port });
@@ -111,7 +114,7 @@ export class HostCheck {
           const unknown = codes.findIndex((code) => code === 'ENOTFOUND' || code === 'EAI_AGAIN');
           const closest = refused >= 0 ? refused : unknown;
           const at = addresses[closest];
-          finish(at ? HostCheck.reachProblem(at.host, codes[closest]) : HostCheck.reachProblem(all, 'ETIMEDOUT'));
+          finish(at ? HostCheck.reachProblem(at.host, codes[closest], at.port) : HostCheck.reachProblem(all, 'ETIMEDOUT', port));
         });
       });
     });
@@ -127,14 +130,14 @@ export class HostCheck {
     } catch (error) {
       return { what: "This computer couldn't make the app's SSH key.", fix: error instanceof Error ? error.message : 'Try again.' };
     }
-    return HostCheck.talk(check, Ssh.connect(folder, target.user, at.host, at.port), 'ssh', at.host);
+    return HostCheck.talk(check, Ssh.connect(folder, target.user, at.host, at.port), 'ssh', at.host, at.port);
   }
 
   // Joins the host server through child, docker or ssh (program), says hello, and resolves
   // once it has answered, or with what went wrong reaching the app's container at where:
-  // this computer, or a host's address. The host server answers with a line of JSON (see
-  // host/src/protocol.ts).
-  private static talk(check: string, child: ChildProcessWithoutNullStreams, program: 'docker' | 'ssh', where: string) {
+  // this computer, or a host's address, which ssh reaches on port. The host server answers
+  // with a line of JSON (see host/src/protocol.ts).
+  private static talk(check: string, child: ChildProcessWithoutNullStreams, program: 'docker' | 'ssh', where: string, port = HostLine.SSH_PORT) {
     return new Promise<HostCheckProblem | null>((resolve) => {
       let stdout = '';
       let stderr = '';
@@ -154,7 +157,7 @@ export class HostCheck {
       });
       child.once('error', (error: NodeJS.ErrnoException) => finish(HostCheck.startProblem(program, error)));
       child.once('close', (code) =>
-        finish(program === 'ssh' && code === 255 ? HostCheck.signInProblem(where, stderr) : HostCheck.containerProblem(where, code, stderr)),
+        finish(program === 'ssh' && code === 255 ? HostCheck.signInProblem(where, stderr, port) : HostCheck.containerProblem(where, stderr)),
       );
       // What's written can't arrive when the program has already ended, which close says.
       child.stdin.on('error', () => {});
@@ -191,12 +194,14 @@ export class HostCheck {
     return `on ${where}`;
   }
 
-  // What went wrong reaching address, by the error Node gave (code).
-  static reachProblem(address: string, code: string | undefined): HostCheckProblem {
+  // What went wrong reaching address on port, by the error Node gave (code). Something
+  // that turns the connection away is most likely a computer without the app's container
+  // running, as it publishes the port (see HostSetup).
+  static reachProblem(address: string, code: string | undefined, port: number): HostCheckProblem {
     if (code === 'ECONNREFUSED') {
       return {
-        what: `${address} doesn't take SSH connections.`,
-        fix: 'Turn on its SSH server: Remote Login on a Mac, OpenSSH Server on Windows, or openssh-server on Linux.',
+        what: `${address} doesn't take the app's connections on port ${port}.`,
+        fix: "Run the snippet in New host on it, which starts the app's container there.",
       };
     }
     if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
@@ -204,7 +209,7 @@ export class HostCheck {
     }
     return {
       what: `Nothing answered at ${address}.`,
-      fix: "Check that it's on, and on this network or the internet, with SSH's port open, such as in an AWS security group.",
+      fix: `Check that it's on, and on this network or the internet, with port ${port} open, such as in an AWS security group.`,
     };
   }
 
@@ -216,8 +221,8 @@ export class HostCheck {
     return { what: 'This computer has no docker command.', fix: 'Install Docker Desktop, then start the container with the snippet in New host.' };
   }
 
-  // What went wrong signing in at address over SSH, by what ssh printed (stderr).
-  static signInProblem(address: string, stderr: string): HostCheckProblem {
+  // What went wrong signing in at address on port over SSH, by what ssh printed (stderr).
+  static signInProblem(address: string, stderr: string, port: number): HostCheckProblem {
     const said = stderr.toLowerCase();
     if (said.includes('remote host identification has changed') || said.includes('host key verification failed')) {
       return {
@@ -228,17 +233,16 @@ export class HostCheck {
     if (said.includes('permission denied')) {
       return { what: `${address} didn't let the app in.`, fix: 'Run the snippet in New host on it again, which lets the app in.' };
     }
-    if (said.includes('connection refused')) return HostCheck.reachProblem(address, 'ECONNREFUSED');
-    if (said.includes('could not resolve hostname')) return HostCheck.reachProblem(address, 'ENOTFOUND');
-    if (said.includes('timed out') || said.includes('no route to host')) return HostCheck.reachProblem(address, 'ETIMEDOUT');
+    if (said.includes('connection refused')) return HostCheck.reachProblem(address, 'ECONNREFUSED', port);
+    if (said.includes('could not resolve hostname')) return HostCheck.reachProblem(address, 'ENOTFOUND', port);
+    if (said.includes('timed out') || said.includes('no route to host')) return HostCheck.reachProblem(address, 'ETIMEDOUT', port);
     return { what: `SSH couldn't sign in to ${address}.`, fix: HostCheck.lastLine(stderr) || 'Try again.' };
   }
 
   // What went wrong reaching the app's container at where, this computer or a host's
-  // address, by how docker or ssh ended (code), 255 for ssh's own errors and otherwise
-  // docker's code, and what they printed (stderr).
-  static containerProblem(where: string, code: number | null, stderr: string): HostCheckProblem {
-    if (code === 255) return HostCheck.signInProblem(where, stderr);
+  // address, by what docker, or the connect command that ssh ran there, printed (stderr).
+  // ssh's own errors, which it ends with 255, are signInProblem's.
+  static containerProblem(where: string, stderr: string): HostCheckProblem {
     const on = HostCheck.on(where);
     const said = stderr.toLowerCase();
     if (said.includes('no such container')) return { what: `The app's container isn't ${on}.`, fix: 'Start it with the snippet in New host.' };
@@ -247,7 +251,7 @@ export class HostCheck {
       return { what: `The container ${on} is from an older version of the app.`, fix: 'Start it again with the snippet in New host.' };
     }
     if (said.includes('permission denied') && said.includes('docker')) {
-      return { what: `Your login ${on} can't use Docker.`, fix: 'Run the snippet in New host there again, which lets the app use it.' };
+      return { what: `Your login ${on} can't use Docker.`, fix: "Add it to the docker group, as Docker's steps for Linux say, then try again." };
     }
     if (
       said.includes('cannot connect to the docker daemon') ||
