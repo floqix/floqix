@@ -114,13 +114,13 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // when Claude starts working on a message you sent (true, when you sent it) and when
 // it's done, as onDone below has it (false, when its answer came), so the sidebar can
 // show it: an answer with a queued message to go next leaves Claude at work, and so, as
-// the user asked, do subagents that work on in the background of an answer, until
-// they've ended and Claude has answered what they found.
+// the user asked, do commands and subagents that work on in the background of an
+// answer, until they've ended and Claude has answered what came of them.
 // onFailedChange(failed) says whether Claude's latest answer was an error, or a note
 // that none came, as the chat opens and whenever that changes; the next message you
 // send clears it. onDone(failed) says when Claude is done and waits for you: its answer
-// came, or what went wrong (failed), no queued message goes next, and no subagent works
-// on.
+// came, or what went wrong (failed), no queued message goes next, and nothing works on
+// in the background.
 //
 // The chat is the one of the tab numbered tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills }), when
@@ -227,7 +227,8 @@ export function ClaudeInput({
   // isn't working.
   const [waitingSince, setWaitingSince] = useState<number | null>(null);
   // Whether the tab's claude has work under way, as the main process says (see 'busy' in
-  // RunEvent): a turn, or a subagent that works on in the background of an answer.
+  // RunEvent): a turn, or a command or subagent that works on in the background of an
+  // answer.
   const [claudeBusy, setClaudeBusy] = useState(false);
   // Whether you've stopped what Claude is working on, and its answer hasn't come yet (see
   // stop).
@@ -326,8 +327,8 @@ export function ClaudeInput({
   }, [asking, following]);
 
   // Whether the session is at work, as the sidebar shows it: Claude works on a run, or the
-  // tab's claude has other work under way, such as a subagent that works on in the
-  // background of an answer, as the user asked (see claudeBusy).
+  // tab's claude has other work under way, such as a command or subagent that works on in
+  // the background of an answer, as the user asked (see claudeBusy).
   const busy = working || claudeBusy;
   // Whether the session was at work as of the last render, to tell when it starts and
   // stops, and when the answer that ended its last run came (see take), until the sidebar
@@ -338,12 +339,13 @@ export function ClaudeInput({
   // next queued message goes now (see below), which keeps it at work, as when you stop
   // Claude with a message waiting. Only then is the sidebar told that it stopped, so the
   // tab isn't marked as having an answer you haven't seen while Claude goes on to the
-  // queued message, or while its subagents work on and Claude answers what they found. A
-  // session at work without a run, such as one whose subagents work on as the chat starts
-  // over, is told as working from the last message you sent. It's told before the window
-  // paints, so the tab never shows a finished tab's mark for a frame on the way, and this
-  // checks after every render rather than only when the session stops, as an answer a
-  // chat takes up as it starts over comes while it wasn't at work (see takeUp).
+  // queued message, or while its commands and subagents work on in the background and
+  // Claude answers what came of them. A session at work without a run, such as one whose
+  // subagents work on as the chat starts over, is told as working from the last message
+  // you sent. It's told before the window paints, so the tab never shows a finished tab's
+  // mark for a frame on the way, and this checks after every render rather than only when
+  // the session stops, as an answer a chat takes up as it starts over comes while it
+  // wasn't at work (see takeUp).
   useLayoutEffect(() => {
     const was = wasBusy.current;
     wasBusy.current = busy;

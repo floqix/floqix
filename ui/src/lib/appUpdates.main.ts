@@ -1,5 +1,5 @@
-// Runs in the main process (see the top of main.ts): looks on GitHub for a newer version
-// of the app than the one running, which appUpdates.ts beside this file gives the page
+// Runs in the main process (see the top of main.ts): looks on GitHub for a version of
+// the app other than the one running, which appUpdates.ts beside this file gives the page
 // through window.updates (see preload.ts), for the update banner (UpdateBanner) and
 // Settings' Updates tab (UpdatesTab). It looks at the repository's latest release, which
 // GitHub never makes a draft or a pre-release, ten seconds after the app starts, so as
@@ -29,8 +29,8 @@ export class AppUpdates {
   // Whether it looks by itself (see above).
   private static readonly AUTOMATIC = app.isPackaged || app.commandLine.hasSwitch('check-updates');
 
-  // The newer version found so far, when it last looked and heard back, and whether its
-  // last look failed.
+  // The latest version found so far when it isn't the one running, when it last looked
+  // and heard back, and whether its last look failed.
   private static found: AppUpdate | null = null;
   private static checkedAt: number | null = null;
   private static failed = false;
@@ -76,16 +76,16 @@ export class AppUpdates {
     return AppUpdates.looking;
   }
 
-  // Asks GitHub for the latest release, and keeps it when it's newer than the version
-  // running. net.fetch goes through Chromium's network stack, so it follows the system's
-  // proxy settings.
+  // Asks GitHub for the latest release, and keeps it when it isn't the version running,
+  // whether newer or older (see ReleaseCheck). net.fetch goes through Chromium's network
+  // stack, so it follows the system's proxy settings.
   private static async fetchLatest() {
     try {
       const response = await net.fetch(AppUpdates.LATEST, {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
       });
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-      AppUpdates.found = ReleaseCheck.newer(await response.json(), app.getVersion());
+      AppUpdates.found = ReleaseCheck.update(await response.json(), app.getVersion());
       AppUpdates.checkedAt = Date.now();
       AppUpdates.failed = false;
     } catch {

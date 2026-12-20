@@ -3,11 +3,12 @@ import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { AppUpdates } from '@/lib/appUpdates';
 
-// Settings' Updates tab: the version the app runs and whether a newer one is out, which
-// the main process looks for on GitHub (see AppUpdates). A newer version shows here with
-// Update, which opens its release on GitHub to download the installer there, as the app
-// doesn't install it itself yet, and what it changed; as the user asked, it shows here
-// whether or not you closed its banner (see UpdateBanner), so you can still find it.
+// Settings' Updates tab: the version the app runs and whether the latest is another one,
+// newer or older, which the main process looks for on GitHub (see AppUpdates). That
+// version shows here with Update, which opens its release on GitHub to download the
+// installer there, as the app doesn't install it itself yet, and what it changed; as the
+// user asked, it shows here whether or not you closed its banner (see UpdateBanner), so
+// you can still find it.
 // Under that, when the app last looked, or that its last look failed, with Check now,
 // which looks again.
 //
@@ -97,8 +98,8 @@ export function UpdatesTab() {
   );
 }
 
-// The line under a newer version: the version you have (running), and the day the newer
-// one came out (publishedAt), when GitHub said.
+// The line under the version found: the version you have (running), and the day the one
+// found came out (publishedAt), when GitHub said.
 function youHave(running: string, publishedAt: string) {
   const published = new Date(publishedAt);
   if (Number.isNaN(published.getTime())) return `You have ${running}.`;

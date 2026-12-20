@@ -1,5 +1,5 @@
 // Runs in the main process (see appUpdates.main.ts): whether a release on GitHub is a
-// newer version of the app than the one running, and what it says changed. It needs
+// version of the app other than the one running, and what it says changed. It needs
 // nothing from Electron, so its test runs in Node.
 import type { AppUpdate } from './bridge.ts';
 
@@ -17,11 +17,11 @@ export class ReleaseCheck {
   // what changed.
   private static readonly NEW_CONTRIBUTORS = /^#+\s*new contributors/i;
 
-  // The newer version in release, the latest release as GitHub's REST API gives it, when
-  // it's newer than running, the version of the app running; otherwise, or when release
-  // isn't one, null. A draft or a pre-release is never newer, though GitHub's latest
-  // release is neither.
-  static newer(release: unknown, running: string): AppUpdate | null {
+  // The version in release, the latest release as GitHub's REST API gives it, when it
+  // isn't running, the version of the app running: as the user asked, an older version
+  // is offered as a newer one is. Otherwise, or when release isn't one, null. A draft or
+  // a pre-release is never offered, though GitHub's latest release is neither.
+  static update(release: unknown, running: string): AppUpdate | null {
     if (typeof release !== 'object' || release === null) return null;
     // JSON from GitHub, so each field is checked before it's used.
     const { tag_name: tag, html_url: url, published_at: publishedAt, body, draft, prerelease } = release as Record<
@@ -31,7 +31,7 @@ export class ReleaseCheck {
     if (typeof tag !== 'string' || typeof url !== 'string' || draft === true || prerelease === true) return null;
     if (!url.startsWith('https://github.com/')) return null;
     const version = ReleaseCheck.numbers(tag);
-    if (!version || !ReleaseCheck.isNewer(tag, running)) return null;
+    if (!version || ReleaseCheck.isSame(tag, running)) return null;
     return {
       version: version.join('.'),
       running,
@@ -41,18 +41,14 @@ export class ReleaseCheck {
     };
   }
 
-  // Whether version, such as v1.2.0 or 1.2.0, is newer than than: a higher first number,
-  // or the same and a higher second, or both the same and a higher third. A version
-  // without three numbers is never newer, and anything is newer than one.
-  static isNewer(version: string, than: string): boolean {
+  // Whether version, such as v1.2.0 or 1.2.0, is the same version as other: the same
+  // three numbers, compared as numbers. A version without three numbers is never the
+  // same as another.
+  static isSame(version: string, other: string): boolean {
     const mine = ReleaseCheck.numbers(version);
-    if (!mine) return false;
-    const theirs = ReleaseCheck.numbers(than);
-    if (!theirs) return true;
-    for (let i = 0; i < 3; i++) {
-      if (mine[i] !== theirs[i]) return mine[i] > theirs[i];
-    }
-    return false;
+    const theirs = ReleaseCheck.numbers(other);
+    if (!mine || !theirs) return false;
+    return mine.every((number, i) => number === theirs[i]);
   }
 
   // What a release's notes (body, in Markdown) say changed: the lines of its lists, each
