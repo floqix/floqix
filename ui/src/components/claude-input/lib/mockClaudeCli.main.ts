@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import { ClaudeCli } from './claudeCli.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
+import { MockTurns } from './mockTurns.main.ts';
 
 // What one of the app's control requests asks, by its subtype, such as get_settings,
 // set_permission_mode (with mode), interrupt (with cancel_queued) or get_task_output
@@ -215,7 +216,7 @@ export class MockClaudeCli extends ClaudeCli {
     },
   ];
 
-  private readonly turns: MockMessage[][];
+  private readonly turns: MockTurns;
   private readonly outputs: Record<string, string>;
   private readonly cwd: string;
   private readonly session: string;
@@ -225,9 +226,8 @@ export class MockClaudeCli extends ClaudeCli {
   private partial = '';
   // The messages it hasn't started on, the next first: each one's ID and content.
   private readonly queue: { uuid: string; content: unknown }[] = [];
-  // The turn under way, or null between turns, and how many turns it has started.
+  // The turn under way, or null between turns.
   private turn: Turn | null = null;
-  private started = 0;
   // Whether the app has closed its stdin, and whether it has exited.
   private ending = false;
   private exited = false;
@@ -237,7 +237,7 @@ export class MockClaudeCli extends ClaudeCli {
   // answers every message with MESSAGES.
   constructor(args: string[], cwd: string | undefined, script: MockScript = { turns: [MockClaudeCli.MESSAGES], outputs: {} }) {
     super();
-    this.turns = script.turns;
+    this.turns = new MockTurns(script.turns);
     this.outputs = script.outputs;
     this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
@@ -422,8 +422,7 @@ export class MockClaudeCli extends ClaudeCli {
   private startTurn() {
     const message = this.queue.shift();
     if (!message) return;
-    const messages = this.turns[Math.min(this.started, this.turns.length - 1)];
-    this.started += 1;
+    const messages = this.turns.next();
     const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: MockClaudeCli.MODEL, permissionMode: this.mode };
     const echo = { type: 'user', message: { role: 'user', content: message.content }, parent_tool_use_id: null, uuid: message.uuid, isReplay: true };
     const lines = [{ at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) }, { at: MockClaudeCli.ECHO_AT, line: JSON.stringify(echo) }, ...messages];
