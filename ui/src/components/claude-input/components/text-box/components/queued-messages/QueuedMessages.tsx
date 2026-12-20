@@ -66,6 +66,11 @@ export function QueuedMessages({
   // QueueSteering).
   const steering = QueueSteering.useQueueSteering(messages, runId, steerNextRequest, onSteered);
 
+  function handleSteer(id: string) {
+    const message = messages.find((queued) => queued.id === id);
+    if (message) void steering.steer(message, runId, onSteered);
+  }
+
   function handleToggle() {
     setOpen(!open);
   }
@@ -134,7 +139,7 @@ export function QueuedMessages({
                     steering={steering.isUnderWay(message.id)}
                     error={steering.errorOf(message.id)}
                     showGrip={count > 1}
-                    onSteer={steering.steer}
+                    onSteer={handleSteer}
                     onEdit={onEdit}
                     onDelete={onDelete}
                   />
