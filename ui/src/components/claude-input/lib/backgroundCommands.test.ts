@@ -18,52 +18,103 @@ function answer(steps: Step[]): ChatMessage {
 const RUNNING: BackgroundCommand = { taskId: 'b1', startedAt: 1000, state: 'running' };
 const FAILED: BackgroundCommand = { taskId: 'b2', startedAt: 1000, endedAt: 14_000, state: 'failed', exitCode: 1 };
 
+// A chat's conversation as it was saved: an answer whose command had failed (kept), and
+// one whose command was still running.
+function saved() {
+  const kept = answer([command('a', FAILED)]);
+  return { kept, messages: [kept, answer([command('b', RUNNING)])] };
+}
+
 test("a chat's commands in the background are those whose steps ran there, the first started first", () => {
+  // Given
   const messages = [{ role: 'user', text: 'Go', at: 1 } satisfies ChatMessage, answer([command('a', FAILED), command('b')])];
-  const live = [command('c', RUNNING)];
-  assert.deepEqual(
-    BackgroundCommands.ofChat(messages, live).map((each) => each.id),
-    ['a', 'c'],
-  );
-  assert.deepEqual(
-    BackgroundCommands.ofChat(messages, null).map((each) => each.id),
-    ['a'],
-  );
+  // The steps of the turn under way, and none, as between turns.
+  const turns = [[command('c', RUNNING)], null];
+
+  // When
+  const commands = turns.map((live) => BackgroundCommands.ofChat(messages, live).map((each) => each.id));
+
+  // Then
+  assert.deepEqual(commands, [['a', 'c'], ['a']]);
 });
 
 test('the summary counts those running, says one failed once none runs, and is nothing before any', () => {
-  assert.equal(BackgroundCommands.summary([]), undefined);
+  // Given
   const running = command('a', RUNNING);
   const failed = command('b', FAILED);
   if (!BackgroundCommands.isCommandCall(running) || !BackgroundCommands.isCommandCall(failed)) throw new Error('not commands');
-  assert.deepEqual(BackgroundCommands.summary([running, failed]), { running: 1, state: 'running' });
-  assert.deepEqual(BackgroundCommands.summary([failed]), { running: 0, state: 'failed' });
+  const chats = [[], [running, failed], [failed]];
+
+  // When
+  const summaries = chats.map(BackgroundCommands.summary);
+
+  // Then
+  assert.deepEqual(summaries, [undefined, { running: 1, state: 'running' }, { running: 0, state: 'failed' }]);
 });
 
 test('a state in words gives the exit code once the command has exited', () => {
-  assert.equal(BackgroundCommands.stateText(RUNNING), 'Running');
-  assert.equal(BackgroundCommands.stateText(FAILED), 'Exited 1');
-  assert.equal(BackgroundCommands.stateText({ startedAt: 0, state: 'finished', exitCode: 0 }), 'Exited 0');
-  assert.equal(BackgroundCommands.stateText({ startedAt: 0, state: 'finished' }), 'Finished');
-  assert.equal(BackgroundCommands.stateText({ startedAt: 0, state: 'stopped' }), 'Stopped');
+  // Given
+  const commands: BackgroundCommand[] = [
+    RUNNING,
+    FAILED,
+    { startedAt: 0, state: 'finished', exitCode: 0 },
+    { startedAt: 0, state: 'finished' },
+    { startedAt: 0, state: 'stopped' },
+  ];
+
+  // When
+  const states = commands.map(BackgroundCommands.stateText);
+
+  // Then
+  assert.deepEqual(states, ['Running', 'Exited 1', 'Exited 0', 'Finished', 'Stopped']);
 });
 
 test('how long a command ran counts up while it runs, and stops at its end', () => {
-  assert.equal(BackgroundCommands.ranFor(RUNNING, 4000), 3000);
-  assert.equal(BackgroundCommands.ranFor(FAILED, 99_000), 13_000);
-  assert.equal(BackgroundCommands.ranFor({ startedAt: 0, state: 'stopped' }, 5000), undefined);
+  // Given
+  // Each command, with the time it is now.
+  const commands: [BackgroundCommand, number][] = [
+    [RUNNING, 4000],
+    [FAILED, 99_000],
+    [{ startedAt: 0, state: 'stopped' }, 5000],
+  ];
+
+  // When
+  const times = commands.map(([each, now]) => BackgroundCommands.ranFor(each, now));
+
+  // Then
+  assert.deepEqual(times, [3000, 13_000, undefined]);
 });
 
 test('a command is named by its description, or else its command line', () => {
-  assert.equal(BackgroundCommands.nameOf(command('a', RUNNING, 'Run the tests')), 'Run the tests');
-  assert.equal(BackgroundCommands.nameOf(command('a', RUNNING, '  ')), 'npm run dev');
+  // Given
+  const commands = [command('a', RUNNING, 'Run the tests'), command('a', RUNNING, '  ')];
+
+  // When
+  const names = commands.map(BackgroundCommands.nameOf);
+
+  // Then
+  assert.deepEqual(names, ['Run the tests', 'npm run dev']);
 });
 
-test('a chat opens with each command that was running stopped, and leaves the rest as they were', () => {
-  const kept = answer([command('a', FAILED)]);
-  const messages = [kept, answer([command('b', RUNNING)])];
-  const opened = BackgroundCommands.withStopped(messages);
-  assert.equal(opened[0], kept);
-  const step = opened[1].role === 'user' ? undefined : opened[1].steps?.[0];
+test('a chat opens with each command that was running stopped', () => {
+  // Given
+  const { messages } = saved();
+
+  // When
+  const [, opened] = BackgroundCommands.withStopped(messages);
+
+  // Then
+  const step = opened.role === 'user' ? undefined : opened.steps?.[0];
   assert.equal(step?.type === 'tool' ? step.background?.state : undefined, 'stopped');
+});
+
+test('a chat opens with the rest of its messages as they were', () => {
+  // Given
+  const { kept, messages } = saved();
+
+  // When
+  const [opened] = BackgroundCommands.withStopped(messages);
+
+  // Then
+  assert.equal(opened, kept);
 });

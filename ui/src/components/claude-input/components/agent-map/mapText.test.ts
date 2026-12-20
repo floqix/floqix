@@ -19,37 +19,72 @@ function subagent(state: AgentState, details?: AgentDetails, description: unknow
 }
 
 test('times are in seconds under a minute, then in minutes and seconds', () => {
-  assert.equal(MapText.duration(0), '0s');
-  assert.equal(MapText.duration(4999), '4s');
-  assert.equal(MapText.duration(60_000), '1m 0s');
-  assert.equal(MapText.duration(65 * 60_000 + 3000), '65m 3s');
+  // Given
+  const times = [0, 4999, 60_000, 65 * 60_000 + 3000];
+
+  // When
+  const said = times.map(MapText.duration);
+
+  // Then
+  assert.deepEqual(said, ['0s', '4s', '1m 0s', '65m 3s']);
 });
 
 test('tokens are counted short', () => {
-  assert.equal(MapText.tokenCount(512), '512');
-  assert.equal(MapText.tokenCount(24_000), '24.0k');
-  assert.equal(MapText.tokenCount(1_250_000), '1.3M');
+  // Given
+  const counts = [512, 24_000, 1_250_000];
+
+  // When
+  const said = counts.map(MapText.tokenCount);
+
+  // Then
+  assert.deepEqual(said, ['512', '24.0k', '1.3M']);
 });
 
 test('a subagent at work counts its time to now, and one that ended, to its end', () => {
-  assert.equal(MapText.agentFigures(subagent('working', { startedAt: 1000, tokens: 24_000 }), 7000), '6s · 24.0k tokens');
-  assert.equal(MapText.agentFigures(subagent('working', { startedAt: 1000 }), 1200), '0s');
-  assert.equal(MapText.agentFigures(subagent('finished', { startedAt: 0, endedAt: 300_000, tokens: 26_000 }), 999_999), '5m 0s · 26.0k tokens');
+  // Given
+  // Each subagent, with the time it is now.
+  const subagents: [Subagent, number][] = [
+    [subagent('working', { startedAt: 1000, tokens: 24_000 }), 7000],
+    [subagent('working', { startedAt: 1000 }), 1200],
+    [subagent('finished', { startedAt: 0, endedAt: 300_000, tokens: 26_000 }), 999_999],
+  ];
+
+  // When
+  const figures = subagents.map(([each, now]) => MapText.agentFigures(each, now));
+
+  // Then
+  assert.deepEqual(figures, ['6s · 24.0k tokens', '0s', '5m 0s · 26.0k tokens']);
 });
 
 test('what is not known, or ended within a second, is left out', () => {
-  assert.equal(MapText.agentFigures(subagent('finished', { startedAt: 0, endedAt: 900, tokens: 800 }), 5000), '800 tokens');
-  assert.equal(MapText.agentFigures(subagent('stopped', { startedAt: 0 }), 5000), '');
-  assert.equal(MapText.agentFigures(subagent('finished'), 5000), '');
+  // Given
+  const subagents = [subagent('finished', { startedAt: 0, endedAt: 900, tokens: 800 }), subagent('stopped', { startedAt: 0 }), subagent('finished')];
+
+  // When
+  const figures = subagents.map((each) => MapText.agentFigures(each, 5000));
+
+  // Then
+  assert.deepEqual(figures, ['800 tokens', '', '']);
 });
 
 test('a subagent is named by its description, or else "Agent"', () => {
-  assert.equal(MapText.agentName(subagent('working', undefined, '  Look around ')), 'Look around');
-  assert.equal(MapText.agentName(subagent('working', undefined, '')), 'Agent');
-  assert.equal(MapText.agentName(subagent('working', undefined, 3)), 'Agent');
+  // Given
+  const subagents = [subagent('working', undefined, '  Look around '), subagent('working', undefined, ''), subagent('working', undefined, 3)];
+
+  // When
+  const names = subagents.map(MapText.agentName);
+
+  // Then
+  assert.deepEqual(names, ['Look around', 'Agent', 'Agent']);
 });
 
 test('the context is said once an answer has said it', () => {
-  assert.equal(MapText.contextText({ used: 20_000, window: 200_000 }), '20.0k tokens in context');
-  assert.equal(MapText.contextText(undefined), '');
+  // Given
+  const readings = [{ used: 20_000, window: 200_000 }, undefined];
+
+  // When
+  const said = readings.map(MapText.contextText);
+
+  // Then
+  assert.deepEqual(said, ['20.0k tokens in context', '']);
 });

@@ -29,38 +29,62 @@ function ids(nodes: AgentNode[]): unknown[] {
 }
 
 test('those at work come first, the first started first', () => {
-  const tree = AgentTree.of([
+  // Given
+  const subagents = [
     subagent('done', 'finished', { startedAt: 1, endedAt: 5 }),
     subagent('late', 'working', { startedAt: 3 }),
     subagent('early', 'working', { startedAt: 2 }),
-  ]);
+  ];
+
+  // When
+  const tree = AgentTree.of(subagents);
+
+  // Then
   assert.deepEqual(ids(tree), ['early', 'late', 'done']);
 });
 
 test('then those that failed, then the rest, the last to end first', () => {
-  const tree = AgentTree.of([
+  // Given
+  const subagents = [
     subagent('first', 'finished', { startedAt: 1, endedAt: 10 }),
     subagent('stopped', 'stopped', { startedAt: 2, endedAt: 30 }),
     subagent('last', 'finished', { startedAt: 3, endedAt: 20 }),
     subagent('failed', 'failed', { startedAt: 4, endedAt: 5 }),
-  ]);
+  ];
+
+  // When
+  const tree = AgentTree.of(subagents);
+
+  // Then
   assert.deepEqual(ids(tree), ['failed', 'stopped', 'last', 'first']);
 });
 
 test('those whose end is not known come after, the last started first', () => {
-  const tree = AgentTree.of([
+  // Given
+  const subagents = [
     subagent('a', 'stopped', { startedAt: 1 }),
     subagent('ended', 'finished', { startedAt: 2, endedAt: 3 }),
     subagent('b', 'stopped', { startedAt: 4 }),
-  ]);
+  ];
+
+  // When
+  const tree = AgentTree.of(subagents);
+
+  // Then
   assert.deepEqual(ids(tree), ['ended', 'b', 'a']);
 });
 
 test('a subagent sits under the subagent that started it, and one whose parent is gone with the rest', () => {
-  const tree = AgentTree.of([
+  // Given
+  const subagents = [
     subagent('outer', 'working', { startedAt: 1 }),
     subagent('inner', 'working', { startedAt: 2 }, 'outer'),
     subagent('orphan', 'working', { startedAt: 3 }, 'gone'),
-  ]);
+  ];
+
+  // When
+  const tree = AgentTree.of(subagents);
+
+  // Then
   assert.deepEqual(ids(tree), [['outer', ['inner']], 'orphan']);
 });
