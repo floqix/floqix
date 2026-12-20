@@ -25,6 +25,7 @@ Its files, in `src/`:
 - `eventLog.ts`: a process's events, in its file.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `ssh.ts`: the container's SSH server, and the keys it lets in.
+- `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup.ts`: `host-server setup`, which runs Docker through its socket.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
