@@ -16,6 +16,7 @@ import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
 import type { Started } from './interfaces/Started.ts';
+import { ListenerAttachment } from './listenerAttachment.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 import { Refusal } from './refusal.ts';
 
@@ -34,28 +35,35 @@ export class Processes {
     this.commandArgs = commandArgs;
     this.log = log;
     fs.mkdirSync(dataDir, { recursive: true });
+    this.addFromBefore();
+  }
 
-    // The processes from before the server last started. Those that hadn't ended then
-    // ended as it stopped, as the server is the container's main program: it ends them
-    // itself as it stops (see shutdown), unless it's killed, and then their end is lost.
-    for (const entry of fs.readdirSync(dataDir)) {
+  // Adds the processes from before the server last started, from their files, each as it
+  // ended (see endedBefore). A .json file that isn't a process's is passed over.
+  private addFromBefore() {
+    for (const entry of fs.readdirSync(this.dataDir)) {
       if (!entry.endsWith('.json')) continue;
       const name = entry.slice(0, -'.json'.length);
-      const started = Protocol.PROCESS_NAME.test(name) ? Processes.startedOf(path.join(dataDir, entry)) : undefined;
-      if (!started) {
-        log(`passed over ${entry}, which isn't a process's`);
-        continue;
-      }
-      const proc = this.newProcess(name, started);
-      proc.inputEnded = true;
-      this.processes.set(name, proc);
-      const last = proc.events.last();
-      const exit = last === undefined ? undefined : Processes.endOf(last);
-      if (exit) proc.exit = exit;
-      else this.record(proc, { type: 'exit', code: null, signal: null, lost: true });
-      proc.events.close();
-      proc.setEnded();
+      const started = Protocol.PROCESS_NAME.test(name) ? Processes.startedOf(path.join(this.dataDir, entry)) : undefined;
+      if (started) this.processes.set(name, this.endedBefore(name, started));
+      else this.log(`passed over ${entry}, which isn't a process's`);
     }
+  }
+
+  // The process named name, started as started, from before the server last started, as it
+  // ended. One that hadn't ended then ended as the server stopped, as the server is the
+  // container's main program, which ends its processes itself as it stops (see shutdown),
+  // unless it's killed: then the process's end is lost, which is recorded here.
+  private endedBefore(name: string, started: Started) {
+    const proc = this.newProcess(name, started);
+    proc.inputEnded = true;
+    const last = proc.events.last();
+    const exit = last === undefined ? undefined : Processes.endOf(last);
+    if (exit) proc.exit = exit;
+    else this.record(proc, { type: 'exit', code: null, signal: null, lost: true });
+    proc.events.close();
+    proc.ended.resolve();
+    return proc;
   }
 
   // The environment claude runs in: the server's, without NODE_OPTIONS, which is for the
@@ -102,9 +110,8 @@ export class Processes {
   }
 
   private newProcess(name: string, started: Started): Process {
-    const { promise, resolve } = Promise.withResolvers<void>();
     const events = new EventLog(this.fileOf(name, '.jsonl'));
-    return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: promise, setEnded: resolve };
+    return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: Promise.withResolvers<void>() };
   }
 
   // Records what the process did (body): numbers it, adds it to the process's file, and
@@ -142,15 +149,26 @@ export class Processes {
     if (this.processes.has(name)) throw new Refusal(`There's a process named ${name} already.`);
     if (!Processes.isFolder(cwd)) throw new Refusal(`There's no folder at ${cwd} on the host.`);
     const started = { args, cwd, startedAt: new Date().toISOString() };
-    // Left by a process of the same name that was forgotten, or that the server was
-    // starting as it stopped.
-    fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
-    fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
+    this.writeStarted(name, started);
     const proc = this.newProcess(name, started);
     proc.listeners.add(listener);
     this.processes.set(name, proc);
+    this.run(proc);
+    return Processes.stateOf(proc);
+  }
 
-    const child = spawn(this.command, [...this.commandArgs, ...args], { cwd, env: Processes.claudeEnvironment() });
+  // Writes how the process named name was started (started) to its .json file, and
+  // deletes any events in its .jsonl, which a process of the same name left, one that was
+  // forgotten, or that the server was starting as it stopped.
+  private writeStarted(name: string, started: Started) {
+    fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
+    fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
+  }
+
+  // Runs claude for proc, with its arguments in its folder, and records what it does as
+  // the process's events: its output, its errors, and its end.
+  private run(proc: Process) {
+    const child = spawn(this.command, [...this.commandArgs, ...proc.args], { cwd: proc.cwd, env: Processes.claudeEnvironment() });
     proc.child = child;
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
@@ -165,31 +183,22 @@ export class Processes {
       this.record(proc, { type: 'exit', code: child.pid === undefined ? null : code, signal });
       proc.child = undefined;
       proc.events.close();
-      proc.setEnded();
-      this.log(`${name} ended, ${signal ? `by ${signal}` : `with code ${code}`}`);
+      proc.ended.resolve();
+      this.log(`${proc.name} ended, ${signal ? `by ${signal}` : `with code ${code}`}`);
     });
     // Writing to a process that has ended fails, which its exit says already.
     child.stdin.on('error', () => {});
-    this.log(`started ${name}${child.pid === undefined ? '' : `, pid ${child.pid}`}`);
-    return Processes.stateOf(proc);
+    this.log(`started ${proc.name}${child.pid === undefined ? '' : `, pid ${child.pid}`}`);
   }
 
-  // What listener gets for following the process named name from after its event
-  // numbered after: where the process has got to (result), and follow, which sends the
-  // events after that one and has listener get each later one as it comes. The server
-  // calls follow just after sending result, in the same turn, so no event comes between.
+  // Attaches listener to the process named name, from after its event numbered after: what
+  // this gives says where the process has got to, and starts listener following it (see
+  // ListenerAttachment). Turned down for an event the process hasn't had yet.
   attach(name: string, after: number, listener: Listener) {
     const proc = this.known(name);
     const seq = proc.events.count();
     if (after > seq) throw new Refusal(`${name} has had ${seq} events, not ${after}.`);
-    return {
-      result: Processes.stateOf(proc),
-      follow() {
-        const missed = proc.events.after(after);
-        if (missed) listener.send(missed);
-        proc.listeners.add(listener);
-      },
-    };
+    return new ListenerAttachment(proc, after, listener, Processes.stateOf(proc));
   }
 
   detach(name: string, listener: Listener) {
@@ -261,11 +270,16 @@ export class Processes {
   // running after graceMs. Each one's end is recorded as any other.
   async shutdown(graceMs = 5000) {
     const running = [...this.processes.values()].filter((proc) => proc.child);
-    const allEnded = Promise.all(running.map((proc) => proc.ended)).then(() => true);
-    const within = (ms: number) => Promise.race([allEnded, delay(ms, false, { ref: false })]);
     for (const proc of running) proc.child?.kill('SIGTERM');
-    if (await within(graceMs)) return;
+    if (await Processes.endWithin(running, graceMs)) return;
     for (const proc of running) proc.child?.kill('SIGKILL');
-    await within(2000);
+    await Processes.endWithin(running, 2000);
+  }
+
+  // Resolves with whether every one of procs has ended within ms. The wait doesn't keep
+  // Node running by itself.
+  private static endWithin(procs: Process[], ms: number) {
+    const allEnded = Promise.all(procs.map((proc) => proc.ended.promise)).then(() => true);
+    return Promise.race([allEnded, delay(ms, false, { ref: false })]);
   }
 }

@@ -179,11 +179,12 @@ export class Minimap {
     return true;
   }
 
-  // The tick nearest a pointer at clientY, a place on the window, by its turn's index.
+  // The tick nearest a pointer at clientY, a place on the window, by its turn's index, and
+  // of two as near, the first.
   tickNearest(clientY: number) {
     const y = clientY - (this.trackRef.current?.getBoundingClientRect().top ?? 0);
-    const { markers } = this.snapshot;
-    return markers.reduce((nearest, marker, index) => (Math.abs(marker.top - y) < Math.abs(markers[nearest].top - y) ? index : nearest), 0);
+    const distances = this.snapshot.markers.map((marker) => Math.abs(marker.top - y));
+    return distances.indexOf(Math.min(...distances));
   }
 
   // The tick for where the list is: as far down the ticks as the list is scrolled down
@@ -311,10 +312,6 @@ export class Minimap {
   private static readingTurn(turnTops: number[], readingLine: number, atEnd: boolean) {
     if (turnTops.length === 0) return -1;
     if (atEnd) return turnTops.length - 1;
-    let reading = 0;
-    turnTops.forEach((top, index) => {
-      if (top <= readingLine) reading = index;
-    });
-    return reading;
+    return Math.max(0, turnTops.findLastIndex((top) => top <= readingLine));
   }
 }

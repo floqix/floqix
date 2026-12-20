@@ -7,8 +7,10 @@ import type { ReactNode } from 'react';
 import { DangerCircle } from '@mynaui/icons-react';
 
 // A web address in an error's text, and the punctuation after one that ends its
-// sentence rather than belonging to it.
-const WEB_ADDRESS = /\bhttps?:\/\/[^\s<>"'`]+/giu;
+// sentence rather than belonging to it. The address is captured, so the text split at
+// each one keeps it: the text before the first address, the first, the text between it
+// and the next, and so on, to the text after the last.
+const WEB_ADDRESS = /(\bhttps?:\/\/[^\s<>"'`]+)/iu;
 const TRAILING_PUNCTUATION = /[),.;!?}\]]+$/u;
 
 // The error's text as it was reported, with each web address in it made a link, which
@@ -16,29 +18,22 @@ const TRAILING_PUNCTUATION = /[),.;!?}\]]+$/u;
 // underline 2px below the text (link-underline); pointing at it darkens both (link-hover)
 // and the underline to 75% (link-hover-underline), over 150ms.
 function linkified(text: string) {
-  const parts: ReactNode[] = [];
-  let cursor = 0;
-  for (const match of text.matchAll(WEB_ADDRESS)) {
-    const href = match[0].replace(TRAILING_PUNCTUATION, '');
-    if (match.index > cursor) parts.push(text.slice(cursor, match.index));
-    if (URL.canParse(href)) {
-      parts.push(
-        <a
-          key={match.index}
-          href={href}
-          className="text-link underline decoration-link-underline underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover-underline"
-        >
-          {href}
-        </a>,
-        match[0].slice(href.length),
-      );
-    } else {
-      parts.push(match[0]);
-    }
-    cursor = match.index + match[0].length;
-  }
-  parts.push(text.slice(cursor));
-  return parts;
+  return text.split(WEB_ADDRESS).flatMap((piece, index): ReactNode[] => {
+    // Every other piece, from the first, is text between addresses.
+    if (index % 2 === 0) return [piece];
+    const href = piece.replace(TRAILING_PUNCTUATION, '');
+    if (!URL.canParse(href)) return [piece];
+    return [
+      <a
+        key={index}
+        href={href}
+        className="text-link underline decoration-link-underline underline-offset-2 transition-colors hover:text-link-hover hover:decoration-link-hover-underline"
+      >
+        {href}
+      </a>,
+      piece.slice(href.length),
+    ];
+  });
 }
 
 // What a turn shows when Claude couldn't answer: under "Worked for" and closer to it

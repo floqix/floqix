@@ -33,7 +33,7 @@ export class LiveStep {
   // A subagent's call, and the steps it takes, are never named: the subagent shows in the
   // conversation as it works (see AgentStep).
   static useLiveStep(steps: Step[], live: boolean) {
-    const [, setTick] = useState(0);
+    const [, setNow] = useState(0);
     const row = useRef<LiveStep | null>(null);
     row.current ??= new LiveStep();
     const step = row.current.named(live ? steps : [], Date.now());
@@ -42,7 +42,7 @@ export class LiveStep {
     const holding = step && !ClaudeSteps.stepInProgress(step) ? step.id : undefined;
     useEffect(() => {
       if (!holding) return;
-      const timer = setTimeout(() => setTick((tick) => tick + 1), row.current?.timeLeft(holding) ?? 0);
+      const timer = setTimeout(() => setNow(Date.now()), row.current?.timeLeft(holding) ?? 0);
       return () => clearTimeout(timer);
     }, [holding]);
     return step;

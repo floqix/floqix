@@ -82,7 +82,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   const addressRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const check = ConnectionCheck.useConnectionCheck();
-  const { state } = check;
+  const state = check.state();
   const busy = state.phase === 'checking' || state.phase === 'connected';
 
   // Empty each time it opens, before it shows. Closing ends a check under way, but leaves

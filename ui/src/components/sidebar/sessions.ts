@@ -63,6 +63,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, Project, SavedSessions, SavedTab, Tab } from '@/lib/bridge';
+import { IdSource } from '@/lib/idSource';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { Notifications } from './notifications';
@@ -93,11 +94,11 @@ export class Sessions {
   // Where the sessions are saved as they change.
   private readonly store: SessionStore;
   private now: SessionsNow;
-  // The numbers the next new tab, project and host get. Numbers aren't reused, so a new
-  // tab never takes the place of one you deleted.
-  private nextId: number;
-  private nextProjectId: number;
-  private nextHostId: number;
+  // Where the numbers of new tabs, projects and hosts come from. Numbers aren't reused, so
+  // a new tab never takes the place of one you deleted.
+  private readonly tabIdSource: IdSource;
+  private readonly projectIdSource: IdSource;
+  private readonly hostIdSource: IdSource;
   // What to tell each time the sessions change.
   private readonly listeners = new Set<() => void>();
 
@@ -106,9 +107,9 @@ export class Sessions {
   constructor(saved: SavedSessions | undefined, store: SessionStore) {
     this.store = store;
     const opening = Sessions.openingTabs(saved);
-    this.nextId = opening.nextId;
-    this.nextProjectId = opening.nextProjectId;
-    this.nextHostId = opening.nextHostId;
+    this.tabIdSource = new IdSource(opening.nextId);
+    this.projectIdSource = new IdSource(opening.nextProjectId);
+    this.hostIdSource = new IdSource(opening.nextHostId);
     const page = Sessions.openingPage();
     this.now = {
       tabs: page === 'chat' ? Sessions.withSeen(opening.tabs, opening.selectedId) : opening.tabs,
@@ -286,7 +287,7 @@ export class Sessions {
   // the host numbered hostId, open, with one new tab in it, selected, as the user asked, so
   // its chat is there to type into right away.
   readonly addProject = ({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>) => {
-    const project: Project = { id: this.nextProjectId++, name: Sessions.titleFrom(name), path, open: true };
+    const project: Project = { id: this.projectIdSource.newId(), name: Sessions.titleFrom(name), path, open: true };
     if (hostId !== undefined) project.hostId = hostId;
     const tab = this.newTab(project.id);
     this.change({
@@ -300,7 +301,7 @@ export class Sessions {
   // A host from the Add a host popup ({ name, address, reach }), given back with its
   // number, for the popup that asked to pick it.
   readonly addHost = ({ name, address, reach }: Pick<Host, 'name' | 'address' | 'reach'>): Host => {
-    const host: Host = { id: this.nextHostId++, name: Sessions.titleFrom(name), address: address.trim(), ...(reach && { reach }) };
+    const host: Host = { id: this.hostIdSource.newId(), name: Sessions.titleFrom(name), address: address.trim(), ...(reach && { reach }) };
     this.change({ hosts: [...this.now.hosts, host] });
     return host;
   };
@@ -409,17 +410,17 @@ export class Sessions {
     this.store.saveTabs({
       tabs,
       selectedId,
-      nextId: this.nextId,
+      nextId: this.tabIdSource.upcoming(),
       projects,
-      nextProjectId: this.nextProjectId,
+      nextProjectId: this.projectIdSource.upcoming(),
       hosts,
-      nextHostId: this.nextHostId,
+      nextHostId: this.hostIdSource.upcoming(),
     });
   }
 
   // A new tab, in the project numbered projectId or in none (null), with the next number.
   private newTab(projectId: number | null): Tab {
-    const id = this.nextId++;
+    const id = this.tabIdSource.newId();
     return { id, title: `Tab ${id}`, projectId };
   }
 
