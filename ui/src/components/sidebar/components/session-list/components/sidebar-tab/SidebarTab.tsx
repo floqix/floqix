@@ -6,7 +6,7 @@ import { IdSource } from '@/lib/idSource';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnseenButton } from './components/MarkUnseenButton';
-import { MessageAge } from './components/MessageAge';
+import { MessageAge } from './components/message-age/MessageAge';
 import { StatusMark } from './components/StatusMark';
 import { TabMenu } from './components/TabMenu';
 
