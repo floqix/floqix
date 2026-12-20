@@ -7,9 +7,6 @@ export type DemoSkill = Skill & { builtIn?: boolean };
 // The skills the demos list, all made up: three you've added, from your personal skills
 // and a project's, and two that come with Floqix.
 export class DemoSkills {
-  // What the name of a skill that comes with Floqix starts with, as Claude knows it.
-  static readonly PREFIX = 'floqix:';
-
   static readonly ALL: DemoSkill[] = [
     {
       path: 'C:\\Users\\you\\.claude\\skills\\changelog',
@@ -65,18 +62,12 @@ export class DemoSkills {
     },
   ];
 
-  // A skill's name as a demo shows it: with the prefix (fullName) for one that comes with
-  // Floqix, as Claude knows it, or as its SKILL.md gives it.
-  static nameOf(skill: DemoSkill, fullName: boolean) {
-    return fullName && skill.builtIn ? `${DemoSkills.PREFIX}${skill.name}` : skill.name;
-  }
-
-  // The skills in list that have query in their name, what they're for or where they are,
-  // as the Skills page's search finds them, by name as shown (see nameOf).
-  static shown(list: DemoSkill[], query: string, fullName: boolean) {
+  // The skills that have query in their name, what they're for or where they are, as the
+  // Skills page's search finds them, by name.
+  static found(query: string) {
     const needle = query.trim().toLowerCase();
-    return list
-      .filter((skill) => `${DemoSkills.nameOf(skill, fullName)} ${skill.description} ${skill.place}`.toLowerCase().includes(needle))
-      .sort((a, b) => DemoSkills.nameOf(a, fullName).localeCompare(DemoSkills.nameOf(b, fullName)));
+    return DemoSkills.ALL.filter((skill) => `${skill.name} ${skill.description} ${skill.place}`.toLowerCase().includes(needle)).sort(
+      (a, b) => a.name.localeCompare(b.name),
+    );
   }
 }

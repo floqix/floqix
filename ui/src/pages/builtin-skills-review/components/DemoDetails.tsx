@@ -2,7 +2,7 @@ import { Folder, Trash } from '@mynaui/icons-react';
 import { Tooltip } from 'radix-ui';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import { PageButtons } from '@/components/skills-page/pageButtons';
-import { DemoSkills, type DemoSkill } from '../lib/demoSkills';
+import type { DemoSkill } from '../lib/demoSkills';
 
 // Where the panel's width is remembered between runs, the same for every demo.
 const WIDTH_KEY = 'builtin-skills-review-details';
@@ -28,21 +28,20 @@ function whereClaudeUsesIt(skill: DemoSkill) {
 // A skill's details beside a demo's list, as the Skills page's SkillDetails draws them:
 // its name and where it is, Show in folder and Remove, then what it's for, where Claude
 // uses it, its instructions, its folder and its other files. For a skill that comes with
-// Floqix, Remove is greyed out and says why. Its name is the one Claude knows with
-// fullName (see DemoSkills.nameOf). Nothing here opens a folder or removes a skill.
+// Floqix, Remove is greyed out and says why. Nothing here opens a folder or removes a
+// skill.
 interface DemoDetailsProps {
   skill: DemoSkill;
-  fullName: boolean;
   onClose: () => void;
 }
 
-export function DemoDetails({ skill, fullName, onClose }: DemoDetailsProps) {
+export function DemoDetails({ skill, onClose }: DemoDetailsProps) {
   // The demo's buttons answer, but do nothing.
   function ignore() {}
 
   return (
     <SidePanel
-      title={DemoSkills.nameOf(skill, fullName)}
+      title={skill.name}
       subtitle={skill.place}
       storageKey={WIDTH_KEY}
       onClose={onClose}
