@@ -34,6 +34,15 @@ function isFileLink(href: string) {
   return !href.startsWith('#') && !/^[a-z][a-z\d+.-]+:/iu.test(href);
 }
 
+// The file or folder a click (event) on a link in a reply goes to, as the reply wrote it,
+// when it's a left or middle click on a link to one; undefined for any other click.
+function clickedFileLink(event: MouseEvent<HTMLDivElement>) {
+  if (event.button !== 0 && event.button !== 1) return undefined;
+  if (!(event.target instanceof Element)) return undefined;
+  const href = event.target.closest('a[href]')?.getAttribute('href');
+  return typeof href === 'string' && isFileLink(href) ? href : undefined;
+}
+
 // One of Claude's replies, drawn from its Markdown by Words (@pierre/words): headings,
 // lists, tables, quotes, code and links. A reply arrives whole for now, so Words draws
 // it once (static mode). Code blocks show their language and no line numbers, with
@@ -61,10 +70,8 @@ export const ReplyMarkdown = memo(function ReplyMarkdown({ text, cwd, tone = 're
   // would otherwise ask main.ts to open the link in the browser. A click on any other
   // link goes on to main.ts as before.
   function handleClick(event: MouseEvent<HTMLDivElement>) {
-    if (event.button !== 0 && event.button !== 1) return;
-    if (!(event.target instanceof Element)) return;
-    const href = event.target.closest('a[href]')?.getAttribute('href');
-    if (typeof href !== 'string' || !isFileLink(href)) return;
+    const href = clickedFileLink(event);
+    if (href === undefined) return;
     event.preventDefault();
     window.files.open(href, cwd ?? null);
   }
