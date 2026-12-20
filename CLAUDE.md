@@ -15,6 +15,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Put each note in the deepest `CLAUDE.md` whose folder holds everything it's about, and keep each one, this file most of all, to what applies to its whole folder. Claude Code loads a `CLAUDE.md` when it reads a file in its folder or one below it, so a note placed higher than it needs to be is clutter in all the work it isn't about. A rule about the app goes in `ui/CLAUDE.md`, not here, and a rule about the files in `ui/src/components/ui/` goes in `ui/src/components/ui/CLAUDE.md`, not in `ui/src/components/CLAUDE.md`, which gets at most a line that points there.
 
+As the user asked, this holds for the instructions they ask you to add to a `CLAUDE.md` too: unless they name the file, put each in the one farthest from the root whose folder still covers every case it could apply to, as each step closer to the root makes it noise in more work. A rule for every popup in the app goes in `ui/src/CLAUDE.md`, as every component and page that could draw one is in that folder, rather than in `ui/CLAUDE.md` or here.
+
 ## Worktrees
 
 Every session works in its own git worktree, never in the main checkout. Several sessions may be working at once, so `main` must always stay stable.
@@ -38,6 +40,10 @@ Every session works in its own git worktree, never in the main checkout. Several
 - Write a commit message that says what changed and why: a short summary line in the imperative mood (for example "Add file tree panel", never "update" or "changes"), then a body when the reason isn't obvious from the diff.
 - Push every commit to `origin` right after you make it.
 - Stage files by name, never with `git add -A` or `git add .`, so another session's files can't end up in your commit.
+
+## README
+
+As the user asked, `README.md` stays true to the app, as it's what people read first on GitHub. When a change makes anything in it wrong or out of date, update the README in the same change. That includes a feature added, changed or removed, a change to how you install, run, build or test the app, a folder added to the repository, and something in its "Not built yet" being built. When what its screenshots show changes, take them again, as `docs/CLAUDE.md` says.
 
 ## Versions
 

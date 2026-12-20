@@ -8,6 +8,7 @@ The app's planned layout: a left sidebar of sessions and projects, a tab strip p
 - What the user asks for comes first. If they describe a component differently or give a reference, follow them.
 - Build only the piece that was asked for.
 - Write the component in our stack: TypeScript, our shadcn/ui setup, and `@mynaui/icons-react` for icons. Don't edit a shadcn/ui component to restyle it: `src/components/ui/CLAUDE.md` says what you can change.
+- As the user asked, every popup has an ✕ in its top right corner that closes it, even one that opens over another with a back arrow, where the ✕ closes both. Build a popup on `Dialog` (`components/common/dialog/`), which draws the ✕; a popup a design review draws in place has one too.
 
 ## Typography
 

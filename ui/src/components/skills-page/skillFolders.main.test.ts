@@ -130,6 +130,44 @@ test('finds the skill folders under a folder, and leaves out copies and packages
   );
 });
 
+test("leaves out and counts the skills made for other tools and in tests, and lists Claude Code's copy first", async (t) => {
+  const root = await scratch(t);
+  const skill = (name: string) => `---\nname: ${name}\n---\n`;
+  await write(root, ['.claude', 'skills', 'notes', 'SKILL.md'], skill('notes'));
+  // Copies of one skill: one in a plugin, and one made for Claude Code, whose path comes
+  // later, and four made for other tools.
+  await write(root, ['alpha-plugin', 'skills', 'polish', 'SKILL.md'], skill('polish'));
+  await write(root, ['zeta', '.claude', 'skills', 'polish', 'SKILL.md'], skill('polish'));
+  for (const tool of ['.agents', '.cursor', '.github']) await write(root, [tool, 'skills', 'polish', 'SKILL.md'], skill('polish'));
+  await write(root, ['.cursor', 'skills', 'cursor-only', 'SKILL.md'], skill('cursor-only'));
+  // Tests' data, even in a .claude folder.
+  await write(root, ['tests', 'workspace', '.claude', 'skills', 'audit', 'SKILL.md'], skill('audit'));
+  await write(root, ['src', '__tests__', 'skills', 'lint', 'SKILL.md'], skill('lint'));
+
+  const search = await SkillFolders.searchForSkills(root, path.join(root, 'personal'));
+  assert.deepEqual(
+    search.skills.map((each) => [each.name, each.within, each.forClaude]),
+    [
+      ['notes', path.join('.claude', 'skills', 'notes'), true],
+      ['polish', path.join('zeta', '.claude', 'skills', 'polish'), true],
+      ['polish', path.join('alpha-plugin', 'skills', 'polish'), false],
+    ],
+  );
+  assert.equal(search.otherTools, 4);
+  assert.equal(search.tests, 2);
+});
+
+test("finds another tool's skills when its folder is the one searched", async (t) => {
+  const root = await scratch(t);
+  await write(root, ['.cursor', 'skills', 'polish', 'SKILL.md'], '---\nname: polish\n---\n');
+  const search = await SkillFolders.searchForSkills(path.join(root, '.cursor'), path.join(root, 'personal'));
+  assert.deepEqual(
+    search.skills.map((each) => each.within),
+    [path.join('skills', 'polish')],
+  );
+  assert.equal(search.otherTools, 0);
+});
+
 test('finds the folder searched when it is a skill itself', async (t) => {
   const root = await scratch(t);
   await write(root, ['notes', 'SKILL.md'], '---\nname: notes\n---\n');

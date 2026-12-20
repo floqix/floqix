@@ -353,3 +353,146 @@ test("stopping Claude stops a subagent in the foreground, and says so of the age
   assert.equal(stopped.agent?.state, 'stopped');
   assert.equal(typeof stopped.agent?.endedAt, 'number');
 });
+
+// ---- Commands in the background ----------------------------------------------------------
+
+// What claude says as a command's task starts, in the background or not, as claude
+// 2.1.332 prints it.
+function commandStarted(id: string, taskId: string, description: string, isBackgrounded: boolean): StreamMessage {
+  return task('task_started', { task_id: taskId, tool_use_id: id, description, task_type: 'local_bash', is_backgrounded: isBackgrounded });
+}
+
+// What claude says as a command's task ends: how (status), and a summary that gives its
+// exit code, as claude words it.
+function commandEnded(taskId: string, status: string, summary: string): StreamMessage {
+  return task('task_notification', { task_id: taskId, status, summary });
+}
+
+// A command Claude starts in the background (run_in_background), with the ID id and the
+// task taskId, whose call has returned at once.
+function runInBackground(steps: ClaudeSteps, id: string, taskId: string, description = 'Start the dev server') {
+  steps.read(assistant([call(id, 'Bash', { command: 'npm run dev', description, run_in_background: true })]));
+  steps.read(commandStarted(id, taskId, description, true));
+  return steps.read(
+    result(id, `Command running in background with ID: ${taskId}. Output is being written to: /tmp/claude/tasks/${taskId}.output`, {
+      details: { backgroundTaskId: taskId },
+    }),
+  );
+}
+
+test('a command in the background runs on after its call returns, until claude says how it ended', () => {
+  const steps = new ClaudeSteps();
+  steps.read(assistant([call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests', run_in_background: true })]));
+  const started = only(steps.read(commandStarted('bash-1', 'b2gojv064', 'Run the tests', true)));
+  assert.equal(started.background?.taskId, 'b2gojv064');
+  assert.equal(started.background?.state, 'running');
+  assert.equal(typeof started.background?.startedAt, 'number');
+  const returned = only(steps.read(result('bash-1', 'Command running in background with ID: b2gojv064.', { details: { backgroundTaskId: 'b2gojv064' } })));
+  assert.equal(returned.status, 'done');
+  assert.equal(returned.background?.state, 'running');
+  assert.equal(returned.background?.startedAt, started.background?.startedAt);
+
+  const ended = only(steps.read(commandEnded('b2gojv064', 'completed', 'Background command "Run the tests" completed (exit code 0)')));
+  assert.equal(ended.background?.state, 'finished');
+  assert.equal(ended.background?.exitCode, 0);
+  assert.equal(typeof ended.background?.endedAt, 'number');
+});
+
+test('one that exits with another code failed, and one that is stopped was stopped', () => {
+  const steps = new ClaudeSteps();
+  runInBackground(steps, 'bash-2', 'b6ptizd7v', 'Run the tests');
+  const failed = only(steps.read(commandEnded('b6ptizd7v', 'failed', 'Background command "Run the tests" failed with exit code 3')));
+  assert.equal(failed.background?.state, 'failed');
+  assert.equal(failed.background?.exitCode, 3);
+
+  runInBackground(steps, 'bash-10', 'bcode', 'Run the tests');
+  const nonZero = only(steps.read(commandEnded('bcode', 'completed', 'Background command "Run the tests" completed (exit code 1)')));
+  assert.equal(nonZero.background?.state, 'failed');
+  assert.equal(nonZero.background?.exitCode, 1);
+
+  runInBackground(steps, 'bash-3', 'b9qq');
+  const killed = only(steps.read(task('task_updated', { task_id: 'b9qq', patch: { status: 'killed', end_time: 1234 } })));
+  assert.equal(killed.background?.state, 'stopped');
+  assert.equal(killed.background?.endedAt, 1234);
+});
+
+test('a command in the foreground has no background, until it moves there', () => {
+  const steps = new ClaudeSteps();
+  steps.read(assistant([call('bash-4', 'Bash', { command: 'npm run build', description: 'Build the app' })]));
+  assert.deepEqual(steps.read(commandStarted('bash-4', 'bsx1', 'Build the app', false)), []);
+  // Past its timeout, or at Ctrl+B, claude moves it, naming the task alone.
+  const moved = only(steps.read(task('task_updated', { task_id: 'bsx1', patch: { is_backgrounded: true } })));
+  assert.equal(moved.background?.taskId, 'bsx1');
+  assert.equal(moved.background?.state, 'running');
+  const returned = only(steps.read(result('bash-4', 'Command was moved to the background (ID: bsx1).', { details: { backgroundTaskId: 'bsx1' } })));
+  assert.equal(returned.background?.state, 'running');
+});
+
+test('a command whose result says it went to the background gets its task even without task_started', () => {
+  const steps = new ClaudeSteps();
+  steps.read(assistant([call('bash-5', 'Bash', { command: 'npm run dev', description: 'Start the dev server', run_in_background: true })]));
+  const returned = only(steps.read(result('bash-5', 'Command running in background with ID: bk2.', { details: { backgroundTaskId: 'bk2' } })));
+  assert.equal(returned.background?.taskId, 'bk2');
+  assert.equal(returned.background?.state, 'running');
+  assert.deepEqual(steps.commandsToRead(), ['bk2']);
+});
+
+test('a command running in the background is followed after its answer, until it ends', () => {
+  const told: ToolStep[] = [];
+  const steps = new ClaudeSteps((each) => told.push(each));
+  runInBackground(steps, 'bash-6', 'bdev');
+  assert.equal(only(steps.take('Started.')).background?.state, 'running');
+  assert.deepEqual(
+    steps.inBackground().map((each) => each.id),
+    ['bash-6'],
+  );
+  assert.equal(steps.anyInBackground(), true);
+
+  assert.deepEqual(steps.read(commandEnded('bdev', 'completed', 'Background command "Start the dev server" completed (exit code 1)')), []);
+  assert.equal(told.at(-1)?.background?.state, 'failed');
+  assert.deepEqual(steps.inBackground(), []);
+  assert.equal(steps.anyInBackground(), false);
+  // Once it has ended, it's forgotten.
+  steps.read(task('task_updated', { task_id: 'bdev', patch: { status: 'running' } }));
+  assert.equal(told.length, 1);
+});
+
+test('the last line a command printed is kept on its step, of its answer or of one already taken', () => {
+  const told: ToolStep[] = [];
+  const steps = new ClaudeSteps((each) => told.push(each));
+  runInBackground(steps, 'bash-7', 'bvite');
+  assert.deepEqual(steps.commandsToRead(), ['bvite']);
+  const read = only(steps.output('bvite', '> vite\n\n  VITE v7.1.4  ready in 812 ms\n'));
+  assert.equal(read.background?.lastLine, 'VITE v7.1.4  ready in 812 ms');
+  // The same line again changes nothing, and a task claude doesn't have is no one's.
+  assert.deepEqual(steps.output('bvite', '  VITE v7.1.4  ready in 812 ms\n'), []);
+  assert.deepEqual(steps.output('bother', 'hello\n'), []);
+
+  steps.take('Started.');
+  assert.deepEqual(steps.commandsToRead(), ['bvite']);
+  assert.deepEqual(steps.output('bvite', '10:42:18 [vite] page reload src/App.tsx\n'), []);
+  assert.equal(told.at(-1)?.background?.lastLine, '10:42:18 [vite] page reload src/App.tsx');
+  steps.read(commandEnded('bvite', 'stopped', 'Background command "Start the dev server" was stopped'));
+  assert.deepEqual(steps.commandsToRead(), []);
+});
+
+test('a command still running in the background is stopped when claude ends', () => {
+  const told: ToolStep[] = [];
+  const steps = new ClaudeSteps((each) => told.push(each));
+  runInBackground(steps, 'bash-8', 'bend');
+  steps.take();
+  steps.end();
+  assert.equal(only(told).background?.state, 'stopped');
+  assert.equal(typeof told[0].background?.endedAt, 'number');
+  assert.deepEqual(steps.inBackground(), []);
+  assert.deepEqual(steps.commandsToRead(), []);
+});
+
+test('stopping Claude leaves a command in the background running, as only a stop of its own ends it', () => {
+  const steps = new ClaudeSteps();
+  runInBackground(steps, 'bash-9', 'bkeep');
+  steps.stop();
+  const kept = only(steps.take());
+  assert.equal(kept.status, 'done');
+  assert.equal(kept.background?.state, 'running');
+});

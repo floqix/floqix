@@ -16,7 +16,7 @@ A desktop app for working with Claude Code.
 Floqix runs Claude Code in chats, as many as you like, side by side. It shows every step Claude takes as it works, asks you before Claude edits a file or runs a command, and lets you fork a conversation into its own git worktree or roll it back to an earlier message.
 
 > [!NOTE]
-> Floqix is in early development, and you run it from source. It's built and tested on Windows. It's meant to run on macOS and Linux too, but isn't checked there yet.
+> Floqix is in early development. It's built and tested on Windows. On macOS and Linux, GitHub's end-to-end tests start it and check its first screen, but nothing more is checked there yet.
 
 ## Features
 
@@ -28,7 +28,7 @@ Each chat keeps one Claude Code process running from one message to the next, so
 
 ### Every step in view
 
-Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. Messages you send while Claude works wait their turn, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude.
+Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. A command Claude leaves running in the background, such as a dev server or a test run, stays in view too, with the last line it printed and then how it ended, and a pill under the text box opens a list of them, each with its output as it prints and a button to stop it. Messages you send while Claude works wait their turn, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude, then sends it the messages still waiting, all together as one.
 
 ### You decide what runs
 
@@ -50,7 +50,9 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page gathers the skills you've found on your computer, each a folder with a SKILL.md in it, and shows what each one is for, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more.
+The Skills page gathers the skills you've found on your computer, each a folder with a SKILL.md in it, and shows what each one is for, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
+
+Under the text box, the + menu's Skills installs any of them in that chat's session. Claude gets it at once, even in a chat it's already working in, so its slash command works straight away.
 
 ![The Skills page: five skills in a list, and the details of one, write-tests, with what it's for, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 
@@ -60,20 +62,30 @@ The Skills page gathers the skills you've found on your computer, each a folder 
 - Under the text box: how full the context window is, the model and effort level, and a warning as your account nears its usage limit.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow: how long your keys take to show, slow frames, React renders, the main process and CPU.
+- When a new version is out, a banner over the chat says so, with what's new, and its Update button opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
 
 ### Sessions on another computer (in progress)
 
-A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app you can already add a host and its projects, but it doesn't connect to hosts yet, so they show as offline.
+A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer, where one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app checks that it reaches a host before adding it, and you can add projects on it, but it can't run their sessions yet.
 
 ## Getting started
 
 You need:
 
-- [Node.js](https://nodejs.org/) 22.18 or later.
 - [Claude Code](https://github.com/anthropics/claude-code), installed and signed in. The app runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or else the one on your `PATH`, with your own sign-in and settings.
 - [Git](https://git-scm.com/), to fork sessions.
 
-Then:
+Then download Floqix for your system from the [latest release](https://github.com/floqix/floqix/releases/latest):
+
+- **Windows:** the installer, `.exe`.
+- **macOS:** the disk image, `.dmg`, for Apple silicon or for Intel. It isn't signed yet, so open it once, then allow it under System Settings, Privacy & Security.
+- **Linux:** the `.deb`, for Debian and Ubuntu, or the AppImage, for any distribution, both for x86-64.
+
+Click **+** beside **Projects** to add a project's folder, then type a message. A session outside any project works in the folder the app was started from.
+
+### Run from source
+
+You need [Node.js](https://nodejs.org/) 22.18 or later. Then:
 
 ```sh
 git clone https://github.com/floqix/floqix.git
@@ -82,7 +94,7 @@ npm install
 npm start
 ```
 
-`npm start` builds the app and opens it. Click **+** beside **Projects** to add a project's folder, then type a message. A session outside any project works in the folder you started the app from.
+`npm start` builds the app and opens it.
 
 ## Development
 
@@ -95,6 +107,11 @@ The app's commands run in `ui/`:
 | `npm test` | Runs the tests, on Node's own test runner. |
 | `npm run typecheck` | Checks the types. |
 | `npm run build` | Checks the text styles, the colours and the types, then builds the app into `dist/`. |
+| `npm run installers` | Builds the app and packs it into installers for the system it runs on, in `release/`. |
+
+Started with `--mock-claude`, as in `npm start -- --mock-claude`, every chat works with a stand-in for claude that calls no model, to try the chat at no cost.
+
+The end-to-end tests in `e2e/` start the app built in `ui/dist/` and compare its first screen with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge.
 
 The end-to-end tests in `e2e/` start the app you've built and check its first screen (`npm test` there), and GitHub runs them on Windows, macOS and Linux. `npm run coverage` there (after `npm install`) also reports how much of the app's code they run, which the e2e coverage badge above shows, from the latest merge's run on Windows.
 
@@ -111,14 +128,15 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
 - [`host/`](host/): what runs on a host: the Docker image with Claude Code, and the host server.
 - [`toolbox/`](toolbox/): a container with Node and Docker's command line, for testing, building and checking the repository the same way from any computer.
+- [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
+- [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.
 
 ## Not built yet
 
-- Connecting to hosts: the host side is ready, and the app's side comes next.
+- Running sessions on a host: the app adds hosts and reaches them, but can't run sessions there yet.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
-- Skills for a session: the + menu keeps the ones you pick with the session, but doesn't hand them to Claude yet.
-- Installers. For now you run the app from source.
+- Installing an update from inside the app: for now, Update opens the release on GitHub, to download the installer there.
 
 ## Acknowledgements
 

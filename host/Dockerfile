@@ -9,9 +9,14 @@ FROM debian:trixie-slim
 # https://code.claude.com/docs/en/setup#install-with-linux-package-managers.
 # tini, the container's first process, passes docker stop's signal on to the host server,
 # which ends each claude before it goes, and reaps the processes that claude's commands
-# leave behind. libatomic1 is for Node (see below).
+# leave behind. libatomic1 is for Node (see below). openssh-server is the container's own
+# SSH server, through which the app reaches the host server from another computer (see
+# sshd_config): its package makes keys for the server as it installs, which go, as the
+# server makes its own in the floqix-server volume, and every container from the image
+# would share them.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git gpg libatomic1 tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl git gpg libatomic1 openssh-server tini \
+    && rm -f /etc/ssh/ssh_host_* \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://downloads.claude.ai/keys/claude-code.asc -o /etc/apt/keyrings/claude-code.asc \
     && test "$(gpg --show-keys --with-colons /etc/apt/keyrings/claude-code.asc \
@@ -49,17 +54,25 @@ RUN useradd --create-home --shell /bin/bash --uid 1000 claude \
 
 # The host server, as the host-server command: host-server serves, as the container's
 # main program, under tini, and host-server connect is how the app reaches it, through
-# docker exec -i. It needs no packages, so only its package.json, which says its files
+# the SSH server or docker exec -i. host-server setup starts the container on a host, from
+# the app's snippet. It needs no packages, so only its package.json, which says its files
 # are ES modules, and its src/ come in, with its tests, which can run here too.
 COPY package.json /opt/host-server/
 COPY src/ /opt/host-server/src/
 RUN printf '#!/bin/sh\nexec node /opt/host-server/src/main.ts "$@"\n' > /usr/local/bin/host-server \
     && chmod 755 /usr/local/bin/host-server
 
+# The SSH server's config, which the host server runs it with, as claude, on port 2222,
+# once an app's key is let in. host-server setup publishes the port on the host.
+COPY sshd_config /etc/floqix/sshd_config
+EXPOSE 2222
+
 ENV CLAUDE_CONFIG_DIR=/home/claude/.claude \
     LANG=C.UTF-8
 USER claude
 WORKDIR /workspace
 
-ENTRYPOINT ["tini", "--"]
-CMD ["host-server"]
+# What docker run is given after the image goes to host-server, so the app's snippet runs
+# setup with no more than `ghcr.io/floqix/floqix setup "<key>"`, and given nothing, it
+# serves.
+ENTRYPOINT ["tini", "--", "host-server"]
