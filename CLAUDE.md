@@ -53,6 +53,10 @@ Make a version only when the user says to: never on your own, not after a merge,
 
 Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.
 
+## Coding style
+
+As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
+
 ## Code from other projects
 
 This repository is licensed under Apache-2.0 (see `LICENSE`). Before you copy, port, or adapt anything from another open-source repository, follow the `open-source-licensing` skill (`.claude/skills/open-source-licensing/SKILL.md`): read the source's license first, stop and tell the user if it conflicts with Apache-2.0, and always remove the source project's branding.
