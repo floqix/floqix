@@ -15,32 +15,38 @@ export class Png {
   // The 8 bytes every PNG file starts with.
   private static readonly SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+  // The image in file, a PNG.
   static decode(file: Buffer): Image {
     if (!file.subarray(0, 8).equals(Png.SIGNATURE)) throw new Error('Not a PNG file.');
-    let width = 0;
-    let height = 0;
-    let channels = 0;
+    let header = { width: 0, height: 0, channels: 0 };
     const compressed: Buffer[] = [];
     const chunks = new PngChunks(file);
     while (chunks.hasNextChunk()) {
       const { type, body } = chunks.nextChunk();
-      if (type === 'IHDR') {
-        width = body.readUInt32BE(0);
-        height = body.readUInt32BE(4);
-        const [depth, colourType, , , interlace] = body.subarray(8, 13);
-        if (depth !== 8 || (colourType !== 2 && colourType !== 6) || interlace !== 0) {
-          throw new Error(`A kind of PNG this doesn't read: bit depth ${depth}, colour type ${colourType}, interlace ${interlace}.`);
-        }
-        channels = colourType === 6 ? 4 : 3;
-      } else if (type === 'IDAT') compressed.push(body);
+      if (type === 'IHDR') header = Png.header(body);
+      else if (type === 'IDAT') compressed.push(body);
       else if (type === 'IEND') break;
     }
+    const { width, height, channels } = header;
     const rows = new PngRows(zlib.inflateSync(Buffer.concat(compressed)), width, channels);
     // Alpha starts at 255, opaque, for an image without it.
     const pixels = Buffer.alloc(width * height * 4, 255);
     const imageRows = new Pieces(pixels, width * 4);
     while (imageRows.hasNext()) rows.copyNextRow(imageRows.next());
     return { width, height, pixels };
+  }
+
+  // What a PNG's header (body, its IHDR chunk's) says of its image: its width and height in
+  // pixels, and its channels, 3 without alpha or 4 with it. Fails for a kind of PNG that
+  // decode doesn't read.
+  private static header(body: Buffer) {
+    const width = body.readUInt32BE(0);
+    const height = body.readUInt32BE(4);
+    const [depth, colourType, , , interlace] = body.subarray(8, 13);
+    if (depth !== 8 || (colourType !== 2 && colourType !== 6) || interlace !== 0) {
+      throw new Error(`A kind of PNG this doesn't read: bit depth ${depth}, colour type ${colourType}, interlace ${interlace}.`);
+    }
+    return { width, height, channels: colourType === 6 ? 4 : 3 };
   }
 
   // A PNG file of image, with alpha. Its rows aren't filtered, which makes a bigger file

@@ -44,13 +44,19 @@ export class EventLog {
   // The events after the one numbered after, as their lines, each with its line break.
   after(after: number) {
     if (after >= this.ends.length) return '';
-    return this.read(after > 0 ? this.ends[after - 1] : 0, this.size);
+    return this.read(this.endOf(after), this.size);
   }
 
   // The last event's line, without its line break, or undefined when there's none.
   last() {
     if (this.ends.length === 0) return undefined;
-    return this.read(this.ends.length > 1 ? this.ends[this.ends.length - 2] : 0, this.size - 1);
+    return this.read(this.endOf(this.ends.length - 1), this.size - 1);
+  }
+
+  // Where the event numbered seq ends in the file, after its line break, which is where
+  // the next one starts: 0 for seq 0, before the first.
+  private endOf(seq: number) {
+    return seq > 0 ? this.ends[seq - 1] : 0;
   }
 
   // Done with appending, as the process has ended: from then on the file is only read.

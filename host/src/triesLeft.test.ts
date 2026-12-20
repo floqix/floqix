@@ -1,5 +1,5 @@
-// Tests for TriesLeft (triesLeft.ts), which setup's tests don't reach, as setup asks Docker
-// how a command went with it, which only scripts/check.ts runs.
+// Tests for TriesLeft (triesLeft.ts), which setup's tests don't reach, as Docker.exec asks
+// Docker how a command went with it, which only scripts/check.ts runs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TriesLeft } from './triesLeft.ts';
