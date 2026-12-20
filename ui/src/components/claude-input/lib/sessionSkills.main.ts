@@ -1,6 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how the claude a chat works with gets the skills installed in the chat's
-// session from the + menu (see AddMenu), for ClaudeInput.main.ts.
+// session from the + menu (see AddMenu), for ClaudeInput.main.ts and TabClaude
+// (tabClaude.main.ts).
 //
 // claude loads skills from .claude/skills in each folder it's started with as an extra
 // directory (--add-dir), but not from a skill's own folder given that way. So the app

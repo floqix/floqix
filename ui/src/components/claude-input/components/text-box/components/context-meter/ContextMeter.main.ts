@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): what the context meter beside it
 // (ContextMeter.tsx) shows, read from claude's output by each run (see TabClaude in
-// claude-input's lib/tabClaude.main.ts).
+// src/components/claude-input/lib/tabClaude.main.ts).
 import type { ContextReading } from '../../../../../../lib/bridge.ts';
 import type { TurnUsage } from '../../../../lib/interfaces/TurnUsage.main.ts';
 import type { ModelUsage } from '../../../../lib/interfaces/ModelUsage.main.ts';

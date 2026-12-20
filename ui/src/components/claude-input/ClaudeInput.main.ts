@@ -4,7 +4,6 @@
 // the next answers (see TabClaude, in lib/tabClaude.main.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import type { WebContents } from 'electron';
 import type { ForkPoint, PermissionMode, SendResult } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge.main.ts';
@@ -63,18 +62,6 @@ function isForkPoint(value: unknown): value is ForkPoint {
 // being deleted does.
 const runs = new Map<string, Run>();
 
-// Whether a session's folder (cwd) is one claude can start in: an absolute path to a
-// folder that's there now. Resolves with an error message when it isn't.
-async function folderProblem(cwd: string) {
-  if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) return "The app couldn't tell which folder the session is in.";
-  try {
-    if ((await fs.promises.stat(cwd)).isDirectory()) return undefined;
-  } catch {
-    // Gone, or out of reach: said below.
-  }
-  return `The project's folder isn't there any more: ${cwd}`;
-}
-
 // Has the chat of the tab numbered tabId's claude answer a message (prompt), with any
 // files attached to it (their paths on disk; images go inside the message, see
 // Attachments.messageContent in attachments.main.ts), in the given permission mode, in a
@@ -108,7 +95,7 @@ async function askClaude(
   if (!PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
   if (!Attachments.filesAreValid(files)) return fail("The app couldn't tell which files were attached.");
   // Checked first, as claude given a folder that's gone fails as if it weren't installed.
-  const problem = cwd === undefined ? undefined : await folderProblem(cwd);
+  const problem = cwd === undefined ? undefined : await ClaudeSession.folderProblem(cwd);
   if (problem) return fail(problem);
   let content: MessageContent;
   try {
@@ -245,7 +232,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
   const run = runs.get(runId);
   const claude = run && TabClaude.of(run.tabId);
   if (!claude) return { error: 'Claude had already finished.' };
-  claude.control({ subtype: 'stop_task', task_id: taskId });
+  claude.stopTask(taskId);
   return {};
 });
 
@@ -269,7 +256,7 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
   if (!claude) return { error: 'The claude that ran the command has ended.' };
-  claude.control({ subtype: 'stop_task', task_id: taskId });
+  claude.stopTask(taskId);
   return {};
 });
 
@@ -278,24 +265,20 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 // RewindFiles.rewind in lib/rewindFiles.main.ts), which changes nothing. cwd is null
 // for a session in no project, whose claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
-  if (cwd !== null && (await folderProblem(cwd))) return { unavailable: "the session's folder isn't there any more" };
+  if (cwd !== null && (await ClaudeSession.folderProblem(cwd))) return { unavailable: "the session's folder isn't there any more" };
   const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: true });
   return RewindFiles.previewOf(rewind, cwd ?? process.cwd());
 });
-
-// How long a rollback waits for the tab's claude to exit once it's ended: a moment,
-// once it has stopped what it runs in the background.
-const EXIT_MS = 10_000;
 
 // Rolls the chat of the tab numbered tabId back (see RollbackRequest in
 // src/lib/bridge.ts), and resolves with {} once the page can drop the exchange and what
 // came after it, or with { error } when nothing was rolled back. Not while Claude works.
 // The tab's claude ends first, with any command or subagent it runs in the background,
 // so nothing it does later lands in the conversation rolled back or changes the files
-// put back; the chat's next message starts another, on the conversation as it was
-// before the exchange. Then the files go back as they were, when restoreFiles asks (see
-// RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's runs are forgotten, so a
-// chat that starts over doesn't take up the answers rolled back.
+// put back (see TabClaude.exit); the chat's next message starts another, on the
+// conversation as it was before the exchange. Then the files go back as they were, when
+// restoreFiles asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's
+// runs are forgotten, so a chat that starts over doesn't take up the answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab to roll back." };
   if ([...runs.values()].some((run) => run.tabId === tabId && !run.finished)) {
@@ -303,15 +286,11 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   }
   if (restoreFiles) {
     if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to put back." };
-    const problem = cwd === null ? undefined : await folderProblem(cwd);
+    const problem = cwd === null ? undefined : await ClaudeSession.folderProblem(cwd);
     if (problem) return { error: problem };
   }
   const claude = TabClaude.of(tabId);
-  if (claude) {
-    claude.end();
-    const exited = await Promise.race([claude.closed.then(() => true), sleep(EXIT_MS, false)]);
-    if (!exited) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
-  }
+  if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
     const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: false });
     if (rewind.error !== undefined) return { error: `The files couldn't be put back, so nothing was rolled back: ${rewind.error}` };

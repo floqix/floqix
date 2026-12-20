@@ -1,7 +1,6 @@
 // Runs in the main process (see the top of main.ts): turns what claude prints while it
 // works on an answer, one stream-json message per line (see TabClaude in
-// lib/tabClaude.main.ts beside this file), into the steps the chat shows. Each step is one
-// of:
+// lib/tabClaude.main.ts), into the steps the chat shows. Each step is one of:
 // - { id, type: 'text', text }: what Claude wrote between its tool calls.
 // - { id, type: 'thinking', text }: the summary of Claude's thinking, when claude sends
 //   one. It sends most thinking with no text at all, and those are left out.
@@ -33,6 +32,9 @@ import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
 import { CommandOutput } from './lib/commandOutput.main.ts';
 import { ModelName } from './modelName.main.ts';
 
+// A tool's result, in a message claude sends back to Claude.
+type ToolResultBlock = Extract<ContentBlock, { type: 'tool_result' }>;
+
 // One ClaudeSteps follows one claude run's steps. read(message) takes each message
 // claude prints and returns the steps it added or changed, each a copy of the step as it
 // is now, for the chat to show as they come. take(reply) hands over the steps since the
@@ -41,7 +43,7 @@ import { ModelName } from './modelName.main.ts';
 // out, so the reply doesn't show twice.
 //
 // stop() says you've stopped what Claude is answering (see interrupt in
-// ClaudeInput.main.ts beside this file). claude then fails each call it was running,
+// lib/tabClaude.main.ts). claude then fails each call it was running,
 // with a note for Claude that the call was stopped, and such a call is 'stopped' rather
 // than 'failed', without the note, which says nothing of what the call did. A call that
 // has no result when the steps are taken, such as one of a subagent's, is 'stopped' too.
@@ -59,8 +61,8 @@ import { ModelName } from './modelName.main.ts';
 // how it runs (see readCommand): its step gets background, its task's ID and its state,
 // until claude says it has ended, and how, with its exit code. What it prints doesn't
 // come by itself: commandsToRead() names those running, to read the end of their output,
-// and output(taskId, text) keeps the last line of what was read (see
-// ClaudeInput.main.ts).
+// and output(taskId, text) keeps the last line of what was read (see readOutputs in
+// lib/tabClaude.main.ts).
 export class ClaudeSteps {
   // The tools that change a file. The chat shows each with its diff.
   private static readonly WRITE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
@@ -131,67 +133,11 @@ export class ClaudeSteps {
     if (message.type === 'system' && message.subtype?.startsWith('task_')) return this.readTask(message);
     const parent = message.parent_tool_use_id || undefined;
     if (parent && !this.showsSteps(parent)) return [];
-    if (message.type === 'assistant') {
-      const content = message.message?.content;
-      for (const block of Array.isArray(content) ? content : []) {
-        if (block.type !== 'tool_use') continue;
-        if (ClaudeSteps.WRITE_TOOLS.has(block.name)) this.writes.set(block.id, block.input ?? {});
-        if (ClaudeSteps.AGENT_TOOLS.has(block.name) && block.input?.run_in_background === true) this.background.add(block.id);
-      }
-      const added = ClaudeSteps.assistantSteps(message, parent);
-      for (const step of added) {
-        this.steps.push(step);
-        if (step.type === 'tool') this.calls.set(step.id, step);
-      }
-      const changed = added.map((step) => ({ ...step }));
-      // The model a subagent works with is the one that writes its messages, rather than
-      // a stand-in such as <synthetic> for a message no model wrote.
-      const agent = parent === undefined ? undefined : this.calls.get(parent);
-      const model = message.message?.model;
-      if (agent?.agent && typeof model === 'string' && !model.startsWith('<') && agent.agent.model !== ModelName.of(model)) {
-        agent.agent = { ...agent.agent, model: ModelName.of(model) };
-        changed.unshift({ ...agent });
-      }
-      return changed;
-    }
+    if (message.type === 'assistant') return this.readAssistant(message, parent);
     // A subagent's prompt comes as a message of its own, with no results in it: its
     // call's input has it already.
     if (message.type !== 'user' || message.isReplay || !Array.isArray(message.message?.content)) return [];
-    const results = message.message.content.filter((block) => block.type === 'tool_result');
-    // claude reports the details of a result beside it (tool_use_result), which is only
-    // clear when the message holds one result. A subagent's results come without them.
-    const details = results.length === 1 ? message.tool_use_result : undefined;
-    return results.flatMap((block) => {
-      const step = this.calls.get(block.tool_use_id);
-      if (!step) return [];
-      if (this.stopping && block.is_error === true) {
-        step.status = 'stopped';
-        this.stopAgent(step);
-        this.writes.delete(step.id);
-        return [{ ...step }];
-      }
-      const text = ClaudeSteps.resultText(block.content);
-      step.status = block.is_error === true ? 'failed' : 'done';
-      if (step.kind === 'command') {
-        Object.assign(step, ClaudeSteps.commandResult(text));
-        // A command that went on in the background, from the start or as it moved there.
-        const taskId = details?.backgroundTaskId;
-        if (typeof taskId === 'string' && taskId) {
-          this.tasks.set(taskId, step.id);
-          step.background = { startedAt: Date.now(), state: 'running', ...step.background, taskId };
-        }
-      } else if (step.kind === 'write') {
-        Object.assign(
-          step,
-          step.status === 'failed'
-            ? { error: text.slice(0, ClaudeSteps.MAX_PAYLOAD) }
-            : ClaudeSteps.writeResult(details, step.input, this.writes.get(step.id)),
-        );
-        this.writes.delete(step.id);
-      } else step.result = ClaudeSteps.payload(text);
-      if (step.agent) step.agent = ClaudeSteps.agentEnd(step, details, this.background.has(step.id));
-      return [{ ...step }];
-    });
+    return this.readResults(message.message.content, message.tool_use_result);
   }
 
   take(reply?: string) {
@@ -291,6 +237,91 @@ export class ClaudeSteps {
   private showsSteps(id: string) {
     const call = this.calls.get(id);
     return call?.kind === 'agent' && !call.parent && call.status === 'running' && !this.background.has(id);
+  }
+
+  // The steps one of Claude's messages (message) adds, each a copy as it is now (see
+  // assistantSteps), with parent, the ID of the call that started the subagent that wrote
+  // it, when one did; and that call before them when the message names a model the
+  // subagent wasn't known to work with (see agentModel).
+  private readAssistant(message: StreamMessage, parent: string | undefined): Step[] {
+    this.noteCalls(message);
+    const added = ClaudeSteps.assistantSteps(message, parent);
+    for (const step of added) {
+      this.steps.push(step);
+      if (step.type === 'tool') this.calls.set(step.id, step);
+    }
+    const changed = added.map((step) => ({ ...step }));
+    const agent = this.agentModel(parent, message.message?.model);
+    return agent ? [agent, ...changed] : changed;
+  }
+
+  // Keeps what the calls in one of Claude's messages (message) need once their results
+  // come: what each write was called with (see writes), and which agent calls Claude asked
+  // to run their subagent in the background (see background).
+  private noteCalls(message: StreamMessage) {
+    const content = message.message?.content;
+    for (const block of Array.isArray(content) ? content : []) {
+      if (block.type !== 'tool_use') continue;
+      if (ClaudeSteps.WRITE_TOOLS.has(block.name)) this.writes.set(block.id, block.input ?? {});
+      if (ClaudeSteps.AGENT_TOOLS.has(block.name) && block.input?.run_in_background === true) this.background.add(block.id);
+    }
+  }
+
+  // The call that started a subagent (the one with the ID parent), as it is now, when the
+  // model that wrote the subagent's message (model) is new to it, or else undefined. The
+  // model a subagent works with is the one that writes its messages, rather than a
+  // stand-in such as <synthetic> for a message no model wrote.
+  private agentModel(parent: string | undefined, model: string | undefined): ToolStep | undefined {
+    const agent = parent === undefined ? undefined : this.calls.get(parent);
+    if (!agent?.agent || typeof model !== 'string' || model.startsWith('<') || agent.agent.model === ModelName.of(model)) return undefined;
+    agent.agent = { ...agent.agent, model: ModelName.of(model) };
+    return { ...agent };
+  }
+
+  // The calls that the results in a message claude sends back to Claude (content) end,
+  // each a copy as its result leaves it (see withResult). claude reports the details of a
+  // result beside it (reported, its tool_use_result), which is only clear when the message
+  // holds one result. A subagent's results come without them.
+  private readResults(content: ContentBlock[], reported: ToolUseResult | undefined): Step[] {
+    const results = content.filter((block) => block.type === 'tool_result');
+    const details = results.length === 1 ? reported : undefined;
+    return results.flatMap((block) => {
+      const step = this.calls.get(block.tool_use_id);
+      return step ? [this.withResult(step, block, details)] : [];
+    });
+  }
+
+  // A call (step) as its result (block, with the details claude reports beside it) leaves
+  // it, as a copy: stopped, when you've stopped Claude and claude failed the call for it
+  // (see stop); or else done or failed, with what came of it (see the top of this file).
+  private withResult(step: ToolStep, block: ToolResultBlock, details: ToolUseResult | undefined): Step {
+    if (this.stopping && block.is_error === true) {
+      step.status = 'stopped';
+      this.stopAgent(step);
+      this.writes.delete(step.id);
+      return { ...step };
+    }
+    const text = ClaudeSteps.resultText(block.content);
+    step.status = block.is_error === true ? 'failed' : 'done';
+    if (step.kind === 'command') {
+      Object.assign(step, ClaudeSteps.commandResult(text));
+      // A command that went on in the background, from the start or as it moved there.
+      const taskId = details?.backgroundTaskId;
+      if (typeof taskId === 'string' && taskId) {
+        this.tasks.set(taskId, step.id);
+        step.background = { startedAt: Date.now(), state: 'running', ...step.background, taskId };
+      }
+    } else if (step.kind === 'write') {
+      Object.assign(
+        step,
+        step.status === 'failed'
+          ? { error: text.slice(0, ClaudeSteps.MAX_PAYLOAD) }
+          : ClaudeSteps.writeResult(details, step.input, this.writes.get(step.id)),
+      );
+      this.writes.delete(step.id);
+    } else step.result = ClaudeSteps.payload(text);
+    if (step.agent) step.agent = ClaudeSteps.agentEnd(step, details, this.background.has(step.id));
+    return { ...step };
   }
 
   // What claude says of a subagent's task as it works (message, see StreamMessage), on

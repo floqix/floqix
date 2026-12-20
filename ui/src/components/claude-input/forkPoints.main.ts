@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): where each answer in a run of the
-// chat beside it can be forked, for ClaudeInput.main.ts. It needs nothing of Electron's,
-// so the tests beside it can load it.
+// chat beside it can be forked, for TabClaude (lib/tabClaude.main.ts). It needs nothing of
+// Electron's, so the tests beside it can load it.
 import type { ForkPoint } from '../../lib/bridge.ts';
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 

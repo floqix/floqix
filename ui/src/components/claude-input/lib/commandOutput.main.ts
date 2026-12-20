@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): what a command claude runs in the
 // background has printed, as claude reads the end of it for the app (get_task_output,
-// see ClaudeInput.main.ts). It needs nothing of Electron's, so the test beside it can
+// see TabClaude.taskOutput in tabClaude.main.ts). It needs nothing of Electron's, so the test beside it can
 // load it.
 import type { TaskOutput } from '../../../lib/bridge.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';

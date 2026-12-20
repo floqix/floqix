@@ -1,7 +1,11 @@
 // Runs in the main process (see the top of main.ts): which of claude's sessions a run of
-// the chat beside it goes on in, and what a fork's Claude is told about the folder it
-// works in, for ClaudeInput.main.ts. Where its answers can be forked is ForkPoints's
-// (forkPoints.main.ts). It needs nothing of Electron's, so the tests beside it can load it.
+// the chat beside it goes on in, whether the folder it works in is there, and what a
+// fork's Claude is told about that folder, for ClaudeInput.main.ts and the claude the chat
+// works with (TabClaude, in lib/tabClaude.main.ts). Where its answers can be forked is
+// ForkPoints's (forkPoints.main.ts). It needs nothing of Electron's, so the tests beside
+// it can load it.
+import fs from 'node:fs';
+import path from 'node:path';
 import type { ForkPoint } from '../../lib/bridge.ts';
 import type { MessageContent } from './attachments.main.ts';
 
@@ -9,6 +13,18 @@ export class ClaudeSession {
   // Text that runs one of Claude Code's slash commands, such as /compact, as
   // ClaudeInput.tsx tells them apart.
   private static readonly SLASH_COMMAND = /^\/[\w:-]+(?:\s|$)/;
+
+  // Whether a session's folder (cwd) is one claude can start in: an absolute path to a
+  // folder that's there now. Resolves with an error message when it isn't.
+  static async folderProblem(cwd: string) {
+    if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) return "The app couldn't tell which folder the session is in.";
+    try {
+      if ((await fs.promises.stat(cwd)).isDirectory()) return undefined;
+    } catch {
+      // Gone, or out of reach: said below.
+    }
+    return `The project's folder isn't there any more: ${cwd}`;
+  }
 
   // The arguments that tell claude which conversation a prompt goes on in: the session
   // sessionId, the chat's own; or, for a chat forked from another that has no session of

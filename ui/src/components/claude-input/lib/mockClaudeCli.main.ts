@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): a stand-in for claude that calls no
-// model, which each chat works with in an app started with --mock-claude (see
-// TabClaude in tabClaude.main.ts), so the chat can be tried and checked at no cost.
+// model, which each chat works with in an app started with --mock-claude (see TabClaude in
+// tabClaude.main.ts), so the chat can be tried and checked at no cost.
 // It reads what the app writes as claude does, and answers each message with a turn: it
 // opens the turn as claude does (see OPENING), then prints the turn's messages, each at
 // its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
@@ -12,6 +12,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { ClaudeCli } from './claudeCli.main.ts';
+import { JsonLines } from './jsonLines.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
@@ -27,9 +28,10 @@ type ControlRequest = { subtype?: string; mode?: string; cancel_queued?: boolean
 // denied one whether claude is to stop there (interrupt), as the app has it do.
 type AppAnswer = { request_id?: string; response?: { behavior?: string; interrupt?: boolean } };
 
-// A line the app writes to claude's stdin (see ClaudeInput.main.ts), with the fields read
-// here: a message (type 'user'), with its ID and content; a control request, with its ID
-// and what it asks; or the answer to one of claude's (type 'control_response').
+// A line the app writes to claude's stdin (see TabClaude in tabClaude.main.ts), with the
+// fields read here: a message (type 'user'), with its ID and content; a control request,
+// with its ID and what it asks; or the answer to one of claude's (type
+// 'control_response').
 type AppLine = {
   type?: string;
   uuid?: string;
@@ -216,8 +218,8 @@ export class MockClaudeCli extends ClaudeCli {
   private readonly session: string;
   // Its permission mode, as claude names it.
   private mode: string;
-  // What the app has written since its last whole line.
-  private partial = '';
+  // What the app writes: stream-json, with the fields AppLine names.
+  private readonly written = new JsonLines<AppLine>();
   // The messages it hasn't started on, the next first.
   private readonly queue: AppMessage[] = [];
   // The turn under way, or null between turns.
@@ -273,9 +275,7 @@ export class MockClaudeCli extends ClaudeCli {
 
   write(text: string) {
     if (this.ending) return;
-    const lines = (this.partial + text).split('\n');
-    this.partial = lines.pop() ?? '';
-    for (const line of lines) this.read(line);
+    for (const line of this.written.read(text)) this.read(line);
   }
 
   end() {
@@ -306,24 +306,17 @@ export class MockClaudeCli extends ClaudeCli {
     return { type: 'control_response', response: { subtype: 'success', request_id: id, response } };
   }
 
-  // Takes in a line the app wrote: a message waits its turn, a control request is
+  // Takes in a line the app wrote (line): a message waits its turn, a control request is
   // answered, and the app's answer to a request of claude's lets the turn waiting on it go
   // on (see answered). Anything else is left alone.
-  private read(line: string) {
-    let message: AppLine;
-    try {
-      // The app writes stream-json, with the fields AppLine names.
-      message = JSON.parse(line);
-    } catch {
-      return;
-    }
-    if (message.type === 'user') {
-      this.queue.push({ uuid: message.uuid ?? crypto.randomUUID(), content: message.message?.content });
+  private read(line: AppLine) {
+    if (line.type === 'user') {
+      this.queue.push({ uuid: line.uuid ?? crypto.randomUUID(), content: line.message?.content });
       this.next();
-    } else if (message.type === 'control_request' && typeof message.request_id === 'string') {
-      this.answer(message.request_id, message.request ?? {});
-    } else if (message.type === 'control_response' && message.response) {
-      this.answered(message.response);
+    } else if (line.type === 'control_request' && typeof line.request_id === 'string') {
+      this.answer(line.request_id, line.request ?? {});
+    } else if (line.type === 'control_response' && line.response) {
+      this.answered(line.response);
     }
   }
 
@@ -383,7 +376,7 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Stops the turn under way, as claude does when the app asks it to (see interrupt in
-  // ClaudeInput.main.ts): a turn that hasn't opened yet opens (see OPENING), and the turn
+  // tabClaude.main.ts): a turn that hasn't opened yet opens (see OPENING), and the turn
   // ends with the stop, in an error. The messages it hasn't started on go next, unless
   // cancelQueued drops them.
   private stop(id: string, cancelQueued: boolean) {

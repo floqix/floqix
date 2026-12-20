@@ -21,12 +21,13 @@ const SESSION = 'c4d8e2f6-1a3b-4c5d-9e7f-2b4d6f8a0c33';
 const TURN_ENDS_AT = Math.max(...MockClaudeCli.MESSAGES.map((message) => message.at));
 const TURN_LINES = 2 + MockClaudeCli.MESSAGES.length;
 
-// What the app writes for a message (see messageLine in ClaudeInput.main.ts).
+// What the app writes for a message (see messageLine in tabClaude.main.ts).
 function messageLine(uuid: string, content: string) {
   return `${JSON.stringify({ type: 'user', uuid, session_id: '', parent_tool_use_id: null, message: { role: 'user', content } })}\n`;
 }
 
-// What the app writes for a control request (see controlLine in ClaudeInput.main.ts).
+// What the app writes for a control request (see ControlRequests.line in
+// controlRequests.main.ts).
 function controlLine(id: string, request: object) {
   return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
 }
