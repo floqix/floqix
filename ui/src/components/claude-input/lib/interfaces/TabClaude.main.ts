@@ -23,7 +23,7 @@ export interface TabClaude {
   // Has claude, as it runs, load the skills installed in the chat's session again, from
   // their links, and gives it their folders (folders) to read, in place of those it had
   // (see SessionSkills in ../sessionSkills.main.ts).
-  useSkills(folders: string[]): void;
+  reloadSkills(folders: string[]): void;
   // The subagents and commands it runs in the background of answers it has given, each
   // as claude last said of it (see ClaudeSteps in claudeSteps.main.ts), for a chat that
   // starts over.

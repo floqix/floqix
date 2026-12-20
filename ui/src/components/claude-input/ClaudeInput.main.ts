@@ -445,7 +445,7 @@ function launchClaude(
   const closed = new Promise<void>((resolve) => {
     markClosed = resolve;
   });
-  const claude: TabClaude = { takes, ask, control, taskOutput, useSkills, inBackground: () => steps.inBackground(), busy, end, closed };
+  const claude: TabClaude = { takes, ask, control, taskOutput, reloadSkills, inBackground: () => steps.inBackground(), busy, end, closed };
 
   function takes(wanted: string | null, folder: string | undefined) {
     return !ending && folder === cwd && wanted !== null && wanted === session;
@@ -885,7 +885,7 @@ function launchClaude(
     if (!ending) cli.write(controlLine(crypto.randomUUID(), request));
   }
 
-  function useSkills(folders: string[]) {
+  function reloadSkills(folders: string[]) {
     if (ending) return;
     for (const request of SessionSkills.requests(folders)) cli.write(controlLine(crypto.randomUUID(), request));
   }
@@ -1026,7 +1026,7 @@ SessionStore.onChatSaved((tabId, chat) => {
 // to read.
 SessionStore.onChatSaved((tabId, chat) => {
   const skills = skillsFolderOf(tabId);
-  if (SessionSkills.sync(skills, chat?.skills)) claudes.get(tabId)?.useSkills(SessionSkills.linked(skills));
+  if (SessionSkills.sync(skills, chat?.skills)) claudes.get(tabId)?.reloadSkills(SessionSkills.linked(skills));
 });
 
 // Deleting a tab, or a project with it, ends the tab's claude, and its run if it's still
