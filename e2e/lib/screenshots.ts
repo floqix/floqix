@@ -14,9 +14,36 @@ export class Screenshots {
   // with the pixel still counted as the same, for the slight differences in how the
   // edges of text and shapes are smoothed from one computer to another.
   private static readonly TOLERANCE = 8;
+  // How many pixels may be further off than that, with the screenshot still counted as
+  // the same: Chromium smooths a few pixels on the rim of a round or shadowed shape a
+  // little differently from one run to the next, such as the send button's, by up to 17.
+  // Anything the app draws differently, even a letter, changes many more.
+  private static readonly STRAY = 16;
 
-  // Throws unless screenshot, a PNG, looks like the one kept as name for this system.
-  static check(name: string, screenshot: Buffer) {
+  // Throws unless each of screenshots, PNGs by name, looks like the one kept under its
+  // name for this system, saying how each that doesn't differs. A test that takes more
+  // than one checks them all at once, at its end, so one run of it puts every new one in
+  // results/, as GitHub's runs are the only way to the macOS and Linux ones.
+  static check(screenshots: Record<string, Buffer>) {
+    const problems = Object.entries(screenshots)
+      .map(([name, screenshot]) => Screenshots.problem(name, screenshot))
+      .filter((problem) => problem !== undefined);
+    if (problems.length > 0) throw new Error(problems.join('\n'));
+  }
+
+  // Whether two screenshots, PNGs, look the same, as check compares them: every pixel
+  // within TOLERANCE. A page can redraw the edge of a shape a shade lighter or darker as
+  // it works, such as while a timer near it counts.
+  static same(one: Buffer, other: Buffer) {
+    const first = Png.decode(one);
+    const second = Png.decode(other);
+    if (first.width !== second.width || first.height !== second.height) return false;
+    return Screenshots.compare(first, second).differing === 0;
+  }
+
+  // What's wrong with screenshot, a PNG, against the one kept as name for this system, or
+  // undefined when nothing is. When anything is, it goes in results/.
+  private static problem(name: string, screenshot: Buffer) {
     const file = `${name}-${process.platform}.png`;
     const diffFile = `${name}-${process.platform}-diff.png`;
     // A failed run's results don't outlast the next run.
@@ -24,24 +51,19 @@ export class Screenshots {
     const kept = path.join(Screenshots.KEPT, file);
     if (!fs.existsSync(kept)) {
       Screenshots.save(file, screenshot);
-      throw new Error(`There's no screenshots/${file} to compare with. The new screenshot is in results/${file}.`);
+      return `There's no screenshots/${file} to compare with. The new screenshot is in results/${file}.`;
     }
     const expected = Png.decode(fs.readFileSync(kept));
     const actual = Png.decode(screenshot);
     if (expected.width !== actual.width || expected.height !== actual.height) {
       Screenshots.save(file, screenshot);
-      throw new Error(
-        `The new screenshot, in results/${file}, is ${actual.width} by ${actual.height}, but screenshots/${file} is ${expected.width} by ${expected.height}.`,
-      );
+      return `The new screenshot, in results/${file}, is ${actual.width} by ${actual.height}, but screenshots/${file} is ${expected.width} by ${expected.height}.`;
     }
     const { differing, diff } = Screenshots.compare(expected, actual);
-    if (differing > 0) {
-      Screenshots.save(file, screenshot);
-      Screenshots.save(diffFile, Png.encode(diff));
-      throw new Error(
-        `The app doesn't look as it does in screenshots/${file}: ${differing} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`,
-      );
-    }
+    if (differing <= Screenshots.STRAY) return undefined;
+    Screenshots.save(file, screenshot);
+    Screenshots.save(diffFile, Png.encode(diff));
+    return `The app doesn't look as it does in screenshots/${file}: ${differing} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`;
   }
 
   // How many of the pixels differ, and a picture of expected, faded, with those pixels

@@ -1,51 +1,198 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import type { Computer } from './computer.ts';
 import { DevTools } from './devTools.ts';
+import type { AppOptions } from './interfaces/AppOptions.ts';
+import type { Locator } from './interfaces/Locator.ts';
+import { Png } from './png.ts';
+import { Screenshots } from './screenshots.ts';
+
+// What a test points at on the page, as a user finds it: its text, or the name it has for
+// a screen reader (its aria-label, title or placeholder), the whole of it, or a pattern it
+// has in it, or a Locator, for when that isn't enough. Of the elements on the page that
+// have it, it's the innermost: a button's label rather than the button, which a click
+// still reaches.
+export type Target = string | RegExp | Locator;
+
+// A Target as the page reads it, which takes no RegExp (see PAGE_FIND).
+type PageQuery = {
+  name?: { text: string } | { source: string; flags: string };
+  selector?: string;
+  within?: PageQuery;
+  nth?: number;
+};
+
+// What the page says of the element a query found: the middle of it, its box, its text as
+// it shows, and what's over its middle, when that isn't it, such as a popup's backdrop.
+type Found = { x: number; y: number; left: number; top: number; width: number; height: number; text: string; covered: string | null };
+
+// A key as the DevTools protocol presses it (Input.dispatchKeyEvent): its key and code, as
+// the page's key events have them, Windows' number for it, and the text it types, if any.
+type Key = { key: string; code: string; keyCode: number; text?: string };
+
+// The keys held with another (see press).
+type Modifiers = { alt?: boolean; ctrl?: boolean; meta?: boolean; shift?: boolean };
 
 // The app, run from ui/ on what `npm run build` put in ui/dist/, as `npm start` runs it,
-// and as on its first start, with an empty data folder of its own. It runs hidden (see
-// main.ts), so it never shows a window, here or on GitHub's machines: its page draws
-// offscreen at 800 by 600, and the tests reach it over Chromium's DevTools protocol.
+// on a computer of its own (see Computer). It runs hidden (see main.ts), so it never
+// shows a window, here or on GitHub's machines: its page draws offscreen at 800 by 600,
+// and the tests reach it over Chromium's DevTools protocol, and use it there as a user
+// would, with the mouse and the keyboard.
 export class App {
+  // When the app's clock says it is as it starts, in every run, in UTC (see standIns.cts).
+  static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
+
   private static readonly UI = path.join(import.meta.dirname, '..', '..', 'ui');
   // The folder V8 writes each process's coverage to, when the tests collect it (see
   // coverage.ts). The app writes its own there too, its page's included (see
   // pageCoverage.cts).
   private static readonly COVERAGE = process.env.NODE_V8_COVERAGE;
   private static readonly PAGE_COVERAGE = path.join(import.meta.dirname, 'pageCoverage.cts');
+  private static readonly STAND_INS = path.join(import.meta.dirname, 'standIns.cts');
+
+  // The size the page draws at, and where the mouse rests when it's out of the way (see
+  // moveMouseAway): the window's top edge, over the middle of the chat, where nothing
+  // shows a tooltip or lights up.
+  private static readonly WIDTH = 800;
+  private static readonly HEIGHT = 600;
+  private static readonly REST = { x: 560, y: 1 };
+
+  // The colour a screenshot's masked boxes are painted (see screenshot): a magenta the
+  // app never draws, so a mask can't be taken for the app.
+  private static readonly MASK = [255, 0, 255, 255];
+
+  // Stills what moves on the page, before a screenshot (see screenshot): each animation
+  // that ends is taken to its end, and each that goes round for ever is stopped.
+  private static readonly STILL = `document.getAnimations().forEach((animation) => {
+    try {
+      if (animation.effect?.getTiming().iterations === Infinity) animation.cancel();
+      else animation.finish();
+    } catch {
+      // One that can't end, such as one held at a playback rate of 0, stays as it is.
+    }
+  })`;
+
+  // The keys the tests press by name, as Chromium's own US layout has them.
+  private static readonly KEYS: Record<string, Key> = {
+    Enter: { key: 'Enter', code: 'Enter', keyCode: 13, text: '\r' },
+    Escape: { key: 'Escape', code: 'Escape', keyCode: 27 },
+    Tab: { key: 'Tab', code: 'Tab', keyCode: 9 },
+    Backspace: { key: 'Backspace', code: 'Backspace', keyCode: 8 },
+    Delete: { key: 'Delete', code: 'Delete', keyCode: 46 },
+    ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
+    ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
+    ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+    Home: { key: 'Home', code: 'Home', keyCode: 36 },
+    End: { key: 'End', code: 'End', keyCode: 35 },
+  };
+
+  // Finds what a query points at on the page (see Target), and says where it is (Found),
+  // or null when nothing that shows has it; or, for count, how many things it points at.
+  // Brought into view first when scroll asks and it's out of view. It runs in the page, so
+  // it's sent as its source, and uses nothing from outside itself.
+  private static readonly PAGE_FIND = (query: PageQuery, scroll: boolean, count: boolean): Found | number | null => {
+    // Whether element shows: it has a size, and nothing hides it or makes it see-through.
+    const shows = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return false;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      }
+      return true;
+    };
+    // The names element goes by: its text as it shows, and its aria-label, title,
+    // placeholder and alt.
+    const namesOf = (element: Element) => {
+      const text = element instanceof HTMLElement ? element.innerText : (element.textContent ?? '');
+      const names = [text.replace(/\s+/g, ' ').trim()];
+      for (const attribute of ['aria-label', 'title', 'placeholder', 'alt']) {
+        const value = element.getAttribute(attribute)?.trim();
+        if (value) names.push(value);
+      }
+      return names;
+    };
+    const named = (element: Element, name: PageQuery['name']) => {
+      if (!name) return true;
+      const names = namesOf(element);
+      if (!('source' in name)) return names.includes(name.text);
+      const pattern = new RegExp(name.source, name.flags);
+      return names.some((each) => pattern.test(each));
+    };
+    // The elements under root that query points at, in the page's order, the innermost
+    // of those that hold one another.
+    const all = (each: PageQuery, root: ParentNode): Element[] => {
+      const roots = each.within ? pick(all(each.within, root), each.within.nth) : [root];
+      const found = roots.flatMap((inside) => [...inside.querySelectorAll(each.selector ?? '*')].filter((element) => named(element, each.name) && shows(element)));
+      return found.filter((element) => !found.some((other) => other !== element && element.contains(other)));
+    };
+    const pick = (elements: Element[], nth = 0) => {
+      const element = elements.at(nth);
+      return element ? [element] : [];
+    };
+    if (count) return all(query, document).length;
+    const [element] = pick(all(query, document), query.nth);
+    if (!element) return null;
+    let box = element.getBoundingClientRect();
+    if (scroll && (box.bottom < 0 || box.top > innerHeight || box.right < 0 || box.left > innerWidth)) {
+      element.scrollIntoView({ block: 'center', inline: 'nearest' });
+      box = element.getBoundingClientRect();
+    }
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    const covered =
+      hit && hit !== element && !element.contains(hit) && !hit.contains(element)
+        ? `${hit.tagName.toLowerCase()} "${namesOf(hit).find(Boolean)?.slice(0, 60) ?? ''}"`
+        : null;
+    const text = element instanceof HTMLElement ? element.innerText : (element.textContent ?? '');
+    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, text, covered };
+  };
+
+  // Where a failed test leaves what the page showed when it gave up (see waitFor).
+  private static readonly RESULTS = path.join(import.meta.dirname, '..', 'results');
 
   private readonly process: ChildProcess;
-  private readonly dataFolder: string;
   private readonly page: DevTools;
   // What the app has printed, for when something fails.
   private readonly printed: string[];
+  // The test the app is started for, by name.
+  private readonly test: string;
+  // The mouse buttons held down, as the protocol counts them (see mouse).
+  private buttons = 0;
 
-  private constructor(process: ChildProcess, dataFolder: string, page: DevTools, printed: string[]) {
+  private constructor(process: ChildProcess, page: DevTools, printed: string[], test: string) {
     this.process = process;
-    this.dataFolder = dataFolder;
     this.page = page;
     this.printed = printed;
+    this.test = test;
   }
 
-  static async start() {
+  // Starts the app on computer, with its data folder and its home folder there, in its
+  // folder start, as on its first start unless the test has put sessions there, and the
+  // options given.
+  static async start(computer: Computer, options: AppOptions = {}) {
     if (!fs.existsSync(path.join(App.UI, 'dist', 'index.html'))) {
       throw new Error("The app isn't built: run npm run build in ui/ first.");
     }
     // The electron package names Electron's executable for this system, and downloads
     // it first if npm didn't.
     const electron: string = createRequire(path.join(App.UI, 'package.json'))('electron');
-    const dataFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-'));
     // Port 0 lets Chromium pick a free port, which it prints as it starts. --disable-gpu
     // has Chromium draw on the processor, as it does on GitHub's machines, which have no
     // graphics card, as a graphics card smooths the edges of icons a little differently.
-    const args = [App.UI, '--hidden', `--user-data-dir=${dataFolder}`, '--remote-debugging-port=0', '--enable-logging', '--disable-gpu'];
+    const args = [App.UI, '--hidden', `--user-data-dir=${computer.data}`, '--remote-debugging-port=0', '--enable-logging', '--disable-gpu'];
+    if (options.claude === true) args.push('--mock-claude');
+    else if (options.claude) args.push(`--mock-claude=${computer.write(['claude-turns.json'], JSON.stringify({ turns: options.claude }))}`);
+    args.push(...(options.args ?? []));
     const child = spawn(electron, args, {
+      cwd: computer.start,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: App.environment(dataFolder),
+      env: App.environment(computer, options),
     });
     const printed: string[] = [];
     child.stdout.on('data', (chunk: Buffer) => printed.push(chunk.toString()));
@@ -58,38 +205,222 @@ export class App {
         const response = await fetch(`http://${address}/json/list`);
         // As Chromium says the list is.
         const targets = (await response.json()) as { type: string; webSocketDebuggerUrl: string }[];
-        return targets.find((target) => target.type === 'page');
+        return targets.find((each) => each.type === 'page');
       });
-      return new App(child, dataFolder, await DevTools.connect(target.webSocketDebuggerUrl), printed);
+      const app = new App(child, await DevTools.connect(target.webSocketDebuggerUrl), printed, computer.test);
+      await app.page.send('Emulation.setDeviceMetricsOverride', { width: App.WIDTH, height: App.HEIGHT, deviceScaleFactor: 1, mobile: false });
+      await app.page.send('Page.enable');
+      // React has mounted once the root element has its container's key, and the text is
+      // drawn in its own fonts once they've loaded.
+      await app.until('React to mount the page', `Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer$'))`);
+      await app.page.evaluate('document.fonts.ready.then(() => true)');
+      return app;
     } catch (error) {
-      await App.end(child, dataFolder);
+      await App.end(child);
       throw new Error(`${error instanceof Error ? error.message : error}\nThe app printed:\n${printed.join('')}`);
     }
   }
 
-  // A PNG of the page once it has drawn and stopped changing, at 800 by 600 and one
-  // pixel to each of the page's, whatever the screen's scaling.
-  async screenshot() {
-    // React has mounted once the root element has its container's key, and the text is
-    // drawn in its own fonts once they've loaded.
-    await App.waitFor(this.process, 'React to mount the page', () =>
-      this.page.evaluate(`Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer$'))`),
-    );
-    await this.page.evaluate('document.fonts.ready.then(() => true)');
-    await this.page.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
+  // ---- Seeing the page ------------------------------------------------------------------
+
+  // A PNG of the page once it has stopped changing, at 800 by 600 and one pixel to each of
+  // the page's, whatever the screen's scaling. What mask points at is painted over, in
+  // magenta, in every screenshot taken while waiting too, such as a figure that changes
+  // from one run to the next. As Playwright's screenshots do, it leaves out the caret,
+  // which blinks once the page has the focus, and stills what moves: an animation that
+  // ends, such as a popup opening, is taken at its end, and one that goes round for as
+  // long as something works, such as a spinner, is stopped, so its element shows as it
+  // stands, as under reduced motion.
+  async screenshot({ mask = [] }: { mask?: Target[] } = {}) {
+    await this.page.evaluate(`document.getElementById('e2e-caret') !== null || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'e2e-caret', textContent: '* { caret-color: transparent !important; }' })) !== null`);
     // The page may still be moving, such as a panel sliding in, so this takes a screenshot
-    // every half second until three in a row are the same: a second without a change.
+    // every half second until three in a row are the same, as Screenshots compares them:
+    // a second without a change.
     let last: Buffer | undefined;
     let unchanged = 0;
-    return App.waitFor(this.process, 'the page to stop changing', async () => {
+    return this.waitFor('the page to stop changing', 500, async () => {
+      await this.page.evaluate(App.STILL);
       // As the protocol says Page.captureScreenshot answers.
       const { data } = (await this.page.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
-      const screenshot = Buffer.from(data, 'base64');
-      unchanged = last?.equals(screenshot) ? unchanged + 1 : 0;
+      const screenshot = await this.masked(Buffer.from(data, 'base64'), mask);
+      unchanged = last && Screenshots.same(last, screenshot) ? unchanged + 1 : 0;
       last = screenshot;
       return unchanged >= 2 && screenshot;
     });
   }
+
+  // Waits until target shows on the page, and says where it is.
+  async find(target: Target) {
+    return this.waitFor(`${App.describe(target)} to show`, 100, () => this.locate(target, false));
+  }
+
+  // Waits until nothing target points at shows on the page.
+  async gone(target: Target) {
+    await this.waitFor(`${App.describe(target)} to go`, 100, async () => (await this.locate(target, false)) === null);
+  }
+
+  // Whether target shows on the page now.
+  async shows(target: Target) {
+    return (await this.locate(target, false)) !== null;
+  }
+
+  // How many of what target points at show on the page now, its nth aside.
+  async count(target: Target) {
+    const source = `(${App.PAGE_FIND.toString()})(${JSON.stringify(App.query(target))}, false, true)`;
+    // As PAGE_FIND answers when it's counting.
+    return (await this.page.evaluate(source)) as number;
+  }
+
+  // Waits until count of what target points at show on the page.
+  async waitForCount(target: Target, count: number) {
+    await this.waitFor(`${count} of ${App.describe(target)} to show`, 100, async () => (await this.count(target)) === count);
+  }
+
+  // The text of what target points at, as it shows, once it shows, with each run of
+  // spaces and line breaks as one space.
+  async text(target: Target) {
+    return (await this.find(target)).text.replace(/\s+/g, ' ').trim();
+  }
+
+  // Waits until expression, run in the page, comes to something, and resolves with it.
+  // what says what that is, for when it never does.
+  async until(what: string, expression: string) {
+    return this.waitFor(what, 100, () => this.page.evaluate(expression));
+  }
+
+  // Runs expression in the page, and resolves with its value.
+  evaluate(expression: string) {
+    return this.page.evaluate(expression);
+  }
+
+  // ---- Using it ---------------------------------------------------------------------------
+
+  // Clicks what target points at, in its middle, once it shows, has stopped moving and
+  // nothing covers it: with the right button, for button 'right', and twice, for count 2.
+  async click(target: Target, { button = 'left', count = 1, modifiers = {} }: { button?: 'left' | 'right'; count?: 1 | 2; modifiers?: Modifiers } = {}) {
+    const { x, y } = await this.reach(target);
+    await this.mouse('mouseMoved', x, y);
+    for (let click = 1; click <= count; click += 1) {
+      await this.mouse('mousePressed', x, y, { button, clickCount: click, modifiers });
+      await this.mouse('mouseReleased', x, y, { button, clickCount: click, modifiers });
+    }
+  }
+
+  // Points the mouse at what target points at, as to see its tooltip or the buttons it
+  // shows on hover.
+  async hover(target: Target) {
+    const { x, y } = await this.reach(target);
+    await this.mouse('mouseMoved', x, y);
+  }
+
+  // Has the page draw at width by height, as when the window is that size, rather than
+  // 800 by 600, as to have room for a panel to grow.
+  async resize(width: number, height: number) {
+    await this.page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  }
+
+  // Moves the mouse out of the way, to a place on the window's top edge where nothing
+  // lights up, as before a screenshot.
+  async moveMouseAway() {
+    await this.mouse('mouseMoved', App.REST.x, App.REST.y);
+  }
+
+  // Drags what target points at by x and y, in pixels, in steps, as a hand does, holding
+  // the mouse button down until the end.
+  async drag(target: Target, { x: byX, y: byY }: { x: number; y: number }) {
+    const { x, y } = await this.reach(target);
+    await this.mouse('mouseMoved', x, y);
+    await this.mouse('mousePressed', x, y, { button: 'left', clickCount: 1 });
+    // Each move says the button held, as a mouse's do, or Chromium takes the drag for
+    // over and lets go of the element that holds the pointer (pointer capture).
+    const steps = 10;
+    for (let step = 1; step <= steps; step += 1) {
+      await this.mouse('mouseMoved', x + (byX * step) / steps, y + (byY * step) / steps, { button: 'left' });
+      await sleep(16);
+    }
+    await this.mouse('mouseReleased', x + byX, y + byY, { button: 'left', clickCount: 1 });
+  }
+
+  // Turns the mouse wheel over what target points at, by y pixels, down when it's above 0.
+  async scroll(target: Target, y: number) {
+    const { x: atX, y: atY } = await this.reach(target);
+    await this.page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: atX, y: atY, deltaX: 0, deltaY: y });
+  }
+
+  // Types text into what has the focus, as one input, as a keyboard's input method does.
+  async type(text: string) {
+    await this.page.send('Input.insertText', { text });
+  }
+
+  // Sends text to Claude from the chat's text box, as typing it there and pressing Enter
+  // does.
+  async send(text: string) {
+    await this.click('Prompt');
+    await this.type(text);
+    await this.press('Enter');
+  }
+
+  // Presses a key, by its name in KEYS or a letter, with the modifiers held.
+  async press(name: string, modifiers: Modifiers = {}) {
+    const key = App.KEYS[name] ?? App.letter(name);
+    const held = (modifiers.alt ? 1 : 0) | (modifiers.ctrl ? 2 : 0) | (modifiers.meta ? 4 : 0) | (modifiers.shift ? 8 : 0);
+    // A letter types nothing with Ctrl, Alt or Cmd held, as it's then a shortcut.
+    const text = (modifiers.ctrl || modifiers.alt || modifiers.meta) && key.text !== '\r' ? undefined : key.text;
+    const pressed = { key: key.key, code: key.code, windowsVirtualKeyCode: key.keyCode, modifiers: held };
+    await this.page.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...pressed, ...(text && { text, unmodifiedText: text }) });
+    await this.page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...pressed });
+  }
+
+  // Drops files, each by its path, on what target points at, as when they're dragged
+  // there from the system's file manager.
+  async dropFiles(target: Target, files: string[]) {
+    const { x, y } = await this.reach(target);
+    const data = { items: [], files, dragOperationsMask: 1 };
+    for (const type of ['dragEnter', 'dragOver', 'drop']) await this.page.send('Input.dispatchDragEvent', { type, x, y, data });
+  }
+
+  // Pastes a picture into what target points at, once it has clicked it, as when a
+  // screenshot on the clipboard is pasted there: name, its file's name, and png, the
+  // picture. What has the focus gets it as the paste event a paste would send, made in the
+  // page, as the DevTools protocol can't put a picture on the clipboard without putting
+  // it on this computer's.
+  async pastePicture(target: Target, name: string, png: Buffer) {
+    await this.click(target);
+    await this.page.evaluate(`(() => {
+      const bytes = Uint8Array.from(atob(${JSON.stringify(png.toString('base64'))}), (character) => character.charCodeAt(0));
+      const data = new DataTransfer();
+      data.items.add(new File([bytes], ${JSON.stringify(name)}, { type: 'image/png' }));
+      return document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    })()`);
+  }
+
+  // Does open, which opens the page's file picker, such as a click on Files, and picks
+  // files there, each by its path, rather than let the system's file picker come up on
+  // the screen.
+  async chooseFiles(files: string[], open: () => Promise<void>) {
+    await this.page.send('Page.setInterceptFileChooserDialog', { enabled: true });
+    try {
+      const opened = new Promise<{ backendNodeId: number }>((resolve) => {
+        // As the protocol says Page.fileChooserOpened comes.
+        const stop = this.page.on('Page.fileChooserOpened', (params) => {
+          stop();
+          resolve(params as { backendNodeId: number });
+        });
+      });
+      await open();
+      const { backendNodeId } = await Promise.race([
+        opened,
+        sleep(30_000, undefined, { ref: false }).then(() => {
+          throw new Error("The page's file picker didn't open within 30 seconds.");
+        }),
+      ]);
+      await this.page.send('DOM.setFileInputFiles', { files, backendNodeId });
+    } finally {
+      await this.page.send('Page.setInterceptFileChooserDialog', { enabled: false });
+    }
+  }
+
+  // ---- Closing it -------------------------------------------------------------------------
 
   // Closes the app's window from the page, as its close button does, and resolves with
   // the app's exit code once it has quit, as it does when its window closes.
@@ -108,10 +439,12 @@ export class App {
     ]);
   }
 
-  // Ends the app if it's still running, and deletes its data folder.
+  // Closes the app if it's still running, as close does, so its coverage is kept, or
+  // ends it when that fails.
   async dispose() {
+    if (App.running(this.process)) await this.close().catch(() => {});
     this.page.close();
-    await App.end(this.process, this.dataFolder);
+    await App.end(this.process);
   }
 
   // What the app has printed so far.
@@ -119,52 +452,177 @@ export class App {
     return this.printed.join('');
   }
 
+  // ---- How it's done ----------------------------------------------------------------------
+
+  // The environment the app runs in: this one, with the home folder computer's and claude
+  // out of reach, and the stand-ins for what differs from one computer and one run to the
+  // next in its main process (see standIns.cts). The app runs claude when it finds it, in
+  // ~/.local/bin or on PATH (see ui/src/components/claude-input/claudeCommand.main.ts), to
+  // show the model claude works with in the text box. GitHub's machines don't have claude,
+  // so here the app gets an empty home folder, HOME on macOS and Linux and USERPROFILE on
+  // Windows, and a PATH without the folders that hold claude, to look as it does there.
+  private static environment(computer: Computer, options: AppOptions) {
+    // On Windows the variable is usually spelled Path, and setting PATH too would make two.
+    const pathName = Object.keys(process.env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
+    const folders = (process.env[pathName] ?? '').split(path.delimiter);
+    const withoutClaude = folders.filter((folder) => !['claude', 'claude.exe', 'claude.cmd'].some((file) => fs.existsSync(path.join(folder, file))));
+    // NODE_OPTIONS takes a path with spaces in double quotes, with each backslash doubled,
+    // as JSON.stringify writes it. With coverage on, pageCoverage.cts goes in too, to
+    // collect the page's coverage.
+    const required = [App.STAND_INS, ...(App.COVERAGE ? [App.PAGE_COVERAGE] : [])].map((file) => `--require ${JSON.stringify(file)}`);
+    return {
+      ...process.env,
+      HOME: computer.home,
+      USERPROFILE: computer.home,
+      // The temporary folder, as each system names it, where the app copies the files
+      // attached to a message (see ui/src/components/claude-input/attachments.main.ts).
+      TMPDIR: computer.temp,
+      TMP: computer.temp,
+      TEMP: computer.temp,
+      [pathName]: withoutClaude.join(path.delimiter),
+      // Set, it would run Electron as plain Node, as some tools set it for their own children.
+      ELECTRON_RUN_AS_NODE: undefined,
+      NODE_OPTIONS: [process.env.NODE_OPTIONS ?? '', ...required].join(' ').trim(),
+      E2E_NOW: String(App.NOW),
+      E2E_LATEST_RELEASE: options.release ? JSON.stringify(options.release) : undefined,
+    };
+  }
+
+  // A letter's key, such as b for Ctrl+Shift+B, with its text when it types one.
+  private static letter(name: string): Key {
+    if (!/^[a-z]$/i.test(name)) throw new Error(`There's no key named ${name}.`);
+    const upper = name.toUpperCase();
+    return { key: name, code: `Key${upper}`, keyCode: upper.charCodeAt(0), text: name };
+  }
+
+  // target as the page reads it (see PageQuery).
+  private static query(target: Target): PageQuery {
+    if (typeof target === 'string' || target instanceof RegExp) return { name: App.queryName(target) };
+    return {
+      ...(target.name !== undefined && { name: App.queryName(target.name) }),
+      ...(target.selector !== undefined && { selector: target.selector }),
+      ...(target.within !== undefined && { within: App.query(target.within) }),
+      ...(target.nth !== undefined && { nth: target.nth }),
+    };
+  }
+
+  private static queryName(name: string | RegExp) {
+    return name instanceof RegExp ? { source: name.source, flags: name.flags } : { text: name };
+  }
+
+  // target in words, for a message that it never showed.
+  private static describe(target: Target): string {
+    if (typeof target === 'string') return `"${target}"`;
+    if (target instanceof RegExp) return String(target);
+    const parts = [target.selector ?? 'what', target.name !== undefined ? `named ${App.describe(target.name)}` : ''];
+    if (target.nth !== undefined) parts.push(`(number ${target.nth})`);
+    if (target.within !== undefined) parts.push(`in ${App.describe(target.within)}`);
+    return parts.filter(Boolean).join(' ');
+  }
+
+  // What target points at now (see PAGE_FIND), or null when nothing shows that it does.
+  private async locate(target: Target, scroll: boolean) {
+    const source = `(${App.PAGE_FIND.toString()})(${JSON.stringify(App.query(target))}, ${scroll}, false)`;
+    // As PAGE_FIND answers when it isn't counting.
+    return (await this.page.evaluate(source)) as Found | null;
+  }
+
+  // Waits until what target points at shows, in view, has held still for a moment, and
+  // nothing covers its middle, as a hand waits to click it, and says where it is.
+  private async reach(target: Target) {
+    let before: Found | null = null;
+    let covered: string | null = null;
+    return this.waitFor(`${App.describe(target)} to show, in reach`, 100, async () => {
+      const found = await this.locate(target, true);
+      const still = found !== null && before !== null && found.x === before.x && found.y === before.y && found.width === before.width;
+      before = found;
+      covered = found?.covered ?? null;
+      if (covered) throw new Error(`It's covered by ${covered}.`);
+      return still && found;
+    });
+  }
+
+  // Sends a mouse event of the type given at x and y, for the button given and its click
+  // count, with the modifiers held, and the buttons held down after it (see buttons).
+  private async mouse(type: string, x: number, y: number, { button, clickCount, modifiers = {} }: { button?: 'left' | 'right'; clickCount?: number; modifiers?: Modifiers } = {}) {
+    const bit = button === 'right' ? 2 : 1;
+    if (type === 'mousePressed') this.buttons |= bit;
+    if (type === 'mouseReleased') this.buttons &= ~bit;
+    const held = (modifiers.alt ? 1 : 0) | (modifiers.ctrl ? 2 : 0) | (modifiers.meta ? 4 : 0) | (modifiers.shift ? 8 : 0);
+    await this.page.send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      modifiers: held,
+      buttons: this.buttons,
+      ...(button && { button }),
+      ...(clickCount && { clickCount }),
+    });
+  }
+
+  // screenshot, a PNG, with the boxes of what each of mask points at painted over (see
+  // MASK), or as it is when mask points at nothing.
+  private async masked(screenshot: Buffer, mask: Target[]) {
+    const boxes = (await Promise.all(mask.map((target) => this.locate(target, false)))).filter((found) => found !== null);
+    if (boxes.length === 0) return screenshot;
+    const image = Png.decode(screenshot);
+    for (const box of boxes) {
+      const left = Math.max(0, Math.floor(box.left));
+      const top = Math.max(0, Math.floor(box.top));
+      const right = Math.min(image.width, Math.ceil(box.left + box.width));
+      const bottom = Math.min(image.height, Math.ceil(box.top + box.height));
+      for (let y = top; y < bottom; y += 1) {
+        for (let x = left; x < right; x += 1) image.pixels.set(App.MASK, (y * image.width + x) * 4);
+      }
+    }
+    return Png.encode(image);
+  }
+
   // Has the page's coverage so far saved in folder, beside what V8 writes for the main
   // process as the app quits (see pageCoverage.cts).
   private async savePageCoverage(folder: string) {
     const file = path.join(folder, `page-${this.process.pid}.json`);
     await this.page.evaluate(`savePageCoverage(${JSON.stringify(file)})`);
-    await App.waitFor(this.process, "the page's coverage to be saved", async () => fs.existsSync(file));
+    await this.waitFor("the page's coverage to be saved", 100, async () => fs.existsSync(file));
   }
 
-  // The environment the app runs in: this one, but with claude out of reach. The app runs
-  // claude when it finds it, in ~/.local/bin or on PATH (see
-  // ui/src/components/claude-input/claudeCommand.main.ts), to show the model claude works
-  // with in the text box. GitHub's machines don't have claude, so here the app gets an
-  // empty home folder, HOME on macOS and Linux and USERPROFILE on Windows, and a PATH
-  // without the folders that hold claude, to look as it does there.
-  private static environment(dataFolder: string) {
-    const home = path.join(dataFolder, 'home');
-    fs.mkdirSync(home);
-    // On Windows the variable is usually spelled Path, and setting PATH too would make two.
-    const pathName = Object.keys(process.env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
-    const folders = (process.env[pathName] ?? '').split(path.delimiter);
-    const withoutClaude = folders.filter((folder) => !['claude', 'claude.exe', 'claude.cmd'].some((file) => fs.existsSync(path.join(folder, file))));
-    return {
-      ...process.env,
-      HOME: home,
-      USERPROFILE: home,
-      [pathName]: withoutClaude.join(path.delimiter),
-      // Set, it would run Electron as plain Node, as some tools set it for their own children.
-      ELECTRON_RUN_AS_NODE: undefined,
-      // With coverage on, pageCoverage.cts goes into the app's main process, to collect the
-      // page's coverage too. NODE_OPTIONS takes a path with spaces in double quotes, with
-      // each backslash doubled, as JSON.stringify writes it.
-      ...(App.COVERAGE && {
-        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require ${JSON.stringify(App.PAGE_COVERAGE)}`.trim(),
-      }),
-    };
+  // Calls check every interval ms until it returns something, and resolves with that, as
+  // App.waitFor does for this app. When it gives up, what the page shows then goes in
+  // results/, named for the test, as GitHub keeps that folder from a failed run.
+  private async waitFor<T>(what: string, interval: number, check: () => Promise<T | undefined | false | null>) {
+    const started = Date.now();
+    try {
+      const result = await App.waitFor(this.process, what, check, interval, () => this.output());
+      // E2E_TRACE=1 says how long each wait took, to find what makes a test slow.
+      if (process.env.E2E_TRACE) console.log(`${Date.now() - started} ms waiting for ${what}`);
+      return result;
+    } catch (error) {
+      const file = `${this.test.replace(/[^\w-]+/g, '-').slice(0, 80)}-${process.platform}-failed.png`;
+      try {
+        // As the protocol says Page.captureScreenshot answers.
+        const { data } = (await this.page.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
+        fs.mkdirSync(App.RESULTS, { recursive: true });
+        fs.writeFileSync(path.join(App.RESULTS, file), Buffer.from(data, 'base64'));
+      } catch {
+        // The page has gone with the app.
+        throw error;
+      }
+      throw new Error(`${error instanceof Error ? error.message : error}\nWhat the page showed then is in results/${file}.`);
+    }
   }
 
-  // Calls check every half second until it returns something, and resolves with that.
-  // It fails after a minute, saying it was waiting for what, even if a check never
-  // returns, and at once if the app, app, quits. An error that check throws counts as
-  // nothing yet, such as a refused connection while the app starts.
-  private static async waitFor<T>(app: ChildProcess, what: string, check: () => Promise<T | undefined | false>): Promise<T> {
+  // Calls check every interval ms, half a second unless given, until it returns
+  // something, and resolves with that. It fails after a minute, saying it was waiting for
+  // what, even if a check never returns, and at once if the app, app, quits. An error that
+  // check throws counts as nothing yet, such as a refused connection while the app starts,
+  // and is said with the failure, with the end of what the app printed (output), when
+  // given.
+  private static async waitFor<T>(app: ChildProcess, what: string, check: () => Promise<T | undefined | false | null>, interval = 500, output?: () => string): Promise<T> {
     const deadline = Date.now() + 60_000;
     let lastError: unknown;
+    const printed = () => (output ? `\nThe end of what the app printed:\n${output().slice(-4000)}` : '');
     while (Date.now() < deadline) {
-      if (!App.running(app)) throw new Error(`The app quit, with code ${app.exitCode ?? app.signalCode}, while waiting for ${what}.`);
+      if (!App.running(app)) throw new Error(`The app quit, with code ${app.exitCode ?? app.signalCode}, while waiting for ${what}.${printed()}`);
       try {
         // ref: false, so a timer left running once check has answered doesn't keep the
         // tests from ending.
@@ -173,24 +631,21 @@ export class App {
       } catch (error) {
         lastError = error;
       }
-      await sleep(500);
+      await sleep(interval);
     }
     const reason = lastError instanceof Error ? ` The last error: ${lastError.message}` : '';
-    throw new Error(`Gave up waiting for ${what} after a minute.${reason}`);
+    throw new Error(`Gave up waiting for ${what} after a minute.${reason}${printed()}`);
   }
 
   private static running(app: ChildProcess) {
     return app.exitCode === null && app.signalCode === null;
   }
 
-  // Ends app if it's still running, and deletes its data folder.
-  private static async end(app: ChildProcess, dataFolder: string) {
-    if (App.running(app)) {
-      const exited = new Promise((resolve) => app.once('exit', resolve));
-      app.kill();
-      await exited;
-    }
-    // On Windows, Chromium's helpers can hold a file in it for a moment after the app quits.
-    fs.rmSync(dataFolder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  // Ends app if it's still running.
+  private static async end(app: ChildProcess) {
+    if (!App.running(app)) return;
+    const exited = new Promise((resolve) => app.once('exit', resolve));
+    app.kill();
+    await exited;
   }
 }
