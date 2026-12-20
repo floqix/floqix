@@ -1,7 +1,7 @@
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { AppUpdate } from '@/lib/bridge';
 
-// What's in a newer version of the app (update), which the update banner's What's new
+// What's in the version of the app the update banner offers (update), which its What's new
 // opens (open): titled with its version, with the version you have and the day it came
 // out under the title, then what its release's notes say changed, and Later, which
 // closes it, and Update, which opens its release on GitHub to download the installer

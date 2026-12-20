@@ -1,7 +1,7 @@
 import type { Unsubscribe } from '../bridge.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 
-// A newer version of the app, which the main process looks for on GitHub (see
+// The latest version of the app, which the main process looks for on GitHub (see
 // appUpdates.main.ts).
 export interface UpdatesBridge {
   // What the app knows about its updates so far.
