@@ -90,9 +90,33 @@ export class ClaudePermissions {
     dontAsk: 'dontAsk',
   };
 
+  // What you've allowed for the rest of each tab's session, by the tab's number (see
+  // ofTab).
+  private static readonly ofTabs = new Map<number, ClaudePermissions>();
+
   private readonly calls = new Set<string>();
   private readonly rules = new Set<string>();
   private readonly folders = new Set<string>();
+
+  // What you've allowed for the rest of the session of the tab numbered tabId, kept from
+  // the first time it's asked for: it holds for the tab's chat until the tab is deleted
+  // (see forgetTab) or the app quits, beyond the claude the chat works with now, which
+  // forgets what its session was allowed when it ends (see TabClaude in
+  // lib/tabClaude.main.ts).
+  static ofTab(tabId: number) {
+    let granted = ClaudePermissions.ofTabs.get(tabId);
+    if (!granted) {
+      granted = new ClaudePermissions();
+      ClaudePermissions.ofTabs.set(tabId, granted);
+    }
+    return granted;
+  }
+
+  // Forgets what you allowed for the session of the tab numbered tabId, as the tab has
+  // been deleted.
+  static forgetTab(tabId: number) {
+    ClaudePermissions.ofTabs.delete(tabId);
+  }
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
   // src/lib/bridge.ts): for a write, the change it asks for as a diff's lines, its first
