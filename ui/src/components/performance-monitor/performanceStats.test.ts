@@ -251,6 +251,21 @@ test('processes are listed the main process, the page and the GPU first, then by
   assert.deepEqual(listed.map((process) => process.pid), [5, 4, 2, 3, 1]);
 });
 
+test("the app's CPU is its processes' added up, as each is already a share of the whole computer", () => {
+  // Given
+  const processes = [
+    { pid: 1, type: 'Browser', name: '', cpu: 0.5, memory: 1 },
+    { pid: 2, type: 'GPU', name: '', cpu: 2.25, memory: 1 },
+    { pid: 3, type: 'Tab', name: '', cpu: 0.75, memory: 1 },
+  ];
+
+  // When
+  const cpu = PerformanceStats.appCpu(processes);
+
+  // Then
+  assert.equal(cpu, 3.5);
+});
+
 test("a part of the app is named for what it is, and a chat's part after its tab", () => {
   // Given
   const tabs = [

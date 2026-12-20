@@ -136,10 +136,9 @@ export class PerformanceStats {
   }
 
   // How busy the app's processes were in all, as a share of the whole computer, in
-  // percent, from what each used of one core (see ProcessReading) and how many cores
-  // the computer has.
-  static appCpu(processes: ProcessReading[], cores: number) {
-    return processes.reduce((sum, process) => sum + process.cpu, 0) / Math.max(1, cores);
+  // percent, from what each used of it (see ProcessReading).
+  static appCpu(processes: ProcessReading[]) {
+    return processes.reduce((sum, process) => sum + process.cpu, 0);
   }
 
   // What a process is, as the Performance page names it: the main process, the page, or
