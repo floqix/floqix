@@ -1,28 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type Modifier,
-} from '@dnd-kit/core';
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { useState, type KeyboardEvent } from 'react';
+import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { QueuedRow } from './components/QueuedRow';
-import { SteerMessage } from './steerMessage';
-
-// How many rows the open list shows before it scrolls.
-const VISIBLE_ROWS = 5;
-
-// A dragged row moves only up and down, and no further than the list's ends.
-function upAndDownInList({ transform, activeNodeRect: row, containerNodeRect: list }: Parameters<Modifier>[0]) {
-  if (!row || !list) return { ...transform, x: 0 };
-  return { ...transform, x: 0, y: Math.max(list.top - row.top, Math.min(list.bottom - row.bottom, transform.y)) };
-}
+import { QueueReorder } from './lib/queueReorder';
+import { QueueScroll } from './lib/queueScroll';
+import { QueueSteering } from './lib/queueSteering';
 
 // The messages you sent while Claude worked, waiting their turn (messages, the next
 // first; ClaudeInput keeps the queue), over the text box. A header counts them,
@@ -33,8 +17,9 @@ function upAndDownInList({ transform, activeNodeRect: row, containerNodeRect: li
 //
 // Steering a message into the turn Claude is working on happens here. While Claude works
 // on a run (runId, null while it doesn't), Steer on a row, except the one being edited,
-// sends its message into the run (see SteerMessage.send), and so does Ctrl/Cmd+Enter in the
-// empty text box for the next message: TextBox counts those presses in steerNextRequest.
+// sends its message into the run (see QueueSteering), and so does Ctrl/Cmd+Enter in the
+// empty text box for the next message: TextBox gives each of those presses a new id, in
+// steerNextRequest.
 // A message on its way keeps its place, and its row says so; once it's gone,
 // onSteered(message) hands it over, with when it went (at), to leave the queue and show
 // in the conversation. One that can't go stays, with the reason under it, until Claude's
@@ -71,54 +56,19 @@ export function QueuedMessages({
 }: QueuedMessagesProps) {
   const [open, setOpen] = useState(true);
   const [dragging, setDragging] = useState(false);
-  // The messages on their way into Claude's turn, by ID, and why steering one failed.
-  const [steeringIds, setSteeringIds] = useState(() => new Set<string>());
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  // The press of Ctrl/Cmd+Enter that last steered the next message.
-  const steeredNextFor = useRef(steerNextRequest);
-  const listRef = useRef<HTMLDivElement>(null);
-  const sensors = useSensors(
-    // A press that moves less than 4px is a click, not a drag.
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = QueueReorder.useSensors();
   const count = messages.length;
   const ids = messages.map((message) => message.id);
   const canSteer = runId !== null;
+  // The open list keeps the newest in view as they come (see QueueScroll).
+  const listRef = QueueScroll.useNewestInView(count, open);
+  // Which messages are on their way into Claude's turn, and why one couldn't go (see
+  // QueueSteering).
+  const steering = QueueSteering.useQueueSteering(messages, runId, steerNextRequest, onSteered);
 
-  useEffect(() => {
-    const list = listRef.current;
-    if (open && count >= VISIBLE_ROWS && list) list.scrollTop = list.scrollHeight;
-  }, [count, open]);
-
-  // Once Claude's turn ends, the queued messages go next, so why a steer failed no
-  // longer matters.
-  useEffect(() => {
-    if (!canSteer) setErrors({});
-  }, [canSteer]);
-
-  // Each new press steers the next message once: this runs again whenever the tab is
-  // shown, which mustn't steer it again.
-  useEffect(() => {
-    if (steerNextRequest === steeredNextFor.current) return;
-    steeredNextFor.current = steerNextRequest;
-    if (count > 0) steer(messages[0].id);
-  }, [steerNextRequest]);
-
-  // Steers a queued message into Claude's turn. It leaves the queue once it's on its way;
-  // if it can't go, it stays in its place with the reason.
-  async function steer(id: string) {
+  function handleSteer(id: string) {
     const message = messages.find((queued) => queued.id === id);
-    if (!message || runId === null || steeringIds.has(id)) return;
-    setErrors(({ [id]: _, ...rest }) => rest);
-    setSteeringIds((current) => new Set(current).add(id));
-    const { error } = await SteerMessage.send(runId, message, onSteered);
-    setSteeringIds((current) => {
-      const rest = new Set(current);
-      rest.delete(id);
-      return rest;
-    });
-    if (error) setErrors((current) => ({ ...current, [id]: error }));
+    if (message) void steering.steer(message, runId, onSteered);
   }
 
   function handleToggle() {
@@ -133,12 +83,10 @@ export function QueuedMessages({
     setDragging(false);
   }
 
-  function handleDragEnd({ active, over }: DragEndEvent) {
+  function handleDragEnd(event: DragEndEvent) {
     setDragging(false);
-    if (!over || active.id === over.id) return;
-    // dnd-kit's events carry the IDs the list gave it (items={ids}), the messages' own,
-    // which are strings, though it types them only as its own UniqueIdentifier.
-    onReorder(arrayMove(ids, ids.indexOf(active.id as string), ids.indexOf(over.id as string)));
+    const order = QueueReorder.orderAfter(ids, event);
+    if (order) onReorder(order);
   }
 
   // While a row is dragged, from its grip, which has the focus, Escape puts it back:
@@ -175,7 +123,7 @@ export function QueuedMessages({
           <DndContext
             sensors={sensors}
             collisionDetection={closestCenter}
-            modifiers={[upAndDownInList]}
+            modifiers={[QueueReorder.upAndDownInList]}
             onDragStart={handleDragStart}
             onDragCancel={handleDragCancel}
             onDragEnd={handleDragEnd}
@@ -188,10 +136,10 @@ export function QueuedMessages({
                     message={message}
                     next={index === 0}
                     canSteer={canSteer && message.id !== editingId}
-                    steering={steeringIds.has(message.id)}
-                    error={errors[message.id]}
+                    steering={steering.isUnderWay(message.id)}
+                    error={steering.errorOf(message.id)}
                     showGrip={count > 1}
-                    onSteer={steer}
+                    onSteer={handleSteer}
                     onEdit={onEdit}
                     onDelete={onDelete}
                   />

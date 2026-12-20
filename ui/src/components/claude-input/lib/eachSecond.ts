@@ -7,10 +7,10 @@ export class EachSecond {
   // The time now (a Date.now() time), read again each second while on is set, which
   // draws the component that calls it again each time.
   static useEachSecond(on: boolean) {
-    const [, setTick] = useState(0);
+    const [, setNow] = useState(0);
     useEffect(() => {
       if (!on) return undefined;
-      const timer = setInterval(() => setTick((tick) => tick + 1), 1000);
+      const timer = setInterval(() => setNow(Date.now()), 1000);
       return () => clearInterval(timer);
     }, [on]);
     return Date.now();

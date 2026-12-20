@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { DiffPicture } from './diffPicture.ts';
+import { Pieces } from './pieces.ts';
 import { Png, type Image } from './png.ts';
 
 // Checks a screenshot against the one kept in screenshots/ for this operating system, as
@@ -39,7 +41,7 @@ export class Screenshots {
     const first = Png.decode(one);
     const second = Png.decode(other);
     if (first.width !== second.width || first.height !== second.height) return false;
-    return Screenshots.compare(first, second).differing <= Screenshots.STRAY;
+    return Screenshots.compare(first, second).differingPixels() <= Screenshots.STRAY;
   }
 
   // Keeps screenshot, a PNG of what the page showed when the test named test gave up
@@ -68,33 +70,26 @@ export class Screenshots {
       Screenshots.save(file, screenshot);
       return `The new screenshot, in results/${file}, is ${actual.width} by ${actual.height}, but screenshots/${file} is ${expected.width} by ${expected.height}.`;
     }
-    const { differing, diff } = Screenshots.compare(expected, actual);
-    if (differing <= Screenshots.STRAY) return undefined;
+    const diff = Screenshots.compare(expected, actual);
+    if (diff.differingPixels() <= Screenshots.STRAY) return undefined;
     Screenshots.save(file, screenshot);
-    Screenshots.save(diffFile, Png.encode(diff));
-    return `The app doesn't look as it does in screenshots/${file}: ${differing} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`;
+    Screenshots.save(diffFile, Png.encode(diff.image()));
+    return `The app doesn't look as it does in screenshots/${file}: ${diff.differingPixels()} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`;
   }
 
-  // How many of the pixels differ, and a picture of expected, faded, with those pixels
-  // in red.
+  // A picture of expected, faded, with the pixels where actual differs from it in red,
+  // which says how many of them there are.
   private static compare(expected: Image, actual: Image) {
-    const pixels = Buffer.alloc(expected.pixels.length);
-    let differing = 0;
-    for (let at = 0; at < pixels.length; at += 4) {
-      let differs = false;
-      for (let channel = at; channel < at + 4; channel++) {
-        if (Math.abs(expected.pixels[channel] - actual.pixels[channel]) > Screenshots.TOLERANCE) differs = true;
-      }
-      if (differs) {
-        differing++;
-        pixels.set([255, 0, 0, 255], at);
-      } else {
-        const brightness = 0.3 * expected.pixels[at] + 0.59 * expected.pixels[at + 1] + 0.11 * expected.pixels[at + 2];
-        const faded = Math.round(255 - (255 - brightness) * 0.2);
-        pixels.set([faded, faded, faded, 255], at);
-      }
+    const diff = new DiffPicture(expected.width, expected.height);
+    const expectedPixels = new Pieces(expected.pixels, 4);
+    const actualPixels = new Pieces(actual.pixels, 4);
+    while (expectedPixels.hasNext()) {
+      const pixel = expectedPixels.next();
+      const other = actualPixels.next();
+      if (pixel.some((value, channel) => Math.abs(value - other[channel]) > Screenshots.TOLERANCE)) diff.addDiffering();
+      else diff.addSame(pixel);
     }
-    return { differing, diff: { width: expected.width, height: expected.height, pixels } };
+    return diff;
   }
 
   private static save(file: string, png: Buffer) {

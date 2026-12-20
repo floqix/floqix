@@ -27,7 +27,7 @@ A screenshot is taken once the page has stopped changing: three in a row, half a
 
 ## Running them
 
-The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here, or `node --test <file>` for one file. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here.
+The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here, or `node --test <file>` for one file. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here. `node --test "lib/*.test.ts"` runs only the tests in `lib/`, which need no app built.
 
 - The files run side by side, each in a process of its own, and each file's tests one after another.
 - Each step that waits, such as for the page to stop changing, gives up after a minute, and each call to the page after 30 seconds, with a message that names what it waited for, where what the page showed then is (`results/<test>-<system>-failed.png`), and the end of what the app printed.
@@ -41,16 +41,20 @@ A test makes its folders and starts the app in them (`AppFolders.make(t).startAp
 - Wait for what the test does before its screenshot, rather than for a time: a screenshot waits only for the page to stop changing, which it also does between two steps of a turn.
 - Mask what changes from one run to the next (see "Screenshots that hold still"), and run the test a few times to see that its screenshot doesn't.
 
+The classes in `lib/` that the tests use have tests of their own beside them, such as `lib/pngRows.test.ts`, for what the app's tests can't show: the screenshot's test decodes the kept screenshot and the new one with the same code, so it can't tell a PNG read wrongly in both. They don't start the app, and `npm test` runs them too.
+
 Its files:
 
 - `*.test.ts`: the tests.
-- `lib/app.ts`: the app, as a test uses it, which hands how each thing is done to the classes beside it: `appProcess.ts` starts it and keeps what it prints, `appEnvironment.ts` is the environment it runs in, `electronExecutable.ts` finds Electron, downloading it one test file at a time, `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `wait.ts` waits, and `appCoverage.ts` saves the page's coverage.
+- `lib/app.ts`: the app, as a test uses it, which hands how each thing is done to the classes beside it: `appProcess.ts` starts it and keeps what it prints, `appEnvironment.ts` is the environment it runs in, `electronExecutable.ts` finds Electron, downloading it one test file at a time, `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `stillness.ts` says when the page has stopped changing, `wait.ts` waits, and `appCoverage.ts` saves the page's coverage.
 - `lib/appFolders.ts`: the folders a test starts the app in.
 - `lib/standIns.cts`: the stand-ins in the app's main process.
 - `lib/turn.ts`: a turn for claude's stand-in.
 - `lib/devTools.ts`: the connection to the page.
-- `lib/screenshots.ts`: compares a screenshot with the kept one.
-- `lib/png.ts`: reads and writes PNG files.
+- `lib/screenshots.ts`: compares a screenshot with the kept one. `lib/diffPicture.ts` draws where they differ, and counts the pixels that do.
+- `lib/png.ts`: reads and writes PNG files. `lib/pngChunks.ts` reads a file's chunks, and `lib/pngRows.ts` undoes its rows' filters.
+- `lib/pieces.ts`: a buffer's pieces of one size, one after another, such as an image's rows or a row's pixels.
+- `lib/*.test.ts`: the tests of the classes in `lib/`, for what the app's tests can't show, such as each of a PNG's filters.
 - `coverage.ts` and `lib/pageCoverage.cts`: measure how much of the app's code the tests run (see "Coverage").
 
 ## Coverage

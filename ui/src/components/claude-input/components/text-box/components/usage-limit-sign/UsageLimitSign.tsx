@@ -3,35 +3,10 @@
 // usageLimitOf in src/components/claude-input/ClaudeInput.main.ts), and leaving out the
 // second slot it keeps for agents that report two windows.
 
-import { useEffect, useState } from 'react';
 import { ClockCircle, DangerTriangle } from '@mynaui/icons-react';
 import { Tooltip } from 'radix-ui';
 import { AccountUsage } from '@/components/claude-input/accountUsage';
-
-// The sign shows once the account's nearest usage limit is this full, in percent.
-const WARN_AT = 82;
-
-// How long until a limit resets, close enough to plan around: "40m", "2h 15m", "4d".
-function formatReset(ms: number) {
-  const minutes = Math.max(1, Math.round(ms / 60_000));
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
-}
-
-// Which of the account's windows a limit is, as claude names it.
-function windowKind(window: string | undefined) {
-  if (window === 'five_hour') return 'session';
-  if (window?.startsWith('seven_day')) return 'weekly';
-  return 'unknown';
-}
-
-const USED = {
-  session: (percent: number) => `Session usage limit ${percent}% used.`,
-  weekly: (percent: number) => `Weekly usage limit ${percent}% used.`,
-  unknown: (percent: number) => `Usage limit ${percent}% used.`,
-};
+import { UsageWarning } from './lib/usageWarning';
 
 // A warning that your account is near its usage limit, beside the context meter under
 // the text box: once the nearest limit is 82% used, an amber triangle (caution), 14px on
@@ -47,24 +22,9 @@ const USED = {
 // a change in it as it happens. The look is in UsageLimitSign.css, beside this file.
 export function UsageLimitSign() {
   const limit = AccountUsage.useUsageLimit();
-  // Renders again when the limit resets, so the sign goes.
-  const [, setResetTick] = useState(0);
-
-  useEffect(() => {
-    const left = limit?.resetsAt ? limit.resetsAt - Date.now() : 0;
-    if (left <= 0) return;
-    const timer = setTimeout(() => setResetTick((tick) => tick + 1), Math.min(left, 2 ** 31 - 1));
-    return () => clearTimeout(timer);
-  }, [limit]);
-
-  const shown = limit && limit.percent >= WARN_AT && !(limit.resetsAt && limit.resetsAt <= Date.now());
-  const full = shown && limit.percent >= 100;
-  const kind = shown ? windowKind(limit.window) : 'unknown';
-  const label = full ? 'Usage limit reached' : kind === 'weekly' ? 'Approaching weekly limit' : 'Approaching limit';
-  // 100% only once it's reached: just short of it reads 99%, never "approaching" and 100%.
-  const percent = full ? 100 : Math.min(99, Math.round(limit?.percent ?? 0));
-  const resets = shown && limit.resetsAt ? formatReset(limit.resetsAt - Date.now()) : undefined;
-  const detail = resets ? `${USED[kind](percent)} Resets in ${resets}.` : USED[kind](percent);
+  // Drawn again when the limit resets, so the sign goes.
+  UsageWarning.useRedrawAtReset(limit);
+  const { shown, full, label, detail, resets } = UsageWarning.of(limit, Date.now());
   const Icon = full ? ClockCircle : DangerTriangle;
 
   return (

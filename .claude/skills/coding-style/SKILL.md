@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
@@ -30,6 +30,62 @@ The rest:
   - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `ui/main.ts` imports it.
 - A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
 - No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
+
+## Object literals
+
+As the user asked, a function never hands back an object literal of functions that share its variables, as this helper of `host/src/main.test.ts`'s did:
+
+```ts
+function hostServer(args: string[], where: { socket: string; data: string }) {
+  const child = spawn(process.execPath, [MAIN, ...args], { env: { ...process.env, HOST_SERVER_SOCKET: where.socket, HOST_SERVER_DATA: where.data } });
+  let output = '';
+  let errors = '';
+  child.stdout.on('data', (chunk: string) => (output += chunk));
+  child.stderr.on('data', (chunk: string) => (errors += chunk));
+  return {
+    child,
+    output: () => output,
+    errors: () => errors,
+    // Resolves with its exit code once it has ended.
+    async ended() {
+      const [code] = await once(child, 'close');
+      return code;
+    },
+  };
+}
+```
+
+Such an object is a class in all but name: it has state and methods, but no name, no file and no type of its own. So write the class, and hand back an instance of it, made with `new`. What the functions shared becomes its private fields, each function a method, and what the helper did to make it the constructor:
+
+```ts
+export class HostServerCommand {
+  readonly child: ChildProcessWithoutNullStreams;
+  private outputText = '';
+  private errorText = '';
+
+  constructor(args: string[], where: { socket: string; data: string }) {
+    this.child = spawn(process.execPath, [HostServerCommand.MAIN, ...args], { env: { … } });
+    this.child.stdout.on('data', (chunk: string) => (this.outputText += chunk));
+    this.child.stderr.on('data', (chunk: string) => (this.errorText += chunk));
+  }
+
+  output() {
+    return this.outputText;
+  }
+
+  …
+}
+```
+
+- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `host/src/server.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
+- The class follows "Classes": a file of its own, named after it, in the app in the `lib/` of what uses it. Choose its name afresh, for what it is (see "Choosing names"), rather than keep the helper's.
+- A constructor can't wait, so when making the object has to, as a connection waits until it has connected, a static method makes it and resolves with it: `await RecordingConnection.open(at)`.
+- Don't spread an instance into an object literal to add to it, as `{ ...store, request, close }` did: extend its class, or keep the instance in a field.
+- A type worked out from what a function returns, such as `Awaited<ReturnType<typeof connectTo>>`, shows that a class is missing: write it, and use its name.
+- A hook that gives its component such an object gives it an instance of the hook's class instead, made once for the component, as `FollowEnd.useFollowEnd()` does. When what the instance keeps changes what the component draws, the hook subscribes the component to it with `useSyncExternalStore`, as `HostStatuses.useHostStatuses()` does, and the component reads it through the instance's methods: `check.state()`, not a `state` handed back beside `start` and `stop`.
+- A promise and the functions that settle it stay together in the object `Promise.withResolvers()` makes, rather than in an object literal of your own around them: `call.resolve(result)`, then `await call.promise`.
+- Data stays a literal: an object of values alone, such as a message in JSON or what a test's setup gives it, typed by an interface where it has a name. So does a table of cases whose functions share nothing, such as `IMAGE_KINDS` in `attachments.main.ts`, where each kind of image has its own test of a file's first bytes, and so do a component's props and a context's value, callbacks and all, as React takes them.
+- So does an object that an API takes in a shape of its own, with the callbacks it asks for: a library's options, a Vite plugin, and the bridge that `preload.ts` hands `contextBridge`, which copies only an object's own properties, so a class's methods would never reach the page.
 
 ## What a method is for
 
@@ -102,7 +158,7 @@ while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
 The type checks run strict, and take no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
 
 - TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
-- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it. When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `TabClaude.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
+- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it. When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `Run.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
 
 ## Choosing names

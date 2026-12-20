@@ -23,7 +23,7 @@ import { DismissedUpdate } from './lib/dismissedUpdate';
 // blue, the words in 13px near-black, What's new as a link, Update as a popup's smaller
 // main button, and a quiet ✕ (IconButton) whose tooltip says it hides this update.
 export function UpdateBanner() {
-  const { status } = AppUpdates.useAppUpdates();
+  const status = AppUpdates.useAppUpdates().status();
   const [dismissed, setDismissed] = useState(DismissedUpdate.version);
   const [notesOpen, setNotesOpen] = useState(false);
 

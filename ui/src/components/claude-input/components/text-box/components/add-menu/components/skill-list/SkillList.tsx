@@ -1,41 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BookOpen, Check, ChevronLeft, CornerDownLeft, Search } from '@mynaui/icons-react';
 import type { SessionSkill } from '@/lib/bridge';
-import { SearchSkills } from './lib/searchSkills';
-
-// How many skills used lately the list shows.
-const RECENT = 5;
+import { SearchSkills, type SkillListEntry } from './lib/searchSkills';
 
 // n skills, as "1 skill" or "120 skills".
 function skillCount(n: number) {
   return `${n} skill${n === 1 ? '' : 's'}`;
-}
-
-// What the list shows: a group's heading, or a skill (key tells the same skill apart in
-// two groups, such as Recently used and All skills).
-type Entry = { kind: 'heading'; key: string; label: string } | { kind: 'skill'; key: string; skill: SessionSkill };
-
-// The rows for what's typed (query). While you type, every skill that matches, best first
-// (see SearchSkills.search). With nothing typed: the skills the session had when the list
-// opened (installedAtOpen), so a click doesn't move rows about under the pointer; then
-// the ones installed lately in any session (recentAtOpen), five at most; then every
-// skill A to Z; and last the ones Claude has in the session anyway, your personal skills
-// and the project's own.
-function entriesFor(library: SessionSkill[], query: string, installedAtOpen: string[], recentAtOpen: string[]): Entry[] {
-  if (query.trim()) return SearchSkills.search(library, query).map((skill) => ({ kind: 'skill', key: `found:${skill.path}`, skill }));
-  const installable = library.filter((skill) => !skill.always);
-  const entries: Entry[] = [];
-  function group(label: string, skills: SessionSkill[]) {
-    if (skills.length === 0) return;
-    entries.push({ kind: 'heading', key: `heading:${label}`, label });
-    for (const skill of skills) entries.push({ kind: 'skill', key: `${label}:${skill.path}`, skill });
-  }
-  const pick = (paths: string[]) => paths.flatMap((path) => installable.filter((skill) => skill.path === path));
-  group('In this session', pick(installedAtOpen));
-  group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path))).slice(0, RECENT));
-  group('All skills', SearchSkills.byName(installable));
-  group('Always on', SearchSkills.byName(library.filter((skill) => skill.always)));
-  return entries;
 }
 
 // The add menu's list of the skills on the Skills page (library, undefined until it's
@@ -71,7 +41,9 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   const [activeKey, setActiveKey] = useState<string>();
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const entries = entriesFor(library ?? [], query, installedAtOpen, recentAtOpen);
+  // The rows for what's typed, with the session's and the recent skills as they were
+  // when the list opened (see SearchSkills.entries).
+  const entries = SearchSkills.entries(library ?? [], query, installedAtOpen, recentAtOpen);
   const pickable = entries.filter((entry) => entry.kind === 'skill' && !entry.skill.always);
   const active = pickable.find((entry) => entry.key === activeKey) ?? pickable[0];
   const optionId = (key: string) => `${listId}-${entries.findIndex((entry) => entry.key === key)}`;
@@ -109,7 +81,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
     setActiveKey(undefined);
   }
 
-  function handlePick(entry: Entry) {
+  function handlePick(entry: SkillListEntry) {
     if (entry.kind !== 'skill') return;
     setActiveKey(entry.key);
     onToggle(entry.skill);

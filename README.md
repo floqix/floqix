@@ -136,6 +136,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - Running sessions on a host: the app adds hosts and reaches them, but can't run sessions there yet.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
+- The commits and pull requests Claude makes, listed in the chat's side panel: the list is there, and so is the tool Claude is to report them with, but no session has the tool yet.
 - Installing an update from inside the app: for now, Update opens the release on GitHub, to download the installer there.
 
 ## Acknowledgements

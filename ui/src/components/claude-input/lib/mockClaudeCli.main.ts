@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): a stand-in for claude that calls no
 // model, which each chat works with in an app started with --mock-claude (see
-// launchClaude in ClaudeInput.main.ts), so the chat can be tried and checked at no cost.
+// TabClaude in tabClaude.main.ts), so the chat can be tried and checked at no cost.
 // It reads what the app writes as claude does, and answers each message with a turn: it
 // opens the turn as claude does (see OPENING), then prints the turn's messages, each at
 // its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
@@ -226,8 +226,8 @@ export class MockClaudeCli extends ClaudeCli {
   private ending = false;
   private exited = false;
 
-  // A claude started with args, as launchClaude starts one, in the folder cwd, or where
-  // the app was started when it's undefined, which does as script says: by default, it
+  // A claude started with args, as TabClaude starts one, in the folder cwd, or where the
+  // app was started when it's undefined, which does as script says: by default, it
   // answers every message with MESSAGES.
   constructor(args: string[], cwd: string | undefined, script: MockScript = { turns: [MockClaudeCli.MESSAGES], outputs: {} }) {
     super();
@@ -240,7 +240,7 @@ export class MockClaudeCli extends ClaudeCli {
 
   // What a stand-in does in place of its own turn (see MockScript), as the file at path
   // says, as the e2e tests give an app started with --mock-claude=<file> (see
-  // ClaudeInput.main.ts): JSON of { turns, outputs }, each turn a list of { at, line }, as
+  // TabClaude in tabClaude.main.ts): JSON of { turns, outputs }, each turn a list of { at, line }, as
   // MockMessage has them, but for each line being one of claude's messages, as an object,
   // rather than its line of JSON, and outputs, which may be left out, the text each
   // command printed by its task's ID. Throws when the file can't be read or isn't that.

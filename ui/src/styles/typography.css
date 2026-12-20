@@ -121,7 +121,7 @@
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (on a subagent's timeline, the line under a step's title, such as "Found 3
      files", and the tick by a done todo) and
-     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     src/components/claude-input/components/agent-step/components/timeline-step/components/tool-box/ToolBox.tsx
      ("IN" and "OUT" in the box under a step) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the Esc on a permission prompt's Deny, and how many more wait, with
@@ -132,7 +132,12 @@
      red), and in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/:
      NewHostSteps.tsx (each step's number, semibold, with tabular-nums) and
-     components/SetupSnippet.tsx (the shell's name over the snippet). */
+     components/SetupSnippet.tsx (the shell's name over the snippet), and in the side
+     panel's list of what Claude made, in
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
+     CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it, with
+     tabular-nums) and PullRequestCard.tsx (the lines under a pull request's title,
+     its branches in font-mono). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -160,7 +165,7 @@
      (a command and what it printed, font-mono) and
      src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
      (the note in place of a tool's input or answer too big to keep) and
-     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     src/components/claude-input/components/agent-step/components/timeline-step/components/tool-box/ToolBox.tsx
      (what a step on a subagent's timeline was given and what came of it,
      font-mono) and
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
@@ -276,7 +281,9 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/components/SystemPicker.tsx
      (what each system needs, under its name), and
      src/components/update-banner/components/WhatsNewDialog.tsx ("What's new",
-     over what a newer version of the app changed). */
+     over what a newer version of the app changed), and
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (what Claude made in a chat, counted, under the side
+     panel's title, and the caption over each kind, font-medium). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -388,7 +395,12 @@
      src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
      says when a newer version of the app is out, and its What's new), and
      src/components/settings-page/components/UpdatesTab.tsx (what the app does
-     about updates, and the grey line under each row's words). */
+     about updates, and the grey line under each row's words), and in the side
+     panel's list of what Claude made, in
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/:
+     ArtifactList.tsx (what will show there, while there's nothing yet), and
+     components/CommitRow.tsx and components/PullRequestCard.tsx (a commit's title,
+     and a pull request's, font-medium). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -519,7 +531,9 @@
      (the figure on a graph of the Performance page, a stat value, font-medium,
      tabular-nums) and
      src/components/common/SidePanel.tsx (a side panel's title, such as the
-     name over a skill's details). */
+     name over a skill's details) and
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (Artifacts, the
+     title of a chat's side panel). */
   --text-subtitle: 15px;
   --text-subtitle--line-height: 1.42;
   --text-subtitle--font-weight: 600;
