@@ -1,6 +1,7 @@
 import { Profiler } from 'react';
 import { CentrePanel } from '@/components/CentrePanel';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
+import { EarlyDevelopmentBanner } from '@/components/early-development-banner/EarlyDevelopmentBanner';
 import { Sidebar } from '@/components/sidebar/Sidebar';
 import { Sessions } from '@/components/sidebar/sessions';
 import { UpdateBanner } from '@/components/update-banner/UpdateBanner';
@@ -72,7 +73,12 @@ export function MainPage({ saved }: MainPageProps) {
           onTabAskingChange={sessions.updateAsking}
           onForkTab={sessions.forkTab}
           onOpenSkills={() => sessions.openPage('skills')}
-          banner={<UpdateBanner />}
+          banner={
+            <>
+              <EarlyDevelopmentBanner />
+              <UpdateBanner />
+            </>
+          }
         />
       </div>
     </div>

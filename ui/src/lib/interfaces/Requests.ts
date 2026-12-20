@@ -63,4 +63,6 @@ export interface Requests {
   'performance:traffic': () => ChannelTraffic[];
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;
+  'early-development:shows-banner': () => boolean;
+  'early-development:new-issue-link': () => string;
 }

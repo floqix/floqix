@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { AppUpdates } from '@/lib/appUpdates';
+import { EarlyDevelopment } from '@/lib/earlyDevelopment';
 
 // Settings' Updates tab: the version the app runs and whether the latest is another one,
 // newer or older, which the main process looks for on GitHub (see AppUpdates). That
@@ -9,8 +10,11 @@ import { AppUpdates } from '@/lib/appUpdates';
 // installer there, as the app doesn't install it itself yet, and what it changed; as the
 // user asked, it shows here whether or not you closed its banner (see UpdateBanner), so
 // you can still find it.
-// Under that, when the app last looked, or that its last look failed, with Check now,
-// which looks again.
+// Under that, that Floqix is in early development, with Report a problem, which opens a
+// new issue on GitHub with the version and system filled in (see EarlyDevelopment), as
+// the banner that says so in an installed copy has it too, so it's still here once you
+// close that banner (EarlyDevelopmentBanner). Then when the app last looked, or that its
+// last look failed, with Check now, which looks again.
 //
 // Its look is the Performance page's sections': "Updates" in 14px medium, what the app
 // does in 13px grey under it, then white rows on a card with 6px corners, each with its
@@ -20,6 +24,7 @@ export function UpdatesTab() {
   const updates = AppUpdates.useAppUpdates();
   const status = updates.status();
   const checking = updates.isChecking();
+  const newIssueLink = EarlyDevelopment.useNewIssueLink();
   if (!status) return null;
   const { runningVersion, found, checkedAt, failed, automatic } = status;
 
@@ -85,6 +90,18 @@ export function UpdatesTab() {
         ) : (
           <UpdateRow label={`Floqix ${runningVersion}`} detail="The version you have." />
         )}
+        <UpdateRow
+          divided
+          label="Early development"
+          detail="Expect bugs, and changes between versions."
+          action={
+            newIssueLink ? (
+              <a href={newIssueLink} className={DIALOG_BUTTONS_SMALL.secondary}>
+                Report a problem
+              </a>
+            ) : undefined
+          }
+        />
         <UpdateRow
           divided
           label="Check for updates"
