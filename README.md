@@ -18,7 +18,7 @@ A desktop app for working with Claude Code.
 Floqix runs Claude Code in chats, as many as you like, side by side. It shows every step Claude takes as it works, asks you before Claude edits a file or runs a command, and lets you fork a conversation into its own git worktree or roll it back to an earlier message.
 
 > [!IMPORTANT]
-> Floqix is in early development: expect bugs, and changes from one version to the next. If something breaks, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
+> Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
 >
 > It's built and tested on Windows. On macOS and Linux, GitHub's end-to-end tests start it and use it as on Windows, checking each screen they reach, but no one works with it there day to day yet.
 
