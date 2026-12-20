@@ -31,20 +31,31 @@ export class Server {
   // there.
   static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}) {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
+    Server.removeOldSocketFile(socketPath);
+    const server = net.createServer((socket) => new Connection(socket, processes, log));
+    await Server.startListening(server, socketPath);
+    return server;
+  }
+
+  // Removes the socket file at socketPath that a server that was killed left there.
+  private static removeOldSocketFile(socketPath: string) {
     try {
       fs.rmSync(socketPath, { force: true });
     } catch {
       // A named pipe isn't a file, and goes when its server does.
     }
-    const server = net.createServer((socket) => new Connection(socket, processes, log));
-    await new Promise<void>((resolve, reject) => {
+  }
+
+  // Has server listen at socketPath, and resolves once it does, or rejects with why it
+  // can't.
+  private static startListening(server: net.Server, socketPath: string) {
+    return new Promise<void>((resolve, reject) => {
       server.once('error', reject);
       server.listen(socketPath, () => {
         server.off('error', reject);
         resolve();
       });
     });
-    return server;
   }
 }
 

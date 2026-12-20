@@ -1,6 +1,6 @@
 // The frames of output that Docker sends for a container without a terminal, as logs and
 // exec do, read one after another, for setup to read what a command it ran printed (see
-// Setup.demux). Each frame is 8 bytes, the first 1 for the command's output or 2 for its
+// Docker.demux). Each frame is 8 bytes, the first 1 for the command's output or 2 for its
 // errors and the last four the size of what follows, and then that. It keeps where the
 // next frame starts, so what reads the frames needn't.
 export class DockerFrames {

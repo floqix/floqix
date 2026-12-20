@@ -1,5 +1,5 @@
-// Tests for DockerFrames (dockerFrames.ts), with what setup.test.ts doesn't check through
-// Setup.demux, which reads Docker's output with one: output that Docker cut short.
+// Tests for DockerFrames (dockerFrames.ts), with what docker.test.ts doesn't check through
+// Docker.demux, which reads Docker's output with one: output that Docker cut short.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DockerFrames } from './dockerFrames.ts';

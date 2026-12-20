@@ -74,24 +74,8 @@ export class DevServer {
       name: 'floqix:keep-page',
       configureServer: (server) => {
         this.logger = server.config.logger;
-        server.watcher.on('all', (_event, file) => {
-          if (DevServer.readAtStart(path.relative(this.root, file))) this.changed();
-        });
-        // Vite reloads the page itself, without asking a plugin first, for a change it
-        // can't swap in and after it bundles a dependency anew, and it does so through the
-        // page's hot channel. A reload waits as a change does, then goes only if that code
-        // hasn't changed.
-        const hot = server.environments.client.hot;
-        const send = hot.send.bind(hot) as (...args: unknown[]) => void;
-        hot.send = ((...args: unknown[]) => {
-          if (!DevServer.isFullReload(args[0])) {
-            send(...args);
-            return;
-          }
-          setTimeout(() => {
-            if (!this.changed()) send(...args);
-          }, DevServer.SETTLE_MS);
-        }) as typeof hot.send;
+        this.watchCodeReadAtStart(server);
+        this.holdBackReloads(server);
       },
       hotUpdate: {
         order: 'pre',
@@ -101,6 +85,32 @@ export class DevServer {
         },
       },
     };
+  }
+
+  // Checks whether the code the app read as it started has changed (see changed) each time
+  // server sees one of that code's files change, so that it's said at once.
+  private watchCodeReadAtStart(server: ViteDevServer) {
+    server.watcher.on('all', (_event, file) => {
+      if (DevServer.readAtStart(path.relative(this.root, file))) this.changed();
+    });
+  }
+
+  // Has each reload of the page that server sends wait as a change does, then go only if
+  // that code hasn't changed. Vite reloads the page itself, without asking a plugin first,
+  // for a change it can't swap in and after it bundles a dependency anew, and it does so
+  // through the page's hot channel, which this sends each reload through.
+  private holdBackReloads(server: ViteDevServer) {
+    const hot = server.environments.client.hot;
+    const send = hot.send.bind(hot) as (...args: unknown[]) => void;
+    hot.send = ((...args: unknown[]) => {
+      if (!DevServer.isFullReload(args[0])) {
+        send(...args);
+        return;
+      }
+      setTimeout(() => {
+        if (!this.changed()) send(...args);
+      }, DevServer.SETTLE_MS);
+    }) as typeof hot.send;
   }
 
   // Whether the file at name, from the root, holds code that the app reads only as it
