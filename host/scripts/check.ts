@@ -18,10 +18,10 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EventStore } from '../src/eventStore.ts';
+import { IdSource } from '../src/idSource.ts';
 import type { EventMessage } from '../src/interfaces/EventMessage.ts';
 import type { Requests } from '../src/interfaces/Requests.ts';
 import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
-import { RequestIds } from '../src/requestIds.ts';
 import { Testing } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
@@ -98,7 +98,7 @@ async function connect() {
   const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
   const store = new EventStore();
   const answers = new Map<number, (response: Response) => void>();
-  const ids = new RequestIds();
+  const ids = new IdSource();
   let partial = '';
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {

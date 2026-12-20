@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import net from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { EventStore } from './eventStore.ts';
+import { IdSource } from './idSource.ts';
 import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { Processes } from './processes.ts';
 import { Protocol, type Method, type Response } from './protocol.ts';
-import { RequestIds } from './requestIds.ts';
 import { Server } from './server.ts';
 import { Testing } from './testing.ts';
 
@@ -39,7 +39,7 @@ async function connectTo(t: TestContext, at: string) {
   const answers = new Map<number | string | null, (response: Response) => void>();
   const store = new EventStore();
   const asked: { method: Method; response: Response }[] = [];
-  const ids = new RequestIds();
+  const ids = new IdSource();
   let partial = '';
   socket.on('data', (chunk: string) => {
     const lines = (partial + chunk).split('\n');
