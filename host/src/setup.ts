@@ -16,6 +16,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
+import { DockerFrames } from './dockerFrames.ts';
 import type { Container } from './interfaces/Container.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
@@ -96,18 +97,16 @@ export class Setup {
     return JSON.parse(reply.body.toString('utf8')) as Container;
   }
 
-  // Output that Docker sends for a container without a terminal, as logs and exec do:
-  // frames of 8 bytes, the first 1 for its output or 2 for its errors and the last four the
-  // size of what follows, as its two streams.
+  // Output that Docker sends for a container without a terminal, as logs and exec do, in
+  // frames (see DockerFrames), as its two streams.
   static demux(raw: Buffer) {
     let stdout = '';
     let stderr = '';
-    for (let at = 0; at + 8 <= raw.length; ) {
-      const size = raw.readUInt32BE(at + 4);
-      const text = raw.subarray(at + 8, at + 8 + size).toString('utf8');
-      if (raw[at] === 2) stderr += text;
+    const frames = new DockerFrames(raw);
+    while (frames.hasNextFrame()) {
+      const { stream, text } = frames.nextFrame();
+      if (stream === 2) stderr += text;
       else stdout += text;
-      at += 8 + size;
     }
     return { stdout, stderr };
   }
