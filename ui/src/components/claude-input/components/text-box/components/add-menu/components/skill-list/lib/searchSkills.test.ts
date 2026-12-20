@@ -21,20 +21,67 @@ const SKILLS = [
 const names = (skills: SessionSkill[]) => skills.map((each) => each.name);
 
 test('lists every skill A to Z when nothing is typed', () => {
-  assert.deepEqual(names(SearchSkills.search(SKILLS, '  ')), names(SearchSkills.byName(SKILLS)));
-  assert.deepEqual(names(SearchSkills.byName(SKILLS)), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
+  // Given
+  const typed = '  ';
+
+  // When
+  const found = SearchSkills.search(SKILLS, typed);
+
+  // Then
+  assert.deepEqual(names(found), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
+});
+
+test('sorts skills A to Z by name', () => {
+  // Given
+  const skills = SKILLS;
+
+  // When
+  const sorted = SearchSkills.byName(skills);
+
+  // Then
+  assert.deepEqual(names(sorted), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
 });
 
 test('puts names that start with what was typed first, then parts of names, then descriptions', () => {
-  assert.deepEqual(names(SearchSkills.search(SKILLS, 'pdf')), ['pdf-extract', 'pdf-forms', 'preview-pdf', 'xlsx-sheets']);
+  // Given
+  const typed = 'pdf';
+
+  // When
+  const found = SearchSkills.search(SKILLS, typed);
+
+  // Then
+  assert.deepEqual(names(found), ['pdf-extract', 'pdf-forms', 'preview-pdf', 'xlsx-sheets']);
 });
 
 test('puts a name that is what was typed above one that starts with it', () => {
-  assert.deepEqual(names(SearchSkills.search(SKILLS, 'Review')), ['review', 'code-review', 'preview-pdf']);
+  // Given
+  const typed = 'Review';
+
+  // When
+  const found = SearchSkills.search(SKILLS, typed);
+
+  // Then
+  assert.deepEqual(names(found), ['review', 'code-review', 'preview-pdf']);
 });
 
-test('takes spaces as hyphens in a name, and needs every word in a description', () => {
-  assert.deepEqual(names(SearchSkills.search(SKILLS, 'pdf forms')), ['pdf-forms']);
-  assert.deepEqual(names(SearchSkills.search(SKILLS, 'pull request')), ['code-review']);
-  assert.deepEqual(names(SearchSkills.search(SKILLS, 'nothing like it')), []);
+test('takes spaces as hyphens in a name', () => {
+  // Given
+  const typed = 'pdf forms';
+
+  // When
+  const found = SearchSkills.search(SKILLS, typed);
+
+  // Then
+  assert.deepEqual(names(found), ['pdf-forms']);
+});
+
+test('needs every word in a description', () => {
+  // Given
+  const typed = ['pull request', 'nothing like it'];
+
+  // When
+  const found = typed.map((each) => names(SearchSkills.search(SKILLS, each)));
+
+  // Then
+  assert.deepEqual(found, [['code-review'], []]);
 });

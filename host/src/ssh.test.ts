@@ -5,8 +5,8 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { appKey, authorize, authorizedLine, hostKeyFile } from './ssh.ts';
-import { tempFolder } from './testing.ts';
+import { Ssh } from './ssh.ts';
+import { Testing } from './testing.ts';
 
 // An app's key, as the app makes it.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
@@ -16,14 +16,29 @@ const OTHER = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE
 // key with.
 const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;
 
+// Lets KEY in to the server whose data is in the folder data twice, as when its app adds
+// the host again, and then OTHER, another computer's app's.
+function letInTwoApps(data: string) {
+  Ssh.authorize(data, KEY);
+  Ssh.authorize(data, KEY);
+  Ssh.authorize(data, OTHER);
+}
+
 test("takes an app's key, with its comment or without, its spaces made single", () => {
-  assert.equal(appKey(KEY), KEY);
-  assert.equal(appKey(`  ${KEY.replace(' ', '   ')}\n`), KEY);
-  assert.equal(appKey(KEY.split(' ').slice(0, 2).join(' ')), KEY.split(' ').slice(0, 2).join(' '));
+  // Given
+  const bare = KEY.split(' ').slice(0, 2).join(' ');
+  const texts = [KEY, `  ${KEY.replace(' ', '   ')}\n`, bare];
+
+  // When
+  const keys = texts.map(Ssh.appKey);
+
+  // Then
+  assert.deepEqual(keys, [KEY, KEY, bare]);
 });
 
 test("takes nothing else as an app's key: no options, no second key, nothing to run", () => {
-  for (const text of [
+  // Given
+  const texts = [
     undefined,
     '',
     'floqix-app',
@@ -35,27 +50,86 @@ test("takes nothing else as an app's key: no options, no second key, nothing to 
     `${KEY}"`,
     'ssh-dss AAAAB3NzaC1kc3MAAACBAP',
     'ssh-ed25519 AAAA$(id)',
-  ]) {
-    assert.equal(appKey(text), null, JSON.stringify(text));
-  }
+  ];
+
+  // When
+  const keys = texts.map(Ssh.appKey);
+
+  // Then
+  assert.deepEqual(keys, texts.map(() => null));
 });
 
 test('lets a key in to host-server connect alone', () => {
-  assert.equal(authorizedLine(KEY), `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);
+  // Given
+  // An app's key, KEY above.
+
+  // When
+  const line = Ssh.authorizedLine(KEY);
+
+  // Then
+  assert.equal(line, `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);
 });
 
-test("makes the server's key once, and lets each app's key in once, keeping the others", { skip: !hasKeygen && 'ssh-keygen isn’t here' }, () => {
-  const data = tempFolder();
-  const hostKey = authorize(data, KEY);
+test("gives the server's public key as it lets an app's key in", (t) => {
+  // Given
+  if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
+  const data = Testing.tempFolder();
+
+  // When
+  const hostKey = Ssh.authorize(data, KEY);
+
+  // Then
   assert.match(hostKey, /^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/);
-  assert.ok(fs.existsSync(hostKeyFile(data)));
-  assert.equal(authorize(data, KEY), hostKey);
-  assert.equal(authorize(data, OTHER), hostKey);
-  const authorized = path.join(data, 'ssh', 'authorized_keys');
-  assert.equal(fs.readFileSync(authorized, 'utf8'), `${authorizedLine(KEY)}\n${authorizedLine(OTHER)}\n`);
-  if (process.platform !== 'win32') {
-    assert.equal(fs.statSync(path.join(data, 'ssh')).mode & 0o777, 0o700);
-    assert.equal(fs.statSync(authorized).mode & 0o777, 0o600);
-    assert.equal(fs.statSync(hostKeyFile(data)).mode & 0o777, 0o600);
-  }
+});
+
+test("makes the server's key where its config says", (t) => {
+  // Given
+  if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
+  const data = Testing.tempFolder();
+
+  // When
+  Ssh.authorize(data, KEY);
+
+  // Then
+  assert.ok(fs.existsSync(Ssh.hostKeyFile(data)));
+});
+
+test("makes the server's key once, and gives it for each app's key it lets in", (t) => {
+  // Given
+  if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
+  const data = Testing.tempFolder();
+  const hostKey = Ssh.authorize(data, KEY);
+
+  // When
+  const given = [Ssh.authorize(data, KEY), Ssh.authorize(data, OTHER)];
+
+  // Then
+  assert.deepEqual(given, [hostKey, hostKey]);
+});
+
+test("lets each app's key in once, keeping the others", (t) => {
+  // Given
+  if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
+  const data = Testing.tempFolder();
+
+  // When
+  letInTwoApps(data);
+  const authorized = fs.readFileSync(path.join(data, 'ssh', 'authorized_keys'), 'utf8');
+
+  // Then
+  assert.equal(authorized, `${Ssh.authorizedLine(KEY)}\n${Ssh.authorizedLine(OTHER)}\n`);
+});
+
+test("keeps the server's keys from the container's other users", (t) => {
+  // Given
+  if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
+  if (process.platform === 'win32') return t.skip('Windows gives a file no such modes');
+  const data = Testing.tempFolder();
+
+  // When
+  letInTwoApps(data);
+  const modes = [path.join(data, 'ssh'), path.join(data, 'ssh', 'authorized_keys'), Ssh.hostKeyFile(data)].map((file) => fs.statSync(file).mode & 0o777);
+
+  // Then
+  assert.deepEqual(modes, [0o700, 0o600, 0o600]);
 });

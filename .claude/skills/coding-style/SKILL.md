@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, the TypeScript we use and avoid, how files and folders are named, and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "TypeScript" and "Naming files and folders" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
@@ -20,7 +20,7 @@ As the user asked, each TypeScript file is a class with public and private membe
 
 The rest:
 
-- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class. A class that only the file uses, such as an error it throws, can sit beside it.
+- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it.
 - Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
 - What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
 - A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
@@ -31,6 +31,72 @@ The rest:
 - A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
 - No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
 
+## What a method is for
+
+As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Classes").
+
+`serve()`, in `host/src/main.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
+
+```ts
+const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;
+let stopping = false;
+const stop = (signal: string) => {
+  if (stopping) return;
+  stopping = true;
+  log(`${signal}: ending every process`);
+  ssh?.stop();
+  server.close();
+  void processes.shutdown().then(() => process.exit(0));
+};
+process.on('SIGTERM', () => stop('SIGTERM'));
+process.on('SIGINT', () => stop('SIGINT'));
+```
+
+Whether there's an SSH server to run is for `Ssh` to know, as it knows where its config is, and the signals are for a class of their own, `StopSignals`, which stops the server once, on the first, and ends the program when it has stopped. So `serve()` says only what happens:
+
+```ts
+const ssh = Ssh.start(DATA, log);
+StopSignals.onStop(async (signal) => {
+  log(`${signal}: ending every process`);
+  ssh?.stop();
+  server.close();
+  await processes.shutdown();
+});
+```
+
+- To tell what from how, ask of each line whether the code that calls the method would see any difference if it were done another way. If it wouldn't, the line is how, and goes behind a name.
+- A method either says what happens, step by step, or does one step itself, with what that step takes, as `Ssh.start()` looks for the config. Not both: a `serve()` that calls `Server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
+- Name a class for what it is and its public methods for what they do for the caller, such as `Ssh.start()` and `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.takesConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
+- A class is for one thing too: its public methods are what it's for, and a job of its own inside it, such as finding where each line of a file ends, goes in a class of its own. "Counters" is this rule for a counter.
+- A component is for what it draws and what each event on it does. How it keeps a list at its end, measures an element or times something goes in a class with a hook, as following the end of the conversation goes in `FollowEnd.useFollowEnd()`.
+- Don't wrap what already says what it does: `server.close()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
+- Saying what code is for changes how it reads, not what it does: keep its behaviour, its messages and its timing as they were, and let the tests show it.
+
+## Counters
+
+As the user asked, a counter you'd otherwise keep by hand, such as where a loop has got to in a buffer, the next number to hand out, or how many tries are left, is an object's private state. Its public methods say what happens at a high level, such as `nextLineEnd()` or `newId()`, never the counter, so the code that uses it reads as what it does rather than as sums on an index. The object's class follows "Classes": it's made with `new`, and has a file of its own, named after it, in the app in the `lib/` of what uses it.
+
+So rather than stepping through a file's bytes in place:
+
+```ts
+for (let done = 0; ; ) {
+  const read = fs.readSync(fd, buffer, 0, EventLog.CHUNK, done);
+  if (read === 0) break;
+  for (let at = buffer.indexOf(10); at !== -1 && at < read; at = buffer.indexOf(10, at + 1)) ends.push(done + at + 1);
+  done += read;
+}
+```
+
+an object keeps how far it has read and where it found the last line break, and says where each line ends:
+
+```ts
+const lines = new LineReader(fd);
+while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
+```
+
+- Where nothing needs counting, keep no counter: walk a list with `for…of`, or with its own methods, such as `map`, `filter`, `some` and `findIndex`, and count what matches with `filter(…).length`.
+- A count that's part of what the code works out, such as how often each script ran, is a field of the object it builds, added to through a method named for what it records, such as `record(script)`.
+
 ## TypeScript
 
 The type checks run strict, and take no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
@@ -38,6 +104,20 @@ The type checks run strict, and take no JavaScript (`allowJs` is off), so write 
 - TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
 - As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it. When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `TabClaude.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
+
+## Choosing names
+
+As the user asked, a name says what a thing is to the code that uses it, in words that someone who has never read this code takes the right way. That holds for every name, of a file, folder, class, interface, method, field or variable, the website's too: "Naming files and folders" says how a name is written, and this says which words go in it.
+
+`Follower`, in `host/src/follower.ts`, shows what goes wrong otherwise. The tests hand it to a process as its `Listener`, and it records the events the process sends it, so that a test can read them or wait for one. Its name says none of that. It comes from the host server's own word for what a listener does with a process, "follow", and to anyone who hasn't read that code, a follower is someone who follows an account on social media. `RecordingListener` would say what it is.
+
+- Write a name for where it's read, such as `new Follower()` in a test, by someone who hasn't opened its file. Name a thing for what it is and what it does, not for how it relates to something else.
+- Work a name out in three steps, which Feitelson's studies of how developers choose names found lead to better names: list what a reader needs to know about the thing, such as what kind of thing it is, what it does that others of its kind don't, and whether it's only for tests; choose the plainest word for each; and put the words together, with the kind of thing last, as in `RecordingListener`.
+- Before you keep a name, ask what else someone could take it to mean, as *The Art of Readable Code* says, and choose another if a meaning it has elsewhere would mislead them.
+- Build a name from the words the code already gives the same thing: the interface it implements, the class it extends, and what its callers call it, as the tests call a `Follower` `listener`. Not from a word only this code uses that way, a metaphor or an abbreviation, which a newcomer would have to look up.
+- A longer name that's clear beats a shorter one that isn't, as Swift's API Design Guidelines say: clarity where a name is used matters more than brevity.
+- If a name needs an analogy to explain it, as `Follower`'s comment does with "as a connection is to the processes it follows", choose another. The comment above a class starts by saying in plain words what it is and what it's for.
+- This holds for a name you keep, too: when you move or rewrite something, such as a helper you turn into a class, check its name rather than carry it over, as `Follower` carried over the name of the tests' `follower` helper.
 
 ## Naming files and folders
 
@@ -48,6 +128,38 @@ Files are named as in React's own examples, Vite's React template and Airbnb's J
 - A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `ui/CLAUDE.md`), not beside the component.
 - In an import, write each name's case exactly as it is on disk: Windows and macOS find `sidebar/` when an import says `Sidebar/`, and Vite builds it without a warning, so only Linux would catch the mistake.
 - To change only a name's case, use `git mv`, as git on Windows and macOS misses the change otherwise. A folder has to go through another name, as `git mv Foo foo` fails on Windows: `git mv Foo foo-renaming`, then `git mv foo-renaming foo`.
+
+## Tests
+
+As the user asked, every test has three sections and one assertion, so each reads as one case, what it starts from, what happens and what comes of it, and a failure names the one thing that broke.
+
+- The sections come in this order, each opened by a comment line of its own: `// Given`, what the test sets up; `// When`, the one thing it does; and `// Then`, what it checks. Other comments go inside them as usual, and a blank line comes before `// When` and `// Then`.
+- A test has one assertion. When what it checks is an object with several fields, keep it one test: build the whole object you expect, then compare it in one assertion, rather than one assertion for each field. A field whose value changes from run to run, such as a time, takes its value from what you check, as `startedAt` does here:
+
+  ```ts
+  // When
+  const [info] = processes.list();
+
+  // Then
+  const expected = { process: 'first', args: ['-p', '--verbose'], cwd, startedAt: info.startedAt, running: false, input: 2, seq: listener.events.length, exit: { code: 0, signal: null } };
+  assert.deepEqual(info, expected);
+  ```
+
+- When a test would check separate things, such as what a call answers and what it leaves on disk, make it a test for each, named for what it checks. Set up what they share through a helper, so each still reads whole.
+- Cases of one rule, such as the inputs a parser takes, are a test each, or one assertion over all of them, such as `assert.deepEqual(names.map(Attachments.isImageFile), [true, false])`. Not a loop of assertions.
+- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with the kept one: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.until(Testing.ended)`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
+- When what you check is that something fails, `When` holds the call, as a promise or in a function, and `Then` asserts it:
+
+  ```ts
+  // When
+  const saving = Attachments.savePastedImage('text/html', PNG);
+
+  // Then
+  await assert.rejects(saving, /Only a PNG, JPEG, GIF or WebP image can be pasted/);
+  ```
+
+  For a call that throws, `When` holds it in a function, such as `const write = () => processes.write('typing', 3, 'c\n');`, and `Then` asserts `assert.throws(write, /came before input 2/);`.
+- A test that can't run here, such as where claude isn't installed, skips through the test's `skip` option when that's known before it starts, or else at the top of `Given`. Cleanup, such as `t.after(() => …)`, goes in `Given` beside what it cleans up.
 
 ## Components
 

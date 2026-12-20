@@ -2,16 +2,45 @@
 // or the line a host's snippet printed. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLine } from './hostLine.ts';
+import { HostLine, type HostTarget } from './hostLine.ts';
 
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 
+// The host that `ubuntu@192.168.1.20,203.0.113.7 ${KEY}` says to reach, as read() reads
+// it (see "takes an address without a port as on SSH's own").
+function twoAddresses(): Extract<HostTarget, { kind: 'ssh' }> {
+  return {
+    kind: 'ssh',
+    user: 'ubuntu',
+    addresses: [
+      { host: '192.168.1.20', port: 22 },
+      { host: '203.0.113.7', port: 22 },
+    ],
+    hostKey: KEY,
+  };
+}
+
 test('reads localhost, 127.0.0.1 and ::1 as the container on this computer', () => {
-  for (const text of ['localhost', ' LOCALHOST ', '127.0.0.1', '::1']) assert.deepEqual(HostLine.read(text), { kind: 'local' }, text);
+  // Given
+  const texts = ['localhost', ' LOCALHOST ', '127.0.0.1', '::1'];
+
+  // When
+  const targets = texts.map((text) => HostLine.read(text));
+
+  // Then
+  const local = { kind: 'local' };
+  assert.deepEqual(targets, [local, local, local, local]);
 });
 
 test("reads a snippet's line: the user, its addresses, each on the container's port, and its key", () => {
-  assert.deepEqual(HostLine.read(`claude@DESKTOP-4F2K9QZ:2222,203.0.113.7:2222 ${KEY}`), {
+  // Given
+  const line = `claude@DESKTOP-4F2K9QZ:2222,203.0.113.7:2222 ${KEY}`;
+
+  // When
+  const target = HostLine.read(line);
+
+  // Then
+  const expected = {
     kind: 'ssh',
     user: 'claude',
     addresses: [
@@ -19,60 +48,141 @@ test("reads a snippet's line: the user, its addresses, each on the container's p
       { host: '203.0.113.7', port: 2222 },
     ],
     hostKey: KEY,
-  });
+  };
+  assert.deepEqual(target, expected);
 });
 
 test("takes an address without a port as on SSH's own", () => {
-  const target = HostLine.read(`ubuntu@192.168.1.20,203.0.113.7 ${KEY}`);
-  assert.ok('kind' in target && target.kind === 'ssh');
-  assert.deepEqual(target.addresses, [
-    { host: '192.168.1.20', port: 22 },
-    { host: '203.0.113.7', port: 22 },
-  ]);
+  // Given
+  const line = `ubuntu@192.168.1.20,203.0.113.7 ${KEY}`;
+
+  // When
+  const target = HostLine.read(line);
+
+  // Then
+  const expected = {
+    kind: 'ssh',
+    user: 'ubuntu',
+    addresses: [
+      { host: '192.168.1.20', port: 22 },
+      { host: '203.0.113.7', port: 22 },
+    ],
+    hostKey: KEY,
+  };
+  assert.deepEqual(target, expected);
 });
 
 test('passes over an empty address, as when the snippet found no address on the internet', () => {
-  const target = HostLine.read(`pedrum@192.168.1.20, ${KEY}`);
-  assert.ok('kind' in target && target.kind === 'ssh');
-  assert.deepEqual(target.addresses, [{ host: '192.168.1.20', port: 22 }]);
+  // Given
+  const line = `pedrum@192.168.1.20, ${KEY}`;
+
+  // When
+  const target = HostLine.read(line);
+
+  // Then
+  const expected = { kind: 'ssh', user: 'pedrum', addresses: [{ host: '192.168.1.20', port: 22 }], hostKey: KEY };
+  assert.deepEqual(target, expected);
 });
 
 test('takes a port after an address, and IPv6 addresses bare or in brackets', () => {
-  const target = HostLine.read(`tester@127.0.0.1:2222,[fe80::1]:2200,fe80::2,build-box.local ${KEY}`);
-  assert.ok('kind' in target && target.kind === 'ssh');
-  assert.deepEqual(target.addresses, [
-    { host: '127.0.0.1', port: 2222 },
-    { host: 'fe80::1', port: 2200 },
-    { host: 'fe80::2', port: 22 },
-    { host: 'build-box.local', port: 22 },
-  ]);
-  assert.equal(HostLine.knownHostsLine(target), `[127.0.0.1]:2222,[fe80::1]:2200,fe80::2,build-box.local ${KEY}`);
+  // Given
+  const line = `tester@127.0.0.1:2222,[fe80::1]:2200,fe80::2,build-box.local ${KEY}`;
+
+  // When
+  const target = HostLine.read(line);
+
+  // Then
+  const expected = {
+    kind: 'ssh',
+    user: 'tester',
+    addresses: [
+      { host: '127.0.0.1', port: 2222 },
+      { host: 'fe80::1', port: 2200 },
+      { host: 'fe80::2', port: 22 },
+      { host: 'build-box.local', port: 22 },
+    ],
+    hostKey: KEY,
+  };
+  assert.deepEqual(target, expected);
+});
+
+test("writes a host's known_hosts line as ssh does: an address alone on SSH's port, and [address]:port on another", () => {
+  // Given
+  // The host that the line in "takes a port after an address, and IPv6 addresses bare or
+  // in brackets" says to reach.
+  const target: Extract<HostTarget, { kind: 'ssh' }> = {
+    kind: 'ssh',
+    user: 'tester',
+    addresses: [
+      { host: '127.0.0.1', port: 2222 },
+      { host: 'fe80::1', port: 2200 },
+      { host: 'fe80::2', port: 22 },
+      { host: 'build-box.local', port: 22 },
+    ],
+    hostKey: KEY,
+  };
+
+  // When
+  const line = HostLine.knownHostsLine(target);
+
+  // Then
+  assert.equal(line, `[127.0.0.1]:2222,[fe80::1]:2200,fe80::2,build-box.local ${KEY}`);
 });
 
 test('says what is missing or wrong', () => {
-  assert.equal(HostLine.problemWith(''), 'Give localhost, or paste the line the snippet printed.');
-  assert.equal(HostLine.problemWith('ubuntu@203.0.113.7'), 'Paste the whole line the snippet printed, with the key after the address.');
-  assert.equal(HostLine.problemWith(`203.0.113.7 ${KEY}`), 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.');
-  assert.equal(HostLine.problemWith(`ubuntu@ ${KEY}`), 'Give the address after the user, such as claude@203.0.113.7:2222.');
-  assert.equal(HostLine.problemWith(`ubuntu@203.0.113.7:99999 ${KEY}`), "203.0.113.7:99999 isn't an address.");
-  assert.equal(
-    HostLine.problemWith('ubuntu@203.0.113.7 ssh-ed25519 not-base64!'),
-    "That isn't a line the snippet printed. Copy it again, from the end of what it printed.",
-  );
-  assert.equal(HostLine.problemWith(`ubuntu@203.0.113.7 ${KEY} extra`), "That isn't a line the snippet printed. Copy it again, from the end of what it printed.");
+  // Given
+  // What Add a host is given, and what it says is wrong with it.
+  const cases: [string, string][] = [
+    ['', 'Give localhost, or paste the line the snippet printed.'],
+    ['ubuntu@203.0.113.7', 'Paste the whole line the snippet printed, with the key after the address.'],
+    [`203.0.113.7 ${KEY}`, 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.'],
+    [`ubuntu@ ${KEY}`, 'Give the address after the user, such as claude@203.0.113.7:2222.'],
+    [`ubuntu@203.0.113.7:99999 ${KEY}`, "203.0.113.7:99999 isn't an address."],
+    ['ubuntu@203.0.113.7 ssh-ed25519 not-base64!', "That isn't a line the snippet printed. Copy it again, from the end of what it printed."],
+    [`ubuntu@203.0.113.7 ${KEY} extra`, "That isn't a line the snippet printed. Copy it again, from the end of what it printed."],
+  ];
+
+  // When
+  const said = cases.map(([text]) => [text, HostLine.problemWith(text)]);
+
+  // Then
+  assert.deepEqual(said, cases);
 });
 
 test('never hands ssh a user or an address that it would take for an option', () => {
-  assert.equal(HostLine.problemWith(`-oProxyCommand=calc@203.0.113.7 ${KEY}`), 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.');
-  assert.equal(HostLine.problemWith(`ubuntu@-oProxyCommand=calc ${KEY}`), "-oProxyCommand=calc isn't an address.");
-  assert.equal(HostLine.problemWith(`ubu;ntu@203.0.113.7 ${KEY}`), 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.');
+  // Given
+  // What Add a host is given, and what it says is wrong with it.
+  const cases: [string, string][] = [
+    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.'],
+    [`ubuntu@-oProxyCommand=calc ${KEY}`, "-oProxyCommand=calc isn't an address."],
+    [`ubu;ntu@203.0.113.7 ${KEY}`, 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.'],
+  ];
+
+  // When
+  const said = cases.map(([text]) => [text, HostLine.problemWith(text)]);
+
+  // Then
+  assert.deepEqual(said, cases);
 });
 
 test('names a host after its first address, or localhost', () => {
-  const target = HostLine.read(`ubuntu@192.168.1.20,203.0.113.7 ${KEY}`);
-  assert.ok('kind' in target);
-  assert.equal(HostLine.nameOf(target), '192.168.1.20');
-  assert.ok(target.kind === 'ssh');
-  assert.equal(HostLine.addressesOf(target), '192.168.1.20 or 203.0.113.7');
-  assert.equal(HostLine.nameOf({ kind: 'local' }), 'localhost');
+  // Given
+  const targets: HostTarget[] = [twoAddresses(), { kind: 'local' }];
+
+  // When
+  const names = targets.map((target) => HostLine.nameOf(target));
+
+  // Then
+  assert.deepEqual(names, ['192.168.1.20', 'localhost']);
+});
+
+test("gives a host's addresses, for saying where something went wrong", () => {
+  // Given
+  const target = twoAddresses();
+
+  // When
+  const addresses = HostLine.addressesOf(target);
+
+  // Then
+  assert.equal(addresses, '192.168.1.20 or 203.0.113.7');
 });

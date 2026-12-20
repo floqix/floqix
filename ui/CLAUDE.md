@@ -17,7 +17,7 @@ As the user asked, at every level of this folder, the TypeScript that isn't a co
 
 Each goes in the `lib/` or `services/` of what uses it: a component's own in the component's folder, such as `src/components/claude-input/lib/`; what several components use in the folder of the closest component that holds them all; and what no one component's folder holds in `src/lib/` or `src/services/` (see `src/lib/CLAUDE.md`). Only the files named after a component stay beside it: its `.tsx`, `.css` and `.main.ts` (see `src/components/CLAUDE.md`). A test sits beside the file it tests, so a helper's test goes in `lib/` with it. In `scripts/`, the scripts that npm runs stay at the top, and the files they import go in `scripts/lib/`.
 
-Some files from before this rule haven't moved yet, such as the helpers beside `ClaudeInput.tsx`, `src/lib/pagePerformance.ts` and `scripts/dev-server.ts`. Put new files where this section says, not beside those.
+Some files from before this rule haven't moved yet, such as the helpers beside `ClaudeInput.tsx` and `src/lib/pagePerformance.ts`. Put new files where this section says, not beside those.
 
 ## Dependencies
 
@@ -58,6 +58,7 @@ Everything about running the app is in the `run-floqix` skill (`.claude/skills/r
 
 ## Tests
 
+- How a test is written, in given, when and then with one assertion, is in "Tests" in the `coding-style` skill.
 - A test file sits beside the file it tests, with the same name ending in `.test.ts` instead of `.ts`, such as `src/components/claude-input/claudeCommand.main.test.ts`. The tests run on Node's own test runner (`node:test`), so they need no packages (see "Running the app").
 - The tests run in Node, not Electron, so a test can load a `.main.ts` file only when that file doesn't need Electron. Keep what a test needs in such a file, as `claudeCommand.main.ts` keeps how the app starts claude.
 - A test may start the real claude, if nothing it asks goes to the model, such as claude's settings. It skips itself where claude isn't installed.

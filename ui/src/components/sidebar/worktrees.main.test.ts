@@ -2,42 +2,42 @@
 // repositories in a temporary folder, with git's own settings for this computer left
 // out. npm test runs them. They're skipped where git isn't installed.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { after, before, test, type TestContext } from 'node:test';
+import { test, type TestContext } from 'node:test';
+import type { MadeWorktree } from '../../lib/bridge.ts';
 import { Worktrees } from './worktrees.main.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
-// git's settings for the user and the computer stay out of the tests, such as hooks that
-// run on every checkout, or a name and email that the commit of a fork's files would
-// otherwise borrow.
-const saved = { global: process.env.GIT_CONFIG_GLOBAL, system: process.env.GIT_CONFIG_NOSYSTEM };
-let scratch = '';
-before(() => {
-  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-worktrees-'));
-  const config = path.join(scratch, 'gitconfig');
+// A folder for a test's repositories, removed once the test is over, with git's settings
+// for the user and the computer left out until then, such as hooks that run on every
+// checkout, or a name and email that the commit of a fork's files would otherwise borrow.
+function scratch(t: TestContext) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-worktrees-'));
+  const config = path.join(folder, 'gitconfig');
   fs.writeFileSync(config, '');
+  const saved = { global: process.env.GIT_CONFIG_GLOBAL, system: process.env.GIT_CONFIG_NOSYSTEM };
   process.env.GIT_CONFIG_GLOBAL = config;
   process.env.GIT_CONFIG_NOSYSTEM = '1';
-});
-after(() => {
-  if (saved.global === undefined) delete process.env.GIT_CONFIG_GLOBAL;
-  else process.env.GIT_CONFIG_GLOBAL = saved.global;
-  if (saved.system === undefined) delete process.env.GIT_CONFIG_NOSYSTEM;
-  else process.env.GIT_CONFIG_NOSYSTEM = saved.system;
-  fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
-});
+  t.after(() => {
+    if (saved.global === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = saved.global;
+    if (saved.system === undefined) delete process.env.GIT_CONFIG_NOSYSTEM;
+    else process.env.GIT_CONFIG_NOSYSTEM = saved.system;
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  });
+  return folder;
+}
 
 // Runs git in cwd as a test's own user would, and gives what it printed, without the
-// line break at its end. A status line's leading space stays, as it means something.
+// line break at its end. A status line's leading space stays, as it means something. When
+// git fails, it throws, with what git said.
 function git(cwd: string, ...args: string[]) {
   const identity = { GIT_AUTHOR_NAME: 'Test', GIT_AUTHOR_EMAIL: 'test@test', GIT_COMMITTER_NAME: 'Test', GIT_COMMITTER_EMAIL: 'test@test' };
-  const result = spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...identity } });
-  assert.equal(result.status, 0, `git ${args.join(' ')}: ${result.stderr}`);
-  return result.stdout.trimEnd();
+  return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...identity }, stdio: 'pipe' }).trimEnd();
 }
 
 function write(folder: string, name: string, text: string) {
@@ -49,16 +49,31 @@ function read(folder: string, name: string) {
   return fs.readFileSync(path.join(folder, name), 'utf8');
 }
 
+// The files in folder, but git's own, each by its path in folder, with / between folders,
+// and what it holds.
+function files(folder: string) {
+  const found: Record<string, string> = {};
+  for (const name of fs.readdirSync(folder, { recursive: true, encoding: 'utf8' })) {
+    if (name.split(path.sep)[0] === '.git' || !fs.statSync(path.join(folder, name)).isFile()) continue;
+    found[name.split(path.sep).join('/')] = read(folder, name);
+  }
+  return found;
+}
+
 // A folder's path as the disk spells it, to compare two ways of writing one.
 function real(folder: string) {
   return fs.realpathSync.native(folder);
 }
 
+// What Worktrees.make gave, with the fork's folder as the disk spells it (see real).
+function spelled(made: MadeWorktree) {
+  return made.folder === undefined ? made : { ...made, folder: real(made.folder) };
+}
+
 // A repository with a commit, and a session's work on top of it since: a file changed, a
 // change staged, a new file, a deleted one, and one that git ignores.
 function repository(t: TestContext) {
-  const repo = fs.mkdtempSync(path.join(scratch, 'repo-'));
-  t.after(() => fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5 }));
+  const repo = fs.mkdtempSync(path.join(scratch(t), 'repo-'));
   git(repo, 'init', '--quiet');
   write(repo, '.gitignore', 'ignored.txt\n');
   write(repo, 'changed.txt', 'one\n');
@@ -76,117 +91,340 @@ function repository(t: TestContext) {
   return repo;
 }
 
-// What the forks made in a test get: their worktrees are removed after it.
-async function fork(t: TestContext, source: string) {
+// A fork of the session that works in source, for a test that starts from one or looks
+// into one. When the fork can't be made, it throws, saying why; the tests of what
+// Worktrees.make gives call that themselves. The fork's worktree is in the repository's
+// folder, so it goes with it once the test is over.
+async function fork(source: string) {
   const made = await Worktrees.make(source);
-  if (made.error !== undefined) assert.fail(made.error);
-  t.after(() => Worktrees.remove(made.folder));
+  if (made.error !== undefined) throw new Error(made.error);
   return made;
 }
 
-test("a fork's worktree has the session's files as they are now, uncommitted, and the session's stay as they were", { skip: !HAS_GIT }, async (t) => {
+// A repository, and a fork of it whose branch has a commit of its own.
+async function forkWithACommit(t: TestContext) {
+  const repo = repository(t);
+  const made = await fork(repo);
+  git(made.folder, 'add', '--all');
+  git(made.folder, 'commit', '--quiet', '-m', 'the fork');
+  return { repo, made };
+}
+
+test("a fork works in fork-1 in the repository's .claude/worktrees, beside Claude Code's own worktrees", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+
+  // When
+  const made = await Worktrees.make(repo);
+
+  // Then
+  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-1')), from: repo };
+  assert.deepEqual(spelled(made), expected);
+});
+
+test("a fork's worktree has the session's files as they are now", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+
+  // When
+  const made = await fork(repo);
+
+  // Then
+  // Neither the deleted file nor the one git ignores.
+  const expected = { '.gitignore': 'ignored.txt\n', 'changed.txt': 'two\n', 'new.txt': 'new\n', 'staged.txt': 'two\n', 'sub/inner.txt': 'one\n' };
+  assert.deepEqual(files(made.folder), expected);
+});
+
+test("a fork's worktree is on a branch of its own, at the session's commit", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+
+  // When
+  const made = await fork(repo);
+
+  // Then
+  const head = { branch: git(made.folder, 'rev-parse', '--abbrev-ref', 'HEAD'), commit: git(made.folder, 'rev-parse', 'HEAD') };
+  const expected = { branch: 'worktree-fork-1', commit: git(repo, 'rev-parse', 'HEAD') };
+  assert.deepEqual(head, expected);
+});
+
+test("a fork's worktree has the session's changes, not committed", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+
+  // When
+  const made = await fork(repo);
+
+  // Then
+  const changes = git(made.folder, 'status', '--porcelain').split('\n').sort();
+  assert.deepEqual(changes, [' D deleted.txt', ' M changed.txt', ' M staged.txt', '?? new.txt']);
+});
+
+test("making a fork leaves the session's files, index and stash as they were, without the fork among its files", { skip: !HAS_GIT }, async (t) => {
+  // Given
   const repo = repository(t);
   const status = git(repo, 'status', '--porcelain');
   const index = git(repo, 'ls-files', '--stage');
 
-  const made = await fork(t, repo);
+  // When
+  await fork(repo);
 
-  assert.equal(made.from, repo);
-  assert.equal(real(made.folder), real(path.join(repo, '.claude', 'worktrees', 'fork-1')));
-  assert.equal(read(made.folder, 'changed.txt'), 'two\n');
-  assert.equal(read(made.folder, 'staged.txt'), 'two\n');
-  assert.equal(read(made.folder, 'new.txt'), 'new\n');
-  assert.equal(read(made.folder, 'sub/inner.txt'), 'one\n');
-  assert.equal(fs.existsSync(path.join(made.folder, 'deleted.txt')), false);
-  assert.equal(fs.existsSync(path.join(made.folder, 'ignored.txt')), false);
-  // On a branch of its own, at the session's commit, with the changes not committed.
-  assert.equal(git(made.folder, 'rev-parse', '--abbrev-ref', 'HEAD'), 'worktree-fork-1');
-  assert.equal(git(made.folder, 'rev-parse', 'HEAD'), git(repo, 'rev-parse', 'HEAD'));
-  assert.deepEqual(git(made.folder, 'status', '--porcelain').split('\n').sort(), [' D deleted.txt', ' M changed.txt', ' M staged.txt', '?? new.txt']);
-  // The session's files, index and stash are as they were, and the fork isn't among its
-  // files.
-  assert.equal(git(repo, 'status', '--porcelain'), status);
-  assert.equal(git(repo, 'ls-files', '--stage'), index);
-  assert.equal(git(repo, 'stash', 'list'), '');
+  // Then
+  const session = { status: git(repo, 'status', '--porcelain'), index: git(repo, 'ls-files', '--stage'), stash: git(repo, 'stash', 'list') };
+  const expected = { status, index, stash: '' };
+  assert.deepEqual(session, expected);
 });
 
-test("changes in a fork's worktree don't reach the session's folder, nor the other way", { skip: !HAS_GIT }, async (t) => {
+test("changes in a fork's worktree don't reach the session's folder", { skip: !HAS_GIT }, async (t) => {
+  // Given
   const repo = repository(t);
-  const made = await fork(t, repo);
+  const made = await fork(repo);
+
+  // When
   write(made.folder, 'changed.txt', 'the fork\n');
-  write(repo, 'new.txt', 'the session\n');
+
+  // Then
   assert.equal(read(repo, 'changed.txt'), 'two\n');
+});
+
+test("changes in the session's folder don't reach a fork's worktree", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const made = await fork(repo);
+
+  // When
+  write(repo, 'new.txt', 'the session\n');
+
+  // Then
   assert.equal(read(made.folder, 'new.txt'), 'new\n');
 });
 
 test('a session in a folder inside the repository forks into the same folder in the worktree', { skip: !HAS_GIT }, async (t) => {
+  // Given
   const repo = repository(t);
-  const made = await fork(t, path.join(repo, 'sub'));
-  assert.equal(real(made.folder), real(path.join(repo, '.claude', 'worktrees', 'fork-1', 'sub')));
-  assert.equal(read(made.folder, 'inner.txt'), 'one\n');
+
+  // When
+  const made = await Worktrees.make(path.join(repo, 'sub'));
+
+  // Then
+  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-1', 'sub')), from: path.join(repo, 'sub') };
+  assert.deepEqual(spelled(made), expected);
 });
 
-test('each fork gets a worktree of its own, and a fork of a fork goes beside it, with its files', { skip: !HAS_GIT }, async (t) => {
+test("a fork of a session in a folder inside the repository has that folder's files", { skip: !HAS_GIT }, async (t) => {
+  // Given
   const repo = repository(t);
-  const first = await fork(t, repo);
-  const second = await fork(t, repo);
-  assert.equal(real(second.folder), real(path.join(repo, '.claude', 'worktrees', 'fork-2')));
-  write(first.folder, 'from-the-fork.txt', 'fork\n');
-  const third = await fork(t, first.folder);
-  assert.equal(real(third.folder), real(path.join(repo, '.claude', 'worktrees', 'fork-3')));
-  assert.equal(read(third.folder, 'from-the-fork.txt'), 'fork\n');
-  assert.equal(read(third.folder, 'changed.txt'), 'two\n');
-  // A fork's worktree isn't among the files of the next fork made from the session.
+
+  // When
+  const made = await fork(path.join(repo, 'sub'));
+
+  // Then
+  assert.deepEqual(files(made.folder), { 'inner.txt': 'one\n' });
+});
+
+test('each fork gets a worktree of its own', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  await fork(repo);
+
+  // When
+  const second = await Worktrees.make(repo);
+
+  // Then
+  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-2')), from: repo };
+  assert.deepEqual(spelled(second), expected);
+});
+
+test("a fork's worktree isn't among the files of the next fork made from the session", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  await fork(repo);
+
+  // When
+  const second = await fork(repo);
+
+  // Then
   assert.equal(fs.existsSync(path.join(second.folder, '.claude', 'worktrees')), false);
 });
 
+test('a fork of a fork goes beside it', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const first = await fork(repo);
+  await fork(repo);
+
+  // When
+  const third = await Worktrees.make(first.folder);
+
+  // Then
+  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-3')), from: first.folder };
+  assert.deepEqual(spelled(third), expected);
+});
+
+test("a fork of a fork has the first fork's files", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const first = await fork(repo);
+  write(first.folder, 'from-the-fork.txt', 'fork\n');
+
+  // When
+  const made = await fork(first.folder);
+
+  // Then
+  const expected = {
+    '.gitignore': 'ignored.txt\n',
+    'changed.txt': 'two\n',
+    'from-the-fork.txt': 'fork\n',
+    'new.txt': 'new\n',
+    'staged.txt': 'two\n',
+    'sub/inner.txt': 'one\n',
+  };
+  assert.deepEqual(files(made.folder), expected);
+});
+
 test('a repository with no commit yet forks with its files', { skip: !HAS_GIT }, async (t) => {
-  const repo = fs.mkdtempSync(path.join(scratch, 'empty-'));
-  t.after(() => fs.rmSync(repo, { recursive: true, force: true, maxRetries: 5 }));
+  // Given
+  const repo = fs.mkdtempSync(path.join(scratch(t), 'empty-'));
   git(repo, 'init', '--quiet');
   write(repo, 'first.txt', 'first\n');
-  const made = await fork(t, repo);
-  assert.equal(read(made.folder, 'first.txt'), 'first\n');
+
+  // When
+  const made = await fork(repo);
+
+  // Then
+  assert.deepEqual(files(made.folder), { 'first.txt': 'first\n' });
 });
 
 test("a folder that isn't in a git repository can't be forked", { skip: !HAS_GIT }, async (t) => {
-  const plain = fs.mkdtempSync(path.join(scratch, 'plain-'));
-  t.after(() => fs.rmSync(plain, { recursive: true, force: true }));
-  assert.deepEqual(await Worktrees.make(plain), { error: 'Forking needs a git repository.' });
-  const gone = path.join(plain, 'gone');
-  assert.match((await Worktrees.make(gone)).error ?? '', /isn't there any more/);
+  // Given
+  const plain = fs.mkdtempSync(path.join(scratch(t), 'plain-'));
+
+  // When
+  const made = await Worktrees.make(plain);
+
+  // Then
+  assert.deepEqual(made, { error: 'Forking needs a git repository.' });
 });
 
-test("removing a fork's worktree takes its folder and its branch, and leaves the session's alone", { skip: !HAS_GIT }, async (t) => {
+test("a folder that's gone can't be forked", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const gone = path.join(scratch(t), 'gone');
+
+  // When
+  const made = await Worktrees.make(gone);
+
+  // Then
+  assert.match(made.error ?? '', /isn't there any more/);
+});
+
+test("removing a fork's worktree takes its folder", { skip: !HAS_GIT }, async (t) => {
+  // Given
   const repo = repository(t);
-  const made = await Worktrees.make(path.join(repo, 'sub'));
-  if (made.error !== undefined) assert.fail(made.error);
+  const made = await fork(path.join(repo, 'sub'));
+
+  // When
   await Worktrees.remove(made.folder);
-  const worktree = path.join(repo, '.claude', 'worktrees', 'fork-1');
-  assert.equal(fs.existsSync(worktree), false);
+
+  // Then
+  assert.equal(fs.existsSync(path.join(repo, '.claude', 'worktrees', 'fork-1')), false);
+});
+
+test("removing a fork's worktree takes it off git's list of worktrees", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const made = await fork(path.join(repo, 'sub'));
+
+  // When
+  await Worktrees.remove(made.folder);
+
+  // Then
   assert.doesNotMatch(git(repo, 'worktree', 'list'), /fork-1/);
+});
+
+test("removing a fork's worktree takes its branch", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const made = await fork(path.join(repo, 'sub'));
+
+  // When
+  await Worktrees.remove(made.folder);
+
+  // Then
   assert.equal(git(repo, 'branch', '--list', 'worktree-fork-1'), '');
+});
+
+test("removing a fork's worktree leaves the session's files alone", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const made = await fork(path.join(repo, 'sub'));
+
+  // When
+  await Worktrees.remove(made.folder);
+
+  // Then
+  const expected = {
+    '.gitignore': 'ignored.txt\n',
+    'changed.txt': 'two\n',
+    'ignored.txt': 'secret\n',
+    'new.txt': 'new\n',
+    'staged.txt': 'two\n',
+    'sub/inner.txt': 'one\n',
+  };
+  assert.deepEqual(files(repo), expected);
+});
+
+test("removing the session's own folder, or one inside it, leaves the session alone", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+
+  // When
   await Worktrees.remove(repo);
   await Worktrees.remove(path.join(repo, 'sub'));
-  assert.equal(read(repo, 'changed.txt'), 'two\n');
+
+  // Then
+  const expected = {
+    '.gitignore': 'ignored.txt\n',
+    'changed.txt': 'two\n',
+    'ignored.txt': 'secret\n',
+    'new.txt': 'new\n',
+    'staged.txt': 'two\n',
+    'sub/inner.txt': 'one\n',
+  };
+  assert.deepEqual(files(repo), expected);
+});
+
+test("removing a fork's worktree takes it even when its branch has commits of its own", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const { made } = await forkWithACommit(t);
+
+  // When
+  await Worktrees.remove(made.folder);
+
+  // Then
+  assert.equal(fs.existsSync(made.folder), false);
 });
 
 test("a fork's branch with commits of its own stays when its worktree goes", { skip: !HAS_GIT }, async (t) => {
-  const repo = repository(t);
-  const made = await Worktrees.make(repo);
-  if (made.error !== undefined) assert.fail(made.error);
-  git(made.folder, 'add', '--all');
-  git(made.folder, 'commit', '--quiet', '-m', 'the fork');
+  // Given
+  const { repo, made } = await forkWithACommit(t);
+
+  // When
   await Worktrees.remove(made.folder);
-  assert.equal(fs.existsSync(made.folder), false);
+
+  // Then
   assert.notEqual(git(repo, 'branch', '--list', 'worktree-fork-1'), '');
 });
 
 test("a folder named as a fork's worktree that isn't one is left alone", { skip: !HAS_GIT }, async (t) => {
+  // Given
   const repo = repository(t);
   const lookalike = path.join(repo, '.claude', 'worktrees', 'fork-7');
   git(repo, 'init', '--quiet', lookalike);
   write(lookalike, 'mine.txt', 'mine\n');
+
+  // When
   await Worktrees.remove(lookalike);
+
+  // Then
   assert.equal(read(lookalike, 'mine.txt'), 'mine\n');
 });

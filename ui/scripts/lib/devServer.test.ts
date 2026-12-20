@@ -1,4 +1,4 @@
-// Tests for the dev server that `npm run dev` serves the page from (dev-server.ts). npm
+// Tests for the dev server that `npm run dev` serves the page from (devServer.ts). npm
 // test runs them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { createLogger, type HotPayload, type Logger, type ViteDevServer } from 'vite';
-import { DevServer } from './dev-server.ts';
+import { DevServer } from './devServer.ts';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -63,42 +63,62 @@ async function serve(t: TestContext) {
   return { root, warned, socket, changes };
 }
 
-// Waits up to ms for condition to hold, and fails, naming what, if it doesn't.
+// Waits up to ms for condition to hold, and fails, naming what, if it doesn't. A wait
+// that runs out of time isn't an assertion (see "Tests" in the coding-style skill), so it
+// throws.
 async function waitFor(condition: () => boolean, what: string, ms = 10_000) {
   for (const until = Date.now() + ms; !condition(); await sleep(50)) {
-    if (Date.now() > until) assert.fail(`Waited ${ms} ms for ${what}`);
+    if (Date.now() > until) throw new Error(`Waited ${ms} ms for ${what}`);
   }
 }
 
 test('once the main process changes, the page takes in no change and no reload', { timeout: 60_000 }, async (t) => {
+  // Given
   const { root, warned, changes } = await serve(t);
 
+  // When
   // Until then, a change to the page reaches it.
   write(root, 'src/page.js', 'export const page = 2;\n');
   await waitFor(() => changes().length > 0, 'the change to reach the page');
-
   write(root, 'main.ts', '// The main process, changed.\n');
   await waitFor(warned, 'the server to warn that the code changed');
   const before = changes().length;
-
   // Neither a change Vite swaps in, nor one it reloads the page for.
   write(root, 'src/page.js', 'export const page = 3;\n');
   write(root, 'index.html', '<script type="module" src="/src/page.js"></script>\n<p>Changed.</p>\n');
   write(root, 'tsconfig.json', '{ "compilerOptions": {} }\n');
   await sleep(QUIET_MS);
+
+  // Then
   assert.deepEqual(changes().slice(before), []);
 });
 
-test("a change to vite.config.ts doesn't restart the server, and holds the page back too", { timeout: 60_000 }, async (t) => {
-  const { root, warned, socket, changes } = await serve(t);
+test("a change to vite.config.ts doesn't restart the server", { timeout: 60_000 }, async (t) => {
+  // Given
+  const { root, warned, socket } = await serve(t);
 
+  // When
   write(root, 'vite.config.ts', "export default { define: { CHANGED: 'true' } };\n");
   await waitFor(warned, 'the server to warn that the code changed');
   write(root, 'src/page.js', 'export const page = 2;\n');
   await sleep(QUIET_MS);
 
+  // Then
   // A restart would have closed the page's connection, and Vite's client reloads the page
   // once it can connect again.
   assert.equal(socket.readyState, WebSocket.OPEN);
+});
+
+test('a change to vite.config.ts holds the page back too', { timeout: 60_000 }, async (t) => {
+  // Given
+  const { root, warned, changes } = await serve(t);
+
+  // When
+  write(root, 'vite.config.ts', "export default { define: { CHANGED: 'true' } };\n");
+  await waitFor(warned, 'the server to warn that the code changed');
+  write(root, 'src/page.js', 'export const page = 2;\n');
+  await sleep(QUIET_MS);
+
+  // Then
   assert.deepEqual(changes(), []);
 });

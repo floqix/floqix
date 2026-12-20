@@ -49,120 +49,218 @@ function echo(task: Task): StreamMessage {
   };
 }
 
-test('a command that ends in the background as Claude answers is told in a turn claude starts by itself', () => {
-  const tracker = new TaskNotifications();
-  tracker.read(started(COMMAND, true));
-  assert.equal(tracker.pending(), false);
-  tracker.read(ended(COMMAND));
-  assert.equal(tracker.pending(), true);
-  // The turn it ended in, such as one the model's API failed, doesn't tell Claude of it.
-  tracker.read({ type: 'result', subtype: 'success', is_error: true, result: 'API Error: 500 Fake outage.' });
-  assert.equal(tracker.pending(), true);
-  tracker.read(result(COMMAND));
-  assert.equal(tracker.pending(), false);
-});
+// What state says after tracker reads each of messages in turn.
+function afterEach(tracker: TaskNotifications, messages: StreamMessage[], state: () => boolean) {
+  return messages.map((message) => {
+    tracker.read(message);
+    return state();
+  });
+}
 
-test('one that claude tells Claude of within its turn leaves nothing to tell', () => {
+// A tracker that has read Claude start COMMAND in the background and answer while it
+// runs.
+function answeredWhileRunning() {
   const tracker = new TaskNotifications();
-  tracker.read(started(COMMAND, true));
-  tracker.read(ended(COMMAND));
-  tracker.read(echo(COMMAND));
-  assert.equal(tracker.pending(), false);
-  tracker.read(result());
-  assert.equal(tracker.pending(), false);
-});
-
-test('two that end together are told in a turn each', () => {
-  const tracker = new TaskNotifications();
-  tracker.read(started(COMMAND, true));
-  tracker.read(started(OTHER_COMMAND, true));
-  tracker.read(ended(COMMAND));
-  tracker.read(ended(OTHER_COMMAND));
-  tracker.read(result());
-  tracker.read(result(COMMAND));
-  assert.equal(tracker.pending(), true);
-  tracker.read(result(OTHER_COMMAND));
-  assert.equal(tracker.pending(), false);
-});
-
-test('a subagent in the foreground, whose result Claude has already, leaves nothing to tell', () => {
-  const tracker = new TaskNotifications();
-  tracker.read(started(SUBAGENT, false));
-  tracker.read(ended(SUBAGENT));
-  assert.equal(tracker.pending(), false);
-});
-
-test('a task that moves to the background as it runs is told once it ends', () => {
-  const tracker = new TaskNotifications();
-  tracker.read(started(SUBAGENT, false));
-  tracker.read({ type: 'system', subtype: 'task_updated', task_id: SUBAGENT.id, run_id: SUBAGENT.run, patch: { is_backgrounded: true } });
-  tracker.read(ended(SUBAGENT));
-  assert.equal(tracker.pending(), true);
-});
-
-test('a task a subagent started is told to that subagent, not to Claude', () => {
-  const tracker = new TaskNotifications();
-  tracker.read(started(COMMAND, true));
-  tracker.read(ended(COMMAND, { owned_by_subagent: true }));
-  assert.equal(tracker.pending(), false);
-});
-
-test('clear forgets what was left to tell', () => {
-  const tracker = new TaskNotifications();
-  tracker.read(started(COMMAND, true));
-  tracker.read(ended(COMMAND));
-  tracker.clear();
-  assert.equal(tracker.pending(), false);
-});
-
-test('a task runs in the background while claude lists it', () => {
-  const tracker = new TaskNotifications();
-  assert.equal(tracker.running(), false);
-  tracker.read(listed(COMMAND));
-  assert.equal(tracker.running(), true);
-  tracker.read(listed(COMMAND, SUBAGENT));
-  tracker.read(listed(SUBAGENT));
-  assert.equal(tracker.running(), true);
-  tracker.read(listed());
-  assert.equal(tracker.running(), false);
-});
-
-test('a command left in the background after the answer leaves something at work until Claude has been told it ended', () => {
-  const tracker = new TaskNotifications();
-  const atWork = () => tracker.running() || tracker.pending();
   // Claude starts the command in the background, and answers while it runs.
   tracker.read(listed(COMMAND));
   tracker.read(started(COMMAND, true));
   tracker.read(result());
-  assert.equal(atWork(), true);
-  // It ends: claude says so before it takes the command off its list, so there's no
-  // moment in between with nothing at work.
-  const end: StreamMessage[] = [
+  return tracker;
+}
+
+// What claude prints as COMMAND ends: it says so before it takes the command off its
+// list, so there's no moment in between with nothing at work.
+function commandEnd(): StreamMessage[] {
+  return [
     { type: 'system', subtype: 'task_updated', task_id: COMMAND.id, run_id: COMMAND.run, patch: { status: 'completed', end_time: 1797724779973 } },
     ended(COMMAND),
     listed(),
   ];
-  for (const message of end) {
-    tracker.read(message);
-    assert.equal(atWork(), true);
-  }
-  assert.equal(tracker.running(), false);
-  // The turn claude starts by itself tells Claude.
-  tracker.read({ type: 'system', subtype: 'init' });
-  tracker.read(result(COMMAND));
-  assert.equal(atWork(), false);
-});
+}
 
-test('end forgets the tasks and what was left to tell', () => {
+// A tracker that has read two commands start in the background, and the first end.
+function oneOfTwoEnded() {
   const tracker = new TaskNotifications();
   tracker.read(listed(COMMAND, OTHER_COMMAND));
   tracker.read(started(COMMAND, true));
   tracker.read(started(OTHER_COMMAND, true));
   tracker.read(ended(COMMAND));
-  tracker.end();
-  assert.equal(tracker.running(), false);
-  assert.equal(tracker.pending(), false);
-  // A task forgotten is not told once it ends.
+  return tracker;
+}
+
+test('a command that ends in the background as Claude answers is told in a turn claude starts by itself', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  const messages: StreamMessage[] = [
+    started(COMMAND, true),
+    ended(COMMAND),
+    // The turn it ended in, such as one the model's API failed, doesn't tell Claude of it.
+    { type: 'result', subtype: 'success', is_error: true, result: 'API Error: 500 Fake outage.' },
+    result(COMMAND),
+  ];
+
+  // When
+  // Whether claude has a task left to tell Claude of after each.
+  const pending = afterEach(tracker, messages, () => tracker.pending());
+
+  // Then
+  assert.deepEqual(pending, [false, true, true, false]);
+});
+
+test('one that claude tells Claude of within its turn leaves nothing to tell', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  tracker.read(started(COMMAND, true));
+  tracker.read(ended(COMMAND));
+
+  // When
+  // Whether claude has a task left to tell Claude of after its echo, and after the turn.
+  const pending = afterEach(tracker, [echo(COMMAND), result()], () => tracker.pending());
+
+  // Then
+  assert.deepEqual(pending, [false, false]);
+});
+
+test('two that end together are told in a turn each', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  tracker.read(started(COMMAND, true));
+  tracker.read(started(OTHER_COMMAND, true));
+  tracker.read(ended(COMMAND));
   tracker.read(ended(OTHER_COMMAND));
+  tracker.read(result());
+
+  // When
+  // Whether claude has a task left to tell Claude of after the turn for each.
+  const pending = afterEach(tracker, [result(COMMAND), result(OTHER_COMMAND)], () => tracker.pending());
+
+  // Then
+  assert.deepEqual(pending, [true, false]);
+});
+
+test('a subagent in the foreground, whose result Claude has already, leaves nothing to tell', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  tracker.read(started(SUBAGENT, false));
+
+  // When
+  tracker.read(ended(SUBAGENT));
+
+  // Then
+  assert.equal(tracker.pending(), false);
+});
+
+test('a task that moves to the background as it runs is told once it ends', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  tracker.read(started(SUBAGENT, false));
+  tracker.read({ type: 'system', subtype: 'task_updated', task_id: SUBAGENT.id, run_id: SUBAGENT.run, patch: { is_backgrounded: true } });
+
+  // When
+  tracker.read(ended(SUBAGENT));
+
+  // Then
+  assert.equal(tracker.pending(), true);
+});
+
+test('a task a subagent started is told to that subagent, not to Claude', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  tracker.read(started(COMMAND, true));
+
+  // When
+  tracker.read(ended(COMMAND, { owned_by_subagent: true }));
+
+  // Then
+  assert.equal(tracker.pending(), false);
+});
+
+test('clear forgets what was left to tell', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  tracker.read(started(COMMAND, true));
+  tracker.read(ended(COMMAND));
+
+  // When
+  tracker.clear();
+
+  // Then
+  assert.equal(tracker.pending(), false);
+});
+
+test('a task runs in the background while claude lists it', () => {
+  // Given
+  const tracker = new TaskNotifications();
+  const lists = [listed(COMMAND), listed(COMMAND, SUBAGENT), listed(SUBAGENT), listed()];
+
+  // When
+  // Whether a task runs before claude lists any, and after each list.
+  const running = [tracker.running(), ...afterEach(tracker, lists, () => tracker.running())];
+
+  // Then
+  assert.deepEqual(running, [false, true, true, true, false]);
+});
+
+test('a command left in the background after the answer leaves something at work until Claude has been told it ended', () => {
+  // Given
+  const tracker = answeredWhileRunning();
+  const atWork = () => tracker.running() || tracker.pending();
+  const messages: StreamMessage[] = [
+    ...commandEnd(),
+    // The turn claude starts by itself tells Claude.
+    { type: 'system', subtype: 'init' },
+    result(COMMAND),
+  ];
+
+  // When
+  // Whether something is at work after the answer, and after each message that follows.
+  const working = [atWork(), ...afterEach(tracker, messages, atWork)];
+
+  // Then
+  assert.deepEqual(working, [true, true, true, true, true, false]);
+});
+
+test('a command that ended runs no longer once claude takes it off its list', () => {
+  // Given
+  const tracker = answeredWhileRunning();
+
+  // When
+  for (const message of commandEnd()) tracker.read(message);
+
+  // Then
+  assert.equal(tracker.running(), false);
+});
+
+test('end forgets the tasks', () => {
+  // Given
+  const tracker = oneOfTwoEnded();
+
+  // When
+  tracker.end();
+
+  // Then
+  assert.equal(tracker.running(), false);
+});
+
+test('end forgets what was left to tell', () => {
+  // Given
+  const tracker = oneOfTwoEnded();
+
+  // When
+  tracker.end();
+
+  // Then
+  assert.equal(tracker.pending(), false);
+});
+
+test('a task forgotten is not told once it ends', () => {
+  // Given
+  const tracker = oneOfTwoEnded();
+  tracker.end();
+
+  // When
+  tracker.read(ended(OTHER_COMMAND));
+
+  // Then
   assert.equal(tracker.pending(), false);
 });
