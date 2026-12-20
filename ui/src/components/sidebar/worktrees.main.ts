@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { MadeWorktree } from '../../lib/bridge.ts';
+import { NameCandidates } from '../../lib/nameCandidates.main.ts';
 
 // git exiting with a code other than 0 (code), saying why on stderr (message), or not
 // starting at all (missing, when it isn't installed).
@@ -200,9 +201,11 @@ export class Worktrees {
   // are both free: the branch is named worktree-fork-<n>, as Claude Code names the branches
   // of its own worktrees after them.
   private static async freeName(main: string) {
-    for (let n = 1; ; n += 1) {
-      const folder = path.join(Worktrees.worktreesFolder(main), `fork-${n}`);
-      const branch = `worktree-fork-${n}`;
+    const candidates = new NameCandidates((n) => `fork-${n}`);
+    while (true) {
+      const name = candidates.next();
+      const folder = path.join(Worktrees.worktreesFolder(main), name);
+      const branch = `worktree-${name}`;
       if (fs.existsSync(folder)) continue;
       try {
         await Worktrees.git(main, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);

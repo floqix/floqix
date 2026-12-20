@@ -14,6 +14,7 @@ import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
+import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
@@ -282,11 +283,11 @@ export function ClaudeInput({
   // In a chat forked from another's, or rolled back, that has no session of its own yet,
   // where its next message starts one from (see above), or null.
   const forkFrom = useRef(opening?.forkFrom ?? null);
-  // The rollback you've asked for, while its confirmation is open (see rollBack), and a
-  // count of those asked for, so what the main process says of an earlier one that you
-  // closed goes nowhere.
+  // The rollback you've asked for, while its confirmation is open (see rollBack), and
+  // which ask for one is the latest, so what the main process says of an earlier one that
+  // you closed goes nowhere.
   const [rollback, setRollback] = useState<AskedRollback | null>(null);
-  const rollbacksAsked = useRef(0);
+  const rollbackAsks = LatestAsk.useLatestAsk();
   // The run working now and the messages, as of the last change, for the run events.
   const runIdNow = useRef<string | null>(null);
   const messagesNow = useRef(messages);
@@ -720,7 +721,7 @@ export function ClaudeInput({
   async function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || !following) return;
-    const asked = ++rollbacksAsked.current;
+    const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
     const session = sessionId.current ?? forkFrom.current?.sessionId;
     let preview: RollbackPreview;
@@ -731,7 +732,7 @@ export function ClaudeInput({
     } catch (error) {
       preview = { unavailable: error instanceof Error ? error.message : String(error) };
     }
-    if (!alive.current || rollbacksAsked.current !== asked) return;
+    if (!alive.current || !rollbackAsks.isLatest(asked)) return;
     setRollback((now) => (now?.index === index ? { ...now, preview } : now));
   }
 
