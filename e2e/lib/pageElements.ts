@@ -81,7 +81,8 @@ export class PageElements {
         ? `${hit.tagName.toLowerCase()} "${namesOf(hit).find(Boolean)?.slice(0, 60) ?? ''}"`
         : null;
     const text = element instanceof HTMLElement ? element.innerText : (element.textContent ?? '');
-    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, text, covered };
+    const value = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : null;
+    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, text, value, covered };
   };
 
   private readonly page: DevTools;

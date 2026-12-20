@@ -148,10 +148,12 @@ export class App {
   }
 
   // Sends text to Claude from the chat's text box, as typing it there and pressing Enter
-  // does.
+  // does. The box holds the text before Enter goes, or the test fails there, saying so,
+  // rather than later, at what comes of a message that never went.
   async send(text: string) {
     await this.click('Prompt');
     await this.type(text);
+    await this.waitFor(`the text box to hold "${text}"`, 100, async () => (await this.elements.locate('Prompt'))?.value?.includes(text));
     await this.press('Enter');
   }
 
