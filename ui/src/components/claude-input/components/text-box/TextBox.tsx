@@ -168,9 +168,10 @@ export function TextBox({
   const [modifierHeld, setModifierHeld] = useState(false);
   // A steer on its way: the box waits for it before taking another.
   const [steering, setSteering] = useState(false);
-  // How many times Ctrl/Cmd+Enter in the empty box has asked QueuedMessages to steer the
-  // next queued message.
-  const [steerNextRequest, setSteerNextRequest] = useState(0);
+  // The latest press of Ctrl/Cmd+Enter in the empty box that asked QueuedMessages to steer
+  // the next queued message: a new symbol for each press, so QueuedMessages can tell a
+  // press it hasn't acted on yet.
+  const [steerNextRequest, setSteerNextRequest] = useState<symbol>();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const lastSentAt = useRef(0);
   // What you were writing when an edit began, put back when it ends; and the ID of the
@@ -337,7 +338,7 @@ export function TextBox({
     else if (!modifier || !working) send();
     else if (sendable) steer();
     else if (unavailable === undefined && queue.length > 0 && !event.repeat && Date.now() - lastSentAt.current >= STEER_NEXT_AFTER_SEND_MS) {
-      setSteerNextRequest((count) => count + 1);
+      setSteerNextRequest(Symbol('steer next'));
     }
   }
 
