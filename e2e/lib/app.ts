@@ -187,7 +187,10 @@ export class App {
     // graphics card, as a graphics card smooths the edges of icons a little differently.
     const args = [App.UI, '--hidden', `--user-data-dir=${computer.data}`, '--remote-debugging-port=0', '--enable-logging', '--disable-gpu'];
     if (options.claude === true) args.push('--mock-claude');
-    else if (options.claude) args.push(`--mock-claude=${computer.write(['claude-turns.json'], JSON.stringify({ turns: options.claude }))}`);
+    else if (options.claude) {
+      const script = { turns: options.claude, outputs: options.outputs ?? {} };
+      args.push(`--mock-claude=${computer.write(['claude-turns.json'], JSON.stringify(script))}`);
+    }
     args.push(...(options.args ?? []));
     const child = spawn(electron, args, {
       cwd: computer.start,
@@ -224,14 +227,17 @@ export class App {
   // ---- Seeing the page ------------------------------------------------------------------
 
   // A PNG of the page once it has stopped changing, at 800 by 600 and one pixel to each of
-  // the page's, whatever the screen's scaling. What mask points at is painted over, in
-  // magenta, in every screenshot taken while waiting too, such as a figure that changes
-  // from one run to the next. As Playwright's screenshots do, it leaves out the caret,
-  // which blinks once the page has the focus, and stills what moves: an animation that
-  // ends, such as a popup opening, is taken at its end, and one that goes round for as
-  // long as something works, such as a spinner, is stopped, so its element shows as it
-  // stands, as under reduced motion.
-  async screenshot({ mask = [] }: { mask?: Target[] } = {}) {
+  // the page's, whatever the screen's scaling, with the mouse moved out of the way first
+  // (see moveMouseAway), unless pointing says it's pointing at what the screenshot is of,
+  // such as a tooltip. What mask points at is painted over, in magenta, in every
+  // screenshot taken while waiting too, such as a figure that changes from one run to the
+  // next. As Playwright's screenshots do, it leaves out the caret, which blinks once the
+  // page has the focus, and stills what moves: an animation that ends, such as a popup
+  // opening, is taken at its end, and one that goes round for as long as something works,
+  // such as a spinner, is stopped, so its element shows as it stands, as under reduced
+  // motion.
+  async screenshot({ mask = [], pointing = false }: { mask?: Target[]; pointing?: boolean } = {}) {
+    if (!pointing) await this.moveMouseAway();
     await this.page.evaluate(`document.getElementById('e2e-caret') !== null || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'e2e-caret', textContent: '* { caret-color: transparent !important; }' })) !== null`);
     // The page may still be moving, such as a panel sliding in, so this takes a screenshot
     // every half second until three in a row are the same, as Screenshots compares them:
@@ -424,12 +430,21 @@ export class App {
 
   // Closes the app's window from the page, as its close button does, and resolves with
   // the app's exit code once it has quit, as it does when its window closes.
-  async close() {
+  close() {
+    return this.quitBy(async () => {
+      await this.page.send('Runtime.evaluate', { expression: 'appWindow.close()' });
+    });
+  }
+
+  // Does quit, which closes the app's window, such as a click on its close button, and
+  // resolves with the app's exit code once it has quit. The page's coverage is saved
+  // first, when the tests collect it, as the page goes with the window.
+  async quitBy(quit: () => Promise<unknown>) {
     if (!App.running(this.process)) throw new Error(`The app quit before its window closed, with code ${this.process.exitCode ?? this.process.signalCode}.`);
     if (App.COVERAGE) await this.savePageCoverage(App.COVERAGE);
     const exited = new Promise<number | null>((resolve) => this.process.once('exit', resolve));
-    // The page goes with the window, so the call may never be answered.
-    this.page.send('Runtime.evaluate', { expression: 'appWindow.close()' }).catch(() => {});
+    // The page goes with the window, so its last call may never be answered.
+    quit().catch(() => {});
     return Promise.race([
       exited,
       // ref: false, as in waitFor.

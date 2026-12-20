@@ -1,6 +1,7 @@
-// Starts the app as a user would the first time, checks that it looks as it does in the
-// screenshot kept for this operating system (see lib/screenshots.ts), and closes it as
-// its close button would. GitHub runs this on Windows, macOS and Linux (see
+// The app as a whole: it starts as a user would the first time, looking as it does in
+// the screenshot kept for this operating system (see lib/screenshots.ts), and quits when
+// its window closes, from the page, as its close button does, or from that button, where
+// the page draws it. GitHub runs these on Windows, macOS and Linux (see
 // .github/workflows/e2e.yml).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,10 +9,40 @@ import { Computer } from './lib/computer.ts';
 import { Screenshots } from './lib/screenshots.ts';
 
 // Each step that waits gives up first, with a message that names it (see lib/app.ts), so
-// the test's own time limit is only a backstop.
-test('the app starts, looks as it did, and quits when its window closes', { timeout: 300_000 }, async (t) => {
+// a test's own time limit is only a backstop.
+const TIMEOUT = 300_000;
+
+test('the app starts as on a new computer, looking as it did', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const computer = Computer.make(t);
+
+  // When
+  const app = await computer.startApp();
+
+  // Then
+  Screenshots.check({ app: await app.screenshot() });
+});
+
+test('the app quits, with code 0, when its window closes', { timeout: TIMEOUT }, async (t) => {
+  // Given
   const app = await Computer.make(t).startApp();
-  const screenshot = await app.screenshot();
-  assert.equal(await app.close(), 0, 'The app quit with an error.');
-  Screenshots.check({ app: screenshot });
+
+  // When
+  const code = await app.close();
+
+  // Then
+  assert.equal(code, 0);
+});
+
+test("the title bar's close button quits the app, where the page draws the title bar", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // Only Windows' title bar is the page's: other systems draw their own.
+  if (process.platform !== 'win32') return t.skip('The page draws the title bar on Windows only.');
+  const app = await Computer.make(t).startApp();
+
+  // When
+  const code = await app.quitBy(() => app.click({ selector: 'button', name: 'Close' }));
+
+  // Then
+  assert.equal(code, 0);
 });
