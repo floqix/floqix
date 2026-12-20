@@ -27,8 +27,8 @@ import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 // within a turn (a user message with isReplay), or the result of the turn claude started
 // for it.
 //
-// One TaskNotifications follows one run of claude.
-export class TaskNotifications {
+// One BackgroundTaskTracker follows one run of claude.
+export class BackgroundTaskTracker {
   // The IDs of the tasks claude has said run in the background, until it says each has
   // ended.
   private readonly background = new Set<string>();

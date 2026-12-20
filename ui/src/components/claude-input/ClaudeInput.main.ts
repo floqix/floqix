@@ -27,7 +27,7 @@ import type { ToolPermissionAsk } from './lib/interfaces/ToolPermissionAsk.main.
 import { ClaudeSession } from './claudeSession.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
-import { TaskNotifications } from './lib/taskNotifications.main.ts';
+import { BackgroundTaskTracker } from './lib/backgroundTaskTracker.main.ts';
 import { CommandOutput } from './lib/commandOutput.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
@@ -315,7 +315,7 @@ const claudes = new Map<number, TabClaude>();
 // Claude answers, too late for claude to tell Claude of it in that answer, as when it
 // ends while claude waits on a request to the model that then fails, has claude start a
 // turn by itself the moment that answer is done, to tell Claude of it (see
-// TaskNotifications in lib/taskNotifications.main.ts). That turn is part of the
+// BackgroundTaskTracker in lib/backgroundTaskTracker.main.ts). That turn is part of the
 // run: the answer isn't final, and the run goes on, so the page shows Claude still at
 // work rather than done, waiting on you, and then at work again, which would mark its tab
 // unread and tell you twice. The answer waits until claude starts that turn, so that if
@@ -401,7 +401,7 @@ function launchClaude(
   let title: string | undefined;
   const steps = new ClaudeSteps((call) => tell(page, tabId, { type: 'background', call }));
   const forkPoints = new ForkPoints();
-  const notifications = new TaskNotifications();
+  const backgroundTasks = new BackgroundTaskTracker();
   let stderr = '';
   let partial = '';
   // The IDs of the messages written to claude that it hasn't taken in yet.
@@ -539,12 +539,12 @@ function launchClaude(
   // Whether claude has work under way for the chat: a turn; a command or subagent it runs
   // in the background, until it says it has ended, such as a build Claude left running as
   // it answered; or the end of a task in the background that it has still to tell Claude
-  // of, which it starts a turn for at once (see TaskNotifications). The page counts the
+  // of, which it starts a turn for at once (see BackgroundTaskTracker). The page counts the
   // tab as at work until none is left (see 'busy' in RunEvent), so, as the user asked, a
   // tab isn't done while anything works on in the background, nor done and then at work
   // again as Claude starts on what came of it.
   function busy() {
-    return current !== null || notifications.running() || steps.anyInBackground() || notifications.pending();
+    return current !== null || backgroundTasks.running() || steps.anyInBackground() || backgroundTasks.pending();
   }
 
   // Tells the page whether claude has work under way (see busy), each time that changes.
@@ -559,10 +559,10 @@ function launchClaude(
   // works on none, to tell Claude of it. If it hasn't within STALL_MS, it has nothing left
   // to tell after all, so that no longer keeps it at work (see busy).
   function awaitTurn() {
-    if (current || !notifications.pending()) return;
+    if (current || !backgroundTasks.pending()) return;
     clearTimeout(stall);
     stall = setTimeout(() => {
-      notifications.clear();
+      backgroundTasks.clear();
       tellBusy();
     }, STALL_MS);
   }
@@ -614,7 +614,7 @@ function launchClaude(
   // unless it runs something in the background, which it then waits for first.
   function rest() {
     clearTimeout(idle);
-    if (!ending && !current && !notifications.running()) idle = setTimeout(close, IDLE_MS);
+    if (!ending && !current && !backgroundTasks.running()) idle = setTimeout(close, IDLE_MS);
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
@@ -645,7 +645,7 @@ function launchClaude(
       finishRun(now.run.stopping ? { stopped: true, limit, title, steps: steps.take() } : { error, limit, title, steps: steps.take() });
     } else next();
     steps.end();
-    notifications.end();
+    backgroundTasks.end();
     tellBusy();
   }
 
@@ -732,7 +732,7 @@ function launchClaude(
     const now = current;
     showSteps(steps.read(message));
     forkPoints.read(message);
-    notifications.read(message);
+    backgroundTasks.read(message);
     // Starting a turn, or taking in a message, is claude starting on the rest.
     if (message.type === 'system' && message.subtype === 'init') {
       model = message.model;
@@ -742,7 +742,7 @@ function launchClaude(
     } else if (message.type === 'system' && message.subtype === 'status') {
       if (typeof message.permissionMode === 'string') mode = message.permissionMode;
     } else if (message.type === 'system' && message.subtype === 'background_tasks_changed') {
-      // notifications has read which tasks run in the background now.
+      // backgroundTasks has read which tasks run in the background now.
       if (!current) rest();
     } else if (message.type === 'system' && message.subtype === 'session_title_changed') title = message.title;
     else if (message.type === 'rate_limit_event') rateLimit = message.rate_limit_info;
@@ -775,10 +775,10 @@ function launchClaude(
       // claude goes straight on to tell Claude that a task in the background ended, so
       // the run goes on, and the answer waits for that turn (see Going straight on,
       // above). If claude starts none after all, nothing was left to tell.
-      if (notifications.pending()) {
+      if (backgroundTasks.pending()) {
         held = { answer, at: Date.now() };
         stall = setTimeout(() => {
-          notifications.clear();
+          backgroundTasks.clear();
           const last = held;
           held = undefined;
           if (last) finishRun(last.answer, last.at);
