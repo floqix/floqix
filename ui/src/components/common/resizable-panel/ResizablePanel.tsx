@@ -1,12 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import type { Drag } from './lib/Drag';
-
-// Gets a saved width back from localStorage, held within the limits, or the default
-// when none was saved.
-function savedWidth(storageKey: string, defaultWidth: number, clamp: (value: number) => number) {
-  const saved = Number(localStorage.getItem(storageKey));
-  return saved ? clamp(saved) : defaultWidth;
-}
+import { useRef, type PointerEvent, type ReactNode } from 'react';
+import { PanelSlide } from './lib/panelSlide';
+import { PanelWidth } from './lib/panelWidth';
 
 // Where the strip you drag and its line sit, by the edge they're on, kept whole for
 // Tailwind to find. The line stops 28px inside the sidebar's top and bottom, and 20px
@@ -61,103 +55,26 @@ export function ResizablePanel({
   storageKey,
   children,
 }: ResizablePanelProps) {
-  const clamp = (value: number, widest = maxWidth) => Math.round(Math.min(widest, Math.max(minWidth, value)));
-  const [width, setWidth] = useState(() => savedWidth(storageKey, defaultWidth, clamp));
-  const [resizing, setResizing] = useState(false);
+  const sliding = PanelSlide.useSliding(open);
   const panel = useRef<HTMLDivElement>(null);
-  const drag = useRef<Drag | null>(null);
-  // How wide its parent is, for roomBeside (see shown), or null until it's measured.
-  const [room, setRoom] = useState<number | null>(null);
-  // Whether it's sliding: from the moment it opens or closes (shownOpen tells) until a
-  // little after the slide ends.
-  const [shownOpen, setShownOpen] = useState(open);
-  const [sliding, setSliding] = useState(false);
-  if (open !== shownOpen) {
-    setShownOpen(open);
-    setSliding(true);
-  }
+  const width = PanelWidth.usePanelWidth(panel, { edge, defaultWidth, minWidth, maxWidth, roomBeside, storageKey });
 
-  // The width it shows at while open: the width set, held within what roomBeside leaves
-  // it, as its maxWidth below holds it. What's in it keeps that width as it slides.
-  const shown = roomBeside === undefined || room === null ? width : clamp(room - roomBeside, width);
-
-  // Its parent's width, measured before the window paints, and again as it changes.
-  useLayoutEffect(() => {
-    const parent = panel.current?.parentElement;
-    if (!parent || roomBeside === undefined) return;
-    setRoom(parent.clientWidth);
-    const observer = new ResizeObserver(() => setRoom(parent.clientWidth));
-    observer.observe(parent);
-    return () => observer.disconnect();
-  }, [roomBeside]);
-
-  useEffect(() => {
-    if (!sliding) return;
-    const timer = window.setTimeout(() => setSliding(false), 400);
-    return () => window.clearTimeout(timer);
-  }, [sliding, shownOpen]);
-
-  // A drag also ends if the window loses focus mid-drag, such as on Alt+Tab, when the
-  // button's release may never reach us.
-  useEffect(() => {
-    if (!resizing) return;
-    window.addEventListener('blur', handleResizeEnd);
-    return () => window.removeEventListener('blur', handleResizeEnd);
-  }, [resizing]);
-
-  // The edge keeps up with the pointer however fast it moves, in either direction. The
-  // handle captures the pointer, so every move reaches it even over the panel's content
-  // or outside the window, and each move sets the width from where the drag started
-  // instead of adding up small steps. The drag starts from the width on screen, which
-  // roomBeside may hold under the one set, so the edge moves as soon as the pointer does.
+  // A press of the main button on the edge starts a drag of it.
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    const box = panel.current;
-    if (event.button !== 0 || !box) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const shown = box.getBoundingClientRect().width;
-    const startWidth = Math.abs(shown - width) > 0.5 ? Math.round(shown) : width;
-    const room = box.parentElement?.clientWidth;
-    drag.current = {
-      handle: event.currentTarget,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startWidth,
-      widest: roomBeside === undefined || !room ? maxWidth : clamp(room - roomBeside),
-      width: startWidth,
-      changed: false,
-    };
-    setResizing(true);
+    if (event.button !== 0) return;
+    width.startDrag(event);
   }
 
-  // Dragging the left edge to the left widens the panel, as does dragging the right edge
-  // to the right.
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
-    const current = drag.current;
-    if (!current) return;
-    const delta = edge === 'left' ? current.startX - event.clientX : event.clientX - current.startX;
-    const next = clamp(current.startWidth + delta, current.widest);
-    if (!current.changed && next === current.startWidth) return;
-    current.changed = true;
-    current.width = next;
-    setWidth(next);
+    width.dragTo(event.clientX);
   }
 
-  // A press that doesn't move the edge saves nothing.
   function handleResizeEnd() {
-    const current = drag.current;
-    if (!current) return;
-    drag.current = null;
-    if (current.handle.hasPointerCapture(current.pointerId)) {
-      current.handle.releasePointerCapture(current.pointerId);
-    }
-    if (current.changed) localStorage.setItem(storageKey, String(current.width));
-    setResizing(false);
+    width.endDrag();
   }
 
   function handleDoubleClick() {
-    setWidth(defaultWidth);
-    localStorage.setItem(storageKey, String(defaultWidth));
+    width.reset();
   }
 
   return (
@@ -165,11 +82,12 @@ export function ResizablePanel({
       ref={panel}
       className={`relative shrink-0 ${sliding ? SLIDE : ''}`}
       style={{
-        width: open ? shown : 0,
+        width: open ? width.shown : 0,
         maxWidth: roomBeside === undefined ? undefined : `max(${minWidth}px, calc(100% - ${roomBeside}px))`,
       }}
     >
-      <div inert={!open} className={`absolute inset-y-0 ${CONTENT[edge]}`} style={{ width: shown }}>
+      {/* What's in it keeps the width it shows at as it slides. */}
+      <div inert={!open} className={`absolute inset-y-0 ${CONTENT[edge]}`} style={{ width: width.shown }}>
         {children}
       </div>
       {open && (
@@ -192,7 +110,7 @@ export function ResizablePanel({
       )}
       {/* While dragging, a clear layer over the whole window keeps the resize cursor
           wherever the pointer goes and stops text being selected. */}
-      {resizing && <div className="fixed inset-0 z-50 cursor-col-resize select-none" />}
+      {width.resizing && <div className="fixed inset-0 z-50 cursor-col-resize select-none" />}
     </div>
   );
 }
