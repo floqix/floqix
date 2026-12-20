@@ -42,19 +42,7 @@ export class Notifications {
         return;
       }
       Notifications.attract(win);
-      if (!Notification.isSupported()) return;
-      Notifications.shown.get(tabId)?.close();
-      const notification = new Notification({ title, body });
-      notification.on('click', () => {
-        if (Notifications.shown.get(tabId) === notification) Notifications.shown.delete(tabId);
-        if (win.isDestroyed()) return;
-        if (win.isMinimized()) win.restore();
-        win.show();
-        win.focus();
-        Bridge.send(win.webContents, 'notifications:open', tabId);
-      });
-      Notifications.shown.set(tabId, notification);
-      notification.show();
+      Notifications.show(tabId, title, body, () => Notifications.openTab(win, tabId));
     });
 
     // The notifications go when the app quits. In the system's notification centre, a
@@ -64,6 +52,31 @@ export class Notifications {
       for (const notification of Notifications.shown.values()) notification.close();
       Notifications.shown.clear();
     });
+  }
+
+  // Shows the system's notification (title, body) about the tab numbered tabId, where the
+  // system can show one, in place of the tab's earlier one (see shown), and calls onClick
+  // when it's clicked.
+  private static show(tabId: number, title: string, body: string, onClick: () => void) {
+    if (!Notification.isSupported()) return;
+    Notifications.shown.get(tabId)?.close();
+    const notification = new Notification({ title, body });
+    notification.on('click', () => {
+      if (Notifications.shown.get(tabId) === notification) Notifications.shown.delete(tabId);
+      onClick();
+    });
+    Notifications.shown.set(tabId, notification);
+    notification.show();
+  }
+
+  // Brings win forward and has its page open the tab numbered tabId, unless the window has
+  // gone.
+  private static openTab(win: BrowserWindow, tabId: number) {
+    if (win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    Bridge.send(win.webContents, 'notifications:open', tabId);
   }
 
   // Until you come back to the app, its window asks for your attention. Electron's
