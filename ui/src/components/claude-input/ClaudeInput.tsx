@@ -17,6 +17,7 @@ import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { RunEvents } from './lib/runEvents';
+import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
@@ -360,34 +361,10 @@ export function ClaudeInput({
   // tab's claude has other work under way, such as a command or subagent that works on in
   // the background of an answer, as the user asked (see claudeBusy).
   const busy = working || claudeBusy;
-  // Whether the session was at work as of the last render, to tell when it starts and
-  // stops, and when the answer that ended its last run came (see take), until the sidebar
-  // has been told.
-  const wasBusy = useRef(false);
-  const answeredAt = useRef<number | null>(null);
-  // The session is done once Claude's answer has come and nothing is at work, unless the
-  // next queued message goes now (see below), which keeps it at work, as when you stop
-  // Claude with a message waiting. Only then is the sidebar told that it stopped, so the
-  // tab isn't marked as having an answer you haven't seen while Claude goes on to the
-  // queued message, or while its commands and subagents work on in the background and
-  // Claude answers what came of them. A session at work without a run, such as one whose
-  // subagents work on as the chat starts over, is told as working from the last message
-  // you sent. It's told before the window paints, so the tab never shows a finished tab's
-  // mark for a frame on the way, and this checks after every render rather than only when
-  // the session stops, as an answer a chat takes up as it starts over comes while it
-  // wasn't at work (see takeUp).
-  useLayoutEffect(() => {
-    const was = wasBusy.current;
-    wasBusy.current = busy;
-    if (busy && !was && !working) {
-      onWorkingChange?.(true, messages.findLast((message) => message.role === 'user')?.at ?? Date.now());
-    }
-    if (busy || nextGoes) return;
-    if (answeredAt.current !== null) onWorkingChange?.(false, answeredAt.current);
-    else if (was) onWorkingChange?.(false, Date.now());
-    answeredAt.current = null;
-    if (was) onDone?.(failed);
-  });
+  // Tells the sidebar when the session starts working by itself, when it stops, and when
+  // Claude is done: once its answer has come and nothing is at work, unless the next
+  // queued message goes now (see below), which keeps the session at work (see WorkReport).
+  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes, failed, messages }, onWorkingChange, onDone);
 
   // Shows the prompt, with when it was sent and the files attached to it, and sends it to
   // the claude CLI (see ClaudeInput.main.ts) in the permission mode picked for it, with
@@ -483,7 +460,7 @@ export function ClaudeInput({
     setRunId(null);
     setWaitingSince(null);
     // The sidebar learns the answer came once Claude is done (see above).
-    answeredAt.current = answer.at;
+    workReport.answered(answer.at);
   }
 
   // What Claude waits on you to allow or deny in the run working now (list), which the
