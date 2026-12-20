@@ -434,21 +434,21 @@ export class MockClaudeCli extends ClaudeCli {
 
   // Prints the line of the turn with that index, and ends the turn once every line of it
   // has been printed. A request of claude's to the app, such as one to use a tool, holds
-  // the lines after it until the app answers it (see answered).
+  // the lines after it until the app answers it (see answered): from before it's printed,
+  // as the app may answer it as it reads it, as it does a call you've allowed already.
   private printLine(turn: Turn, index: number) {
     const entry = turn.lines[index];
     entry.printed = true;
     // The turn's lines are claude's messages, as JSON.
     const message = JSON.parse(entry.line) as { type?: unknown; request_id?: unknown };
-    this.print(this.ofSession(message));
-    if (this.turn !== turn) return;
-    if (message.type === 'control_request' && typeof message.request_id === 'string') {
+    const asks = message.type === 'control_request' && typeof message.request_id === 'string';
+    if (asks && typeof message.request_id === 'string') {
       for (const timer of turn.timers) clearTimeout(timer);
       turn.timers = [];
       turn.waitingOn = { id: message.request_id, at: entry.at };
-      return;
     }
-    if (!turn.lines.every((each) => each.printed)) return;
+    this.print(this.ofSession(message));
+    if (asks || this.turn !== turn || !turn.lines.every((each) => each.printed)) return;
     this.turn = null;
     this.next();
   }

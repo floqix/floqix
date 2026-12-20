@@ -249,6 +249,25 @@ test("a request of claude's holds the rest of its turn until the app answers it,
   assert.equal(printed.at(-1)?.type, 'control_request');
 });
 
+test('an answer the app gives as it reads the request, as for a call allowed already, lets the turn go on', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, [], [ASKING]);
+  cli.on('stdout', (text) => {
+    if (text.includes('"control_request"')) cli.write(answerLine('ask-1', { behavior: 'allow', updatedInput: {} }));
+  });
+  cli.write(messageLine(FIRST, 'Edit notes.txt'));
+
+  // When
+  // Node's mock clock sets a timer started during a tick from the tick's end, so this
+  // ticks to the request first.
+  tick(1800);
+  tick(700);
+
+  // Then
+  assert.deepEqual(replies(printed), ['Edited.']);
+});
+
 test('a denial that stops Claude there ends the turn as a stop does', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { cli, printed, tick } = start(t, [], [ASKING]);
