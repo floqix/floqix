@@ -91,6 +91,12 @@ export class App {
     await this.waitFor(`${count} of ${PageElements.describe(target)} to show`, 100, async () => (await this.elements.count(target)) === count);
   }
 
+  // The text of each of what target points at that shows now, as it shows, with each run
+  // of spaces and line breaks as one space, in the page's order.
+  async texts(target: Target) {
+    return (await this.elements.locateAll(target)).map((found) => found.text.replace(/\s+/g, ' ').trim());
+  }
+
   // Waits until what target points at shows and has stopped moving, such as the text box
   // sliding down after a chat's first message.
   async waitUntilStill(target: Target) {
