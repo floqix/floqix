@@ -4,7 +4,7 @@ import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
 
 export class SearchSkills {
   // Skills A to Z, by name, then by folder.
-  static byName(skills: SessionSkill[]) {
+  static sortedByName(skills: SessionSkill[]) {
     return [...skills].sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
   }
 
@@ -12,9 +12,9 @@ export class SearchSkills {
   // is empty.
   static search(skills: SessionSkill[], query: string): SessionSkill[] {
     const typed = query.trim().toLowerCase();
-    if (!typed) return SearchSkills.byName(skills);
+    if (!typed) return SearchSkills.sortedByName(skills);
     const scored: { skill: SessionSkill; score: number }[] = [];
-    for (const skill of SearchSkills.byName(skills)) {
+    for (const skill of SearchSkills.sortedByName(skills)) {
       const value = SearchSkills.score(skill, typed);
       if (value !== undefined) scored.push({ skill, score: value });
     }

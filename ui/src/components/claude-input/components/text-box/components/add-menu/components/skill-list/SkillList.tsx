@@ -33,8 +33,8 @@ function entriesFor(library: SessionSkill[], query: string, installedAtOpen: str
   const pick = (paths: string[]) => paths.flatMap((path) => installable.filter((skill) => skill.path === path));
   group('In this session', pick(installedAtOpen));
   group('Recently used', pick(recentAtOpen.filter((path) => !installedAtOpen.includes(path))).slice(0, RECENT));
-  group('All skills', SearchSkills.byName(installable));
-  group('Always on', SearchSkills.byName(library.filter((skill) => skill.always)));
+  group('All skills', SearchSkills.sortedByName(installable));
+  group('Always on', SearchSkills.sortedByName(library.filter((skill) => skill.always)));
   return entries;
 }
 

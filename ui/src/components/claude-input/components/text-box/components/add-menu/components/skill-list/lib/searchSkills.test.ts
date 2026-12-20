@@ -36,7 +36,7 @@ test('sorts skills A to Z by name', () => {
   const skills = SKILLS;
 
   // When
-  const sorted = SearchSkills.byName(skills);
+  const sorted = SearchSkills.sortedByName(skills);
 
   // Then
   assert.deepEqual(names(sorted), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
