@@ -4,6 +4,7 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/reply-actions/CLAUDE.md`.
+- Every session has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
 ## One claude for the whole chat
 

@@ -4,6 +4,8 @@
 
 A desktop app for working with Claude Code.
 
+[floqix.com](https://floqix.com)
+
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 </div>
