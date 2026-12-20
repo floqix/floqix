@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import { FileCard } from './components/FileCard';
 import { ImageTile } from './components/ImageTile';
 import { RemoveButton } from './components/RemoveButton';
+import { FileRowScroll } from './lib/fileRowScroll';
 
 // The files attached to the message you're writing, in a row above the text: an image
 // as a 56px square of itself (ImageTile), any other file as a card with its name, type
@@ -19,15 +19,8 @@ interface AttachedFilesProps {
 }
 
 export function AttachedFiles({ files, onRemove }: AttachedFilesProps) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  const shown = useRef(files.length);
-
-  useEffect(() => {
-    const added = files.length > shown.current;
-    shown.current = files.length;
-    const scroller = scrollerRef.current;
-    if (added && scroller) scroller.scrollLeft = scroller.scrollWidth;
-  }, [files.length]);
+  // The row moves to its end when a file is added (see FileRowScroll).
+  const scrollerRef = FileRowScroll.useNewestInView(files.length);
 
   return (
     <div className="px-3 pt-3">

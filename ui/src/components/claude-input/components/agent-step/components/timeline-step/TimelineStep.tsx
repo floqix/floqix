@@ -10,7 +10,7 @@ import { ToolTitle } from '@/components/claude-input/toolTitle';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
 import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import { ToolCallBox } from './components/ToolCallBox';
+import { ToolCallBox } from './components/tool-call-box/ToolCallBox';
 import type { Todo } from './lib/Todo';
 
 const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint

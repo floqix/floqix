@@ -2,7 +2,7 @@
 // follow the Claude Code extension for VS Code's. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AgentDetails } from '../../../../lib/bridge.ts';
+import type { AgentDetails, Step } from '../../../../lib/bridge.ts';
 import type { AgentState } from '../../subagents.ts';
 import type { Subagent } from '../../lib/interfaces/Subagent.ts';
 import { MapText } from './mapText.ts';
@@ -76,6 +76,85 @@ test('a subagent is named by its description, or else "Agent"', () => {
 
   // Then
   assert.deepEqual(names, ['Look around', 'Agent', 'Agent']);
+});
+
+test("a subagent's facts are its state, type and model, and where it works", () => {
+  // Given
+  const working = subagent('working', { startedAt: 0, type: 'general-purpose', model: 'Opus 5.5', background: false });
+
+  // When
+  const facts = MapText.agentFacts(working);
+
+  // Then
+  assert.equal(facts, 'Working · general-purpose · Opus 5.5 · foreground');
+});
+
+test("a subagent's facts leave out what claude has not said", () => {
+  // Given
+  const subagents = [subagent('finished'), subagent('failed', { startedAt: 0, background: true })];
+
+  // When
+  const facts = subagents.map(MapText.agentFacts);
+
+  // Then
+  assert.deepEqual(facts, ['Finished', 'Failed · background']);
+});
+
+test("a subagent's prompt ends in an ellipsis when the app kept only its start", () => {
+  // Given
+  const prompts = [{ prompt: 'Look around' }, { prompt: 'Look', promptCut: true }, { prompt: '' }, {}];
+  const subagents = prompts.map((input) => ({ ...subagent('working'), call: { ...subagent('working').call, input } }));
+
+  // When
+  const said = subagents.map(MapText.agentPrompt);
+
+  // Then
+  assert.deepEqual(said, ['Look around', 'Look…', '', '']);
+});
+
+test('why a subagent failed is what its call answered, once it has failed', () => {
+  // Given
+  const answered = (state: AgentState) => ({ ...subagent(state), call: { ...subagent(state).call, result: '  Timed out\n' } });
+  const subagents = [answered('failed'), answered('finished')];
+
+  // When
+  const said = subagents.map(MapText.agentFailure);
+
+  // Then
+  assert.deepEqual(said, ['Timed out', '']);
+});
+
+test("a finished subagent's report is the last thing it said", () => {
+  // Given
+  const steps: Step[] = [
+    { id: 'a', type: 'text', text: 'Looking.' },
+    { id: 'b', type: 'tool', tool: 'Read', kind: 'tool', status: 'done', input: {} },
+    { id: 'c', type: 'text', text: 'Found it.' },
+  ];
+  const subagents = [{ ...subagent('finished'), steps }, { ...subagent('working'), steps }];
+
+  // When
+  const reports = subagents.map((each) => MapText.agentReport(each)?.text);
+
+  // Then
+  assert.deepEqual(reports, ['Found it.', undefined]);
+});
+
+test('the count of tool calls says how many are shown, when claude says of more', () => {
+  // Given
+  // How many are shown, how many claude says were made, and whether the subagent works.
+  const counts: [number, number | undefined, boolean][] = [
+    [3, undefined, false],
+    [3, 14, false],
+    [3, 13, true],
+    [3, 14, true],
+  ];
+
+  // When
+  const said = counts.map(([shown, made, working]) => MapText.callCount(shown, made, working));
+
+  // Then
+  assert.deepEqual(said, ['3', '3 of 14 shown', '3', '3 of 14 shown']);
 });
 
 test('the context is said once an answer has said it', () => {

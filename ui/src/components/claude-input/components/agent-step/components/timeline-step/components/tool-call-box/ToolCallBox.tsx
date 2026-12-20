@@ -2,8 +2,9 @@
 // step was given and what came of it, drawn as the Claude Code extension for VS Code
 // draws it, as the user asked. Our own code, with the chat's colours and text styles.
 
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
+import { ClippedText } from './lib/clippedText';
 
 // The box's hairlines, as the chat's other boxes have them.
 const BORDER = 'border-border';
@@ -46,27 +47,14 @@ interface BoxRowProps {
 }
 
 function BoxRow({ label, text, error = false }: BoxRowProps) {
-  const content = useRef<HTMLDivElement>(null);
-  // Whether the text is taller than the row shows of it, and whether it's open.
-  const [clipped, setClipped] = useState(false);
+  // Whether the row is open, and whether its text is taller than the row shows of it
+  // (see ClippedText).
   const [open, setOpen] = useState(false);
-
-  useLayoutEffect(() => {
-    const element = content.current;
-    if (!element || open) return undefined;
-    const measure = () => setClipped(element.scrollHeight > element.clientHeight + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [text, open]);
-
+  const { ref: content, clipped } = ClippedText.useClipped(text, open);
   const opens = clipped || open;
 
   function handleClick() {
-    if (!opens) return;
-    const selection = window.getSelection();
-    if (selection && !selection.isCollapsed && content.current?.contains(selection.anchorNode)) return;
+    if (!opens || ClippedText.hasSelectionIn(content.current)) return;
     setOpen(!open);
   }
 
