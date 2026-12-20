@@ -298,13 +298,9 @@
   --color-working: #2563eb;
 
   /* The green of what's done: the check on a tab with an answer, the check after
-     copying, and lines a change added. */
+     copying, lines a change added, and the icon of an open pull request in a chat's
+     side panel, as GitHub colours one. */
   --color-success: #16a34a;
-
-  /* The purple of a pull request that's merged, GitHub's own, as everyone who uses
-     GitHub knows a merge by it.
-     In this repo: src/pages/artifacts-review/ (a design review). */
-  --color-merged: #8250df;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
      a steer that failed, and the note that a diff was cut short. */
