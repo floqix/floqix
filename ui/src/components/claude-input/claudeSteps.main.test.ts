@@ -2,6 +2,7 @@
 // claudeSteps.main.ts), for a subagent's steps above all. The messages are written as
 // claude prints them in stream-json. npm test runs them.
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { test } from 'node:test';
 import type { Step, ToolStep } from '../../lib/bridge.ts';
 import type { ContentBlock } from './ClaudeInput.main.ts';
@@ -9,13 +10,10 @@ import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
 
-let uuid = 0;
-
 // A message of Claude's with these blocks, from the subagent started by the call with
-// the ID parent when there is one.
+// the ID parent when there is one. Each has an ID of its own, as claude gives each.
 function assistant(content: ContentBlock[], parent: string | null = null): StreamMessage {
-  uuid += 1;
-  return { type: 'assistant', uuid: `uuid-${uuid}`, parent_tool_use_id: parent, message: { content } };
+  return { type: 'assistant', uuid: crypto.randomUUID(), parent_tool_use_id: parent, message: { content } };
 }
 
 // A tool call, as a block of one of Claude's messages.
