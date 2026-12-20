@@ -1,9 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { TaskOutput } from '@/lib/bridge';
-
-// How often the output is read again while the command runs, in ms, as the Claude Code
-// extension for VS Code reads it.
-const READ_MS = 1000;
+import { useMemo, useRef } from 'react';
+import { KeepAtEnd } from '@/components/claude-input/components/command-card/lib/keepAtEnd';
+import { TaskOutputReader } from '@/components/claude-input/components/command-card/lib/taskOutputReader';
 
 // Escape sequences a terminal reads as colours and cursor moves, which would show here
 // as clutter such as [0m.
@@ -14,15 +11,15 @@ const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 // command line (command) on a slightly darker band, and under a hairline what it printed,
 // in the chat's grey, up to 256px tall before it scrolls, both 11px mono. It keeps to
 // its end as lines come while you're at its end: scrolling up more than 4px stops that,
-// and scrolling back down starts it again. A line a progress bar rewrote shows only its
-// last state, and colour codes are left out. Under the card, in the grey's 12px, when
-// what's shown is only the end: "Showing the end of 12.3 KB of output."
+// and scrolling back down starts it again (see KeepAtEnd). A line a progress bar rewrote
+// shows only its last state, and colour codes are left out. Under the card, in the grey's
+// 12px, when what's shown is only the end: "Showing the end of 12.3 KB of output."
 //
 // It reads the output from the tab's claude (tabId) by the command's task ID (taskId), at
-// once and then each second while the command runs (running), and once more as it ends.
-// Until it has some it says "No output yet" while the command runs, or "No output" once
-// it has ended; and when claude can't read it, such as after the app restarted, "The
-// output isn't available."
+// once and then each second while the command runs (running), and once more as it ends
+// (see TaskOutputReader). Until it has some it says "No output yet" while the command
+// runs, or "No output" once it has ended; and when claude can't read it, such as after
+// the app restarted, "The output isn't available."
 interface OutputTailProps {
   tabId: number;
   taskId: string | undefined;
@@ -31,19 +28,13 @@ interface OutputTailProps {
 }
 
 export function OutputTail({ tabId, taskId, running, command }: OutputTailProps) {
-  const read = useTaskOutput(tabId, taskId, running);
+  const read = TaskOutputReader.useTaskOutput(tabId, taskId, running);
   const outputRef = useRef<HTMLPreElement | null>(null);
-  const atEnd = useRef(true);
   const text = useMemo(() => (read && read.error === undefined ? shownOutput(read.output, read.truncated) : ''), [read]);
-
-  useLayoutEffect(() => {
-    const element = outputRef.current;
-    if (element && atEnd.current) element.scrollTop = element.scrollHeight;
-  }, [text]);
+  const keepAtEnd = KeepAtEnd.useKeepAtEnd(outputRef, text);
 
   function handleScroll() {
-    const element = outputRef.current;
-    if (element) atEnd.current = element.scrollHeight - element.scrollTop - element.clientHeight <= 4;
+    keepAtEnd.scrolled();
   }
 
   let note: string | undefined;
@@ -86,30 +77,4 @@ function shownOutput(output: string, truncated: boolean) {
     .split('\n')
     .map((line) => line.replace(/\r$/, '').split('\r').at(-1) ?? '');
   return (truncated ? lines.slice(1) : lines).join('\n');
-}
-
-// The end of the output of the command with the task ID taskId, read from the claude of
-// the tab numbered tabId at once and then every READ_MS while it runs (running), and once
-// more when it stops running; undefined until the first read comes.
-function useTaskOutput(tabId: number, taskId: string | undefined, running: boolean) {
-  const [read, setRead] = useState<TaskOutput | undefined>(undefined);
-  useEffect(() => {
-    if (!taskId) return undefined;
-    let live = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    function readNow() {
-      if (!taskId) return;
-      window.claude.taskOutput({ tabId, taskId }).then((result) => {
-        if (!live) return;
-        setRead(result);
-        if (running) timer = setTimeout(readNow, READ_MS);
-      });
-    }
-    readNow();
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [tabId, taskId, running]);
-  return read;
 }
