@@ -38,9 +38,9 @@ export function MessageFold({ children }: MessageFoldProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   // The folded height in px, or undefined while the whole message fits (see FoldHeight).
   const foldHeight = FoldHeight.useFoldHeight(clipRef, contentRef);
-  // Whether it's open, and the height it's heading for while it opens or closes (see
-  // FoldMotion).
-  const { open, heading, motion } = FoldMotion.useFoldMotion();
+  // Whether it's open, and how its height moves as it opens and closes (see FoldMotion).
+  const motion = FoldMotion.useFoldMotion();
+  const open = motion.isOpen();
 
   // Opens or closes the fold: from the fold to the whole text, or from the whole text to
   // the fold, or at once under reduced motion.
@@ -52,7 +52,7 @@ export function MessageFold({ children }: MessageFoldProps) {
 
   const folds = foldHeight !== undefined;
   const folded = folds && !open;
-  const height = heading ? heading.height : folded ? foldHeight : undefined;
+  const height = motion.isMoving() ? motion.heading() : folded ? foldHeight : undefined;
 
   return (
     <>
@@ -61,7 +61,7 @@ export function MessageFold({ children }: MessageFoldProps) {
         id={clipId}
         className={folds ? 'message-fold' : undefined}
         data-folded={folded ? '' : undefined}
-        data-animating={heading ? '' : undefined}
+        data-animating={motion.isMoving() ? '' : undefined}
         style={height === undefined ? undefined : { height }}
         onTransitionEnd={(event) => {
           if (event.target === event.currentTarget && event.propertyName === 'height') motion.finish();

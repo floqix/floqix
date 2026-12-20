@@ -2,52 +2,63 @@
 // THIRD_PARTY_NOTICES.md. Modified from the original: its opening and closing in a class
 // of their own.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
-// The height a fold is heading for while it opens or closes.
-type Heading = { height: number | undefined };
+// Where a fold is: whether it's open, and while it opens or closes (moving), the height
+// it's heading for, if it's known.
+type FoldState = { open: boolean; moving: boolean; heading: number | undefined };
 
 // Whether a long message's fold is open (see MessageFold), and how its height moves as it
 // opens and closes: from where it is to where it's going, over the 220ms MessageFold.css
-// gives the move. While it moves, the fold is drawn at the height it's heading for.
+// gives the move. While it moves, the fold is drawn at the height it's heading for. One
+// FoldMotion moves one fold, made for it by useFoldMotion.
 export class FoldMotion {
   // Ends a move that never reports its end. A little over the 220ms the height takes
   // (MessageFold.css).
   private static readonly FALLBACK_MS = 300;
 
-  private readonly setOpen: (open: boolean) => void;
-  private readonly setHeading: (heading: Heading | undefined) => void;
+  // Where the fold is, and what to tell when that changes.
+  private now: FoldState = { open: false, moving: false, heading: undefined };
+  private readonly listeners = new Set<() => void>();
   private fallbackTimer: number | undefined;
 
-  private constructor(setOpen: (open: boolean) => void, setHeading: (heading: Heading | undefined) => void) {
-    this.setOpen = setOpen;
-    this.setHeading = setHeading;
+  // The motion of the fold that calls it, made once for it, which draws the fold again
+  // each time where it is changes.
+  static useFoldMotion() {
+    const made = useRef<FoldMotion | null>(null);
+    made.current ??= new FoldMotion();
+    const motion = made.current;
+    useSyncExternalStore(motion.subscribe, motion.state);
+    useEffect(() => () => motion.stopTimer(), [motion]);
+    return motion;
   }
 
-  // For the component that calls it: whether its fold is open, the height the fold is
-  // heading for while it opens or closes (undefined once it's still), and the motion that
-  // opens and closes it, made once for it.
-  static useFoldMotion() {
-    const [open, setOpen] = useState(false);
-    const [heading, setHeading] = useState<Heading>();
-    const motion = useRef<FoldMotion | null>(null);
-    motion.current ??= new FoldMotion(setOpen, setHeading);
-    useEffect(() => () => motion.current?.stopTimer(), []);
-    return { open, heading, motion: motion.current };
+  // Whether the fold is open.
+  isOpen() {
+    return this.now.open;
+  }
+
+  // Whether the fold is opening or closing.
+  isMoving() {
+    return this.now.moving;
+  }
+
+  // The height the fold is heading for while it opens or closes, in px.
+  heading() {
+    return this.now.heading;
   }
 
   // Opens the fold (open) or closes it at once, as under reduced motion.
   switchAtOnce(open: boolean) {
-    this.finish();
-    this.setOpen(open);
+    clearTimeout(this.fallbackTimer);
+    this.change({ open, moving: false, heading: undefined });
   }
 
   // Opens the fold, its height moving from the fold to the whole text (content).
   unfold(content: HTMLElement | null) {
     this.finishLater();
-    this.setHeading({ height: content?.offsetHeight });
-    this.setOpen(true);
+    this.change({ open: true, moving: true, heading: content?.offsetHeight });
   }
 
   // Closes the fold, its height moving from where it is (clip) to the fold (foldHeight).
@@ -55,18 +66,15 @@ export class FoldMotion {
   // the height it has now, lets the browser lay that out, then heads for the fold.
   fold(clip: HTMLElement | null, foldHeight: number | undefined) {
     this.finishLater();
-    flushSync(() => {
-      this.setHeading({ height: clip?.offsetHeight });
-      this.setOpen(false);
-    });
+    flushSync(() => this.change({ open: false, moving: true, heading: clip?.offsetHeight }));
     clip?.getBoundingClientRect();
-    this.setHeading({ height: foldHeight });
+    this.change({ open: false, moving: true, heading: foldHeight });
   }
 
   // The move is over: the height has got where it was going, or its time ran out.
   readonly finish = () => {
     clearTimeout(this.fallbackTimer);
-    this.setHeading(undefined);
+    this.change({ ...this.now, moving: false, heading: undefined });
   };
 
   private finishLater() {
@@ -76,5 +84,23 @@ export class FoldMotion {
 
   private stopTimer() {
     clearTimeout(this.fallbackTimer);
+  }
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private readonly state = () => this.now;
+
+  // Moves the fold to where it is now (next), and tells the fold to draw again, unless
+  // nothing it draws has changed.
+  private change(next: FoldState) {
+    const { open, moving, heading } = this.now;
+    if (next.open === open && next.moving === moving && next.heading === heading) return;
+    this.now = next;
+    for (const listener of this.listeners) listener();
   }
 }
