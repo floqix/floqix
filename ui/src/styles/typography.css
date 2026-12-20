@@ -121,7 +121,7 @@
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (on a subagent's timeline, the line under a step's title, such as "Found 3
      files", and the tick by a done todo) and
-     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolCallBox.tsx
      ("IN" and "OUT" in the box under a step) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the Esc on a permission prompt's Deny, and how many more wait, with
@@ -160,7 +160,7 @@
      (a command and what it printed, font-mono) and
      src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
      (the note in place of a tool's input or answer too big to keep) and
-     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolCallBox.tsx
      (what a step on a subagent's timeline was given and what came of it,
      font-mono) and
      src/components/claude-input/components/agent-map/components/AgentCard.tsx

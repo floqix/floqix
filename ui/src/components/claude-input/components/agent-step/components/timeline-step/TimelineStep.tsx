@@ -10,7 +10,7 @@ import { ToolTitle } from '@/components/claude-input/toolTitle';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
 import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import { ToolBox } from './components/ToolBox';
+import { ToolCallBox } from './components/ToolCallBox';
 import type { Todo } from './lib/Todo';
 
 const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint
@@ -186,12 +186,12 @@ interface BodyProps {
 function Body({ step }: BodyProps) {
   const failed = step.status === 'failed';
   const result = typeof step.result === 'string' ? step.result : '';
-  const errorBox = failed ? <ToolBox rows={[outputRow(step)]} /> : null;
+  const errorBox = failed ? <ToolCallBox rows={[outputRow(step)]} /> : null;
 
   if (Subagents.isAgentCall(step)) {
     const prompt = step.input?.prompt;
     return (
-      <ToolBox
+      <ToolCallBox
         rows={[
           typeof prompt === 'string' && prompt ? { label: 'IN', text: step.input.promptCut ? `${prompt}…` : prompt } : null,
           failed ? outputRow(step) : null,
@@ -202,7 +202,7 @@ function Body({ step }: BodyProps) {
   if (step.kind === 'command') {
     const output = step.status === 'running' ? '' : commandOutput(step);
     return (
-      <ToolBox
+      <ToolCallBox
         rows={[
           { label: 'IN', text: typeof step.input?.command === 'string' ? step.input.command : '' },
           output.trim() ? { label: 'OUT', text: output, error: failed } : null,
@@ -215,7 +215,7 @@ function Body({ step }: BodyProps) {
     return (
       <>
         <OutputLine>{writeSummary(step)}</OutputLine>
-        {failed && step.error ? <ToolBox rows={[{ label: 'OUT', text: step.error, error: true }]} /> : null}
+        {failed && step.error ? <ToolCallBox rows={[{ label: 'OUT', text: step.error, error: true }]} /> : null}
         {!failed && step.file?.patch ? (
           <div className={`my-2 ${TimelineEnd.ENDS_TIMELINE}`}>
             <Diff patch={step.file.patch} cut={step.file.patchCut} />
@@ -246,7 +246,7 @@ function Body({ step }: BodyProps) {
       );
     default:
       // An MCP server's tool shows only what it answered, as in the extension.
-      return <ToolBox rows={[step.tool?.startsWith('mcp__') ? null : inputRow(step), outputRow(step)]} />;
+      return <ToolCallBox rows={[step.tool?.startsWith('mcp__') ? null : inputRow(step), outputRow(step)]} />;
   }
 }
 
@@ -277,7 +277,7 @@ function OutputLine({ children, output }: OutputLineProps) {
       >
         {children}
       </button>
-      {open ? <ToolBox rows={[{ label: 'OUT', text: output }]} /> : null}
+      {open ? <ToolCallBox rows={[{ label: 'OUT', text: output }]} /> : null}
     </>
   );
 }
