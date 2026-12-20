@@ -43,10 +43,13 @@ interface PerformanceMonitorProps {
 }
 
 export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
-  const { readings, unanswered, measures, page, now, clear } = MonitorReadings.useMonitorReadings();
+  const figures = MonitorReadings.useMonitorReadings();
+  const readings = figures.readings();
+  const measures = figures.measures();
+  const now = figures.now();
 
   function handleClear() {
-    clear();
+    figures.clear();
   }
 
   // A part of the app that React's Profilers time, by its id, named after its tab when
@@ -78,7 +81,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
             Measured since {since}, {PerformanceStats.formatAgo(measures.sinceDate, Date.now())}. Clear, use the app, then come back to see what was slow.
           </p>
         </header>
-        {unanswered && (
+        {figures.unanswered() && (
           <MonitorSection title="Main process">
             <MonitorRow
               label="The main process doesn't answer"
@@ -93,7 +96,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
         {latest && <MainProcessSection latest={latest} previous={previous} trafficStart={measures.trafficStart} />}
         <CpuSection readings={readings} slots={MonitorReadings.HISTORY} />
         {latest && <ProcessesSection latest={latest} />}
-        <PageSection page={page} tabs={tabs} />
+        <PageSection page={figures.page()} tabs={tabs} />
         {latest && <SetupSection latest={latest} />}
       </div>
     </div>
