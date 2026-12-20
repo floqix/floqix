@@ -235,8 +235,9 @@ export type { ChannelTraffic } from './interfaces/ChannelTraffic.ts';
 export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 
-// ---- A newer version of the app (see appUpdates.main.ts) -------------------------------
+// ---- Another version of the app (see appUpdates.main.ts) -------------------------------
 
+export type { AppRelease } from './interfaces/AppRelease.ts';
 export type { AppUpdate } from './interfaces/AppUpdate.ts';
 export type { UpdateStatus } from './interfaces/UpdateStatus.ts';
 

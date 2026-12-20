@@ -1,5 +1,6 @@
-// Tests for whether a release on GitHub is a version of the app other than the one
-// running, and what it says changed (releaseCheck.main.ts). npm test runs them.
+// Tests for what a release on GitHub is as the app shows it, whether it's a version of the
+// app other than the one running, and what it says changed (releaseCheck.main.ts). npm
+// test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ReleaseCheck } from './releaseCheck.main.ts';
@@ -26,54 +27,6 @@ const RELEASE = {
   draft: false,
   prerelease: false,
 };
-
-test('the same three numbers are the same version, compared as numbers', () => {
-  // Given
-  const pairs: [string, string][] = [
-    ['v1.1.0', '1.1.0'],
-    ['1.1.0', 'v1.1.0'],
-    ['v1.01.0', '1.1.0'],
-  ];
-
-  // When
-  const same = pairs.map(([version, other]) => ReleaseCheck.isSame(version, other));
-
-  // Then
-  assert.deepEqual(same, [true, true, true]);
-});
-
-test('a higher or a lower number in any place is another version', () => {
-  // Given
-  const pairs: [string, string][] = [
-    ['v1.2.0', '1.1.0'],
-    ['v2.0.0', '1.9.9'],
-    ['v1.1.1', '1.1.0'],
-    ['v1.10.0', '1.1.0'],
-    ['v1.0.9', '1.1.0'],
-    ['v0.9.0', '1.0.0'],
-  ];
-
-  // When
-  const same = pairs.map(([version, other]) => ReleaseCheck.isSame(version, other));
-
-  // Then
-  assert.deepEqual(same, [false, false, false, false, false, false]);
-});
-
-test('a version without three numbers is never the same as another', () => {
-  // Given
-  const pairs: [string, string][] = [
-    ['nightly', 'nightly'],
-    ['v1.1', '1.1.0'],
-    ['v1.1.0', 'dev'],
-  ];
-
-  // When
-  const same = pairs.map(([version, other]) => ReleaseCheck.isSame(version, other));
-
-  // Then
-  assert.deepEqual(same, [false, false, false]);
-});
 
 test("the changes are the notes' list lines, without who made them, or the new contributors", () => {
   // Given
@@ -204,4 +157,21 @@ test('a release without notes or a date still is one', () => {
     publishedAt: '',
   };
   assert.deepEqual(update, expected);
+});
+
+test('a release reads as its version, without the v, what it changed, its page and its date', () => {
+  // Given
+  const release = RELEASE;
+
+  // When
+  const read = ReleaseCheck.release(release);
+
+  // Then
+  const expected = {
+    version: '1.2.0',
+    changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
+    url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
+    publishedAt: '2026-12-18T10:00:00Z',
+  };
+  assert.deepEqual(read, expected);
 });

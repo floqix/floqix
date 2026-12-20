@@ -1,13 +1,10 @@
-// Runs in the main process (see appUpdates.main.ts): whether a release on GitHub is a
-// version of the app other than the one running, and what it says changed. It needs
-// nothing from Electron, so its test runs in Node.
-import type { AppUpdate } from './bridge.ts';
+// Runs in the main process (see appUpdates.main.ts): what a release on GitHub is, as the
+// app shows it, whether it's a version of the app other than the one running, and what
+// it says changed. It needs nothing from Electron, so its test runs in Node.
+import type { AppRelease, AppUpdate } from './bridge.ts';
+import { VersionNumbers } from './versionNumbers.ts';
 
 export class ReleaseCheck {
-  // A version's three numbers, from a release's tag, such as v1.2.0, or from the app's
-  // own version, such as 1.1.0. What follows them, such as -beta.1, is left out.
-  private static readonly VERSION = /^v?(\d+)\.(\d+)\.(\d+)/;
-
   // A line of a list in Markdown, such as "* Fix the sidebar", and the end that GitHub's
   // notes give each pull request, " by @someone in https://github.com/…/pull/12".
   private static readonly LIST_LINE = /^\s*[*-]\s+(.+)$/;
@@ -22,33 +19,33 @@ export class ReleaseCheck {
   // is offered as a newer one is. Otherwise, or when release isn't one, null. A draft or
   // a pre-release is never offered, though GitHub's latest release is neither.
   static offeredUpdate(release: unknown, running: string): AppUpdate | null {
+    const offered = ReleaseCheck.release(release);
+    if (!offered || VersionNumbers.isSame(offered.version, running)) return null;
+    return { ...offered, runningVersion: running };
+  }
+
+  // release, a release as GitHub's REST API gives it, as the app shows it: its version,
+  // such as 1.2.0 for the tag v1.2.0, what its notes say changed, its page on GitHub, and
+  // when it was published, or '' when GitHub doesn't say. null when it's a draft or a
+  // pre-release, or no release of the app's: one whose tag hasn't three numbers, or whose
+  // page isn't on GitHub. It's JSON from GitHub, so each field is checked before it's
+  // used.
+  static release(release: unknown): AppRelease | null {
     if (typeof release !== 'object' || release === null) return null;
-    // JSON from GitHub, so each field is checked before it's used.
     const { tag_name: tag, html_url: url, published_at: publishedAt, body, draft, prerelease } = release as Record<
       string,
       unknown
     >;
     if (typeof tag !== 'string' || typeof url !== 'string' || draft === true || prerelease === true) return null;
     if (!url.startsWith('https://github.com/')) return null;
-    const version = ReleaseCheck.numbers(tag);
-    if (!version || ReleaseCheck.isSame(tag, running)) return null;
+    const version = VersionNumbers.plain(tag);
+    if (!version) return null;
     return {
-      version: version.join('.'),
-      runningVersion: running,
+      version,
       changes: typeof body === 'string' ? ReleaseCheck.changes(body) : [],
       url,
       publishedAt: typeof publishedAt === 'string' ? publishedAt : '',
     };
-  }
-
-  // Whether version, such as v1.2.0 or 1.2.0, is the same version as other: the same
-  // three numbers, compared as numbers. A version without three numbers is never the
-  // same as another.
-  static isSame(version: string, other: string): boolean {
-    const mine = ReleaseCheck.numbers(version);
-    const theirs = ReleaseCheck.numbers(other);
-    if (!mine || !theirs) return false;
-    return mine.every((number, i) => number === theirs[i]);
   }
 
   // What a release's notes (body, in Markdown) say changed: the lines of its lists, each
@@ -68,11 +65,5 @@ export class ReleaseCheck {
       if (change) changes.push(change);
     }
     return changes;
-  }
-
-  // The three numbers at the start of version, or null when it hasn't three.
-  private static numbers(version: string): [number, number, number] | null {
-    const match = ReleaseCheck.VERSION.exec(version);
-    return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
   }
 }
