@@ -61,8 +61,8 @@ Bridge.handle('skills:load-system-skills', async () => {
 
 // The skills in the list whose folders are still there, as the + menu lists them for a
 // chat whose session works in folder: claude starts there, or, for a chat with no
-// project, where the app started, as claude then does (see launchClaude in
-// ClaudeInput.main.ts). Each says why Claude loads it there anyway, if it does.
+// project, where the app started, as claude then does (see TabClaude in claude-input's
+// lib/tabClaude.main.ts). Each says why Claude loads it there anyway, if it does.
 Bridge.handle('skills:for-session', async (_event, folder) => {
   const personal = SkillFolders.personalSkillsFolder();
   const sessionFolder = isFullPath(folder) ? folder : process.cwd();

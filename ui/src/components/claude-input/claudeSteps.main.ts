@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): turns what claude prints while it
-// works on an answer, one stream-json message per line (see launchClaude in
-// ClaudeInput.main.ts beside this file), into the steps the chat shows. Each step is one
+// works on an answer, one stream-json message per line (see TabClaude in
+// lib/tabClaude.main.ts beside this file), into the steps the chat shows. Each step is one
 // of:
 // - { id, type: 'text', text }: what Claude wrote between its tool calls.
 // - { id, type: 'thinking', text }: the summary of Claude's thinking, when claude sends

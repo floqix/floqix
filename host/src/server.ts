@@ -59,8 +59,9 @@ export class Server {
   }
 }
 
-// A connection to the socket, which listen makes for each.
-class Connection {
+// A connection to the socket, which listen makes for each. It's the listener of the
+// processes it follows, which send it their events.
+class Connection implements Listener {
   // The longest request a connection may send, in characters. A message to claude can carry
   // images, so it's generous, but it keeps one connection from filling the server's memory.
   private static readonly MAX_REQUEST = 64 * 1024 * 1024;
@@ -74,19 +75,14 @@ class Connection {
   // Set once the connection is closing, for a request too long, after which nothing more
   // it sends is read.
   private closing = false;
-  // The connection, as the processes it follows send their events to it.
-  private readonly listener: Listener;
+  private readonly socket: net.Socket;
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
   // come. It has to say hello, with the server's protocol, before anything else.
   constructor(socket: net.Socket, processes: Processes, log: (message: string) => void) {
+    this.socket = socket;
     this.processes = processes;
     this.log = log;
-    this.listener = {
-      send(text) {
-        if (socket.writable) socket.write(text);
-      },
-    };
     log('a connection opened');
 
     socket.setEncoding('utf8');
@@ -101,11 +97,17 @@ class Connection {
       }
     });
     socket.on('close', () => {
-      processes.detachAll(this.listener);
+      processes.detachAll(this);
       log('a connection closed');
     });
     // A connection that breaks closes, which is all that's done about it.
     socket.on('error', () => {});
+  }
+
+  // Sends text over the connection while it's open: an answer, or events of the processes
+  // it follows.
+  send(text: string) {
+    if (this.socket.writable) this.socket.write(text);
   }
 
   private static isObject(value: unknown): value is Params {
@@ -142,7 +144,7 @@ class Connection {
   }
 
   private reply(response: Response) {
-    this.listener.send(`${JSON.stringify(response)}\n`);
+    this.send(`${JSON.stringify(response)}\n`);
   }
 
   private handle(line: string) {
@@ -176,17 +178,17 @@ class Connection {
       return this.reply({ id, result: { protocol: Protocol.PROTOCOL } });
     }
     if (!this.greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
-    const { processes, listener } = this;
+    const { processes } = this;
     switch (method) {
       case 'start':
-        return this.reply({ id, result: processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), listener) });
+        return this.reply({ id, result: processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), this) });
       case 'attach': {
-        const { result, follow } = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), listener);
-        this.reply({ id, result });
-        return follow();
+        const attachment = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), this);
+        this.reply({ id, result: attachment.result });
+        return attachment.follow();
       }
       case 'detach':
-        processes.detach(Connection.text(params, 'process'), listener);
+        processes.detach(Connection.text(params, 'process'), this);
         return this.reply({ id, result: {} });
       case 'write':
         processes.write(Connection.text(params, 'process'), Connection.count(params, 'input', 1), Connection.text(params, 'data'));
