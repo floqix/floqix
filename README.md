@@ -49,7 +49,7 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page gathers the skills you've found on your computer, each a folder with a SKILL.md in it, and shows what each one is for, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more.
+The Skills page gathers the skills you've found on your computer, each a folder with a SKILL.md in it, and shows what each one is for, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
 Under the text box, the + menu's Skills installs any of them in that chat's session. Claude gets it at once, even in a chat it's already working in, so its slash command works straight away.
 
