@@ -54,8 +54,13 @@ export const review: Review = {
     },
     {
       name: 'Firefox',
-      what: 'Allows a site the camera or location only this once unless you tick Remember this decision. Ticking that box from the start, to ask less often, was tried and taken back.',
-      url: 'https://bugzilla.mozilla.org/show_bug.cgi?id=1687341',
+      what: 'Until Firefox 53, in 2017, its permission prompts were a split button whose dropdown held Always Share Location and Never Share Location. Mozilla made them two buttons and a Remember this decision checkbox, so the other answer would be "a top-level choice outside of the drop-down menu", and later noted that almost nobody notices the checkbox.',
+      url: 'https://bugzilla.mozilla.org/show_bug.cgi?id=1282768',
+    },
+    {
+      name: 'iPhone and Android',
+      what: 'Asking for your location, both make the one-time grant a button of its own beside the lasting one: Allow Once beside Allow While Using App on iPhone, Only this time on Android.',
+      url: 'https://developer.android.com/about/versions/11/privacy/permissions',
     },
     {
       name: "Apple's guidelines",
@@ -135,7 +140,7 @@ export const review: Review = {
         'A broader grant is one click away, as close as Allow once.',
       ],
       basis:
-        "Claude Code, in VS Code and in a terminal, Gemini CLI and Codex, which list every answer; Chrome and Claude's desktop app, which give each a button of its own; and Apple's advice to use buttons for one or two items",
+        "Claude Code, in VS Code and in a terminal, Gemini CLI and Codex, which list every answer; Chrome, Firefox, iPhone, Android and Claude's desktop app, which give each a button of its own; and Apple's advice to use buttons for one or two items",
     },
     {
       letter: 'D',
@@ -152,6 +157,7 @@ export const review: Review = {
         "Still two clicks for the session's choice, and a picker on every card.",
         "Allow's label grows with the choice, which moves Deny to the left.",
         "The picker's names are short, so what This session covers is spelled out only on Allow.",
+        "Firefox found almost nobody notices its Remember this decision box beside the buttons, and a picker there may go as unseen.",
       ],
       basis: "Claude Code for VS Code, where how long an approval lasts is changed inside its row, and Firefox's Remember this decision",
     },
@@ -175,6 +181,6 @@ export const review: Review = {
     },
   ],
   recommendation:
-    "C, with the other ways over the buttons. Claude Code itself, in VS Code and in a terminal, Gemini CLI and Codex all list every answer rather than hide some, and Apple's guidelines say to use buttons rather than a menu for one or two items, which is all this menu ever holds. Allowing for the session is the answer that spares you the next ask, so it shouldn't need finding, and Deny and Allow once keep the place your hand knows, at the card's bottom right. It costs 42px with one more way to allow and 74px with two. If you'd rather keep the card as short as it is, A is the fix for the menu itself: it opens where you click, as Copilot's does in VS Code.",
+    "C, with the other ways over the buttons. Claude Code itself, in VS Code and in a terminal, Gemini CLI and Codex all list every answer rather than hide some; Firefox took its permission prompts out of a split button's dropdown for the same reason; and Apple's guidelines say to use buttons rather than a menu for one or two items, which is all this menu ever holds. Allowing for the session is the answer that spares you the next ask, so it shouldn't need finding, and Deny and Allow once keep the place your hand knows, at the card's bottom right. It costs 42px with one more way to allow and 74px with two. If you'd rather keep the card as short as it is, A is the fix for the menu itself: it opens where you click, as Copilot's does in VS Code.",
   wide: true,
 };
