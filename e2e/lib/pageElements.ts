@@ -82,7 +82,11 @@ export class PageElements {
         : null;
     const text = element instanceof HTMLElement ? element.innerText : (element.textContent ?? '');
     const value = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement ? element.value : null;
-    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, text, value, covered };
+    // What it holds shows past its edges only where it doesn't clip it or scroll it.
+    const style = getComputedStyle(element);
+    const contentWidth = style.overflowX === 'visible' ? Math.max(box.width, element.scrollWidth) : box.width;
+    const contentHeight = style.overflowY === 'visible' ? Math.max(box.height, element.scrollHeight) : box.height;
+    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, contentWidth, contentHeight, text, value, covered };
   };
 
   private readonly page: DevTools;

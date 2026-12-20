@@ -88,7 +88,9 @@ test("a system skill's Remove is greyed out, and pointing at it says why", { tim
   await app.find("It comes with Floqix, so it can't be removed.");
 
   // Then
-  Screenshots.check({ 'skills-system-remove': await app.screenshot({ mask: [PATHS, INSTRUCTIONS], pointing: true }) });
+  // The details scroll, as long as the skill's folder's path below, which differs from
+  // one checkout to the next.
+  Screenshots.check({ 'skills-system-remove': await app.screenshot({ mask: [PATHS, INSTRUCTIONS], pointing: true, withoutScrollbars: true }) });
 });
 
 test('Add skills searches the folder picked, and lists each skill it finds once, checked', { timeout: TIMEOUT }, async (t) => {

@@ -20,6 +20,10 @@ export class PageScreenshots {
   private static readonly STILL_LOOKS = 3;
   // Hides the caret, once for the page.
   private static readonly HIDE_CARET = `document.getElementById('e2e-caret') !== null || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'e2e-caret', textContent: '* { caret-color: transparent !important; }' })) !== null`;
+  // Has the page's scrollbars drawn see-through, in the room they take, so nothing moves,
+  // or drawn again.
+  private static readonly HIDE_SCROLLBARS = `document.getElementById('e2e-scrollbars') !== null || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'e2e-scrollbars', textContent: '* { scrollbar-color: transparent transparent !important; }' })) !== null`;
+  private static readonly SHOW_SCROLLBARS = `document.getElementById('e2e-scrollbars')?.remove() ?? true`;
   // Stills what moves on the page: each animation that ends is taken to its end, and each
   // that goes round for ever is stopped.
   private static readonly STILL = `document.getAnimations().forEach((animation) => {
@@ -48,32 +52,35 @@ export class PageScreenshots {
 
   // A check for a wait (see Wait.until), which takes a screenshot of the page each time,
   // with the caret hidden, what moves stilled and the boxes of what mask points at
-  // painted over, and finds the screenshot once the page has stopped changing: the last
-  // few have looked alike, as Screenshots compares them.
-  stillScreenshot(mask: Target[]): Check<Buffer> {
+  // painted over, and the scrollbars left out, when withoutScrollbars asks, and finds the
+  // screenshot once the page has stopped changing: the last few have looked alike, as
+  // Screenshots compares them.
+  stillScreenshot(mask: Target[], withoutScrollbars: boolean): Check<Buffer> {
     const stillness = new Stillness(PageScreenshots.STILL_LOOKS, Screenshots.same);
     return async () => {
-      const screenshot = await this.stilled(mask);
+      const screenshot = await this.stilled(mask, withoutScrollbars);
       stillness.see(screenshot);
       return stillness.isStill() && screenshot;
     };
   }
 
-  // The page now, with the caret hidden, what moves stilled, and what mask points at
-  // painted over.
-  private async stilled(mask: Target[]) {
+  // The page now, with the caret hidden, what moves stilled, what mask points at painted
+  // over, and the scrollbars left out, when withoutScrollbars asks.
+  private async stilled(mask: Target[], withoutScrollbars: boolean) {
     await this.page.evaluate(PageScreenshots.HIDE_CARET);
+    await this.page.evaluate(withoutScrollbars ? PageScreenshots.HIDE_SCROLLBARS : PageScreenshots.SHOW_SCROLLBARS);
     await this.page.evaluate(PageScreenshots.STILL);
     return this.masked(await this.now(), mask);
   }
 
-  // screenshot with the box of each thing that mask points at painted over, or as it is
-  // when mask points at nothing.
+  // screenshot with each thing that mask points at painted over, what it holds that shows
+  // past its edges included, such as a path too long for its line, or as it is when mask
+  // points at nothing.
   private async masked(screenshot: Buffer, mask: Target[]) {
-    const boxes = (await Promise.all(mask.map((target) => this.elements.locateAll(target)))).flat();
-    if (boxes.length === 0) return screenshot;
+    const found = (await Promise.all(mask.map((target) => this.elements.locateAll(target)))).flat();
+    if (found.length === 0) return screenshot;
     const image = Png.decode(screenshot);
-    for (const box of boxes) Png.fill(image, box, PageScreenshots.MASK);
+    for (const each of found) Png.fill(image, { left: each.left, top: each.top, width: each.contentWidth, height: each.contentHeight }, PageScreenshots.MASK);
     return Png.encode(image);
   }
 }

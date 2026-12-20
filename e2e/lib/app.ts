@@ -71,9 +71,11 @@ export class App {
   // moved out of the way first, unless pointing says it's pointing at what the screenshot
   // is of, such as a tooltip. What mask points at is painted over, in every screenshot
   // taken while waiting too, such as a figure that changes from one run to the next.
-  async screenshot({ mask = [], pointing = false }: { mask?: Target[]; pointing?: boolean } = {}) {
+  // withoutScrollbars leaves the scrollbars out, where how long one is depends on what
+  // differs from one computer to the next, such as a path below what shows.
+  async screenshot({ mask = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}) {
     if (!pointing) await this.moveMouseAway();
-    return this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask));
+    return this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
   }
 
   // Waits until target shows on the page, and says where it is.
