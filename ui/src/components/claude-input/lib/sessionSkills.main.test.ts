@@ -8,23 +8,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
-
-// What the tests read of a line claude prints.
-type Message = {
-  type?: string;
-  subtype?: string;
-  commands?: { name?: string }[];
-  response?: { subtype?: string; request_id?: string; response?: Reply };
-};
-
-// What the tests read of claude's answer to a control request: the commands it loaded,
-// skills among them, for initialize; the skills it loaded, for reload_skills; and the
-// settings it applies, for get_settings.
-type Reply = {
-  commands?: { name?: string }[];
-  skills?: { name?: string }[];
-  effective?: { permissions?: { additionalDirectories?: string[] } };
-};
+import { TestClaudeProcess } from './testClaudeProcess.main.ts';
 
 // A folder for one test, deleted after it, with a space in its name, as the app's data
 // folder can have one.
@@ -370,62 +354,6 @@ function claudeIsInstalled() {
   });
 }
 
-// Starts claude as the app starts a chat's (see launchClaude in ClaudeInput.main.ts), with
-// args, in cwd, for a test to ask it what doesn't go to the model: next(matches, ms) waits
-// up to ms for a line it prints that matches, ask(request) sends it a control request and
-// resolves with its answer, and stop() ends it and resolves once it has exited. Rejects
-// where claude can't start.
-async function startClaude(args: string[], cwd: string) {
-  const child = ClaudeCommand.spawn(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', ...args], { cwd });
-  const exited = new Promise((resolve) => child.on('close', resolve));
-  const messages: Message[] = [];
-  let partial = '';
-  child.stdout.setEncoding('utf8');
-  child.stdout.on('data', (chunk: string) => {
-    const lines = (partial + chunk).split('\n');
-    partial = lines.pop() ?? '';
-    for (const line of lines) {
-      try {
-        // A line of JSON from claude, which the tests only read.
-        messages.push(JSON.parse(line) as Message);
-      } catch {
-        // Not JSON.
-      }
-    }
-  });
-  child.stdin.on('error', () => {});
-  await new Promise<void>((resolve, reject) => {
-    child.on('error', reject);
-    child.on('spawn', () => resolve());
-  });
-
-  async function next(matches: (message: Message) => boolean, ms = 30_000) {
-    const until = Date.now() + ms;
-    while (Date.now() < until && child.exitCode === null) {
-      const index = messages.findIndex(matches);
-      if (index >= 0) return messages.splice(index, 1)[0];
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    return messages.find(matches);
-  }
-
-  async function ask(request: Record<string, unknown>) {
-    const id = crypto.randomUUID();
-    child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`);
-    return (await next((message) => message.type === 'control_response' && message.response?.request_id === id))?.response;
-  }
-
-  async function stop() {
-    child.kill();
-    await exited;
-  }
-
-  return { next, ask, stop };
-}
-
-// A claude started by startClaude.
-type Claude = Awaited<ReturnType<typeof startClaude>>;
-
 // The names of the commands claude says it has loaded, skills among them.
 function names(commands: { name?: string }[] | undefined) {
   return (commands ?? []).map((command) => command.name);
@@ -436,7 +364,7 @@ function names(commands: { name?: string }[] | undefined) {
 async function chatClaude(t: TestContext) {
   // Deleted once claude has exited, as Windows won't delete a folder claude still watches.
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'session skills '));
-  let claude: Claude | undefined;
+  let claude: TestClaudeProcess | undefined;
   t.after(async () => {
     await claude?.stop();
     fs.rmSync(root, { recursive: true, force: true });
@@ -454,7 +382,7 @@ async function chatClaude(t: TestContext) {
   SessionSkills.sync(chat, [one]);
 
   const args = ['--add-dir', attachments, SessionSkills.prepare(chat), ...SessionSkills.settingsArgs(SessionSkills.linked(chat))];
-  claude = await startClaude(args, work);
+  claude = await TestClaudeProcess.start(args, work);
   return { claude, chat, one, two, first, second };
 }
 
@@ -467,13 +395,13 @@ async function readyChatClaude(t: TestContext) {
 }
 
 // What Claude may read, which your own settings may add to.
-async function readableBy(claude: Claude) {
+async function readableBy(claude: TestClaudeProcess) {
   return (await claude.ask({ subtype: 'get_settings' }))?.response?.effective?.permissions?.additionalDirectories ?? [];
 }
 
 // What claude answers to the requests that have it take the links in chat as they are
 // now: the last is reload_skills, whose answer lists the skills it has loaded.
-async function update(claude: Claude, chat: string) {
+async function update(claude: TestClaudeProcess, chat: string) {
   const answers = [];
   for (const request of SessionSkills.requests(SessionSkills.linked(chat))) answers.push(await claude.ask(request));
   return answers;
