@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { AddButton } from '@/components/common/AddButton';
 import type { SessionSkill } from '@/lib/bridge';
@@ -6,8 +6,10 @@ import { FilesItem } from './components/FilesItem';
 import { SkillList } from './components/skill-list/SkillList';
 import { SkillsItem } from './components/SkillsItem';
 import { SkillsPill } from './components/SkillsPill';
+import { MenuPlacement } from './lib/menuPlacement';
 import type { Placement } from './lib/Placement';
 import { RecentSkills } from './lib/recentSkills';
+import { SkillLibrary } from './lib/skillLibrary';
 
 // The + at the start of the row under the text box (AddButton), and the menu it opens of
 // things to add: files to attach to the message (FilesItem), which opens the system's
@@ -46,36 +48,15 @@ export function AddMenu({ folder, skills, onAttach, onSkillsChange, onOpenSkills
   const [open, setOpen] = useState(false);
   // The menu's first rows, or the list of skills in their place.
   const [view, setView] = useState<'menu' | 'skills'>('menu');
-  // The skills on the Skills page, undefined until they're read, and whether reading
-  // them failed.
-  const [library, setLibrary] = useState<SessionSkill[]>();
-  const [failed, setFailed] = useState(false);
+  // The skills on the Skills page (see SkillLibrary).
+  const library = SkillLibrary.useSkillLibrary(folder);
 
-  function readLibrary() {
-    window.skills
-      .forSession(folder)
-      .then((list) => {
-        setLibrary(list);
-        setFailed(false);
-      })
-      .catch((error: unknown) => {
-        console.error("Couldn't read the skills:", error);
-        setFailed(true);
-      });
-  }
-
-  useEffect(readLibrary, [folder]);
-
-  // Opens the menu, on its first rows or on the list.
+  // Opens the menu, on its first rows or on the list, on the text box as it is now, with
+  // the skills read again.
   function openOn(next: 'menu' | 'skills') {
-    const trigger = triggerRef.current;
-    const form = trigger?.closest('form');
-    if (trigger && form) {
-      const button = trigger.getBoundingClientRect();
-      const box = form.getBoundingClientRect();
-      setPlacement({ lift: button.top - box.top + 6, shift: box.left - button.left, width: box.width });
-    }
-    readLibrary();
+    const placed = MenuPlacement.onTextBox(triggerRef.current);
+    if (placed) setPlacement(placed);
+    library.read();
     setView(next);
     setOpen(true);
   }
@@ -145,8 +126,8 @@ export function AddMenu({ folder, skills, onAttach, onSkillsChange, onOpenSkills
               </>
             ) : (
               <SkillList
-                library={library}
-                failed={failed}
+                library={library.skills()}
+                failed={library.failed()}
                 installed={skills}
                 recent={RecentSkills.list()}
                 onToggle={handleToggle}
@@ -157,7 +138,7 @@ export function AddMenu({ folder, skills, onAttach, onSkillsChange, onOpenSkills
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
       </DropdownMenu.Root>
-      <SkillsPill installed={skills.length} onOpen={() => openOn('skills')} onPrepare={readLibrary} />
+      <SkillsPill installed={skills.length} onOpen={() => openOn('skills')} onPrepare={library.read} />
     </>
   );
 }
