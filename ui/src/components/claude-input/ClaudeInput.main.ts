@@ -32,6 +32,7 @@ import { CommandOutput } from './lib/commandOutput.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
 import { AppPlugin } from './lib/appPlugin.main.ts';
+import { AnswerNumbering } from './lib/answerNumbering.main.ts';
 import type { ClaudeCli } from './lib/claudeCli.main.ts';
 import { RealClaudeCli } from './lib/realClaudeCli.main.ts';
 import { MockClaudeCli } from './lib/mockClaudeCli.main.ts';
@@ -209,16 +210,16 @@ function usageLimitOf(info: RateLimitInfo | undefined): UsageLimit | undefined {
   };
 }
 
-// A run before claude has started on it (see Run), for the chat of the tab
-// numbered tabId.
-function newRun(tabId: number): Run {
+// A run with the ID runId before claude has started on it (see Run), for the chat of the
+// tab numbered tabId.
+function newRun(runId: string, tabId: number): Run {
   return {
     tabId,
     turnStartedAt: Date.now(),
     steps: [],
     permissions: [],
     answers: [],
-    delivered: 0,
+    answerNumbering: new AnswerNumbering(runId),
     finished: false,
     stopping: false,
     steer: null,
@@ -232,7 +233,7 @@ function newRun(tabId: number): Run {
 // The steps so far go with it. Whatever it is, it's the answer to what you stopped, if
 // you did. A final one ends the run.
 function deliver(sender: WebContents, runId: string, run: Run, fields: AnswerContent, final: boolean, at = Date.now()) {
-  const answer: Answer = { ...fields, id: `${runId}:${run.delivered++}`, startedAt: run.turnStartedAt, at, final };
+  const answer: Answer = { ...fields, id: run.answerNumbering.newId(), startedAt: run.turnStartedAt, at, final };
   run.answers.push(answer);
   run.steps = [];
   run.stopping = false;
@@ -519,7 +520,7 @@ function launchClaude(
   // and its answer.
   function adopt() {
     const runId = crypto.randomUUID();
-    const run = newRun(tabId);
+    const run = newRun(runId, tabId);
     runs.set(runId, run);
     current = { id: runId, run };
     clearTimeout(idle);
@@ -949,7 +950,7 @@ async function askClaude(
   cwd: string | undefined = undefined,
   formerFolders: string[] = [],
 ): Promise<void> {
-  const run = newRun(tabId);
+  const run = newRun(runId, tabId);
   runs.set(runId, run);
   const fail = (error: string) => deliver(sender, runId, run, { error }, true);
   if (!PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
