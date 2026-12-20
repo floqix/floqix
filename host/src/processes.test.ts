@@ -20,6 +20,7 @@ test('runs claude with the app’s arguments in its folder, and numbers what it 
   processes.end('first', 2);
   await listener.until(ended);
 
+  // The stand-in for claude prints how it was started first (see fakeClaude.ts).
   const [started, ...rest] = printed(listener.events) as [{ args: string[]; cwd: string }, ...unknown[]];
   assert.deepEqual(started.args, ['-p', '--verbose']);
   assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(cwd));
@@ -48,6 +49,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async () => 
     processes.start('plain', [], tempFolder(), listener);
     processes.end('plain', 1);
     await listener.until(ended);
+    // The stand-in for claude prints how it was started first (see fakeClaude.ts).
     assert.equal((printed(listener.events)[0] as { nodeOptions: string | null }).nodeOptions, null);
   } finally {
     if (before === undefined) delete process.env.NODE_OPTIONS;
