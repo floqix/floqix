@@ -3,9 +3,10 @@
 // asked. Our own code, written to work as the extension's map does, in the app's popup,
 // with its colours and text styles.
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import type { AgentState } from '@/components/claude-input/subagents';
+import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
 import type { TextStep, ThinkingStep } from '@/lib/bridge';
@@ -53,7 +54,9 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
   const openedFrom = useRef<HTMLButtonElement | null>(null);
   const tree = AgentTree.of(subagents);
   const working = session.working || subagents.some((subagent) => subagent.state === 'working');
-  const now = useEachSecond(open && working);
+  // The time now, read again each second while the map is open on any at work, for their
+  // times to count up, as the extension's do.
+  const now = EachSecond.useEachSecond(open && working);
 
   function openCard(next: Card, row: HTMLButtonElement) {
     openedFrom.current = row;
@@ -121,18 +124,6 @@ export function AgentMap({ open, onOpenChange, subagents, session, runId, render
       )}
     </Dialog>
   );
-}
-
-// The time now (a Date.now() time), read again each second while on is set, for the
-// times of subagents at work to count up, as the extension's do.
-function useEachSecond(on: boolean) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!on) return;
-    const timer = setInterval(() => setTick((tick) => tick + 1), 1000);
-    return () => clearInterval(timer);
-  }, [on]);
-  return Date.now();
 }
 
 // A subagent in the map (node), with those it started to its right. onSelect opens its
