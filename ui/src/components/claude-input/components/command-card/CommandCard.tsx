@@ -86,11 +86,12 @@ interface ActionsProps {
 }
 
 function Actions({ command, tabId }: ActionsProps) {
-  const [copied, setCopied] = CopiedNote.useCopiedNote();
+  const [copied, setCopied] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [failed, setFailed] = useState(false);
   const { taskId, state } = command.background;
   const line = BackgroundCommands.commandLine(command);
+  CopiedNote.useForAMoment(copied, () => setCopied(false));
 
   function handleCopy() {
     window.clipboard.writeText(line).then(
