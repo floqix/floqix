@@ -47,9 +47,6 @@ import { ColumnArea } from '@/lib/columnArea';
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
 
-// Claude Code's /rename, which names the session: as you say, or as it makes up.
-const RENAME = /^\/rename(?:\s|$)/;
-
 // The steps so far with step, which claude sent as it took it or as it changed, in the
 // place of the one with its ID, or added at the end.
 function withStep(steps: Step[], step: Step) {
@@ -421,7 +418,7 @@ export function ClaudeInput({
     // claude gives the session's name at the start of every turn once it has one, so
     // only a /rename's name counts as a new one: the last it gave.
     const prompt = messagesNow.current.find((message) => message.runId === id);
-    if (answer.title && RENAME.test(prompt?.text?.trim() ?? '')) onRename?.(answer.title);
+    if (answer.title && SlashCommand.isRename(prompt?.text ?? '')) onRename?.(answer.title);
     runIdNow.current = null;
     setRunId(null);
     setWaitingSince(null);
