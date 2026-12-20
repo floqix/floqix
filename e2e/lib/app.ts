@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { DevTools } from './devTools.ts';
+import { LastScreenshots } from './lastScreenshots.ts';
 
 // The app, run from ui/ on what `npm run build` put in ui/dist/, as `npm start` runs it,
 // and as on its first start, with an empty data folder of its own. It runs hidden (see
@@ -79,15 +80,13 @@ export class App {
     await this.page.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
     // The page may still be moving, such as a panel sliding in, so this takes a screenshot
     // every half second until three in a row are the same: a second without a change.
-    let last: Buffer | undefined;
-    let unchanged = 0;
+    const lastThree = new LastScreenshots(3);
     return App.waitFor(this.process, 'the page to stop changing', async () => {
       // As the protocol says Page.captureScreenshot answers.
       const { data } = (await this.page.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
       const screenshot = Buffer.from(data, 'base64');
-      unchanged = last?.equals(screenshot) ? unchanged + 1 : 0;
-      last = screenshot;
-      return unchanged >= 2 && screenshot;
+      lastThree.add(screenshot);
+      return lastThree.areSame() && screenshot;
     });
   }
 

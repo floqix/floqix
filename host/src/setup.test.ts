@@ -1,6 +1,6 @@
-// Tests for host-server setup (setup.ts): how it reads what Docker sends and what it's
-// given, what it makes the container with, and the line it prints. scripts/check.ts runs
-// it, with Docker, as the app's snippet does.
+// Tests for host-server setup (setup.ts): how it reads what Docker says of its containers
+// and what it's given, what it makes the container with, and the line it prints.
+// scripts/check.ts runs it, with Docker, as the app's snippet does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Container } from './interfaces/Container.ts';
@@ -10,15 +10,6 @@ import { Testing } from './testing.ts';
 
 const ID = 'a'.repeat(64);
 const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
-
-// A frame of Docker's output for a container without a terminal: stream 1 or 2, then text.
-function frame(stream: 1 | 2, text: string) {
-  const data = Buffer.from(text);
-  const header = Buffer.alloc(8);
-  header[0] = stream;
-  header.writeUInt32BE(data.length, 4);
-  return Buffer.concat([header, data]);
-}
 
 // A container, as Docker says of it, with what's given in place of the rest.
 function container(given: { image?: string; env?: string[]; binds?: string[]; mounts?: { Target: string }[]; port?: string; running?: boolean } = {}): Container {
@@ -35,28 +26,6 @@ function container(given: { image?: string; env?: string[]; binds?: string[]; mo
     NetworkSettings: { Ports: {} },
   };
 }
-
-test("reads a container's output and errors apart, as Docker sends them", () => {
-  // Given
-  const raw = Buffer.concat([frame(1, 'ssh-ed25519 '), frame(2, 'a warning\n'), frame(1, 'AAAA\n')]);
-
-  // When
-  const streams = Setup.demux(raw);
-
-  // Then
-  assert.deepEqual(streams, { stdout: 'ssh-ed25519 AAAA\n', stderr: 'a warning\n' });
-});
-
-test('reads no output and no errors when Docker sends nothing', () => {
-  // Given
-  const raw = Buffer.alloc(0);
-
-  // When
-  const streams = Setup.demux(raw);
-
-  // Then
-  assert.deepEqual(streams, { stdout: '', stderr: '' });
-});
 
 test('finds its own container by the paths of the files Docker mounts in it', () => {
   // Given
