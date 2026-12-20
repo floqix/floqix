@@ -2,10 +2,10 @@
 // process measured (see src/lib/pagePerformance.ts and PerformanceReading in
 // src/lib/bridge.ts), and how it writes them. Nothing here reads the page, so its test
 // runs it in Node, which doesn't know the @/ alias, so it imports by path, and takes
-// what pagePerformance.ts measures by the fields it reads (see Timed, Frame and Render
-// below), as that file needs the page's types, which Node's checks don't have.
+// what pagePerformance.ts measures by the fields it reads (see TimedInteraction, Frame
+// and Render below), as that file needs the page's types, which Node's checks don't have.
 import type { ChannelTraffic, ProcessReading } from '../../lib/bridge.ts';
-import type { Timed } from './lib/interfaces/Timed.ts';
+import type { TimedInteraction } from './lib/interfaces/TimedInteraction.ts';
 import type { Frame } from './lib/interfaces/Frame.ts';
 import type { Render } from './lib/interfaces/Render.ts';
 import type { KeySummary } from './lib/interfaces/KeySummary.ts';
@@ -18,7 +18,7 @@ export class PerformanceStats {
 
   // How long the keys pressed (keys, in all) took to show, from the slow interactions
   // measured (slow; see KeySummary).
-  static keySummary(keys: number, slow: Timed[]): KeySummary {
+  static keySummary(keys: number, slow: TimedInteraction[]): KeySummary {
     const thresholds = PerformanceStats.KEY_THRESHOLDS_MS;
     const times = slow.filter((each) => each.kind === 'key').map((each) => each.ms);
     // Keys pressed before the count could start, or not counted, can't be fewer than
@@ -41,10 +41,10 @@ export class PerformanceStats {
     };
   }
 
-  // What the time of interactions went on, on average (see Timed): how many there
-  // were, and their time in all, waiting, handling and drawing, in ms.
-  static averageTimes(list: Timed[]) {
-    const average = (pick: (each: Timed) => number) =>
+  // What the time of interactions went on, on average (see TimedInteraction): how many
+  // there were, and their time in all, waiting, handling and drawing, in ms.
+  static averageTimes(list: TimedInteraction[]) {
+    const average = (pick: (each: TimedInteraction) => number) =>
       list.length ? list.reduce((sum, each) => sum + pick(each), 0) / list.length : 0;
     return {
       count: list.length,

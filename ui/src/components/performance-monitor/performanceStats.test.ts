@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChannelTraffic } from '../../lib/bridge.ts';
-import type { Timed } from './lib/interfaces/Timed.ts';
+import type { TimedInteraction } from './lib/interfaces/TimedInteraction.ts';
 import { PerformanceStats } from './performanceStats.ts';
 
 function key(ms: number, waiting = 0, handling = 0) {
@@ -104,7 +104,7 @@ test('the parts of a slow key are averaged', () => {
 
 test('the parts average to 0 ms when there are no slow keys', () => {
   // Given
-  const slow: Timed[] = [];
+  const slow: TimedInteraction[] = [];
 
   // When
   const times = PerformanceStats.averageTimes(slow);
