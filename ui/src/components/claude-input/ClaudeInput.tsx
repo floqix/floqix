@@ -16,6 +16,7 @@ import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
+import { RunEvents } from './lib/runEvents';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
@@ -538,31 +539,21 @@ export function ClaudeInput({
   // for, each time that changes, each answer, and how each subagent of an earlier answer
   // that works on in the background is doing. This listens here, above the Activity,
   // so what comes while the tab is hidden is there when it's shown. As the chat starts,
-  // it asks for all the main process has of its runs (follow), which comes the same way,
-  // after anything already on its way: so the chat takes up a run Claude is still
-  // working on, and any answer that came while there was no chat to take it. Only then
-  // does it know whether Claude is working (following).
-  const onRunEvent = useRef<(event: RunEvent) => void>(undefined);
-  useLayoutEffect(() => {
-    onRunEvent.current = (event) => {
-      if (event.type === 'step') {
-        if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
-      } else if (event.type === 'permissions') {
-        if (event.runId === runIdNow.current) askFor(event.permissions);
-      } else if (event.type === 'answer') take(event.runId, event.answer);
-      else if (event.type === 'run') takeUp(event);
-      else if (event.type === 'background') followBackground(event.call);
-      else if (event.type === 'busy') setClaudeBusy(event.busy);
-      else if (event.type === 'followed') setFollowing(true);
-    };
+  // it asks for all the main process has of its runs (see RunEvents), which comes the
+  // same way, after anything already on its way: so the chat takes up a run Claude is
+  // still working on, and any answer that came while there was no chat to take it. Only
+  // then does it know whether Claude is working (following).
+  RunEvents.useRunEvents(tabId, (event) => {
+    if (event.type === 'step') {
+      if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
+    } else if (event.type === 'permissions') {
+      if (event.runId === runIdNow.current) askFor(event.permissions);
+    } else if (event.type === 'answer') take(event.runId, event.answer);
+    else if (event.type === 'run') takeUp(event);
+    else if (event.type === 'background') followBackground(event.call);
+    else if (event.type === 'busy') setClaudeBusy(event.busy);
+    else if (event.type === 'followed') setFollowing(true);
   });
-  useEffect(() => {
-    const stop = window.claude.onRunEvent((id, event) => {
-      if (id === tabId) onRunEvent.current?.(event);
-    });
-    window.claude.follow(tabId);
-    return stop;
-  }, []);
 
   // claude's session ID is taken from an answer before the answer is added to the
   // messages, so what's handed over has the newest, and a fork's forkFrom goes once it's
