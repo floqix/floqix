@@ -2,10 +2,10 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { EventLog } from '../eventLog.ts';
 import type { Exit } from './Exit.ts';
 import type { Listener } from './Listener.ts';
-import type { Started } from './Started.ts';
+import type { StartInfo } from './StartInfo.ts';
 
 // A process the server knows of: one that runs (child), or one that has ended (exit).
-export interface Process extends Started {
+export interface Process extends StartInfo {
   name: string;
   events: EventLog;
   child?: ChildProcessWithoutNullStreams;

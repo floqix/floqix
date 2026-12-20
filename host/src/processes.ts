@@ -15,7 +15,7 @@ import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
-import type { Started } from './interfaces/Started.ts';
+import type { StartInfo } from './interfaces/StartInfo.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 import { Refusal } from './refusal.ts';
 
@@ -67,10 +67,10 @@ export class Processes {
   }
 
   // How a process was started, from its .json file, or undefined when that isn't one.
-  private static startedOf(file: string): Started | undefined {
+  private static startedOf(file: string): StartInfo | undefined {
     try {
       // Checked field by field below, as the file could be anything.
-      const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<Started>;
+      const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<StartInfo>;
       const { args, cwd, startedAt } = started;
       const fine =
         Array.isArray(args) && args.every((arg) => typeof arg === 'string') && typeof cwd === 'string' && typeof startedAt === 'string';
@@ -101,7 +101,7 @@ export class Processes {
     return path.join(this.dataDir, `${name}${extension}`);
   }
 
-  private newProcess(name: string, started: Started): Process {
+  private newProcess(name: string, started: StartInfo): Process {
     const { promise, resolve } = Promise.withResolvers<void>();
     const events = new EventLog(this.fileOf(name, '.jsonl'));
     return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: promise, setEnded: resolve };
