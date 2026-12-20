@@ -24,9 +24,9 @@ export interface TabClaude {
   // The subagents it runs in the background of answers it has given, each as claude last
   // said of it (see ClaudeSteps in claudeSteps.main.ts), for a chat that starts over.
   inBackground(): ToolStep[];
-  // Whether it has work under way for the chat: a turn, a subagent in the background of
-  // an answer it has given, or the end of a task in the background that it has still to
-  // tell Claude of (see 'busy' in RunEvent).
+  // Whether it has work under way for the chat: a turn, a command or subagent it runs in
+  // the background, or the end of one that it has still to tell Claude of (see 'busy' in
+  // RunEvent).
   busy(): boolean;
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
   // it's running, drops the messages it hasn't started on, and exits as stdin closes.
