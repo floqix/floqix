@@ -7,10 +7,6 @@ import { BackgroundCommands, type CommandCall } from '@/components/claude-input/
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { Dialog } from '@/components/common/dialog/Dialog';
 
-// Where a command comes in the list: those running first, then those that failed, then
-// the rest, as the agent map orders its subagents.
-const ORDER: Record<CommandCall['background']['state'], number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
-
 // The commands the chat has run in the background (commands), in a popup titled
 // "Background commands", which the commands pill under the text box opens (see
 // CommandsPill), as the agents pill opens the agent map: how many there are and "click
@@ -39,7 +35,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
   // The row whose card is open, for focus to go back to when it closes.
   const openedFrom = useRef<HTMLButtonElement | null>(null);
   const now = EachSecond.useEachSecond(open && commands.some((command) => command.background.state === 'running'));
-  const sorted = [...commands].sort((a, b) => ORDER[a.background.state] - ORDER[b.background.state] || order(a, b));
+  const sorted = BackgroundCommands.inListOrder(commands);
   const card = commands.find((command) => command.id === cardId);
   const count = commands.length;
 
@@ -84,13 +80,6 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
       )}
     </Dialog>
   );
-}
-
-// Of two commands in the same place in the list, which comes first: of those running,
-// the first started; of the rest, the last to end.
-function order(a: CommandCall, b: CommandCall) {
-  if (a.background.state === 'running') return a.background.startedAt - b.background.startedAt;
-  return (b.background.endedAt ?? 0) - (a.background.endedAt ?? 0);
 }
 
 // A command's row in the list, a button that opens its card through onSelect: its mark,
