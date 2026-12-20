@@ -3,12 +3,13 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import { test, type TestContext } from 'node:test';
+import { EventStore } from './eventStore.ts';
 import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { Processes } from './processes.ts';
 import { Protocol, type Method, type Response } from './protocol.ts';
 import { Server } from './server.ts';
-import { ended, eventStore, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFor } from './testing.ts';
+import { ended, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFor } from './testing.ts';
 
 // A server for the test t, which runs the stand-in for claude, at a socket of its own
 // (at). It's closed, and its processes ended, when the test ends.
@@ -31,7 +32,7 @@ async function connectTo(at: string) {
   await once(socket, 'connect');
   socket.setEncoding('utf8');
   const answers = new Map<number | string | null, (response: Response) => void>();
-  const store = eventStore();
+  const store = new EventStore();
   let partial = '';
   let lastId = 0;
   socket.on('data', (chunk: string) => {

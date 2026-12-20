@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EventStore } from './eventStore.ts';
 import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { ProcessEvent } from './protocol.ts';
 
@@ -33,39 +34,9 @@ export async function waitFor(check: () => boolean | Promise<boolean>, ms = 1000
   }
 }
 
-// Events as they come (add), kept in order (events), with a way to wait for those
-// expected (until), which fails after ms.
-export function eventStore() {
-  const events: ProcessEvent[] = [];
-  const waiting = new Set<() => void>();
-  return {
-    events,
-    add(more: ProcessEvent[]) {
-      events.push(...more);
-      for (const check of waiting) check();
-    },
-    until(done: (events: ProcessEvent[]) => boolean, ms = 10000) {
-      return new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          waiting.delete(check);
-          reject(new Error(`Timed out, with these events: ${JSON.stringify(events)}`));
-        }, ms);
-        const check = () => {
-          if (!done(events)) return;
-          clearTimeout(timer);
-          waiting.delete(check);
-          resolve();
-        };
-        waiting.add(check);
-        check();
-      });
-    },
-  };
-}
-
 // A listener, as a connection is to the processes it follows, which keeps their events.
 export function follower() {
-  const store = eventStore();
+  const store = new EventStore();
   return {
     ...store,
     send(text: string) {

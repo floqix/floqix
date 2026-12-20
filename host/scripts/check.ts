@@ -17,10 +17,11 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EventStore } from '../src/eventStore.ts';
 import type { EventMessage } from '../src/interfaces/EventMessage.ts';
 import type { Requests } from '../src/interfaces/Requests.ts';
 import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
-import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
+import { ended, exitOf, waitFor } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 // The folder the image builds from: host/, beside scripts/.
@@ -94,7 +95,7 @@ async function within<T>(promise: Promise<T>, ms: number, message: string) {
 // that come (events, until). drop ends it as a network that goes does, without a word.
 async function connect() {
   const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
-  const store = eventStore();
+  const store = new EventStore();
   const answers = new Map<number, (response: Response) => void>();
   let partial = '';
   let lastId = 0;
