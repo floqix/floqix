@@ -11,13 +11,13 @@
 //
 // The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
 // they're set, as the tests set them. The container leaves them to the defaults below.
-import fs from 'node:fs';
 import net from 'node:net';
 import { Processes } from './processes.ts';
 import { Server } from './server.ts';
 import { Setup } from './setup.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
+import { StopSignals } from './stopSignals.ts';
 
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
@@ -34,18 +34,13 @@ async function serve() {
   const processes = new Processes({ dataDir: DATA, log });
   const server = await Server.listen(SOCKET, processes, log);
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
-  const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;
-  let stopping = false;
-  const stop = (signal: string) => {
-    if (stopping) return;
-    stopping = true;
+  const ssh = Ssh.start(DATA, log);
+  StopSignals.onStop(async (signal) => {
     log(`${signal}: ending every process`);
     ssh?.stop();
     server.close();
-    void processes.shutdown().then(() => process.exit(0));
-  };
-  process.on('SIGTERM', () => stop('SIGTERM'));
-  process.on('SIGINT', () => stop('SIGINT'));
+    await processes.shutdown();
+  });
 }
 
 // Joins this program's input and output to the server, until the app or the server
@@ -76,7 +71,7 @@ async function authorizeKey(text: string) {
     return;
   }
   const hostKey = Ssh.authorize(DATA, key);
-  if (!(await Ssh.listening(Ssh.PORT, 20000))) {
+  if (!(await Ssh.takesConnections())) {
     log("the SSH server didn't start: docker logs says why");
     process.exitCode = 1;
     return;

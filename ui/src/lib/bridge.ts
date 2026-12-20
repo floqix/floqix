@@ -188,9 +188,10 @@ export type AppKeyResult = { key: string; error?: undefined } | { error: string;
 
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
 // your personal skills, which Claude loads in every session; a project's .claude/skills,
-// which it loads in sessions in that project; or any other folder, which it doesn't load
-// skills from.
-export type SkillScope = 'personal' | 'project' | 'other';
+// which it loads in sessions in that project; any other folder, which it doesn't load
+// skills from; or the app's own plugin, whose skills, its system skills, come with the
+// app and are in every session (see AppPlugin in appPlugin.main.ts).
+export type SkillScope = 'personal' | 'project' | 'other' | 'system';
 
 export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';

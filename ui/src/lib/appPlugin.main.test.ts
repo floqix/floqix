@@ -1,15 +1,16 @@
 // Tests for where the app's own plugin is, which every chat's claude starts with
-// (appPlugin.main.ts), and for what claude loads from it. npm test runs them.
+// (appPlugin.main.ts), the skills in it, and what claude loads from it. npm test runs
+// them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../components/claude-input/claudeCommand.main.ts';
 import { AppPlugin } from './appPlugin.main.ts';
 
 // The app's folder, which the app runs from when it's run from source.
-const APP = path.resolve(import.meta.dirname, '..', '..', '..', '..');
+const APP = path.resolve(import.meta.dirname, '..', '..');
 
 // How long claude has to say which commands it loaded, as it reads its settings, its
 // skills and its plugins first.
@@ -30,6 +31,12 @@ function tempFolder(t: TestContext) {
   return folder;
 }
 
+// Makes a skill's folder at folder, with a SKILL.md that names it for the folder.
+function makeSkill(folder: string) {
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, 'SKILL.md'), `---\nname: ${path.basename(folder)}\ndescription: A skill for the tests.\n---\n\nSay hi.\n`);
+}
+
 // Whether claude is installed: whether it starts, as it does here only to say its version.
 function claudeIsInstalled() {
   const child = ClaudeCommand.spawn(['--version']);
@@ -44,10 +51,7 @@ function claudeIsInstalled() {
 function pluginSkills(folder: string) {
   // The plugin's manifest, which the test only reads.
   const { name } = JSON.parse(fs.readFileSync(path.join(folder, '.claude-plugin', 'plugin.json'), 'utf8')) as { name: string };
-  return fs
-    .readdirSync(path.join(folder, 'skills'), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => `${name}:${entry.name}`);
+  return AppPlugin.skillFolders(folder).map((skill) => `${name}:${path.basename(skill)}`);
 }
 
 // Starts claude as the app starts a chat's (see launchClaude in ClaudeInput.main.ts), with
@@ -131,6 +135,33 @@ test("claude starts with the plugin when it's there, and without it when it isn'
 
   // Then
   assert.deepEqual(args, [['--plugin-dir', plugin], []]);
+});
+
+test("a plugin's skills are the folders in its skills folder that have a SKILL.md, A to Z", (t) => {
+  // Given
+  const plugin = tempFolder(t);
+  const skills = path.join(plugin, 'skills');
+  makeSkill(path.join(skills, 'worktrees'));
+  makeSkill(path.join(skills, 'file-links'));
+  fs.mkdirSync(path.join(skills, 'notes'));
+  fs.writeFileSync(path.join(skills, 'README.md'), 'Not a skill.\n');
+
+  // When
+  const folders = AppPlugin.skillFolders(plugin);
+
+  // Then
+  assert.deepEqual(folders, [path.join(skills, 'file-links'), path.join(skills, 'worktrees')]);
+});
+
+test('a plugin without a skills folder has no skills', (t) => {
+  // Given
+  const plugin = tempFolder(t);
+
+  // When
+  const folders = AppPlugin.skillFolders(plugin);
+
+  // Then
+  assert.deepEqual(folders, []);
 });
 
 test("the app's plugin has a skill", () => {
