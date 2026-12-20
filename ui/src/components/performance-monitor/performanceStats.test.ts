@@ -3,143 +3,281 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChannelTraffic } from '../../lib/bridge.ts';
+import type { Timed } from './lib/interfaces/Timed.ts';
 import { PerformanceStats } from './performanceStats.ts';
 
 function key(ms: number, waiting = 0, handling = 0) {
   return { kind: 'key' as const, ms, waiting, handling, drawing: ms - waiting - handling };
 }
 
-test('keys too quick to be measured count as under 50 ms', () => {
-  const summary = PerformanceStats.keySummary(100, [key(16), key(60), key(150), key(240)]);
-  assert.deepEqual(summary.counts, [97, 1, 1, 1]);
-  assert.equal(summary.keys, 100);
-  assert.equal(summary.slowest, 240);
-});
-
-test('the middle key is under 16 ms when most keys were too quick to be measured', () => {
-  const summary = PerformanceStats.keySummary(100, [key(20), key(30), key(300)]);
-  assert.equal(summary.median, null);
-  // The slowest 5% start at the fifth key from the top, which wasn't measured.
-  assert.equal(summary.p95, null);
-  const slow = PerformanceStats.keySummary(4, [key(20), key(30), key(300), key(40)]);
-  assert.equal(slow.median, 30);
-  assert.equal(slow.p95, 300);
-});
-
-test('clicks are left out of the keys, and keys never number fewer than those measured', () => {
-  const summary = PerformanceStats.keySummary(0, [key(70), { ...key(500), kind: 'click' }]);
-  assert.equal(summary.keys, 1);
-  assert.deepEqual(summary.counts, [0, 1, 0, 0]);
-});
-
-test('the parts of a slow key are averaged', () => {
-  const times = PerformanceStats.averageTimes([key(100, 60, 20), key(50, 10, 30)]);
-  assert.equal(times.count, 2);
-  assert.equal(times.ms, 75);
-  assert.equal(times.waiting, 35);
-  assert.equal(times.handling, 25);
-  assert.equal(times.drawing, 15);
-  assert.equal(PerformanceStats.averageTimes([]).ms, 0);
-});
-
 function script(invoker: string, fn: string, file: string, ms: number, forcedLayout = 0) {
   return { invoker, fn, file, source: `${fn} in ${file}`, ms, forcedLayout };
 }
 
-const frames = [
-  {
-    at: 1_000,
-    ms: 120,
-    scripts: [
-      script('DIV#root.onkeydown', 'dispatchEvent', 'react-dom.js', 90, 5),
-      script('TimerHandler:setTimeout', 'save', 'sessionStore.ts', 20),
-    ],
-  },
-  {
-    at: 3_000,
-    ms: 60,
-    scripts: [
-      script('DIV#root.onkeydown', 'dispatchEvent', 'react-dom.js', 30),
-      script('Window.requestAnimationFrame', 'dispatchEvent', 'react-dom.js', 10),
-    ],
-  },
-];
+function slowFrames() {
+  return [
+    {
+      at: 1_000,
+      ms: 120,
+      scripts: [
+        script('DIV#root.onkeydown', 'dispatchEvent', 'react-dom.js', 90, 5),
+        script('TimerHandler:setTimeout', 'save', 'sessionStore.ts', 20),
+      ],
+    },
+    {
+      at: 3_000,
+      ms: 60,
+      scripts: [
+        script('DIV#root.onkeydown', 'dispatchEvent', 'react-dom.js', 30),
+        script('Window.requestAnimationFrame', 'dispatchEvent', 'react-dom.js', 10),
+      ],
+    },
+  ];
+}
+
+// One channel's traffic in a reading: its messages in all, and the main process's time
+// on them, busy and until answered, in ms.
+function traffic(count: number, busyMs: number, answerMs = busyMs): ChannelTraffic[] {
+  return [{ channel: 'sessions:save-chat', direction: 'request', count, busyMs, answerMs }];
+}
+
+test('keys too quick to be measured count as under 50 ms', () => {
+  // Given
+  const slow = [key(16), key(60), key(150), key(240)];
+
+  // When
+  const summary = PerformanceStats.keySummary(100, slow);
+
+  // Then
+  const expected = { keys: 100, counts: [97, 1, 1, 1], slowest: 240, median: null, p95: null };
+  assert.deepEqual(summary, expected);
+});
+
+test('the middle key is under 16 ms when most keys were too quick to be measured', () => {
+  // Given
+  const slow = [key(20), key(30), key(300)];
+
+  // When
+  const summary = PerformanceStats.keySummary(100, slow);
+
+  // Then
+  // The slowest 5% start at the fifth key from the top, which wasn't measured.
+  const expected = { keys: 100, counts: [99, 0, 0, 1], slowest: 300, median: null, p95: null };
+  assert.deepEqual(summary, expected);
+});
+
+test('the middle key and the slowest 5% are measured ones when every key was measured', () => {
+  // Given
+  const slow = [key(20), key(30), key(300), key(40)];
+
+  // When
+  const summary = PerformanceStats.keySummary(4, slow);
+
+  // Then
+  const expected = { keys: 4, counts: [3, 0, 0, 1], slowest: 300, median: 30, p95: 300 };
+  assert.deepEqual(summary, expected);
+});
+
+test('clicks are left out of the keys, and keys never number fewer than those measured', () => {
+  // Given
+  const slow = [key(70), { ...key(500), kind: 'click' as const }];
+
+  // When
+  const summary = PerformanceStats.keySummary(0, slow);
+
+  // Then
+  const expected = { keys: 1, counts: [0, 1, 0, 0], slowest: 70, median: 70, p95: 70 };
+  assert.deepEqual(summary, expected);
+});
+
+test('the parts of a slow key are averaged', () => {
+  // Given
+  const slow = [key(100, 60, 20), key(50, 10, 30)];
+
+  // When
+  const times = PerformanceStats.averageTimes(slow);
+
+  // Then
+  const expected = { count: 2, ms: 75, waiting: 35, handling: 25, drawing: 15 };
+  assert.deepEqual(times, expected);
+});
+
+test('the parts average to 0 ms when there are no slow keys', () => {
+  // Given
+  const slow: Timed[] = [];
+
+  // When
+  const times = PerformanceStats.averageTimes(slow);
+
+  // Then
+  const expected = { count: 0, ms: 0, waiting: 0, handling: 0, drawing: 0 };
+  assert.deepEqual(times, expected);
+});
 
 test("slow frames' share of the time is their time over all of it", () => {
+  // Given
+  const frames = slowFrames();
+
+  // When
   const summary = PerformanceStats.frameSummary(frames, 0, 3_600);
-  assert.equal(summary.count, 2);
-  assert.equal(summary.ms, 180);
-  assert.equal(summary.longest, 120);
-  assert.equal(summary.share, 5);
+
+  // Then
+  const expected = { count: 2, ms: 180, longest: 120, share: 5 };
+  assert.deepEqual(summary, expected);
 });
 
 test('code in slow frames is summed by function, the longest first, each frame counted once', () => {
+  // Given
+  const frames = slowFrames();
+
+  // When
   const scripts = PerformanceStats.topScripts(frames);
-  assert.deepEqual(
-    scripts.map(({ source, invoker, ms, frames: count }) => ({ source, invoker, ms, count })),
-    [
-      { source: 'dispatchEvent in react-dom.js', invoker: 'DIV#root.onkeydown', ms: 130, count: 2 },
-      { source: 'save in sessionStore.ts', invoker: 'TimerHandler:setTimeout', ms: 20, count: 1 },
-    ],
-  );
-  assert.equal(scripts[0].forcedLayout, 5);
+
+  // Then
+  const expected = [
+    {
+      source: 'dispatchEvent in react-dom.js',
+      fn: 'dispatchEvent',
+      file: 'react-dom.js',
+      invoker: 'DIV#root.onkeydown',
+      ms: 130,
+      frames: 2,
+      forcedLayout: 5,
+    },
+    {
+      source: 'save in sessionStore.ts',
+      fn: 'save',
+      file: 'sessionStore.ts',
+      invoker: 'TimerHandler:setTimeout',
+      ms: 20,
+      frames: 1,
+      forcedLayout: 0,
+    },
+  ];
+  assert.deepEqual(scripts, expected);
 });
 
 test('only the frames that overlap a key count for it', () => {
+  // Given
+  const frames = slowFrames();
+
+  // When
+  const between = [PerformanceStats.scriptsBetween(frames, 2_000, 3_010), PerformanceStats.scriptsBetween(frames, 1_130, 2_000)];
+
+  // Then
   assert.deepEqual(
-    PerformanceStats.scriptsBetween(frames, 2_000, 3_010).map((script) => script.ms),
-    [40],
+    between.map((scripts) => scripts.map((script) => script.ms)),
+    [[40], []],
   );
-  assert.deepEqual(PerformanceStats.scriptsBetween(frames, 1_130, 2_000), []);
 });
 
 test('renders are summed by part between two times, the longest first', () => {
+  // Given
   const renders = [
     { id: 'text-box:1', at: 10, ms: 2 },
     { id: 'conversation:1', at: 11, ms: 30 },
     { id: 'text-box:1', at: 20, ms: 3 },
     { id: 'sidebar', at: 50, ms: 9 },
   ];
-  assert.deepEqual(PerformanceStats.rendersBetween(renders, 10, 20), [
+
+  // When
+  const parts = PerformanceStats.rendersBetween(renders, 10, 20);
+
+  // Then
+  const expected = [
     { id: 'conversation:1', count: 1, ms: 30 },
     { id: 'text-box:1', count: 2, ms: 5 },
-  ]);
+  ];
+  assert.deepEqual(parts, expected);
 });
 
 test("channels' messages are counted from the start, and their rate from the reading before", () => {
-  const traffic = (count: number, busyMs: number, answerMs = busyMs): ChannelTraffic[] => [
-    { channel: 'sessions:save-chat', direction: 'request', count, busyMs, answerMs },
-  ];
-  const rows = PerformanceStats.channelRows(traffic(10, 5, 50), traffic(20, 10, 80), traffic(30, 25, 110), 2);
-  assert.deepEqual(rows, [
-    { channel: 'sessions:save-chat', direction: 'request', perSecond: 5, count: 20, busyMs: 1, answerMs: 3 },
-  ]);
-  assert.deepEqual(PerformanceStats.channelRows(traffic(30, 25), traffic(30, 25), traffic(30, 25), 2), []);
+  // Given
+  const start = traffic(10, 5, 50);
+  const previous = traffic(20, 10, 80);
+  const latest = traffic(30, 25, 110);
+
+  // When
+  const rows = PerformanceStats.channelRows(start, previous, latest, 2);
+
+  // Then
+  const expected = [{ channel: 'sessions:save-chat', direction: 'request', perSecond: 5, count: 20, busyMs: 1, answerMs: 3 }];
+  assert.deepEqual(rows, expected);
 });
 
-test("a process is named for what it does in the app", () => {
+test('a channel with no messages since the start is left out', () => {
+  // Given
+  const start = traffic(30, 25);
+  const previous = traffic(30, 25);
+  const latest = traffic(30, 25);
+
+  // When
+  const rows = PerformanceStats.channelRows(start, previous, latest, 2);
+
+  // Then
+  assert.deepEqual(rows, []);
+});
+
+test('a process is named for what it does in the app', () => {
+  // Given
   const process = { pid: 7, type: 'Tab', name: '', cpu: 0, memory: 0 };
-  assert.equal(PerformanceStats.processName({ ...process, type: 'Browser' }, 7), 'Main process');
-  assert.equal(PerformanceStats.processName(process, 7), 'Page');
-  assert.equal(PerformanceStats.processName(process, 8), 'Another page');
-  assert.equal(PerformanceStats.processName({ ...process, type: 'Utility', name: 'Network Service' }, 8), 'Network Service');
+
+  // When
+  const names = [
+    PerformanceStats.processName({ ...process, type: 'Browser' }, 7),
+    PerformanceStats.processName(process, 7),
+    PerformanceStats.processName(process, 8),
+    PerformanceStats.processName({ ...process, type: 'Utility', name: 'Network Service' }, 8),
+  ];
+
+  // Then
+  assert.deepEqual(names, ['Main process', 'Page', 'Another page', 'Network Service']);
 });
 
 test('the page is drawn in software when the GPU composites or rasterizes nothing', () => {
+  // Given
   const gpu = { gpu_compositing: 'enabled', rasterization: 'enabled', webgl: 'enabled' };
-  assert.equal(PerformanceStats.softwareDrawing(gpu, true), null);
-  assert.deepEqual(PerformanceStats.softwareDrawing({ ...gpu, gpu_compositing: 'disabled_software' }, true), ['gpu_compositing']);
-  assert.deepEqual(PerformanceStats.softwareDrawing(gpu, false), ['hardware acceleration']);
+
+  // When
+  const drawing = [
+    PerformanceStats.softwareDrawing(gpu, true),
+    PerformanceStats.softwareDrawing({ ...gpu, gpu_compositing: 'disabled_software' }, true),
+    PerformanceStats.softwareDrawing(gpu, false),
+  ];
+
+  // Then
+  assert.deepEqual(drawing, [null, ['gpu_compositing'], ['hardware acceleration']]);
 });
 
-test('figures are written briefly', () => {
-  assert.equal(PerformanceStats.formatMs(0.4), '<1 ms');
-  assert.equal(PerformanceStats.formatMs(16.4), '16 ms');
-  assert.equal(PerformanceStats.formatMs(1_250), '1.3 s');
-  assert.equal(PerformanceStats.formatBytes(512 * 1_024), '512 KB');
-  assert.equal(PerformanceStats.formatBytes(120 * 1_024 ** 2), '120 MB');
-  assert.equal(PerformanceStats.formatBytes(1.5 * 1_024 ** 3), '1.5 GB');
-  assert.equal(PerformanceStats.formatBytes(16 * 1_024 ** 3), '16 GB');
-  assert.equal(PerformanceStats.formatPercent(0.3), '<1%');
-  assert.equal(PerformanceStats.formatPercent(12.4), '12%');
+test('times are written briefly', () => {
+  // Given
+  const times = [0.4, 16.4, 1_250];
+
+  // When
+  const written = times.map((ms) => PerformanceStats.formatMs(ms));
+
+  // Then
+  assert.deepEqual(written, ['<1 ms', '16 ms', '1.3 s']);
+});
+
+test('sizes are written briefly', () => {
+  // Given
+  const sizes = [512 * 1_024, 120 * 1_024 ** 2, 1.5 * 1_024 ** 3, 16 * 1_024 ** 3];
+
+  // When
+  const written = sizes.map((bytes) => PerformanceStats.formatBytes(bytes));
+
+  // Then
+  assert.deepEqual(written, ['512 KB', '120 MB', '1.5 GB', '16 GB']);
+});
+
+test('shares are written briefly', () => {
+  // Given
+  const shares = [0.3, 12.4];
+
+  // When
+  const written = shares.map((percent) => PerformanceStats.formatPercent(percent));
+
+  // Then
+  assert.deepEqual(written, ['<1%', '12%']);
 });
