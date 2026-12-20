@@ -67,7 +67,7 @@ As the user asked, every test has three sections and one assertion, so each read
 
 - When a test would check separate things, such as what a call answers and what it leaves on disk, make it a test for each, named for what it checks. Set up what they share through a helper, so each still reads whole.
 - Cases of one rule, such as the inputs a parser takes, are a test each, or one assertion over all of them, such as `assert.deepEqual(names.map(Attachments.isImageFile), [true, false])`. Not a loop of assertions.
-- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with the kept one: that call is the test's one assertion. A wait that fails when it runs out of time, such as `await listener.until(Testing.ended)`, isn't an assertion: it goes in `When`.
+- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with the kept one: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.until(Testing.ended)`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
 - When what you check is that something fails, `When` holds the call, as a promise or in a function, and `Then` asserts it:
 
   ```ts
@@ -79,7 +79,7 @@ As the user asked, every test has three sections and one assertion, so each read
   ```
 
   For a call that throws, `When` holds it in a function, such as `const write = () => processes.write('typing', 3, 'c\n');`, and `Then` asserts `assert.throws(write, /came before input 2/);`.
-- A test that skips itself, such as where claude isn't installed, does so at the top of `Given`, and cleanup, such as `t.after(() => …)`, goes in `Given` beside what it cleans up.
+- A test that can't run here, such as where claude isn't installed, skips through the test's `skip` option when that's known before it starts, or else at the top of `Given`. Cleanup, such as `t.after(() => …)`, goes in `Given` beside what it cleans up.
 
 ## Components
 
