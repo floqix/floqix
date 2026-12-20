@@ -1,6 +1,6 @@
-# Publishes the website, site/, with GitHub Pages at https://floqix.github.io/floqix/ (see
-# "Publishing" in site/CLAUDE.md). It deploys only what the page loads: the notes and the
-# images' provenance files stay in the repository.
+# Publishes the website, site/, with GitHub Pages at https://floqix.com/ (see "Publishing"
+# in site/CLAUDE.md). It deploys only what the page loads: the notes and the images'
+# provenance files stay in the repository.
 name: website
 
 on:

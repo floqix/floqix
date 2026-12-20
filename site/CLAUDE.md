@@ -1,6 +1,6 @@
 # site
 
-The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies, published at https://floqix.github.io/floqix/ (see "Publishing"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies, published at https://floqix.com/ (see "Publishing"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
 
 ## Before you change anything here
 
@@ -49,7 +49,11 @@ So nothing in `index.html` names a version. Its download links go to the newest 
 
 ## Publishing
 
-As the user decided on 19 December 2026, GitHub Pages publishes the site at https://floqix.github.io/floqix/. `.github/workflows/website.yml` deploys `site/` each time a merge to `main` changes it, without the notes (`*.md`) or the images' `.json` files. So merging is publishing: check a change as "Checking a change" says before it merges. The page's links are relative, which is what lets it work from that sub-folder, so keep them relative. Pages can be turned off under the repository's Settings, Pages.
+As the user decided on 19 December 2026, GitHub Pages publishes the site at https://floqix.com/, the user's own domain. `.github/workflows/website.yml` deploys `site/` each time a merge to `main` changes it, without the notes (`*.md`) or the images' `.json` files. So merging is publishing: check a change as "Checking a change" says before it merges. Pages can be turned off under the repository's Settings, Pages.
+
+- The domain is set in those settings, with HTTPS enforced, and not by a `CNAME` file, as the workflow deploys an artifact rather than a branch. GitHub's own address for the site, https://floqix.github.io/floqix/, and www.floqix.com redirect to it.
+- Its DNS is at GoDaddy, which the user manages: four A records for the domain itself, to GitHub Pages' addresses (185.199.108.153 to 185.199.111.153), and `www` as a CNAME to `floqix.github.io`.
+- The page's links are relative, so it works at the domain's root and from GitHub's sub-folder alike. Keep them relative.
 
 ## Keeping it true
 
