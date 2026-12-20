@@ -1,4 +1,4 @@
-// Tests for the dev server that `npm run dev` serves the page from (dev-server.ts). npm
+// Tests for the dev server that `npm run dev` serves the page from (devServer.ts). npm
 // test runs them.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { createLogger, type HotPayload, type Logger, type ViteDevServer } from 'vite';
-import { DevServer } from './dev-server.ts';
+import { DevServer } from './devServer.ts';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
