@@ -65,12 +65,9 @@ function eventLoopDelay(): EventLoopDelay | null {
 // How busy the computer's cores were since the last call, in percent of all of them, or
 // null on the first call, from the time each has spent idle and at work since it started.
 function computerCpu(): number | null {
-  let idle = 0;
-  let total = 0;
-  for (const { times } of os.cpus()) {
-    idle += times.idle;
-    total += times.user + times.nice + times.sys + times.idle + times.irq;
-  }
+  const cpus = os.cpus();
+  const idle = cpus.reduce((sum, { times }) => sum + times.idle, 0);
+  const total = cpus.reduce((sum, { times }) => sum + (times.user + times.nice + times.sys + times.idle + times.irq), 0);
   const last = cores;
   cores = { idle, total };
   if (!last || total <= last.total) return null;

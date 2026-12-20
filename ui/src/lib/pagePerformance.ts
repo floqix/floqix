@@ -20,6 +20,8 @@ import type { Render } from './interfaces/Render';
 import type { PageMeasures } from './interfaces/PageMeasures';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
+import { ListReader } from './listReader';
+import { RenderTotal } from './renderTotal';
 
 // An interaction as its slowest event has it, before its time is split into its parts
 // (see withParts).
@@ -63,7 +65,7 @@ export class PagePerformance {
   private events: TimedEvent[] = [];
   private frames: SlowFrame[] = [];
   private renders: Render[] = [];
-  private readonly renderTotals = new Map<string, { count: number; ms: number; slowest: number }>();
+  private readonly renderTotals = new Map<string, RenderTotal>();
 
   // Starts watching: takes what has passed between the page and the main process so far
   // as the start (see startTraffic), and has the browser tell it of each slow event and
@@ -115,10 +117,8 @@ export class PagePerformance {
   readonly recordRender: ProfilerOnRenderCallback = (id, _phase, actualDuration, _baseDuration, startTime) => {
     this.renders.push({ id, at: startTime, ms: actualDuration });
     if (this.renders.length > PagePerformance.RENDERS * 2) this.renders = this.renders.slice(-PagePerformance.RENDERS);
-    const total = this.renderTotals.get(id) ?? { count: 0, ms: 0, slowest: 0 };
-    total.count += 1;
-    total.ms += actualDuration;
-    total.slowest = Math.max(total.slowest, actualDuration);
+    const total = this.renderTotals.get(id) ?? new RenderTotal();
+    total.record(actualDuration);
     this.renderTotals.set(id, total);
   };
 
@@ -133,7 +133,7 @@ export class PagePerformance {
       interactions: [...this.interactions.values()].map((interaction) => PagePerformance.withParts(interaction, this.events)),
       frames: [...this.frames],
       renders: this.renders.slice(-PagePerformance.RENDERS),
-      renderTotals: new Map([...this.renderTotals].map(([id, total]) => [id, { ...total }])),
+      renderTotals: new Map([...this.renderTotals].map(([id, total]) => [id, total.summary()])),
       interactionsMeasured: PagePerformance.interactionsMeasured,
       framesMeasured: PagePerformance.framesMeasured,
       trafficStart: this.trafficStart,
@@ -235,34 +235,19 @@ export class PagePerformance {
     return name || url;
   }
 
-  // The first of the events kept whose listeners started at or after a time, as they're
-  // kept in the order they ran.
-  private static firstEventFrom(events: TimedEvent[], time: number) {
-    let low = 0;
-    let high = events.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if (events[middle].start < time) low = middle + 1;
-      else high = middle;
-    }
-    return low;
-  }
-
   // An interaction's time in its parts (see Interaction), from the events kept that ran
   // from when it happened until the frame that showed it: waiting until the first of them
   // started, handling them all, and drawing the rest.
   private static withParts(interaction: Timed, events: TimedEvent[]): Interaction {
     const paint = interaction.at + interaction.ms + PagePerformance.ROUNDING_MS;
-    let first: number | undefined;
-    let handling = 0;
-    for (let index = PagePerformance.firstEventFrom(events, interaction.at); index < events.length && events[index].start <= paint; index++) {
-      const event = events[index];
-      if (event.end > paint) continue;
-      first ??= event.start;
-      handling += event.end - event.start;
-    }
-    const waiting = first === undefined ? 0 : first - interaction.at;
-    handling = Math.max(0, Math.min(handling, interaction.ms - waiting));
+    const reader = new ListReader(events);
+    // To the first of the events kept whose listeners started at or after it, as they're
+    // kept in the order they ran.
+    reader.skipSortedWhile((event) => event.start < interaction.at);
+    const ran = reader.nextWhile((event) => event.start <= paint).filter((event) => event.end <= paint);
+    const waiting = ran.length > 0 ? ran[0].start - interaction.at : 0;
+    const allHandling = ran.reduce((sum, event) => sum + (event.end - event.start), 0);
+    const handling = Math.max(0, Math.min(allHandling, interaction.ms - waiting));
     return { ...interaction, waiting, handling, drawing: Math.max(0, interaction.ms - waiting - handling) };
   }
 

@@ -13,7 +13,8 @@ export class QueueSteering {
   // steers the message with that ID, and once it's on its way hands it to onSteered, with
   // when it went (at); isUnderWay(id) says whether it's on its way, and errorOf(id) why it
   // couldn't go, if it couldn't. It also steers the next message once for each press of
-  // Ctrl/Cmd+Enter in the empty text box, which TextBox counts in steerNextRequest.
+  // Ctrl/Cmd+Enter in the empty text box, which TextBox gives a new id, in
+  // steerNextRequest.
   static useQueueSteering(
     messages: QueuedMessage[],
     runId: string | null,
@@ -23,7 +24,7 @@ export class QueueSteering {
     // The messages on their way into Claude's turn, by ID, and why steering one failed.
     const [underWay, setUnderWay] = useState(() => new Set<string>());
     const [errors, setErrors] = useState<Record<string, string>>({});
-    // The press of Ctrl/Cmd+Enter that last steered the next message.
+    // The id of the press of Ctrl/Cmd+Enter that last steered the next message.
     const steeredNextFor = useRef(steerNextRequest);
     const canSteer = runId !== null;
 

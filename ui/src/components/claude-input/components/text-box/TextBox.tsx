@@ -2,6 +2,7 @@ import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEve
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { ContextReading, PermissionMode, PermissionRequest, SentFile } from '@/lib/bridge';
+import { IdSource } from '@/lib/idSource';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
 import { AgentsPill } from './components/AgentsPill';
@@ -166,8 +167,10 @@ export function TextBox({
   const [modifierHeld, setModifierHeld] = useState(false);
   // A steer on its way: the box waits for it before taking another.
   const [steering, setSteering] = useState(false);
-  // How many times Ctrl/Cmd+Enter in the empty box has asked QueuedMessages to steer the
-  // next queued message.
+  // The latest press of Ctrl/Cmd+Enter in the empty box that asked QueuedMessages to steer
+  // the next queued message, 0 before the first: each gets a new id (steerNextIds), so
+  // QueuedMessages can tell a press it hasn't acted on yet.
+  const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
@@ -276,7 +279,7 @@ export function TextBox({
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
     else if (unavailable === undefined && queue.length > 0 && !event.repeat && !recentSend.isRecent()) {
-      setSteerNextRequest((count) => count + 1);
+      setSteerNextRequest(steerNextIds.newId());
     }
   }
 
