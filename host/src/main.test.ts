@@ -11,7 +11,7 @@ const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
 // What the app asks the server here: hello, with the server's protocol, and then the list
 // of its processes.
 const REQUESTS = [
-  { id: 1, method: 'hello', params: { protocol: Protocol.PROTOCOL } },
+  { id: 1, method: 'hello', params: { protocol: Protocol.VERSION } },
   { id: 2, method: 'list', params: {} },
 ];
 
@@ -78,7 +78,7 @@ test('host-server connect joins the app to the server, which answers it', async 
 
   // Then
   const expected = [
-    { id: 1, result: { protocol: Protocol.PROTOCOL } },
+    { id: 1, result: { protocol: Protocol.VERSION } },
     { id: 2, result: { processes: [] } },
   ];
   assert.deepEqual(answers, expected);

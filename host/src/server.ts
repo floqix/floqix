@@ -168,12 +168,12 @@ class Connection {
   private answer(id: number | string, method: string, params: Params) {
     if (method === 'hello') {
       const protocol = Connection.count(params, 'protocol', 0);
-      if (protocol !== Protocol.PROTOCOL) {
-        const which = protocol < Protocol.PROTOCOL ? 'the app' : "the host's container";
-        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.PROTOCOL}: update ${which}.`);
+      if (protocol !== Protocol.VERSION) {
+        const which = protocol < Protocol.VERSION ? 'the app' : "the host's container";
+        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.VERSION}: update ${which}.`);
       }
       this.greeted = true;
-      return this.reply({ id, result: { protocol: Protocol.PROTOCOL } });
+      return this.reply({ id, result: { protocol: Protocol.VERSION } });
     }
     if (!this.greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
     const { processes, listener } = this;
