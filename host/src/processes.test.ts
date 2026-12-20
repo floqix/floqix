@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { createProcesses, type ProcessesOptions } from './processes.ts';
+import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
+import { createProcesses } from './processes.ts';
 import { Refusal } from './refusal.ts';
 import { ended, exitOf, FAKE_CLAUDE, follower, printed, tempFolder } from './testing.ts';
 

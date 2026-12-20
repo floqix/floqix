@@ -4,58 +4,22 @@
 // can catch up on what it missed, and each input the app writes is numbered, so it's
 // written once however often the app sends it. A process's files, in the server's data
 // folder, are its name with .json, how it was started, and with .jsonl, its events.
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { EventLog } from './eventLog.ts';
 import type { Exit } from './interfaces/Exit.ts';
+import type { Listener } from './interfaces/Listener.ts';
+import type { Process } from './interfaces/Process.ts';
+import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
+import type { Started } from './interfaces/Started.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 import { Refusal } from './refusal.ts';
 
-// Where a process's events go, such as a connection: each as text of one or more whole
-// lines, each with its line break.
-export interface Listener {
-  send(text: string): void;
-}
-
-export interface ProcessesOptions {
-  // The folder the processes' files are kept in, made if it isn't there.
-  dataDir: string;
-  // The program each process runs, claude unless a test gives another, and arguments
-  // that go before the app's.
-  command?: string;
-  commandArgs?: string[];
-  // Told what happens, for the server's log.
-  log?: (message: string) => void;
-}
-
 export type Processes = ReturnType<typeof createProcesses>;
-
-// How a process was started, as its .json file keeps it.
-interface Started {
-  args: string[];
-  cwd: string;
-  startedAt: string;
-}
-
-// A process the server knows of: one that runs (child), or one that has ended (exit).
-interface Process extends Started {
-  name: string;
-  events: EventLog;
-  child?: ChildProcessWithoutNullStreams;
-  exit?: Exit;
-  // The number of the last input written to it, and whether its input has ended.
-  input: number;
-  inputEnded: boolean;
-  // Where its events go as they come.
-  listeners: Set<Listener>;
-  // Settles once it has ended.
-  ended: Promise<void>;
-  setEnded: () => void;
-}
 
 // The environment claude runs in: the server's, without NODE_OPTIONS, which is for the
 // server, as Node runs it. The claude that Anthropic's package installs isn't Node, but

@@ -3,7 +3,8 @@
 // the processes it follows, a line of JSON each (see protocol.ts).
 import fs from 'node:fs';
 import net from 'node:net';
-import type { Listener, Processes } from './processes.ts';
+import type { Listener } from './interfaces/Listener.ts';
+import type { Processes } from './processes.ts';
 import { Protocol, type Response } from './protocol.ts';
 import { Refusal } from './refusal.ts';
 
