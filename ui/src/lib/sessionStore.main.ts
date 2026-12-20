@@ -7,6 +7,7 @@ import path from 'node:path';
 import { app } from 'electron';
 import type { Chat, SavedChat, SavedSessions } from './bridge.ts';
 import { Bridge } from './bridge.main.ts';
+import { JsonFile } from './jsonFile.main.ts';
 
 export class SessionStore {
   // What else in the main process needs to know once a tab's conversation is saved or
@@ -22,25 +23,25 @@ export class SessionStore {
     // being each tab's conversation by its number; undefined when none are saved yet.
     // They're as the page saved them, which is all that writes these files.
     Bridge.handle('sessions:load', () => {
-      const saved = SessionStore.readJson(path.join(SessionStore.folder(), 'tabs.json')) as Omit<SavedSessions, 'chats'> | undefined;
+      const saved = JsonFile.read(SessionStore.tabsFile()) as Omit<SavedSessions, 'chats'> | undefined;
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
-        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = SessionStore.readJson(path.join(SessionStore.folder(), `${tab.id}.json`)) as SavedChat | undefined;
+        if (SessionStore.isTabId(tab?.id)) chats[tab.id] = JsonFile.read(SessionStore.chatFile(tab.id)) as SavedChat | undefined;
       }
       return { ...saved, chats };
     });
     Bridge.handle('sessions:save-tabs', (_event, tabs) => {
-      SessionStore.writeWhole(path.join(SessionStore.folder(), 'tabs.json'), JSON.stringify(tabs));
+      JsonFile.write(SessionStore.tabsFile(), tabs);
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
       if (!SessionStore.isTabId(id)) return;
-      SessionStore.writeWhole(path.join(SessionStore.folder(), `${id}.json`), JSON.stringify(chat));
+      JsonFile.write(SessionStore.chatFile(id), chat);
       for (const listener of SessionStore.savedListeners) listener(id, chat);
     });
     Bridge.handle('sessions:delete-chat', (_event, id) => {
       if (!SessionStore.isTabId(id)) return;
-      fs.rmSync(path.join(SessionStore.folder(), `${id}.json`), { force: true });
+      fs.rmSync(SessionStore.chatFile(id), { force: true });
       for (const listener of SessionStore.deletedListeners) listener(id);
     });
   }
@@ -62,27 +63,21 @@ export class SessionStore {
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app
-  // starts: tabs.json, the list of tabs with which is selected, and a file for each tab's
-  // conversation, named for the tab's number, such as 3.json. The page writes each as it
-  // changes and reads them all as it starts (see window.sessions in preload.ts).
+  // starts: tabs.json (tabsFile) and a file for each tab's conversation (chatFile). The
+  // page writes each as it changes and reads them all as it starts (see window.sessions
+  // in preload.ts).
   private static folder() {
     return path.join(app.getPath('userData'), 'sessions');
   }
 
-  // Writes text to the file whole: into a file beside it first, then over it, so the app
-  // closing mid-write never leaves half a file.
-  private static writeWhole(file: string, text: string) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, text);
-    fs.renameSync(`${file}.tmp`, file);
+  // The file with the list of tabs, and which is selected.
+  private static tabsFile() {
+    return path.join(SessionStore.folder(), 'tabs.json');
   }
 
-  // What a file of JSON holds, or undefined when it's missing or can't be read.
-  private static readJson(file: string): unknown {
-    try {
-      return JSON.parse(fs.readFileSync(file, 'utf8'));
-    } catch {
-      return undefined;
-    }
+  // The file with the conversation of the tab numbered id, named for its number, such as
+  // 3.json.
+  private static chatFile(id: number) {
+    return path.join(SessionStore.folder(), `${id}.json`);
   }
 }
