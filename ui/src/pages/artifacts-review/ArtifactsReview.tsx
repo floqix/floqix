@@ -10,7 +10,7 @@ import { StatusDemo } from './components/StatusDemo';
 export const review: Review = {
   title: 'How the side panel shows what Claude made',
   intro:
-    "Claude is to tell the app each time it makes a commit or opens a pull request, through a tool the app gives it, report_artifact, and the side panel at the chat's right is to show them, under the name Artifacts. This review is about how the panel shows them. Each demo plays the same session at the panel's starting width, 500px: you ask Claude to fix a bug and open a pull request; it commits the fix and a test, pushes, and opens #128; a check fails; it commits a fix and pushes again; the checks pass; and you merge it on GitHub. Each demo opens with the checks passing, where most sessions end. Next and Back step through it, and Start over goes back to before Claude made anything, to see the panel empty and each thing arrive, lit up in the blue a renamed tab lights up in. A click on a commit shows its files. Claude reports a commit's hash or a pull request's address, with its title and branch; the rest, a pull request's state and checks, a commit's files and line counts, the app would look up with git and GitHub's gh, as the products below do. The buttons only show what they'd do.",
+    "Claude is to tell the app each time it makes a commit or opens a pull request, through a tool the app gives it, report_artifact, and the side panel at the chat's right is to show them, under the name Artifacts. This review is about how the panel shows them. Each demo plays the same session at the panel's starting width, 500px: you ask Claude to fix a bug and open a pull request; it commits the fix and a test, pushes, and opens pull request 128; a check fails; it commits a fix and pushes again; the checks pass; and you merge it on GitHub. Each demo opens with the checks passing, where most sessions end. Next and Back step through it, and Start over goes back to before Claude made anything, to see the panel empty and each thing arrive, lit up in the blue a renamed tab lights up in. A click on a commit shows its files. Claude reports a commit's hash or a pull request's address, with its title and branch; the rest, a pull request's state and checks, a commit's files and line counts, the app would look up with git and GitHub's gh, as the products below do. The buttons only show what they'd do.",
   research: [
     {
       name: "Claude Code's desktop app",
@@ -19,7 +19,7 @@ export const review: Review = {
     },
     {
       name: "Claude Code's agent view",
-      what: "Each session's row ends with its pull request's number in one colour that sums it up: yellow while it waits on checks or review, or a check failed; green once it's ready; purple merged; grey a draft or closed. A session with several says 3 PRs, coloured by the one that most needs you. In a terminal, the footer shows PR #446, underlined in the colour of its review.",
+      what: "Each session's row ends with its pull request's number in one colour that sums it up: yellow while it waits on checks or review, or a check failed; green once it's ready; purple merged; grey a draft or closed. A session with several says 3 PRs, coloured by the one that most needs you. In a terminal, the footer shows the pull request's number, underlined in the colour of its review.",
       url: 'https://code.claude.com/docs/en/agent-view#pull-request-status',
     },
     {
