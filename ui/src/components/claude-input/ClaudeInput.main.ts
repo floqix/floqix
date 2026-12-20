@@ -158,6 +158,22 @@ const MAX_STDERR = 16 * 1024;
 // claude that's installed (see modelSettings.main.ts and lib/rewindFiles.main.ts).
 const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
+// --mock-claude=<file> has the stand-in answer with the turns in file instead, a turn for
+// each message (see MockClaudeCli.turnsFrom), as the e2e tests give it, to have Claude
+// ask before an edit, start subagents or run a command in the background. A file it
+// can't read leaves it answering as without one, and says why.
+function mockTurns() {
+  const file = app.commandLine.getSwitchValue('mock-claude');
+  if (!file) return undefined;
+  try {
+    return MockClaudeCli.turnsFrom(file);
+  } catch (error) {
+    console.error(`Not answering with the turns in ${file}: ${(error as Error).message}`);
+    return undefined;
+  }
+}
+const MOCK_TURNS = mockTurns();
+
 // The steps so far with step, which claude sent as it took it or as it changed, in the
 // place of the one with its ID, or added at the end.
 function withStep(steps: Step[], step: Step) {
@@ -388,7 +404,7 @@ function launchClaude(
     ...ClaudeSession.args(sessionId, forkFrom),
   ];
   // The claude that's installed, or the stand-in for it (see MOCK_CLAUDE above).
-  const cli: ClaudeCli = MOCK_CLAUDE ? new MockClaudeCli(args, cwd) : new RealClaudeCli(args, cwd);
+  const cli: ClaudeCli = MOCK_CLAUDE ? new MockClaudeCli(args, cwd, MOCK_TURNS) : new RealClaudeCli(args, cwd);
   // The page the chat is in, which what comes of claude's runs goes to: the one that
   // asked last.
   let page = sender;

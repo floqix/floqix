@@ -4,8 +4,12 @@
 // claude would (setImmediate), happens for real once a test lets it (see settle):
 // Node's mock clock runs a timer twice when it starts one due at the same moment.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
+import type { MockMessage } from './interfaces/MockMessage.main.ts';
 
 const FIRST = '0b5e7a52-61a4-4b8e-9d3b-0d8f4a3e2c11';
 const SECOND = '7f3c9d10-2e4b-4c6a-8b1d-5a9e0f6c3b22';
@@ -36,11 +40,11 @@ function settle() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-// A mock claude started with args, in the folder /project, with what it prints, each
-// line parsed, in the order it came, and how it ended, once it has. Its clock moves only
-// when the test moves it (tick).
-function start(t: TestContext, args: string[] = []) {
-  const cli = new MockClaudeCli(args, '/project');
+// A mock claude started with args, in the folder /project, answering with turns when
+// given, with what it prints, each line parsed, in the order it came, and how it ended,
+// once it has. Its clock moves only when the test moves it (tick).
+function start(t: TestContext, args: string[] = [], turns?: MockMessage[][]) {
+  const cli = new MockClaudeCli(args, '/project', turns);
   const printed: Record<string, unknown>[] = [];
   const ended: { code: number | null; signal: NodeJS.Signals | null }[] = [];
   let partial = '';
@@ -172,4 +176,107 @@ test('it goes on in the session --resume names, and in a new one for a fork', (t
   t.mock.timers.tick(MockClaudeCli.INIT_AT);
   assert.equal(resumed.printed[0].session_id, SESSION);
   assert.notEqual(forked.printed[0].session_id, SESSION);
+});
+
+// ---- Turns it's given ---------------------------------------------------------------------
+
+// A turn that says text, as Claude's reply, at the time at, then ends at the same time.
+function saying(text: string, at: number): MockMessage[] {
+  return [
+    { at, line: JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }] }, parent_tool_use_id: null }) },
+    { at, line: JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: text, permission_denials: [] }) },
+  ];
+}
+
+// The replies it printed, in order: the results of the turns that weren't stopped.
+function replies(printed: Record<string, unknown>[]) {
+  return printed.filter((line) => line.type === 'result' && line.is_error === false).map((line) => line.result);
+}
+
+// The app's answer to claude's request with the ID id, as a line on claude's stdin (see
+// answerLine in claudePermissions.main.ts).
+function answerLine(id: string, response: object) {
+  return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } })}\n`;
+}
+
+test('given turns, it answers each message with the next, and every message after the last with the last', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, [], [saying('One', 2000), saying('Two', 2000)]);
+  cli.write(messageLine(FIRST, 'First'));
+  cli.write(messageLine(SECOND, 'Second'));
+  cli.write(messageLine('5d2a8c4e-3f1b-4a6d-8e9c-7b0d2f4a6c44', 'Third'));
+  for (let turn = 0; turn < 3; turn += 1) tick(2000);
+  assert.deepEqual(replies(printed), ['One', 'Two', 'Two']);
+});
+
+// A turn in which Claude asks the app before it edits a file, then answers once allowed.
+const ASKING: MockMessage[] = [
+  {
+    at: 1800,
+    line: JSON.stringify({
+      type: 'control_request',
+      request_id: 'ask-1',
+      request: { subtype: 'can_use_tool', tool_name: 'Edit', input: { file_path: 'notes.txt', old_string: 'two', new_string: '2' } },
+    }),
+  },
+  ...saying('Edited.', 2500),
+];
+
+test("a request of claude's holds the rest of its turn until the app answers it, which the rest then comes after", (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, [], [ASKING]);
+  cli.write(messageLine(FIRST, 'Edit notes.txt'));
+  tick(1800);
+  assert.equal(printed.at(-1)?.type, 'control_request');
+  tick(60_000);
+  assert.deepEqual(replies(printed), [], 'the turn went on without an answer');
+
+  // An answer to another request changes nothing.
+  cli.write(answerLine('other', { behavior: 'allow', updatedInput: {} }));
+  tick(60_000);
+  assert.deepEqual(replies(printed), []);
+
+  cli.write(answerLine('ask-1', { behavior: 'allow', updatedInput: {} }));
+  tick(699);
+  assert.deepEqual(replies(printed), [], 'the rest came sooner after the answer than after the request');
+  tick(1);
+  assert.deepEqual(replies(printed), ['Edited.']);
+
+  // It goes on to the next message as after any turn.
+  cli.write(messageLine(SECOND, 'Again'));
+  tick(1800);
+  assert.equal(printed.at(-1)?.type, 'control_request');
+});
+
+test('a denial that stops Claude there ends the turn as a stop does', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, [], [ASKING]);
+  cli.write(messageLine(FIRST, 'Edit notes.txt'));
+  tick(1800);
+  cli.write(answerLine('ask-1', { behavior: 'deny', message: 'The user said no.', interrupt: true }));
+  await settle();
+  assert.deepEqual(
+    printed.slice(-2).map((line) => [line.type, line.subtype]),
+    [
+      ['user', undefined],
+      ['result', 'error_during_execution'],
+    ],
+  );
+  tick(60_000);
+  assert.deepEqual(replies(printed), [], 'the rest of the turn came after the stop');
+});
+
+test('turnsFrom reads turns from a file, each line an object, and throws at a file that holds none', (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mock-claude-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const file = path.join(folder, 'turns.json');
+  const reply = { type: 'result', subtype: 'success', is_error: false, result: 'Hi.' };
+  fs.writeFileSync(file, JSON.stringify({ turns: [[{ at: 2000, line: reply }]] }));
+  assert.deepEqual(MockClaudeCli.turnsFrom(file), [[{ at: 2000, line: JSON.stringify(reply) }]]);
+
+  for (const wrong of [{}, { turns: [] }, { turns: [[{ at: 'soon', line: reply }]] }, { turns: [[{ at: 2000, line: 'text' }]] }]) {
+    fs.writeFileSync(file, JSON.stringify(wrong));
+    assert.throws(() => MockClaudeCli.turnsFrom(file), /doesn't hold \{ turns \}/);
+  }
+  assert.throws(() => MockClaudeCli.turnsFrom(path.join(folder, 'missing.json')));
 });

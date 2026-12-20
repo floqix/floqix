@@ -1,13 +1,16 @@
 // Runs in the main process (see the top of main.ts): a stand-in for claude that calls no
 // model, which each chat works with in an app started with --mock-claude (see
 // launchClaude in ClaudeInput.main.ts), so the chat can be tried and checked at no cost.
-// It reads what the app writes as claude does, and answers every message with the same
-// turn: it opens the turn as claude does (see OPENING), then prints its messages
-// (MESSAGES, unless it's given others), each at its time and as one whole line, as claude
-// prints them. It answers the app's control requests as claude does, and a stop ends the
-// turn under way as claude ends it. It needs nothing of Electron's, so the tests beside it
-// can load it.
+// It reads what the app writes as claude does, and answers each message with a turn: it
+// opens the turn as claude does (see OPENING), then prints the turn's messages, each at
+// its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
+// for every message, unless it's given others, such as the e2e tests give it from a file
+// (see turnsFrom). It answers the app's control requests as claude does, and a stop ends
+// the turn under way as claude ends it. A request of its own to the app, such as to use a
+// tool, holds the rest of the turn until the app answers it, as claude waits on the
+// answer. It needs nothing of Electron's, so the tests beside it can load it.
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import { ClaudeCli } from './claudeCli.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 
@@ -15,20 +18,32 @@ import type { MockMessage } from './interfaces/MockMessage.main.ts';
 // set_permission_mode (with mode) or interrupt (with cancel_queued).
 type ControlRequest = { subtype?: string; mode?: string; cancel_queued?: boolean };
 
+// The app's answer to a request of claude's (see answered): the request's ID, and for one
+// to use a tool, whether the call may go ahead (behavior 'allow' or 'deny'), and for a
+// denied one whether claude is to stop there (interrupt), as the app has it do.
+type AppAnswer = { request_id?: string; response?: { behavior?: string; interrupt?: boolean } };
+
 // A line the app writes to claude's stdin (see ClaudeInput.main.ts), with the fields read
-// here: a message (type 'user'), with its ID and content, or a control request, with its
-// ID and what it asks.
+// here: a message (type 'user'), with its ID and content; a control request, with its ID
+// and what it asks; or the answer to one of claude's (type 'control_response').
 type AppLine = {
   type?: string;
   uuid?: string;
   message?: { content?: unknown };
   request_id?: string;
   request?: ControlRequest;
+  response?: AppAnswer;
 };
 
-// A turn under way: its lines, opening first (see OPENING), each with whether it has been
-// printed, and the timers that print them.
-type Turn = { lines: { line: string; printed: boolean }[]; timers: NodeJS.Timeout[] };
+// A turn under way: its lines, opening first (see OPENING), each with when it comes and
+// whether it has been printed, and the timers that print them. While the turn waits on
+// the app's answer to a request of claude's, waitingOn is the request's ID and when it
+// came, and the lines after it wait with it.
+type Turn = {
+  lines: { at: number; line: string; printed: boolean }[];
+  timers: NodeJS.Timeout[];
+  waitingOn: { id: string; at: number } | null;
+};
 
 export class MockClaudeCli extends ClaudeCli {
   // When it opens each turn, in milliseconds after it takes the turn's message in: its
@@ -198,7 +213,7 @@ export class MockClaudeCli extends ClaudeCli {
     },
   ];
 
-  private readonly messages: MockMessage[];
+  private readonly turns: MockMessage[][];
   private readonly cwd: string;
   private readonly session: string;
   // Its permission mode, as claude names it.
@@ -207,20 +222,48 @@ export class MockClaudeCli extends ClaudeCli {
   private partial = '';
   // The messages it hasn't started on, the next first: each one's ID and content.
   private readonly queue: { uuid: string; content: unknown }[] = [];
-  // The turn under way, or null between turns.
+  // The turn under way, or null between turns, and how many turns it has started.
   private turn: Turn | null = null;
+  private started = 0;
   // Whether the app has closed its stdin, and whether it has exited.
   private ending = false;
   private exited = false;
 
   // A claude started with args, as launchClaude starts one, in the folder cwd, or where
-  // the app was started when it's undefined, which answers every message with messages.
-  constructor(args: string[], cwd: string | undefined, messages: MockMessage[] = MockClaudeCli.MESSAGES) {
+  // the app was started when it's undefined, which answers its first message with the
+  // first of turns, its second with the second, and so on, and every message after the
+  // last of them with the last.
+  constructor(args: string[], cwd: string | undefined, turns: MockMessage[][] = [MockClaudeCli.MESSAGES]) {
     super();
-    this.messages = messages;
+    this.turns = turns;
     this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
+  }
+
+  // The turns in the file at path, for a stand-in to answer with in their place (see the
+  // constructor), as the e2e tests give an app started with --mock-claude=<file> (see
+  // ClaudeInput.main.ts): JSON of { turns }, each turn a list of { at, line }, as
+  // MockMessage has them, but for each line being one of claude's messages, as an object,
+  // rather than its line of JSON. Throws when the file can't be read or isn't that.
+  static turnsFrom(path: string): MockMessage[][] {
+    // Checked below, as the file is written by hand, or by a test.
+    const { turns } = JSON.parse(fs.readFileSync(path, 'utf8')) as { turns?: unknown };
+    if (!Array.isArray(turns) || turns.length === 0 || !turns.every(MockClaudeCli.isTurn)) {
+      throw new Error(`${path} doesn't hold { turns }, each a list of { at, line }.`);
+    }
+    return turns.map((turn) => turn.map(({ at, line }) => ({ at, line: JSON.stringify(line) })));
+  }
+
+  // Whether value is a turn as turnsFrom reads it: a list of { at, line }, line an object.
+  private static isTurn(value: unknown): value is { at: number; line: object }[] {
+    return (
+      Array.isArray(value) &&
+      value.every((message: unknown) => {
+        if (typeof message !== 'object' || message === null || !('at' in message) || !('line' in message)) return false;
+        return typeof message.at === 'number' && typeof message.line === 'object' && message.line !== null;
+      })
+    );
   }
 
   write(text: string) {
@@ -258,9 +301,9 @@ export class MockClaudeCli extends ClaudeCli {
     return { type: 'control_response', response: { subtype: 'success', request_id: id, response } };
   }
 
-  // Takes in a line the app wrote: a message waits its turn, and a control request is
-  // answered. Anything else, such as the app's answer to a request, is left alone, as this
-  // makes none.
+  // Takes in a line the app wrote: a message waits its turn, a control request is
+  // answered, and the app's answer to a request of claude's lets the turn waiting on it go
+  // on (see answered). Anything else is left alone.
   private read(line: string) {
     let message: AppLine;
     try {
@@ -274,7 +317,27 @@ export class MockClaudeCli extends ClaudeCli {
       this.next();
     } else if (message.type === 'control_request' && typeof message.request_id === 'string') {
       this.answer(message.request_id, message.request ?? {});
+    } else if (message.type === 'control_response' && message.response) {
+      this.answered(message.response);
     }
+  }
+
+  // Takes the app's answer to a request of claude's that the turn under way waits on (see
+  // printLine): the rest of the turn comes, each line as long after the answer as it came
+  // after the request, but for a denied tool call that the answer stops Claude at
+  // (interrupt), as the app's denials do, where the turn ends as a stop ends it.
+  private answered(answer: AppAnswer) {
+    const turn = this.turn;
+    if (!turn?.waitingOn || answer.request_id !== turn.waitingOn.id) return;
+    const asked = turn.waitingOn.at;
+    turn.waitingOn = null;
+    const stopped = answer.response?.behavior === 'deny' && answer.response.interrupt === true;
+    if (stopped || turn.lines.every((each) => each.printed)) {
+      this.turn = null;
+      this.printSoon(stopped ? this.stoppedLines(turn) : [], () => this.next());
+      return;
+    }
+    turn.timers = turn.lines.flatMap((each, index) => (each.printed ? [] : [setTimeout(() => this.printLine(turn, index), Math.max(0, each.at - asked))]));
   }
 
   // Answers the app's control request with the ID id (request), as claude does: with the
@@ -307,20 +370,27 @@ export class MockClaudeCli extends ClaudeCli {
     const lines: object[] = [MockClaudeCli.success(id, { still_queued: this.queue.map((message) => message.uuid) })];
     const turn = this.turn;
     if (turn) {
-      for (const timer of turn.timers) clearTimeout(timer);
       this.turn = null;
-      const unopened = turn.lines.slice(0, MockClaudeCli.OPENING).filter((each) => !each.printed);
-      lines.push(
-        ...unopened.map((each) => this.ofSession(JSON.parse(each.line))),
-        this.ofSession({
-          type: 'user',
-          message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] },
-          parent_tool_use_id: null,
-        }),
-        this.ofSession({ type: 'result', subtype: 'error_during_execution', is_error: true, num_turns: 0, permission_denials: [] }),
-      );
+      lines.push(...this.stoppedLines(turn));
     }
     this.printSoon(lines, () => this.next());
+  }
+
+  // How a turn ends that's stopped partway (turn), as claude ends it: no more of it
+  // comes, and it opens first if it hadn't (see OPENING), then says it was interrupted
+  // and ends in an error.
+  private stoppedLines(turn: Turn) {
+    for (const timer of turn.timers) clearTimeout(timer);
+    const unopened = turn.lines.slice(0, MockClaudeCli.OPENING).filter((each) => !each.printed);
+    return [
+      ...unopened.map((each) => this.ofSession(JSON.parse(each.line))),
+      this.ofSession({
+        type: 'user',
+        message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] },
+        parent_tool_use_id: null,
+      }),
+      this.ofSession({ type: 'result', subtype: 'error_during_execution', is_error: true, num_turns: 0, permission_denials: [] }),
+    ];
   }
 
   // Starts on the next message once no turn is under way, or exits once the app has
@@ -332,25 +402,38 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Starts a turn for the next message: it opens it, with its start and its echo of the
-  // message, and prints the messages it answers with, each line at its time from now.
+  // message, and prints the messages it answers with, its turn's (see the constructor),
+  // each line at its time from now.
   private startTurn() {
     const message = this.queue.shift();
     if (!message) return;
+    const messages = this.turns[Math.min(this.started, this.turns.length - 1)];
+    this.started += 1;
     const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: MockClaudeCli.MODEL, permissionMode: this.mode };
     const echo = { type: 'user', message: { role: 'user', content: message.content }, parent_tool_use_id: null, uuid: message.uuid, isReplay: true };
-    const lines = [{ at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) }, { at: MockClaudeCli.ECHO_AT, line: JSON.stringify(echo) }, ...this.messages];
-    const turn: Turn = { lines: lines.map(({ line }) => ({ line, printed: false })), timers: [] };
+    const lines = [{ at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) }, { at: MockClaudeCli.ECHO_AT, line: JSON.stringify(echo) }, ...messages];
+    const turn: Turn = { lines: lines.map(({ at, line }) => ({ at, line, printed: false })), timers: [], waitingOn: null };
     turn.timers = lines.map(({ at }, index) => setTimeout(() => this.printLine(turn, index), Math.max(0, at)));
     this.turn = turn;
   }
 
   // Prints the line of the turn with that index, and ends the turn once every line of it
-  // has been printed.
+  // has been printed. A request of claude's to the app, such as one to use a tool, holds
+  // the lines after it until the app answers it (see answered).
   private printLine(turn: Turn, index: number) {
     const entry = turn.lines[index];
     entry.printed = true;
-    this.print(this.ofSession(JSON.parse(entry.line)));
-    if (this.turn !== turn || !turn.lines.every((each) => each.printed)) return;
+    // The turn's lines are claude's messages, as JSON.
+    const message = JSON.parse(entry.line) as { type?: unknown; request_id?: unknown };
+    this.print(this.ofSession(message));
+    if (this.turn !== turn) return;
+    if (message.type === 'control_request' && typeof message.request_id === 'string') {
+      for (const timer of turn.timers) clearTimeout(timer);
+      turn.timers = [];
+      turn.waitingOn = { id: message.request_id, at: entry.at };
+      return;
+    }
+    if (!turn.lines.every((each) => each.printed)) return;
     this.turn = null;
     this.next();
   }
