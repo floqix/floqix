@@ -33,7 +33,9 @@ import { PageButtons } from './pageButtons';
 export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
-  const { skills, system, add, remove } = SkillLists.useSkillLists();
+  const lists = SkillLists.useSkillLists();
+  const skills = lists.skills();
+  const system = lists.system();
   // Whether the system skills are unfolded: folded each time the page opens, until you
   // ask for them.
   const [systemOpen, setSystemOpen] = useState(false);
@@ -66,7 +68,7 @@ export function SkillsPage() {
   }
 
   function handleAdd(found: Skill[]) {
-    add(found);
+    lists.add(found);
     setSearchOpen(false);
     setQuery('');
   }
@@ -86,7 +88,7 @@ export function SkillsPage() {
   }
 
   function handleConfirmRemove() {
-    if (removing) remove(removing);
+    if (removing) lists.remove(removing);
     setConfirming(false);
   }
 
