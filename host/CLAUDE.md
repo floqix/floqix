@@ -22,6 +22,7 @@ Its files, in `src/`:
 - `server.ts`: the socket, and the requests each connection sends.
 - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in, as `server.ts` takes its requests.
 - `processes.ts`: the claude processes, their events and their input.
+- `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
 - `refusal.ts`: the error a request is turned down with, saying why, which `server.ts` and `processes.ts` throw.
 - `eventLog.ts`: a process's events, in its file.
 - `lineReader.ts` and `fileRange.ts`: how `eventLog.ts` reads its file: where each line ends, and the text from one place in it to another.
@@ -64,7 +65,7 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 - It's TypeScript, which Node runs as it is, with no build, as it runs the app's main process. Write it as the `coding-style` skill says (`.claude/skills/coding-style/SKILL.md`, at the repository's root): each file a class, each interface in a file of its own, and only TypeScript that can simply be removed.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
-- The tests run a stand-in for claude, `src/fakeClaude.ts`, and share their helpers in `src/testing.ts`, with `src/eventStore.ts` and `src/follower.ts`, which keep a process's events as they come, and `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/check.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
+- The tests run a stand-in for claude, `src/fakeClaude.ts`, and share their helpers in `src/testing.ts`, with `src/eventStore.ts` and `src/follower.ts`, which keep a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/check.ts`, `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`, and `src/recordingConnection.ts`, which connects to the server for `server.test.ts`, keeping each request with its answer. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`. `scripts/check.ts` connects to the server in its container through `scripts/containerConnection.ts`.
 - The server runs on Linux only, in the container, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `Testing.socketPath` in `src/testing.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `toolbox/CLAUDE.md`): `docker compose -f toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
 
 ## Building and starting it
