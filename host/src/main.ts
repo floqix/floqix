@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import { Processes } from './processes.ts';
 import { Server } from './server.ts';
-import { setup } from './setup.ts';
+import { Setup } from './setup.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
 
@@ -88,7 +88,7 @@ const [command = 'serve', ...rest] = process.argv.slice(2);
 try {
   if (command === 'serve' && rest.length === 0) await serve();
   else if (command === 'connect' && rest.length === 0) connect();
-  else if (command === 'setup') await setup(rest.join(' '));
+  else if (command === 'setup') await Setup.run(rest.join(' '));
   else if (command === 'authorize') await authorizeKey(rest.join(' '));
   else {
     log('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');
