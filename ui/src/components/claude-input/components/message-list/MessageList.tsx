@@ -15,7 +15,7 @@ import { BackgroundCommands, type CommandCall } from '@/components/claude-input/
 import { Rollback } from '@/components/claude-input/lib/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
 import type { ChatMessage, Step, ToolStep } from '@/lib/bridge';
-import { ClaudeSteps } from './claudeSteps';
+import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { CommandStep } from './components/CommandStep';
 import { JumpToLatest } from './components/JumpToLatest';
@@ -130,7 +130,7 @@ function turnItems(steps: Step[]) {
 // a call that failed.
 function staysInView(item: TurnItem) {
   if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'command') return true;
-  return item.kind === 'run' && item.steps.some(ClaudeSteps.isFailedCall);
+  return item.kind === 'run' && item.steps.some(StepLabels.isFailedCall);
 }
 
 // Text Claude wrote between its steps, or a summary of its thinking (step), drawn as a
@@ -428,8 +428,8 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
               >
                 <ThinkingRow
                   startedAt={waitingSince}
-                  step={liveStep && ClaudeSteps.liveStepText(liveStep, cwd)}
-                  settled={liveStep !== undefined && !ClaudeSteps.stepInProgress(liveStep)}
+                  step={liveStep && StepLabels.liveStepText(liveStep, cwd)}
+                  settled={liveStep !== undefined && !StepLabels.stepInProgress(liveStep)}
                   wraps={liveStep?.kind === 'write'}
                 />
               </motion.div>
