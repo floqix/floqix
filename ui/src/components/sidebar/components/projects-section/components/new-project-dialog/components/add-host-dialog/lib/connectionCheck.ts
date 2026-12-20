@@ -28,7 +28,7 @@ export class ConnectionCheck {
 
   // A check for the popup to run: where it is (state); start(line), which checks the host
   // line says how to reach (see HostLine), from the first step, ending any check under
-  // way; stop(), which ends the check under way and goes back to idle; and end(), which
+  // way; reset(), which ends the check under way and goes back to idle; and end(), which
   // ends it and leaves state as it is, as when the popup closes, so what it shows stays as
   // it fades. A check under way ends when the popup goes too.
   static useConnectionCheck() {
@@ -47,7 +47,7 @@ export class ConnectionCheck {
       if (check) void window.hosts.stopCheck(check);
     }
 
-    function stop() {
+    function reset() {
       end();
       setState({ phase: 'idle' });
     }
@@ -85,6 +85,6 @@ export class ConnectionCheck {
       setState({ phase: 'connected' });
     }
 
-    return { state, start, stop, end };
+    return { state, start, reset, end };
   }
 }

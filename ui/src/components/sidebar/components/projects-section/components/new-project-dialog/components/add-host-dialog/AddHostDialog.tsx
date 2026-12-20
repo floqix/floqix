@@ -99,7 +99,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     setChecked('');
     setCheckedName('');
     setAdded(false);
-    check.stop();
+    check.reset();
   }, [open]);
 
   // The app's public key, asked for each time it opens, which the main process makes the
@@ -128,7 +128,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   function handleAddressChange(next: string) {
     setAddress(next);
     setProblem(undefined);
-    if (state.phase === 'failed') check.stop();
+    if (state.phase === 'failed') check.reset();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -152,7 +152,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   // Cancel closes the popup; while a check is under way, it's Stop, which ends the check.
   // It stays one button, so focus stays on it.
   function handleCancel() {
-    if (state.phase === 'checking') check.stop();
+    if (state.phase === 'checking') check.reset();
     else onOpenChange(false);
   }
 
