@@ -54,9 +54,7 @@ export const WriteStep = memo(function WriteStep({ step, cwd }: WriteStepProps) 
   // named this one.
   if (!label) return null;
   const Icon = step.file?.added ? FilePlus : Edit;
-  const path = StepLabels.writePath(step, cwd);
-  // Where the path's folders end and the file's name starts.
-  const nameStart = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+  const { folders, name } = StepLabels.splitPath(StepLabels.writePath(step, cwd));
   const failed = step.status === 'failed';
   const patch = step.file?.patch;
 
@@ -70,8 +68,8 @@ export const WriteStep = memo(function WriteStep({ step, cwd }: WriteStepProps) 
         <span className="min-w-0 text-small">
           <span className={`mr-px ${MUTED}`}>{StepLabels.stepVerb(step, label)}</span>{' '}
           <span className="break-all">
-            <span className={FOLDERS}>{path.slice(0, nameStart)}</span>
-            <span className={NAME}>{path.slice(nameStart)}</span>
+            <span className={FOLDERS}>{folders}</span>
+            <span className={NAME}>{name}</span>
           </span>
           {step.file && step.file.additions > 0 ? (
             <span className={`ml-1 align-top font-mono text-micro tabular-nums ${GREEN}`}>+{step.file.additions}</span>

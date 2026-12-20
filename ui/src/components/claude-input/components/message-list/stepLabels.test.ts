@@ -65,6 +65,22 @@ test('without a folder, a path stays whole', () => {
   assert.deepEqual(named, ['/home/me/app/a.ts', '/home/me/app/a.ts', '']);
 });
 
+test("a path splits into its folders and its file's name, at either slash", () => {
+  // Given
+  const paths = ['src\\notes\\a.ts', '/home/me/app/a.ts', 'C:/work\\src/a.ts', 'a.ts'];
+
+  // When
+  const parts = paths.map((path) => StepLabels.splitPath(path));
+
+  // Then
+  assert.deepEqual(parts, [
+    { folders: 'src\\notes\\', name: 'a.ts' },
+    { folders: '/home/me/app/', name: 'a.ts' },
+    { folders: 'C:/work\\src/', name: 'a.ts' },
+    { folders: '', name: 'a.ts' },
+  ]);
+});
+
 // A file Claude changes, as claude reports it: while the call runs, only the path it
 // was called with; once it's done, the change, with the path claude gives (file, its
 // path and whether it's new; the rest of the change doesn't matter here).

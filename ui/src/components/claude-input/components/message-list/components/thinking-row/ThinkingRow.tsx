@@ -4,9 +4,10 @@
 // element.animate, with the time outside the status that screen readers announce, and,
 // as the user asked, a file's path wrapped onto more lines rather than cut short.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Duration } from '@/components/claude-input/components/message-list/duration';
 import { LoopAnimation } from '@/lib/loopAnimation';
+import { TimeSince } from './lib/timeSince';
 
 // The outer twelve of the lattice's sixteen dots, numbered along each row from the
 // top left, in the order the light runs round them: clockwise. The inner four (5, 6,
@@ -105,15 +106,7 @@ interface ThinkingRowProps {
 }
 
 export function ThinkingRow({ startedAt, stepText, settled = false, wraps = false }: ThinkingRowProps) {
-  const [now, setNow] = useState(() => Date.now());
-
-  // While its tab is hidden, React stops this effect and the time stands still, so it
-  // catches up as soon as the tab is shown again rather than a second later.
-  useEffect(() => {
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const worked = TimeSince.useTimeSince(startedAt);
 
   return (
     <div className="flex min-h-7 items-start gap-2 py-1 text-label select-none">
@@ -140,7 +133,7 @@ export function ThinkingRow({ startedAt, stepText, settled = false, wraps = fals
           ·
         </span>
         <span className={`shrink-0 text-chat-muted tabular-nums ${wraps ? 'ml-2' : ''}`}>
-          {Duration.format(now - startedAt)}
+          {Duration.format(worked)}
         </span>
       </span>
     </div>
