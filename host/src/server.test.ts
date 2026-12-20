@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { createProcesses } from './processes.ts';
-import { PROTOCOL, type EventMessage, type Method, type ProcessInfo, type Requests, type Response } from './protocol.ts';
+import { PROTOCOL, type EventMessage, type Method, type Requests, type Response } from './protocol.ts';
 import { listen } from './server.ts';
 import { ended, eventStore, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFor } from './testing.ts';
 
@@ -74,6 +74,13 @@ function errorOf(response: Response) {
   return response.error.message;
 }
 
+// The processes in an answer to list.
+function processesOf(response: Response) {
+  const result = resultOf(response);
+  assert.ok('processes' in result, JSON.stringify(result));
+  return result.processes;
+}
+
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
   const app = await connectTo(await startServer(t));
   assert.match(errorOf(await app.request('list', {})), /Say hello first/);
@@ -116,7 +123,7 @@ test('keeps a process running through a dropped connection, and catches the app 
   // Sent again, as the app sends what it isn't sure arrived, and written once.
   resultOf(await second.request('write', { process: 'chat', input: 2, data: 'two\n' }));
   resultOf(await second.request('end', { process: 'chat', input: 3 }));
-  const processes = async () => (resultOf(await second.request('list', {})) as { processes: ProcessInfo[] }).processes;
+  const processes = async () => processesOf(await second.request('list', {}));
   await waitFor(async () => !(await processes())[0].running);
   // Events go only to a connection that follows the process.
   assert.equal(second.events.length, 0);
@@ -140,7 +147,7 @@ test('stops sending a connection the events of a process it has detached from', 
   const before = app.events.length;
   resultOf(await app.request('write', { process: 'quiet', input: 1, data: 'unheard\n' }));
   resultOf(await app.request('kill', { process: 'quiet', signal: 'SIGKILL' }));
-  await waitFor(async () => !(resultOf(await app.request('list', {})) as { processes: ProcessInfo[] }).processes[0].running);
+  await waitFor(async () => !processesOf(await app.request('list', {}))[0].running);
   assert.equal(app.events.length, before);
   await app.close();
 });
