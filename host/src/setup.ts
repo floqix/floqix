@@ -20,6 +20,7 @@ import { DockerFrames } from './dockerFrames.ts';
 import type { Container } from './interfaces/Container.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
+import { TriesLeft } from './triesLeft.ts';
 
 // A reply from Docker: its status, and what came with it.
 type Reply = { status: number; body: Buffer };
@@ -265,7 +266,8 @@ export class Setup {
     const ran = await Setup.request('POST', `/exec/${exec.Id}/start`, { Detach: false, Tty: false });
     const { stdout, stderr } = Setup.demux(ran.body);
     let ended = await Setup.docker<{ Running: boolean; ExitCode: number | null }>('GET', `/exec/${exec.Id}/json`);
-    for (let tries = 0; ended.Running && tries < 20; tries++) {
+    const tries = new TriesLeft(20);
+    while (ended.Running && tries.takeOne()) {
       await new Promise((resolve) => setTimeout(resolve, 100));
       ended = await Setup.docker('GET', `/exec/${exec.Id}/json`);
     }
