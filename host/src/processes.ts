@@ -13,15 +13,13 @@ import type { Exit } from './interfaces/Exit.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
+import { Refusal } from './refusal.ts';
 
 // Where a process's events go, such as a connection: each as text of one or more whole
 // lines, each with its line break.
 export interface Listener {
   send(text: string): void;
 }
-
-// A request the server turns down, with why, which the app gets as its answer's error.
-export class Refusal extends Error {}
 
 export interface ProcessesOptions {
   // The folder the processes' files are kept in, made if it isn't there.

@@ -3,8 +3,9 @@
 // the processes it follows, a line of JSON each (see protocol.ts).
 import fs from 'node:fs';
 import net from 'node:net';
-import { Refusal, type Listener, type Processes } from './processes.ts';
+import type { Listener, Processes } from './processes.ts';
 import { Protocol, type Response } from './protocol.ts';
+import { Refusal } from './refusal.ts';
 
 // The longest request a connection may send, in characters. A message to claude can carry
 // images, so it's generous, but it keeps one connection from filling the server's memory.
