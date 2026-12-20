@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
 import type { Minimap } from '@/components/claude-input/components/message-list/minimap';
 import type { ChatMessage } from '@/lib/bridge';
 import { TurnPreview } from './components/TurnPreview';
 import type { Drag } from './lib/Drag';
-
-const KEY_STEP_PX = 48;
+import { FirstAppearance } from './lib/firstAppearance';
 
 // The conversation's scrollbar: a 24px column at the list's right edge, 12px in from
 // its top and bottom, with a short grey tick for each turn (see Minimap, which measures
@@ -48,40 +47,15 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
   const previews = useMemo(() => turnPreviews(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
   const [pointed, setPointed] = useState<number | null>(null);
-  const [revealed, setRevealed] = useState(false);
   const drag = useRef<Drag | null>(null);
   const usable = geometry.markers.length > 0 && !geometry.crowded;
-
-  // The fade only starts a frame after the first appearance.
-  useEffect(() => {
-    if (!usable || revealed) return;
-    const frame = requestAnimationFrame(() => setRevealed(true));
-    return () => cancelAnimationFrame(frame);
-  }, [usable, revealed]);
-
-  // Scrolls as a scrollbar would with its thumb centred at clientY.
-  function scrollFromTrack(track: HTMLElement, clientY: number) {
-    const travel = Math.max(1, track.clientHeight - geometry.thumbHeight);
-    const offset = clientY - track.getBoundingClientRect().top - geometry.thumbHeight / 2;
-    const top = Math.min(travel, Math.max(0, offset));
-    minimap.scrollTo((top / travel) * minimap.metrics().maxScroll);
-  }
-
-  // The tick nearest the pointer, on the column (the event's currentTarget).
-  function nearestTick(event: PointerEvent<HTMLDivElement>) {
-    const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
-    let nearest = 0;
-    geometry.markers.forEach((marker, index) => {
-      if (Math.abs(marker.top - y) < Math.abs(geometry.markers[nearest].top - y)) nearest = index;
-    });
-    return nearest;
-  }
+  const fades = FirstAppearance.useFades(usable);
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     // On the ticks: the one pointed at, nearest the pointer. Where the ticks crowd, the
     // strip on top under the pointer can be a neighbour's.
     if (usable && event.button === 0 && event.target instanceof Element && event.target.closest('[data-turn-index]')) {
-      const index = nearestTick(event);
+      const index = minimap.tickNearest(event.clientY);
       onJump();
       setPointed(index);
       minimap.scrollToTurn(index);
@@ -89,7 +63,9 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
     }
     onInput();
     if (!usable || event.button !== 0) return;
-    scrollFromTrack(event.currentTarget, event.clientY);
+    // Anywhere else, as a scrollbar's track: the thumb under the pointer, and dragged from
+    // there.
+    minimap.scrollToPointer(event.clientY);
     drag.current = { pointerId: event.pointerId, startY: event.clientY, startScrollTop: minimap.metrics().scrollTop };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -98,13 +74,12 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
     if (!usable) return;
     const active = drag.current;
     if (!active) {
-      setPointed(nearestTick(event));
+      setPointed(minimap.tickNearest(event.clientY));
       return;
     }
     if (active.pointerId !== event.pointerId) return;
     onInput();
-    const travel = Math.max(1, event.currentTarget.clientHeight - geometry.thumbHeight);
-    minimap.scrollTo(active.startScrollTop + ((event.clientY - active.startY) / travel) * minimap.metrics().maxScroll);
+    minimap.scrollByDrag(active.startScrollTop, event.clientY - active.startY);
   }
 
   function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
@@ -116,35 +91,19 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
   function handleWheel(event: WheelEvent<HTMLDivElement>) {
     onInput();
     if (!usable) return;
-    minimap.scrollTo(minimap.metrics().scrollTop + event.deltaY);
+    minimap.scrollBy(event.deltaY);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     onInput();
-    if (!usable) return;
-    const { scrollTop, maxScroll, clientHeight } = minimap.metrics();
-    const page = Math.max(KEY_STEP_PX, clientHeight * 0.85);
-    // Where each key takes the list; any other key, nowhere.
-    const moves: Record<string, number | undefined> = {
-      ArrowUp: scrollTop - KEY_STEP_PX,
-      ArrowDown: scrollTop + KEY_STEP_PX,
-      PageUp: scrollTop - page,
-      PageDown: scrollTop + page,
-      Home: 0,
-      End: maxScroll,
-    };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    minimap.scrollTo(next);
+    if (usable && minimap.scrollByKey(event.key)) event.preventDefault();
   }
 
   // Keyboard focus points at the tick for where the list is, which brings up its card.
   // The focus a press gives leaves the tick pointed at alone.
   function handleFocus(event: FocusEvent<HTMLDivElement>) {
-    const count = geometry.markers.length;
-    if (!usable || count === 0 || !event.currentTarget.matches(':focus-visible')) return;
-    setPointed(Math.min(count - 1, Math.round((geometry.percent / 100) * (count - 1))));
+    if (!usable || !event.currentTarget.matches(':focus-visible')) return;
+    setPointed(minimap.tickForScroll());
   }
 
   function handleLeave() {
@@ -175,7 +134,7 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
       onBlur={handleLeave}
       className={[
         'turn-minimap group/minimap absolute inset-y-3 right-1 z-10 w-6 touch-none rounded-full outline-none focus-visible:ring-1 focus-visible:ring-minimap-focus',
-        revealed ? 'transition-opacity' : '',
+        fades ? 'transition-opacity' : '',
         usable ? 'cursor-pointer opacity-100' : 'pointer-events-none opacity-0',
       ].join(' ')}
     >
