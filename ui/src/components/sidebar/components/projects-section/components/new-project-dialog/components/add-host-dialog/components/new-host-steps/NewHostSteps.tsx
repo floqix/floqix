@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { IpField } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/IpField';
+import { HostAddressField } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/HostAddressField';
 import type { HostSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
 import type { AppKeyResult } from '@/lib/bridge';
 import { SetupSnippet } from './components/SetupSnippet';
@@ -8,7 +8,7 @@ import { SystemPicker } from './components/SystemPicker';
 // Setting up a new host, in the Add a host popup's New host tab, as three numbered steps
 // on one page: pick the computer's system (SystemPicker), paste the snippet for it there
 // (SetupSnippet), which lets in the app's own key (appKey), and paste back the line it
-// printed (IpField). Until a system is picked, the second step waits, in grey, with
+// printed (HostAddressField). Until a system is picked, the second step waits, in grey, with
 // nothing under it; the third takes the line at any time, for whoever has it already. The
 // system picked goes to onSystemChange, and what's typed to onAddressChange.
 interface NewHostStepsProps {
@@ -30,7 +30,7 @@ export function NewHostSteps({ system, appKey, address, problem, onSystemChange,
         {system && <SetupSnippet system={system} appKey={appKey} />}
       </Step>
       <Step number={3} title="Paste the line it printed" last>
-        <IpField value={address} hint="The snippet prints it at its end." problem={problem} underStep onChange={onAddressChange} />
+        <HostAddressField value={address} hint="The snippet prints it at its end." problem={problem} underStep onChange={onAddressChange} />
       </Step>
     </ol>
   );

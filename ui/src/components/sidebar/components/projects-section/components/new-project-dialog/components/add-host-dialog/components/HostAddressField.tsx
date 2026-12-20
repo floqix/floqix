@@ -12,7 +12,7 @@ const PROBLEM = 'text-small-relaxed text-destructive';
 // wrong with it (problem) once Add host has checked it. Each change goes to onChange, and
 // ref to the field, for the popup to focus. With underStep, the field sits under a step
 // whose title asks for it, so it shows no label of its own.
-interface IpFieldProps {
+interface HostAddressFieldProps {
   ref?: Ref<HTMLInputElement>;
   value: string;
   hint: string;
@@ -21,7 +21,7 @@ interface IpFieldProps {
   onChange: (value: string) => void;
 }
 
-export function IpField({ ref, value, hint, problem, underStep = false, onChange }: IpFieldProps) {
+export function HostAddressField({ ref, value, hint, problem, underStep = false, onChange }: HostAddressFieldProps) {
   const id = useId();
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {

@@ -3,7 +3,7 @@ import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { AppKeyResult, Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
-import { IpField } from './components/IpField';
+import { HostAddressField } from './components/HostAddressField';
 import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
 import { ConnectionCheck } from './lib/connectionCheck';
 import { HostLine } from './lib/hostLine';
@@ -184,7 +184,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
             </Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="existing" tabIndex={-1} className={PANEL}>
-            <IpField
+            <HostAddressField
               ref={addressRef}
               value={address}
               hint="localhost for the container on this computer, or the line its snippet printed on another."
