@@ -7,7 +7,7 @@ import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { Processes } from './processes.ts';
 import { Protocol, type Method, type Response } from './protocol.ts';
-import { listen } from './server.ts';
+import { Server } from './server.ts';
 import { ended, eventStore, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFor } from './testing.ts';
 
 // A server for the test t, which runs the stand-in for claude, at a socket of its own
@@ -15,7 +15,7 @@ import { ended, eventStore, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFo
 async function startServer(t: TestContext) {
   const processes = new Processes({ dataDir: tempFolder(), command: process.execPath, commandArgs: [FAKE_CLAUDE] });
   const at = socketPath();
-  const server = await listen(at, processes);
+  const server = await Server.listen(at, processes);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -156,7 +156,7 @@ test('stops sending a connection the events of a process it has detached from', 
 
 test('won’t listen where a server answers already', async (t) => {
   const at = await startServer(t);
-  await assert.rejects(listen(at, new Processes({ dataDir: tempFolder() })), /running at .* already/);
+  await assert.rejects(Server.listen(at, new Processes({ dataDir: tempFolder() })), /running at .* already/);
 });
 
 test(
@@ -165,7 +165,7 @@ test(
   async (t) => {
     const at = socketPath();
     fs.writeFileSync(at, '');
-    const server = await listen(at, new Processes({ dataDir: tempFolder() }));
+    const server = await Server.listen(at, new Processes({ dataDir: tempFolder() }));
     t.after(() => server.close());
     const app = await connectTo(at);
     assert.deepEqual(resultOf(await app.request('hello', { protocol: Protocol.PROTOCOL })), { protocol: Protocol.PROTOCOL });

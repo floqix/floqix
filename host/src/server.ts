@@ -8,185 +8,200 @@ import type { Processes } from './processes.ts';
 import { Protocol, type Response } from './protocol.ts';
 import { Refusal } from './refusal.ts';
 
-// The longest request a connection may send, in characters. A message to claude can carry
-// images, so it's generous, but it keeps one connection from filling the server's memory.
-const MAX_REQUEST = 64 * 1024 * 1024;
-
 type Id = number | string | null;
 type Params = Record<string, unknown>;
 
-function isObject(value: unknown): value is Params {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-// The params a request names (name), each checked to be what it should, as anything can
-// come in on a connection. A request the app sent wrong is turned down, saying why.
-function text(params: Params, name: string) {
-  const value = params[name];
-  if (typeof value !== 'string') throw new Refusal(`${name} has to be text.`);
-  return value;
-}
-
-function texts(params: Params, name: string) {
-  const value = params[name];
-  if (!Array.isArray(value) || !value.every((each) => typeof each === 'string')) throw new Refusal(`${name} has to be a list of text.`);
-  return value;
-}
-
-function count(params: Params, name: string, least: number) {
-  const value = params[name];
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < least) {
-    throw new Refusal(`${name} has to be a whole number, ${least} or more.`);
-  }
-  return value;
-}
-
-function signal(params: Params) {
-  if (params.signal === undefined) return undefined;
-  const known = Protocol.SIGNALS.find((each) => each === params.signal);
-  if (!known) throw new Refusal(`signal has to be one of ${Protocol.SIGNALS.join(', ')}.`);
-  return known;
-}
-
-// Whether a server answers at socketPath.
-function answers(socketPath: string) {
-  return new Promise<boolean>((resolve) => {
-    const probe = net.connect(socketPath);
-    probe.once('connect', () => {
-      probe.destroy();
-      resolve(true);
+export class Server {
+  // Whether a server answers at socketPath.
+  private static answers(socketPath: string) {
+    return new Promise<boolean>((resolve) => {
+      const probe = net.connect(socketPath);
+      probe.once('connect', () => {
+        probe.destroy();
+        resolve(true);
+      });
+      probe.once('error', () => resolve(false));
     });
-    probe.once('error', () => resolve(false));
-  });
-}
-
-// Listens for connections at socketPath, a Unix socket's path (a named pipe's in the
-// tests on Windows), and serves processes to each. A socket file left by a server that
-// was killed would keep it from listening, so it goes first, unless a server answers
-// there.
-export async function listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}) {
-  if (await answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
-  try {
-    fs.rmSync(socketPath, { force: true });
-  } catch {
-    // A named pipe isn't a file, and goes when its server does.
   }
-  const server = net.createServer((socket) => serve(socket, processes, log));
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(socketPath, () => {
-      server.off('error', reject);
-      resolve();
+
+  // Listens for connections at socketPath, a Unix socket's path (a named pipe's in the
+  // tests on Windows), and serves processes to each. A socket file left by a server that
+  // was killed would keep it from listening, so it goes first, unless a server answers
+  // there.
+  static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}) {
+    if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
+    try {
+      fs.rmSync(socketPath, { force: true });
+    } catch {
+      // A named pipe isn't a file, and goes when its server does.
+    }
+    const server = net.createServer((socket) => new Connection(socket, processes, log));
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(socketPath, () => {
+        server.off('error', reject);
+        resolve();
+      });
     });
-  });
-  return server;
+    return server;
+  }
 }
 
-// Serves one connection (socket): answers its requests, a line each, in the order they
-// come. It has to say hello, with the server's protocol, before anything else.
-export function serve(socket: net.Socket, processes: Processes, log: (message: string) => void = () => {}) {
-  let greeted = false;
+// A connection to the socket, which listen makes for each.
+class Connection {
+  // The longest request a connection may send, in characters. A message to claude can carry
+  // images, so it's generous, but it keeps one connection from filling the server's memory.
+  private static readonly MAX_REQUEST = 64 * 1024 * 1024;
+
+  private readonly processes: Processes;
+  private readonly log: (message: string) => void;
+  private greeted = false;
   // The request coming in, in pieces, until its line ends.
-  let pieces: string[] = [];
-  let length = 0;
+  private pieces: string[] = [];
+  private length = 0;
   // Set once the connection is closing, for a request too long, after which nothing more
   // it sends is read.
-  let closing = false;
+  private closing = false;
   // The connection, as the processes it follows send their events to it.
-  const listener: Listener = {
-    send(text) {
-      if (socket.writable) socket.write(text);
-    },
-  };
-  const reply = (response: Response) => listener.send(`${JSON.stringify(response)}\n`);
-  log('a connection opened');
+  private readonly listener: Listener;
 
-  socket.setEncoding('utf8');
-  socket.on('data', (chunk: string) => {
-    if (closing) return;
-    let start = 0;
-    for (let end = chunk.indexOf('\n'); end !== -1; end = chunk.indexOf('\n', start)) {
-      pieces.push(chunk.slice(start, end));
-      const line = pieces.join('');
-      pieces = [];
-      length = 0;
-      start = end + 1;
-      if (line.trim()) handle(line);
-    }
-    if (start < chunk.length) {
-      pieces.push(chunk.slice(start));
-      length += chunk.length - start;
-    }
-    if (length > MAX_REQUEST) {
-      reply({ id: null, error: { message: `A request was longer than ${MAX_REQUEST} characters, so the connection is closing.` } });
-      closing = true;
-      pieces = [];
-      socket.end();
-    }
-  });
-  socket.on('close', () => {
-    processes.detachAll(listener);
-    log('a connection closed');
-  });
-  // A connection that breaks closes, which is all that's done about it.
-  socket.on('error', () => {});
+  // Serves one connection (socket): answers its requests, a line each, in the order they
+  // come. It has to say hello, with the server's protocol, before anything else.
+  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void) {
+    this.processes = processes;
+    this.log = log;
+    this.listener = {
+      send(text) {
+        if (socket.writable) socket.write(text);
+      },
+    };
+    log('a connection opened');
 
-  function handle(line: string) {
+    socket.setEncoding('utf8');
+    socket.on('data', (chunk: string) => {
+      if (this.closing) return;
+      let start = 0;
+      for (let end = chunk.indexOf('\n'); end !== -1; end = chunk.indexOf('\n', start)) {
+        this.pieces.push(chunk.slice(start, end));
+        const line = this.pieces.join('');
+        this.pieces = [];
+        this.length = 0;
+        start = end + 1;
+        if (line.trim()) this.handle(line);
+      }
+      if (start < chunk.length) {
+        this.pieces.push(chunk.slice(start));
+        this.length += chunk.length - start;
+      }
+      if (this.length > Connection.MAX_REQUEST) {
+        this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST} characters, so the connection is closing.` } });
+        this.closing = true;
+        this.pieces = [];
+        socket.end();
+      }
+    });
+    socket.on('close', () => {
+      processes.detachAll(this.listener);
+      log('a connection closed');
+    });
+    // A connection that breaks closes, which is all that's done about it.
+    socket.on('error', () => {});
+  }
+
+  private static isObject(value: unknown): value is Params {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+
+  // The params a request names (name), each checked to be what it should, as anything can
+  // come in on a connection. A request the app sent wrong is turned down, saying why.
+  private static text(params: Params, name: string) {
+    const value = params[name];
+    if (typeof value !== 'string') throw new Refusal(`${name} has to be text.`);
+    return value;
+  }
+
+  private static texts(params: Params, name: string) {
+    const value = params[name];
+    if (!Array.isArray(value) || !value.every((each) => typeof each === 'string')) throw new Refusal(`${name} has to be a list of text.`);
+    return value;
+  }
+
+  private static count(params: Params, name: string, least: number) {
+    const value = params[name];
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < least) {
+      throw new Refusal(`${name} has to be a whole number, ${least} or more.`);
+    }
+    return value;
+  }
+
+  private static signal(params: Params) {
+    if (params.signal === undefined) return undefined;
+    const known = Protocol.SIGNALS.find((each) => each === params.signal);
+    if (!known) throw new Refusal(`signal has to be one of ${Protocol.SIGNALS.join(', ')}.`);
+    return known;
+  }
+
+  private reply(response: Response) {
+    this.listener.send(`${JSON.stringify(response)}\n`);
+  }
+
+  private handle(line: string) {
     let request: unknown;
     try {
       request = JSON.parse(line);
     } catch {
-      return reply({ id: null, error: { message: "A request wasn't JSON." } });
+      return this.reply({ id: null, error: { message: "A request wasn't JSON." } });
     }
-    const id: Id = isObject(request) && (typeof request.id === 'number' || typeof request.id === 'string') ? request.id : null;
-    if (!isObject(request) || id === null || typeof request.method !== 'string') {
-      return reply({ id, error: { message: 'A request has an id, a method and its params.' } });
+    const id: Id = Connection.isObject(request) && (typeof request.id === 'number' || typeof request.id === 'string') ? request.id : null;
+    if (!Connection.isObject(request) || id === null || typeof request.method !== 'string') {
+      return this.reply({ id, error: { message: 'A request has an id, a method and its params.' } });
     }
     const { method } = request;
     try {
-      answer(id, method, isObject(request.params) ? request.params : {});
+      this.answer(id, method, Connection.isObject(request.params) ? request.params : {});
     } catch (error) {
-      if (!(error instanceof Refusal)) log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
-      reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
+      if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
+      this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
     }
   }
 
-  function answer(id: number | string, method: string, params: Params) {
+  private answer(id: number | string, method: string, params: Params) {
     if (method === 'hello') {
-      const protocol = count(params, 'protocol', 0);
+      const protocol = Connection.count(params, 'protocol', 0);
       if (protocol !== Protocol.PROTOCOL) {
         const which = protocol < Protocol.PROTOCOL ? 'the app' : "the host's container";
         throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.PROTOCOL}: update ${which}.`);
       }
-      greeted = true;
-      return reply({ id, result: { protocol: Protocol.PROTOCOL } });
+      this.greeted = true;
+      return this.reply({ id, result: { protocol: Protocol.PROTOCOL } });
     }
-    if (!greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
+    if (!this.greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
+    const { processes, listener } = this;
     switch (method) {
       case 'start':
-        return reply({ id, result: processes.start(text(params, 'process'), texts(params, 'args'), text(params, 'cwd'), listener) });
+        return this.reply({ id, result: processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), listener) });
       case 'attach': {
-        const { result, follow } = processes.attach(text(params, 'process'), count(params, 'after', 0), listener);
-        reply({ id, result });
+        const { result, follow } = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), listener);
+        this.reply({ id, result });
         return follow();
       }
       case 'detach':
-        processes.detach(text(params, 'process'), listener);
-        return reply({ id, result: {} });
+        processes.detach(Connection.text(params, 'process'), listener);
+        return this.reply({ id, result: {} });
       case 'write':
-        processes.write(text(params, 'process'), count(params, 'input', 1), text(params, 'data'));
-        return reply({ id, result: {} });
+        processes.write(Connection.text(params, 'process'), Connection.count(params, 'input', 1), Connection.text(params, 'data'));
+        return this.reply({ id, result: {} });
       case 'end':
-        processes.end(text(params, 'process'), count(params, 'input', 1));
-        return reply({ id, result: {} });
+        processes.end(Connection.text(params, 'process'), Connection.count(params, 'input', 1));
+        return this.reply({ id, result: {} });
       case 'kill':
-        processes.kill(text(params, 'process'), signal(params));
-        return reply({ id, result: {} });
+        processes.kill(Connection.text(params, 'process'), Connection.signal(params));
+        return this.reply({ id, result: {} });
       case 'list':
-        return reply({ id, result: { processes: processes.list() } });
+        return this.reply({ id, result: { processes: processes.list() } });
       case 'forget':
-        processes.forget(text(params, 'process'));
-        return reply({ id, result: {} });
+        processes.forget(Connection.text(params, 'process'));
+        return this.reply({ id, result: {} });
       default:
         throw new Refusal(`The host server has no request called ${method}.`);
     }
