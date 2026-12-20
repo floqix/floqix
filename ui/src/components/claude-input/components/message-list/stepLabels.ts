@@ -18,8 +18,8 @@ import type { StepLabel } from './lib/interfaces/StepLabel.ts';
 // The mark beside each kind of step (see StepRow).
 export type StepIcon = 'run' | 'write' | 'file-new' | 'read' | 'search' | 'find' | 'list' | 'web' | 'tool' | 'plan';
 
-export class ClaudeSteps {
-  // The mark beside each kind of step (see StepRow).
+export class StepLabels {
+  // The label of a command with neither a description nor a program to name it by.
   private static readonly GENERIC_COMMAND: StepLabel = { done: 'Ran command', live: 'Running command', icon: 'run' };
 
   // The last part of a path, for a row too narrow for the whole of it. Paths split on both
@@ -44,7 +44,7 @@ export class ClaudeSteps {
   // works in (cwd), as pathInFolder gives it.
   static writePath(step: ToolStep, cwd: string | undefined) {
     const called = step.input?.file_path;
-    return ClaudeSteps.pathInFolder(step.file?.path ?? (typeof called === 'string' ? called : ''), cwd);
+    return StepLabels.pathInFolder(step.file?.path ?? (typeof called === 'string' ? called : ''), cwd);
   }
 
   // A tool call's name for one of Claude Code's own tools: { done, live, target,
@@ -63,18 +63,18 @@ export class ClaudeSteps {
       const description = text('description');
       if (description) return { done: description, live: description, icon: 'run' };
       const program = text('command')?.split(/\s+/)[0];
-      return program ? { done: 'Ran', live: 'Running', target: ClaudeSteps.fileBasename(program), icon: 'run' } : ClaudeSteps.GENERIC_COMMAND;
+      return program ? { done: 'Ran', live: 'Running', target: StepLabels.fileBasename(program), icon: 'run' } : StepLabels.GENERIC_COMMAND;
     }
     if (step.kind === 'write') {
       const added = step.file?.added;
       const verbs = added ? ['Created', 'Creating'] : ['Edited', step.tool === 'Write' ? 'Writing' : 'Editing'];
-      return { done: verbs[0], live: verbs[1], ...ClaudeSteps.fileTarget(step.file?.path ?? text('file_path')), icon: added ? 'file-new' : 'write' };
+      return { done: verbs[0], live: verbs[1], ...StepLabels.fileTarget(step.file?.path ?? text('file_path')), icon: added ? 'file-new' : 'write' };
     }
     switch (step.tool) {
       case 'Read': {
         const file = text('file_path') ?? text('path');
         return file
-          ? { done: 'Read', live: 'Reading', ...ClaudeSteps.fileTarget(file), icon: 'read' }
+          ? { done: 'Read', live: 'Reading', ...StepLabels.fileTarget(file), icon: 'read' }
           : { done: 'Read file', live: 'Reading file', icon: 'read' };
       }
       case 'Grep': {
@@ -89,7 +89,7 @@ export class ClaudeSteps {
         const folder = text('path');
         return !folder || folder === '.' || folder === './'
           ? { done: 'Listed files', live: 'Listing files', icon: 'list' }
-          : { done: 'Listed', live: 'Listing', ...ClaudeSteps.fileTarget(folder), icon: 'list' };
+          : { done: 'Listed', live: 'Listing', ...StepLabels.fileTarget(folder), icon: 'list' };
       }
       case 'WebSearch': {
         const query = text('query');
@@ -142,9 +142,9 @@ export class ClaudeSteps {
   // was stopped and its past tense would claim the result ("Editing a.ts  failed"); done
   // otherwise.
   static stepVerb(step: ToolStep, label: StepLabel) {
-    if (ClaudeSteps.stepInProgress(step)) return label.live;
+    if (StepLabels.stepInProgress(step)) return label.live;
     const unfinished = step.status === 'failed' || step.status === 'stopped';
-    return unfinished && label.live !== label.done && !ClaudeSteps.pastTenseHoldsOnFailure(label) ? label.live : label.done;
+    return unfinished && label.live !== label.done && !StepLabels.pastTenseHoldsOnFailure(label) ? label.live : label.done;
   }
 
   // What the live row says a step is doing, in the words of its own row: "Reading a.ts"
@@ -152,10 +152,10 @@ export class ClaudeSteps {
   // Claude changes is named by its path from the folder Claude works in (cwd), as its
   // own row names it ("Editing src\a.ts").
   static liveStepText(step: ToolStep, cwd: string | undefined) {
-    const label = ClaudeSteps.stepLabel(step);
-    if (!label) return ClaudeSteps.toolName(step).tool;
-    const verb = ClaudeSteps.stepVerb(step, label);
-    const target = step.kind === 'write' ? ClaudeSteps.writePath(step, cwd) : label.target;
+    const label = StepLabels.stepLabel(step);
+    if (!label) return StepLabels.toolName(step).tool;
+    const verb = StepLabels.stepVerb(step, label);
+    const target = step.kind === 'write' ? StepLabels.writePath(step, cwd) : label.target;
     return target ? `${verb} ${target}` : verb;
   }
 
@@ -168,12 +168,12 @@ export class ClaudeSteps {
   // A call that really failed, as opposed to a command that exited non-zero. These stay
   // in view when the steps around them fold.
   static isFailedCall(step: Step) {
-    return step.type === 'tool' && step.status === 'failed' && !ClaudeSteps.exitedNonZero(step);
+    return step.type === 'tool' && step.status === 'failed' && !StepLabels.exitedNonZero(step);
   }
 
   private static fileTarget(path: string | undefined): Pick<StepLabel, 'target' | 'targetTitle'> {
     if (!path) return {};
-    const base = ClaudeSteps.fileBasename(path);
+    const base = StepLabels.fileBasename(path);
     return base === path ? { target: base } : { target: base, targetTitle: path };
   }
 

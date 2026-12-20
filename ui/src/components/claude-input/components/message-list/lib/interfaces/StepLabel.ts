@@ -1,4 +1,4 @@
-import type { StepIcon } from '../../claudeSteps.ts';
+import type { StepIcon } from '../../stepLabels.ts';
 
 // A tool call's name (see stepLabel).
 export interface StepLabel {

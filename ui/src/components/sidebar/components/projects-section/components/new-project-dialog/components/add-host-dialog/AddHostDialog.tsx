@@ -3,7 +3,7 @@ import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
-import { IpField } from './components/IpField';
+import { HostAddressField } from './components/HostAddressField';
 import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
 import { AppKey } from './lib/appKey';
 import { ConnectionCheck } from './lib/connectionCheck';
@@ -70,7 +70,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   // What's wrong with the address as an address, once Add host has looked.
   const [problem, setProblem] = useState<string | undefined>(undefined);
   // What the last check was of, which reaches the host, and the name it gives it.
-  const [checked, setChecked] = useState('');
+  const [checkedLine, setCheckedLine] = useState('');
   const [checkedName, setCheckedName] = useState('');
   // Whether it has handed over the host, which sends focus to focusOnAdd as it closes.
   const [added, setAdded] = useState(false);
@@ -94,22 +94,22 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     setSystem(undefined);
     setAddress('');
     setProblem(undefined);
-    setChecked('');
+    setCheckedLine('');
     setCheckedName('');
     setAdded(false);
-    check.stop();
+    check.reset();
   }, [open]);
 
   // Once the host has answered, Add host says so for a moment, then the host is added.
   ConnectionCheck.useAfterConnected(state, open, () => {
     setAdded(true);
-    onAdd({ name: checkedName, address: checkedName, reach: checked });
+    onAdd({ name: checkedName, address: checkedName, reach: checkedLine });
   });
 
   function handleAddressChange(next: string) {
     setAddress(next);
     setProblem(undefined);
-    if (state.phase === 'failed') check.stop();
+    if (state.phase === 'failed') check.reset();
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -122,7 +122,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     }
     setProblem(undefined);
     const trimmed = address.trim();
-    setChecked(trimmed);
+    setCheckedLine(trimmed);
     setCheckedName(HostLine.nameOf(target));
     // The fields take no input while the host is checked, so the keyboard waits on Add
     // host, which becomes Try again should the check fail.
@@ -133,7 +133,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   // Cancel closes the popup; while a check is under way, it's Stop, which ends the check.
   // It stays one button, so focus stays on it.
   function handleCancel() {
-    if (state.phase === 'checking') check.stop();
+    if (state.phase === 'checking') check.reset();
     else onOpenChange(false);
   }
 
@@ -165,7 +165,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
             </Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="existing" tabIndex={-1} className={PANEL}>
-            <IpField
+            <HostAddressField
               ref={addressRef}
               value={address}
               hint="localhost for the container on this computer, or the line its snippet printed on another."

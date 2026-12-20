@@ -5,10 +5,10 @@
 // UsageLimitSign shows it.
 import type { UsageLimit } from '../../../lib/bridge.ts';
 import type { RateLimitInfo } from './interfaces/RateLimitInfo.main.ts';
-import type { WindowReading } from './interfaces/WindowReading.main.ts';
+import type { RateLimitWindow } from './interfaces/RateLimitWindow.main.ts';
 
 // A window of the usage limit as claude reports it, with its name, such as 'five_hour'.
-type NamedReading = WindowReading & { window?: string };
+type NamedReading = RateLimitWindow & { window?: string };
 
 export class UsageLimits {
   // How close your account is to its usage limit, from the last report of it claude made
@@ -38,7 +38,7 @@ export class UsageLimits {
 
   // How much of a window is used, from 0 to 1: all of it once claude says it's reached
   // (rejected).
-  private static used(reading: WindowReading) {
+  private static used(reading: RateLimitWindow) {
     return reading.status === 'rejected' ? 1 : (reading.utilization ?? 0);
   }
 

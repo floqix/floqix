@@ -17,7 +17,7 @@ function found(name: string, within: string): FoundSkill {
     files: [],
     scope: 'other',
     place: 'searched',
-    within: `${within}\\${name}`,
+    relativePath: `${within}\\${name}`,
     forClaude: within.startsWith('.claude'),
   };
 }
@@ -32,7 +32,7 @@ test('a skill found in several folders is one skill, with its copies in the orde
   const skills = new FoundSkills(search(), [], undefined, new Map());
 
   // When
-  const groups = skills.groups.map((group) => [group.name, group.copies.map((copy) => copy.within)]);
+  const groups = skills.groups.map((group) => [group.name, group.copies.map((copy) => copy.relativePath)]);
 
   // Then
   const expected = [
@@ -73,7 +73,7 @@ test('a skill adds its copy in the list, else the one picked, else the first', (
   const skills = new FoundSkills(search(), added, undefined, picked);
 
   // Then
-  assert.deepEqual(skills.groups.map((group) => skills.copyOf(group).within), ['one\\deploy', 'tools\\lint']);
+  assert.deepEqual(skills.groups.map((group) => skills.copyOf(group).relativePath), ['one\\deploy', 'tools\\lint']);
 });
 
 test('Add adds the copy of each skill checked, and none that is in the list', () => {
@@ -85,7 +85,7 @@ test('Add adds the copy of each skill checked, and none that is in the list', ()
   const chosen = skills.chosen();
 
   // Then
-  assert.deepEqual(chosen.map((skill) => skill.within), ['.claude\\skills\\deploy']);
+  assert.deepEqual(chosen.map((skill) => skill.relativePath), ['.claude\\skills\\deploy']);
 });
 
 test('unchecking a skill leaves the others checked as they were', () => {
@@ -101,7 +101,7 @@ test('unchecking a skill leaves the others checked as they were', () => {
 
 test("a skill's folder is the one it's in within the folder searched, or none for that folder itself", () => {
   // Given
-  const skills = [found('deploy', '.claude\\skills'), { ...found('top', 'x'), within: 'top' }];
+  const skills = [found('deploy', '.claude\\skills'), { ...found('top', 'x'), relativePath: 'top' }];
 
   // When
   const folders = skills.map(FoundSkills.folderOf);

@@ -5,7 +5,7 @@
 // extension's titles do.
 
 import { Subagents } from '@/components/claude-input/subagents';
-import { ClaudeSteps } from '@/components/claude-input/components/message-list/claudeSteps';
+import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import type { ToolCallTitle } from './lib/interfaces/ToolCallTitle';
 
@@ -22,12 +22,12 @@ export class ToolTitle {
     if (step.kind === 'write') {
       const path = step.file?.path ?? text('file_path');
       const name = step.tool === 'NotebookEdit' ? 'Edit Notebook Cell' : step.tool;
-      return path ? { name, detail: ClaudeSteps.fileBasename(path) } : { name, note: 'file' };
+      return path ? { name, detail: StepLabels.fileBasename(path) } : { name, note: 'file' };
     }
     switch (step.tool) {
       case 'Read': {
         const path = text('file_path');
-        return path ? { name: 'Read', detail: ClaudeSteps.fileBasename(path), note: ToolTitle.readNote(input) } : { name: 'Read', note: 'file' };
+        return path ? { name: 'Read', detail: StepLabels.fileBasename(path), note: ToolTitle.readNote(input) } : { name: 'Read', note: 'file' };
       }
       case 'Glob':
         return { name: 'Glob', detail: `pattern: "${input.pattern ?? ''}"` };

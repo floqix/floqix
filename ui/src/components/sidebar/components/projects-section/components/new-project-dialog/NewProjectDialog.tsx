@@ -31,8 +31,8 @@ const PROBLEM = 'text-small-relaxed text-destructive';
 
 // The popup the Projects heading's + opens, while open is set, to add a project: the
 // machine its folder is on (MachineSelect), this computer to start with, or the host
-// numbered startOn when it opens from that host's row, or one of the other hosts (hosts),
-// then its name, and the folder it's in.
+// numbered initialHostId when it opens from that host's row, or one of the other hosts
+// (hosts), then its name, and the folder it's in.
 //
 // On this computer, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty,
@@ -60,14 +60,14 @@ const PROBLEM = 'text-small-relaxed text-destructive';
 interface NewProjectDialogProps {
   open: boolean;
   hosts: Host[];
-  startOn?: number;
+  initialHostId?: number;
   focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
   onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach'>) => Host;
 }
 
-export function NewProjectDialog({ open, hosts, startOn, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
+export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
   // The host the project's folder is on, by its number, or undefined for this computer.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const [name, setName] = useState('');
@@ -90,7 +90,7 @@ export function NewProjectDialog({ open, hosts, startOn, focusOnHostAdded, onOpe
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
-    setHostId(startOn);
+    setHostId(initialHostId);
     setName('');
     setFolder('');
     setProblems({});

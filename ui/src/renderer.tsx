@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ErrorBoundary, PageCrash } from '@/components/common/error-boundary/ErrorBoundary';
+import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/ErrorBoundary';
 import { AccountUsage } from '@/components/claude-input/accountUsage';
 import { Sessions } from '@/components/sidebar/sessions';
 import { HostStatuses } from '@/lib/hostStatuses';
@@ -28,7 +28,7 @@ if (!container) throw new Error('index.html has no element with the ID root to d
 const root = createRoot(container);
 
 // Draws page, or, should it crash outside the parts that take a crash in their own
-// place, a screen that says so (PageCrash) rather than an empty window. Every part of it
+// place, a screen that says so (CrashPage) rather than an empty window. Every part of it
 // can ask for the page's services.
 function draw(page: ReactNode) {
   root.render(
@@ -36,7 +36,7 @@ function draw(page: ReactNode) {
       <HostStatuses.Context value={hostStatuses}>
         <AccountUsage.Context value={accountUsage}>
           <SessionStore.Context value={sessionStore}>
-            <ErrorBoundary fallback={(_tryAgain, error) => <PageCrash error={error} />}>{page}</ErrorBoundary>
+            <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
           </SessionStore.Context>
         </AccountUsage.Context>
       </HostStatuses.Context>

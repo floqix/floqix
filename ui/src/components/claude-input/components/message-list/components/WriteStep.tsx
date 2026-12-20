@@ -8,7 +8,7 @@
 
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';
-import { ClaudeSteps } from '@/components/claude-input/components/message-list/claudeSteps';
+import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
 import { Diff } from '@/components/claude-input/components/Diff';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
@@ -49,12 +49,12 @@ interface WriteStepProps {
 
 export const WriteStep = memo(function WriteStep({ step, cwd }: WriteStepProps) {
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
-  const label = ClaudeSteps.stepLabel(step);
-  // ClaudeSteps.stepLabel names every write, so this only tells TypeScript that it
+  const label = StepLabels.stepLabel(step);
+  // StepLabels.stepLabel names every write, so this only tells TypeScript that it
   // named this one.
   if (!label) return null;
   const Icon = step.file?.added ? FilePlus : Edit;
-  const path = ClaudeSteps.writePath(step, cwd);
+  const path = StepLabels.writePath(step, cwd);
   // Where the path's folders end and the file's name starts.
   const nameStart = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
   const failed = step.status === 'failed';
@@ -68,7 +68,7 @@ export const WriteStep = memo(function WriteStep({ step, cwd }: WriteStepProps) 
             verb and the space's 3px make a 4px gap. What follows the path sits at the
             top of its 16px line, as it's smaller than the text. */}
         <span className="min-w-0 text-small">
-          <span className={`mr-px ${MUTED}`}>{ClaudeSteps.stepVerb(step, label)}</span>{' '}
+          <span className={`mr-px ${MUTED}`}>{StepLabels.stepVerb(step, label)}</span>{' '}
           <span className="break-all">
             <span className={FOLDERS}>{path.slice(0, nameStart)}</span>
             <span className={NAME}>{path.slice(nameStart)}</span>

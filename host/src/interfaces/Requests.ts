@@ -4,7 +4,7 @@ import type { ProcessState } from './ProcessState.ts';
 
 // Each request, by its method: what it takes (params) and what it answers (result).
 export interface Requests {
-  // Says which protocol the app speaks (see Protocol.PROTOCOL). It comes before any
+  // Says which protocol the app speaks (see Protocol.VERSION). It comes before any
   // other request.
   hello: { params: { protocol: number }; result: { protocol: number } };
   // Starts claude with args in the folder cwd, as a new process with the given name. The

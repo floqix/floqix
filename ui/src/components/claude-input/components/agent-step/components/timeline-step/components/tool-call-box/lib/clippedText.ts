@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// The text of a row in the box under a step (see ToolBox), which the row shows cut to its
+// The text of a row in the box under a step (see ToolCallBox), which the row shows cut to its
 // first lines until it's opened: whether it's cut off, measured as it's laid out and again
 // as its size changes, and whether a click on it ends selecting some of it, which leaves
 // the row as it is.

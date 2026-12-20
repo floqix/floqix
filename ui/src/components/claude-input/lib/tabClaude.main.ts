@@ -32,9 +32,9 @@
 //   started on it and when it came, and final, whether the run ends with it.
 // - { type: 'run', runId, ... } as claude starts a turn by itself, as it does when a
 //   command or subagent it runs in the background ends while it waits for a message:
-//   the turn is a run of its own, which the chat takes up as it does a run it follows
-//   (see adopt, and 'claude:follow' in ClaudeInput.main.ts). A message the chat sends
-//   meanwhile waits for it, and the chat takes up its run once claude starts on it.
+//   the turn is a run of its own, which the chat takes up as it does a run replayed to
+//   it (see adopt, and 'claude:replay-runs' in ClaudeInput.main.ts). A message the chat
+//   sends meanwhile waits for it, and the chat takes up its run once claude starts on it.
 // - { type: 'background', call } for a subagent in the background of an answer already
 //   given, which works on after it, as claude says of it (see ClaudeSteps in
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
@@ -53,8 +53,8 @@
 // Claude answers, too late for claude to tell Claude of it in that answer, as when it
 // ends while claude waits on a request to the model that then fails, has claude start a
 // turn by itself the moment that answer is done, to tell Claude of it (see
-// TaskNotifications in taskNotifications.main.ts). That turn is part of the run: the
-// answer isn't final, and the run goes on, so the page shows Claude still at work rather
+// BackgroundTaskTracker in backgroundTaskTracker.main.ts). That turn is part of the run:
+// the answer isn't final, and the run goes on, so the page shows Claude still at work rather
 // than done, waiting on you, and then at work again, which would mark its tab unread and
 // tell you twice. The answer waits until claude starts that turn, so that if claude
 // starts none after all, the run still ends with it, as it came.
@@ -107,7 +107,7 @@ import { JsonLines } from './jsonLines.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
-import { TaskNotifications } from './taskNotifications.main.ts';
+import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 import type { RateLimitInfo } from './interfaces/RateLimitInfo.main.ts';
@@ -183,7 +183,7 @@ export class TabClaude {
   private title: string | undefined;
   private readonly steps = new ClaudeSteps((call) => ClaudeRuns.tell(this.page, this.tabId, { type: 'background', call }));
   private readonly forkPoints = new ForkPoints();
-  private readonly notifications = new TaskNotifications();
+  private readonly backgroundTasks = new BackgroundTaskTracker();
   // What claude prints on stdout: stream-json, with the fields StreamMessage names.
   private readonly printed = new JsonLines<StreamMessage>();
   private stderr = '';
@@ -348,12 +348,12 @@ export class TabClaude {
   // Whether claude has work under way for the chat: a turn; a command or subagent it runs
   // in the background, until it says it has ended, such as a build Claude left running as
   // it answered; or the end of a task in the background that it has still to tell Claude
-  // of, which it starts a turn for at once (see TaskNotifications). The page counts the
+  // of, which it starts a turn for at once (see BackgroundTaskTracker). The page counts the
   // tab as at work until none is left (see 'busy' in RunEvent), so, as the user asked, a
   // tab isn't done while anything works on in the background, nor done and then at work
   // again as Claude starts on what came of it.
   busy() {
-    return this.current !== null || this.notifications.running() || this.steps.anyInBackground() || this.notifications.pending();
+    return this.current !== null || this.backgroundTasks.running() || this.steps.anyInBackground() || this.backgroundTasks.pending();
   }
 
   // The subagents and commands it runs in the background of answers it has given, each
@@ -383,7 +383,7 @@ export class TabClaude {
   // Has claude, as it runs, load the skills installed in the chat's session again, from
   // their links, and gives it their folders (folders) to read, in place of those it had
   // (see SessionSkills in sessionSkills.main.ts).
-  useSkills(folders: string[]) {
+  reloadSkills(folders: string[]) {
     if (this.ending) return;
     for (const request of SessionSkills.requests(folders)) this.requests.send(request);
   }
@@ -524,8 +524,8 @@ export class TabClaude {
   }
 
   // Takes up a turn claude started by itself as a run of its own, which the page takes
-  // up as it does a run it follows, so it shows Claude at work, what Claude asks you,
-  // and its answer.
+  // up as it does a run replayed to it, so it shows Claude at work, what Claude asks
+  // you, and its answer.
   private adopt() {
     const runId = crypto.randomUUID();
     const run = ClaudeRuns.newRun(runId, this.tabId);
@@ -555,10 +555,10 @@ export class TabClaude {
   // works on none, to tell Claude of it. If it hasn't within STALL_MS, it has nothing left
   // to tell after all, so that no longer keeps it at work (see busy).
   private awaitTurn() {
-    if (this.current || !this.notifications.pending()) return;
+    if (this.current || !this.backgroundTasks.pending()) return;
     clearTimeout(this.stall);
     this.stall = setTimeout(() => {
-      this.notifications.clear();
+      this.backgroundTasks.clear();
       this.tellBusy();
     }, TabClaude.STALL_MS);
   }
@@ -610,7 +610,7 @@ export class TabClaude {
   // unless it runs something in the background, which it then waits for first.
   private rest() {
     clearTimeout(this.idle);
-    if (!this.ending && !this.current && !this.notifications.running()) this.idle = setTimeout(this.close, TabClaude.IDLE_MS);
+    if (!this.ending && !this.current && !this.backgroundTasks.running()) this.idle = setTimeout(this.close, TabClaude.IDLE_MS);
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
@@ -645,7 +645,7 @@ export class TabClaude {
       this.finishRun(now.run.stopping ? { stopped: true, limit, title: this.title, steps: this.steps.take() } : { error, limit, title: this.title, steps: this.steps.take() });
     } else this.next();
     this.steps.end();
-    this.notifications.end();
+    this.backgroundTasks.end();
     this.tellBusy();
   }
 
@@ -709,13 +709,13 @@ export class TabClaude {
     const now = this.current;
     this.showSteps(this.steps.read(message));
     this.forkPoints.read(message);
-    this.notifications.read(message);
+    this.backgroundTasks.read(message);
     if (message.type === 'system' && message.subtype === 'init') {
       this.turnStarted(message);
     } else if (message.type === 'system' && message.subtype === 'status') {
       if (typeof message.permissionMode === 'string') this.mode = message.permissionMode;
     } else if (message.type === 'system' && message.subtype === 'background_tasks_changed') {
-      // notifications has read which tasks run in the background now.
+      // backgroundTasks has read which tasks run in the background now.
       if (!this.current) this.rest();
     } else if (message.type === 'system' && message.subtype === 'session_title_changed') this.title = message.title;
     else if (message.type === 'rate_limit_event') this.rateLimit = message.rate_limit_info;
@@ -754,7 +754,7 @@ export class TabClaude {
       this.finishRun(answer);
     } else if (this.untaken.size > 0) {
       this.answerBeforeUntaken(runId, run, answer);
-    } else if (this.notifications.pending()) {
+    } else if (this.backgroundTasks.pending()) {
       this.hold(answer);
     } else {
       this.finishRun(answer);
@@ -784,7 +784,7 @@ export class TabClaude {
   private hold(answer: AnswerContent) {
     this.held = { answer, at: Date.now() };
     this.stall = setTimeout(() => {
-      this.notifications.clear();
+      this.backgroundTasks.clear();
       const last = this.held;
       this.held = undefined;
       if (last) this.finishRun(last.answer, last.at);
@@ -806,7 +806,7 @@ export class TabClaude {
   }
 
   // Tells the page what claude waits on you to allow or deny now, and keeps it for a
-  // chat that starts over (see 'claude:follow' in ClaudeInput.main.ts).
+  // chat that starts over (see 'claude:replay-runs' in ClaudeInput.main.ts).
   private showPermissions() {
     const now = this.current;
     if (!now) return;

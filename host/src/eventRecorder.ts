@@ -1,8 +1,9 @@
-// Events as they come (add), kept in order (events), with a way to wait for those
-// expected (until), which fails after ms.
+// What the tests and the image's check keep of the events the server sends them: each
+// as it comes (add), in order (events), with a way to wait for those expected (until),
+// which fails after ms.
 import type { ProcessEvent } from './protocol.ts';
 
-export class EventStore {
+export class EventRecorder {
   readonly events: ProcessEvent[] = [];
   private readonly waiting = new Set<() => void>();
 

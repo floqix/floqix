@@ -1,9 +1,9 @@
-import type { SubagentState } from '@/components/claude-input/subagents';
+import type { SubagentSummaryState } from '@/components/claude-input/subagents';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 
 // What the pill says of the subagents when you point at it, as the Claude Code extension
 // for VS Code words it.
-const TITLES: Record<SubagentState, string> = {
+const TITLES: Record<SubagentSummaryState, string> = {
   running: 'Agents are working · Click to open the agent map',
   failed: 'An agent failed · Click to open the agent map',
   idle: 'Click to open the agent map',
@@ -11,7 +11,7 @@ const TITLES: Record<SubagentState, string> = {
 
 // The dot's colour: the extension's busy green while one works, the red once one
 // failed, and the quiet grey otherwise.
-const DOTS: Record<SubagentState, string> = {
+const DOTS: Record<SubagentSummaryState, string> = {
   running: 'bg-agents-working',
   failed: 'bg-destructive',
   idle: 'bg-status-quiet',

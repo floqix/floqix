@@ -22,11 +22,11 @@ const BORDER = 'border-border';
 // or pressing Enter or Space on it, shows all of it, and doing so again cuts it back,
 // where the extension opens the whole text in an editor tab. A click that ends
 // selecting some of the text leaves the row as it is.
-interface ToolBoxProps {
+interface ToolCallBoxProps {
   rows: (BoxRowProps | null)[];
 }
 
-export function ToolBox({ rows }: ToolBoxProps) {
+export function ToolCallBox({ rows }: ToolCallBoxProps) {
   const shown = rows.filter((row) => row !== null);
   if (shown.length === 0) return null;
   return (

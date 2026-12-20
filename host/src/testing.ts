@@ -1,7 +1,7 @@
 // What the tests share: the stand-in for claude that their processes run, folders and
 // socket paths of their own, ways to wait for a process's events and read them, and a way
-// to check many calls that are to fail in one assertion. EventStore and Follower, beside
-// this file, keep a process's events as they come.
+// to check many calls that are to fail in one assertion. EventRecorder and RecordingListener, beside
+// this file, record a process's events as they come.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

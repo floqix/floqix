@@ -8,7 +8,7 @@
 import { memo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type BezierDefinition } from 'motion/react';
 import { ChevronRight, Spinner } from '@mynaui/icons-react';
-import { ClaudeSteps } from '@/components/claude-input/components/message-list/claudeSteps';
+import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { StepRow } from './components/step-row/StepRow';
@@ -28,7 +28,7 @@ function explorationSummary(steps: ToolStep[]) {
   // What each call did, in order.
   const kinds: string[] = [];
   for (const step of steps) {
-    const label = step.kind === 'tool' ? ClaudeSteps.stepLabel(step) : undefined;
+    const label = step.kind === 'tool' ? StepLabels.stepLabel(step) : undefined;
     let kind;
     switch (label?.done) {
       case 'Read':
@@ -146,8 +146,8 @@ export const StepRun = memo(function StepRun({ steps, enter = false }: StepRunPr
   }
 
   const running = steps.some((step) => step.status === 'running');
-  const exited = steps.filter(ClaudeSteps.exitedNonZero).length;
-  const failed = steps.filter(ClaudeSteps.isFailedCall).length;
+  const exited = steps.filter(StepLabels.exitedNonZero).length;
+  const failed = steps.filter(StepLabels.isFailedCall).length;
   const stopped = steps.filter((step) => step.status === 'stopped').length;
 
   return (
@@ -206,7 +206,7 @@ interface FailedCallsProps {
 
 function FailedCalls({ steps, folded }: FailedCallsProps) {
   const reduceMotion = useReducedMotion();
-  const failed = steps.filter(ClaudeSteps.isFailedCall);
+  const failed = steps.filter(StepLabels.isFailedCall);
   return (
     <AnimatePresence initial={false}>
       {folded && failed.length > 0 ? (

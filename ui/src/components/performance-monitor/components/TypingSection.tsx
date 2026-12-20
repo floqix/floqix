@@ -7,11 +7,11 @@ import { PerformanceStats } from '@/components/performance-monitor/performanceSt
 import type { Interaction } from '@/lib/interfaces/Interaction';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 
-// The colour of each length of time a key took (see PerformanceStats.KEY_STEPS): green
+// The colour of each length of time a key took (see PerformanceStats.KEY_THRESHOLDS_MS): green
 // under 50ms, then amber, orange and red.
-const STEP_TONES: MeterTone[] = ['success', 'caution', 'warning', 'destructive'];
-const [FAST, SLOW, SLOWER] = PerformanceStats.KEY_STEPS;
-const STEP_LABELS = [`Under ${FAST} ms`, `${FAST}–${SLOW} ms`, `${SLOW}–${SLOWER} ms`, `${SLOWER} ms or more`];
+const RANGE_TONES: MeterTone[] = ['success', 'caution', 'warning', 'destructive'];
+const [FAST, SLOW, SLOWER] = PerformanceStats.KEY_THRESHOLDS_MS;
+const RANGE_LABELS = [`Under ${FAST} ms`, `${FAST}–${SLOW} ms`, `${SLOW}–${SLOWER} ms`, `${SLOWER} ms or more`];
 
 // The parts of a slow key's time (see Interaction), each with its colour in the bar and
 // what it means when it's most of the time.
@@ -43,8 +43,8 @@ const DOT = 'size-1.5 shrink-0 rounded-full';
 // How a time to show a key or a click reads (see Tone): fine under 50ms, worth a look
 // under 100ms, and the lag you feel from there.
 function toneOf(ms: number | null): Tone {
-  if (ms === null || ms < PerformanceStats.KEY_STEPS[0]) return 'normal';
-  return ms < PerformanceStats.KEY_STEPS[1] ? 'warn' : 'bad';
+  if (ms === null || ms < PerformanceStats.KEY_THRESHOLDS_MS[0]) return 'normal';
+  return ms < PerformanceStats.KEY_THRESHOLDS_MS[1] ? 'warn' : 'bad';
 }
 
 // The Typing section of the Performance page: how long the keys you pressed took to
@@ -66,13 +66,13 @@ interface TypingSectionProps {
 
 export function TypingSection({ measures, now, partName }: TypingSectionProps) {
   const summary = PerformanceStats.keySummary(measures.keys, measures.interactions);
-  const slowKeys = measures.interactions.filter((each) => each.kind === 'key' && each.ms >= PerformanceStats.KEY_STEPS[0]);
+  const slowKeys = measures.interactions.filter((each) => each.kind === 'key' && each.ms >= PerformanceStats.KEY_THRESHOLDS_MS[0]);
   const times = PerformanceStats.averageTimes(slowKeys);
   const most = PARTS.reduce((top, part) => (times[part.key] > times[top.key] ? part : top));
-  const slowClicks = measures.interactions.filter((each) => each.kind === 'click' && each.ms >= PerformanceStats.KEY_STEPS[0]);
+  const slowClicks = measures.interactions.filter((each) => each.kind === 'click' && each.ms >= PerformanceStats.KEY_THRESHOLDS_MS[0]);
   const slowestClick = Math.max(0, ...slowClicks.map((each) => each.ms));
   const latest = measures.interactions
-    .filter((each) => each.ms >= PerformanceStats.KEY_STEPS[0])
+    .filter((each) => each.ms >= PerformanceStats.KEY_THRESHOLDS_MS[0])
     .toSorted((a, b) => b.at - a.at)
     .slice(0, 8);
 
@@ -129,12 +129,12 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
                 slowest <span className={TONE_TEXT[toneOf(summary.slowest)]}>{PerformanceStats.formatMs(summary.slowest)}</span>
               </span>
             </div>
-            <MeterBar parts={summary.counts.map((count, index) => ({ value: count, tone: STEP_TONES[index] }))} total={summary.keys} />
+            <MeterBar parts={summary.counts.map((count, index) => ({ value: count, tone: RANGE_TONES[index] }))} total={summary.keys} />
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-small tabular-nums text-muted-foreground">
               {summary.counts.map((count, index) => (
-                <span key={STEP_LABELS[index]} className="inline-flex items-center gap-1.5">
-                  <span aria-hidden="true" className={`${DOT} ${METER_FILLS[STEP_TONES[index]]}`} />
-                  {STEP_LABELS[index]} <span className="text-foreground">{PerformanceStats.formatPercent((100 * count) / summary.keys)}</span>
+                <span key={RANGE_LABELS[index]} className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className={`${DOT} ${METER_FILLS[RANGE_TONES[index]]}`} />
+                  {RANGE_LABELS[index]} <span className="text-foreground">{PerformanceStats.formatPercent((100 * count) / summary.keys)}</span>
                 </span>
               ))}
             </div>
@@ -150,7 +150,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-label text-foreground">Where a slow key's time went</span>
                 <span className="text-small text-muted-foreground">
-                  {PerformanceStats.formatCount(times.count)} {times.count === 1 ? 'key' : 'keys'} of {PerformanceStats.KEY_STEPS[0]} ms or more, {PerformanceStats.formatMs(times.ms)} on average
+                  {PerformanceStats.formatCount(times.count)} {times.count === 1 ? 'key' : 'keys'} of {PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more, {PerformanceStats.formatMs(times.ms)} on average
                 </span>
               </div>
               <MeterBar
@@ -176,7 +176,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
       {measures.clicks > 0 && (
         <MonitorRow
           label="Clicks"
-          detail={`${PerformanceStats.formatCount(slowClicks.length)} of ${PerformanceStats.formatCount(measures.clicks)} took ${PerformanceStats.KEY_STEPS[0]} ms or more to show.`}
+          detail={`${PerformanceStats.formatCount(slowClicks.length)} of ${PerformanceStats.formatCount(measures.clicks)} took ${PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more to show.`}
           tone={toneOf(slowestClick)}
         >
           {slowClicks.length ? `slowest ${PerformanceStats.formatMs(slowestClick)}` : 'all quick'}

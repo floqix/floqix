@@ -1,11 +1,11 @@
 // Tests for telling whether claude runs a task in the background, and when it has yet to
-// tell Claude that one ended (TaskNotifications in taskNotifications.main.ts). The
+// tell Claude that one ended (BackgroundTaskTracker in backgroundTaskTracker.main.ts). The
 // messages are written as claude 2.1.332 printed them in stream-json, run against a
 // stand-in for the model's API. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
-import { TaskNotifications } from './taskNotifications.main.ts';
+import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import type { Task } from './interfaces/Task.ts';
 
 const COMMAND: Task = { id: 'b2gojv064', run: '0mxct1ahd-7141334e' };
@@ -50,7 +50,7 @@ function echo(task: Task): StreamMessage {
 }
 
 // What state says after tracker reads each of messages in turn.
-function afterEach(tracker: TaskNotifications, messages: StreamMessage[], state: () => boolean) {
+function afterEach(tracker: BackgroundTaskTracker, messages: StreamMessage[], state: () => boolean) {
   return messages.map((message) => {
     tracker.read(message);
     return state();
@@ -60,7 +60,7 @@ function afterEach(tracker: TaskNotifications, messages: StreamMessage[], state:
 // A tracker that has read Claude start COMMAND in the background and answer while it
 // runs.
 function answeredWhileRunning() {
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   // Claude starts the command in the background, and answers while it runs.
   tracker.read(listed(COMMAND));
   tracker.read(started(COMMAND, true));
@@ -80,7 +80,7 @@ function commandEnd(): StreamMessage[] {
 
 // A tracker that has read two commands start in the background, and the first end.
 function oneOfTwoEnded() {
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(listed(COMMAND, OTHER_COMMAND));
   tracker.read(started(COMMAND, true));
   tracker.read(started(OTHER_COMMAND, true));
@@ -90,7 +90,7 @@ function oneOfTwoEnded() {
 
 test('a command that ends in the background as Claude answers is told in a turn claude starts by itself', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   const messages: StreamMessage[] = [
     started(COMMAND, true),
     ended(COMMAND),
@@ -109,7 +109,7 @@ test('a command that ends in the background as Claude answers is told in a turn 
 
 test('one that claude tells Claude of within its turn leaves nothing to tell', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(started(COMMAND, true));
   tracker.read(ended(COMMAND));
 
@@ -123,7 +123,7 @@ test('one that claude tells Claude of within its turn leaves nothing to tell', (
 
 test('two that end together are told in a turn each', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(started(COMMAND, true));
   tracker.read(started(OTHER_COMMAND, true));
   tracker.read(ended(COMMAND));
@@ -140,7 +140,7 @@ test('two that end together are told in a turn each', () => {
 
 test('a subagent in the foreground, whose result Claude has already, leaves nothing to tell', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(started(SUBAGENT, false));
 
   // When
@@ -152,7 +152,7 @@ test('a subagent in the foreground, whose result Claude has already, leaves noth
 
 test('a task that moves to the background as it runs is told once it ends', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(started(SUBAGENT, false));
   tracker.read({ type: 'system', subtype: 'task_updated', task_id: SUBAGENT.id, run_id: SUBAGENT.run, patch: { is_backgrounded: true } });
 
@@ -165,7 +165,7 @@ test('a task that moves to the background as it runs is told once it ends', () =
 
 test('a task a subagent started is told to that subagent, not to Claude', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(started(COMMAND, true));
 
   // When
@@ -177,7 +177,7 @@ test('a task a subagent started is told to that subagent, not to Claude', () => 
 
 test('clear forgets what was left to tell', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   tracker.read(started(COMMAND, true));
   tracker.read(ended(COMMAND));
 
@@ -190,7 +190,7 @@ test('clear forgets what was left to tell', () => {
 
 test('a task runs in the background while claude lists it', () => {
   // Given
-  const tracker = new TaskNotifications();
+  const tracker = new BackgroundTaskTracker();
   const lists = [listed(COMMAND), listed(COMMAND, SUBAGENT), listed(SUBAGENT), listed()];
 
   // When

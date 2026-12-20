@@ -42,7 +42,7 @@ test('the summary counts those running, says one failed once none runs, and is n
   // Given
   const running = command('a', RUNNING);
   const failed = command('b', FAILED);
-  if (!BackgroundCommands.isCommandCall(running) || !BackgroundCommands.isCommandCall(failed)) throw new Error('not commands');
+  if (!BackgroundCommands.isBackgroundCommandCall(running) || !BackgroundCommands.isBackgroundCommandCall(failed)) throw new Error('not commands');
   const chats = [[], [running, failed], [failed]];
 
   // When
