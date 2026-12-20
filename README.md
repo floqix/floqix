@@ -7,6 +7,7 @@ A desktop app for working with Claude Code.
 [floqix.com](https://floqix.com)
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![e2e coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffloqix%2Ffloqix%2Fbadges%2Fe2e-coverage.json)](https://github.com/floqix/floqix/actions/workflows/e2e.yml?query=branch%3Amain)
 
 </div>
 
@@ -94,6 +95,8 @@ The app's commands run in `ui/`:
 | `npm test` | Runs the tests, on Node's own test runner. |
 | `npm run typecheck` | Checks the types. |
 | `npm run build` | Checks the text styles, the colours and the types, then builds the app into `dist/`. |
+
+The end-to-end tests in `e2e/` start the app you've built and check its first screen (`npm test` there), and GitHub runs them on Windows, macOS and Linux. `npm run coverage` there (after `npm install`) also reports how much of the app's code they run, which the e2e coverage badge above shows, from the latest merge's run on Windows.
 
 The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way from any computer with Docker:
 

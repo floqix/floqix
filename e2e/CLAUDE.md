@@ -47,7 +47,7 @@ GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-
 
 1. Push your branch, and run the tests on it: `gh workflow run e2e.yml --ref <branch>`.
 2. Wait for the run to end: `gh run watch <run>`, with the run's number from `gh run list --workflow e2e.yml`.
-3. Download what the failed systems kept: `gh run download <run> --dir <a folder outside the repository>`.
+3. Download what the failed systems kept: `gh run download <run> --pattern 'e2e-*' --dir <a folder outside the repository>`.
 4. Look at each new screenshot, and if the app looks as it should, copy it into `screenshots/`, commit and push.
 5. Run the tests on the branch again, to see them pass.
 
@@ -56,3 +56,5 @@ GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-
 - The workflow runs on each push to `main`, and on any branch when started by hand, from the Actions page or with `gh workflow run`. It doesn't run on every push to every branch, as the repository is private and GitHub counts each minute on macOS as ten of the free ones.
 - It runs on set versions of each system (`windows-2025`, `macos-15` and `ubuntu-24.04`), not on `-latest`, so the screenshots change only when we change those. Moving to a newer version takes new screenshots.
 - On Linux, it lets Electron's sandbox start, which Ubuntu's AppArmor otherwise stops, and runs the tests under `xvfb-run`, as Electron needs a display there even with its window hidden.
+- Each system runs the tests with `npm run coverage`, shows the coverage's tables on the run's page, and keeps the whole report with the run, as `coverage-Windows`, `coverage-macOS` and `coverage-Linux`.
+- After a run on `main` whose tests pass on all three systems, the `badge` job puts Windows' `badge.json` in the `badges` branch, as `e2e-coverage.json`, which the README's badge reads through shields.io. Windows' figure is the badge's, as the app is built and tested on Windows. The branch holds only that file, in one commit made afresh each time, so nothing else goes in it. shields.io and GitHub each keep a copy of the badge for a few minutes, so a new figure can take that long to show.
