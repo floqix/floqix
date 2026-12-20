@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROTOCOL, type EventMessage, type Method, type ProcessEvent, type Requests, type Response } from '../src/protocol.ts';
 import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
+import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 // The folder the image builds from: host/, beside scripts/.
 const HOST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -138,12 +139,6 @@ async function connect() {
 // What a process printed, as text, and as the lines of JSON claude prints in stream-json.
 function output(events: ProcessEvent[]) {
   return events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
-}
-
-interface ClaudeMessage {
-  type?: string;
-  subtype?: string;
-  message?: { content?: unknown };
 }
 
 function messages(events: ProcessEvent[]): ClaudeMessage[] {
