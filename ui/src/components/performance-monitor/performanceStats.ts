@@ -4,7 +4,7 @@
 // runs it in Node, which doesn't know the @/ alias, so it imports by path, and takes
 // what pagePerformance.ts measures by the fields it reads (see Timed, Frame and Render
 // below), as that file needs the page's types, which Node's checks don't have.
-import type { ChannelTraffic, ProcessReading } from '../../lib/bridge.ts';
+import type { ChannelTraffic, ProcessReading, Tab } from '../../lib/bridge.ts';
 import type { Timed } from './lib/interfaces/Timed.ts';
 import type { Frame } from './lib/interfaces/Frame.ts';
 import type { Render } from './lib/interfaces/Render.ts';
@@ -15,6 +15,13 @@ export class PerformanceStats {
   // How long a key takes to show before it feels slow, and slower, in ms: under 50ms
   // typing feels immediate, and from 100ms and 200ms the lag is plain to see.
   static readonly KEY_STEPS = [50, 100, 200];
+
+  // What each part of a chat that React's Profilers time is called (see recordRender in
+  // src/lib/pagePerformance.ts, and its ids in CentrePanel and ClaudeInput).
+  private static readonly CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
+
+  // The longest a tab's name runs in the page's tables, in characters.
+  private static readonly NAME_LENGTH = 32;
 
   // How long the keys pressed (keys, in all) took to show, from the slow interactions
   // measured (slow; see KeySummary).
@@ -165,6 +172,28 @@ export class PerformanceStats {
     if (process.type === 'GPU') return 'GPU';
     if (process.type === 'Tab') return 'Another page';
     return process.name || process.type;
+  }
+
+  // The app's processes in the order the Performance page lists them: the main process,
+  // the page (pagePid is its own process's ID) and the GPU first, then the rest, the one
+  // that holds the most memory first.
+  static processesInOrder(processes: ProcessReading[], pagePid: number) {
+    const rank = (process: ProcessReading) =>
+      process.type === 'Browser' ? 0 : process.pid === pagePid ? 1 : process.type === 'GPU' ? 2 : 3;
+    return processes.toSorted((a, b) => rank(a) - rank(b) || b.memory - a.memory);
+  }
+
+  // A part of the app that React's Profilers time, by its id, as the Performance page
+  // names it: the sidebar, the page itself, or a part of a chat, named after its tab in
+  // tabs, such as 'Tab 3: conversation'.
+  static partName(id: string, tabs: Tab[]) {
+    if (id === 'sidebar') return 'Sidebar';
+    if (id === 'performance') return 'This page';
+    const [part, tabId] = id.split(':');
+    const tab = tabs.find((each) => String(each.id) === tabId);
+    const title = tab ? tab.title : `Tab ${tabId}, deleted`;
+    const name = title.length > PerformanceStats.NAME_LENGTH ? `${title.slice(0, PerformanceStats.NAME_LENGTH - 1)}…` : title;
+    return `${name}: ${PerformanceStats.CHAT_PARTS[part] ?? part}`;
   }
 
   // Whether the GPU draws the page, from Chromium's word for each GPU feature (see
