@@ -1,7 +1,8 @@
-// A file's lines, read through its descriptor a chunk at a time, which says where each
-// ends, in bytes from the file's start, after its line break. It keeps how far it has read
-// and where it found the last line break, so what reads the lines needn't. A last line
-// without a line break isn't one yet, as nothing says where it ends.
+// A reader of a file's lines, for the event log to find where each of its events ends: it
+// reads the file through its descriptor a chunk at a time, and says where each line ends,
+// in bytes from the file's start, after its line break. It keeps how far it has read and
+// where it found the last line break, so what reads the lines needn't. A last line without
+// a line break isn't one yet, as nothing says where it ends.
 import fs from 'node:fs';
 
 export class LineReader {
