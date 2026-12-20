@@ -8,6 +8,7 @@ import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { Processes } from './processes.ts';
 import { Protocol, type Method, type Response } from './protocol.ts';
+import { RequestIds } from './requestIds.ts';
 import { Server } from './server.ts';
 import { Testing } from './testing.ts';
 
@@ -38,8 +39,8 @@ async function connectTo(t: TestContext, at: string) {
   const answers = new Map<number | string | null, (response: Response) => void>();
   const store = new EventStore();
   const asked: { method: Method; response: Response }[] = [];
+  const ids = new RequestIds();
   let partial = '';
-  let lastId = 0;
   socket.on('data', (chunk: string) => {
     const lines = (partial + chunk).split('\n');
     partial = lines.pop() ?? '';
@@ -56,7 +57,7 @@ async function connectTo(t: TestContext, at: string) {
     socket,
     asked,
     async request<M extends Method>(method: M, params: Requests[M]['params']) {
-      const id = ++lastId;
+      const id = ids.newId();
       const answered = answer(id);
       socket.write(`${JSON.stringify({ id, method, params })}\n`);
       const response = await answered;
