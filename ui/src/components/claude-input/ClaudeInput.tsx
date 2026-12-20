@@ -3,13 +3,17 @@ import type { KeyboardEvent } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { AgentMap } from './components/agent-map/AgentMap';
+import { MapText } from './components/agent-map/mapText';
 import { ChatSidePanel } from './components/chat-side-panel/ChatSidePanel';
+import { CommandCard } from './components/command-card/CommandCard';
+import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
 import { HostOfflineBanner } from './components/HostOfflineBanner';
 import { MessageList, renderStepText } from './components/message-list/MessageList';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
+import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
@@ -222,7 +226,9 @@ export function ClaudeInput({
   const { recordRender } = PagePerformance.usePagePerformance();
   // Where the account's usage limit goes, as each answer reports it (see AccountUsage).
   const accountUsage = AccountUsage.useAccountUsage();
-  const [messages, setMessages] = useState(() => Subagents.withBackgroundStopped(SessionStore.restoredMessages(opening)));
+  const [messages, setMessages] = useState(() =>
+    BackgroundCommands.withStopped(Subagents.withBackgroundStopped(SessionStore.restoredMessages(opening))),
+  );
   // When Claude started on what it's working on (a Date.now() time), or null while it
   // isn't working.
   const [waitingSince, setWaitingSince] = useState<number | null>(null);
@@ -257,9 +263,9 @@ export function ClaudeInput({
   // The steps Claude has taken on what it's answering now, as claude sends them, for the
   // conversation to show while it works. Each answer keeps its own.
   const [steps, setSteps] = useState<Step[]>([]);
-  // The subagents of earlier answers still at work in the background, by their calls'
-  // IDs, each as claude last said of it (see followBackground), and the conversation as
-  // the chat shows it, with each of them as it is now.
+  // The subagents and commands of earlier answers still at work in the background, by
+  // their calls' IDs, each as claude last said of it (see followBackground), and the
+  // conversation as the chat shows it, with each of them as it is now.
   const [background, setBackground] = useState<ReadonlyMap<string, ToolStep>>(() => new Map());
   const shown = useMemo(() => Subagents.withAgentCalls(messages, background), [messages, background]);
   // What Claude waits on you to allow or deny in the run working now, the oldest first,
@@ -310,6 +316,29 @@ export function ClaudeInput({
   const [mapOpen, setMapOpen] = useState(false);
   const firstMessage = messages.find((message) => message.role === 'user')?.text.trim();
   const mapSession = { title: firstMessage || 'This session', working, context };
+  // The commands the conversation has run in the background, for the pill after the
+  // agents pill and the popup of them it opens (see CommandsDialog), and the command whose
+  // card its line in the conversation has opened (see CommandCard), which stays while the
+  // card closes, so it fades out whole, and whether it's open.
+  const commands = useMemo(() => BackgroundCommands.ofChat(shown, working ? steps : null), [shown, steps, working]);
+  const commandsSummary = useMemo(() => BackgroundCommands.summary(commands), [commands]);
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  const [commandCard, setCommandCard] = useState<{ id: string; open: boolean } | null>(null);
+  const cardCommand = commandCard ? commands.find((command) => command.id === commandCard.id) : undefined;
+
+  // The subagent that ran a command, by its name, when one did, rather than Claude.
+  function startedBy(command: CommandCall) {
+    const parent = command.parent ? subagents.find((subagent) => subagent.call.id === command.parent) : undefined;
+    return parent ? MapText.agentName(parent) : undefined;
+  }
+
+  function openCommand(id: string) {
+    setCommandCard({ id, open: true });
+  }
+
+  function closeCommand() {
+    setCommandCard((card) => card && { ...card, open: false });
+  }
 
   // Said before the window paints, so the sidebar learns that an answer was an error in
   // the same frame as it learns that the run ended, and never shows the tab for a frame
@@ -487,12 +516,13 @@ export function ClaudeInput({
     onWorkingChange?.(true, lastSent?.at ?? turnStartedAt);
   }
 
-  // A subagent of an earlier answer that works on in the background, as claude says of it
-  // now (call). While it works, it's kept apart (background), so the conversation and the
-  // map show how it's doing without the conversation being saved each time; once it has
-  // ended, it goes into the answer that took it, which keeps how it ended.
+  // A subagent or command of an earlier answer that works on in the background, as claude
+  // says of it now (call). While it works, it's kept apart (background), so the
+  // conversation, the map and the popup of commands show how it's doing without the
+  // conversation being saved each time; once it has ended, it goes into the answer that
+  // took it, which keeps how it ended.
   function followBackground(call: ToolStep) {
-    const atWork = call.agent?.state === 'working';
+    const atWork = call.agent?.state === 'working' || call.background?.state === 'running';
     setBackground((map) => {
       if (!atWork && !map.has(call.id)) return map;
       const next = new Map(map);
@@ -787,6 +817,7 @@ export function ClaudeInput({
                       cwd={cwd}
                       onRollback={askRollback}
                       onFork={fork}
+                      onOpenCommand={openCommand}
                     />
                   </Profiler>
                 </>
@@ -822,6 +853,8 @@ export function ClaudeInput({
                       context={context}
                       agents={agents}
                       onOpenAgentMap={() => setMapOpen(true)}
+                      commands={commandsSummary}
+                      onOpenCommands={() => setCommandsOpen(true)}
                       onSend={send}
                       onStop={stop}
                       onSteered={addSteered}
@@ -841,7 +874,8 @@ export function ClaudeInput({
           </div>
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't
-            stop Claude too. A hidden chat hides its map, and a rollback's confirmation. */}
+            stop Claude too. A hidden chat hides its map, its popup of commands and a
+            command's card, and a rollback's confirmation. */}
         <AgentMap
           open={mapOpen && active}
           onOpenChange={setMapOpen}
@@ -850,6 +884,17 @@ export function ClaudeInput({
           runId={runId}
           renderText={(step) => renderStepText(step, cwd)}
         />
+        <CommandsDialog open={commandsOpen && active} onOpenChange={setCommandsOpen} commands={commands} startedBy={startedBy} tabId={tabId} />
+        {cardCommand && (
+          <CommandCard
+            open={(commandCard?.open ?? false) && active}
+            command={cardCommand}
+            startedBy={startedBy(cardCommand)}
+            tabId={tabId}
+            onBack={closeCommand}
+            onClose={closeCommand}
+          />
+        )}
         <RollbackDialog
           open={rollback !== null && active}
           onOpenChange={closeRollback}

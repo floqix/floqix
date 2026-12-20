@@ -19,16 +19,17 @@ const STATES: AgentState[] = ['working', 'finished', 'failed', 'stopped'];
 // the grey, such as "Working · 20.0k tokens in context". Under that, how many subagents
 // it has started, and how many of them are in each state, such as "2 working", in the
 // grey. The back arrow, Escape or a click outside goes back to the map (onBack), and
-// focus to its row there (returnFocusTo).
+// focus to its row there (returnFocusTo); the ✕ closes the map with it (onClose).
 interface SessionCardProps {
   open: boolean;
   session: MapSession;
   subagents: Subagent[];
   returnFocusTo: RefObject<HTMLElement | null>;
   onBack: () => void;
+  onClose: () => void;
 }
 
-export function SessionCard({ open, session, subagents, returnFocusTo, onBack }: SessionCardProps) {
+export function SessionCard({ open, session, subagents, returnFocusTo, onBack, onClose }: SessionCardProps) {
   const count = subagents.length;
   const counts = STATES.map((state) => ({ state, count: subagents.filter((subagent) => subagent.state === state).length }));
 
@@ -41,6 +42,7 @@ export function SessionCard({ open, session, subagents, returnFocusTo, onBack }:
       open={open}
       onOpenChange={handleOpenChange}
       back
+      onClose={onClose}
       returnFocusTo={returnFocusTo}
       title={
         <span className="flex min-w-0 items-center gap-2">

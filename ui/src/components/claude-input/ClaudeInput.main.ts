@@ -17,6 +17,7 @@ import type {
   RunEvent,
   SendResult,
   Step,
+  TaskOutput,
   UsageLimit,
 } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge.main.ts';
@@ -27,6 +28,7 @@ import { ClaudeSession } from './claudeSession.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import { TaskNotifications } from './lib/taskNotifications.main.ts';
+import { CommandOutput } from './lib/commandOutput.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
 import { AppPlugin } from './lib/appPlugin.main.ts';
@@ -139,6 +141,10 @@ const STALL_MS = 15_000;
 // the memory it holds, a few hundred MB: half an hour. One that still runs a command or
 // subagent in the background is kept until it has none (see launchClaude).
 const IDLE_MS = 30 * 60_000;
+
+// How often the end of what each command in the background has printed is read, for the
+// line under its step: often enough to follow a build or a server as it goes.
+const OUTPUT_MS = 2000;
 
 // The most of what claude says on stderr that's kept, its last, for an error when it
 // ends: it can run for hours.
@@ -430,12 +436,16 @@ function launchClaude(
   // The control requests claude hasn't answered yet, by their IDs, each with what's done
   // with its answer.
   const controls = new Map<string, (response: ControlResponse) => void>();
+  // The task IDs of the commands in the background whose output is being read, and what
+  // reads each's every OUTPUT_MS while it runs (see readOutputs).
+  const reading = new Set<string>();
+  const outputs = setInterval(readOutputs, OUTPUT_MS);
   // Resolves the claude's closed (see TabClaude) once it has exited.
   let markClosed = () => {};
   const closed = new Promise<void>((resolve) => {
     markClosed = resolve;
   });
-  const claude: TabClaude = { takes, ask, control, useSkills, inBackground: () => steps.inBackground(), busy, end, closed };
+  const claude: TabClaude = { takes, ask, control, taskOutput, useSkills, inBackground: () => steps.inBackground(), busy, end, closed };
 
   function takes(wanted: string | null, folder: string | undefined) {
     return !ending && folder === cwd && wanted !== null && wanted === session;
@@ -625,6 +635,7 @@ function launchClaude(
     exited = true;
     ending = true;
     clearTimeout(idle);
+    clearInterval(outputs);
     if (claudes.get(tabId) === claude) claudes.delete(tabId);
     for (const settle of controls.values()) settle({ subtype: 'error', error: 'claude ended.' });
     controls.clear();
@@ -670,6 +681,44 @@ function launchClaude(
     );
   }
 
+  // Tells the page of the steps Claude took or that changed (changed) in the run claude
+  // works on now, which keeps them for a chat that starts over.
+  function showSteps(changed: Step[]) {
+    const now = current;
+    if (!now) return;
+    for (const step of changed) {
+      now.run.steps = withStep(now.run.steps, step);
+      tell(page, tabId, { type: 'step', runId: now.id, step });
+    }
+  }
+
+  // Reads the end of what each command claude runs in the background has printed, every
+  // OUTPUT_MS, for its step to keep its last line (see ClaudeSteps.output), one read at a
+  // time for each. claude reads it from the file the command writes to, which costs no
+  // tokens.
+  function readOutputs() {
+    if (ending) return;
+    for (const taskId of steps.commandsToRead()) {
+      if (reading.has(taskId)) continue;
+      reading.add(taskId);
+      void taskOutput(taskId).then((result) => {
+        reading.delete(taskId);
+        if (result.error === undefined) showSteps(steps.output(taskId, result.output));
+      });
+    }
+  }
+
+  // Asks claude for the end of what the command with the task ID taskId has printed, and
+  // resolves with it, or with why claude couldn't say, such as when it has ended.
+  function taskOutput(taskId: string): Promise<TaskOutput> {
+    if (ending) return Promise.resolve({ error: 'The claude that ran the command has ended.' });
+    return new Promise((resolve) => {
+      const id = `output-${crypto.randomUUID()}`;
+      controls.set(id, (response) => resolve(CommandOutput.of(response)));
+      cli.write(controlLine(id, { subtype: 'get_task_output', task_id: taskId }));
+    });
+  }
+
   function read(line: string) {
     let message: StreamMessage;
     try {
@@ -681,11 +730,7 @@ function launchClaude(
     if (!current && ofTurn(message)) adopt();
     if (held && ofTurn(message)) release();
     const now = current;
-    for (const step of steps.read(message)) {
-      if (!now) continue;
-      now.run.steps = withStep(now.run.steps, step);
-      tell(page, tabId, { type: 'step', runId: now.id, step });
-    }
+    showSteps(steps.read(message));
     forkPoints.read(message);
     notifications.read(message);
     // Starting a turn, or taking in a message, is claude starting on the rest.
@@ -1050,6 +1095,30 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
   const run = runs.get(runId);
   const claude = run && claudes.get(run.tabId);
   if (!claude) return { error: 'Claude had already finished.' };
+  claude.control({ subtype: 'stop_task', task_id: taskId });
+  return {};
+});
+
+// Reads the end of what a command in the background has printed (see TaskOutput), by
+// its task's ID (taskId), from the claude of the tab numbered tabId, which ran it
+// whichever answer started it: claude reads it from the file the command writes to,
+// without asking the model, while the command runs and after it has ended, until claude
+// itself ends.
+Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
+  if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to read." };
+  const claude = claudes.get(tabId);
+  if (!claude) return { error: 'The claude that ran the command has ended.' };
+  return claude.taskOutput(taskId);
+});
+
+// Stops a command in the background, by its task's ID (taskId), as Stop agent stops a
+// subagent, through the claude of the tab numbered tabId, which runs it whichever answer
+// started it. Resolves with {} once claude has been asked, or with { error } when it has
+// ended, and the command with it.
+Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
+  if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to stop." };
+  const claude = claudes.get(tabId);
+  if (!claude) return { error: 'The claude that ran the command has ended.' };
   claude.control({ subtype: 'stop_task', task_id: taskId });
   return {};
 });

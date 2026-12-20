@@ -19,35 +19,36 @@ type SystemGuide = {
 };
 
 // How the Add a host popup (AddHostDialog) sets up a new host: the systems a host may
-// run, and for each the snippet to paste on it (snippet). The snippet starts the app's
-// container there from the image GitHub publishes, as host/CLAUDE.md starts it, so change
-// the two together, after taking away one it ran before, whose volumes stay. Then it lets
-// the app in, as the user asked and as the security review laid out: it puts the app's
-// own public key in the host's authorized keys with restrict, which turns off
-// forwarding, terminals and ~/.ssh/rc, and a command, so the key runs the app's connect
-// command (CONNECT) and nothing else, whatever's asked; on Linux, through sudo, with a
-// rule that allows that one command, rather than the docker group, which would give the
-// login root. Last, it prints the line to paste in the popup's last step (see HostLine):
-// the user to sign in as, the computer's address on its own network and the one the
-// internet sees, and its SSH key, which the app then trusts alone there. Each line is
-// short enough for the popup to show whole but the key's, and the snippet goes on the
-// clipboard on one line (oneLine).
+// run, and for each the snippet to paste on it (snippet). As the user asked, the snippet
+// is short and the same on each system, with the work in the container's image: it runs
+// host-server setup from the image GitHub publishes (see host/src/setup.ts, at the
+// repository's root), which starts the app's container there, or makes it again from the
+// newest image, with its volumes, lets the app's own key in to the container's SSH server,
+// to run the app's connect command alone, and prints the line to paste in the popup's last
+// step (see HostLine). setup runs in a container of its own, as root, with Docker's
+// socket, which is all it needs of the host, so nothing on the host's own system changes
+// but its containers, and no step needs an administrator but Docker's own install. On
+// Linux, the snippet installs Docker first if it isn't there. Each line is short enough
+// for the popup to show whole but the key's, and the snippet goes on the clipboard on one
+// line (oneLine).
 export class HostSetup {
   // The container's image, as GitHub publishes it (see "Versions" in host/CLAUDE.md):
-  // the newest version, which a host keeps until its container is made again.
-  static readonly IMAGE = 'ghcr.io/floqix/floqix:latest';
+  // the newest version, which --pull always fetches each time the snippet runs.
+  static readonly IMAGE = 'ghcr.io/floqix/floqix';
 
-  // The one command the app's key runs on a host: it joins the host server in the app's
-  // container (see host/CLAUDE.md), after docker's own path.
-  static readonly CONNECT = 'exec -i floqix host-server connect';
-
-  // What tells the computer's address to the internet, as it sees it: AWS's, which any
-  // computer can ask, for a host on AWS or anywhere else on the internet.
-  private static readonly PUBLIC_IP = 'https://checkip.amazonaws.com';
+  // The port the container's SSH server is published on, which a cloud's firewall must
+  // let in (see host/src/ssh.ts).
+  static readonly PORT = 2222;
 
   // The systems, in the order their tiles show.
   static readonly SYSTEMS: readonly HostSystem[] = ['linux', 'macos', 'windows'];
 
+  // What each snippet does, after Docker's install on Linux.
+  private static readonly DOES = 'starts the container, lets this app in, and prints the line to paste below.';
+
+  // The guides. A host in a cloud, most likely on Linux, takes the port only once its
+  // firewall lets it in, such as an AWS security group, and a PC on the app's network
+  // only once Windows lets Docker Desktop take connections, which it asks about once.
   static readonly GUIDES: Record<HostSystem, SystemGuide> = {
     linux: {
       name: 'Linux',
@@ -56,7 +57,7 @@ export class HostSetup {
       pasteInto: 'a terminal',
       shell: 'Terminal',
       desktop: false,
-      does: "It installs Docker if it isn't there, starts the container, lets this app in to the container alone, and prints the line to paste below.",
+      does: `It installs Docker if it isn't there, then ${HostSetup.DOES} On AWS or another cloud, let in TCP port ${HostSetup.PORT} first, as in its security group.`,
     },
     macos: {
       name: 'macOS',
@@ -65,110 +66,37 @@ export class HostSetup {
       pasteInto: 'Terminal',
       shell: 'Terminal',
       desktop: true,
-      does: 'Turn on Remote Login first, in System Settings › General › Sharing. It starts the container, lets this app in to the container alone, and prints the line to paste below.',
+      does: `It ${HostSetup.DOES}`,
     },
     windows: {
       name: 'Windows',
       needs: 'With Docker Desktop',
       machine: 'PC',
-      pasteInto: 'PowerShell, run as administrator,',
+      pasteInto: 'PowerShell',
       shell: 'PowerShell',
       desktop: true,
-      does: "It starts the container, turns on the PC's SSH server, lets this app in to the container alone, and prints the line to paste below.",
+      does: `It ${HostSetup.DOES} If Windows asks whether Docker Desktop may take connections, allow it.`,
     },
   };
 
   // The snippet that sets up a host on system and lets in the app's public key (appKey,
   // as AppKey gives it: "ssh-ed25519 AAAA… floqix-app"), which has a line of its own, the
-  // one too long for the popup to show whole.
+  // one too long for the popup to show whole. It's docker run, an argument or two a line,
+  // each line but the last ending in the shell's mark that the command goes on: \, or
+  // PowerShell's backtick. $(hostname) is the host's name, which the container can't see,
+  // in bash, zsh and PowerShell alike, for the line setup prints. On Linux, Docker needs
+  // sudo, as a login isn't in the docker group, which would make it root.
   static snippet(system: HostSystem, appKey: string) {
-    if (system === 'linux') {
-      return [
-        'command -v docker >/dev/null ||',
-        '  curl -fsSL https://get.docker.com | sudo sh',
-        'sudo docker rm -f floqix >/dev/null 2>&1',
-        HostSetup.run('sudo ', '\\'),
-        'U=$(id -un); D=$(command -v docker)',
-        `C="$D ${HostSetup.CONNECT}"`,
-        'echo "$U ALL=(root) NOPASSWD: $C" |',
-        '  sudo tee /etc/sudoers.d/floqix >/dev/null',
-        'sudo chmod 440 /etc/sudoers.d/floqix',
-        ...HostSetup.authorize('sudo -n $C', appKey),
-        "L=$(hostname -I | cut -d' ' -f1)",
-        ...HostSetup.printLine(),
-      ].join('\n');
-    }
-    if (system === 'macos') {
-      return [
-        'docker rm -f floqix >/dev/null 2>&1',
-        HostSetup.run('', '\\'),
-        'U=$(id -un); D=$(command -v docker)',
-        `C="$D ${HostSetup.CONNECT}"`,
-        ...HostSetup.authorize('$C', appKey),
-        'L=$(ipconfig getifaddr en0 || ipconfig getifaddr en1)',
-        ...HostSetup.printLine(),
-      ].join('\n');
-    }
+    const goesOn = system === 'windows' ? '`' : '\\';
+    const install = system === 'linux' ? ['command -v docker >/dev/null ||', '  curl -fsSL https://get.docker.com | sudo sh'] : [];
     return [
-      'docker rm -f floqix *> $null',
-      HostSetup.run('', '`'),
-      "$n = 'OpenSSH.Server~~~~0.0.1.0'",
-      'if (-not (Get-Service sshd -EA 0)) {',
-      '  Add-WindowsCapability -Online -Name $n }',
-      'Start-Service sshd',
-      'Set-Service sshd -StartupType Automatic',
-      '$s = "$env:ProgramData\\ssh"',
-      '$f = "$s\\administrators_authorized_keys"',
-      `$c = 'docker ${HostSetup.CONNECT}'`,
-      `$k = '${appKey}'`,
-      '$k = "restrict,command=""$c"" $k"',
-      'if (-not ((Get-Content $f -EA 0) -contains $k)) {',
-      '  Add-Content -LiteralPath $f $k }',
-      'icacls.exe $f /inheritance:r `',
-      "  /grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F' | Out-Null",
-      '$g = Get-NetIPConfiguration |',
-      '  Where-Object IPv4DefaultGateway',
-      '$l = @($g.IPv4Address.IPAddress)[0]',
-      `$u = '${HostSetup.PUBLIC_IP}'`,
-      "$p = try { (irm $u).Trim() } catch { '' }",
-      `$h = (Get-Content "$s\\ssh_host_ed25519_key.pub") -split ' '`,
-      '"$env:USERNAME@$l,$p $($h[0]) $($h[1])"',
+      ...install,
+      `${system === 'linux' ? 'sudo ' : ''}docker run --rm --pull always -u root ${goesOn}`,
+      `  -v /var/run/docker.sock:/var/run/docker.sock ${goesOn}`,
+      `  -e "FLOQIX_NAME=$(hostname)" ${goesOn}`,
+      `  ${HostSetup.IMAGE} setup ${goesOn}`,
+      `  "${appKey}"`,
     ].join('\n');
-  }
-
-  // docker run, as host/CLAUDE.md starts the container, an argument or two a line, each
-  // line but the last ending in the shell's mark that the command goes on: \, or
-  // PowerShell's backtick.
-  private static run(sudo: string, goesOn: string) {
-    return [
-      `${sudo}docker run -d --name floqix ${goesOn}`,
-      `  --restart unless-stopped ${goesOn}`,
-      `  -v floqix-claude:/home/claude/.claude ${goesOn}`,
-      `  -v floqix-workspace:/workspace ${goesOn}`,
-      `  -v floqix-server:/var/lib/host-server ${goesOn}`,
-      `  ${HostSetup.IMAGE}`,
-    ].join('\n');
-  }
-
-  // The lines that let appKey in on a Linux or a Mac to run command alone, in a shell
-  // where $C is the connect command at docker's path: its line goes in
-  // ~/.ssh/authorized_keys once, with the folder and the file as sshd wants them,
-  // readable by their owner alone.
-  private static authorize(command: string, appKey: string) {
-    return [
-      'mkdir -p ~/.ssh && chmod 700 ~/.ssh',
-      `K='${appKey}'`,
-      `K="restrict,command=\\"${command}\\" $K"`,
-      'grep -qxF "$K" ~/.ssh/authorized_keys 2>/dev/null ||',
-      '  echo "$K" >> ~/.ssh/authorized_keys',
-      'chmod 600 ~/.ssh/authorized_keys',
-    ];
-  }
-
-  // The lines that print, on a Linux or a Mac, the line to paste in the popup (see
-  // HostLine), in a shell where $U is the user and $L the address on its own network.
-  private static printLine() {
-    return [`P=$(curl -fsS ${HostSetup.PUBLIC_IP})`, "H=$(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)", 'echo "$U@$L,$P $H"'];
   }
 
   // Text from a snippet, the whole of one or what's selected in it, on one line, as it

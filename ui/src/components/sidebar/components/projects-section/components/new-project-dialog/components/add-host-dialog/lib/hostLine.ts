@@ -10,11 +10,13 @@ export type HostTarget =
 // The text Add a host takes to reach a host, read into a HostTarget: localhost (or
 // 127.0.0.1, or ::1) for the app's container on this computer; or the line a new host's
 // snippet prints at its end (see HostSetup), the user to sign in as and the computer's
-// addresses, then its SSH key: "ubuntu@192.168.1.20,203.0.113.7 ssh-ed25519 AAAA…". The
-// first address is the one on its own network, and the next the one the internet sees.
-// An address can take a port other than SSH's own after a colon, as 192.168.1.20:2222,
-// or [fe80::1]:2222 for an IPv6 address. The page reads it to check it as it's given;
-// the main process reads it again, as it can't trust what the page sends.
+// addresses, then the SSH key of the container's SSH server:
+// "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". The first address is the
+// computer's name on its own network, and the next the address the internet sees, each
+// with the port the container's SSH server is published on after a colon, or
+// [fe80::1]:2222 for an IPv6 address. An address without a port is on SSH's own. The page
+// reads it to check it as it's given; the main process reads it again, as it can't trust
+// what the page sends.
 export class HostLine {
   // SSH's port.
   static readonly SSH_PORT = 22;
@@ -47,7 +49,7 @@ export class HostLine {
     }
     const at = where.lastIndexOf('@');
     const user = where.slice(0, at);
-    if (at < 1 || !HostLine.USER.test(user)) return { problem: 'Give the user to sign in as before the address, such as ubuntu@203.0.113.7.' };
+    if (at < 1 || !HostLine.USER.test(user)) return { problem: 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.' };
     const addresses = [];
     for (const each of where.slice(at + 1).split(',')) {
       if (!each) continue;
@@ -55,7 +57,7 @@ export class HostLine {
       if (!address) return { problem: `${each} isn't an address.` };
       addresses.push(address);
     }
-    if (addresses.length === 0) return { problem: 'Give the address after the user, such as ubuntu@203.0.113.7.' };
+    if (addresses.length === 0) return { problem: 'Give the address after the user, such as claude@203.0.113.7:2222.' };
     return { kind: 'ssh', user, addresses, hostKey: `${keyType} ${key}` };
   }
 
