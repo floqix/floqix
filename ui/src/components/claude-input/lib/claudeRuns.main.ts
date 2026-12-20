@@ -5,19 +5,20 @@
 import type { WebContents } from 'electron';
 import type { Answer, AnswerContent, RunEvent } from '../../../lib/bridge.ts';
 import { Bridge } from '../../../lib/bridge.main.ts';
+import { AnswerNumbering } from './answerNumbering.main.ts';
 import type { Run } from './interfaces/Run.main.ts';
 
 export class ClaudeRuns {
-  // A run before claude has started on it (see Run), for the chat of the tab numbered
-  // tabId.
-  static newRun(tabId: number): Run {
+  // A run with the ID runId before claude has started on it (see Run), for the chat of the
+  // tab numbered tabId.
+  static newRun(runId: string, tabId: number): Run {
     return {
       tabId,
       turnStartedAt: Date.now(),
       steps: [],
       permissions: [],
       answers: [],
-      delivered: 0,
+      answerNumbering: new AnswerNumbering(runId),
       finished: false,
       stopping: false,
       steer: null,
@@ -31,7 +32,7 @@ export class ClaudeRuns {
   // The steps so far go with it. Whatever it is, it's the answer to what you stopped, if
   // you did. A final one ends the run.
   static deliver(sender: WebContents, runId: string, run: Run, fields: AnswerContent, final: boolean, at = Date.now()) {
-    const answer: Answer = { ...fields, id: `${runId}:${run.delivered++}`, startedAt: run.turnStartedAt, at, final };
+    const answer: Answer = { ...fields, id: run.answerNumbering.newId(), startedAt: run.turnStartedAt, at, final };
     run.answers.push(answer);
     run.steps = [];
     run.stopping = false;

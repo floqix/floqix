@@ -29,10 +29,8 @@ export class DismissedUpdate {
     const offered = DismissedUpdate.numbers(version);
     const closed = DismissedUpdate.numbers(dismissed);
     if (!offered || !closed) return false;
-    for (let i = 0; i < 3; i++) {
-      if (offered[i] !== closed[i]) return offered[i] < closed[i];
-    }
-    return true;
+    const differsAt = offered.findIndex((number, index) => number !== closed[index]);
+    return differsAt === -1 || offered[differsAt] < closed[differsAt];
   }
 
   // The three numbers of version, or null when it hasn't three.

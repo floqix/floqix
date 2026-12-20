@@ -69,7 +69,8 @@ function writtenWhileItWorks(t: TestContext) {
 
 test('each line of a turn comes at its time', (t) => {
   // Given
-  t.mock.timers.enable({ apis: ['setTimeout'] });
+  // Date too, as then Date.now() says how far the mock clock has moved on, from 0.
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
   const times = [MockClaudeCli.INIT_AT, MockClaudeCli.ECHO_AT, ...MockClaudeCli.MESSAGES.map((message) => message.at)];
 
@@ -77,13 +78,11 @@ test('each line of a turn comes at its time', (t) => {
   // How many lines have come a millisecond before each line's time, and at it.
   cli.write(messageLine(FIRST, 'Sum up notes.txt'));
   const counts: number[][] = [];
-  let now = 0;
   for (const at of times) {
-    t.mock.timers.tick(at - 1 - now);
+    t.mock.timers.tick(at - 1 - Date.now());
     const before = cli.printed.length;
     t.mock.timers.tick(1);
     counts.push([before, cli.printed.length]);
-    now = at;
   }
 
   // Then

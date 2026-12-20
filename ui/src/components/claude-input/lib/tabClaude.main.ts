@@ -540,7 +540,7 @@ export class TabClaude {
   // and its answer.
   private adopt() {
     const runId = crypto.randomUUID();
-    const run = ClaudeRuns.newRun(this.tabId);
+    const run = ClaudeRuns.newRun(runId, this.tabId);
     this.keepRun(runId, run);
     this.current = { id: runId, run };
     clearTimeout(this.idle);

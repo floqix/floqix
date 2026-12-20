@@ -102,7 +102,7 @@ async function askClaude(
   cwd: string | undefined = undefined,
   formerFolders: string[] = [],
 ): Promise<void> {
-  const run = ClaudeRuns.newRun(tabId);
+  const run = ClaudeRuns.newRun(runId, tabId);
   runs.set(runId, run);
   const fail = (error: string) => ClaudeRuns.deliver(sender, runId, run, { error }, true);
   if (!PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
