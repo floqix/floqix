@@ -1,9 +1,9 @@
 import { Circle, CornerDownLeft } from '@mynaui/icons-react';
-import { useSortable } from '@dnd-kit/sortable';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { EditButton } from '@/components/common/EditButton';
 import { ReorderButton } from '@/components/common/ReorderButton';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
+import { QueueReorder } from '../lib/queueReorder';
 
 // A queued message over the text box: a small ring, the message on one line (all of it
 // in its tooltip; its files' names when it's only files), and its actions. Steer, while
@@ -36,10 +36,7 @@ interface QueuedRowProps {
 }
 
 export function QueuedRow({ message, next, canSteer, steering, error, showGrip, onSteer, onEdit, onDelete }: QueuedRowProps) {
-  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: message.id,
-    disabled: !showGrip,
-  });
+  const drag = QueueReorder.useRow(message.id, showGrip);
   const text = message.text.trim();
   const summary = text || message.files.map((file) => file.name).join(', ');
 
@@ -57,14 +54,10 @@ export function QueuedRow({ message, next, canSteer, steering, error, showGrip, 
 
   return (
     <div
-      ref={setNodeRef}
-      data-dragging={isDragging || undefined}
-      style={{
-        // Only up and down, and the row being dragged follows the pointer at once.
-        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
-        transition: isDragging ? undefined : transition,
-      }}
-      className={`w-full min-w-0 overflow-hidden bg-card ${isDragging ? 'relative z-10 cursor-grabbing opacity-60' : ''}`}
+      ref={drag.ref}
+      data-dragging={drag.dragged || undefined}
+      style={drag.style}
+      className={`w-full min-w-0 overflow-hidden bg-card ${drag.dragged ? 'relative z-10 cursor-grabbing opacity-60' : ''}`}
     >
       <div className="flex h-10 w-full min-w-0 items-center gap-2.5 overflow-hidden px-3">
         <Circle
@@ -99,9 +92,8 @@ export function QueuedRow({ message, next, canSteer, steering, error, showGrip, 
           <DeleteButton label="Delete queued message" disabled={steering} onDelete={handleDelete} />
           {showGrip && (
             <ReorderButton
-              ref={setActivatorNodeRef}
-              {...attributes}
-              {...listeners}
+              ref={drag.gripRef}
+              {...drag.grip}
               label="Drag to reorder queued message"
               disabled={steering}
             />
