@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import type { SentFile } from '@/lib/bridge';
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
-import { SentAt } from '@/components/claude-input/components/message-list/sentAt';
+import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import { MessageFold } from './components/message-fold/MessageFold';
 import { SentFiles } from './components/SentFiles';
 
@@ -17,7 +17,7 @@ const ENTER = {
 
 // A message you sent (text), at the right of the conversation, with the files you
 // attached to it (files; see SentFiles) in a row above it, and when you sent it (at, a
-// Date.now() time; see SentAt.format) and a button that copies it (CopyButton) on a row
+// Date.now() time; see ChatTime.format) and a button that copies it (CopyButton) on a row
 // of their own under it. A message of files alone has no bubble, and nothing to copy.
 //
 // The bubble keeps the message's line breaks as typed, as wide as its text up to 78% of
@@ -42,7 +42,7 @@ interface UserMessageProps {
 
 export function UserMessage({ text, at, files = [], restored = false }: UserMessageProps) {
   const reduceMotion = useReducedMotion();
-  const when = SentAt.format(at);
+  const when = ChatTime.format(at);
   const enter = { ...ENTER, initial: reduceMotion || restored ? false : ENTER.initial };
 
   return (
