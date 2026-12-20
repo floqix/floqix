@@ -42,7 +42,7 @@ export function SessionCard({ open, session, subagents, returnFocusTo, onBack, o
       open={open}
       onOpenChange={handleOpenChange}
       back
-      onClose={onClose}
+      onCloseBoth={onClose}
       returnFocusTo={returnFocusTo}
       title={
         <span className="flex min-w-0 items-center gap-2">

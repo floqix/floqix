@@ -381,12 +381,12 @@
         // the label's words (not its dot) and the status line. At most 8.
         const shades = [];
         if (header) { const h = box(header, o); shades.push([0, 0, o.width, h.b + 18, 0.72]); }
-        for (const el of hero.querySelectorAll('.sub, .act, .fine')) { const s = box(el, o); shades.push([s.x - 6, s.y - 4, s.r + 8, s.b + 4, 0.88]); }
-        for (const lbl of hero.querySelectorAll('.lbl')) {
-          if (!lbl.offsetParent) continue;
-          const l = box(lbl, o), dot = box(lbl.querySelector('.dot'), o);
+        for (const el of hero.querySelectorAll('.sub, .actions, .fine')) { const s = box(el, o); shades.push([s.x - 6, s.y - 4, s.r + 8, s.b + 4, 0.88]); }
+        for (const label of hero.querySelectorAll('.label')) {
+          if (!label.offsetParent) continue;
+          const l = box(label, o), dot = box(label.querySelector('.dot'), o);
           shades.push([dot.r + 3, l.y - 2, l.r + 4, dot.b + 5, 0.9]);
-          const state = lbl.querySelector('span');
+          const state = label.querySelector('span');
           if (state) { const s = box(state, o); shades.push([s.x - 4, s.y - 2, s.r + 4, s.b + 3, 0.9]); }
         }
         const status = hero.querySelector('.status');

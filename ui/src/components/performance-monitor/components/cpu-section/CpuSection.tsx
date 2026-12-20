@@ -1,7 +1,7 @@
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
-import { CpuGraph } from './components/CpuGraph';
+import { CpuGraph } from './components/cpu-graph/CpuGraph';
 
 // The CPU section of the Performance page: how busy the computer's cores are, under a
 // heading with how many it has and their model, in two graphs side by side, over the

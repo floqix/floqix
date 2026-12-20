@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type DOMAttributes, type MouseEvent, type ReactNode } from 'react';
+import { createContext, useContext, useState, type DOMAttributes, type MouseEvent, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
   DndContext,
@@ -14,6 +14,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
+import { DropClick } from './lib/dropClick';
 import type { ReorderState } from './lib/interfaces/ReorderState';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import type { ReorderItemState } from './lib/interfaces/ReorderItemState';
@@ -65,8 +66,7 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
   const [reordering, setReordering] = useState(false);
   // The item just dropped, which takes its place without sliding there.
   const [droppedId, setDroppedId] = useState<UniqueIdentifier | null>(null);
-  // The item whose drop the browser's next click comes from, until that click is over.
-  const dropClick = useRef<UniqueIdentifier | null>(null);
+  const dropClick = DropClick.useDropClick();
 
   // dnd-kit's events carry the IDs this list gave it (items={ids}), typed only as its own
   // UniqueIdentifier, so each is one of ids.
@@ -89,10 +89,7 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {
-    dropClick.current = active.id;
-    setTimeout(() => {
-      if (dropClick.current === active.id) dropClick.current = null;
-    }, 0);
+    dropClick.dropped(active.id);
     if (!over || active.id === over.id) {
       setReordering(false);
       return;
@@ -107,14 +104,6 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
     requestAnimationFrame(() => setDroppedId(null));
   }
 
-  // Whether the click on item id is the one its drop sent, which then counts for
-  // nothing.
-  function takeDropClick(id: UniqueIdentifier) {
-    if (dropClick.current !== id) return false;
-    dropClick.current = null;
-    return true;
-  }
-
   return (
     <DndContext
       sensors={sensors}
@@ -126,7 +115,7 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ReorderContext.Provider value={{ reorderable: ids.length > 1, droppedId, takeDropClick }}>
+        <ReorderContext.Provider value={{ reorderable: ids.length > 1, droppedId, takeDropClick: dropClick.take }}>
           {children}
         </ReorderContext.Provider>
       </SortableContext>

@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
-import { PerformanceSection } from './components/PerformanceSection';
+import { PerformanceRow } from './components/PerformanceRow';
 import { ProjectsSection } from './components/projects-section/ProjectsSection';
 import { SessionsSection } from './components/sessions-section/SessionsSection';
-import { SettingsSection } from './components/SettingsSection';
-import { SkillsSection } from './components/SkillsSection';
+import { SettingsRow } from './components/SettingsRow';
+import { SkillsRow } from './components/SkillsRow';
 
 // What the panel beside the sidebar shows: the chat of the session you're in, or a page
 // that one of the rows at the sidebar's foot opened in its place.
@@ -26,8 +26,8 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings';
 // open in the chat's place (page), so no session's row is selected then. The sections
 // scroll as one list, with no scrollbar: Windows draws it as a grey bar along the
 // sidebar's edge. It still scrolls with the wheel and the keyboard. Under them, at the
-// sidebar's foot, the Skills row (SkillsSection), the Performance row
-// (PerformanceSection) and the Settings row (SettingsSection) stay in place as they
+// sidebar's foot, the Skills row (SkillsRow), the Performance row
+// (PerformanceRow) and the Settings row (SettingsRow) stay in place as they
 // scroll, and open their pages through
 // onOpenPage, each selected while its page is open.
 //
@@ -99,9 +99,9 @@ export function Sidebar({
             {...listProps}
           />
         </div>
-        <SkillsSection open={page === 'skills'} onOpen={() => onOpenPage('skills')} />
-        <PerformanceSection open={page === 'performance'} onOpen={() => onOpenPage('performance')} />
-        <SettingsSection open={page === 'settings'} onOpen={() => onOpenPage('settings')} />
+        <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
+        <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />
+        <SettingsRow selected={page === 'settings'} onOpen={() => onOpenPage('settings')} />
       </nav>
     </ResizablePanel>
   );

@@ -35,10 +35,10 @@ export type ProcessEventBody =
 export type ProcessEvent = { process: string; seq: number } & ProcessEventBody;
 
 export class Protocol {
-  // Changes whenever a message changes in a way the other side would misread. The app says
-  // which it speaks in hello, and the server takes requests only from an app that speaks
-  // its own.
-  static readonly PROTOCOL = 1;
+  // The protocol's version, which changes whenever a message changes in a way the other
+  // side would misread. The app says which it speaks in hello, and the server takes
+  // requests only from an app that speaks its own.
+  static readonly VERSION = 1;
 
   // What can name a process: letters, digits, dots, dashes and underscores, starting with
   // a letter or a digit, as the name is also that of the process's files on the host.

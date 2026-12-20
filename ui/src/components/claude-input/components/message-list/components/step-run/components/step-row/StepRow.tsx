@@ -18,7 +18,7 @@ import {
   Wrench,
   type Icon as MynaIcon,
 } from '@mynaui/icons-react';
-import { ClaudeSteps, type StepIcon } from '@/components/claude-input/components/message-list/claudeSteps';
+import { StepLabels, type StepIcon } from '@/components/claude-input/components/message-list/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
@@ -69,11 +69,11 @@ interface StepRowProps {
 export function StepRow({ step }: StepRowProps) {
   const [open, setOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const label = ClaudeSteps.stepLabel(step);
+  const label = StepLabels.stepLabel(step);
   const Icon = label ? STEP_ICONS[label.icon] : undefined;
-  const name = label ? undefined : ClaudeSteps.toolName(step);
-  const verb = label ? ClaudeSteps.stepVerb(step, label) : name?.tool;
-  const failed = ClaudeSteps.isFailedCall(step);
+  const name = label ? undefined : StepLabels.toolName(step);
+  const verb = label ? StepLabels.stepVerb(step, label) : name?.tool;
+  const failed = StepLabels.isFailedCall(step);
   const opens = hasBody(step);
   // A command's label stays grey when it fails, as its state says so; any other tool's
   // turns red.
@@ -146,10 +146,10 @@ function StepState({ step }: StepStateProps) {
       <span className={`shrink-0 text-small ${MUTED}`}>stopped</span>
     );
   }
-  if (ClaudeSteps.exitedNonZero(step)) {
+  if (StepLabels.exitedNonZero(step)) {
     return <span className={`shrink-0 font-mono text-micro tabular-nums ${MUTED}`}>exit {step.exitCode}</span>;
   }
-  if (!ClaudeSteps.isFailedCall(step)) return null;
+  if (!StepLabels.isFailedCall(step)) return null;
   return step.kind === 'command' ? (
     <span className={`shrink-0 font-mono text-micro tabular-nums ${RED}`}>failed</span>
   ) : (

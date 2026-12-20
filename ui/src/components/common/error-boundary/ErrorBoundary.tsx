@@ -11,14 +11,14 @@ const GHOST_SMALL =
 // The error a crash threw, as its type and message, such as "TypeError: Cannot read
 // properties of undefined", in muted grey and monospace, under what says the app
 // crashed, so you can tell what went wrong. In a part's place (place="panel", see
-// CrashPanel) it's cut to four lines; across the window (place="page", see PageCrash) it
+// CrashPanel) it's cut to four lines; across the window (place="page", see CrashPage) it
 // sits 8px under the line above it.
-interface CrashErrorProps {
+interface CrashErrorTextProps {
   error: unknown;
   place: 'panel' | 'page';
 }
 
-function CrashError({ error, place }: CrashErrorProps) {
+function CrashErrorText({ error, place }: CrashErrorTextProps) {
   if (error === undefined) return null;
   return (
     <p className={`max-w-full font-mono text-small break-words text-muted-foreground ${place === 'panel' ? 'line-clamp-4' : 'mt-2'}`}>
@@ -28,8 +28,8 @@ function CrashError({ error, place }: CrashErrorProps) {
 }
 
 // What takes the place of a part of the app that crashed: a short message in muted grey,
-// centred, with the error under it (see CrashError), over Try again, which draws the part
-// again (onTryAgain), and Reload, which reloads the page. The app comes through a reload
+// centred, with the error under it (see CrashErrorText), over Try again, which draws the
+// part again (onTryAgain), and Reload, which reloads the page. The app comes through a reload
 // as it was (see src/lib/sessionStore.ts). It fills its place, or in the sidebar's
 // (inSidebar) it's the sidebar's starting width, 240px, and doesn't shrink.
 interface CrashPanelProps {
@@ -45,7 +45,7 @@ export function CrashPanel({ onTryAgain, error, inSidebar = false }: CrashPanelP
       className={`flex h-full min-h-0 flex-col items-center justify-center gap-3 px-6 text-center ${inSidebar ? 'w-60 shrink-0' : ''}`}
     >
       <p className="text-label text-muted-foreground">The app hit an unexpected error.</p>
-      <CrashError error={error} place="panel" />
+      <CrashErrorText error={error} place="panel" />
       <div className="flex items-center gap-2">
         <button type="button" onClick={onTryAgain} className={DIALOG_BUTTONS_SMALL.secondary}>
           Try again
@@ -61,20 +61,20 @@ export function CrashPanel({ onTryAgain, error, inSidebar = false }: CrashPanelP
 // What takes the place of the whole page when it crashed outside the parts that have a
 // CrashPanel of their own, such as in the title bar: across the window in the background
 // colour, a heading saying so, centred, over a line in muted grey saying to restart the
-// app, and the error under that (see CrashError). On Windows, where the page draws the
+// app, and the error under that (see CrashErrorText). On Windows, where the page draws the
 // window's title bar, the window still moves by its top 36px, where the title bar was.
-interface PageCrashProps {
+interface CrashPageProps {
   error: unknown;
 }
 
-export function PageCrash({ error }: PageCrashProps) {
+export function CrashPage({ error }: CrashPageProps) {
   return (
     <div role="alert" className="relative flex h-screen items-center justify-center bg-background px-6 text-center text-foreground">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-9 [-webkit-app-region:drag]" />
       <div className="max-w-xl">
         <h1 className="text-state-heading">The app hit an unexpected error.</h1>
         <p className="mt-2 text-label text-muted-foreground">Restart the app if this keeps happening.</p>
-        <CrashError error={error} place="page" />
+        <CrashErrorText error={error} place="page" />
       </div>
     </div>
   );

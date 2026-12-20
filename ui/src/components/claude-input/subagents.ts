@@ -17,7 +17,7 @@ export type AgentState = 'working' | 'finished' | 'failed' | 'stopped';
 // The state of a chat's subagents as a whole, as the extension sums it up in its agents
 // pill: 'running' while one works, or else 'failed' when one failed earlier in the
 // conversation, or else 'idle'.
-export type SubagentState = 'running' | 'failed' | 'idle';
+export type SubagentSummaryState = 'running' | 'failed' | 'idle';
 
 export class Subagents {
   // Each state in words, as the extension says it.
@@ -53,11 +53,12 @@ export class Subagents {
     return 'finished';
   }
 
-  // The conversation (messages) with each of these agent calls (calls, by their IDs) in
-  // place of the step with its ID, in the answer that took it, as claude last said of its
-  // subagent in the background (see ClaudeInput). A message none of them is in stays the
-  // same object, so the conversation doesn't draw it again.
-  static withAgentCalls(messages: ChatMessage[], calls: ReadonlyMap<string, ToolStep>): ChatMessage[] {
+  // The conversation (messages) with the latest copy of each of these calls (calls, by
+  // their IDs), a subagent's or a command's in the background, in place of the step with
+  // its ID, in the answer that took it, as claude last said of it (see ClaudeInput). A
+  // message none of them is in stays the same object, so the conversation doesn't draw
+  // it again.
+  static withLatestCalls(messages: ChatMessage[], calls: ReadonlyMap<string, ToolStep>): ChatMessage[] {
     if (calls.size === 0) return messages;
     return messages.map((message) => {
       if (message.role === 'user' || !message.steps || !message.steps.some((step) => calls.has(step.id))) return message;
@@ -78,25 +79,28 @@ export class Subagents {
         stopped.set(step.id, { ...step, agent: { ...agent, state: 'stopped' } });
       }
     }
-    return Subagents.withAgentCalls(messages, stopped);
+    return Subagents.withLatestCalls(messages, stopped);
   }
 
   // The subagents of a conversation (messages, each answer with the steps taken on the
   // way) and of the turn Claude is on (live: its steps so far, or null when it's on
   // none), the first started first.
   static ofChat(messages: ChatMessage[], live: Step[] | null): Subagent[] {
-    const turns = messages.flatMap((message) => (message.role === 'user' ? [] : [{ steps: message.steps ?? [], live: false }]));
-    if (live) turns.push({ steps: live, live: true });
+    const answered = messages.flatMap((message) => (message.role === 'user' ? [] : Subagents.ofTurn(message.steps ?? [], false)));
+    return live ? [...answered, ...Subagents.ofTurn(live, true)] : answered;
+  }
+
+  // The subagents a turn started (steps, the steps taken in it; live, whether Claude is
+  // still on it), the first started first, each with the steps it took.
+  private static ofTurn(steps: Step[], live: boolean): Subagent[] {
+    const byCall = new Map<string, Subagent>();
     const subagents: Subagent[] = [];
-    for (const turn of turns) {
-      const byCall = new Map<string, Subagent>();
-      for (const step of turn.steps) {
-        if (step.parent) byCall.get(step.parent)?.steps.push(step);
-        if (!Subagents.isAgentCall(step)) continue;
-        const subagent = { call: step, steps: [], parent: step.parent ?? null, live: turn.live, state: Subagents.agentState(step, turn.live) };
-        byCall.set(step.id, subagent);
-        subagents.push(subagent);
-      }
+    for (const step of steps) {
+      if (step.parent) byCall.get(step.parent)?.steps.push(step);
+      if (!Subagents.isAgentCall(step)) continue;
+      const subagent = { call: step, steps: [], parent: step.parent ?? null, live, state: Subagents.agentState(step, live) };
+      byCall.set(step.id, subagent);
+      subagents.push(subagent);
     }
     return subagents;
   }

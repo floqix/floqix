@@ -1,5 +1,5 @@
 // The sessions, each a tab, with the projects and hosts they're in, and what the panel
-// beside the sidebar shows: the chat of the tab you're in (openId), or a page (page).
+// beside the sidebar shows: the chat of the tab you're in (openTabId), or a page (page).
 // The app's main page hands them to the sidebar, which lists them and changes them, and
 // to the panel, whose chats report on them. Every tab has its own chat, with its own
 // conversation and Claude session. + opens a new tab with a new chat and selects it;
@@ -30,7 +30,7 @@
 //
 // A tab is unseen from when its agent is done, its answer having come while you were
 // out of its chat, in another tab's or on a page, until you open it. The tab whose chat
-// you're in (openId) is never left unseen, as the user asked: an answer that comes in it
+// you're in (openTabId) is never left unseen, as the user asked: an answer that comes in it
 // leaves it seen, and coming into it marks it seen, however you came: from the sidebar,
 // with a click or a right-click on its row, from a notification, or as the app opens on
 // it or deleting the tab you were in takes you there. Once seen, its status mark can
@@ -154,8 +154,8 @@ export class Sessions {
 
   // The tab whose chat you're in: the one selected, while the panel shows its chat rather
   // than a page.
-  get openId() {
-    return Sessions.openIdOf(this.now);
+  get openTabId() {
+    return Sessions.openTabIdOf(this.now);
   }
 
   // A new tab, in the project numbered projectId or in none (null), selected.
@@ -197,8 +197,7 @@ export class Sessions {
     const made = await window.forks.makeWorktree(this.folderOf(source) ?? null);
     if (made.error !== undefined) return { error: made.error };
     // The tab may have been deleted meanwhile, with its project or on its own.
-    const index = this.now.tabs.findIndex((tab) => tab.id === id);
-    if (index < 0) {
+    if (!this.now.tabs.some((tab) => tab.id === id)) {
       Sessions.removeWorktreeOf(made.folder);
       return {};
     }
@@ -210,7 +209,7 @@ export class Sessions {
     };
     this.store.saveChat(tab.id, chat);
     this.change({
-      tabs: this.now.tabs.toSpliced(index + 1, 0, tab),
+      tabs: Sessions.withTabUnder(this.now.tabs, id, tab),
       selectedId: tab.id,
       page: 'chat',
       projects: this.withProjectOpen(source.projectId),
@@ -232,10 +231,7 @@ export class Sessions {
   // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
   // one in another list, keeps its place after the others.
   readonly reorderTabs = (ids: number[]) => {
-    const place = new Map(ids.map((id, index) => [id, index]));
-    this.change({
-      tabs: [...this.now.tabs].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity)),
-    });
+    this.change({ tabs: Sessions.inOrder(this.now.tabs, ids) });
   };
 
   // Whether you've seen the tab's latest answer, as its status mark marks it unseen again.
@@ -278,9 +274,7 @@ export class Sessions {
       this.change({ tabs: rest });
       return;
     }
-    const siblings = tabs.filter((tab) => tab.projectId === gone?.projectId);
-    const index = siblings.findIndex((tab) => tab.id === id);
-    this.change({ tabs: rest, selectedId: (siblings[index + 1] ?? siblings[index - 1] ?? rest[0]).id });
+    this.change({ tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
   };
 
   // A project from the New project popup ({ name, path, hostId }), on this computer, or on
@@ -352,11 +346,11 @@ export class Sessions {
   // a message (at) until it's done, through any queued messages (at, when its answer
   // came), which leaves the tab unseen unless you're in its chat (see above).
   readonly updateWorking = (id: number, working: boolean, at: number) => {
-    const openId = this.openId;
+    const openTabId = this.openTabId;
     this.change({
       tabs: this.now.tabs.map((tab) => {
         if (tab.id !== id) return tab;
-        return working ? { ...tab, working, lastMessageAt: at } : { ...tab, working, answeredAt: at, unseen: id !== openId };
+        return working ? { ...tab, working, lastMessageAt: at } : { ...tab, working, answeredAt: at, unseen: id !== openTabId };
       }),
     });
   };
@@ -391,8 +385,8 @@ export class Sessions {
   private change(changes: Partial<SessionsNow>) {
     const before = this.now;
     const now = { ...before, ...changes };
-    const openId = Sessions.openIdOf(now);
-    if (openId !== null && openId !== Sessions.openIdOf(before)) now.tabs = Sessions.withSeen(now.tabs, openId);
+    const openTabId = Sessions.openTabIdOf(now);
+    if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = Sessions.withSeen(now.tabs, openTabId);
     const toSave =
       now.tabs !== before.tabs ||
       now.selectedId !== before.selectedId ||
@@ -401,7 +395,7 @@ export class Sessions {
     if (!toSave && now.page === before.page) return;
     this.now = now;
     if (toSave) this.save();
-    if (now.page !== before.page) sessionStorage.setItem(Sessions.PAGE_KEY, now.page);
+    if (now.page !== before.page) Sessions.keepPage(now.page);
     for (const listener of this.listeners) listener();
   }
 
@@ -455,8 +449,8 @@ export class Sessions {
     return { projects: left, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };
   }
 
-  // The tab whose chat you're in, in now (see openId).
-  private static openIdOf(now: SessionsNow) {
+  // The tab whose chat you're in, in now (see openTabId).
+  private static openTabIdOf(now: SessionsNow) {
     return now.page === 'chat' ? now.selectedId : null;
   }
 
@@ -466,6 +460,28 @@ export class Sessions {
     return tabs.some((tab) => tab.id === id && tab.unseen)
       ? tabs.map((tab) => (tab.id === id ? { ...tab, unseen: false } : tab))
       : tabs;
+  }
+
+  // The tabs, with tab put right under the one numbered id.
+  private static withTabUnder(tabs: Tab[], id: number, tab: Tab) {
+    return tabs.toSpliced(tabs.findIndex((each) => each.id === id) + 1, 0, tab);
+  }
+
+  // The tabs in the order of ids, and after them, in the order they were, any that aren't
+  // in it.
+  private static inOrder(tabs: Tab[], ids: number[]) {
+    const place = new Map(ids.map((id, index) => [id, index]));
+    return [...tabs].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
+  }
+
+  // The tab you go to when the one numbered id, which you're in, is deleted from tabs,
+  // leaving rest: the one below it in its list, or above it when it was last, or else the
+  // first tab left.
+  private static tabInPlaceOf(tabs: Tab[], id: number, rest: Tab[]) {
+    const projectId = tabs.find((tab) => tab.id === id)?.projectId;
+    const list = tabs.filter((tab) => tab.projectId === projectId);
+    const index = list.findIndex((tab) => tab.id === id);
+    return list[index + 1] ?? list[index - 1] ?? rest[0];
   }
 
   // A deleted fork's worktree goes with it, with any changes in it (see Worktrees.remove in
@@ -480,6 +496,11 @@ export class Sessions {
   private static openingPage(): Page {
     const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
     return kept === 'skills' || kept === 'performance' || kept === 'settings' ? kept : 'chat';
+  }
+
+  // Keeps what the panel shows (page), for openingPage to find after a reload.
+  private static keepPage(page: Page) {
+    sessionStorage.setItem(Sessions.PAGE_KEY, page);
   }
 
   // Whether something saved as a project is one: { id, name, path, open }, and hostId when

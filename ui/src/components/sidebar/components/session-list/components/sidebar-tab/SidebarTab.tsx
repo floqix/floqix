@@ -6,8 +6,8 @@ import { IdSource } from '@/lib/idSource';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnseenButton } from './components/MarkUnseenButton';
-import { MessageAge } from './components/MessageAge';
-import { StatusMark } from './components/StatusMark';
+import { MessageAge } from './components/message-age/MessageAge';
+import { StatusMark } from './components/status-mark/StatusMark';
 import { TabMenu } from './components/TabMenu';
 
 // One tab in the sidebar: what its agent is doing (StatusMark: working, waiting on you to
@@ -21,7 +21,7 @@ import { TabMenu } from './components/TabMenu';
 // (DeleteButton, SidebarTab.css), and a right-click opens a menu with Rename and Delete
 // session (TabMenu). The right-click also selects the tab, as a click does, so the
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
-// first (ConfirmDialog) and then calls onDelete. For a fork's tab (forked), the popup
+// first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the popup
 // says its worktree goes too.
 // Once the tab is seen, unless its agent is at work, its status mark is also a button
 // (MarkUnseenButton, laid over it) that marks it unseen again through onMarkUnseen;
@@ -67,7 +67,7 @@ interface SidebarTabProps {
   failed?: boolean;
   unread?: boolean;
   lastMessageAt?: number;
-  forked?: boolean;
+  isFork?: boolean;
   reordering?: boolean;
   reorderable?: boolean;
   dragHandle?: ReorderHandle;
@@ -85,7 +85,7 @@ export function SidebarTab({
   failed,
   unread,
   lastMessageAt,
-  forked = false,
+  isFork = false,
   reordering = false,
   reorderable = false,
   dragHandle = {},
@@ -159,7 +159,7 @@ export function SidebarTab({
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
         <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
         <RenameField
-          title={title}
+          currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
           onRename={handleRename}
           onCancel={handleRenameCancel}
@@ -225,7 +225,7 @@ export function SidebarTab({
         onOpenChange={setConfirmingDelete}
         title="Are you sure you want to delete this session?"
         description={
-          forked
+          isFork
             ? "Its conversation goes with it, and so does its worktree, with any changes in it that aren't committed. This can't be undone."
             : "Its conversation goes with it, and this can't be undone."
         }

@@ -33,10 +33,10 @@ export class HostCheck {
   // network.
   private static readonly PRETEND_MS = 500;
 
-  // The host server's protocol, as Protocol.PROTOCOL in host/src/protocol.ts gives it:
-  // the host server answers hello only when the app speaks its own. The app's installers
-  // can't take that file, so it's copied here: change the two together.
-  private static readonly PROTOCOL = 1;
+  // The version of the host server's protocol, as Protocol.VERSION in host/src/protocol.ts
+  // gives it: the host server answers hello only when the app speaks its own. The app's
+  // installers can't take that file, so it's copied here: change the two together.
+  private static readonly PROTOCOL_VERSION = 1;
 
   // The address each check reached in its first step, for its second.
   private static readonly reachedAt = new Map<string, Address>();
@@ -155,7 +155,7 @@ export class HostCheck {
     );
     // What's written can't arrive when the program has already ended, which close says.
     child.stdin.on('error', () => {});
-    child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: HostCheck.PROTOCOL } })}\n`);
+    child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: HostCheck.PROTOCOL_VERSION } })}\n`);
     return step.result();
   }
 

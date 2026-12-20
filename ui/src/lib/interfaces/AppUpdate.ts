@@ -5,7 +5,7 @@
 // doesn't say.
 export interface AppUpdate {
   version: string;
-  running: string;
+  runningVersion: string;
   changes: string[];
   url: string;
   publishedAt: string;

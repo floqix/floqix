@@ -33,7 +33,7 @@ export function WhatsNewDialog({ open, onOpenChange, update }: WhatsNewDialogPro
       onOpenChange={onOpenChange}
       title={`Floqix ${update.version} is available`}
       description={
-        date ? `You have ${update.running}. This version came out on ${date}.` : `You have ${update.running}.`
+        date ? `You have ${update.runningVersion}. This version came out on ${date}.` : `You have ${update.runningVersion}.`
       }
       wide
     >

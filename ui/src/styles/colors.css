@@ -155,8 +155,8 @@
   /* A text field's fill in a popup, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/IpField.tsx
-     (the Add a host popup's IP address),
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/HostAddressField.tsx
+     (the Add a host popup's address),
      src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
      search) and src/components/common/Checkbox.tsx. */
   --color-field: oklch(0 0 0 / 2%);

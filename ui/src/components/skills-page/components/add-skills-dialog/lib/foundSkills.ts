@@ -1,0 +1,84 @@
+// The skills a search of a folder found, as the Add skills popup lists them (see
+// AddSkillsDialog). Nothing here reads the page, so its test runs it in Node, which
+// doesn't know the @/ alias, so it imports by path.
+import type { FoundSkill, Skill } from '../../../../../lib/bridge.ts';
+
+// Why a skill a search found starts unchecked, or can't be checked: a copy of it is in
+// the list already (in-list), or another skill there has its name (same-name).
+export type Holdback = 'in-list' | 'same-name' | undefined;
+
+// A skill a search found, as one row of the popup: its name; its copies, the folders
+// whose SKILL.md gives that name, in the search's order, so the copies made for Claude
+// Code first; and what holds it back, if anything.
+export type FoundGroup = { name: string; copies: FoundSkill[]; holdback: Holdback };
+
+// The skills a search found, one for each name, given the skills in the list, with what
+// you've picked in the popup: which of them Add adds, and which copy of each.
+export class FoundSkills {
+  // The skills found, by name, each with its copies and what holds it back.
+  readonly groups: FoundGroup[];
+  // The folders of the skills in the list.
+  private readonly listed: Set<string>;
+  // The skills checked, by name.
+  private readonly checked: Set<string>;
+  // The copy picked for each skill whose copy you've changed, by name.
+  private readonly copies: ReadonlyMap<string, string>;
+
+  // The skills found (found), given the skills in the list (added); the ones checked
+  // (picked), by name, once you've changed any, or until then undefined, when the ones
+  // nothing holds back are; and the copies you've picked (copies).
+  constructor(found: FoundSkill[], added: Skill[], picked: Set<string> | undefined, copies: ReadonlyMap<string, string>) {
+    this.groups = FoundSkills.groupsOf(found, added);
+    this.listed = new Set(added.map((skill) => skill.path));
+    this.checked = picked ?? new Set(this.groups.filter((group) => group.holdback === undefined).map((group) => group.name));
+    this.copies = copies;
+  }
+
+  // The folder that a skill a search found is in, within the folder searched, such as
+  // .claude\skills, or '' for the folder searched itself.
+  static folderOf(skill: FoundSkill) {
+    const cut = Math.max(skill.relativePath.lastIndexOf('\\'), skill.relativePath.lastIndexOf('/'));
+    return cut < 0 ? '' : skill.relativePath.slice(0, cut);
+  }
+
+  // Whether Add adds group: it's checked, and isn't in the list already.
+  isChecked(group: FoundGroup) {
+    return this.checked.has(group.name) && group.holdback !== 'in-list';
+  }
+
+  // The copy group adds: the one in the list, the one picked, or the first.
+  copyOf(group: FoundGroup) {
+    return (
+      group.copies.find((copy) => this.listed.has(copy.path)) ??
+      group.copies.find((copy) => copy.path === this.copies.get(group.name)) ??
+      group.copies[0]
+    );
+  }
+
+  // What Add adds: the copy of each skill checked.
+  chosen() {
+    return this.groups.filter((group) => this.isChecked(group)).map((group) => this.copyOf(group));
+  }
+
+  // The skills checked, by name, once the one named name is checked (on) or not.
+  checkedWith(name: string, on: boolean) {
+    const next = new Set(this.checked);
+    if (on) next.add(name);
+    else next.delete(name);
+    return next;
+  }
+
+  // The skills found (found), by name, each with its copies and what holds it back, given
+  // the skills in the list (added).
+  private static groupsOf(found: FoundSkill[], added: Skill[]): FoundGroup[] {
+    const listed = new Set(added.map((skill) => skill.path));
+    const names = new Set(added.map((skill) => skill.name));
+    const byName = new Map<string, FoundSkill[]>();
+    for (const skill of found) byName.set(skill.name, [...(byName.get(skill.name) ?? []), skill]);
+    return [...byName].map(([name, copies]) => ({
+      name,
+      copies,
+      holdback: copies.some((copy) => listed.has(copy.path)) ? 'in-list' : names.has(name) ? 'same-name' : undefined,
+    }));
+  }
+}

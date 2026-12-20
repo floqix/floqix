@@ -2,10 +2,10 @@
 // process measured (see src/lib/pagePerformance.ts and PerformanceReading in
 // src/lib/bridge.ts), and how it writes them. Nothing here reads the page, so its test
 // runs it in Node, which doesn't know the @/ alias, so it imports by path, and takes
-// what pagePerformance.ts measures by the fields it reads (see Timed, Frame and Render
-// below), as that file needs the page's types, which Node's checks don't have.
-import type { ChannelTraffic, ProcessReading } from '../../lib/bridge.ts';
-import type { Timed } from './lib/interfaces/Timed.ts';
+// what pagePerformance.ts measures by the fields it reads (see TimedInteraction, Frame
+// and Render below), as that file needs the page's types, which Node's checks don't have.
+import type { ChannelTraffic, ProcessReading, Tab } from '../../lib/bridge.ts';
+import type { TimedInteraction } from './lib/interfaces/TimedInteraction.ts';
 import type { Frame } from './lib/interfaces/Frame.ts';
 import type { Render } from './lib/interfaces/Render.ts';
 import type { KeySummary } from './lib/interfaces/KeySummary.ts';
@@ -15,23 +15,30 @@ import { ScriptTotal } from './lib/scriptTotal.ts';
 export class PerformanceStats {
   // How long a key takes to show before it feels slow, and slower, in ms: under 50ms
   // typing feels immediate, and from 100ms and 200ms the lag is plain to see.
-  static readonly KEY_STEPS = [50, 100, 200];
+  static readonly KEY_THRESHOLDS_MS = [50, 100, 200];
+
+  // What each part of a chat that React's Profilers time is called (see recordRender in
+  // src/lib/pagePerformance.ts, and its ids in CentrePanel and ClaudeInput).
+  private static readonly CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
+
+  // The longest a tab's name runs in the page's tables, in characters.
+  private static readonly NAME_LENGTH = 32;
 
   // How long the keys pressed (keys, in all) took to show, from the slow interactions
   // measured (slow; see KeySummary).
-  static keySummary(keys: number, slow: Timed[]): KeySummary {
-    const steps = PerformanceStats.KEY_STEPS;
+  static keySummary(keys: number, slow: TimedInteraction[]): KeySummary {
+    const thresholds = PerformanceStats.KEY_THRESHOLDS_MS;
     const times = slow.filter((each) => each.kind === 'key').map((each) => each.ms);
     // Keys pressed before the count could start, or not counted, can't be fewer than
     // those measured.
     const all = Math.max(keys, times.length);
-    const [first, ...rest] = steps;
+    const [first, ...rest] = thresholds;
     const counts = [all - times.filter((ms) => ms >= first).length];
-    rest.forEach((step, index) => {
-      const from = steps[index];
-      counts.push(times.filter((ms) => ms >= from && ms < step).length);
+    rest.forEach((threshold, index) => {
+      const from = thresholds[index];
+      counts.push(times.filter((ms) => ms >= from && ms < threshold).length);
     });
-    counts.push(times.filter((ms) => ms >= steps[steps.length - 1]).length);
+    counts.push(times.filter((ms) => ms >= thresholds[thresholds.length - 1]).length);
     const slowFirst = times.toSorted((a, b) => b - a);
     return {
       keys: all,
@@ -42,10 +49,10 @@ export class PerformanceStats {
     };
   }
 
-  // What the time of interactions went on, on average (see Timed): how many there
-  // were, and their time in all, waiting, handling and drawing, in ms.
-  static averageTimes(list: Timed[]) {
-    const average = (pick: (each: Timed) => number) =>
+  // What the time of interactions went on, on average (see TimedInteraction): how many
+  // there were, and their time in all, waiting, handling and drawing, in ms.
+  static averageTimes(list: TimedInteraction[]) {
+    const average = (pick: (each: TimedInteraction) => number) =>
       list.length ? list.reduce((sum, each) => sum + pick(each), 0) / list.length : 0;
     return {
       count: list.length,
@@ -143,6 +150,28 @@ export class PerformanceStats {
     if (process.type === 'GPU') return 'GPU';
     if (process.type === 'Tab') return 'Another page';
     return process.name || process.type;
+  }
+
+  // The app's processes in the order the Performance page lists them: the main process,
+  // the page (pagePid is its own process's ID) and the GPU first, then the rest, the one
+  // that holds the most memory first.
+  static processesInOrder(processes: ProcessReading[], pagePid: number) {
+    const rank = (process: ProcessReading) =>
+      process.type === 'Browser' ? 0 : process.pid === pagePid ? 1 : process.type === 'GPU' ? 2 : 3;
+    return processes.toSorted((a, b) => rank(a) - rank(b) || b.memory - a.memory);
+  }
+
+  // A part of the app that React's Profilers time, by its id, as the Performance page
+  // names it: the sidebar, the page itself, or a part of a chat, named after its tab in
+  // tabs, such as 'Tab 3: conversation'.
+  static partName(id: string, tabs: Tab[]) {
+    if (id === 'sidebar') return 'Sidebar';
+    if (id === 'performance') return 'This page';
+    const [part, tabId] = id.split(':');
+    const tab = tabs.find((each) => String(each.id) === tabId);
+    const title = tab ? tab.title : `Tab ${tabId}, deleted`;
+    const name = title.length > PerformanceStats.NAME_LENGTH ? `${title.slice(0, PerformanceStats.NAME_LENGTH - 1)}…` : title;
+    return `${name}: ${PerformanceStats.CHAT_PARTS[part] ?? part}`;
   }
 
   // Whether the GPU draws the page, from Chromium's word for each GPU feature (see

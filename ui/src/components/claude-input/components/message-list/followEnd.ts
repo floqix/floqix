@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import type { ChatMessage } from '@/lib/bridge';
 
 // Keeps a scrolling list at its end while you're reading there, so the newest thing in
 // it holds its distance from what sits under the list. MessageList uses it for the
@@ -19,13 +20,13 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 //   come back to its tab, even if a reply arrived while it was hidden.
 // - Scrolling up, or to 64px or more from the end, stops the following. Scrolling back
 //   down to within 64px of the end starts it again.
-// - While Claude is working (setLive), a small nudge up is a pause, not leaving: if your
+// - While Claude is working (live), a small nudge up is a pause, not leaving: if your
 //   own scroll stops within 320px of the end (or 40% of the list's height, if less) and
 //   nothing else happens for 1.8s, the list glides back to the end and follows again.
-// - Sending a message (sent), or asking for the latest (jumpToLatest, the button that
-//   shows while you're away from the end), brings you back to the end even from far
-//   up: the list follows again at once, cuts to a screen short of the end and glides
-//   the rest.
+// - Sending a message (one you sent joining the conversation), or asking for the latest
+//   (jumpToLatest, the button that shows while you're away from the end), brings you
+//   back to the end even from far up: the list follows again at once, cuts to a screen
+//   short of the end and glides the rest.
 // - Whether the list is following can be watched (subscribe, isFollowing), as
 //   JumpToLatest's button shows only while it isn't.
 // - A wheel, touch or key that could take you up, or anything you do on the minimap
@@ -76,30 +77,43 @@ export class FollowEnd {
   private live = false;
   private intentAt = 0;
   private relatchTimer: number | undefined;
+  // How many messages the conversation had when it last changed, so one that joins it
+  // can be told.
+  private messageCount: number;
 
-  constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, getSpacer: () => HTMLElement | null) {
+  private constructor(
+    getList: () => HTMLElement | null,
+    getContent: () => HTMLElement | null,
+    getSpacer: () => HTMLElement | null,
+    messageCount: number,
+  ) {
     this.getList = getList;
     this.getContent = getContent;
     this.getSpacer = getSpacer;
+    this.messageCount = messageCount;
   }
 
-  // The following of a list, for the component that calls it, made once for it. listRef
-  // is the scrolling element, contentRef the element inside it that holds the messages,
-  // and spacerRef the empty element after that; the list follows when the list or its
-  // content changes size. A message you sent carries data-turn-start. The list's own
-  // scroll, wheel, touch, key and pointer handlers call the returned scrolled,
-  // scrollEnded, pause and release, the minimap pause and jumping, and its component
-  // calls sent when you send a message and setLive while Claude works on a reply.
+  // The following of a conversation's list, for the component that calls it, made once
+  // for it. listRef is the scrolling element, contentRef the element inside it that holds
+  // the messages, and spacerRef the empty element after that; the list follows when the
+  // list or its content changes size. A message you sent carries data-turn-start, and
+  // one that joins the conversation (messages) brings you back to the end. live says
+  // whether Claude is working on a reply. The list's own scroll, wheel, touch, key and
+  // pointer handlers call the returned scrolled, scrollEnded, pause and release, the
+  // minimap pause and jumping, and the jump-to-latest button jumpToLatest.
   static useFollowEnd(
     listRef: RefObject<HTMLElement | null>,
     contentRef: RefObject<HTMLElement | null>,
     spacerRef: RefObject<HTMLElement | null>,
+    messages: ChatMessage[],
+    live: boolean,
   ) {
     const follower = useRef<FollowEnd | null>(null);
     follower.current ??= new FollowEnd(
       () => listRef.current,
       () => contentRef.current,
       () => spacerRef.current,
+      messages.length,
     );
 
     // While the list is shown. In a hidden tab React stops its effects, and starts them
@@ -109,6 +123,12 @@ export class FollowEnd {
       () => follower.current?.watch(listRef.current, contentRef.current),
       [listRef, contentRef],
     );
+
+    // A message you send brings you back to the end, even if you had scrolled up.
+    useLayoutEffect(() => follower.current?.conversationChanged(messages), [messages]);
+
+    // While Claude works, a small nudge up returns to the end by itself.
+    useLayoutEffect(() => follower.current?.setLive(live), [live]);
 
     return follower.current;
   }
@@ -126,25 +146,15 @@ export class FollowEnd {
     const list = this.getList();
     if (!list) return;
     const top = list.scrollTop;
-    const up = top < this.lastTop - 1;
-    this.lastTop = top;
-    const { sentTo, glideFrom } = this;
-    const ours =
-      (sentTo !== null && Math.abs(top - sentTo) < FollowEnd.OURS_PX) ||
-      (this.gliding() &&
-        glideFrom !== null &&
-        sentTo !== null &&
-        top >= Math.min(glideFrom, sentTo) - FollowEnd.OURS_PX &&
-        top <= Math.max(glideFrom, sentTo) + FollowEnd.OURS_PX);
-    if (ours) return;
+    const up = this.wentUp(top);
+    if (this.isOurs(top)) return;
     const fromEnd = FollowEnd.endOf(list) - top;
     if (fromEnd >= FollowEnd.AWAY_PX || (up && fromEnd > FollowEnd.OURS_PX)) {
       this.setFollowing(false);
       this.glideFrom = null;
       // Your own nudge, or the scrolling that carries on after it, re-arms the return
       // while it stays near the end.
-      const nudging = this.relatchTimer !== undefined || performance.now() - this.intentAt < FollowEnd.RELATCH_INTENT_MS;
-      if (nudging && fromEnd <= FollowEnd.relatchBand(list)) this.scheduleRelatch();
+      if (this.nudging() && fromEnd <= FollowEnd.relatchBand(list)) this.scheduleRelatch();
       else this.clearRelatch();
     } else if (!up) {
       this.clearRelatch();
@@ -157,9 +167,7 @@ export class FollowEnd {
   // ends the glide. Then the list catches up with anything that grew meanwhile.
   readonly scrollEnded = () => {
     const list = this.getList();
-    if (!list || this.glideFrom === null) return;
-    const top = list.scrollTop;
-    if ((this.sentTo === null || Math.abs(top - this.sentTo) >= FollowEnd.OURS_PX) && FollowEnd.endOf(list) - top >= FollowEnd.OURS_PX) return;
+    if (!list || !this.glideLanded(list)) return;
     this.glideFrom = null;
     this.follow();
   };
@@ -194,19 +202,9 @@ export class FollowEnd {
   readonly jumpToLatest = () => {
     this.clearRelatch();
     this.setFollowing(true);
-    this.pausedUntil = 0;
-    clearTimeout(this.pauseTimer);
+    this.endHold();
     this.toEnd(true);
   };
-
-  sent() {
-    this.jumpToLatest();
-  }
-
-  // Whether Claude is working on a reply.
-  setLive(value: boolean) {
-    this.live = value;
-  }
 
   readonly subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -217,7 +215,7 @@ export class FollowEnd {
 
   // Follows the sizes of the list and its content until the returned function is called.
   // The first size it sees counts as a resize of the list, so it lands at once.
-  watch(list: HTMLElement | null, content: HTMLElement | null) {
+  private watch(list: HTMLElement | null, content: HTMLElement | null) {
     if (!list || !content) return;
     this.lastSize = '';
     const observer = new ResizeObserver(() => this.resized());
@@ -225,11 +223,23 @@ export class FollowEnd {
     observer.observe(content);
     return () => {
       observer.disconnect();
-      clearTimeout(this.pauseTimer);
+      this.endHold();
       this.clearRelatch();
-      this.pausedUntil = 0;
       this.glideFrom = null;
     };
+  }
+
+  // The conversation changed (messages): when a message joins it and the last is one
+  // you sent, you sent it, which brings you back to the end.
+  private conversationChanged(messages: ChatMessage[]) {
+    const added = messages.length > this.messageCount;
+    this.messageCount = messages.length;
+    if (added && messages.at(-1)?.role === 'user') this.jumpToLatest();
+  }
+
+  // Whether Claude is working on a reply.
+  private setLive(value: boolean) {
+    this.live = value;
   }
 
   private static relatchBand(list: HTMLElement) {
@@ -246,6 +256,61 @@ export class FollowEnd {
 
   private gliding() {
     return this.glideFrom !== null && performance.now() - this.aimedAt < FollowEnd.GLIDE_LIMIT_MS;
+  }
+
+  // Whether a scroll that landed at top is one of ours: where our last move sent the
+  // list, or, while a glide is under way, anywhere on its way there.
+  private isOurs(top: number) {
+    const { sentTo, glideFrom } = this;
+    if (sentTo === null) return false;
+    if (Math.abs(top - sentTo) < FollowEnd.OURS_PX) return true;
+    return (
+      this.gliding() &&
+      glideFrom !== null &&
+      top >= Math.min(glideFrom, sentTo) - FollowEnd.OURS_PX &&
+      top <= Math.max(glideFrom, sentTo) + FollowEnd.OURS_PX
+    );
+  }
+
+  // Whether a glide under way has landed: the list is where it was going, or at its end.
+  private glideLanded(list: HTMLElement) {
+    if (this.glideFrom === null) return false;
+    const top = list.scrollTop;
+    return (this.sentTo !== null && Math.abs(top - this.sentTo) < FollowEnd.OURS_PX) || FollowEnd.endOf(list) - top < FollowEnd.OURS_PX;
+  }
+
+  // Whether the list went up since the last scroll event, now that one has landed at top.
+  private wentUp(top: number) {
+    const up = top < this.lastTop - 1;
+    this.lastTop = top;
+    return up;
+  }
+
+  // Whether you're nudging the list: a return to the end is pending after a nudge, or you
+  // reached for the list (wheel, touch, keys, minimap) just now.
+  private nudging() {
+    return this.relatchTimer !== undefined || performance.now() - this.intentAt < FollowEnd.RELATCH_INTENT_MS;
+  }
+
+  // Whether the following is held for a moment, so the scroll you're causing decides (see
+  // hold).
+  private holding() {
+    return performance.now() < this.pausedUntil;
+  }
+
+  // Ends a hold before its time, or as its time runs out.
+  private endHold() {
+    this.pausedUntil = 0;
+    clearTimeout(this.pauseTimer);
+  }
+
+  // Whether the list itself changed size since it was last measured, rather than only its
+  // content. The border box: a scrollbar appearing narrows the content, not the list.
+  private listResized(list: HTMLElement) {
+    const size = `${list.offsetWidth}x${list.offsetHeight}`;
+    const resized = size !== this.lastSize;
+    this.lastSize = size;
+    return resized;
   }
 
   // Starts or stops the following, and tells whoever watches it.
@@ -325,19 +390,16 @@ export class FollowEnd {
   }
 
   private follow() {
-    if (this.following && performance.now() >= this.pausedUntil) this.toEnd(false);
+    if (this.following && !this.holding()) this.toEnd(false);
   }
 
-  // The list or its content changed size (the ResizeObserver's callback).
+  // The list or its content changed size (the ResizeObserver's callback). A resize of
+  // the list itself lands at once, so the text reflows in place.
   private resized() {
     const list = this.getList();
     if (!list) return;
-    // The border box: a scrollbar appearing narrows the content, not the list.
-    const size = `${list.offsetWidth}x${list.offsetHeight}`;
-    const listResized = size !== this.lastSize;
-    this.lastSize = size;
-    if (!listResized) return this.follow();
-    if (!this.following || performance.now() < this.pausedUntil) return;
+    if (!this.listResized(list)) return this.follow();
+    if (!this.following || this.holding()) return;
     this.stopGlide(list);
     this.sizeSpacer(list);
     this.jump(list, FollowEnd.endOf(list));
@@ -370,7 +432,7 @@ export class FollowEnd {
     this.pausedUntil = performance.now() + FollowEnd.PAUSE_MS;
     clearTimeout(this.pauseTimer);
     this.pauseTimer = setTimeout(() => {
-      this.pausedUntil = 0;
+      this.endHold();
       this.follow();
     }, FollowEnd.PAUSE_MS);
   }

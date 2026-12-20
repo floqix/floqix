@@ -57,7 +57,7 @@ export class AppUpdates {
   // What the app knows about its updates now.
   private static status(): UpdateStatus {
     return {
-      running: app.getVersion(),
+      runningVersion: app.getVersion(),
       found: AppUpdates.found,
       checkedAt: AppUpdates.checkedAt,
       failed: AppUpdates.failed,
@@ -85,7 +85,7 @@ export class AppUpdates {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
       });
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-      AppUpdates.found = ReleaseCheck.update(await response.json(), app.getVersion());
+      AppUpdates.found = ReleaseCheck.offeredUpdate(await response.json(), app.getVersion());
       AppUpdates.checkedAt = Date.now();
       AppUpdates.failed = false;
     } catch {

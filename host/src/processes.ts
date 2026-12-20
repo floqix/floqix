@@ -15,7 +15,7 @@ import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
-import type { Started } from './interfaces/Started.ts';
+import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 import { Refusal } from './refusal.ts';
@@ -54,7 +54,7 @@ export class Processes {
   // ended. One that hadn't ended then ended as the server stopped, as the server is the
   // container's main program, which ends its processes itself as it stops (see shutdown),
   // unless it's killed: then the process's end is lost, which is recorded here.
-  private endedBefore(name: string, started: Started) {
+  private endedBefore(name: string, started: StartInfo) {
     const proc = this.newProcess(name, started);
     proc.inputEnded = true;
     const last = proc.events.last();
@@ -75,10 +75,10 @@ export class Processes {
   }
 
   // How a process was started, from its .json file, or undefined when that isn't one.
-  private static startedOf(file: string): Started | undefined {
+  private static startedOf(file: string): StartInfo | undefined {
     try {
       // Checked field by field below, as the file could be anything.
-      const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<Started>;
+      const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<StartInfo>;
       const { args, cwd, startedAt } = started;
       const fine =
         Array.isArray(args) && args.every((arg) => typeof arg === 'string') && typeof cwd === 'string' && typeof startedAt === 'string';
@@ -109,7 +109,7 @@ export class Processes {
     return path.join(this.dataDir, `${name}${extension}`);
   }
 
-  private newProcess(name: string, started: Started): Process {
+  private newProcess(name: string, started: StartInfo): Process {
     const events = new EventLog(this.fileOf(name, '.jsonl'));
     return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: Promise.withResolvers<void>() };
   }
@@ -160,7 +160,7 @@ export class Processes {
   // Writes how the process named name was started (started) to its .json file, and
   // deletes any events in its .jsonl, which a process of the same name left, one that was
   // forgotten, or that the server was starting as it stopped.
-  private writeStarted(name: string, started: Started) {
+  private writeStarted(name: string, started: StartInfo) {
     fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
     fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
   }

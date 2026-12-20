@@ -1,16 +1,14 @@
-import { Fragment, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Fragment, useRef, useState, type ComponentProps } from 'react';
 import { Plus } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
+import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
 import { HostRow } from './components/host-row/HostRow';
 import { NewProjectDialog } from './components/new-project-dialog/NewProjectDialog';
 import { ProjectItem } from './components/project-item/ProjectItem';
-
-// Whether the section shows its projects, remembered between runs: "false" once folded.
-const OPEN_KEY = 'sidebar-projects-open';
 
 // The sidebar's Projects section: the projects (projects, each { id, name, path, open }),
 // under the "Projects" heading (SectionHeading), which folds them away and brings them
@@ -20,7 +18,7 @@ const OPEN_KEY = 'sidebar-projects-open';
 // onAddHost({ name, address }). The sidebar remembers between runs whether the section is
 // folded. When a session in it is selected while it's folded (selectedId), such as a new
 // one from a project's +, or a project is added, it opens again to show it, which isn't
-// remembered.
+// remembered (see SectionFold).
 //
 // Each project is a ProjectItem, with its sessions (those of tabs, the sessions in
 // projects, whose projectId is its id) under it while it's open, a SessionList as under
@@ -70,41 +68,34 @@ export function ProjectsSection({
   onRemoveHost,
   ...listProps
 }: ProjectsSectionProps) {
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== 'false');
+  const fold = SectionFold.useSectionFold('projects', tabs, selectedId);
+  const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
   // The host the New project popup opens on, when it opens from a host's row.
-  const [creatingOn, setCreatingOn] = useState<number | undefined>(undefined);
-  // The host just added, whose row lights up as it comes, and that row's button, which the
-  // popups that added it give focus to as they close.
-  const [arrived, setArrived] = useState<number | null>(null);
-  const arrivedRow = useRef<HTMLButtonElement>(null);
-  const shownSelection = useRef(selectedId);
+  const [newProjectHostId, setNewProjectHostId] = useState<number | undefined>(undefined);
+  // The host just added, whose row lights up, and that row's button, which the popups
+  // that added it give focus to as they close.
+  const [justAddedId, setJustAddedId] = useState<number | null>(null);
+  const justAddedRow = useRef<HTMLButtonElement>(null);
   const hostStatuses = HostStatuses.useHostStatuses();
 
-  useEffect(() => {
-    if (selectedId === shownSelection.current) return;
-    shownSelection.current = selectedId;
-    if (tabs.some((tab) => tab.id === selectedId)) setOpen(true);
-  }, [selectedId, tabs]);
-
   function handleToggle() {
-    setOpen(!open);
-    localStorage.setItem(OPEN_KEY, String(!open));
+    fold.toggle();
   }
 
   function handleNewProject() {
-    setCreatingOn(undefined);
+    setNewProjectHostId(undefined);
     setCreating(true);
   }
 
   function handleNewProjectOn(hostId: number) {
-    setCreatingOn(hostId);
+    setNewProjectHostId(hostId);
     setCreating(true);
   }
 
   function handleCreate(project: Pick<Project, 'name' | 'path' | 'hostId'>) {
     setCreating(false);
-    setOpen(true);
+    fold.show();
     onAddProject(project);
   }
 
@@ -112,8 +103,8 @@ export function ProjectsSection({
   function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach'>) {
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
-    setArrived(added.id);
-    setOpen(true);
+    setJustAddedId(added.id);
+    fold.show();
     return added;
   }
 
@@ -157,20 +148,20 @@ export function ProjectsSection({
           {hosts.map((host) => {
             const status = hostStatuses.statusOf(host.id);
             const hostProjects = projects.filter((project) => project.hostId === host.id);
-            const arriving = host.id === arrived;
+            const justAdded = host.id === justAddedId;
             return (
               <Fragment key={`host-${host.id}`}>
                 {(status !== 'connected' || hostProjects.length === 0) && (
                   <HostRow
-                    ref={arriving ? arrivedRow : undefined}
+                    ref={justAdded ? justAddedRow : undefined}
                     host={host}
                     status={status}
                     hasProjects={hostProjects.length > 0}
-                    arriving={arriving}
+                    justAdded={justAdded}
                     onRetry={() => hostStatuses.retry(host.id)}
                     onNewProject={() => handleNewProjectOn(host.id)}
                     onRemove={() => onRemoveHost(host.id)}
-                    onArrived={() => setArrived(null)}
+                    onGlowEnd={() => setJustAddedId(null)}
                   />
                 )}
                 {hostProjects.map((project) => projectItem(project, host))}
@@ -182,8 +173,8 @@ export function ProjectsSection({
       <NewProjectDialog
         open={creating}
         hosts={hosts}
-        startOn={creatingOn}
-        focusOnHostAdded={arrivedRow}
+        initialHostId={newProjectHostId}
+        focusOnHostAdded={justAddedRow}
         onOpenChange={setCreating}
         onCreate={handleCreate}
         onAddHost={handleAddHost}

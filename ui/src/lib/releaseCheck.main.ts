@@ -21,7 +21,7 @@ export class ReleaseCheck {
   // isn't running, the version of the app running: as the user asked, an older version
   // is offered as a newer one is. Otherwise, or when release isn't one, null. A draft or
   // a pre-release is never offered, though GitHub's latest release is neither.
-  static update(release: unknown, running: string): AppUpdate | null {
+  static offeredUpdate(release: unknown, running: string): AppUpdate | null {
     if (typeof release !== 'object' || release === null) return null;
     // JSON from GitHub, so each field is checked before it's used.
     const { tag_name: tag, html_url: url, published_at: publishedAt, body, draft, prerelease } = release as Record<
@@ -34,7 +34,7 @@ export class ReleaseCheck {
     if (!version || ReleaseCheck.isSame(tag, running)) return null;
     return {
       version: version.join('.'),
-      running,
+      runningVersion: running,
       changes: typeof body === 'string' ? ReleaseCheck.changes(body) : [],
       url,
       publishedAt: typeof publishedAt === 'string' ? publishedAt : '',

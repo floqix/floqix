@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
-import type { PerformanceReading, Tab } from '@/lib/bridge';
+import type { Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
-import { PagePerformance } from '@/lib/pagePerformance';
 import { CpuSection } from './components/cpu-section/CpuSection';
 import { FramesSection } from './components/FramesSection';
 import { MainProcessSection } from './components/MainProcessSection';
@@ -13,26 +11,15 @@ import { ProcessesSection } from './components/ProcessesSection';
 import { RendersSection } from './components/renders-section/RendersSection';
 import { SetupSection } from './components/SetupSection';
 import { TypingSection } from './components/TypingSection';
+import { MonitorReadings } from './lib/monitorReadings';
 import { PerformanceStats } from './performanceStats';
 
-// How often the page reads the figures while it's open, in ms, and how many readings it
-// keeps for the CPU graphs: two minutes' worth.
-const INTERVAL_MS = 2_000;
-const HISTORY = 60;
-
-// The longest a tab's name runs in the page's tables, in characters.
-const NAME_LENGTH = 32;
-
-// What each part of a chat that React's Profilers time is called (see recordRender in
-// src/lib/pagePerformance.ts, and its ids in CentrePanel and ClaudeInput).
-const CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
-
 // The Performance page, which takes the chat's place in the panel beside the sidebar
-// while it's open (see PerformanceSection in the sidebar): what could make the app slow,
-// to find what makes it lag. It reads the figures every two seconds while it's open,
-// what the page measures of itself (see src/lib/pagePerformance.ts) and what the main
-// process measures (see PerformanceMonitor.main.ts), and shows them in sections, the
-// ones about typing first:
+// while it's open (see PerformanceRow in the sidebar): what could make the app slow,
+// to find what makes it lag. It reads the figures every two seconds while it's open (see
+// MonitorReadings), what the page measures of itself (see src/lib/pagePerformance.ts)
+// and what the main process measures (see PerformanceMonitor.main.ts), and shows them in
+// sections, the ones about typing first:
 // - Typing: how long your keys took to show, and what the time went on.
 // - Slow frames: the frames that kept the page from answering you, and the code in them.
 // - React renders: how often each part of the app rendered, under the dev server.
@@ -56,54 +43,19 @@ interface PerformanceMonitorProps {
 }
 
 export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
-  const pagePerformance = PagePerformance.usePagePerformance();
-  const [readings, setReadings] = useState<PerformanceReading[]>([]);
-  const [unanswered, setUnanswered] = useState(false);
-  const [measures, setMeasures] = useState(() => pagePerformance.measures());
-  const [page, setPage] = useState(PagePerformance.pageNow);
-  const [now, setNow] = useState(() => performance.now());
-
-  useEffect(() => {
-    let open = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    async function read() {
-      let reading: PerformanceReading | undefined;
-      try {
-        reading = await PagePerformance.mainMonitor()?.read();
-      } catch {
-        reading = undefined;
-      }
-      if (!open) return;
-      if (reading) setReadings((list) => [...list, reading].slice(-HISTORY));
-      setUnanswered(!reading);
-      setMeasures(pagePerformance.measures());
-      setPage(PagePerformance.pageNow());
-      setNow(performance.now());
-      timer = setTimeout(read, INTERVAL_MS);
-    }
-    read();
-    return () => {
-      open = false;
-      clearTimeout(timer);
-    };
-  }, [pagePerformance]);
+  const figures = MonitorReadings.useMonitorReadings();
+  const readings = figures.readings();
+  const measures = figures.measures();
+  const now = figures.now();
 
   function handleClear() {
-    pagePerformance.clear();
-    setMeasures(pagePerformance.measures());
-    setNow(performance.now());
+    figures.clear();
   }
 
-  // A part of the app that React's Profilers time, by its id: the sidebar, this page, or
-  // a part of a chat, named after its tab, such as 'Tab 3: conversation'.
+  // A part of the app that React's Profilers time, by its id, named after its tab when
+  // it's a part of a chat (see PerformanceStats.partName).
   function partName(id: string) {
-    if (id === 'sidebar') return 'Sidebar';
-    if (id === 'performance') return 'This page';
-    const [part, tabId] = id.split(':');
-    const tab = tabs.find((each) => String(each.id) === tabId);
-    const title = tab ? tab.title : `Tab ${tabId}, deleted`;
-    const name = title.length > NAME_LENGTH ? `${title.slice(0, NAME_LENGTH - 1)}…` : title;
-    return `${name}: ${CHAT_PARTS[part] ?? part}`;
+    return PerformanceStats.partName(id, tabs);
   }
 
   const latest = readings.at(-1);
@@ -129,7 +81,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
             Measured since {since}, {PerformanceStats.formatAgo(measures.sinceDate, Date.now())}. Clear, use the app, then come back to see what was slow.
           </p>
         </header>
-        {unanswered && (
+        {figures.unanswered() && (
           <MonitorSection title="Main process">
             <MonitorRow
               label="The main process doesn't answer"
@@ -142,9 +94,9 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
         <FramesSection measures={measures} now={now} />
         <RendersSection measures={measures} devServer={latest?.setup.devServer} partName={partName} />
         {latest && <MainProcessSection latest={latest} previous={previous} trafficStart={measures.trafficStart} />}
-        <CpuSection readings={readings} slots={HISTORY} />
+        <CpuSection readings={readings} slots={MonitorReadings.HISTORY} />
         {latest && <ProcessesSection latest={latest} />}
-        <PageSection page={page} tabs={tabs} />
+        <PageSection page={figures.page()} tabs={tabs} />
         {latest && <SetupSection latest={latest} />}
       </div>
     </div>
