@@ -26,10 +26,11 @@
 // background, and so does one that a subagent started: only the steps of a subagent the
 // conversation itself started come, while its call runs (see showsSteps). The prompt the
 // subagent was given is its call's input, and what it answered is its call's result.
-import type { AgentDetails, CutPayload, FileChange, Step, ToolStep } from '../../lib/bridge.ts';
+import type { AgentDetails, BackgroundCommand, CutPayload, FileChange, Step, ToolStep } from '../../lib/bridge.ts';
 import type { ContentBlock } from './ClaudeInput.main.ts';
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
+import { CommandOutput } from './lib/commandOutput.main.ts';
 import { ModelName } from './modelName.main.ts';
 
 // One ClaudeSteps follows one claude run's steps. read(message) takes each message
@@ -52,6 +53,14 @@ import { ModelName } from './modelName.main.ts';
 // each time that changes, the last time as it ended, for the chat to show in that
 // answer. inBackground() gives those still at work, each as it is now, and end() says
 // claude has ended, which ends them too: each is stopped, and said so.
+//
+// A command that runs in the background goes the same way. Its call returns at once, or
+// as it moves there, such as when it runs past its timeout, and claude goes on saying
+// how it runs (see readCommand): its step gets background, its task's ID and its state,
+// until claude says it has ended, and how, with its exit code. What it prints doesn't
+// come by itself: commandsToRead() names those running, to read the end of their output,
+// and output(taskId, text) keeps the last line of what was read (see
+// ClaudeInput.main.ts).
 export class ClaudeSteps {
   // The tools that change a file. The chat shows each with its diff.
   private static readonly WRITE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
@@ -82,11 +91,11 @@ export class ClaudeSteps {
   // The IDs of the agent calls whose subagent runs in the background: Claude asked for
   // it (run_in_background), or claude says so as the subagent starts (task_started).
   private background = new Set<string>();
-  // The agent call of each subagent's task, by the task's ID, as claude names the task
-  // alone in some of what it says of it.
+  // The call of each subagent's or command's task, by the task's ID, as claude names the
+  // task alone in some of what it says of it.
   private tasks = new Map<string, string>();
-  // The agent calls of answers already taken whose subagent works on in the background,
-  // by their IDs, each as it is now (see onBackground above).
+  // The calls of answers already taken whose subagent or command works on in the
+  // background, by their IDs, each as it is now (see onBackground above).
   private readonly later = new Map<string, ToolStep>();
 
   constructor(onBackground: (call: ToolStep) => void = () => {}) {
@@ -163,8 +172,15 @@ export class ClaudeSteps {
       }
       const text = ClaudeSteps.resultText(block.content);
       step.status = block.is_error === true ? 'failed' : 'done';
-      if (step.kind === 'command') Object.assign(step, ClaudeSteps.commandResult(text));
-      else if (step.kind === 'write') {
+      if (step.kind === 'command') {
+        Object.assign(step, ClaudeSteps.commandResult(text));
+        // A command that went on in the background, from the start or as it moved there.
+        const taskId = details?.backgroundTaskId;
+        if (typeof taskId === 'string' && taskId) {
+          this.tasks.set(taskId, step.id);
+          step.background = { startedAt: Date.now(), state: 'running', ...step.background, taskId };
+        }
+      } else if (step.kind === 'write') {
         Object.assign(
           step,
           step.status === 'failed'
@@ -193,10 +209,14 @@ export class ClaudeSteps {
         this.stopAgent(step);
       }
     }
-    // A subagent at work in the background goes on after its answer (see onBackground).
+    // A subagent at work in the background goes on after its answer (see onBackground),
+    // and so does a command running there.
     for (const id of this.background) {
       const call = this.calls.get(id);
       if (call?.agent?.state === 'working') this.later.set(id, { ...call });
+    }
+    for (const call of this.calls.values()) {
+      if (call.background?.state === 'running') this.later.set(call.id, { ...call });
     }
     this.steps = [];
     this.calls = new Map();
@@ -207,27 +227,59 @@ export class ClaudeSteps {
     return taken;
   }
 
-  // The subagents of answers already taken still at work in the background, each as its
-  // call is now.
+  // The subagents and commands of answers already taken still at work in the background,
+  // each as its call is now.
   inBackground() {
-    return [...this.later.values()].filter((call) => call.agent?.state === 'working').map((call) => ({ ...call }));
+    return [...this.later.values()]
+      .filter((call) => call.agent?.state === 'working' || call.background?.state === 'running')
+      .map((call) => ({ ...call }));
   }
 
-  // Whether claude still has a subagent of an answer already taken in the background: one
-  // at work, or one it has said is done (task_updated) but not yet that it has ended
-  // (task_notification), after which it tells Claude what the subagent found.
+  // Whether claude still has a subagent or command of an answer already taken in the
+  // background: one at work, or one it has said is done (task_updated) but not yet that
+  // it has ended (task_notification), after which it tells Claude what came of it.
   anyInBackground() {
     return this.later.size > 0;
   }
 
-  // claude has ended, and the subagents it ran in the background with it: each still at
-  // work is stopped, and said so (see onBackground).
+  // The task IDs of the commands running in the background, of the answer under way and
+  // of those already taken, to read the end of their output by (see output).
+  commandsToRead() {
+    const ids: string[] = [];
+    for (const call of [...this.calls.values(), ...this.later.values()]) {
+      if (call.background?.state === 'running' && call.background.taskId) ids.push(call.background.taskId);
+    }
+    return ids;
+  }
+
+  // What the command with the task ID taskId has printed lately (text, the end of its
+  // output), whose last line that isn't blank its step keeps (see CommandOutput.lastLine).
+  // Returns its call as it is now, when that's new and the call is of this answer; one of
+  // an answer already taken goes to onBackground.
+  output(taskId: string, text: string): Step[] {
+    const id = this.tasks.get(taskId);
+    const earlier = id === undefined ? undefined : this.later.get(id);
+    const call = id === undefined ? undefined : (this.calls.get(id) ?? earlier);
+    const lastLine = CommandOutput.lastLine(text);
+    if (!call?.background || call.background.lastLine === lastLine) return [];
+    call.background = { ...call.background, lastLine };
+    if (!earlier) return [{ ...call }];
+    this.onBackground({ ...call });
+    return [];
+  }
+
+  // claude has ended, and the subagents and commands it ran in the background with it:
+  // each still at work is stopped, and said so (see onBackground).
   end() {
     for (const call of this.later.values()) {
-      if (!call.agent || call.agent.state !== 'working') continue;
-      call.agent = { ...call.agent, state: 'stopped', endedAt: Date.now() };
-      delete call.agent.activity;
-      this.onBackground({ ...call });
+      if (call.agent?.state === 'working') {
+        call.agent = { ...call.agent, state: 'stopped', endedAt: Date.now() };
+        delete call.agent.activity;
+        this.onBackground({ ...call });
+      } else if (call.background?.state === 'running') {
+        call.background = { ...call.background, state: 'stopped', endedAt: Date.now() };
+        this.onBackground({ ...call });
+      }
     }
     this.later.clear();
   }
@@ -256,6 +308,7 @@ export class ClaudeSteps {
     const id = message.tool_use_id ?? this.tasks.get(message.task_id ?? '');
     const earlier = id === undefined ? undefined : this.later.get(id);
     const call = id === undefined ? undefined : (this.calls.get(id) ?? earlier);
+    if (call?.kind === 'command') return this.readCommand(message, call, earlier);
     if (!call?.agent) return [];
     const agent = { ...call.agent };
     const usage = message.usage;
@@ -294,6 +347,60 @@ export class ClaudeSteps {
     }
     this.onBackground({ ...call });
     return [];
+  }
+
+  // What claude says of a command's task (message, see StreamMessage), on its call (call):
+  // its task's ID, and whether it runs in the background, as it starts (task_started) or
+  // moves there (task_updated, is_backgrounded); and how it ends, with task_updated's
+  // status and end time, then task_notification's status, with the exit code its summary
+  // gives, as in 'Background command "Run the tests" completed (exit code 1)'. A command
+  // in the foreground gets nothing: its call says how it went. Returns the call as it is
+  // now, or nothing when it's of an answer already taken (earlier), which goes to
+  // onBackground instead, and is forgotten once claude says it has ended.
+  private readCommand(message: StreamMessage, call: ToolStep, earlier: ToolStep | undefined): Step[] {
+    if (message.task_id) this.tasks.set(message.task_id, call.id);
+    const moved =
+      (message.subtype === 'task_started' && message.is_backgrounded === true) ||
+      (message.subtype === 'task_updated' && message.patch?.is_backgrounded === true);
+    if (!call.background && !moved) return [];
+    const background: BackgroundCommand = { startedAt: Date.now(), state: 'running', ...call.background };
+    if (message.task_id) background.taskId = message.task_id;
+    if (message.subtype === 'task_updated') {
+      background.state = ClaudeSteps.commandState(message.patch?.status, background.exitCode) ?? background.state;
+      if (typeof message.patch?.end_time === 'number') background.endedAt = message.patch.end_time;
+    } else if (message.subtype === 'task_notification') {
+      const exit = /\(exit code (-?\d+)/.exec(message.summary ?? '');
+      if (exit) background.exitCode = Number(exit[1]);
+      background.state = ClaudeSteps.commandState(message.status, background.exitCode) ?? background.state;
+      background.endedAt ??= Date.now();
+    } else if (message.subtype !== 'task_started') return [];
+    call.background = background;
+    if (!earlier) return [{ ...call }];
+    if (message.subtype === 'task_notification') {
+      this.later.delete(call.id);
+      if (background.taskId) this.tasks.delete(background.taskId);
+    }
+    this.onBackground({ ...call });
+    return [];
+  }
+
+  // A command's state, from how claude says its task ended, or is (status: 'completed',
+  // 'failed', 'killed' or 'stopped', and 'running' while it runs), and its exit code,
+  // when claude has said it: one that completed with a code other than 0 failed.
+  private static commandState(status: string | undefined, exitCode: number | undefined): BackgroundCommand['state'] | undefined {
+    switch (status) {
+      case 'running':
+        return 'running';
+      case 'completed':
+        return exitCode ? 'failed' : 'finished';
+      case 'failed':
+        return 'failed';
+      case 'killed':
+      case 'stopped':
+        return 'stopped';
+      default:
+        return undefined;
+    }
   }
 
   // A stopped agent call's subagent is stopped too, unless it works on in the

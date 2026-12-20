@@ -68,6 +68,7 @@ export type { ThinkingStep } from './interfaces/ThinkingStep.ts';
 export type { CutPayload } from './interfaces/CutPayload.ts';
 export type { FileChange } from './interfaces/FileChange.ts';
 export type { AgentDetails } from './interfaces/AgentDetails.ts';
+export type { BackgroundCommand } from './interfaces/BackgroundCommand.ts';
 export type { ToolStep } from './interfaces/ToolStep.ts';
 
 export type Step = TextStep | ThinkingStep | ToolStep;
@@ -109,6 +110,14 @@ export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'd
 
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
 export type { StopAgentRequest } from './interfaces/StopAgentRequest.ts';
+export type { TaskRequest } from './interfaces/TaskRequest.ts';
+
+// The end of what a command in the background has printed, as claude reads it for the
+// app, which costs no tokens: at most its last 8 KiB (output), as it printed it, colour
+// codes and all; how many bytes it has printed in all (totalBytes); and whether output is
+// only the end of it (truncated). Or why it couldn't be read (error), such as when the
+// claude that ran it has ended.
+export type TaskOutput = { output: string; totalBytes: number; truncated: boolean; error?: undefined } | { error: string };
 
 // Something that happens in a tab's runs, as the main process tells the page:
 // - 'step': a step Claude takes in a run, as it takes it and each time it changes.
@@ -124,9 +133,9 @@ export type { StopAgentRequest } from './interfaces/StopAgentRequest.ts';
 //   (stopping), when claude started on that (turnStartedAt), its steps on it so far, what
 //   it waits on you to allow or deny (permissions), and its answers that the tab's
 //   conversation hasn't been saved with.
-// - 'background': a subagent in the background of an answer the chat has had, which
-//   works on after it: its agent call as claude says of it now (call), each time that
-//   changes until it has ended, the last time as it ended, or as stopped when claude
+// - 'background': a subagent or command in the background of an answer the chat has
+//   had, which works on after it: its call as claude says of it now (call), each time
+//   that changes until it has ended, the last time as it ended, or as stopped when claude
 //   ends; and for a chat taking up its runs (see 'claude:follow'), each still at work.
 // - 'busy': whether the tab's claude has work under way, each time that changes, and for
 //   a chat taking up its runs: a turn, a command or subagent that works on in the

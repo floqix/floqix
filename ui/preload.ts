@@ -40,6 +40,8 @@ expose('claude', {
   stop: invoke('claude:stop'),
   answerPermission: invoke('claude:answer-permission'),
   stopAgent: invoke('claude:stop-agent'),
+  taskOutput: invoke('claude:task-output'),
+  stopTask: invoke('claude:stop-task'),
   previewRollback: invoke('claude:preview-rollback'),
   rollback: invoke('claude:rollback'),
   onRunEvent: subscribe('claude:run-event'),
