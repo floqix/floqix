@@ -14,14 +14,14 @@ const TIMEOUT = 300_000;
 function picture(ramp: 'up' | 'down') {
   const width = 48;
   const height = 32;
-  const pixels = Buffer.alloc(width * height * 4);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
+  // Each row is the same: a pixel for each column, its colour how far across it is.
+  const row = Buffer.concat(
+    Array.from({ length: width }, (_, x) => {
       const across = ramp === 'up' ? x / width : 1 - x / width;
-      pixels.set([40, 200 - Math.round(across * 120), 90 + Math.round(across * 120), 255], (y * width + x) * 4);
-    }
-  }
-  return Png.encode({ width, height, pixels });
+      return Buffer.from([40, 200 - Math.round(across * 120), 90 + Math.round(across * 120), 255]);
+    }),
+  );
+  return Png.encode({ width, height, pixels: Buffer.concat(Array.from({ length: height }, () => row)) });
 }
 
 // An app, and the files a test attaches in it: a picture, the garden's hose rota and its

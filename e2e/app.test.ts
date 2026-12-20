@@ -34,10 +34,11 @@ test('the app quits, with code 0, when its window closes', { timeout: TIMEOUT },
   assert.equal(code, 0);
 });
 
-test("the title bar's close button quits the app, where the page draws the title bar", { timeout: TIMEOUT }, async (t) => {
+// Only Windows' title bar is the page's: other systems draw their own.
+const titleBar = { timeout: TIMEOUT, skip: process.platform !== 'win32' && 'The page draws the title bar on Windows only.' };
+
+test("the title bar's close button quits the app, where the page draws the title bar", titleBar, async (t) => {
   // Given
-  // Only Windows' title bar is the page's: other systems draw their own.
-  if (process.platform !== 'win32') return t.skip('The page draws the title bar on Windows only.');
   const app = await Computer.make(t).startApp();
 
   // When

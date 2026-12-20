@@ -9,7 +9,7 @@ import { DevTools } from './devTools.ts';
 import type { AppOptions } from './interfaces/AppOptions.ts';
 import type { Locator } from './interfaces/Locator.ts';
 import { Png } from './png.ts';
-import { Screenshots } from './screenshots.ts';
+import { Stillness } from './stillness.ts';
 
 // What a test points at on the page, as a user finds it: its text, or the name it has for
 // a screen reader (its aria-label, title or placeholder), the whole of it, or a pattern it
@@ -242,18 +242,15 @@ export class App {
     if (!pointing) await this.moveMouseAway();
     await this.page.evaluate(`document.getElementById('e2e-caret') !== null || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'e2e-caret', textContent: '* { caret-color: transparent !important; }' })) !== null`);
     // The page may still be moving, such as a panel sliding in, so this takes a screenshot
-    // every half second until three in a row are the same, as Screenshots compares them:
-    // a second without a change.
-    let last: Buffer | undefined;
-    let unchanged = 0;
+    // every half second until it has stopped changing (see Stillness).
+    const stillness = new Stillness();
     return this.waitFor('the page to stop changing', 500, async () => {
       await this.page.evaluate(App.STILL);
       // As the protocol says Page.captureScreenshot answers.
       const { data } = (await this.page.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
       const screenshot = await this.masked(Buffer.from(data, 'base64'), mask);
-      unchanged = last && Screenshots.same(last, screenshot) ? unchanged + 1 : 0;
-      last = screenshot;
-      return unchanged >= 2 && screenshot;
+      stillness.see(screenshot);
+      return stillness.isStill() && screenshot;
     });
   }
 
@@ -308,9 +305,10 @@ export class App {
   async click(target: Target, { button = 'left', count = 1, modifiers = {} }: { button?: 'left' | 'right'; count?: 1 | 2; modifiers?: Modifiers } = {}) {
     const { x, y } = await this.reach(target);
     await this.mouse('mouseMoved', x, y);
-    for (let click = 1; click <= count; click += 1) {
-      await this.mouse('mousePressed', x, y, { button, clickCount: click, modifiers });
-      await this.mouse('mouseReleased', x, y, { button, clickCount: click, modifiers });
+    // A double click is a click, then a second, which the mouse counts as one.
+    for (const clickCount of count === 2 ? [1, 2] : [1]) {
+      await this.mouse('mousePressed', x, y, { button, clickCount, modifiers });
+      await this.mouse('mouseReleased', x, y, { button, clickCount, modifiers });
     }
   }
 
@@ -339,11 +337,12 @@ export class App {
     const { x, y } = await this.reach(target);
     await this.mouse('mouseMoved', x, y);
     await this.mouse('mousePressed', x, y, { button: 'left', clickCount: 1 });
-    // Each move says the button held, as a mouse's do, or Chromium takes the drag for
-    // over and lets go of the element that holds the pointer (pointer capture).
-    const steps = 10;
-    for (let step = 1; step <= steps; step += 1) {
-      await this.mouse('mouseMoved', x + (byX * step) / steps, y + (byY * step) / steps, { button: 'left' });
+    // Ten moves, a tenth of the way each, a frame apart. Each says the button held, as a
+    // mouse's do, or Chromium takes the drag for over and lets go of the element that
+    // holds the pointer (pointer capture).
+    const tenths = Array.from({ length: 10 }, (_, index) => (index + 1) / 10);
+    for (const part of tenths) {
+      await this.mouse('mouseMoved', x + byX * part, y + byY * part, { button: 'left' });
       await sleep(16);
     }
     await this.mouse('mouseReleased', x + byX, y + byY, { button: 'left', clickCount: 1 });
@@ -358,6 +357,15 @@ export class App {
   // Types text into what has the focus, as one input, as a keyboard's input method does.
   async type(text: string) {
     await this.page.send('Input.insertText', { text });
+  }
+
+  // Reloads the page, as the crash panel's Reload does, and waits until React has
+  // mounted the new one: the old one is marked first, so it's never taken for the new.
+  async reload() {
+    await this.page.evaluate('window.e2eReloading = true');
+    // The page goes as it reloads, so the call may never be answered.
+    this.page.send('Runtime.evaluate', { expression: 'location.reload()' }).catch(() => {});
+    await this.until('React to mount the page again', `!window.e2eReloading && Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer$'))`);
   }
 
   // Sends text to Claude from the chat's text box, as typing it there and pressing Enter
@@ -622,15 +630,7 @@ export class App {
     const boxes = (await Promise.all(mask.map(all))).flat().filter((found) => found !== null);
     if (boxes.length === 0) return screenshot;
     const image = Png.decode(screenshot);
-    for (const box of boxes) {
-      const left = Math.max(0, Math.floor(box.left));
-      const top = Math.max(0, Math.floor(box.top));
-      const right = Math.min(image.width, Math.ceil(box.left + box.width));
-      const bottom = Math.min(image.height, Math.ceil(box.top + box.height));
-      for (let y = top; y < bottom; y += 1) {
-        for (let x = left; x < right; x += 1) image.pixels.set(App.MASK, (y * image.width + x) * 4);
-      }
-    }
+    for (const box of boxes) Png.fill(image, box, App.MASK);
     return Png.encode(image);
   }
 

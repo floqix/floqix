@@ -80,6 +80,19 @@ export class Png {
     ]);
   }
 
+  // Paints box, its left and top edges, width and height in pixels, onto image in colour,
+  // its red, green, blue and alpha, out to the whole pixels it touches, and no further
+  // than the image's edges.
+  static fill(image: Image, box: { left: number; top: number; width: number; height: number }, colour: number[]) {
+    const left = Math.max(0, Math.floor(box.left));
+    const right = Math.min(image.width, Math.ceil(box.left + box.width));
+    const top = Math.max(0, Math.floor(box.top));
+    const bottom = Math.min(image.height, Math.ceil(box.top + box.height));
+    const row = Buffer.concat(Array.from({ length: Math.max(0, right - left) }, () => Buffer.from(colour)));
+    const rows = Array.from({ length: Math.max(0, bottom - top) }, (_, index) => top + index);
+    for (const y of rows) row.copy(image.pixels, (y * image.width + left) * 4);
+  }
+
   // What filter guesses for a byte, from the bytes to its left, above it, and above
   // and to the left.
   private static guess(filter: number, left: number, above: number, aboveLeft: number) {
