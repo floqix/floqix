@@ -47,7 +47,7 @@ As the user asked, `README.md` stays true to the app, as it's what people read f
 
 ## Early development
 
-As the user asked, people who download Floqix are told it's in early development, wherever they meet it: the README's note at its top, the website (under the hero's download button, beside the downloads, in the macOS and Linux notes and in its first question), each release's notes (`--notes` in `.github/workflows/release.yml`), and the app (the banner an installed copy shows until you close it, and Settings' Updates tab). Each points to the issue form for a problem, `.github/ISSUE_TEMPLATE/problem.yml`. As the user asked, they say only that it's in early development, never to expect bugs. Keep them saying the same, and when the user says Floqix is no longer early, take it out of all of them in one change.
+As the user asked, people who download Floqix are told it's in early development, wherever they meet it: the README's note at its top, the website (under the hero's download button, beside the downloads, in the macOS and Linux notes and in its first question), each release's title and notes (`--title` and `--notes` in `.github/workflows/release.yml`; the version's tag and number stay three numbers, as the user chose), and the app (the banner an installed copy shows until you close it, and Settings' Updates tab). Each points to the issue form for a problem, `.github/ISSUE_TEMPLATE/problem.yml`. As the user asked, they say only that it's in early development, never to expect bugs. Keep them saying the same, and when the user says Floqix is no longer early, take it out of all of them in one change.
 
 ## Versions
 
