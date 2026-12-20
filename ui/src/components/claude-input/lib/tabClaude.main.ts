@@ -25,7 +25,7 @@
 //   or { stopped: true, ... } when you stopped Claude before it answered (see interrupt
 //   below), with sessionId, context, how full the conversation is (see contextOf in
 //   ContextMeter.main.ts), limit, how close your account is to its usage limit (see
-//   usageLimitOf below), title, the session's name when claude gave one, steps, what
+//   UsageLimits.nearest), title, the session's name when claude gave one, steps, what
 //   Claude did on the way (see claudeSteps.main.ts), and forkPoint, where the
 //   conversation can be forked at it, when there is one (see ForkPoints in
 //   forkPoints.main.ts); and id, the answer's ID, startedAt and at, when claude
@@ -87,7 +87,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { app, type WebContents } from 'electron';
-import type { AnswerContent, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput, UsageLimit } from '../../../lib/bridge.ts';
+import type { AnswerContent, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../lib/bridge.ts';
 import { Bridge } from '../../../lib/bridge.main.ts';
 import { AppPlugin } from '../../../lib/appPlugin.main.ts';
 import { Attachments, type MessageContent } from '../attachments.main.ts';
@@ -102,16 +102,17 @@ import type { ClaudeCli } from './claudeCli.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';
 import { CommandOutput } from './commandOutput.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
+import { JsonLines } from './jsonLines.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
 import { TaskNotifications } from './taskNotifications.main.ts';
+import { UsageLimits } from './usageLimits.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 import type { RateLimitInfo } from './interfaces/RateLimitInfo.main.ts';
 import type { Run } from './interfaces/Run.main.ts';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
-import type { WindowReading } from './interfaces/WindowReading.main.ts';
 
 // A run waiting its turn (see ask): the page that asked for it (from), its ID, the run,
 // and its message (content) and the permission mode it goes in (wanted).
@@ -178,8 +179,9 @@ export class TabClaude {
   private readonly steps = new ClaudeSteps((call) => ClaudeRuns.tell(this.page, this.tabId, { type: 'background', call }));
   private readonly forkPoints = new ForkPoints();
   private readonly notifications = new TaskNotifications();
+  // What claude prints on stdout: stream-json, with the fields StreamMessage names.
+  private readonly printed = new JsonLines<StreamMessage>();
   private stderr = '';
-  private partial = '';
   // The IDs of the messages written to claude that it hasn't taken in yet.
   private readonly untaken = new Set<string>();
   // Whether claude has started a turn. One that couldn't start any, such as in a
@@ -272,9 +274,7 @@ export class TabClaude {
     this.outputs = setInterval(this.readOutputs, TabClaude.OUTPUT_MS);
 
     this.cli.on('stdout', (chunk) => {
-      const lines = (this.partial + chunk).split('\n');
-      this.partial = lines.pop() ?? '';
-      for (const line of lines) this.read(line);
+      for (const message of this.printed.read(chunk)) this.read(message);
       this.awaitTurn();
       this.tellBusy();
     });
@@ -287,7 +287,7 @@ export class TabClaude {
     // Ended without answering, claude says why on stderr, if anything; how it ended says
     // the rest, such as when it exits at once, printing nothing.
     this.cli.on('close', (code, signal) => {
-      this.read(this.partial);
+      for (const message of this.printed.end()) this.read(message);
       const how = code === null ? `was ended by ${signal}` : `exited with code ${code}`;
       this.gone(this.stderr.trim() || `claude ${how} without replying.`);
       this.whenClosed.resolve();
@@ -358,31 +358,6 @@ export class TabClaude {
   private static withStep(steps: Step[], step: Step) {
     const index = steps.findIndex((each) => each.id === step.id);
     return index < 0 ? [...steps, step] : steps.with(index, step);
-  }
-
-  // How close your account is to its usage limit, from the last report of it claude made
-  // during a turn (info, its rate_limit_info): { percent, window, resetsAt } for the
-  // window nearest its limit, or undefined when claude made none. percent is how much of
-  // that window is used, 100 once it's reached; window says which it is, as claude names
-  // it ('five_hour', 'seven_day', ...); and resetsAt is when it starts again (a Date.now()
-  // time), when claude says. AccountUsage, in accountUsage.ts beside lib/, shares it with
-  // every chat, and UsageLimitSign shows it.
-  private static usageLimitOf(info: RateLimitInfo | undefined): UsageLimit | undefined {
-    if (!info) return undefined;
-    const windows: (WindowReading & { window?: string })[] = Object.entries(info.unifiedWindows ?? {}).map(([window, reading]) => ({ window, ...reading }));
-    if (windows.length === 0) windows.push({ ...info, window: info.rateLimitType });
-    const known = windows.filter((reading) => Number.isFinite(reading.utilization) || reading.status === 'rejected');
-    if (known.length === 0) return undefined;
-    const used = (reading: WindowReading) => (reading.status === 'rejected' ? 1 : (reading.utilization ?? 0));
-    // The fullest window, and of two as full, the one that resets later.
-    const nearest = known.reduce((worst, reading) =>
-      used(reading) > used(worst) || (used(reading) === used(worst) && (reading.resetsAt ?? 0) > (worst.resetsAt ?? 0)) ? reading : worst,
-    );
-    return {
-      percent: used(nearest) * 100,
-      window: nearest.window ?? undefined,
-      resetsAt: nearest.resetsAt ? nearest.resetsAt * 1000 : undefined,
-    };
   }
 
   // Whether a message of claude's (message) is of a turn, which claude only prints while
@@ -634,7 +609,7 @@ export class TabClaude {
     this.requests.end();
     const now = this.current;
     if (now) {
-      const limit = TabClaude.usageLimitOf(this.rateLimit);
+      const limit = UsageLimits.nearest(this.rateLimit);
       this.finishRun(now.run.stopping ? { stopped: true, limit, title: this.title, steps: this.steps.take() } : { error, limit, title: this.title, steps: this.steps.take() });
     } else this.next();
     this.steps.end();
@@ -650,7 +625,7 @@ export class TabClaude {
   // a rollback of the exchange after it goes back to there (see Rollback.points in
   // rollback.ts).
   private answerOf(run: Run, result: StreamMessage): AnswerContent {
-    const limit = TabClaude.usageLimitOf(this.rateLimit);
+    const limit = UsageLimits.nearest(this.rateLimit);
     const context = contextOf(result, this.model);
     const stopped = Boolean(result.is_error && run.stopping);
     const forkPoint = this.forkPoints.take(result.session_id, Boolean(result.is_error));
@@ -692,13 +667,10 @@ export class TabClaude {
     }
   };
 
-  private read(line: string) {
-    let message: StreamMessage;
-    try {
-      message = JSON.parse(line);
-    } catch {
-      return;
-    }
+  // Takes in a message claude printed (message; see StreamMessage): what it says of the
+  // session and the turn it's on, the steps Claude takes, and claude's answers to the
+  // app's requests and its own of the app.
+  private read(message: StreamMessage) {
     if (typeof message.session_id === 'string' && message.session_id) this.session = message.session_id;
     if (!this.current && TabClaude.ofTurn(message)) this.adopt();
     if (this.held && TabClaude.ofTurn(message)) this.release();
