@@ -186,7 +186,8 @@ function renderItems(
 // answer is a reply, what went wrong (see TurnError), or that you stopped it (see
 // TurnStopped). A note with no time, such as one saying the app closed before the answer
 // came, has no heading. working says whether Claude is working on a later message,
-// latest whether this is the latest answer, and last whether the conversation ends here.
+// latest whether this is the latest answer, and endsConversation whether the
+// conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
 // Rollback.points), which gives a reply its row even when it has no text to copy, so a
 // turn that only changed files isn't left without a way back.
@@ -202,7 +203,7 @@ interface TurnProps {
   cwd: string | undefined;
   working: boolean;
   latest: boolean;
-  last: boolean;
+  endsConversation: boolean;
   rollbackable: boolean;
   reduceMotion: boolean | null;
   renderText: (step: TextOrThinking) => ReactNode;
@@ -217,7 +218,7 @@ const Turn = memo(function Turn({
   cwd,
   working,
   latest,
-  last,
+  endsConversation,
   rollbackable,
   reduceMotion,
   renderText,
@@ -257,7 +258,7 @@ const Turn = memo(function Turn({
           ) : rollback ? (
             <ReplyActions onRollback={rollback} onFork={fork} working={working} latest={latest} />
           ) : (
-            last && !working && ANSWER_ROW
+            endsConversation && !working && ANSWER_ROW
           )}
         </div>
       ) : message.role === 'stopped' ? (
@@ -406,7 +407,7 @@ export function MessageList({ messages, workingSince, steps = [], cwd, onRollbac
               cwd={cwd}
               working={workingSince !== null}
               latest={index === latestAnswer}
-              last={index === messages.length - 1}
+              endsConversation={index === messages.length - 1}
               rollbackable={rollbackable.has(index)}
               reduceMotion={reduceMotion}
               renderText={renderText}
