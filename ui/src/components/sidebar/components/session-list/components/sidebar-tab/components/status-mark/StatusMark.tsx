@@ -1,6 +1,6 @@
 import { CheckCircle, DangerCircle, QuestionCircle, Spinner } from '@mynaui/icons-react';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import { MarkPop, type Mark } from './status-mark/lib/markPop';
+import { MarkPop, type Mark } from './lib/markPop';
 
 // How the marks draw Myna's icons: 12px, cropped to the 18-unit frame Myna draws in,
 // with the stroke thinned to match.

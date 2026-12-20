@@ -30,7 +30,7 @@ components/
                 MessageAge.tsx
                 lib/
                   timeAgo.ts
-              StatusMark.tsx
+              DeleteButton.tsx
 ```
 
 - A child that has children, a style file (see `src/CLAUDE.md`), a main-process file (`.main.ts`, see the top of `main.ts`), helpers or services of its own gets a folder named after it inside its parent's `components` folder, laid out the same way, as `sidebar-tab/` and `message-age/` above.
