@@ -17,7 +17,7 @@ export type AgentState = 'working' | 'finished' | 'failed' | 'stopped';
 // The state of a chat's subagents as a whole, as the extension sums it up in its agents
 // pill: 'running' while one works, or else 'failed' when one failed earlier in the
 // conversation, or else 'idle'.
-export type SubagentState = 'running' | 'failed' | 'idle';
+export type SubagentSummaryState = 'running' | 'failed' | 'idle';
 
 export class Subagents {
   // Each state in words, as the extension says it.
