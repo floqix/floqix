@@ -1,6 +1,7 @@
 // What the tests share: the stand-in for claude that their processes run, folders and
-// socket paths of their own, and ways to wait for a process's events and read them.
-// EventStore and Follower, beside this file, keep a process's events as they come.
+// socket paths of their own, ways to wait for a process's events and read them, and a way
+// to check many calls that are to fail in one assertion. EventStore and Follower, beside
+// this file, keep a process's events as they come.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -49,5 +50,17 @@ export class Testing {
 
   static exitOf(events: ProcessEvent[]) {
     return events.find((event) => event.type === 'exit');
+  }
+
+  // Whether call throws an error of the class kind, as assert.throws(call, kind) checks of
+  // one call, so a test can check many in one assertion, such as each name a process can't
+  // take: names.filter((name) => Testing.failsWith(() => start(name), Refusal)).
+  static failsWith(call: () => unknown, kind: new (...args: never[]) => Error) {
+    try {
+      call();
+      return false;
+    } catch (error) {
+      return error instanceof kind;
+    }
   }
 }
