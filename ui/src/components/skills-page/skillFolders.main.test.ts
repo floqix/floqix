@@ -1,5 +1,5 @@
 // Tests for reading skills and searching folders for them (skillFolders.main.ts): what a
-// SKILL.md says (SkillFolders.readSkillFile), where a skill is (SkillFolders.whereIs),
+// SKILL.md says (SkillFolders.parseSkillFile), where a skill is (SkillFolders.whereIs),
 // your personal skills' folder (SkillFolders.personalSkillsFolder), reading a skill's
 // folder (SkillFolders.readSkill), what a search finds and leaves out
 // (SkillFolders.searchForSkills), and which skills Claude loads in a session anyway
@@ -30,7 +30,7 @@ test('reads the name, description and instructions of a SKILL.md', () => {
   const text = '---\nname: deploy-preview\ndescription: Builds the site.\n---\n\n# Deploy\n\nRun it.\n';
 
   // When
-  const file = SkillFolders.readSkillFile(text);
+  const file = SkillFolders.parseSkillFile(text);
 
   // Then
   const expected = { name: 'deploy-preview', description: 'Builds the site.', instructions: '# Deploy\n\nRun it.' };
@@ -42,7 +42,7 @@ test('reads a SKILL.md with Windows line endings and a byte order mark', () => {
   const text = '﻿---\r\nname: pdf\r\ndescription: Reads PDFs.\r\n---\r\nBody\r\n';
 
   // When
-  const file = SkillFolders.readSkillFile(text);
+  const file = SkillFolders.parseSkillFile(text);
 
   // Then
   const expected = { name: 'pdf', description: 'Reads PDFs.', instructions: 'Body' };
@@ -54,7 +54,7 @@ test('takes a description with a colon in it whole', () => {
   const text = '---\ndescription: Use when: the user asks\n---\n';
 
   // When
-  const file = SkillFolders.readSkillFile(text);
+  const file = SkillFolders.parseSkillFile(text);
 
   // Then
   assert.equal(file.description, 'Use when: the user asks');
@@ -65,7 +65,7 @@ test('joins a plain description that goes on over indented lines', () => {
   const text = '---\ndescription: Reads PDFs,\n  fills forms\n  and merges them.\nname: pdf\n---\n';
 
   // When
-  const file = SkillFolders.readSkillFile(text);
+  const file = SkillFolders.parseSkillFile(text);
 
   // Then
   const expected = { name: 'pdf', description: 'Reads PDFs, fills forms and merges them.', instructions: '' };
@@ -77,7 +77,7 @@ test('undoes the quotes and escapes of quoted values', () => {
   const texts = ['---\ndescription: "Say \\"hi\\" \\\\ bye"\n---\n', "---\ndescription: 'It''s here: now'\n---\n"];
 
   // When
-  const descriptions = texts.map((text) => SkillFolders.readSkillFile(text).description);
+  const descriptions = texts.map((text) => SkillFolders.parseSkillFile(text).description);
 
   // Then
   assert.deepEqual(descriptions, ['Say "hi" \\ bye', "It's here: now"]);
@@ -88,7 +88,7 @@ test('keeps the lines of a | block', () => {
   const text = '---\ndescription: |\n  First line.\n  Second line.\nname: a\n---\n';
 
   // When
-  const file = SkillFolders.readSkillFile(text);
+  const file = SkillFolders.parseSkillFile(text);
 
   // Then
   assert.equal(file.description, 'First line.\nSecond line.');
@@ -99,7 +99,7 @@ test('joins the lines of a > block', () => {
   const text = '---\ndescription: >-\n  One\n  sentence.\n\n  Another.\n---\n';
 
   // When
-  const file = SkillFolders.readSkillFile(text);
+  const file = SkillFolders.parseSkillFile(text);
 
   // Then
   assert.equal(file.description, 'One sentence.\nAnother.');
@@ -110,7 +110,7 @@ test('takes a file with no frontmatter as all instructions', () => {
   const texts = ['# Just text\n', '---\nname: never closed\n'];
 
   // When
-  const files = texts.map((text) => SkillFolders.readSkillFile(text));
+  const files = texts.map((text) => SkillFolders.parseSkillFile(text));
 
   // Then
   assert.deepEqual(files, [{ instructions: '# Just text' }, { instructions: '---\nname: never closed' }]);

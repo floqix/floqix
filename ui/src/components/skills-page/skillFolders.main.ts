@@ -68,7 +68,7 @@ export class SkillFolders {
   // between the --- lines at its top, and its instructions, the rest of it. Only those two
   // keys are read, each as a plain, quoted or block (| or >) value, which is all a skill's
   // name and description need. A file with no frontmatter is all instructions.
-  static readSkillFile(text: string): { name?: string; description?: string; instructions: string } {
+  static parseSkillFile(text: string): { name?: string; description?: string; instructions: string } {
     const lines = text.replace(/^﻿/, '').split(/\r?\n/);
     const end = lines.findIndex((line, index) => index > 0 && line.trimEnd() === '---');
     if (lines[0]?.trimEnd() !== '---' || end < 0) return { instructions: lines.join('\n').trim() };
@@ -95,7 +95,7 @@ export class SkillFolders {
         fs.promises.readFile(path.join(folder, SkillFolders.SKILL_FILE), 'utf8'),
         fs.promises.readdir(folder, { withFileTypes: true }),
       ]);
-      const file = SkillFolders.readSkillFile(text);
+      const file = SkillFolders.parseSkillFile(text);
       const files = entries
         .filter((entry) => entry.name !== SkillFolders.SKILL_FILE && !entry.name.startsWith('.'))
         .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
