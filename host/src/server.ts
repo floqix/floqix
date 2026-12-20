@@ -51,7 +51,7 @@ export class Server {
 class Connection {
   // The longest request a connection may send, in characters. A message to claude can carry
   // images, so it's generous, but it keeps one connection from filling the server's memory.
-  private static readonly MAX_REQUEST = 64 * 1024 * 1024;
+  private static readonly MAX_REQUEST_LENGTH = 64 * 1024 * 1024;
 
   private readonly processes: Processes;
   private readonly log: (message: string) => void;
@@ -93,8 +93,8 @@ class Connection {
         this.pieces.push(chunk.slice(start));
         this.length += chunk.length - start;
       }
-      if (this.length > Connection.MAX_REQUEST) {
-        this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST} characters, so the connection is closing.` } });
+      if (this.length > Connection.MAX_REQUEST_LENGTH) {
+        this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST_LENGTH} characters, so the connection is closing.` } });
         this.closing = true;
         this.pieces = [];
         socket.end();
