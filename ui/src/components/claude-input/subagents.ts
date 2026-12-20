@@ -53,11 +53,12 @@ export class Subagents {
     return 'finished';
   }
 
-  // The conversation (messages) with each of these agent calls (calls, by their IDs) in
-  // place of the step with its ID, in the answer that took it, as claude last said of its
-  // subagent in the background (see ClaudeInput). A message none of them is in stays the
-  // same object, so the conversation doesn't draw it again.
-  static withAgentCalls(messages: ChatMessage[], calls: ReadonlyMap<string, ToolStep>): ChatMessage[] {
+  // The conversation (messages) with the latest copy of each of these calls (calls, by
+  // their IDs), a subagent's or a command's in the background, in place of the step with
+  // its ID, in the answer that took it, as claude last said of it (see ClaudeInput). A
+  // message none of them is in stays the same object, so the conversation doesn't draw
+  // it again.
+  static withLatestCalls(messages: ChatMessage[], calls: ReadonlyMap<string, ToolStep>): ChatMessage[] {
     if (calls.size === 0) return messages;
     return messages.map((message) => {
       if (message.role === 'user' || !message.steps || !message.steps.some((step) => calls.has(step.id))) return message;
@@ -78,7 +79,7 @@ export class Subagents {
         stopped.set(step.id, { ...step, agent: { ...agent, state: 'stopped' } });
       }
     }
-    return Subagents.withAgentCalls(messages, stopped);
+    return Subagents.withLatestCalls(messages, stopped);
   }
 
   // The subagents of a conversation (messages, each answer with the steps taken on the

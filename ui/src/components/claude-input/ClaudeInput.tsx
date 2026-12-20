@@ -267,7 +267,7 @@ export function ClaudeInput({
   // their calls' IDs, each as claude last said of it (see updateBackgroundCall), and the
   // conversation as the chat shows it, with each of them as it is now.
   const [background, setBackground] = useState<ReadonlyMap<string, ToolStep>>(() => new Map());
-  const shown = useMemo(() => Subagents.withAgentCalls(messages, background), [messages, background]);
+  const shown = useMemo(() => Subagents.withLatestCalls(messages, background), [messages, background]);
   // What Claude waits on you to allow or deny in the run working now, the oldest first,
   // as the main process tells it (see PermissionRequest in src/lib/bridge.ts), and the
   // IDs of those said through onPermission already.
@@ -530,7 +530,7 @@ export function ClaudeInput({
       else next.delete(call.id);
       return next;
     });
-    if (!atWork) setMessages((list) => Subagents.withAgentCalls(list, new Map([[call.id, call]])));
+    if (!atWork) setMessages((list) => Subagents.withLatestCalls(list, new Map([[call.id, call]])));
   }
 
   // What comes of the chat's runs, as the main process tells it: each step Claude takes
