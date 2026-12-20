@@ -104,7 +104,7 @@ function isForkPoint(value: unknown): value is ForkPoint {
 //
 // A run is kept here as well as told to the page, so that a chat that starts over
 // while it works, as when the page reloads or a change to the chat's code is hot-loaded
-// under npm run dev, takes it up where it is (see 'claude:follow' below), and no
+// under npm run dev, takes it up where it is (see 'claude:replay-runs' below), and no
 // answer is lost on the way. So a chat going away doesn't stop its run: only its tab
 // being deleted does.
 const runs = new Map<string, Run>();
@@ -294,9 +294,9 @@ const claudes = new Map<number, TabClaude>();
 //   started on it and when it came, and final, whether the run ends with it.
 // - { type: 'run', runId, ... } as claude starts a turn by itself, as it does when a
 //   command or subagent it runs in the background ends while it waits for a message:
-//   the turn is a run of its own, which the chat takes up as it does a run it follows
-//   (see adopt, and 'claude:follow' below). A message the chat sends meanwhile waits for
-//   it, and the chat takes up its run once claude starts on it.
+//   the turn is a run of its own, which the chat takes up as it does a run replayed to
+//   it (see adopt, and 'claude:replay-runs' below). A message the chat sends meanwhile
+//   waits for it, and the chat takes up its run once claude starts on it.
 // - { type: 'background', call } for a subagent in the background of an answer already
 //   given, which works on after it, as claude says of it (see ClaudeSteps in
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
@@ -807,7 +807,7 @@ function launchClaude(
   }
 
   // Tells the page what claude waits on you to allow or deny now, and keeps it for a
-  // chat that starts over (see 'claude:follow').
+  // chat that starts over (see 'claude:replay-runs').
   function showPermissions() {
     const now = current;
     if (!now) return;
@@ -1179,9 +1179,9 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // stopped it, when claude started on what it's answering now, its steps on that so far
 // and what it waits on you to allow or deny; then { type: 'background', call } for each
 // subagent the tab's claude runs in the background of an answer it has given; then
-// { type: 'busy', busy }, whether it has work under way; and then { type: 'followed' },
+// { type: 'busy', busy }, whether it has work under way; and then { type: 'replayed' },
 // after the last.
-Bridge.handle('claude:follow', (event, tabId) => {
+Bridge.handle('claude:replay-runs', (event, tabId) => {
   for (const [runId, run] of runs) {
     if (run.tabId !== tabId) continue;
     const { finished, stopping, turnStartedAt, steps, permissions, answers } = run;
@@ -1189,7 +1189,7 @@ Bridge.handle('claude:follow', (event, tabId) => {
   }
   for (const call of claudes.get(tabId)?.inBackground() ?? []) tell(event.sender, tabId, { type: 'background', call });
   tell(event.sender, tabId, { type: 'busy', busy: claudes.get(tabId)?.busy() ?? false });
-  tell(event.sender, tabId, { type: 'followed' });
+  tell(event.sender, tabId, { type: 'replayed' });
 });
 
 // The numbers of the tabs with a run the main process still keeps: one still working,

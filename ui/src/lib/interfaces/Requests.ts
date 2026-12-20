@@ -30,7 +30,7 @@ export interface Requests {
   'claude:stop-task': (request: TaskRequest) => SendResult;
   'claude:preview-rollback': (request: FileCheckpoint) => RollbackPreview;
   'claude:rollback': (request: RollbackRequest) => SendResult;
-  'claude:follow': (tabId: number) => void;
+  'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
   'claude:settings': () => ClaudeSettings | undefined;
   'sessions:load': () => SavedSessions | undefined;

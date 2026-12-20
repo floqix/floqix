@@ -47,7 +47,7 @@ export interface ClaudeBridge {
   onRunEvent(listener: (tabId: number, event: RunEvent) => void): Unsubscribe;
   // Asks for all the main process has of the tab's runs, which comes as run events, for a
   // chat that's starting over to take them up.
-  follow(tabId: number): Promise<void>;
+  replayRuns(tabId: number): Promise<void>;
   // The numbers of the tabs whose runs the main process still has.
   runningTabs(): Promise<number[]>;
   // The model and effort level claude works with, or undefined when it doesn't say.
