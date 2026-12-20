@@ -237,7 +237,7 @@ test('finds the skill folders under a folder, and leaves out copies and packages
     tests: 0,
     stopped: false,
   };
-  assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.within, each.scope, each.place]) }, expected);
+  assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.relativePath, each.scope, each.place]) }, expected);
 });
 
 test("leaves out and counts the skills made for other tools and in tests, and lists Claude Code's copy first", async (t) => {
@@ -270,7 +270,7 @@ test("leaves out and counts the skills made for other tools and in tests, and li
     tests: 2,
     stopped: false,
   };
-  assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.within, each.forClaude]) }, expected);
+  assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.relativePath, each.forClaude]) }, expected);
 });
 
 test("finds another tool's skills when its folder is the one searched", async (t) => {
@@ -283,7 +283,7 @@ test("finds another tool's skills when its folder is the one searched", async (t
 
   // Then
   const expected = { name: '.cursor', skills: [path.join('skills', 'polish')], otherTools: 0, tests: 0, stopped: false };
-  assert.deepEqual({ ...search, skills: search.skills.map((each) => each.within) }, expected);
+  assert.deepEqual({ ...search, skills: search.skills.map((each) => each.relativePath) }, expected);
 });
 
 test('finds the folder searched when it is a skill itself', async (t) => {
@@ -296,7 +296,7 @@ test('finds the folder searched when it is a skill itself', async (t) => {
 
   // Then
   assert.deepEqual(
-    search.skills.map((each) => each.within),
+    search.skills.map((each) => each.relativePath),
     ['notes'],
   );
 });

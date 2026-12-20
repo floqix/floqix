@@ -147,7 +147,7 @@ export class SkillFolders {
     }
     const skills = await SkillFolders.mapLimited(kept, SkillFolders.AT_ONCE, async (folder): Promise<FoundSkill> => ({
       ...(await SkillFolders.readSkill(folder, personal)),
-      within: path.relative(root, folder) || path.basename(folder),
+      relativePath: path.relative(root, folder) || path.basename(folder),
       forClaude: SkillFolders.foldersAbove(root, folder).includes('.claude'),
     }));
     skills.sort((a, b) => a.name.localeCompare(b.name) || Number(b.forClaude) - Number(a.forClaude) || a.path.localeCompare(b.path));

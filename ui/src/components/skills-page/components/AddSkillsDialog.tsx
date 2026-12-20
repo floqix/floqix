@@ -17,8 +17,8 @@ function count(n: number, one: string, many = `${one}s`) {
 // The folder that a skill a search found is in, within the folder searched, such as
 // .claude\skills, or '' for the folder searched itself.
 function folderOf(skill: FoundSkill) {
-  const cut = Math.max(skill.within.lastIndexOf('\\'), skill.within.lastIndexOf('/'));
-  return cut < 0 ? '' : skill.within.slice(0, cut);
+  const cut = Math.max(skill.relativePath.lastIndexOf('\\'), skill.relativePath.lastIndexOf('/'));
+  return cut < 0 ? '' : skill.relativePath.slice(0, cut);
 }
 
 // What a search left out, as the end of the line under the popup's title, such as ",
@@ -282,7 +282,7 @@ function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange,
     <div className="border-b border-border last:border-0">
       <div className={['flex items-center gap-3 px-3 py-2.5', inList ? 'opacity-60' : ''].join(' ')}>
         <label
-          title={chosen.within}
+          title={chosen.relativePath}
           className={['flex min-w-0 flex-1 items-center gap-3', inList ? 'cursor-default' : 'cursor-pointer'].join(' ')}
         >
           <Checkbox
@@ -318,7 +318,7 @@ function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange,
           {group.copies.map((copy) => (
             <label key={copy.path} title={copy.path} className="flex cursor-pointer items-center gap-2.5 py-1">
               <RadioItem value={copy.path} />
-              <span className="min-w-0 truncate text-small text-foreground">{copy.within}</span>
+              <span className="min-w-0 truncate text-small text-foreground">{copy.relativePath}</span>
               {copy.forClaude && <span className="shrink-0 text-small text-muted-foreground">Claude Code's</span>}
             </label>
           ))}
