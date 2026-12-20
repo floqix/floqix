@@ -467,6 +467,12 @@ export class App {
     return this.printed.join('');
   }
 
+  // Waits until the app has printed something that pattern finds, such as what a hidden
+  // app logs in place of a link it would open, and resolves with that line.
+  async printedLine(pattern: RegExp) {
+    return this.waitFor(`the app to print ${pattern}`, 100, async () => this.output().split(/\r?\n/).find((line) => pattern.test(line)));
+  }
+
   // ---- How it's done ----------------------------------------------------------------------
 
   // The environment the app runs in: this one, with the home folder computer's and claude

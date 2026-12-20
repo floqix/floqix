@@ -1,0 +1,246 @@
+// What a chat shows of Claude's work and of how a turn ended, with turns scripted for
+// claude's stand-in (see lib/turn.ts): a run of calls folded into one line, a call that
+// failed, a summary of Claude's thinking, an edit's diff, a reply drawn from its Markdown
+// with links that open outside the app, a turn that went wrong, a project whose folder
+// has gone, and the context meter and usage limit sign under the text box (see
+// ui/src/components/claude-input/components/message-list/ and text-box/).
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { App } from './lib/app.ts';
+import { Computer } from './lib/computer.ts';
+import { Screenshots } from './lib/screenshots.ts';
+import { Turn } from './lib/turn.ts';
+import type { TurnLine } from './lib/interfaces/TurnLine.ts';
+
+const TIMEOUT = 300_000;
+
+// What a file of the garden's notes holds, as Claude's Read shows it.
+const NOTES = '1\tThe community garden on Elm Street opened in April.\n2\tEach bed is rented for a season.';
+
+// A reply in Markdown, with a heading, a list, a table, code in TypeScript, a diff, and
+// links to a web page and to a file in the folder the chat works in.
+const MARKDOWN = [
+  "## The garden's plan",
+  '',
+  'The committee wants **three things** this year:',
+  '',
+  '1. A tool shed',
+  '2. A shared `compost` area',
+  '3. A herb bed open to everyone',
+  '',
+  '```ts',
+  'const beds = 24;',
+  'console.log(`${beds} beds are rented`);',
+  '```',
+  '',
+  '```diff',
+  '- one bed left untended since June',
+  '+ every bed tended',
+  '```',
+  '',
+  '| Bed | Household |',
+  '| --- | --- |',
+  '| 1 | Okafor |',
+  '| 2 | Lindqvist |',
+  '',
+  "See [the hose rota](rota.md) and [the city's page on gardens](https://example.com/gardens).",
+].join('\n');
+
+// An app in which the message sent has had Claude's answer, from turn, with the folder
+// the chat works in holding the hose rota.
+async function answered(t: TestContext, turn: TurnLine[]) {
+  const computer = Computer.make(t);
+  computer.write(['start', 'rota.md'], '# Hose rota\n');
+  const app = await computer.startApp({ claude: [turn] });
+  await app.send('What does the committee want?');
+  await app.find({ name: /^Worked for \d+s$/ });
+  return app;
+}
+
+test('a run of calls folds into one line that sums them up, under how long Claude worked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn()
+    .call('read-1', 'Read', { file_path: 'notes.txt' })
+    .result('read-1', NOTES)
+    .call('read-2', 'Read', { file_path: 'rota.md' })
+    .result('read-2', '1\t# Hose rota')
+    .call('grep-1', 'Grep', { pattern: 'hose', path: '.' })
+    .result('grep-1', 'Found 2 files\nnotes.txt\nrota.md')
+    .reply('The notes and the rota both mention the hose.').lines;
+  const app = await answered(t, turn);
+
+  // When
+  await app.click({ selector: 'button', name: /^Worked for/ });
+  await app.find(/^Read 2 files/);
+
+  // Then
+  Screenshots.check({ 'steps-run': await app.screenshot() });
+});
+
+test('a call that failed stays in view under how long Claude worked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn()
+    .call('read-1', 'Read', { file_path: 'plan.md' })
+    .result('read-1', '<tool_use_error>File does not exist.</tool_use_error>', { isError: true })
+    .reply("There's no plan.md in the project.").lines;
+
+  // When
+  const app = await answered(t, turn);
+
+  // Then
+  Screenshots.check({ 'steps-failed-call': await app.screenshot() });
+});
+
+test("a command that exited with an error code isn't a failed call, and folds away", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // As a search that finds nothing exits 1.
+  const turn = new Turn()
+    .call('bash-1', 'Bash', { command: 'npx cspell notes.txt', description: 'Check the spelling' })
+    .result('bash-1', 'Exit code 127\nsh: cspell: command not found', { isError: true })
+    .reply("I couldn't check the spelling: cspell isn't installed.").lines;
+
+  // When
+  const app = await answered(t, turn);
+
+  // Then
+  Screenshots.check({ 'steps-exited-non-zero': await app.screenshot() });
+});
+
+test("a summary of Claude's thinking shows among its steps", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn()
+    .thinking('The committee listed three wishes: a shed, compost and a herb bed. The supper is separate.')
+    .call('read-1', 'Read', { file_path: 'notes.txt' })
+    .result('read-1', NOTES)
+    .reply('It wants a shed, a compost area and a herb bed.').lines;
+  const app = await answered(t, turn);
+
+  // When
+  await app.click({ selector: 'button', name: /^Worked for/ });
+  await app.find('Thought');
+
+  // Then
+  Screenshots.check({ 'steps-thinking': await app.screenshot() });
+});
+
+test('each file Claude changes shows its diff, open, under how long it worked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const patch = [{ oldStart: 11, oldLines: 2, newStart: 11, newLines: 2, lines: [' Problems so far: slugs in the lettuce,', '-one bed left untended since June.', '+every bed tended since the rota began.'] }];
+  const turn = new Turn()
+    .call('edit-1', 'Edit', { file_path: 'notes.txt', old_string: 'one bed left untended since June.', new_string: 'every bed tended since the rota began.' })
+    .result('edit-1', 'The file notes.txt has been updated.', { details: { filePath: 'notes.txt', structuredPatch: patch } })
+    .reply('I noted that every bed is tended now.').lines;
+
+  // When
+  const app = await answered(t, turn);
+
+  // Then
+  Screenshots.check({ 'steps-edit': await app.screenshot() });
+});
+
+test("Claude's reply is drawn from its Markdown, with its code coloured", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn().reply(MARKDOWN).lines;
+
+  // When
+  const app = await answered(t, turn);
+  await app.find("The garden's plan");
+
+  // Then
+  Screenshots.check({ 'steps-markdown': await app.screenshot() });
+});
+
+test('a link to a web page in a reply opens in the browser', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answered(t, new Turn().reply(MARKDOWN).lines);
+
+  // When
+  await app.click("the city's page on gardens");
+  // An app run hidden, as the tests run it, says what it would open.
+  const line = await app.printedLine(/Hidden, so not opening https?:/);
+
+  // Then
+  assert.match(line, /Hidden, so not opening https:\/\/example\.com\/gardens$/);
+});
+
+test("a link to a file in a reply opens it in the system's app for it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answered(t, new Turn().reply(MARKDOWN).lines);
+
+  // When
+  await app.click('the hose rota');
+  const line = await app.printedLine(/Hidden, so not (opening|showing) .*rota/);
+
+  // Then
+  assert.match(line, /Hidden, so not opening .*[\\/]start[\\/]rota\.md$/);
+});
+
+test('a turn that went wrong says the agent ran into a problem, and why', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn().thinking().error('API Error: 529 Overloaded. Try again in a moment, or see https://status.example.com for updates.').lines;
+
+  // When
+  const app = await answered(t, turn);
+  await app.find('The agent ran into a problem');
+
+  // Then
+  Screenshots.check({ 'steps-error': await app.screenshot() });
+});
+
+test("a message in a project whose folder has gone says so, as claude can't start there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const computer = Computer.make(t);
+  computer.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
+  const app = await computer.startApp({ claude: true });
+
+  // When
+  await app.send('Sum up notes.txt');
+  await app.find('The agent ran into a problem');
+
+  // Then
+  Screenshots.check({ 'steps-folder-gone': await app.screenshot() });
+});
+
+test('a sign beside the context meter warns as the account nears its usage limit', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn().usage(91, App.NOW + 2 * 60 * 60_000).reply('Done.').lines;
+
+  // When
+  const app = await answered(t, turn);
+
+  // Then
+  Screenshots.check({ 'steps-usage-warning': await app.screenshot() });
+});
+
+test('pointing at the usage limit sign says how near the limit is, and when it resets', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answered(t, new Turn().usage(91, App.NOW + 2 * 60 * 60_000).reply('Done.').lines);
+
+  // When
+  await app.hover({ selector: 'button', name: /^Approaching limit./ });
+
+  // Then
+  Screenshots.check({ 'steps-usage-tooltip': await app.screenshot({ pointing: true }) });
+});
+
+test('the usage limit sign turns into a clock once the limit is reached', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn().usage(100, App.NOW + 3 * 60 * 60_000).reply('Done.').lines;
+
+  // When
+  const app = await answered(t, turn);
+
+  // Then
+  Screenshots.check({ 'steps-usage-reached': await app.screenshot() });
+});
+
+test('pointing at the context meter says how full the context window is', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await answered(t, new Turn().reply('Done.', 84_000).lines);
+
+  // When
+  await app.hover('Context window used');
+
+  // Then
+  Screenshots.check({ 'steps-context': await app.screenshot({ pointing: true }) });
+});
