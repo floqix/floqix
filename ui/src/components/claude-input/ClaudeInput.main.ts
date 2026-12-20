@@ -29,6 +29,7 @@ import { ClaudeSteps } from './claudeSteps.main.ts';
 import { TaskNotifications } from './lib/taskNotifications.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
+import { AppPlugin } from './lib/appPlugin.main.ts';
 import type { ClaudeCli } from './lib/claudeCli.main.ts';
 import { RealClaudeCli } from './lib/realClaudeCli.main.ts';
 import { MockClaudeCli } from './lib/mockClaudeCli.main.ts';
@@ -360,7 +361,8 @@ function launchClaude(
   // so; it doesn't start in that mode unless the message's is that. claude also starts
   // with the chat's skills folder, which it loads the skills installed in the chat's
   // session from, and those skills' own folders to read (see SessionSkills in
-  // lib/sessionSkills.main.ts).
+  // lib/sessionSkills.main.ts); and with the app's own plugin, so every session has the
+  // skills that come with the app (see AppPlugin in lib/appPlugin.main.ts).
   const tabGrants = grantsOf(tabId);
   const skills = SessionSkills.prepare(skillsFolderOf(tabId));
   const args = [
@@ -375,6 +377,7 @@ function launchClaude(
     '--add-dir', Attachments.FOLDER, skills, ...tabGrants.grantedFolders(),
     ...tabGrants.grantArgs(),
     ...SessionSkills.settingsArgs(SessionSkills.linked(skills)),
+    ...AppPlugin.args(AppPlugin.folder(app.getAppPath())),
     '--append-system-prompt', FileLinks.PROMPT,
     ...ClaudeSession.args(sessionId, forkFrom),
   ];

@@ -297,10 +297,10 @@ export class Sessions {
     });
   };
 
-  // A host from the Add a host popup ({ name, address }), given back with its number, for
-  // the popup that asked to pick it.
-  readonly addHost = ({ name, address }: Pick<Host, 'name' | 'address'>): Host => {
-    const host = { id: this.nextHostId++, name: Sessions.titleFrom(name), address: address.trim() };
+  // A host from the Add a host popup ({ name, address, reach }), given back with its
+  // number, for the popup that asked to pick it.
+  readonly addHost = ({ name, address, reach }: Pick<Host, 'name' | 'address' | 'reach'>): Host => {
+    const host: Host = { id: this.nextHostId++, name: Sessions.titleFrom(name), address: address.trim(), ...(reach && { reach }) };
     this.change({ hosts: [...this.now.hosts, host] });
     return host;
   };
@@ -494,7 +494,12 @@ export class Sessions {
 
   // Whether something saved as a host is one: { id, name, address }.
   private static isHost(host: Host) {
-    return Number.isSafeInteger(host?.id) && typeof host.name === 'string' && typeof host.address === 'string';
+    return (
+      Number.isSafeInteger(host?.id) &&
+      typeof host.name === 'string' &&
+      typeof host.address === 'string' &&
+      (host.reach === undefined || typeof host.reach === 'string')
+    );
   }
 
   // The tabs, projects and hosts the app opens with: the ones it had when it last closed

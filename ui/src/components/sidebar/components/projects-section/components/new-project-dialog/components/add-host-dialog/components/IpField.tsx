@@ -7,11 +7,11 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// A host's IP address, in the Add a host popup: its label, the field, and under it hint,
-// or what's wrong with the address (problem) once Add host has checked it. Each change
-// goes to onChange, and ref to the field, for the popup to focus. With underStep, the
-// field sits under a step whose title asks for the address, so it shows no label of its
-// own.
+// How the app reaches a host, in the Add a host popup: localhost, or the line a host's
+// snippet printed (see HostLine), with its label, the field, and under it hint, or what's
+// wrong with it (problem) once Add host has checked it. Each change goes to onChange, and
+// ref to the field, for the popup to focus. With underStep, the field sits under a step
+// whose title asks for it, so it shows no label of its own.
 interface IpFieldProps {
   ref?: Ref<HTMLInputElement>;
   value: string;
@@ -32,7 +32,7 @@ export function IpField({ ref, value, hint, problem, underStep = false, onChange
     <div className="flex flex-col gap-2">
       {!underStep && (
         <label htmlFor={id} className={LABEL}>
-          IP address
+          Address
         </label>
       )}
       <input
@@ -42,8 +42,8 @@ export function IpField({ ref, value, hint, problem, underStep = false, onChange
         onChange={handleChange}
         autoComplete="off"
         spellCheck={false}
-        placeholder="192.168.1.20"
-        aria-label={underStep ? 'IP address' : undefined}
+        placeholder="localhost, or the line the snippet printed"
+        aria-label={underStep ? 'Address' : undefined}
         aria-invalid={problem ? true : undefined}
         aria-describedby={`${id}-note`}
         className={FIELD}

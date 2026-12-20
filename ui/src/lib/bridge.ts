@@ -172,6 +172,10 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
+// The app's own SSH public key, for the snippets that let it in to a host (see
+// appKey.main.ts), or what kept it from being made.
+export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
+
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):
 // your personal skills, which Claude loads in every session; a project's .claude/skills,
 // which it loads in sessions in that project; or any other folder, which it doesn't load

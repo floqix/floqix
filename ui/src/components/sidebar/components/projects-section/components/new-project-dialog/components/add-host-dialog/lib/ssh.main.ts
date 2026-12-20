@@ -1,27 +1,81 @@
 // Runs in the main process (see the top of main.ts): the system's ssh program, which the
-// app reaches a host with, as host/CLAUDE.md (at the repository's root) plans.
+// app reaches a host on another computer with, as host/CLAUDE.md (at the repository's
+// root) plans.
 //
 // This is where the app depends on the system for it, as the user agreed: it runs the ssh
-// that's installed, found on the PATH as git is (see worktrees.main.ts). Windows 10 and
-// later come with OpenSSH's client (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always
-// had it, and most Linux systems have it, in openssh-client. Where there's none, it fails
-// to start with ENOENT, which the check says (see HostCheck). Every system's ssh is
-// OpenSSH, so it takes the same options everywhere and prints the same errors.
+// that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is (see
+// worktrees.main.ts). Windows 10 and later come with OpenSSH's client
+// (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most Linux systems
+// have it, in openssh-client. Where there's none, it fails to start with ENOENT, which
+// the check says (see HostCheck). Every system's ssh is OpenSSH, so it takes the same
+// options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
+import { AppKey } from './appKey.main.ts';
 
 export class Ssh {
   // How long ssh waits for the host to answer before it gives up, in seconds.
   private static readonly CONNECT_TIMEOUT_S = 10;
 
-  // Runs command on the host at address, with the user's own SSH login and their ssh
-  // settings (~/.ssh/config), without a terminal (-T). It never asks anything (BatchMode):
-  // a host whose key this computer doesn't know yet, or a login that needs a password,
-  // fails at once, as no one could answer. windowsHide stops Windows from opening a
-  // console window for it. address must be one HostCheck.isAddress takes, as one starting
-  // with a dash would be read as an option.
-  static run(address: string, command: string[]) {
-    return spawn('ssh', ['-T', '-o', 'BatchMode=yes', '-o', `ConnectTimeout=${Ssh.CONNECT_TIMEOUT_S}`, address, ...command], {
-      windowsHide: true,
-    });
+  // Signs in to host on port as user with the app's own key, and nothing of the user's,
+  // as the security review asked: it reads no ssh config (-F none), offers only the app's
+  // key (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local
+  // command, and trusts only the host keys the app has pinned (AppKey.pin), never asking
+  // about one it doesn't know (BatchMode). It asks for no terminal (-T) and no command:
+  // the key the snippet lets in runs the app's connect command alone, whatever's asked
+  // (see HostSetup). The app's files are in its data folder (folder). windowsHide stops
+  // Windows from opening a console window for it.
+  static connect(folder: string, user: string, host: string, port: number) {
+    return spawn('ssh', Ssh.args(folder, user, host, port), { windowsHide: true });
+  }
+
+  // What connect hands ssh, for tests.
+  static args(folder: string, user: string, host: string, port: number) {
+    const knownHosts = Ssh.option(AppKey.knownHostsFile(folder));
+    return [
+      '-F',
+      'none',
+      '-T',
+      '-i',
+      Ssh.path(AppKey.keyFile(folder)),
+      '-o',
+      'IdentitiesOnly=yes',
+      '-o',
+      'IdentityAgent=none',
+      '-o',
+      'BatchMode=yes',
+      '-o',
+      'StrictHostKeyChecking=yes',
+      '-o',
+      `UserKnownHostsFile=${knownHosts}`,
+      '-o',
+      `GlobalKnownHostsFile=${knownHosts}`,
+      '-o',
+      'ForwardAgent=no',
+      '-o',
+      'ForwardX11=no',
+      '-o',
+      'ClearAllForwardings=yes',
+      '-o',
+      'PermitLocalCommand=no',
+      '-o',
+      `ConnectTimeout=${Ssh.CONNECT_TIMEOUT_S}`,
+      '-p',
+      String(port),
+      '-l',
+      user,
+      host,
+    ];
+  }
+
+  // A file's path as ssh reads it: with forward slashes, which it takes on Windows too,
+  // and each % doubled, as ssh would read one as the start of a token such as %d.
+  private static path(file: string) {
+    return file.replaceAll('\\', '/').replaceAll('%', '%%');
+  }
+
+  // A file's path as the value of an -o option, in double quotes, as ssh splits an
+  // option's value at spaces, which a folder's name may have.
+  private static option(file: string) {
+    return `"${Ssh.path(file)}"`;
   }
 }
