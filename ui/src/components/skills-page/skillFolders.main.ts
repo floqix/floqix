@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { FoundSkill, Skill, SkillScope, SkillSearch } from '../../lib/bridge.ts';
+import { ListReader } from '../../lib/listReader.ts';
+import { SearchLimit } from './lib/searchLimit.main.ts';
 
 export class SkillFolders {
   // The file that makes a folder a skill, named as Claude Code names it.
@@ -122,41 +124,39 @@ export class SkillFolders {
   // ones made for Claude Code, first. It stops after limit folders, saying so (stopped).
   static async searchForSkills(root: string, personal: string, limit = SkillFolders.SEARCH_LIMIT): Promise<SkillSearch> {
     const found: string[] = [];
+    const searchLimit = new SearchLimit(limit);
     let level = [root];
-    let looked = 0;
-    let stopped = false;
     while (level.length > 0) {
-      if (looked + level.length > limit) {
-        level = level.slice(0, limit - looked);
-        stopped = true;
-      }
-      looked += level.length;
-      const results = await SkillFolders.mapLimited(level, SkillFolders.AT_ONCE, SkillFolders.look);
+      const results = await SkillFolders.mapLimited(searchLimit.take(level), SkillFolders.AT_ONCE, SkillFolders.look);
       level = results.flatMap((result) => result.folders);
       found.push(...results.flatMap((result) => result.skills));
-      if (stopped) break;
+      if (searchLimit.leftFoldersOut()) break;
     }
-    const kept: string[] = [];
-    let otherTools = 0;
-    let tests = 0;
-    for (const folder of found) {
-      const above = SkillFolders.foldersAbove(root, folder);
-      if (above.some((name) => SkillFolders.TEST_FOLDERS.has(name.toLowerCase()))) tests += 1;
-      else if (above.some((name) => name.startsWith('.') && name !== '.claude')) otherTools += 1;
-      else kept.push(folder);
-    }
+    const kept = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === undefined);
+    const otherTools = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === 'otherTools').length;
+    const tests = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === 'tests').length;
     const skills = await SkillFolders.mapLimited(kept, SkillFolders.AT_ONCE, async (folder): Promise<FoundSkill> => ({
       ...(await SkillFolders.readSkill(folder, personal)),
       within: path.relative(root, folder) || path.basename(folder),
       forClaude: SkillFolders.foldersAbove(root, folder).includes('.claude'),
     }));
     skills.sort((a, b) => a.name.localeCompare(b.name) || Number(b.forClaude) - Number(a.forClaude) || a.path.localeCompare(b.path));
-    return { name: path.basename(root) || root, skills, otherTools, tests, stopped };
+    return { name: path.basename(root) || root, skills, otherTools, tests, stopped: searchLimit.leftFoldersOut() };
   }
 
   // The names of the folders between root and the skill folder in it (folder).
   private static foldersAbove(root: string, folder: string) {
     return path.relative(root, folder).split(path.sep).slice(0, -1);
+  }
+
+  // Why a search of root leaves out the skill folder in it (folder): as tests' data, when a
+  // folder above it is a test folder ('tests'), or as made for another tool, when one is a
+  // hidden folder other than .claude ('otherTools'). Undefined when the search keeps it.
+  private static leftOutAs(root: string, folder: string): 'tests' | 'otherTools' | undefined {
+    const above = SkillFolders.foldersAbove(root, folder);
+    if (above.some((name) => SkillFolders.TEST_FOLDERS.has(name.toLowerCase()))) return 'tests';
+    if (above.some((name) => name.startsWith('.') && name !== '.claude')) return 'otherTools';
+    return undefined;
   }
 
   // Whether folder is parent or inside it, as the system compares paths.
@@ -169,14 +169,11 @@ export class SkillFolders {
   // indented lines under its key.
   private static frontmatterFields(lines: string[]) {
     const fields = new Map<string, string>();
-    for (let index = 0; index < lines.length; index++) {
-      const match = /^([A-Za-z_][\w-]*)[ \t]*:(?:[ \t]+(.*?))?[ \t]*$/.exec(lines[index]);
+    const reader = new ListReader(lines);
+    while (reader.hasNext()) {
+      const match = /^([A-Za-z_][\w-]*)[ \t]*:(?:[ \t]+(.*?))?[ \t]*$/.exec(reader.next());
       if (!match) continue;
-      const rest: string[] = [];
-      while (index + 1 < lines.length && (lines[index + 1].trim() === '' || /^[ \t]/.test(lines[index + 1]))) {
-        index += 1;
-        rest.push(lines[index]);
-      }
+      const rest = reader.nextWhile((line) => line.trim() === '' || /^[ \t]/.test(line));
       fields.set(match[1], SkillFolders.valueOf(match[2] ?? '', rest));
     }
     return fields;
@@ -216,13 +213,13 @@ export class SkillFolders {
 
   // A double-quoted string's text, up to its closing quote, with its escapes undone.
   private static unquoteDouble(text: string) {
+    const chars = new ListReader(text, 1);
     let value = '';
-    for (let index = 1; index < text.length; index++) {
-      const char = text[index];
+    while (chars.hasNext()) {
+      const char = chars.next();
       if (char === '"') break;
-      if (char === '\\' && index + 1 < text.length) {
-        index += 1;
-        const escaped = text[index];
+      if (char === '\\' && chars.hasNext()) {
+        const escaped = chars.next();
         value += escaped === 'n' ? '\n' : escaped === 't' ? '\t' : escaped;
       } else {
         value += char;
@@ -234,13 +231,15 @@ export class SkillFolders {
   // A single-quoted string's text, up to its closing quote, a doubled quote standing for
   // one.
   private static unquoteSingle(text: string) {
+    const chars = new ListReader(text, 1);
     let value = '';
-    for (let index = 1; index < text.length; index++) {
-      if (text[index] === "'") {
-        if (text[index + 1] !== "'") break;
-        index += 1;
+    while (chars.hasNext()) {
+      const char = chars.next();
+      if (char === "'") {
+        if (chars.peek() !== "'") break;
+        chars.next();
       }
-      value += text[index];
+      value += char;
     }
     return value;
   }
@@ -296,12 +295,11 @@ export class SkillFolders {
   // fn of each of items, at most limit at once, in the items' order.
   private static async mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
     const results = new Array<R>(items.length);
-    let next = 0;
+    // The workers share one iterator over the items, so each takes the next item left as
+    // soon as it's free.
+    const remaining = items.entries();
     async function work() {
-      while (next < items.length) {
-        const index = next++;
-        results[index] = await fn(items[index]);
-      }
+      for (const [index, item] of remaining) results[index] = await fn(item);
     }
     await Promise.all(Array.from({ length: Math.min(limit, items.length) }, work));
     return results;

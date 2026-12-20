@@ -18,6 +18,7 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EventStore } from '../src/eventStore.ts';
+import { IdSource } from '../src/idSource.ts';
 import type { EventMessage } from '../src/interfaces/EventMessage.ts';
 import type { Requests } from '../src/interfaces/Requests.ts';
 import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
@@ -97,8 +98,8 @@ async function connect() {
   const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
   const store = new EventStore();
   const answers = new Map<number, (response: Response) => void>();
+  const ids = new IdSource();
   let partial = '';
-  let lastId = 0;
   child.stdout.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {
     const lines = (partial + chunk).split('\n');
@@ -115,7 +116,7 @@ async function connect() {
   child.stdin.on('error', () => {});
 
   async function request<M extends Method>(method: M, params: Requests[M]['params']) {
-    const id = ++lastId;
+    const id = ids.newId();
     const answered = new Promise<Response>((resolve) => answers.set(id, resolve));
     child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     const response = await within(answered, 30000, `The host server didn't answer ${method}.`);
