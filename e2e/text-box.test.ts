@@ -2,7 +2,7 @@
 // them with a message, and picks the permission mode Claude works in (see
 // ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Png } from './lib/png.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
@@ -27,13 +27,13 @@ function picture(ramp: 'up' | 'down') {
 // An app, and the files a test attaches in it: a picture, the garden's hose rota and its
 // list of beds.
 async function withFiles(t: TestContext) {
-  const computer = Computer.make(t);
+  const folders = AppFolders.make(t);
   const files = {
-    plan: computer.write(['files', 'bed-plan.png'], picture('up')),
-    rota: computer.write(['files', 'rota.md'], '# Hose rota\n\nSaturdays: beds 1 to 12.\n'),
-    beds: computer.write(['files', 'beds.csv'], 'bed,household\n1,Okafor\n2,Lindqvist\n'),
+    plan: folders.write(['files', 'bed-plan.png'], picture('up')),
+    rota: folders.write(['files', 'rota.md'], '# Hose rota\n\nSaturdays: beds 1 to 12.\n'),
+    beds: folders.write(['files', 'beds.csv'], 'bed,household\n1,Okafor\n2,Lindqvist\n'),
   };
-  const app = await computer.startApp({ claude: [new Turn().thinking().reply('I have the plans, the rota and the list of beds.').lines] });
+  const app = await folders.startApp({ claude: [new Turn().thinking().reply('I have the plans, the rota and the list of beds.').lines] });
   return { app, files };
 }
 
@@ -100,7 +100,7 @@ test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) =>
 
   // When
   await app.click('Remove rota.md');
-  await app.gone({ name: /rota\.md/ });
+  await app.waitUntilGone({ name: /rota\.md/ });
 
   // Then
   Screenshots.check({ 'text-box-removed': await app.screenshot() });

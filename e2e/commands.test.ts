@@ -3,7 +3,7 @@
 // popup of the chat's commands it opens, with each command's card (see
 // ui/src/components/claude-input/ and its components' notes).
 import { test, type TestContext } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -32,7 +32,7 @@ const RUN_TIME = { name: /^Running · (\d+m )?\d+s$/, within: { selector: '[role
 // An app in which Claude has started the dev server, which still runs and has printed
 // that it's ready, as the line under its step says.
 async function running(t: TestContext) {
-  const app = await Computer.make(t).startApp({ claude: [devServer(false)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServer(false)], outputs: OUTPUT });
   await app.send('Start the dev server');
   await app.find(/Local:\s+http:\/\/localhost:5173\//);
   return app;
@@ -40,7 +40,7 @@ async function running(t: TestContext) {
 
 test('a command running in the background shows the last line it printed, and the commands pill counts it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: [devServer(false)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServer(false)], outputs: OUTPUT });
 
   // When
   await app.send('Start the dev server');
@@ -54,7 +54,7 @@ test('the commands pill opens the popup of the commands Claude ran in the backgr
   // Given
   // One that has ended, as how long a running one has run, counting up, moves its row's
   // end each second.
-  const app = await Computer.make(t).startApp({ claude: [devServer(true)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServer(true)], outputs: OUTPUT });
   await app.send('Start the dev server');
   await app.find(/^Exited 0 after \d+s/);
 
@@ -81,7 +81,7 @@ test("a command's row opens its card, with what it has printed", { timeout: TIME
 
 test('a command that has ended says how, and after how long', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: [devServer(true)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServer(true)], outputs: OUTPUT });
 
   // When
   await app.send('Start the dev server');

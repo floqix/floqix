@@ -6,15 +6,16 @@ import type { TestContext } from 'node:test';
 import { App } from './app.ts';
 import type { AppOptions } from './interfaces/AppOptions.ts';
 
-// The computer one test's app runs on, as on a new one: a folder of its own, in the
-// system's temporary folder, holding the app's data folder (data), the home folder it
-// sees (home), the folder it starts in (start), its temporary folder (temp), where it
-// copies the files attached to a message, and whatever the test puts there, such as a
-// project's folder. The app finds no claude there (see App.environment), and nothing it
-// does reaches yours. It's deleted once the test ends, with every app started on it
-// closed first, as their coverage is saved as they close (see App.close).
-export class Computer {
-  // The test's name, for the screenshot an app on it takes when the test fails (see
+// The folders one test starts the app in, made empty for it in the system's temporary
+// folder: the app's data folder (data), the home folder it sees (home), the folder it
+// starts in (start), its temporary folder (temp), where it copies the files attached to a
+// message, and whatever the test puts beside them first, such as a project's folder or
+// the sessions the app opens with. So the app starts as it does the first time, finds no
+// claude (see App.environment), and changes nothing of yours. They're deleted once the
+// test ends, with every app started in them closed first, as an app saves its coverage
+// as it closes (see App.close).
+export class AppFolders {
+  // The test's name, for the screenshot an app in them takes when the test fails (see
   // App.waitFor).
   readonly test: string;
   readonly root: string;
@@ -35,31 +36,31 @@ export class Computer {
     this.temp = this.folder('temp');
   }
 
-  // A new computer for the test t, deleted once it ends.
+  // New folders for the test t, deleted once it ends.
   static make(t: TestContext) {
     // realpath, as on macOS the temporary folder is a link, and the app names folders
     // as they really are.
-    const computer = new Computer(t.name, fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-'))));
-    t.after(() => computer.dispose());
-    return computer;
+    const folders = new AppFolders(t.name, fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-'))));
+    t.after(() => folders.dispose());
+    return folders;
   }
 
-  // Starts the app on this computer (see App.start).
+  // Starts the app in these folders (see App.start).
   async startApp(options: AppOptions = {}) {
     const app = await App.start(this, options);
     this.apps.push(app);
     return app;
   }
 
-  // The folder at parts, from the computer's own, made if it isn't there.
+  // The folder at parts, from the root of these folders, made if it isn't there.
   folder(...parts: string[]) {
     const folder = path.join(this.root, ...parts);
     fs.mkdirSync(folder, { recursive: true });
     return folder;
   }
 
-  // Writes contents, text or bytes, into the file at parts, from the computer's own
-  // folder, making the folders it's in, and resolves with its path.
+  // Writes contents, text or bytes, into the file at parts, from the root of these
+  // folders, making the folders it's in, and resolves with its path.
   write(parts: string[], contents: string | Buffer) {
     const file = path.join(this.root, ...parts);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -72,7 +73,7 @@ export class Computer {
   repository(name: string, files: Record<string, string>) {
     const folder = this.folder(name);
     for (const [file, text] of Object.entries(files)) this.write([name, ...file.split('/')], text);
-    // Signed as no one, so it needs nothing of git's settings on this computer.
+    // Signed as no one, so it needs nothing of git's settings on this folders.
     const git = (...args: string[]) => {
       const run = spawnSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', ...args], { cwd: folder, encoding: 'utf8' });
       if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
@@ -91,7 +92,7 @@ export class Computer {
     for (const [id, chat] of Object.entries(chats)) this.write(['data', 'sessions', `${id}.json`], JSON.stringify(chat));
   }
 
-  // Closes each app still running on it, then deletes its folder.
+  // Closes each app still running in them, then deletes them.
   private async dispose() {
     for (const app of this.apps) await app.dispose();
     // On Windows, Chromium's helpers can hold a file in it for a moment after the app quits.

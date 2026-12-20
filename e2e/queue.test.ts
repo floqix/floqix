@@ -2,7 +2,7 @@
 // be edited, deleted, moved, or sent all at once when you stop Claude (see
 // ui/src/components/claude-input/components/text-box/components/queued-messages/).
 import { test, type TestContext } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -19,7 +19,7 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 async function queued(t: TestContext, messages: string[] = []) {
   const running = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').reply('All 12 tests pass.').lines;
   const answer = new Turn().thinking().reply('The build works and the docs are up to date.').lines;
-  const app = await Computer.make(t).startApp({ claude: [running, answer] });
+  const app = await AppFolders.make(t).startApp({ claude: [running, answer] });
   await app.send('Check the build');
   await app.find(/^Run the tests/);
   for (const message of messages) await app.send(message);
@@ -63,7 +63,7 @@ test('deleting a queued message takes it out of the queue', { timeout: TIMEOUT }
 
   // When
   await app.click({ name: 'Delete queued message', nth: 1 });
-  await app.gone('Then deploy it');
+  await app.waitUntilGone('Then deploy it');
 
   // Then
   Screenshots.check({ 'queue-deleted': await app.screenshot({ mask: [THINKING_ROW] }) });
@@ -87,7 +87,7 @@ test('folding the queue hides every queued message', { timeout: TIMEOUT }, async
 
   // When
   await app.click('2 Queued Messages');
-  await app.gone('Then build it');
+  await app.waitUntilGone('Then build it');
 
   // Then
   Screenshots.check({ 'queue-folded': await app.screenshot({ mask: [THINKING_ROW] }) });

@@ -3,7 +3,7 @@
 // card for each subagent and its transcript (see ui/src/components/claude-input/
 // components/agent-step/, agent-map/ and text-box/).
 import { test, type TestContext } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -44,21 +44,21 @@ const AGENTS = agents(true);
 // An app in which Claude has answered with its subagents' work (see AGENTS), and its
 // subagent in the background has ended since.
 async function agentsDone(t: TestContext) {
-  const app = await Computer.make(t).startApp({ claude: [AGENTS] });
+  const app = await AppFolders.make(t).startApp({ claude: [AGENTS] });
   await app.send('How many beds are there, and is the rota right?');
   await app.find(/^There are 24 raised beds\. A subagent/);
-  await app.gone(/^Working in the background/);
+  await app.waitUntilGone(/^Working in the background/);
   return app;
 }
 
 test('a subagent shows on a timeline, with its prompt and its calls, and one in the background says how it ended', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: [AGENTS] });
+  const app = await AppFolders.make(t).startApp({ claude: [AGENTS] });
 
   // When
   await app.send('How many beds are there, and is the rota right?');
   await app.find(/^There are 24 raised beds\. A subagent/);
-  await app.gone(/^Working in the background/);
+  await app.waitUntilGone(/^Working in the background/);
 
   // Then
   Screenshots.check({ 'agents-timeline': await app.screenshot() });
@@ -66,7 +66,7 @@ test('a subagent shows on a timeline, with its prompt and its calls, and one in 
 
 test('a subagent at work in the background says what it does, and the agents pill counts it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: [agents(false)] });
+  const app = await AppFolders.make(t).startApp({ claude: [agents(false)] });
 
   // When
   await app.send('How many beds are there, and is the rota right?');
@@ -122,7 +122,7 @@ test("the back arrow on a subagent's card goes back to the agent map", { timeout
 
   // When
   await app.click('Back');
-  await app.gone('Open transcript');
+  await app.waitUntilGone('Open transcript');
 
   // Then
   Screenshots.check({ 'agents-map': await app.screenshot() });

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Computer } from './computer.ts';
+import type { AppFolders } from './appFolders.ts';
 import { DevTools } from './devTools.ts';
 import type { AppOptions } from './interfaces/AppOptions.ts';
 import type { Locator } from './interfaces/Locator.ts';
@@ -38,7 +38,7 @@ type Key = { key: string; code: string; keyCode: number; text?: string };
 type Modifiers = { alt?: boolean; ctrl?: boolean; meta?: boolean; shift?: boolean };
 
 // The app, run from ui/ on what `npm run build` put in ui/dist/, as `npm start` runs it,
-// on a computer of its own (see Computer). It runs hidden (see main.ts), so it never
+// in folders of its own (see AppFolders). It runs hidden (see main.ts), so it never
 // shows a window, here or on GitHub's machines: its page draws offscreen at 800 by 600,
 // and the tests reach it over Chromium's DevTools protocol, and use it there as a user
 // would, with the mouse and the keyboard.
@@ -176,10 +176,10 @@ export class App {
     this.test = test;
   }
 
-  // Starts the app on computer, with its data folder and its home folder there, in its
+  // Starts the app in folders, with its data folder and its home folder there, in its
   // folder start, as on its first start unless the test has put sessions there, and the
   // options given.
-  static async start(computer: Computer, options: AppOptions = {}) {
+  static async start(folders: AppFolders, options: AppOptions = {}) {
     if (!fs.existsSync(path.join(App.UI, 'dist', 'index.html'))) {
       throw new Error("The app isn't built: run npm run build in ui/ first.");
     }
@@ -187,17 +187,17 @@ export class App {
     // Port 0 lets Chromium pick a free port, which it prints as it starts. --disable-gpu
     // has Chromium draw on the processor, as it does on GitHub's machines, which have no
     // graphics card, as a graphics card smooths the edges of icons a little differently.
-    const args = [App.UI, '--hidden', `--user-data-dir=${computer.data}`, '--remote-debugging-port=0', '--enable-logging', '--disable-gpu'];
+    const args = [App.UI, '--hidden', `--user-data-dir=${folders.data}`, '--remote-debugging-port=0', '--enable-logging', '--disable-gpu'];
     if (options.claude === true) args.push('--mock-claude');
     else if (options.claude) {
       const script = { turns: options.claude, outputs: options.outputs ?? {} };
-      args.push(`--mock-claude=${computer.write(['claude-turns.json'], JSON.stringify(script))}`);
+      args.push(`--mock-claude=${folders.write(['claude-turns.json'], JSON.stringify(script))}`);
     }
     args.push(...(options.args ?? []));
     const child = spawn(electron, args, {
-      cwd: computer.start,
+      cwd: folders.start,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: App.environment(computer, options),
+      env: App.environment(folders, options),
     });
     const printed: string[] = [];
     child.stdout.on('data', (chunk: Buffer) => printed.push(chunk.toString()));
@@ -212,7 +212,7 @@ export class App {
         const targets = (await response.json()) as { type: string; webSocketDebuggerUrl: string }[];
         return targets.find((each) => each.type === 'page');
       });
-      const app = new App(child, await DevTools.connect(target.webSocketDebuggerUrl), printed, computer.test);
+      const app = new App(child, await DevTools.connect(target.webSocketDebuggerUrl), printed, folders.test);
       await app.page.send('Emulation.setDeviceMetricsOverride', { width: App.WIDTH, height: App.HEIGHT, deviceScaleFactor: 1, mobile: false });
       await app.page.send('Page.enable');
       // React has mounted once the root element has its container's key, and the text is
@@ -260,7 +260,7 @@ export class App {
   }
 
   // Waits until nothing target points at shows on the page.
-  async gone(target: Target) {
+  async waitUntilGone(target: Target) {
     await this.waitFor(`${App.describe(target)} to go`, 100, async () => (await this.locate(target, false)) === null);
   }
 
@@ -479,7 +479,7 @@ export class App {
 
   // Waits until the app has printed something that pattern finds, such as what a hidden
   // app logs in place of a link it would open, and resolves with that line.
-  async printedLine(pattern: RegExp) {
+  async waitForPrinted(pattern: RegExp) {
     return this.waitFor(`the app to print ${pattern}`, 100, async () => this.output().split(/\r?\n/).find((line) => pattern.test(line)));
   }
 
@@ -513,31 +513,31 @@ export class App {
     throw new Error("Gave up waiting for another test's download of Electron.");
   }
 
-  // The environment the app runs in: this one, with the home folder computer's and claude
+  // The environment the app runs in: this one, with the home folder that of folders, claude
   // out of reach, and the stand-ins for what differs from one computer and one run to the
   // next in its main process (see standIns.cts). The app runs claude when it finds it, in
   // ~/.local/bin or on PATH (see ui/src/components/claude-input/claudeCommand.main.ts), to
   // show the model claude works with in the text box. GitHub's machines don't have claude,
   // so here the app gets an empty home folder, HOME on macOS and Linux and USERPROFILE on
   // Windows, and a PATH without the folders that hold claude, to look as it does there.
-  private static environment(computer: Computer, options: AppOptions) {
+  private static environment(folders: AppFolders, options: AppOptions) {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
     const pathName = Object.keys(process.env).find((name) => name.toUpperCase() === 'PATH') ?? 'PATH';
-    const folders = (process.env[pathName] ?? '').split(path.delimiter);
-    const withoutClaude = folders.filter((folder) => !['claude', 'claude.exe', 'claude.cmd'].some((file) => fs.existsSync(path.join(folder, file))));
+    const onPath = (process.env[pathName] ?? '').split(path.delimiter);
+    const withoutClaude = onPath.filter((folder) => !['claude', 'claude.exe', 'claude.cmd'].some((file) => fs.existsSync(path.join(folder, file))));
     // NODE_OPTIONS takes a path with spaces in double quotes, with each backslash doubled,
     // as JSON.stringify writes it. With coverage on, pageCoverage.cts goes in too, to
     // collect the page's coverage.
     const required = [App.STAND_INS, ...(App.COVERAGE ? [App.PAGE_COVERAGE] : [])].map((file) => `--require ${JSON.stringify(file)}`);
     return {
       ...process.env,
-      HOME: computer.home,
-      USERPROFILE: computer.home,
+      HOME: folders.home,
+      USERPROFILE: folders.home,
       // The temporary folder, as each system names it, where the app copies the files
       // attached to a message (see ui/src/components/claude-input/attachments.main.ts).
-      TMPDIR: computer.temp,
-      TMP: computer.temp,
-      TEMP: computer.temp,
+      TMPDIR: folders.temp,
+      TMP: folders.temp,
+      TEMP: folders.temp,
       [pathName]: withoutClaude.join(path.delimiter),
       // Set, it would run Electron as plain Node, as some tools set it for their own children.
       ELECTRON_RUN_AS_NODE: undefined,

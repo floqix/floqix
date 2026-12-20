@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app.ts';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
@@ -49,9 +49,9 @@ const MARKDOWN = [
 // An app in which the message sent has had Claude's answer, from turn, with the folder
 // the chat works in holding the hose rota.
 async function answered(t: TestContext, turn: TurnLine[]) {
-  const computer = Computer.make(t);
-  computer.write(['start', 'rota.md'], '# Hose rota\n');
-  const app = await computer.startApp({ claude: [turn] });
+  const folders = AppFolders.make(t);
+  folders.write(['start', 'rota.md'], '# Hose rota\n');
+  const app = await folders.startApp({ claude: [turn] });
   await app.send('What does the committee want?');
   await app.find({ name: /^Worked for \d+s$/ });
   return app;
@@ -157,7 +157,7 @@ test('a link to a web page in a reply opens in the browser', { timeout: TIMEOUT 
   // When
   await app.click("the city's page on gardens");
   // An app run hidden, as the tests run it, says what it would open.
-  const line = await app.printedLine(/Hidden, so not opening https?:/);
+  const line = await app.waitForPrinted(/Hidden, so not opening https?:/);
 
   // Then
   assert.match(line, /Hidden, so not opening https:\/\/example\.com\/gardens$/);
@@ -169,7 +169,7 @@ test("a link to a file in a reply opens it in the system's app for it", { timeou
 
   // When
   await app.click('the hose rota');
-  const line = await app.printedLine(/Hidden, so not (opening|showing) .*rota/);
+  const line = await app.waitForPrinted(/Hidden, so not (opening|showing) .*rota/);
 
   // Then
   assert.match(line, /Hidden, so not opening .*[\\/]start[\\/]rota\.md$/);
@@ -189,9 +189,9 @@ test('a turn that went wrong says the agent ran into a problem, and why', { time
 
 test("a message in a project whose folder has gone says so, as claude can't start there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const computer = Computer.make(t);
-  computer.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
-  const app = await computer.startApp({ claude: true });
+  const folders = AppFolders.make(t);
+  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
+  const app = await folders.startApp({ claude: true });
 
   // When
   await app.send('Sum up notes.txt');

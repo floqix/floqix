@@ -3,7 +3,7 @@
 // which stops Claude (see ui/src/components/claude-input/components/text-box/components/
 // permission-prompt/).
 import { test, type TestContext } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
@@ -44,7 +44,7 @@ const EDITING = new Turn().call('edit-1', 'Edit', EDIT).ask('ask-1', ASK_EDIT).r
 // An app whose Claude, for the message sent, waits on the card for an answer to its
 // request in turn.
 async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
-  const app = await Computer.make(t).startApp({ claude: [turn] });
+  const app = await AppFolders.make(t).startApp({ claude: [turn] });
   await app.send('Note that every bed is tended');
   await app.find('Allow once');
   return app;
@@ -52,7 +52,7 @@ async function asking(t: TestContext, turn: TurnLine[] = EDITING) {
 
 test('Claude asks before it edits a file, with the change as a diff, in the text box\'s place', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: [EDITING] });
+  const app = await AppFolders.make(t).startApp({ claude: [EDITING] });
 
   // When
   await app.send('Note that every bed is tended');
@@ -160,7 +160,7 @@ test('Claude asks before it runs a command, showing the command', { timeout: TIM
     tool_use_id: 'bash-1',
   };
   const turn = new Turn().call('bash-1', 'Bash', command).ask('ask-1', ask).result('bash-1', 'Built in 2.1s.').reply('The site is built.').lines;
-  const app = await Computer.make(t).startApp({ claude: [turn] });
+  const app = await AppFolders.make(t).startApp({ claude: [turn] });
 
   // When
   await app.send('Build the site');

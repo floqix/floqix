@@ -3,7 +3,7 @@
 // ui/src/components/claude-input/components/chat-side-panel/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app.ts';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 
 const TIMEOUT = 300_000;
@@ -22,7 +22,7 @@ function panel(app: App, open: boolean) {
 // An app with its side panel open, wide enough, when wide asks, for the panel to grow,
 // as it leaves the chat no less than 480px.
 async function opened(t: TestContext, wide = false) {
-  const app = await Computer.make(t).startApp();
+  const app = await AppFolders.make(t).startApp();
   if (wide) await app.resize(1600, 600);
   await app.click('Open side panel');
   await panel(app, true);
@@ -31,7 +31,7 @@ async function opened(t: TestContext, wide = false) {
 
 test("the side panel's button opens it, sliding in from the right", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp();
+  const app = await AppFolders.make(t).startApp();
 
   // When
   await app.click('Open side panel');

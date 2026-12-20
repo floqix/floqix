@@ -5,7 +5,7 @@
 // .github/workflows/e2e.yml).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 
 // Each step that waits gives up first, with a message that names it (see lib/app.ts), so
@@ -14,10 +14,10 @@ const TIMEOUT = 300_000;
 
 test('the app starts as on a new computer, looking as it did', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const computer = Computer.make(t);
+  const folders = AppFolders.make(t);
 
   // When
-  const app = await computer.startApp();
+  const app = await folders.startApp();
 
   // Then
   Screenshots.check({ app: await app.screenshot() });
@@ -25,7 +25,7 @@ test('the app starts as on a new computer, looking as it did', { timeout: TIMEOU
 
 test('the app quits, with code 0, when its window closes', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp();
+  const app = await AppFolders.make(t).startApp();
 
   // When
   const code = await app.close();
@@ -39,7 +39,7 @@ const titleBar = { timeout: TIMEOUT, skip: process.platform !== 'win32' && 'The 
 
 test("the title bar's close button quits the app, where the page draws the title bar", titleBar, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp();
+  const app = await AppFolders.make(t).startApp();
 
   // When
   const code = await app.quitBy(() => app.click({ selector: 'button', name: 'Close' }));

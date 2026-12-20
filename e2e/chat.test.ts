@@ -3,7 +3,7 @@
 // steering a message into its turn, a long message folded, and the conversation's
 // scrollbar (see ui/src/components/claude-input/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
-import { Computer } from './lib/computer.ts';
+import { AppFolders } from './lib/appFolders.ts';
 import { Screenshots } from './lib/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -32,7 +32,7 @@ const RUNNING_TESTS = new Turn()
 // An app whose Claude is running the tests (see RUNNING_TESTS) for the message it was
 // sent, as the row at the end of the conversation says.
 async function runningTests(t: TestContext) {
-  const app = await Computer.make(t).startApp({ claude: [RUNNING_TESTS] });
+  const app = await AppFolders.make(t).startApp({ claude: [RUNNING_TESTS] });
   await app.send('Check the build');
   await app.find(/^Run the tests/);
   return app;
@@ -42,7 +42,7 @@ async function runningTests(t: TestContext) {
 // conversation's scrollbar to have a tick for each.
 async function threeTurns(t: TestContext) {
   const replies = ['The beds are rented by the season.', 'The committee meets monthly.', 'The supper is in September.'];
-  const app = await Computer.make(t).startApp({ claude: replies.map((reply) => answering(`${reply}\n\n${'More about it. '.repeat(60)}`)) });
+  const app = await AppFolders.make(t).startApp({ claude: replies.map((reply) => answering(`${reply}\n\n${'More about it. '.repeat(60)}`)) });
   for (const [index, message] of ['Who rents the beds?', 'When does the committee meet?', 'When is the supper?'].entries()) {
     await app.send(message);
     await app.waitForCount(WORKED_FOR, index + 1);
@@ -53,7 +53,7 @@ async function threeTurns(t: TestContext) {
 
 // An app with a message of sixteen lines answered, folded to ten.
 async function longMessage(t: TestContext) {
-  const app = await Computer.make(t).startApp({ claude: [answering('That is the whole list.')] });
+  const app = await AppFolders.make(t).startApp({ claude: [answering('That is the whole list.')] });
   const lines = Array.from({ length: 16 }, (_, index) => `${index + 1}. Water the bed in row ${index + 1}`);
   await app.click('Prompt');
   await app.type(lines.join('\n'));
@@ -64,7 +64,7 @@ async function longMessage(t: TestContext) {
 
 test("a message gets Claude's reply, under how long Claude worked, and the session takes its name", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ claude: true });
 
   // When
   await app.send('Sum up notes.txt');
@@ -77,7 +77,7 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
 
 test('the steps Claude took open under how long it worked, each onto what it did', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: true });
+  const app = await AppFolders.make(t).startApp({ claude: true });
   await app.send('Sum up notes.txt');
   await app.find(/^The Elm Street community garden/);
 
@@ -117,7 +117,7 @@ test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
 test('a queued message steered into the turn under way is answered right after it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const reading = new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).wait(4_000).result('read-1', 'Garden notes').reply('The notes are about the garden.').lines;
-  const app = await Computer.make(t).startApp({ claude: [reading, answering('Twenty-four beds.')] });
+  const app = await AppFolders.make(t).startApp({ claude: [reading, answering('Twenty-four beds.')] });
   await app.send('Read notes.txt');
   await app.find(/^Read(ing)? notes\.txt$/);
   await app.send('How many beds are there?');
@@ -132,7 +132,7 @@ test('a queued message steered into the turn under way is answered right after i
 
 test('a long message folds to ten lines, with Show more', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await Computer.make(t).startApp({ claude: [answering('That is the whole list.')] });
+  const app = await AppFolders.make(t).startApp({ claude: [answering('That is the whole list.')] });
   const lines = Array.from({ length: 16 }, (_, index) => `${index + 1}. Water the bed in row ${index + 1}`);
   await app.click('Prompt');
   await app.type(lines.join('\n'));
@@ -188,7 +188,7 @@ test('Jump to latest takes you back to the newest message', { timeout: TIMEOUT }
 
   // When
   await app.click('Jump to latest');
-  await app.gone('Jump to latest');
+  await app.waitUntilGone('Jump to latest');
 
   // Then
   Screenshots.check({ 'chat-latest': await app.screenshot() });
