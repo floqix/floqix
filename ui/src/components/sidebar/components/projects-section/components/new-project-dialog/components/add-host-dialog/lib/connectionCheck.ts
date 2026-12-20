@@ -23,6 +23,9 @@ export class ConnectionCheck {
   // How long a step runs before the popup says it's still trying, in ms.
   private static readonly SLOW_MS = 2000;
 
+  // How long Add host says Connected before the host is added, in ms.
+  private static readonly HOLD_MS = 650;
+
   // Tells the popup where the check is, which draws it again.
   private readonly setState: (state: CheckState) => void;
   // The name of the check under way, or null, so the answers of one that was ended are
@@ -52,6 +55,16 @@ export class ConnectionCheck {
     useEffect(() => () => connectionCheck.end(), []);
 
     return [state, connectionCheck];
+  }
+
+  // Calls add once the popup's check has connected (state) and Add host has said so for a
+  // moment, unless the popup closes (open) first.
+  static useAfterConnected(state: CheckState, open: boolean, add: () => void) {
+    useEffect(() => {
+      if (state.phase !== 'connected' || !open) return undefined;
+      const timer = window.setTimeout(add, ConnectionCheck.HOLD_MS);
+      return () => window.clearTimeout(timer);
+    }, [state.phase, open]);
   }
 
   // Checks the host that line says how to reach (see HostLine), from the first step,
