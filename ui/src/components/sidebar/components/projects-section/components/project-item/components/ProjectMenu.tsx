@@ -3,6 +3,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
 // The ⋯ on a project's row and the menu it opens: Rename, then below a line, Delete
 // project. Choosing one calls onRename or onDelete; ProjectItem turns the name into a
@@ -33,9 +34,7 @@ export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
   // have moved it on by then, to the field to rename the project in or the popup that
   // asks before deleting it, so it stays there.
   function handleCloseAutoFocus(event: Event) {
-    const active = document.activeElement;
-    const menu = event.currentTarget;
-    if (active && active !== document.body && menu instanceof Node && !menu.contains(active)) event.preventDefault();
+    MenuFocus.keepWhereChoiceMovedIt(event);
   }
 
   return (
