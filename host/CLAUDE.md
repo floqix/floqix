@@ -54,7 +54,7 @@ The SSH server (`sshd_config`, `src/ssh.ts`):
 
 In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
-- It's TypeScript as the app's main process is (see "TypeScript" in `ui/CLAUDE.md`): Node runs it as it is, with no build, so use only TypeScript that can simply be removed, and import our own files with their `.ts` extension.
+- It's TypeScript, which Node runs as it is, with no build, as it runs the app's main process. Write it as the `coding-style` skill says (`.claude/skills/coding-style/SKILL.md`, at the repository's root): each file a class, each interface in a file of its own, and only TypeScript that can simply be removed.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
 - The tests run a stand-in for claude, `src/fakeClaude.ts`, and share their helpers in `src/testing.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`.
 - The server runs on Linux only, in the container, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `socketPath` in `src/testing.ts`), and the test of a socket file left behind is skipped. So run them on Linux as well, in the toolbox (see `toolbox/CLAUDE.md`): `docker compose -f toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
