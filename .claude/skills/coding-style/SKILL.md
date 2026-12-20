@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, the TypeScript we use and avoid, how files and folders are named, and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, the TypeScript we use and avoid, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "TypeScript" and "Naming files and folders" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "TypeScript", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
 
 ## Classes
 
@@ -48,6 +48,38 @@ Files are named as in React's own examples, Vite's React template and Airbnb's J
 - A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `ui/CLAUDE.md`), not beside the component.
 - In an import, write each name's case exactly as it is on disk: Windows and macOS find `sidebar/` when an import says `Sidebar/`, and Vite builds it without a warning, so only Linux would catch the mistake.
 - To change only a name's case, use `git mv`, as git on Windows and macOS misses the change otherwise. A folder has to go through another name, as `git mv Foo foo` fails on Windows: `git mv Foo foo-renaming`, then `git mv foo-renaming foo`.
+
+## Tests
+
+As the user asked, every test has three sections and one assertion, so each reads as one case, what it starts from, what happens and what comes of it, and a failure names the one thing that broke.
+
+- The sections come in this order, each opened by a comment line of its own: `// Given`, what the test sets up; `// When`, the one thing it does; and `// Then`, what it checks. Other comments go inside them as usual, and a blank line comes before `// When` and `// Then`.
+- A test has one assertion. When what it checks is an object with several fields, keep it one test: build the whole object you expect, then compare it in one assertion, rather than one assertion for each field. A field whose value changes from run to run, such as a time, takes its value from what you check, as `startedAt` does here:
+
+  ```ts
+  // When
+  const [info] = processes.list();
+
+  // Then
+  const expected = { process: 'first', args: ['-p', '--verbose'], cwd, startedAt: info.startedAt, running: false, input: 2, seq: listener.events.length, exit: { code: 0, signal: null } };
+  assert.deepEqual(info, expected);
+  ```
+
+- When a test would check separate things, such as what a call answers and what it leaves on disk, make it a test for each, named for what it checks. Set up what they share through a helper, so each still reads whole.
+- Cases of one rule, such as the inputs a parser takes, are a test each, or one assertion over all of them, such as `assert.deepEqual(names.map(Attachments.isImageFile), [true, false])`. Not a loop of assertions.
+- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with the kept one: that call is the test's one assertion. A wait that fails when it runs out of time, such as `await listener.until(Testing.ended)`, isn't an assertion: it goes in `When`.
+- When what you check is that something fails, `When` holds the call, as a promise or in a function, and `Then` asserts it:
+
+  ```ts
+  // When
+  const saving = Attachments.savePastedImage('text/html', PNG);
+
+  // Then
+  await assert.rejects(saving, /Only a PNG, JPEG, GIF or WebP image can be pasted/);
+  ```
+
+  For a call that throws, `When` holds it in a function, such as `const write = () => processes.write('typing', 3, 'c\n');`, and `Then` asserts `assert.throws(write, /came before input 2/);`.
+- A test that skips itself, such as where claude isn't installed, does so at the top of `Given`, and cleanup, such as `t.after(() => …)`, goes in `Given` beside what it cleans up.
 
 ## Components
 
