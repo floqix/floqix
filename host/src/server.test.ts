@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { createProcesses } from './processes.ts';
-import { PROTOCOL, type Method, type Response } from './protocol.ts';
+import { Protocol, type Method, type Response } from './protocol.ts';
 import { listen } from './server.ts';
 import { ended, eventStore, FAKE_CLAUDE, printed, socketPath, tempFolder, waitFor } from './testing.ts';
 
@@ -86,16 +86,16 @@ function processesOf(response: Response) {
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
   const app = await connectTo(await startServer(t));
   assert.match(errorOf(await app.request('list', {})), /Say hello first/);
-  assert.match(errorOf(await app.request('hello', { protocol: PROTOCOL + 1 })), /update the host's container/);
-  assert.match(errorOf(await app.request('hello', { protocol: PROTOCOL - 1 })), /update the app/);
-  assert.deepEqual(resultOf(await app.request('hello', { protocol: PROTOCOL })), { protocol: PROTOCOL });
+  assert.match(errorOf(await app.request('hello', { protocol: Protocol.PROTOCOL + 1 })), /update the host's container/);
+  assert.match(errorOf(await app.request('hello', { protocol: Protocol.PROTOCOL - 1 })), /update the app/);
+  assert.deepEqual(resultOf(await app.request('hello', { protocol: Protocol.PROTOCOL })), { protocol: Protocol.PROTOCOL });
   assert.deepEqual(resultOf(await app.request('list', {})), { processes: [] });
   await app.close();
 });
 
 test('turns down what it can’t take, says why, and goes on', async (t) => {
   const app = await connectTo(await startServer(t));
-  await app.request('hello', { protocol: PROTOCOL });
+  await app.request('hello', { protocol: Protocol.PROTOCOL });
   assert.match(errorOf(await app.raw('not json', null)), /wasn't JSON/);
   assert.match(errorOf(await app.raw('{"id": 7, "params": {}}', 7)), /has an id, a method/);
   assert.match(errorOf(await app.raw('{"id": 8, "method": "dance", "params": {}}', 8)), /no request called dance/);
@@ -111,7 +111,7 @@ test('keeps a process running through a dropped connection, and catches the app 
   const at = await startServer(t);
   const cwd = tempFolder();
   const first = await connectTo(at);
-  await first.request('hello', { protocol: PROTOCOL });
+  await first.request('hello', { protocol: Protocol.PROTOCOL });
   assert.deepEqual(resultOf(await first.request('start', { process: 'chat', args: ['-p'], cwd })), { seq: 0, input: 0, running: true });
   resultOf(await first.request('write', { process: 'chat', input: 1, data: 'one\n' }));
   await first.until((events) => printed(events).length === 2);
@@ -120,7 +120,7 @@ test('keeps a process running through a dropped connection, and catches the app 
   first.socket.destroy();
 
   const second = await connectTo(at);
-  await second.request('hello', { protocol: PROTOCOL });
+  await second.request('hello', { protocol: Protocol.PROTOCOL });
   resultOf(await second.request('write', { process: 'chat', input: 2, data: 'two\n' }));
   // Sent again, as the app sends what it isn't sure arrived, and written once.
   resultOf(await second.request('write', { process: 'chat', input: 2, data: 'two\n' }));
@@ -142,7 +142,7 @@ test('keeps a process running through a dropped connection, and catches the app 
 
 test('stops sending a connection the events of a process it has detached from', async (t) => {
   const app = await connectTo(await startServer(t));
-  await app.request('hello', { protocol: PROTOCOL });
+  await app.request('hello', { protocol: Protocol.PROTOCOL });
   resultOf(await app.request('start', { process: 'quiet', args: [], cwd: tempFolder() }));
   await app.until((events) => printed(events).length === 1);
   resultOf(await app.request('detach', { process: 'quiet' }));
@@ -168,7 +168,7 @@ test(
     const server = await listen(at, createProcesses({ dataDir: tempFolder() }));
     t.after(() => server.close());
     const app = await connectTo(at);
-    assert.deepEqual(resultOf(await app.request('hello', { protocol: PROTOCOL })), { protocol: PROTOCOL });
+    assert.deepEqual(resultOf(await app.request('hello', { protocol: Protocol.PROTOCOL })), { protocol: Protocol.PROTOCOL });
     await app.close();
   },
 );

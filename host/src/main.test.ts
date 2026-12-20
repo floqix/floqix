@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PROTOCOL } from './protocol.ts';
+import { Protocol } from './protocol.ts';
 import { socketPath, tempFolder } from './testing.ts';
 
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
@@ -44,14 +44,14 @@ test('host-server serves, and host-server connect joins the app to it until the 
   });
 
   const app = hostServer(['connect'], where);
-  app.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: PROTOCOL } })}\n`);
+  app.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.PROTOCOL } })}\n`);
   app.child.stdin.write(`${JSON.stringify({ id: 2, method: 'list', params: {} })}\n`);
   app.child.stdin.end();
   assert.equal(await app.ended(), 0);
   assert.deepEqual(
     app.output().trim().split('\n').map((line) => JSON.parse(line)),
     [
-      { id: 1, result: { protocol: PROTOCOL } },
+      { id: 1, result: { protocol: Protocol.PROTOCOL } },
       { id: 2, result: { processes: [] } },
     ],
   );

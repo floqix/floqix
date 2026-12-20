@@ -12,7 +12,7 @@ import { openLog, type EventLog } from './eventLog.ts';
 import type { Exit } from './interfaces/Exit.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
-import { PROCESS_NAME, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
+import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 
 // Where a process's events go, such as a connection: each as text of one or more whole
 // lines, each with its line break.
@@ -132,7 +132,7 @@ export function createProcesses({ dataDir, command = 'claude', commandArgs = [],
   for (const entry of fs.readdirSync(dataDir)) {
     if (!entry.endsWith('.json')) continue;
     const name = entry.slice(0, -'.json'.length);
-    const started = PROCESS_NAME.test(name) ? startedOf(path.join(dataDir, entry)) : undefined;
+    const started = Protocol.PROCESS_NAME.test(name) ? startedOf(path.join(dataDir, entry)) : undefined;
     if (!started) {
       log(`passed over ${entry}, which isn't a process's`);
       continue;
@@ -162,7 +162,7 @@ export function createProcesses({ dataDir, command = 'claude', commandArgs = [],
   // follows from its first event. Turned down for a name that can't name a process, or
   // names one already, and for a folder that isn't there.
   function start(name: string, args: string[], cwd: string, listener: Listener): ProcessState {
-    if (!PROCESS_NAME.test(name)) {
+    if (!Protocol.PROCESS_NAME.test(name)) {
       throw new Refusal(`"${name}" can't name a process: use letters, digits, dots, dashes and underscores.`);
     }
     if (processes.has(name)) throw new Refusal(`There's a process named ${name} already.`);

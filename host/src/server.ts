@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import { Refusal, type Listener, type Processes } from './processes.ts';
-import { PROTOCOL, SIGNALS, type Response } from './protocol.ts';
+import { Protocol, type Response } from './protocol.ts';
 
 // The longest request a connection may send, in characters. A message to claude can carry
 // images, so it's generous, but it keeps one connection from filling the server's memory.
@@ -41,8 +41,8 @@ function count(params: Params, name: string, least: number) {
 
 function signal(params: Params) {
   if (params.signal === undefined) return undefined;
-  const known = SIGNALS.find((each) => each === params.signal);
-  if (!known) throw new Refusal(`signal has to be one of ${SIGNALS.join(', ')}.`);
+  const known = Protocol.SIGNALS.find((each) => each === params.signal);
+  if (!known) throw new Refusal(`signal has to be one of ${Protocol.SIGNALS.join(', ')}.`);
   return known;
 }
 
@@ -152,12 +152,12 @@ export function serve(socket: net.Socket, processes: Processes, log: (message: s
   function answer(id: number | string, method: string, params: Params) {
     if (method === 'hello') {
       const protocol = count(params, 'protocol', 0);
-      if (protocol !== PROTOCOL) {
-        const which = protocol < PROTOCOL ? 'the app' : "the host's container";
-        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${PROTOCOL}: update ${which}.`);
+      if (protocol !== Protocol.PROTOCOL) {
+        const which = protocol < Protocol.PROTOCOL ? 'the app' : "the host's container";
+        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.PROTOCOL}: update ${which}.`);
       }
       greeted = true;
-      return reply({ id, result: { protocol: PROTOCOL } });
+      return reply({ id, result: { protocol: Protocol.PROTOCOL } });
     }
     if (!greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
     switch (method) {

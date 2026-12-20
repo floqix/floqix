@@ -13,18 +13,8 @@
 import type { Exit } from './interfaces/Exit.ts';
 import type { Requests } from './interfaces/Requests.ts';
 
-// Changes whenever a message changes in a way the other side would misread. The app says
-// which it speaks in hello, and the server takes requests only from an app that speaks
-// its own.
-export const PROTOCOL = 1;
-
-// What can name a process: letters, digits, dots, dashes and underscores, starting with
-// a letter or a digit, as the name is also that of the process's files on the host.
-export const PROCESS_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
-
-// The signals kill sends.
-export const SIGNALS = ['SIGINT', 'SIGTERM', 'SIGKILL'] as const;
-export type Signal = (typeof SIGNALS)[number];
+// One of the signals kill sends (see Protocol.SIGNALS).
+export type Signal = (typeof Protocol.SIGNALS)[number];
 
 export type Empty = Record<string, never>;
 
@@ -43,3 +33,17 @@ export type ProcessEventBody =
   | ({ type: 'exit' } & Exit);
 
 export type ProcessEvent = { process: string; seq: number } & ProcessEventBody;
+
+export class Protocol {
+  // Changes whenever a message changes in a way the other side would misread. The app says
+  // which it speaks in hello, and the server takes requests only from an app that speaks
+  // its own.
+  static readonly PROTOCOL = 1;
+
+  // What can name a process: letters, digits, dots, dashes and underscores, starting with
+  // a letter or a digit, as the name is also that of the process's files on the host.
+  static readonly PROCESS_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+  // The signals kill sends.
+  static readonly SIGNALS = ['SIGINT', 'SIGTERM', 'SIGKILL'] as const;
+}

@@ -19,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { EventMessage } from '../src/interfaces/EventMessage.ts';
 import type { Requests } from '../src/interfaces/Requests.ts';
-import { PROTOCOL, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
+import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
 import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
@@ -123,7 +123,7 @@ async function connect() {
     return response.result as Requests[M]['result'];
   }
 
-  assert.deepEqual(await request('hello', { protocol: PROTOCOL }), { protocol: PROTOCOL });
+  assert.deepEqual(await request('hello', { protocol: Protocol.PROTOCOL }), { protocol: Protocol.PROTOCOL });
   return {
     ...store,
     request,
@@ -163,7 +163,7 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
 // to them over SSH, with keys it makes, as the app does from another computer.
 const SSH_NAME = `${NAME}-ssh`;
 const OLD_NAME = `${NAME}-old`;
-const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: PROTOCOL } })}\n`;
+const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.PROTOCOL } })}\n`;
 
 // Makes an app's key in the check's own container, at file there, and gives its public
 // key, as the app makes its own (see AppKey in the app).
@@ -319,7 +319,7 @@ async function main() {
   await check('lets the app’s key in over SSH, to the host server alone', () => {
     const hello = ssh(SSH_NAME, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
-    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: PROTOCOL } });
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.PROTOCOL } });
     const command = ssh(SSH_NAME, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
     const forward = ssh(SSH_NAME, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
