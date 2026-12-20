@@ -80,7 +80,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
       open={open}
       onOpenChange={handleOpenChange}
       back
-      onClose={onClose}
+      onCloseBoth={onClose}
       wide={transcript}
       returnFocusTo={returnFocusTo}
       title={
