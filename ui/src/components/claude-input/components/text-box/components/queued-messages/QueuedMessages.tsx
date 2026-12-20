@@ -34,7 +34,7 @@ function upAndDownInList({ transform, activeNodeRect: row, containerNodeRect: li
 // Steering a message into the turn Claude is working on happens here. While Claude works
 // on a run (runId, null while it doesn't), Steer on a row, except the one being edited,
 // sends its message into the run (see SteerMessage.send), and so does Ctrl/Cmd+Enter in the
-// empty text box for the next message: each of those presses comes from TextBox as a new
+// empty text box for the next message: TextBox gives each of those presses a new id, in
 // steerNextRequest.
 // A message on its way keeps its place, and its row says so; once it's gone,
 // onSteered(message) hands it over, with when it went (at), to leave the queue and show
@@ -53,7 +53,7 @@ interface QueuedMessagesProps {
   messages: QueuedMessage[];
   editingId: string | null;
   runId: string | null;
-  steerNextRequest: symbol | undefined;
+  steerNextRequest: number;
   onSteered: (message: QueuedMessage & { at: number }) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
