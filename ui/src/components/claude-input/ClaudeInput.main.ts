@@ -42,7 +42,7 @@ import { contextOf } from './components/text-box/components/context-meter/Contex
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import type { ControlResponse } from './lib/interfaces/ControlResponse.main.ts';
 import type { Run } from './lib/interfaces/Run.main.ts';
-import type { WindowReading } from './lib/interfaces/WindowReading.main.ts';
+import type { RateLimitWindow } from './lib/interfaces/RateLimitWindow.main.ts';
 import type { RateLimitInfo } from './lib/interfaces/RateLimitInfo.main.ts';
 import type { TabClaude } from './lib/interfaces/TabClaude.main.ts';
 
@@ -193,11 +193,11 @@ async function folderProblem(cwd: string) {
 // with every chat, and UsageLimitSign shows it.
 function usageLimitOf(info: RateLimitInfo | undefined): UsageLimit | undefined {
   if (!info) return undefined;
-  const windows: (WindowReading & { window?: string })[] = Object.entries(info.unifiedWindows ?? {}).map(([window, reading]) => ({ window, ...reading }));
+  const windows: (RateLimitWindow & { window?: string })[] = Object.entries(info.unifiedWindows ?? {}).map(([window, reading]) => ({ window, ...reading }));
   if (windows.length === 0) windows.push({ ...info, window: info.rateLimitType });
   const known = windows.filter((reading) => Number.isFinite(reading.utilization) || reading.status === 'rejected');
   if (known.length === 0) return undefined;
-  const used = (reading: WindowReading) => (reading.status === 'rejected' ? 1 : (reading.utilization ?? 0));
+  const used = (reading: RateLimitWindow) => (reading.status === 'rejected' ? 1 : (reading.utilization ?? 0));
   // The fullest window, and of two as full, the one that resets later.
   const nearest = known.reduce((worst, reading) =>
     used(reading) > used(worst) || (used(reading) === used(worst) && (reading.resetsAt ?? 0) > (worst.resetsAt ?? 0)) ? reading : worst,
