@@ -68,7 +68,8 @@ export function ProjectsSection({
   onRemoveHost,
   ...listProps
 }: ProjectsSectionProps) {
-  const [open, fold] = SectionFold.useSectionFold('projects', tabs, selectedId);
+  const fold = SectionFold.useSectionFold('projects', tabs, selectedId);
+  const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
   // The host the New project popup opens on, when it opens from a host's row.
   const [creatingOn, setCreatingOn] = useState<number | undefined>(undefined);
@@ -79,7 +80,7 @@ export function ProjectsSection({
   const hostStatuses = HostStatuses.useHostStatuses();
 
   function handleToggle() {
-    fold.choose(!open);
+    fold.toggle();
   }
 
   function handleNewProject() {

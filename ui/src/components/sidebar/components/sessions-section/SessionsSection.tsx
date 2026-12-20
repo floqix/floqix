@@ -22,10 +22,11 @@ interface SessionsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
 }
 
 export function SessionsSection({ tabs, selectedId, onAddTab, ...listProps }: SessionsSectionProps) {
-  const [open, fold] = SectionFold.useSectionFold('sessions', tabs, selectedId);
+  const fold = SectionFold.useSectionFold('sessions', tabs, selectedId);
+  const open = fold.isOpen();
 
   function handleToggle() {
-    fold.choose(!open);
+    fold.toggle();
   }
 
   function handleAdd() {

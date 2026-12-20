@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Tab } from '@/lib/bridge';
 
 // The sidebar's sections that fold their lists away under their headings.
@@ -20,41 +20,59 @@ export class SectionFold {
   };
 
   private readonly section: Section;
-  // Draws the section again, with its list or without it.
-  private readonly setOpen: (open: boolean) => void;
+  // Whether the section shows its list, and what to tell when that changes.
+  private open: boolean;
+  private readonly listeners = new Set<() => void>();
   // The session selected when it last looked, so that only a new selection opens it.
   private shownSelection: number | null;
 
-  private constructor(section: Section, setOpen: (open: boolean) => void, selectedId: number | null) {
+  private constructor(section: Section, selectedId: number | null) {
     this.section = section;
-    this.setOpen = setOpen;
+    this.open = SectionFold.wasOpen(section);
     this.shownSelection = selectedId;
   }
 
-  // Whether section shows its list, as it was left when the app last closed, and the
-  // SectionFold that folds and opens it, for the section that calls it, made once for it.
-  // It opens when one of its sessions (tabs) is selected (selectedId) while it's folded.
-  static useSectionFold(section: Section, tabs: Tab[], selectedId: number | null): [boolean, SectionFold] {
-    const [open, setOpen] = useState(() => SectionFold.wasOpen(section));
-    const fold = useRef<SectionFold | null>(null);
-    fold.current ??= new SectionFold(section, setOpen, selectedId);
-    const sectionFold = fold.current;
+  // The fold of section, for the section that calls it, made once for it, folded or not
+  // as it was left when the app last closed, which draws the section again each time it
+  // folds or opens. It opens when one of its sessions (tabs) is selected (selectedId)
+  // while it's folded.
+  static useSectionFold(section: Section, tabs: Tab[], selectedId: number | null) {
+    const made = useRef<SectionFold | null>(null);
+    made.current ??= new SectionFold(section, selectedId);
+    const fold = made.current;
+    useSyncExternalStore(fold.subscribe, fold.isOpen);
 
-    useEffect(() => sectionFold.showSelected(tabs, selectedId), [selectedId, tabs]);
+    useEffect(() => fold.showSelected(tabs, selectedId), [selectedId, tabs]);
 
-    return [open, sectionFold];
+    return fold;
   }
 
-  // You fold the section's list away or bring it back (open), from its heading, which is
+  // Whether the section shows its list.
+  readonly isOpen = () => this.open;
+
+  // Folds the section's list away, or brings it back, from its heading, which is
   // remembered between runs.
-  choose(open: boolean) {
-    this.setOpen(open);
-    localStorage.setItem(SectionFold.KEYS[this.section], String(open));
+  toggle() {
+    this.change(!this.open);
+    localStorage.setItem(SectionFold.KEYS[this.section], String(this.open));
   }
 
   // Opens the section to show something new in it, without remembering it.
   show() {
-    this.setOpen(true);
+    this.change(true);
+  }
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private change(open: boolean) {
+    if (open === this.open) return;
+    this.open = open;
+    for (const listener of this.listeners) listener();
   }
 
   // Opens the section when one of its sessions (tabs) has just been selected
