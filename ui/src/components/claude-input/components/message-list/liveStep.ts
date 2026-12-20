@@ -27,7 +27,7 @@ export class LiveStep {
   // A subagent's call, and the steps it takes, are never named: the subagent shows in the
   // conversation as it works (see AgentStep).
   static useLiveStep(steps: Step[], live: boolean) {
-    const [, setTick] = useState(0);
+    const [, setNow] = useState(0);
     // When each step first showed on the row (Date.now() times), by its ID.
     const shownAt = useRef(new Map<string, number>());
     const calls = live ? steps.filter((step): step is ToolStep => step.type === 'tool' && !step.parent && !Subagents.isAgentCall(step)) : [];
@@ -45,7 +45,7 @@ export class LiveStep {
     useEffect(() => {
       if (!holding) return;
       const since = shownAt.current.get(holding) ?? Date.now();
-      const timer = setTimeout(() => setTick((tick) => tick + 1), Math.max(0, since + LiveStep.MIN_MS - Date.now()) + 20);
+      const timer = setTimeout(() => setNow(Date.now()), Math.max(0, since + LiveStep.MIN_MS - Date.now()) + 20);
       return () => clearTimeout(timer);
     }, [holding]);
     return step;

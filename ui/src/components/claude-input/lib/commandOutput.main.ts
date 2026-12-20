@@ -28,13 +28,12 @@ export class CommandOutput {
   // characters; or none when it has printed nothing.
   static lastLine(text: string) {
     const lines = text.replace(CommandOutput.ANSI, '').split(/\r?\n/);
-    for (let index = lines.length - 1; index >= 0; index -= 1) {
-      const line = lines[index]
-        .split('\r')
-        .findLast((state) => state.trim() !== '')
-        ?.trim();
-      if (line) return line.length > CommandOutput.MAX_LINE ? `${line.slice(0, CommandOutput.MAX_LINE)}…` : line;
-    }
-    return undefined;
+    const line = lines
+      .findLast((each) => each.trim() !== '')
+      ?.split('\r')
+      .findLast((state) => state.trim() !== '')
+      ?.trim();
+    if (!line) return undefined;
+    return line.length > CommandOutput.MAX_LINE ? `${line.slice(0, CommandOutput.MAX_LINE)}…` : line;
   }
 }

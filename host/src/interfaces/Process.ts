@@ -15,7 +15,6 @@ export interface Process extends Started {
   inputEnded: boolean;
   // Where its events go as they come.
   listeners: Set<Listener>;
-  // Settles once it has ended.
-  ended: Promise<void>;
-  setEnded: () => void;
+  // Its promise settles once it has ended, when resolve is called.
+  ended: PromiseWithResolvers<void>;
 }

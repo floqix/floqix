@@ -54,7 +54,7 @@ function pluginSkills(folder: string) {
   return AppPlugin.skillFolders(folder).map((skill) => `${name}:${path.basename(skill)}`);
 }
 
-// Starts claude as the app starts a chat's (see TabClaude in tabClaude.main.ts), with
+// Starts claude as the app starts a chat's (see TabClaude in claude-input's lib/), with
 // args, in cwd, and resolves with the names of the commands it has loaded, skills among
 // them, which it gives without calling the model; then ends it. Rejects where claude
 // can't start, or doesn't say in time.

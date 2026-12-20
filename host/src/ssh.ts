@@ -69,22 +69,43 @@ export class Ssh {
 
   // Lets key, an app's, in to the server in dataDir's ssh folder, keeping those let in
   // before, as each computer whose app adds this host has a key of its own, and makes the
-  // server's own key the first time, with ssh-keygen. Gives the server's public key, as
-  // "ssh-ed25519 AAAA…", for the app to trust.
+  // server's own key the first time. Gives the server's public key, as "ssh-ed25519 AAAA…",
+  // for the app to trust.
   static authorize(dataDir: string, key: string) {
-    const dir = path.join(dataDir, 'ssh');
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    fs.chmodSync(dir, 0o700);
+    const folder = path.join(dataDir, 'ssh');
+    Ssh.makeKeysFolder(folder);
     const hostKey = Ssh.hostKeyFile(dataDir);
-    if (!fs.existsSync(hostKey)) {
-      const made = spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-host', '-f', hostKey], { encoding: 'utf8' });
-      if (made.status !== 0) throw new Error(`ssh-keygen couldn't make the SSH server's key: ${made.error?.message ?? made.stderr.trim()}`);
-    }
-    const authorized = path.join(dir, 'authorized_keys');
-    const lines = fs.existsSync(authorized) ? fs.readFileSync(authorized, 'utf8').split('\n').filter(Boolean) : [];
+    if (!fs.existsSync(hostKey)) Ssh.makeHostKey(hostKey);
+    Ssh.addAuthorizedKey(path.join(folder, 'authorized_keys'), key);
+    return Ssh.publicKeyOf(hostKey);
+  }
+
+  // Makes folder, which keeps the server's keys, if it isn't there, and keeps it from the
+  // container's other users, which mkdir doesn't do for a folder that's there already.
+  private static makeKeysFolder(folder: string) {
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    fs.chmodSync(folder, 0o700);
+  }
+
+  // Makes the server's own key, at file, with ssh-keygen.
+  private static makeHostKey(file: string) {
+    const made = spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-host', '-f', file], { encoding: 'utf8' });
+    if (made.status !== 0) throw new Error(`ssh-keygen couldn't make the SSH server's key: ${made.error?.message ?? made.stderr.trim()}`);
+  }
+
+  // Adds the line that lets key in (see authorizedLine) to the authorized_keys file at
+  // file, unless it's there already, keeping the lines before, and keeps the file from the
+  // container's other users.
+  private static addAuthorizedKey(file: string, key: string) {
+    const lines = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
     if (!lines.includes(Ssh.authorizedLine(key))) lines.push(Ssh.authorizedLine(key));
-    fs.writeFileSync(authorized, lines.map((line) => `${line}\n`).join(''), { mode: 0o600 });
-    fs.chmodSync(authorized, 0o600);
+    fs.writeFileSync(file, lines.map((line) => `${line}\n`).join(''), { mode: 0o600 });
+    fs.chmodSync(file, 0o600);
+  }
+
+  // The server's public key, from the file beside its key (hostKey) that ssh-keygen made,
+  // as "ssh-ed25519 AAAA…", without its comment.
+  private static publicKeyOf(hostKey: string) {
     const [type = '', base64 = ''] = fs.readFileSync(`${hostKey}.pub`, 'utf8').trim().split(/\s+/);
     return `${type} ${base64}`;
   }

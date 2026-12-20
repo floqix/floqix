@@ -4,11 +4,10 @@
 // the server keeps no events in memory, only where each line ends, which is how it reads
 // just the events a connection missed (see after).
 import fs from 'node:fs';
+import { FileRange } from './fileRange.ts';
+import { LineReader } from './lineReader.ts';
 
 export class EventLog {
-  // How much of the file is read at a time when opening it.
-  private static readonly CHUNK = 1024 * 1024;
-
   private readonly file: string;
   private readonly ends: number[];
   private size: number;
@@ -45,13 +44,19 @@ export class EventLog {
   // The events after the one numbered after, as their lines, each with its line break.
   after(after: number) {
     if (after >= this.ends.length) return '';
-    return this.read(after > 0 ? this.ends[after - 1] : 0, this.size);
+    return this.read(this.endOf(after), this.size);
   }
 
   // The last event's line, without its line break, or undefined when there's none.
   last() {
     if (this.ends.length === 0) return undefined;
-    return this.read(this.ends.length > 1 ? this.ends[this.ends.length - 2] : 0, this.size - 1);
+    return this.read(this.endOf(this.ends.length - 1), this.size - 1);
+  }
+
+  // Where the event numbered seq ends in the file, after its line break, which is where
+  // the next one starts: 0 for seq 0, before the first.
+  private endOf(seq: number) {
+    return seq > 0 ? this.ends[seq - 1] : 0;
   }
 
   // Done with appending, as the process has ended: from then on the file is only read.
@@ -64,15 +69,10 @@ export class EventLog {
   // Where each line of file ends, in bytes, after its line break: the first's first.
   private static lineEnds(file: string) {
     const ends: number[] = [];
-    const buffer = Buffer.alloc(EventLog.CHUNK);
     const fd = fs.openSync(file, 'r');
     try {
-      for (let done = 0; ; ) {
-        const read = fs.readSync(fd, buffer, 0, EventLog.CHUNK, done);
-        if (read === 0) break;
-        for (let at = buffer.indexOf(10); at !== -1 && at < read; at = buffer.indexOf(10, at + 1)) ends.push(done + at + 1);
-        done += read;
-      }
+      const lines = new LineReader(fd);
+      while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
     } finally {
       fs.closeSync(fd);
     }
@@ -83,16 +83,9 @@ export class EventLog {
   // one for appending is closed once the process has ended.
   private read(start: number, end: number) {
     if (end <= start) return '';
-    const bytes = Buffer.alloc(end - start);
     const reader = fs.openSync(this.file, 'r');
     try {
-      let done = 0;
-      while (done < bytes.length) {
-        const got = fs.readSync(reader, bytes, done, bytes.length - done, start + done);
-        if (got === 0) break;
-        done += got;
-      }
-      return bytes.toString('utf8', 0, done);
+      return new FileRange(reader, start, end).text();
     } finally {
       fs.closeSync(reader);
     }

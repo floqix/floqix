@@ -9,8 +9,8 @@ export class DevTools {
 
   private readonly socket: WebSocket;
   private nextId = 1;
-  // The calls sent and not answered yet, by id.
-  private readonly calls = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
+  // The calls sent and not answered yet, by id: each its promise, and what settles it.
+  private readonly calls = new Map<number, PromiseWithResolvers<unknown>>();
 
   private constructor(socket: WebSocket) {
     this.socket = socket;
@@ -35,21 +35,17 @@ export class DevTools {
   // with its result.
   send(method: string, params: object = {}) {
     const id = this.nextId++;
+    const call = Promise.withResolvers<unknown>();
+    this.calls.set(id, call);
     this.socket.send(JSON.stringify({ id, method, params }));
-    return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.calls.delete(id);
-        reject(new Error(`The page didn't answer ${method} within ${DevTools.TIMEOUT / 1000} seconds.`));
-      }, DevTools.TIMEOUT);
-      // The open connection keeps the tests running while a call waits, so the timer
-      // needn't, and doesn't keep them from ending after one that's never answered.
-      timer.unref();
-      const settle = () => clearTimeout(timer);
-      this.calls.set(id, {
-        resolve: (result) => (settle(), resolve(result)),
-        reject: (error) => (settle(), reject(error)),
-      });
-    });
+    const timer = setTimeout(() => {
+      this.calls.delete(id);
+      call.reject(new Error(`The page didn't answer ${method} within ${DevTools.TIMEOUT / 1000} seconds.`));
+    }, DevTools.TIMEOUT);
+    // The open connection keeps the tests running while a call waits, so the timer
+    // needn't, and doesn't keep them from ending after one that's never answered.
+    timer.unref();
+    return call.promise.finally(() => clearTimeout(timer));
   }
 
   // Runs expression in the page, waits for it if it's a promise, and resolves with its

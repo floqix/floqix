@@ -67,14 +67,12 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
     minimap.scrollTo((top / travel) * minimap.metrics().maxScroll);
   }
 
-  // The tick nearest the pointer, on the column (the event's currentTarget).
+  // The tick nearest the pointer, on the column (the event's currentTarget), and of two as
+  // near, the first.
   function nearestTick(event: PointerEvent<HTMLDivElement>) {
     const y = event.clientY - event.currentTarget.getBoundingClientRect().top;
-    let nearest = 0;
-    geometry.markers.forEach((marker, index) => {
-      if (Math.abs(marker.top - y) < Math.abs(geometry.markers[nearest].top - y)) nearest = index;
-    });
-    return nearest;
+    const distances = geometry.markers.map((marker) => Math.abs(marker.top - y));
+    return distances.indexOf(Math.min(...distances));
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {

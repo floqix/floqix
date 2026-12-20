@@ -141,13 +141,9 @@ export class ClaudeSteps {
   }
 
   take(reply?: string) {
-    let end = this.steps.length;
-    while (end > 0) {
-      const last = this.steps[end - 1];
-      if (last.type !== 'text' || last.parent || !reply?.includes(last.text.trim())) break;
-      end -= 1;
-    }
-    const taken = this.steps.slice(0, end);
+    // Up to the last step that isn't text of the reply's (see above).
+    const last = this.steps.findLastIndex((step) => step.type !== 'text' || step.parent || !reply?.includes(step.text.trim()));
+    const taken = this.steps.slice(0, last + 1);
     if (this.stopping) {
       for (const step of taken) {
         if (step.type !== 'tool' || step.status !== 'running') continue;

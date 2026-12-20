@@ -14,18 +14,22 @@ The end-to-end tests: they start the whole app, as a user does, and check it fro
 - A pixel counts as the same when each of its channels is within 8 of the kept screenshot's, out of 255 (`TOLERANCE` in `lib/screenshots.ts`), for slight differences in how the edges of text and shapes are smoothed. Every other pixel must match.
 - Each step that waits, such as for the page to stop changing, gives up after a minute, and each call to the page after 30 seconds, with a message that names it, and a test that fails prints what the app printed.
 
+The classes in `lib/` that the tests use have tests of their own beside them, such as `lib/pngRows.test.ts`, for what the app's tests can't show: the screenshot's test decodes the kept screenshot and the new one with the same code, so it can't tell a PNG read wrongly in both. They don't start the app, and `npm test` runs them too.
+
 Its files:
 
 - `app.test.ts`: the tests.
-- `lib/app.ts`: starts the app, takes the screenshot and closes the app.
+- `lib/app.ts`: starts the app, takes the screenshot and closes the app. `lib/lastScreenshots.ts` says when the page has stopped changing.
 - `lib/devTools.ts`: the connection to the page.
-- `lib/screenshots.ts`: compares a screenshot with the kept one.
-- `lib/png.ts`: reads and writes PNG files.
+- `lib/screenshots.ts`: compares a screenshot with the kept one. `lib/diffPicture.ts` draws where they differ, and counts the pixels that do.
+- `lib/png.ts`: reads and writes PNG files. `lib/pngChunks.ts` reads a file's chunks, and `lib/pngRows.ts` undoes its rows' filters.
+- `lib/pieces.ts`: a buffer's pieces of one size, one after another, such as an image's rows or a row's pixels.
+- `lib/*.test.ts`: the tests of the classes in `lib/`, for what the app's tests can't show, such as each of a PNG's filters.
 - `coverage.ts` and `lib/pageCoverage.cts`: measure how much of the app's code the tests run (see "Coverage").
 
 ## Running them
 
-The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here.
+The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here. `node --test "lib/*.test.ts"` runs only the tests in `lib/`, which need no app built.
 
 ## Coverage
 

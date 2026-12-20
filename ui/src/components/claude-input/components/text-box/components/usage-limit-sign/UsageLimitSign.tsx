@@ -48,12 +48,12 @@ const USED = {
 export function UsageLimitSign() {
   const limit = AccountUsage.useUsageLimit();
   // Renders again when the limit resets, so the sign goes.
-  const [, setResetTick] = useState(0);
+  const [, setNow] = useState(0);
 
   useEffect(() => {
     const left = limit?.resetsAt ? limit.resetsAt - Date.now() : 0;
     if (left <= 0) return;
-    const timer = setTimeout(() => setResetTick((tick) => tick + 1), Math.min(left, 2 ** 31 - 1));
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(left, 2 ** 31 - 1));
     return () => clearTimeout(timer);
   }, [limit]);
 
