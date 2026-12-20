@@ -10,9 +10,12 @@ import type { TurnLine } from './TurnLine.ts';
 // - args: more of the app's command line, such as --mock-hosts.
 // - release: the repository's latest release, as GitHub's API gives it, for the app's
 //   look for a new version (see standIns.cts); without it, GitHub has none.
+// - releases: the repository's releases, as GitHub's API lists them, for the recent
+//   versions Settings lists; without them, GitHub has none.
 export interface AppOptions {
   claude?: true | TurnLine[][];
   outputs?: Record<string, string>;
   args?: string[];
   release?: object;
+  releases?: object[];
 }

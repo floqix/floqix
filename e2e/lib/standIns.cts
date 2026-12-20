@@ -11,7 +11,8 @@
 // - The internet: whatever the app asks of it through Chromium's network stack (net.fetch),
 //   such as the latest release, is answered here. GitHub's latest release is
 //   E2E_LATEST_RELEASE, as GitHub's API gives one, in JSON, or when that's unset, none;
-//   anything else isn't there.
+//   the repository's releases are E2E_RELEASES, as GitHub's API lists them, in JSON, or
+//   when that's unset, none; anything else isn't there.
 // - The system clipboard: what the app copies is kept here rather than on yours.
 //
 // It's CommonJS, as --require loads it, and runs before Electron has set up its electron
@@ -33,9 +34,10 @@ type Electron = { app: ElectronApp; protocol: Protocol; clipboard: Clipboard };
 const fs: typeof import('node:fs') = require('node:fs');
 const path: typeof import('node:path') = require('node:path');
 
-// GitHub's API for the repository's latest release, as the app asks it (see
-// ui/src/lib/appUpdates.main.ts).
+// GitHub's API for the repository's latest release, and for its releases, as the app asks
+// it (see ui/src/lib/appUpdates.main.ts).
 const LATEST_RELEASE = 'https://api.github.com/repos/floqix/floqix/releases/latest';
+const RELEASES = 'https://api.github.com/repos/floqix/floqix/releases?per_page=30';
 
 // The time zone and the language the page works in.
 const TIME_ZONE = 'UTC';
@@ -75,13 +77,18 @@ function standInForClipboard(clipboard: Clipboard) {
 }
 
 // Answers whatever the app fetches from the internet: the repository's latest release
-// with release, when there's one, and anything else as not there. It comes through here
-// once Electron is ready, as protocol needs it to be, which is before the app's first
-// look for a release.
-function standInForInternet(app: ElectronApp, protocol: Protocol, release: string | undefined) {
+// with release, and its releases with releases, when there are any, and anything else as
+// not there. It comes through here once Electron is ready, as protocol needs it to be,
+// which is before the app's first look for a release.
+function standInForInternet(app: ElectronApp, protocol: Protocol, release: string | undefined, releases: string | undefined) {
+  const answers = new Map([
+    [LATEST_RELEASE, release],
+    [RELEASES, releases],
+  ]);
   app.whenReady().then(() => {
     protocol.handle('https', (request) => {
-      if (request.url === LATEST_RELEASE && release) return new Response(release, { headers: { 'Content-Type': 'application/json' } });
+      const answer = answers.get(request.url);
+      if (answer) return new Response(answer, { headers: { 'Content-Type': 'application/json' } });
       return new Response('Not Found', { status: 404 });
     });
   });
@@ -126,7 +133,7 @@ if ('type' in process && process.type === 'browser') {
     // As the electron module is, for the parts used here (see above).
     const { app, protocol, clipboard } = require('electron') as Electron;
     standInForClipboard(clipboard);
-    standInForInternet(app, protocol, process.env.E2E_LATEST_RELEASE);
+    standInForInternet(app, protocol, process.env.E2E_LATEST_RELEASE, process.env.E2E_RELEASES);
     pinPageClockAndPlace(app, offset);
   });
 }

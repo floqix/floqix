@@ -1,8 +1,10 @@
 // Updates: Settings' Updates tab, which the sidebar's Settings row opens, with the version
-// the app runs and Check now, which looks on GitHub for the latest release; and the
-// banner that offers the latest version, with What's new, Update, and its ✕, which hides
-// it for good (see ui/src/components/settings-page/ and ui/src/components/update-banner/).
-// GitHub's latest release is the stand-ins' (see lib/standIns.cts): RELEASE, or none.
+// the app runs and Check now, which looks on GitHub for the latest release, and the
+// recent versions, with Go back to an earlier one; and the banner that offers the latest
+// version, with What's new, Update, and its ✕, which hides it for good (see
+// ui/src/components/settings-page/ and ui/src/components/update-banner/). GitHub's latest
+// release and its releases are the stand-ins' (see lib/standIns.cts): RELEASE or the
+// latest of RELEASES, with RELEASES, or none.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/appFolders.ts';
@@ -21,9 +23,45 @@ const RELEASE = {
   body: "## What's Changed\n* Fork a session from any reply\n* Install skills in a session from the + menu\n* Show how much of the app the tests run on each system",
 };
 
+// A release of version as GitHub's API lists it, published at four in the afternoon of
+// day, with changes in its notes.
+function releaseOf(version: string, day: string, changes: string[]) {
+  return {
+    tag_name: `v${version}`,
+    html_url: `https://github.com/floqix/floqix/releases/tag/v${version}`,
+    published_at: `${day}T16:00:00Z`,
+    draft: false,
+    prerelease: false,
+    body: `## What's Changed\n${changes.map((change) => `* ${change}`).join('\n')}`,
+  };
+}
+
+// The repository's releases, as GitHub's API lists them, newest first, around the clock's
+// 1 December 2026 (see App.NOW): the latest, 1.4.0, the day before; 1.3.0, eleven days
+// before; 1.2.0, a month before; and 1.1.0, before that. Settings lists 1.4.0, then 1.3.0
+// and 1.2.0, the two before it, as only 1.3.0 came out in the last two weeks, and never
+// 1.1.0, as the versions before 1.2.0 keep their sessions elsewhere.
+const RELEASES = [
+  releaseOf('1.4.0', '2026-11-30', ["Keep each chat's queued messages in a file of their own"]),
+  releaseOf('1.3.0', '2026-11-20', ['Show the commands Claude runs in the background', 'Give every session the skills that come with the app']),
+  releaseOf('1.2.0', '2026-10-30', ['Add a Settings page with an Updates tab']),
+  releaseOf('1.1.0', '2026-10-10', ['Show screenshots of changes on screen in a pull request']),
+];
+
 // A copy run from source looks for the latest release by itself with this, about ten
 // seconds after it starts.
 const CHECK_UPDATES = ['--check-updates'];
+
+// A copy run from source takes itself to run version with this, so it has earlier
+// versions to go back to, as no release is older than package.json's 0.1.0.
+function runningAs(version: string) {
+  return [`--app-version=${version}`];
+}
+
+// How tall the page draws for the recent versions to show under the Updates tab's card,
+// rather than 600, and for the popup that asks before going back, centred in the page,
+// to sit under the time the app last looked, which the screenshot masks.
+const TALL = { width: 800, height: 1100 };
 
 // The time the app last looked, which comes from the clock as the test runs, a few
 // seconds after the app's start.
@@ -43,6 +81,24 @@ async function settings(t: TestContext, release?: object) {
 async function offered(folders: AppFolders) {
   const app = await folders.startApp({ args: CHECK_UPDATES, release: RELEASE });
   await app.find('Floqix 1.2.0 is available.');
+  return app;
+}
+
+// An app run as version, by default 1.4.0, GitHub's latest of RELEASES, in folders, drawn
+// TALL, with Settings open on its Updates tab, before it has looked for updates.
+async function settingsAs(folders: AppFolders, version = '1.4.0', args: string[] = []) {
+  const app = await folders.startApp({ args: [...runningAs(version), ...args], release: RELEASES[0], releases: RELEASES });
+  await app.resize(TALL.width, TALL.height);
+  await app.click({ selector: 'button', name: 'Settings' });
+  await app.find('Check for updates');
+  return app;
+}
+
+// An app run as 1.4.0, as settingsAs has it, once Check now has found the recent versions.
+async function listed(folders: AppFolders) {
+  const app = await settingsAs(folders);
+  await app.click({ selector: 'button', name: 'Check now' });
+  await app.find('Recent versions');
   return app;
 }
 
@@ -147,4 +203,62 @@ test("the banner's ✕ hides it, and it stays hidden when the app starts again, 
 
   // Then
   Screenshots.check({ 'updates-dismissed': await app.screenshot({ mask: [LAST_CHECKED] }) });
+});
+
+test('Check now lists the recent versions, with Go back on each one older than the one running', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await settingsAs(AppFolders.make(t));
+
+  // When
+  await app.click({ selector: 'button', name: 'Check now' });
+  await app.find('Recent versions');
+
+  // Then
+  Screenshots.check({ 'updates-versions': await app.screenshot({ mask: [LAST_CHECKED] }) });
+});
+
+test('Go back asks first, saying what going back to the earlier version does', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await listed(AppFolders.make(t));
+
+  // When
+  // 1.3.0's, the first of the list's.
+  await app.click({ selector: 'button', name: 'Go back' });
+  await app.find('Go back to Floqix 1.3.0?');
+
+  // Then
+  Screenshots.check({ 'updates-go-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
+});
+
+test("Go back opens the earlier version's release on GitHub, to download it there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await listed(AppFolders.make(t));
+  await app.click({ selector: 'button', name: 'Go back' });
+  await app.find('Go back to Floqix 1.3.0?');
+
+  // When
+  await app.click({ selector: 'a', name: 'Go back' });
+  // An app run hidden, as the tests run it, says what it would open.
+  const line = await app.waitForPrinted(/Hidden, so not opening/);
+
+  // Then
+  assert.match(line, /Hidden, so not opening https:\/\/github\.com\/floqix\/floqix\/releases\/tag\/v1\.3\.0$/);
+});
+
+test("once you've gone back, the banner doesn't offer the version you left, and the list says it's skipped", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const first = await listed(folders);
+  await first.click({ selector: 'button', name: 'Go back' });
+  await first.click({ selector: 'a', name: 'Go back' });
+  await first.waitUntilGone('Go back to Floqix 1.3.0?');
+  await first.close();
+
+  // When
+  // As 1.3.0, once its installer has run, which looks for updates by itself.
+  const app = await settingsAs(folders, '1.3.0', CHECK_UPDATES);
+  await app.find('Skipped');
+
+  // Then
+  Screenshots.check({ 'updates-went-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
 });

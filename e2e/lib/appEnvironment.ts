@@ -29,6 +29,7 @@ export class AppEnvironment {
       NODE_OPTIONS: AppEnvironment.nodeOptions(),
       E2E_NOW: String(now),
       E2E_LATEST_RELEASE: options.release ? JSON.stringify(options.release) : undefined,
+      E2E_RELEASES: options.releases ? JSON.stringify(options.releases) : undefined,
     };
   }
 
