@@ -1,7 +1,8 @@
-// The bytes of a file from one place in it to another, which it reads through the file's
-// descriptor, as text, as far as the file goes. A read can give fewer bytes than it was
-// asked for, so it reads on until it has them all, or the file has ended. It keeps how
-// many it has read, so what asks for the text needn't.
+// The bytes of a file from one place in it to another, for the event log to read the lines
+// of the events it's asked for: it reads them through the file's descriptor, as text, as
+// far as the file goes. A read can give fewer bytes than it was asked for, so it reads on
+// until it has them all, or the file has ended. It keeps how many it has read, so what asks
+// for the text needn't.
 import fs from 'node:fs';
 
 export class FileRange {
