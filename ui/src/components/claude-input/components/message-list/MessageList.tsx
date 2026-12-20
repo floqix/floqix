@@ -36,6 +36,8 @@ import { FollowEnd } from './followEnd';
 import { LiveStep } from './liveStep';
 import { Minimap } from './minimap';
 import type { AgentItem } from './lib/interfaces/AgentItem';
+import { ScrollKeys } from './lib/scrollKeys';
+import { TurnHandlers } from './lib/turnHandlers';
 
 // The conversation, oldest first: what you sent as grey bubbles on the right (see
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
@@ -195,7 +197,7 @@ function renderItems(
 // conversation, so the steps Claude takes, which come in many times a second when many
 // chats are working, redraw only the end of the conversation, not every message before
 // it. renderText, onRollback, onFork and onOpenCommand are the list's, which stay the
-// same functions from one render to the next (see MessageList).
+// same functions from one render to the next (see MessageList and TurnHandlers).
 interface TurnProps {
   message: ChatMessage;
   index: number;
@@ -315,21 +317,10 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
   const following = useSyncExternalStore(follow.subscribe, follow.isFollowing);
   const atEnd = useSyncExternalStore(minimap.subscribe, () => minimap.getSnapshot().atEnd);
   // The same functions from one render to the next, so a message's Turn isn't drawn
-  // again only because the list was. A fork asks through the latest onFork, a rollback
-  // through the latest onRollback, and a command's card opens through the latest
-  // onOpenCommand.
+  // again only because the list was: renderText while the folder stays the same, and
+  // what a turn's buttons call (see TurnHandlers).
   const renderText = useCallback((step: TextOrThinking) => renderStepText(step, cwd), [cwd]);
-  const onForkNow = useRef(onFork);
-  const onRollbackNow = useRef(onRollback);
-  const onOpenCommandNow = useRef(onOpenCommand);
-  useLayoutEffect(() => {
-    onForkNow.current = onFork;
-    onRollbackNow.current = onRollback;
-    onOpenCommandNow.current = onOpenCommand;
-  });
-  const forkAt = useCallback((index: number) => onForkNow.current?.(index) ?? Promise.resolve(undefined), []);
-  const rollbackAt = useCallback((index: number) => onRollbackNow.current?.(index), []);
-  const openCommand = useCallback((id: string) => onOpenCommandNow.current?.(id), []);
+  const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand);
 
   // A message you send brings you back to the end, even if you had scrolled up.
   const count = useRef(messages.length);
@@ -343,11 +334,9 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
   useLayoutEffect(() => follow.setLive(waitingSince !== null), [follow, waitingSince]);
 
   // A key that could take you up the conversation lets the scroll it causes decide
-  // whether you stay at the end, as a wheel does. Not one typed into something.
+  // whether you stay at the end, as a wheel does (see ScrollKeys).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="menu"]')) return;
-    const up = event.key === 'ArrowUp' || event.key === 'PageUp' || event.key === 'Home';
-    if (up || (event.key === ' ' && event.shiftKey)) follow.pause();
+    if (ScrollKeys.scrollsUp(event)) follow.pause();
   }
 
   // Pressing something that opens more of the conversation, such as "Show more" under
@@ -410,12 +399,12 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
               rollbackable={rollbackable.has(index)}
               reduceMotion={reduceMotion}
               renderText={renderText}
-              onRollback={onRollback ? rollbackAt : undefined}
-              onFork={onFork ? forkAt : undefined}
-              onOpenCommand={onOpenCommand ? openCommand : undefined}
+              onRollback={onRollback ? handlers.rollbackAt : undefined}
+              onFork={onFork ? handlers.forkAt : undefined}
+              onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
             />
           ))}
-          {waitingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? openCommand : undefined, liveStep)}
+          {waitingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep)}
           {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
               Keyed by when the prompt was sent, so each prompt gets a row of its own. A
               file Claude changes is named there by its path, which wraps. */}
