@@ -49,9 +49,15 @@ export class ArtifactServer {
   // The tool, as tools/list gives it to claude: its name, what Claude reads of when and
   // how to call it (description), and what it takes (inputSchema), in JSON Schema. Only
   // kind is required by the schema, as which other field is depends on it; call checks
-  // the rest, and tells Claude what's missing.
+  // the rest, and tells Claude what's missing. Its annotations say, in MCP's words, that
+  // it changes nothing in the world Claude works in, and that a second call with the same
+  // report changes nothing more. claude would otherwise hold back an MCP tool until Claude
+  // searches for it, so _meta asks claude to load it from the start, as Claude Code's
+  // documentation says, so that Claude knows it's there whenever it commits.
   private static readonly DEFINITION = {
     name: ArtifactServer.TOOL,
+    annotations: { title: 'Report an artifact', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    _meta: { 'anthropic/alwaysLoad': true },
     description:
       "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, or a pull request you opened. Call it once for each, right after git or gh says it's done, with the hash or the address it printed. Calling it again for the same commit or pull request updates what the panel shows rather than adding another. It changes nothing in the repository or on GitHub.",
     inputSchema: {
