@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { FreeName } from '../../lib/freeName.main.ts';
 import type { ImageBlock } from './lib/interfaces/ImageBlock.main.ts';
 
 // What a message says to claude (see Attachments.messageContent): its text alone, or its
@@ -73,8 +74,9 @@ export class Attachments {
     const copies: string[] = [];
     for (const file of files) {
       const { name, ext } = path.parse(file);
-      let copy = `${name}${ext}`;
-      for (let n = 2; taken.has(copy.toLowerCase()); n++) copy = `${name} (${n})${ext}`;
+      const names = new FreeName((n) => `${name} (${n})${ext}`, `${name}${ext}`);
+      let copy = names.next();
+      while (taken.has(copy.toLowerCase())) copy = names.next();
       taken.add(copy.toLowerCase());
       try {
         await fs.promises.copyFile(file, path.join(folder, copy));
