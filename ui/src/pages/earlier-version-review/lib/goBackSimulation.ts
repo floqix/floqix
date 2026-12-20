@@ -21,7 +21,8 @@ export class GoBackSimulation {
   // 1.4.0, the release with the bug, just updated to from 1.3.0, and GitHub's latest.
   static readonly UPDATED: Start = { running: '1.4.0', before: '1.3.0', latest: '1.4.0' };
 
-  // The same, once 1.4.0's maintainers have made 1.3.0 GitHub's latest release again.
+  // The same, once 1.4.0's maintainers have marked it a pre-release, making 1.3.0
+  // GitHub's latest release again.
   static readonly WITHDRAWN: Start = { running: '1.4.0', before: '1.3.0', latest: '1.3.0' };
 
   // How long a switch to another version takes here, and a look for updates, in ms.

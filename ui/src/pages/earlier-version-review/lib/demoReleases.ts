@@ -47,8 +47,8 @@ export class DemoReleases {
     ],
   };
 
-  // What 1.4.0's notes on GitHub say went wrong in it, once its maintainers have made
-  // 1.3.0 the latest release again.
+  // What 1.4.0's notes on GitHub say went wrong in it, once its maintainers have marked
+  // it a pre-release, making 1.3.0 the latest release again.
   static readonly PROBLEM = 'A chat can lose the messages queued in it when the app restarts. 1.4.1 will fix it.';
 
   static readonly ALL: DemoRelease[] = [DemoReleases.FIX, DemoReleases.BROKEN, DemoReleases.BEFORE, DemoReleases.EARLIER];

@@ -13,8 +13,9 @@ import { MiniWindow, type MiniPage } from './MiniWindow';
 import { ReleaseNotesDialog } from './ReleaseNotesDialog';
 
 // Option C: when GitHub's latest release is older than the version the app runs, as once
-// 1.4.0's maintainers have made 1.3.0 the latest again, the banner says the version
-// running has a problem, where today it would offer 1.3.0 as an update. What's wrong and
+// 1.4.0's maintainers have marked it a pre-release, making 1.3.0 the latest again, the
+// banner says the version running has a problem, where today it would offer 1.3.0 as an
+// update. What's wrong and
 // Go back both open the popup every option shares (GoBackDialog), with what 1.4.0's
 // notes say went wrong, and the banner's ✕ keeps 1.4.0. Settings' Updates tab says the
 // same. Once you've gone back, publishing the fix brings the usual banner back.
@@ -106,7 +107,7 @@ export function WithdrawnReleaseDemo() {
   return (
     <div className="flex flex-col gap-3">
       <DemoBar
-        hint="As if you'd made 1.3.0 the latest release on GitHub again. Go back, then publish the fix to see the banner offer it."
+        hint="As if you'd marked 1.4.0 a pre-release on GitHub, making 1.3.0 the latest again. Go back, then publish the fix to see the banner offer it."
         onStartOver={startOver}
       >
         {!fixOut && (
