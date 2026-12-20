@@ -1,14 +1,11 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
+import { CopiedNote } from '@/components/claude-input/components/command-card/lib/copiedNote';
 import { CommandMark } from '@/components/claude-input/components/CommandMark';
 import { BackgroundCommands, type CommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
 import { OutputTail } from './components/OutputTail';
-
-// How long "Copied" stays on the copy button, as the copy button's check stays (see
-// CopyButton).
-const COPIED_MS = 1400;
 
 // A command Claude ran in the background (command), in a popup, as a subagent's card is
 // drawn over the agent map (see AgentCard): titled with its mark (see CommandMark) and
@@ -89,17 +86,11 @@ interface ActionsProps {
 }
 
 function Actions({ command, tabId }: ActionsProps) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = CopiedNote.useCopiedNote();
   const [stopping, setStopping] = useState(false);
   const [failed, setFailed] = useState(false);
   const { taskId, state } = command.background;
   const line = BackgroundCommands.commandLine(command);
-
-  useEffect(() => {
-    if (!copied) return undefined;
-    const timer = setTimeout(() => setCopied(false), COPIED_MS);
-    return () => clearTimeout(timer);
-  }, [copied]);
 
   function handleCopy() {
     window.clipboard.writeText(line).then(
