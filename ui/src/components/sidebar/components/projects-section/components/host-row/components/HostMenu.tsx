@@ -3,6 +3,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
 // The ⋯ on a host's row and the menu it opens, with one row, Remove host, which calls
 // onRemove; HostRow asks before removing it. name names the host for screen readers, as
@@ -22,9 +23,7 @@ export function HostMenu({ name, onRemove }: HostMenuProps) {
   // may have moved it on by then, to the popup that asks before removing the host, so it
   // stays there.
   function handleCloseAutoFocus(event: Event) {
-    const active = document.activeElement;
-    const menu = event.currentTarget;
-    if (active && active !== document.body && menu instanceof Node && !menu.contains(active)) event.preventDefault();
+    MenuFocus.keepWhereChoiceMovedIt(event);
   }
 
   return (

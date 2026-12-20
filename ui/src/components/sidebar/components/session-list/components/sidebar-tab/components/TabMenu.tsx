@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Pencil, Trash } from '@mynaui/icons-react';
 import { ContextMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
 // The menu a right-click on a tab's row opens (children, the row): Rename, then below a
 // line, Delete session. Choosing one calls onRename or onDelete; SidebarTab turns the
@@ -39,7 +40,7 @@ export function TabMenu({ title, onRename, onDelete, children }: TabMenuProps) {
 
   // Once the menu has gone, Radix puts focus back where it was before, a moment later.
   // After Rename, it's the field's to take instead, so the renaming starts here. A choice
-  // may have moved focus on by then, to the delete popup, so it stays there.
+  // may have moved focus on by then, to the delete popup, so it stays there (MenuFocus).
   function handleCloseAutoFocus(event: Event) {
     if (renameChosen.current) {
       renameChosen.current = false;
@@ -47,9 +48,7 @@ export function TabMenu({ title, onRename, onDelete, children }: TabMenuProps) {
       onRename();
       return;
     }
-    const active = document.activeElement;
-    const menu = event.currentTarget;
-    if (active && active !== document.body && menu instanceof Node && !menu.contains(active)) event.preventDefault();
+    MenuFocus.keepWhereChoiceMovedIt(event);
   }
 
   return (
