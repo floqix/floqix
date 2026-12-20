@@ -86,6 +86,7 @@
 // event, so it shows them as they are.
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
 import type { AnswerContent, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../lib/bridge.ts';
 import { Bridge } from '../../../lib/bridge.main.ts';
@@ -136,6 +137,10 @@ export class TabClaude {
   // The most of what claude says on stderr that's kept, its last, for an error when it
   // ends: it can run for hours.
   private static readonly MAX_STDERR = 16 * 1024;
+
+  // How long exit waits for claude to exit once it's ended: a moment, once it has stopped
+  // what it runs in the background.
+  private static readonly EXIT_MS = 10_000;
 
   // --mock-claude has each chat work with a stand-in for claude that calls no model
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
@@ -368,12 +373,11 @@ export class TabClaude {
     });
   }
 
-  // Asks claude to act on one of its subagents or commands (request, such as { subtype:
-  // 'stop_task', task_id }), as a control request of its own, as the Claude Code
-  // extension for VS Code asks it. What claude does comes as the task's own messages, so
-  // its answer goes unread.
-  control(request: Record<string, string>) {
-    if (!this.ending) this.requests.send(request);
+  // Stops one of its subagents or commands, by its task's ID (taskId), as Stop agent does
+  // in the Claude Code extension for VS Code, which asks claude the same way. What claude
+  // does comes as the task's own messages, so its answer goes unread.
+  stopTask(taskId: string) {
+    if (!this.ending) this.requests.send({ subtype: 'stop_task', task_id: taskId });
   }
 
   // Has claude, as it runs, load the skills installed in the chat's session again, from
@@ -393,6 +397,13 @@ export class TabClaude {
     for (const each of this.waiting.splice(0)) ClaudeRuns.deliver(each.from, each.id, each.run, { stopped: true }, true);
     this.close();
     this.finishRun({ stopped: true, title: this.title, steps: this.steps.take() });
+  }
+
+  // Ends it (see end), as a rollback does before it puts anything back, and resolves with
+  // whether claude has exited within EXIT_MS.
+  async exit() {
+    this.end();
+    return Promise.race([this.closed.then(() => true), sleep(TabClaude.EXIT_MS, false)]);
   }
 
   // The arguments claude starts with. stream-json needs --verbose in print mode. Messages

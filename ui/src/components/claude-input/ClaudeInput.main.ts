@@ -4,7 +4,6 @@
 // the next answers (see TabClaude, in lib/tabClaude.main.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import type { WebContents } from 'electron';
 import type { ForkPoint, PermissionMode, SendResult } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge.main.ts';
@@ -245,7 +244,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
   const run = runs.get(runId);
   const claude = run && TabClaude.of(run.tabId);
   if (!claude) return { error: 'Claude had already finished.' };
-  claude.control({ subtype: 'stop_task', task_id: taskId });
+  claude.stopTask(taskId);
   return {};
 });
 
@@ -269,7 +268,7 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
   if (!claude) return { error: 'The claude that ran the command has ended.' };
-  claude.control({ subtype: 'stop_task', task_id: taskId });
+  claude.stopTask(taskId);
   return {};
 });
 
@@ -283,17 +282,13 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
   return RewindFiles.previewOf(rewind, cwd ?? process.cwd());
 });
 
-// How long a rollback waits for the tab's claude to exit once it's ended: a moment,
-// once it has stopped what it runs in the background.
-const EXIT_MS = 10_000;
-
 // Rolls the chat of the tab numbered tabId back (see RollbackRequest in
 // src/lib/bridge.ts), and resolves with {} once the page can drop the exchange and what
 // came after it, or with { error } when nothing was rolled back. Not while Claude works.
 // The tab's claude ends first, with any command or subagent it runs in the background,
 // so nothing it does later lands in the conversation rolled back or changes the files
-// put back; the chat's next message starts another, on the conversation as it was
-// before the exchange. Then the files go back as they were, when restoreFiles asks (see
+// put back (see TabClaude.exit); the chat's next message starts another, on the
+// conversation as it was before the exchange. Then the files go back as they were, when restoreFiles asks (see
 // RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's runs are forgotten, so a
 // chat that starts over doesn't take up the answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
@@ -307,11 +302,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
     if (problem) return { error: problem };
   }
   const claude = TabClaude.of(tabId);
-  if (claude) {
-    claude.end();
-    const exited = await Promise.race([claude.closed.then(() => true), sleep(EXIT_MS, false)]);
-    if (!exited) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
-  }
+  if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
     const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: false });
     if (rewind.error !== undefined) return { error: `The files couldn't be put back, so nothing was rolled back: ${rewind.error}` };
