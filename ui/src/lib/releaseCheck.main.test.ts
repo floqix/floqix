@@ -114,7 +114,7 @@ test('a newer release is the update, with its version, page, date and changes', 
   const running = '1.1.0';
 
   // When
-  const update = ReleaseCheck.update(RELEASE, running);
+  const update = ReleaseCheck.offeredUpdate(RELEASE, running);
 
   // Then
   const expected = {
@@ -132,7 +132,7 @@ test('an older release is the update too, as it is another version', () => {
   const running = '1.3.0';
 
   // When
-  const update = ReleaseCheck.update(RELEASE, running);
+  const update = ReleaseCheck.offeredUpdate(RELEASE, running);
 
   // Then
   const expected = {
@@ -150,7 +150,7 @@ test('a release that is the version running is no update', () => {
   const running = '1.2.0';
 
   // When
-  const update = ReleaseCheck.update(RELEASE, running);
+  const update = ReleaseCheck.offeredUpdate(RELEASE, running);
 
   // Then
   assert.equal(update, null);
@@ -164,7 +164,7 @@ test('a release whose tag has not three numbers is no update', () => {
   ];
 
   // When
-  const updates = releases.map((release) => ReleaseCheck.update(release, '1.1.0'));
+  const updates = releases.map((release) => ReleaseCheck.offeredUpdate(release, '1.1.0'));
 
   // Then
   assert.deepEqual(updates, [null, null]);
@@ -182,7 +182,7 @@ test('a draft, a pre-release, or something that is no release is no update', () 
   ];
 
   // When
-  const updates = releases.map((release) => ReleaseCheck.update(release, '1.1.0'));
+  const updates = releases.map((release) => ReleaseCheck.offeredUpdate(release, '1.1.0'));
 
   // Then
   assert.deepEqual(updates, [null, null, null, null, null, null]);
@@ -193,7 +193,7 @@ test('a release without notes or a date still is one', () => {
   const release = { ...RELEASE, body: null, published_at: null };
 
   // When
-  const update = ReleaseCheck.update(release, '1.1.0');
+  const update = ReleaseCheck.offeredUpdate(release, '1.1.0');
 
   // Then
   const expected = {

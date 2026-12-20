@@ -85,7 +85,7 @@ export class AppUpdates {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
       });
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-      AppUpdates.found = ReleaseCheck.update(await response.json(), app.getVersion());
+      AppUpdates.found = ReleaseCheck.offeredUpdate(await response.json(), app.getVersion());
       AppUpdates.checkedAt = Date.now();
       AppUpdates.failed = false;
     } catch {
