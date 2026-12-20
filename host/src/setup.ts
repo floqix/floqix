@@ -16,6 +16,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
+import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
 
 // Docker's socket, where the snippet mounts it.
@@ -35,9 +36,6 @@ const PUBLIC_IP = 'https://checkip.amazonaws.com';
 
 // The port inside the container, as Docker names it.
 const PORT_KEY = `${Ssh.PORT}/tcp`;
-
-// What went wrong, said for the person who ran setup.
-export class SetupProblem extends Error {}
 
 // The parts of what Docker says of a container that setup reads.
 export interface Container {

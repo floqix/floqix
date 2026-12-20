@@ -15,7 +15,8 @@ import fs from 'node:fs';
 import net from 'node:net';
 import { Processes } from './processes.ts';
 import { Server } from './server.ts';
-import { setup, SetupProblem } from './setup.ts';
+import { setup } from './setup.ts';
+import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
 
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
