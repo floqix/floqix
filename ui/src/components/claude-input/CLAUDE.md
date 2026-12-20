@@ -10,6 +10,10 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 
 As the user asked, a chat keeps one claude from one message to the next, as the Claude Code extension for VS Code keeps one per conversation, rather than starting one for each message. So what claude holds for the session lasts between messages: what you've allowed for it, the tools and MCP servers it has loaded, and the commands and subagents it left running in the background. When one of those ends while Claude waits for you, Claude answers it by itself, and the chat shows it at work as for a message you sent. When one ends while Claude is still answering, too late for that answer, as when the request Claude waited on fails with an API error, Claude goes straight on to it once it has answered, and the chat shows Claude at work throughout, with the answer it gave on the way, rather than done and then at work again. The chat's claude closes after half an hour with nothing to do and nothing running in the background, to free its memory, and the next message starts another on the same conversation.
 
+## What Claude made: artifacts
+
+As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: for now, each commit it makes and each pull request it opens. It says so through a tool the app gives it, `report_artifact`, which the app answers itself (see `lib/artifactServer.main.ts`), so it works the same for a session on a host. The tool works, but isn't hooked up yet: no chat's claude starts with it, and the side panel shows nothing.
+
 ## Commands in the background
 
 A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `CommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the popup of them it opens, with each command's card (see `components/commands-dialog/CLAUDE.md`).
