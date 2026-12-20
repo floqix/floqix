@@ -65,6 +65,7 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow: how long your keys take to show, slow frames, React renders, the main process and CPU.
 - When a new version is out, a banner over the chat says so, with what's new, and its Update button opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
+- If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
 
 ### Sessions on another computer (in progress)
 
@@ -137,7 +138,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - Running sessions on a host: the app adds hosts and reaches them, but can't run sessions there yet.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - The commits and pull requests Claude makes, listed in the chat's side panel: the list is there, and so is the tool Claude is to report them with, but no session has the tool yet.
-- Installing an update from inside the app: for now, Update opens the release on GitHub, to download the installer there.
+- Installing an update, or an earlier version, from inside the app: for now, Update and Go back open the release on GitHub, to download the installer there.
 
 ## Acknowledgements
 
