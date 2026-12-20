@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): the numbering of a claude run's
-// answers, which gives each its ID as it comes (see Run, and deliver in
-// ClaudeInput.main.ts). It needs nothing of Electron's, so the test beside it can load it.
+// answers, which gives each its ID as it comes (see Run, and ClaudeRuns.deliver in
+// claudeRuns.main.ts). It needs nothing of Electron's, so the test beside it can load it.
 export class AnswerNumbering {
   private readonly runId: string;
   // How many of the run's answers have their ID.
