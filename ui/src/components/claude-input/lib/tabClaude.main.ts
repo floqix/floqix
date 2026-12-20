@@ -101,6 +101,7 @@ import { contextOf } from '../components/text-box/components/context-meter/Conte
 import type { ClaudeCli } from './claudeCli.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';
 import { CommandOutput } from './commandOutput.main.ts';
+import { ControlRequests } from './controlRequests.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
@@ -158,6 +159,9 @@ export class TabClaude {
   private readonly tabGrants: ClaudePermissions;
   // The claude that's installed, or the stand-in for it (see MOCK_CLAUDE above).
   private readonly cli: ClaudeCli;
+  // The control requests the app makes of it, and what's done with claude's answer to
+  // each.
+  private readonly requests: ControlRequests;
   // Where a turn claude starts by itself is kept as a run of its own (see adopt), as the
   // chat keeps the runs it asks for.
   private readonly keepRun: (runId: string, run: Run) => void;
@@ -205,9 +209,6 @@ export class TabClaude {
   // ask): one the chat asks for while claude works on a turn it started by itself.
   private current: { id: string; run: Run } | null = null;
   private readonly waiting: WaitingRun[] = [];
-  // The control requests claude hasn't answered yet, by their IDs, each with what's done
-  // with its answer.
-  private readonly controls = new Map<string, (response: ControlResponse) => void>();
   // The task IDs of the commands in the background whose output is being read, and what
   // reads each's every OUTPUT_MS while it runs (see readOutputs).
   private readonly reading = new Set<string>();
@@ -264,6 +265,7 @@ export class TabClaude {
       ...ClaudeSession.args(sessionId, forkFrom),
     ];
     this.cli = TabClaude.MOCK_CLAUDE ? new MockClaudeCli(args, cwd) : new RealClaudeCli(args, cwd);
+    this.requests = new ControlRequests(this.cli);
     this.page = sender;
     this.session = sessionId ?? undefined;
     this.mode = TabClaude.claudeMode(permissionMode);
@@ -344,20 +346,6 @@ export class TabClaude {
   private static messageLine(id: string, content: MessageContent) {
     const message = { type: 'user', uuid: id, session_id: '', parent_tool_use_id: null, message: { role: 'user', content } };
     return `${JSON.stringify(message)}\n`;
-  }
-
-  // What Claude Code sends when you press Esc, as a control request on claude's stdin:
-  // claude stops its turn, and any command it's running, and says it has. It then goes on
-  // to the messages written to it that it hasn't started on, unless cancelQueued asks it
-  // to drop them as well.
-  private static interruptRequest(cancelQueued: boolean) {
-    const request = cancelQueued ? { subtype: 'interrupt', cancel_queued: true } : { subtype: 'interrupt' };
-    return `${JSON.stringify({ type: 'control_request', request_id: 'interrupt', request })}\n`;
-  }
-
-  // A control request (request) for claude's stdin, with the ID id.
-  private static controlLine(id: string, request: Record<string, unknown>) {
-    return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
   }
 
   // A permission mode as claude names it once it runs, which calls Manual 'default'.
@@ -456,9 +444,7 @@ export class TabClaude {
   taskOutput(taskId: string): Promise<TaskOutput> {
     if (this.ending) return Promise.resolve({ error: 'The claude that ran the command has ended.' });
     return new Promise((resolve) => {
-      const id = `output-${crypto.randomUUID()}`;
-      this.controls.set(id, (response) => resolve(CommandOutput.of(response)));
-      this.cli.write(TabClaude.controlLine(id, { subtype: 'get_task_output', task_id: taskId }));
+      this.requests.ask('output', { subtype: 'get_task_output', task_id: taskId }, (response) => resolve(CommandOutput.of(response)));
     });
   }
 
@@ -467,7 +453,7 @@ export class TabClaude {
   // extension for VS Code asks it. What claude does comes as the task's own messages, so
   // its answer goes unread.
   control(request: Record<string, string>) {
-    if (!this.ending) this.cli.write(TabClaude.controlLine(crypto.randomUUID(), request));
+    if (!this.ending) this.requests.send(request);
   }
 
   // Has claude, as it runs, load the skills installed in the chat's session again, from
@@ -475,7 +461,7 @@ export class TabClaude {
   // (see SessionSkills in sessionSkills.main.ts).
   useSkills(folders: string[]) {
     if (this.ending) return;
-    for (const request of SessionSkills.requests(folders)) this.cli.write(TabClaude.controlLine(crypto.randomUUID(), request));
+    for (const request of SessionSkills.requests(folders)) this.requests.send(request);
   }
 
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
@@ -483,7 +469,7 @@ export class TabClaude {
   // What it was answering goes unanswered, as do the runs waiting for it.
   end() {
     if (this.ending) return;
-    this.cli.write(TabClaude.interruptRequest(true));
+    this.stopTurn(true);
     for (const each of this.waiting.splice(0)) ClaudeRuns.deliver(each.from, each.id, each.run, { stopped: true }, true);
     this.close();
     this.finishRun({ stopped: true, title: this.title, steps: this.steps.take() });
@@ -522,8 +508,7 @@ export class TabClaude {
     const name = TabClaude.claudeMode(wanted);
     if (name === this.mode) return Promise.resolve(undefined);
     return new Promise<string | undefined>((resolve) => {
-      const id = `mode-${crypto.randomUUID()}`;
-      this.controls.set(id, (response) => {
+      this.requests.ask('mode', { subtype: 'set_permission_mode', mode: name }, (response) => {
         if (response.subtype !== 'success') {
           resolve(`Claude couldn't switch permission modes: ${response.error || 'it gave no reason.'}`);
           return;
@@ -531,7 +516,6 @@ export class TabClaude {
         this.mode = name;
         resolve(undefined);
       });
-      this.cli.write(TabClaude.controlLine(id, { subtype: 'set_permission_mode', mode: name }));
     });
   }
 
@@ -647,8 +631,7 @@ export class TabClaude {
     clearTimeout(this.idle);
     clearInterval(this.outputs);
     if (TabClaude.claudes.get(this.tabId) === this) TabClaude.claudes.delete(this.tabId);
-    for (const settle of this.controls.values()) settle({ subtype: 'error', error: 'claude ended.' });
-    this.controls.clear();
+    this.requests.end();
     const now = this.current;
     if (now) {
       const limit = TabClaude.usageLimitOf(this.rateLimit);
@@ -781,7 +764,7 @@ export class TabClaude {
 
   // claude's answer to a control request of the app's (response): the settings it
   // applies (see ModelSettings.REQUEST), which go to the page, or one that something here
-  // waits on (see controls).
+  // waits on (see ControlRequests).
   private answered(response: ControlResponse | undefined) {
     const id = response?.request_id;
     if (!response || id === undefined) return;
@@ -790,10 +773,7 @@ export class TabClaude {
       if (settings) Bridge.send(this.page, 'claude:settings', settings);
       return;
     }
-    const settle = this.controls.get(id);
-    if (!settle) return;
-    this.controls.delete(id);
-    settle(response);
+    this.requests.answered(response);
   }
 
   // Tells the page what claude waits on you to allow or deny now, and keeps it for a
@@ -868,6 +848,13 @@ export class TabClaude {
   private readonly interrupt = () => {
     if (this.ending) return;
     this.steps.stop();
-    this.cli.write(TabClaude.interruptRequest(false));
+    this.stopTurn(false);
   };
+
+  // Has claude stop its turn, and any command it's running, as Claude Code does when you
+  // press Esc, and say it has. It then goes on to the messages written to it that it
+  // hasn't started on, unless cancelQueued asks it to drop them as well.
+  private stopTurn(cancelQueued: boolean) {
+    this.requests.send(cancelQueued ? { subtype: 'interrupt', cancel_queued: true } : { subtype: 'interrupt' }, 'interrupt');
+  }
 }
