@@ -18,6 +18,7 @@ import type { Interaction } from './interfaces/Interaction';
 import type { SlowFrame } from './interfaces/SlowFrame';
 import type { Render } from './interfaces/Render';
 import type { PageMeasures } from './interfaces/PageMeasures';
+import type { PageNow } from './interfaces/PageNow';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
 import { ListReader } from './listReader';
@@ -91,10 +92,9 @@ export class PagePerformance {
     return 'performanceMonitor' in window ? window.performanceMonitor : undefined;
   }
 
-  // The page as it is now: how many elements it has, those of the chats that are hidden
-  // included; how many animations are running on it; and its JavaScript's memory, used and
-  // set aside, in bytes, as Chromium tells it (performance.memory), or undefined.
-  static pageNow() {
+  // The page as it is now (see PageNow), its memory as Chromium tells it
+  // (performance.memory).
+  static pageNow(): PageNow {
     const memory: unknown = Reflect.get(performance, 'memory');
     return {
       elements: document.getElementsByTagName('*').length,
