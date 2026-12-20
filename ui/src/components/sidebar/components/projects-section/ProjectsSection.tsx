@@ -1,16 +1,14 @@
-import { Fragment, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Fragment, useRef, useState, type ComponentProps } from 'react';
 import { Plus } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
+import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
 import { HostRow } from './components/host-row/HostRow';
 import { NewProjectDialog } from './components/new-project-dialog/NewProjectDialog';
 import { ProjectItem } from './components/project-item/ProjectItem';
-
-// Whether the section shows its projects, remembered between runs: "false" once folded.
-const OPEN_KEY = 'sidebar-projects-open';
 
 // The sidebar's Projects section: the projects (projects, each { id, name, path, open }),
 // under the "Projects" heading (SectionHeading), which folds them away and brings them
@@ -20,7 +18,7 @@ const OPEN_KEY = 'sidebar-projects-open';
 // onAddHost({ name, address }). The sidebar remembers between runs whether the section is
 // folded. When a session in it is selected while it's folded (selectedId), such as a new
 // one from a project's +, or a project is added, it opens again to show it, which isn't
-// remembered.
+// remembered (see SectionFold).
 //
 // Each project is a ProjectItem, with its sessions (those of tabs, the sessions in
 // projects, whose projectId is its id) under it while it's open, a SessionList as under
@@ -70,7 +68,8 @@ export function ProjectsSection({
   onRemoveHost,
   ...listProps
 }: ProjectsSectionProps) {
-  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== 'false');
+  const fold = SectionFold.useSectionFold('projects', tabs, selectedId);
+  const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
   // The host the New project popup opens on, when it opens from a host's row.
   const [creatingOn, setCreatingOn] = useState<number | undefined>(undefined);
@@ -78,18 +77,10 @@ export function ProjectsSection({
   // popups that added it give focus to as they close.
   const [arrived, setArrived] = useState<number | null>(null);
   const arrivedRow = useRef<HTMLButtonElement>(null);
-  const shownSelection = useRef(selectedId);
   const hostStatuses = HostStatuses.useHostStatuses();
 
-  useEffect(() => {
-    if (selectedId === shownSelection.current) return;
-    shownSelection.current = selectedId;
-    if (tabs.some((tab) => tab.id === selectedId)) setOpen(true);
-  }, [selectedId, tabs]);
-
   function handleToggle() {
-    setOpen(!open);
-    localStorage.setItem(OPEN_KEY, String(!open));
+    fold.toggle();
   }
 
   function handleNewProject() {
@@ -104,7 +95,7 @@ export function ProjectsSection({
 
   function handleCreate(project: Pick<Project, 'name' | 'path' | 'hostId'>) {
     setCreating(false);
-    setOpen(true);
+    fold.show();
     onAddProject(project);
   }
 
@@ -113,7 +104,7 @@ export function ProjectsSection({
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
     setArrived(added.id);
-    setOpen(true);
+    fold.show();
     return added;
   }
 
