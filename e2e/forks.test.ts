@@ -1,0 +1,142 @@
+// Forking a session at a reply, into a git worktree of its own, and rolling a
+// conversation back to before a message (see ui/src/components/claude-input/components/
+// message-list/components/reply-actions/ and ui/src/components/sidebar/).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { Computer } from './lib/computer.ts';
+import { Screenshots } from './lib/screenshots.ts';
+import { Turn } from './lib/turn.ts';
+
+const TIMEOUT = 300_000;
+
+// A session's row in the sidebar, by its title, which the time since its last message,
+// such as "now", follows once it has one.
+function row(title: string) {
+  return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+}
+
+// The buttons under the last reply.
+const FORK = { name: /^Fork this session/, nth: -1 };
+const ROLL_BACK = { name: 'Roll back to here', nth: -1 };
+
+// An app with a project, Garden, a git repository, holding a session whose message has
+// had Claude's reply, and the project's folder. A fork's claude starts its turns afresh,
+// so every message gets the one reply.
+async function answered(t: TestContext) {
+  const computer = Computer.make(t);
+  const folder = computer.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
+  computer.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
+  const app = await computer.startApp({ claude: [new Turn().thinking().reply('Done.').lines] });
+  await app.send('Water the beds');
+  await app.find({ name: /^Worked for \d+s$/ });
+  return { app, folder };
+}
+
+// The same, forked at the reply, with the fork open.
+async function forked(t: TestContext) {
+  const { app, folder } = await answered(t);
+  await app.click(FORK);
+  await app.find(row('Fork of Water the beds'));
+  return { app, folder };
+}
+
+test('Fork opens a new session right under this one, named for it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await answered(t);
+
+  // When
+  await app.click(FORK);
+  await app.find(row('Fork of Water the beds'));
+
+  // Then
+  Screenshots.check({ 'forks-forked': await app.screenshot() });
+});
+
+test("a fork works in a git worktree of its own, in the repository's .claude/worktrees", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, folder } = await answered(t);
+
+  // When
+  await app.click(FORK);
+  await app.find(row('Fork of Water the beds'));
+
+  // Then
+  assert.equal(fs.existsSync(path.join(folder, '.claude', 'worktrees', 'fork-1', 'notes.txt')), true);
+});
+
+test("a fork's first message carries on the conversation from where it was forked", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await forked(t);
+
+  // When
+  await app.send('And the herbs?');
+  await app.waitForCount({ name: /^Worked for \d+s$/ }, 2);
+
+  // Then
+  Screenshots.check({ 'forks-carried-on': await app.screenshot() });
+});
+
+test("deleting a fork asks first, saying its worktree goes too", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await forked(t);
+  await app.hover(row('Fork of Water the beds'));
+
+  // When
+  await app.click({ name: 'Delete session', within: row('Fork of Water the beds') });
+  await app.find('Are you sure you want to delete this session?');
+
+  // Then
+  Screenshots.check({ 'forks-delete-asks': await app.screenshot() });
+});
+
+test('deleting a fork removes its worktree', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, folder } = await forked(t);
+  const worktree = path.join(folder, '.claude', 'worktrees', 'fork-1');
+  await app.hover(row('Fork of Water the beds'));
+  await app.click({ name: 'Delete session', within: row('Fork of Water the beds') });
+
+  // When
+  await app.click({ selector: 'button', name: 'Delete' });
+  await app.gone(row('Fork of Water the beds'));
+  // git removes the worktree once the session has gone.
+  await until(() => !fs.existsSync(worktree));
+
+  // Then
+  assert.equal(fs.existsSync(worktree), false);
+});
+
+test('Roll back asks first, in a popup that says what goes back as it was', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await answered(t);
+
+  // When
+  await app.click(ROLL_BACK);
+  await app.find('Roll back to this point?');
+
+  // Then
+  Screenshots.check({ 'forks-rollback-asks': await app.screenshot() });
+});
+
+test("Roll back in the popup takes the conversation back to before the reply's message", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await answered(t);
+  await app.click(ROLL_BACK);
+  await app.find('Roll back to this point?');
+
+  // When
+  await app.click({ selector: 'button', name: 'Roll back' });
+  await app.gone('Done.');
+
+  // Then
+  Screenshots.check({ 'forks-rolled-back': await app.screenshot() });
+});
+
+// Waits until done says so, checking every tenth of a second, for up to a minute, after
+// which the test's check says what didn't come.
+async function until(done: () => boolean) {
+  const deadline = Date.now() + 60_000;
+  while (!done() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+}
