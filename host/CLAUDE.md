@@ -29,8 +29,9 @@ Its files, in `src/`:
 - `ssh.ts`: the container's SSH server, and the keys it lets in.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup.ts`: `host-server setup`, which runs Docker through its socket.
-- `dockerFrames.ts`: the frames Docker sends a command's output in, as `setup.ts` reads what `host-server authorize` prints in the container.
-- `triesLeft.ts`: the tries left at something tried until it works, as `setup.ts` asks Docker whether a command has ended.
+- `docker.ts`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one.
+- `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
+- `triesLeft.ts`: the tries left at something tried until it works, as `docker.ts` asks Docker whether a command has ended.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
 
