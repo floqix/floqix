@@ -4,6 +4,7 @@
 // the server keeps no events in memory, only where each line ends, which is how it reads
 // just the events a connection missed (see after).
 import fs from 'node:fs';
+import { FileRange } from './fileRange.ts';
 import { LineReader } from './lineReader.ts';
 
 export class EventLog {
@@ -76,16 +77,9 @@ export class EventLog {
   // one for appending is closed once the process has ended.
   private read(start: number, end: number) {
     if (end <= start) return '';
-    const bytes = Buffer.alloc(end - start);
     const reader = fs.openSync(this.file, 'r');
     try {
-      let done = 0;
-      while (done < bytes.length) {
-        const got = fs.readSync(reader, bytes, done, bytes.length - done, start + done);
-        if (got === 0) break;
-        done += got;
-      }
-      return bytes.toString('utf8', 0, done);
+      return new FileRange(reader, start, end).text();
     } finally {
       fs.closeSync(reader);
     }
