@@ -65,13 +65,13 @@ export class Docker {
     await Docker.call('DELETE', `/containers/${id}?force=true`);
   }
 
-  // Removes the container (id) as remove does, but goes on without it when Docker can't,
-  // as when undoing what failed.
+  // Removes the container (id) as remove does, but rather than fail when Docker can't, goes
+  // on, as when undoing what failed.
   static async tryRemove(id: string) {
     await Docker.request('DELETE', `/containers/${id}?force=true`);
   }
 
-  // Gives the container (id) name for its name.
+  // Names the container (id) name.
   static async rename(id: string, name: string) {
     await Docker.call('POST', `/containers/${id}/rename?name=${encodeURIComponent(name)}`);
   }
