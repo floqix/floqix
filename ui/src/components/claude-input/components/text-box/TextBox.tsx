@@ -175,7 +175,7 @@ export function TextBox({
   const lastSentAt = useRef(0);
   // What you were writing when an edit began, put back when it ends; and the ID of the
   // queued message the box holds.
-  const setAside = useRef<{ draft: string; files: AttachedFile[] } | null>(null);
+  const draftBeforeEdit = useRef<{ draft: string; files: AttachedFile[] } | null>(null);
   const shownEdit = useRef<string | null>(null);
   const text = draft.trim();
   const sendable = text !== '' || files.length > 0;
@@ -196,14 +196,14 @@ export function TextBox({
   useLayoutEffect(() => {
     if (editingId === shownEdit.current) return;
     if (editingId && editing) {
-      setAside.current ??= { draft, files };
+      draftBeforeEdit.current ??= { draft, files };
       setDraft(editing.text);
       // The files are the queued message's, so taking one off mustn't throw its picture away.
       setFiles(editing.files.map((file) => ({ ...file, id: crypto.randomUUID(), queued: true })));
-    } else if (setAside.current) {
-      setDraft(setAside.current.draft);
-      setFiles(setAside.current.files);
-      setAside.current = null;
+    } else if (draftBeforeEdit.current) {
+      setDraft(draftBeforeEdit.current.draft);
+      setFiles(draftBeforeEdit.current.files);
+      draftBeforeEdit.current = null;
     }
     shownEdit.current = editingId;
     textareaRef.current?.focus();
@@ -220,7 +220,7 @@ export function TextBox({
   // Keeps what you're writing (see above): during an edit, what you set aside for it,
   // as the queued message stays in the queue.
   useEffect(() => {
-    const writing = setAside.current ? { text: setAside.current.draft, files: setAside.current.files } : { text: draft, files };
+    const writing = draftBeforeEdit.current ? { text: draftBeforeEdit.current.draft, files: draftBeforeEdit.current.files } : { text: draft, files };
     sessionStore.keep(tabId, 'draft', { ...writing, permissionMode });
   }, [draft, files, permissionMode, editingId]);
 
