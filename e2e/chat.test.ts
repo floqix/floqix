@@ -59,6 +59,8 @@ async function longMessage(t: TestContext) {
   await app.type(lines.join('\n'));
   await app.press('Enter');
   await app.find('That is the whole list.');
+  // The conversation follows its end as the reply comes in.
+  await app.waitUntilStill('Show more');
   return app;
 }
 
