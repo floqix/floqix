@@ -21,10 +21,21 @@ Its files:
 - `lib/devTools.ts`: the connection to the page.
 - `lib/screenshots.ts`: compares a screenshot with the kept one.
 - `lib/png.ts`: reads and writes PNG files.
+- `coverage.ts` and `lib/pageCoverage.cts`: measure how much of the app's code the tests run (see "Coverage").
 
 ## Running them
 
-The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here. `npm run typecheck` checks the types, after `npm install` here.
+The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here.
+
+## Coverage
+
+`npm run coverage` (`coverage.ts`) runs the tests as `npm test` does, with V8's coverage on, and reports how much of the app's own code they ran: `main.ts`, `preload.ts` and `src/` in `ui/`, not its packages. The report is made by MCR (monocart-coverage-reports), the one package here.
+
+- It sets `NODE_V8_COVERAGE`, which has Node, and Electron's main process with it, write the coverage of what each process ran into that folder as it quits. The page runs in a process of its own, without Node, so when the variable is set, `lib/app.ts` puts `lib/pageCoverage.cts` into the app's main process, with `--require` in `NODE_OPTIONS`. It starts V8's coverage in the window's page before the page runs a line, and saves it into the same folder when `App.close()` asks, just before the window closes. So the run measures the app's first start as `npm test` runs it, and checks the same things.
+- MCR reads the main process's TypeScript with its types blanked out, as Node runs it (`stripTypeScriptTypes`), which keeps each line where it was, so the report shows those files that way. It maps the page's bundle back to the files it was built from through the source map that `npm run build` puts beside it in `dist/` (see `ui/vite.config.ts`), which the installers leave out.
+- A line counts when it holds code: blank lines and comments don't. A file the app never loads doesn't show in the report at all, rather than at 0%. Today that's only files that hold nothing but types, as the main process imports all of its files as it starts, and the page is a single bundle: a page that loaded a part of itself only when it's needed, with `import()`, would change that.
+- The report goes in `coverage/`, which git ignores: `index.html` shows each file line by line, with what ran and what didn't; `coverage-summary.md` and `coverage-details.md` are its tables of the whole and of each file; and `badge.json` is the README's badge. The console shows the table of the whole.
+- When the tests fail, it makes no report, and fails as they did.
 
 ## When the first screen changes
 
