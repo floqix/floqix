@@ -5,7 +5,7 @@
 // opens the turn as claude does (see OPENING), then prints the turn's messages, each at
 // its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
-// (see turnsFrom). It answers the app's control requests as claude does, and a stop ends
+// (see scriptFrom). It answers the app's control requests as claude does, and a stop ends
 // the turn under way as claude ends it. A request of its own to the app, such as to use a
 // tool, holds the rest of the turn until the app answers it, as claude waits on the
 // answer. It needs nothing of Electron's, so the tests beside it can load it.
@@ -13,10 +13,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { ClaudeCli } from './claudeCli.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
+import type { MockScript } from './interfaces/MockScript.main.ts';
 
 // What one of the app's control requests asks, by its subtype, such as get_settings,
-// set_permission_mode (with mode) or interrupt (with cancel_queued).
-type ControlRequest = { subtype?: string; mode?: string; cancel_queued?: boolean };
+// set_permission_mode (with mode), interrupt (with cancel_queued) or get_task_output
+// (with task_id).
+type ControlRequest = { subtype?: string; mode?: string; cancel_queued?: boolean; task_id?: string };
 
 // The app's answer to a request of claude's (see answered): the request's ID, and for one
 // to use a tool, whether the call may go ahead (behavior 'allow' or 'deny'), and for a
@@ -214,6 +216,7 @@ export class MockClaudeCli extends ClaudeCli {
   ];
 
   private readonly turns: MockMessage[][];
+  private readonly outputs: Record<string, string>;
   private readonly cwd: string;
   private readonly session: string;
   // Its permission mode, as claude names it.
@@ -230,32 +233,40 @@ export class MockClaudeCli extends ClaudeCli {
   private exited = false;
 
   // A claude started with args, as launchClaude starts one, in the folder cwd, or where
-  // the app was started when it's undefined, which answers its first message with the
-  // first of turns, its second with the second, and so on, and every message after the
-  // last of them with the last.
-  constructor(args: string[], cwd: string | undefined, turns: MockMessage[][] = [MockClaudeCli.MESSAGES]) {
+  // the app was started when it's undefined, which does as script says: by default, it
+  // answers every message with MESSAGES.
+  constructor(args: string[], cwd: string | undefined, script: MockScript = { turns: [MockClaudeCli.MESSAGES], outputs: {} }) {
     super();
-    this.turns = turns;
+    this.turns = script.turns;
+    this.outputs = script.outputs;
     this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
   }
 
-  // The turns in the file at path, for a stand-in to answer with in their place (see the
-  // constructor), as the e2e tests give an app started with --mock-claude=<file> (see
-  // ClaudeInput.main.ts): JSON of { turns }, each turn a list of { at, line }, as
+  // What a stand-in does in place of its own turn (see MockScript), as the file at path
+  // says, as the e2e tests give an app started with --mock-claude=<file> (see
+  // ClaudeInput.main.ts): JSON of { turns, outputs }, each turn a list of { at, line }, as
   // MockMessage has them, but for each line being one of claude's messages, as an object,
-  // rather than its line of JSON. Throws when the file can't be read or isn't that.
-  static turnsFrom(path: string): MockMessage[][] {
+  // rather than its line of JSON, and outputs, which may be left out, the text each
+  // command printed by its task's ID. Throws when the file can't be read or isn't that.
+  static scriptFrom(path: string): MockScript {
     // Checked below, as the file is written by hand, or by a test.
-    const { turns } = JSON.parse(fs.readFileSync(path, 'utf8')) as { turns?: unknown };
+    const { turns, outputs = {} } = JSON.parse(fs.readFileSync(path, 'utf8')) as { turns?: unknown; outputs?: unknown };
     if (!Array.isArray(turns) || turns.length === 0 || !turns.every(MockClaudeCli.isTurn)) {
       throw new Error(`${path} doesn't hold { turns }, each a list of { at, line }.`);
     }
-    return turns.map((turn) => turn.map(({ at, line }) => ({ at, line: JSON.stringify(line) })));
+    if (typeof outputs !== 'object' || outputs === null || !Object.values(outputs).every((output) => typeof output === 'string')) {
+      throw new Error(`${path} has outputs that aren't each a command's text by its task's ID.`);
+    }
+    return {
+      turns: turns.map((turn) => turn.map(({ at, line }) => ({ at, line: JSON.stringify(line) }))),
+      // Each of its values was checked to be text above.
+      outputs: outputs as Record<string, string>,
+    };
   }
 
-  // Whether value is a turn as turnsFrom reads it: a list of { at, line }, line an object.
+  // Whether value is a turn as scriptFrom reads it: a list of { at, line }, line an object.
   private static isTurn(value: unknown): value is { at: number; line: object }[] {
     return (
       Array.isArray(value) &&
@@ -341,7 +352,8 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Answers the app's control request with the ID id (request), as claude does: with the
-  // settings it applies; by switching permission modes, and saying so; by stopping the
+  // settings it applies; with what a command in the background printed, when its script
+  // says (see MockScript); by switching permission modes, and saying so; by stopping the
   // turn under way (see stop); or else by saying it did as asked.
   private answer(id: string, request: ControlRequest) {
     if (request.subtype === 'interrupt') {
@@ -349,8 +361,11 @@ export class MockClaudeCli extends ClaudeCli {
       return;
     }
     const lines: object[] = [];
+    const output = request.task_id !== undefined && Object.hasOwn(this.outputs, request.task_id) ? this.outputs[request.task_id] : undefined;
     if (request.subtype === 'get_settings') {
       lines.push(MockClaudeCli.success(id, { applied: { model: MockClaudeCli.MODEL, effort: MockClaudeCli.EFFORT } }));
+    } else if (request.subtype === 'get_task_output' && output !== undefined) {
+      lines.push(MockClaudeCli.success(id, { output, total_bytes: Buffer.byteLength(output), truncated: false }));
     } else if (request.subtype === 'set_permission_mode') {
       this.mode = request.mode ?? this.mode;
       lines.push(

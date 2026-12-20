@@ -40,11 +40,12 @@ function settle() {
   return new Promise((resolve) => setImmediate(resolve));
 }
 
-// A mock claude started with args, in the folder /project, answering with turns when
-// given, with what it prints, each line parsed, in the order it came, and how it ended,
-// once it has. Its clock moves only when the test moves it (tick).
-function start(t: TestContext, args: string[] = [], turns?: MockMessage[][]) {
-  const cli = new MockClaudeCli(args, '/project', turns);
+// A mock claude started with args, in the folder /project, answering with turns, and
+// with the commands' outputs, when given, with what it prints, each line parsed, in the
+// order it came, and how it ended, once it has. Its clock moves only when the test moves
+// it (tick).
+function start(t: TestContext, args: string[] = [], turns?: MockMessage[][], outputs: Record<string, string> = {}) {
+  const cli = new MockClaudeCli(args, '/project', turns && { turns, outputs });
   const printed: Record<string, unknown>[] = [];
   const ended: { code: number | null; signal: NodeJS.Signals | null }[] = [];
   let partial = '';
@@ -266,17 +267,32 @@ test('a denial that stops Claude there ends the turn as a stop does', async (t) 
   assert.deepEqual(replies(printed), [], 'the rest of the turn came after the stop');
 });
 
-test('turnsFrom reads turns from a file, each line an object, and throws at a file that holds none', (t) => {
+test("what a command in the background printed is given as claude gives it, when it's given", async (t) => {
+  const { cli, printed } = start(t, [], [saying('Started.', 2000)], { b1: 'Listening on port 3000\n' });
+  cli.write(controlLine('output-1', { subtype: 'get_task_output', task_id: 'b1' }));
+  cli.write(controlLine('output-2', { subtype: 'get_task_output', task_id: 'b2' }));
+  await settle();
+  assert.deepEqual(
+    printed.map((line) => (line.response as Record<string, unknown>).response),
+    [{ output: 'Listening on port 3000\n', total_bytes: 23, truncated: false }, {}],
+  );
+});
+
+test('scriptFrom reads turns, each line an object, and outputs from a file, and throws at a file that holds no turns', (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mock-claude-'));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const file = path.join(folder, 'turns.json');
   const reply = { type: 'result', subtype: 'success', is_error: false, result: 'Hi.' };
   fs.writeFileSync(file, JSON.stringify({ turns: [[{ at: 2000, line: reply }]] }));
-  assert.deepEqual(MockClaudeCli.turnsFrom(file), [[{ at: 2000, line: JSON.stringify(reply) }]]);
+  assert.deepEqual(MockClaudeCli.scriptFrom(file), { turns: [[{ at: 2000, line: JSON.stringify(reply) }]], outputs: {} });
+  fs.writeFileSync(file, JSON.stringify({ turns: [[{ at: 2000, line: reply }]], outputs: { b1: 'ok\n' } }));
+  assert.deepEqual(MockClaudeCli.scriptFrom(file).outputs, { b1: 'ok\n' });
 
   for (const wrong of [{}, { turns: [] }, { turns: [[{ at: 'soon', line: reply }]] }, { turns: [[{ at: 2000, line: 'text' }]] }]) {
     fs.writeFileSync(file, JSON.stringify(wrong));
-    assert.throws(() => MockClaudeCli.turnsFrom(file), /doesn't hold \{ turns \}/);
+    assert.throws(() => MockClaudeCli.scriptFrom(file), /doesn't hold \{ turns \}/);
   }
-  assert.throws(() => MockClaudeCli.turnsFrom(path.join(folder, 'missing.json')));
+  fs.writeFileSync(file, JSON.stringify({ turns: [[{ at: 2000, line: reply }]], outputs: { b1: 3 } }));
+  assert.throws(() => MockClaudeCli.scriptFrom(file), /outputs/);
+  assert.throws(() => MockClaudeCli.scriptFrom(path.join(folder, 'missing.json')));
 });
