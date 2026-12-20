@@ -14,6 +14,7 @@ import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
+import { ChatArtifacts } from './lib/chatArtifacts';
 import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
@@ -128,16 +129,20 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // in the background.
 //
 // The chat is the one of the tab numbered tabId. It starts from the conversation saved
-// when the app last closed (restored: { messages, sessionId, context, skills }), when
-// there is one, and the next message continues its claude session. onConversationChange
-// (conversation) hands over the conversation in that form each time it changes, so it
-// can be saved, from its first message, or from the first skill installed in its session
-// before that. Queued messages aren't part of it.
+// when the app last closed (restored: { messages, sessionId, context, skills,
+// artifacts }), when there is one, and the next message continues its claude session.
+// onConversationChange (conversation) hands over the conversation in that form each time
+// it changes, so it can be saved, from its first message, or from the first skill
+// installed in its session before that. Queued messages aren't part of it.
 //
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
 // SessionSkills in lib/sessionSkills.main.ts).
+//
+// What Claude made in the chat and reported, its artifacts, such as the commits it made
+// and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
+// keeps with the conversation too, and its side panel shows (see ChatSidePanel).
 //
 // React's Profilers time the conversation and the text box apart, for the Performance
 // page to show which renders as you type (see recordRender).
@@ -247,6 +252,9 @@ export function ClaudeInput({
   // The skills installed in the session from the + menu, by their folders, in the order
   // they were installed (see above).
   const [skills, setSkills] = useState(opening?.skills ?? []);
+  // What Claude made in the chat and reported, its artifacts, the first report first (see
+  // above).
+  const [artifacts, setArtifacts] = useState(opening?.artifacts ?? []);
   // Whether the chat has had skills installed, so it's saved from then on, even with no
   // messages yet, as when the last one is uninstalled.
   const hadSkills = useRef(skills.length > 0);
@@ -555,6 +563,7 @@ export function ClaudeInput({
       else if (event.type === 'background') updateBackgroundCall(event.call);
       else if (event.type === 'busy') setClaudeBusy(event.busy);
       else if (event.type === 'replayed') setCaughtUp(true);
+      else if (event.type === 'artifact') setArtifacts((list) => ChatArtifacts.withReport(list, event.artifact));
     };
   });
   useEffect(() => {
@@ -581,8 +590,9 @@ export function ClaudeInput({
       forkFrom: forkFrom.current ?? undefined,
       context,
       ...(skills.length > 0 ? { skills } : {}),
+      ...(artifacts.length > 0 ? { artifacts } : {}),
     });
-  }, [messages, context, skills]);
+  }, [messages, context, skills, artifacts]);
 
   // The queue is kept as it changes, so a chat that starts over still has it (see above).
   useEffect(() => {
@@ -871,7 +881,7 @@ export function ClaudeInput({
                 </div>
               </motion.div>
             </div>
-            <ChatSidePanel open={sidePanelOpen} onToggle={toggleSidePanel} />
+            <ChatSidePanel open={sidePanelOpen} artifacts={artifacts} onToggle={toggleSidePanel} />
           </div>
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't

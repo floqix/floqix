@@ -1,5 +1,5 @@
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
-import { SentAt } from '@/components/claude-input/components/message-list/sentAt';
+import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import { ForkButton } from './components/ForkButton';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { RollbackButton } from './components/RollbackButton';
@@ -12,7 +12,7 @@ import { RollbackButton } from './components/RollbackButton';
 // (ForkButton, which asks through onFork; working says whether Claude is working, and
 // latest whether the turn is the conversation's latest answer, for what it says of the
 // fork's files), when it can be forked; then when the reply came (at, a Date.now() time;
-// see SentAt.format). The row is 28px tall, 4px under the reply, or under a turn you
+// see ChatTime.format). The row is 28px tall, 4px under the reply, or under a turn you
 // stopped (stopped) 4px up into the gap over it, to sit close under TurnStopped's line,
 // and starts 6px out to the left so the first button's icon lines up with the text
 // above. The buttons are 2px apart.
@@ -31,7 +31,7 @@ interface ReplyActionsProps {
 }
 
 export function ReplyActions({ text, at, onRollback, onFork, working = false, latest = true, stopped = false }: ReplyActionsProps) {
-  const when = at === undefined ? '' : SentAt.format(at);
+  const when = at === undefined ? '' : ChatTime.format(at);
 
   return (
     <div className={`-ml-1.5 flex h-7 items-center gap-0.5 ${stopped ? '-mt-1' : 'mt-1'}`}>
