@@ -72,7 +72,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   // What's wrong with the address as an address, once Add host has looked.
   const [problem, setProblem] = useState<string | undefined>(undefined);
   // What the last check was of, which reaches the host, and the name it gives it.
-  const [checked, setChecked] = useState('');
+  const [checkedLine, setCheckedLine] = useState('');
   const [checkedName, setCheckedName] = useState('');
   // Whether it has handed over the host, which sends focus to focusOnAdd as it closes.
   const [added, setAdded] = useState(false);
@@ -96,7 +96,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     setSystem(undefined);
     setAddress('');
     setProblem(undefined);
-    setChecked('');
+    setCheckedLine('');
     setCheckedName('');
     setAdded(false);
     check.reset();
@@ -120,7 +120,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     if (state.phase !== 'connected' || !open) return undefined;
     const timer = window.setTimeout(() => {
       setAdded(true);
-      onAdd({ name: checkedName, address: checkedName, reach: checked });
+      onAdd({ name: checkedName, address: checkedName, reach: checkedLine });
     }, HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [state.phase, open]);
@@ -141,7 +141,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     }
     setProblem(undefined);
     const trimmed = address.trim();
-    setChecked(trimmed);
+    setCheckedLine(trimmed);
     setCheckedName(HostLine.nameOf(target));
     // The fields take no input while the host is checked, so the keyboard waits on Add
     // host, which becomes Try again should the check fail.
