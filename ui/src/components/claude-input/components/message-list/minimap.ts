@@ -210,10 +210,6 @@ export class Minimap {
   private static readingTurn(turnTops: number[], readingLine: number, atEnd: boolean) {
     if (turnTops.length === 0) return -1;
     if (atEnd) return turnTops.length - 1;
-    let reading = 0;
-    turnTops.forEach((top, index) => {
-      if (top <= readingLine) reading = index;
-    });
-    return reading;
+    return Math.max(0, turnTops.findLastIndex((top) => top <= readingLine));
   }
 }
