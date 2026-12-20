@@ -10,43 +10,90 @@ import { HostCheck } from './hostCheck.main.ts';
 const ADDRESS = '192.168.1.20';
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 
+// Has server take connections on a free port of this computer's, and gives the port.
+async function listen(server: net.Server) {
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  // A server on a port, rather than a pipe, has an address with the port in it.
+  if (address === null || typeof address === 'string') throw new Error("The server isn't on a port.");
+  return address.port;
+}
+
 test('turns down what would reach ssh as an option, without running it', async () => {
-  const problem = await HostCheck.step('test-option', `ubuntu@-oProxyCommand=calc ${KEY}`, 1, os.tmpdir());
+  // Given
+  const line = `ubuntu@-oProxyCommand=calc ${KEY}`;
+
+  // When
+  const problem = await HostCheck.step('test-option', line, 1, os.tmpdir());
+
+  // Then
   assert.equal(problem?.what, "-oProxyCommand=calc isn't an address.");
 });
 
-test('reaches a computer that takes connections on the port', async () => {
+test('reaches a computer that takes connections on the port', async (t) => {
+  // Given
   const server = net.createServer((socket) => socket.destroy());
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  assert.ok(address && typeof address === 'object');
-  try {
-    assert.equal(await HostCheck.reach('test-open', '127.0.0.1', address.port), null);
-  } finally {
-    server.close();
-  }
+  const port = await listen(server);
+  t.after(() => server.close());
+
+  // When
+  const problem = await HostCheck.reach('test-open', '127.0.0.1', port);
+
+  // Then
+  assert.equal(problem, null);
 });
 
 test("says a computer that turns the connection away doesn't take the app's connections", async () => {
+  // Given
+  // A port that a server took and then let go of, so nothing takes connections on it.
   const server = net.createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  assert.ok(address && typeof address === 'object');
+  const port = await listen(server);
   await new Promise<void>((resolve) => server.close(() => resolve()));
-  const problem = await HostCheck.reach('test-refused', '127.0.0.1', address.port);
-  assert.equal(problem?.what, `127.0.0.1 doesn't take the app's connections on port ${address.port}.`);
+
+  // When
+  const problem = await HostCheck.reach('test-refused', '127.0.0.1', port);
+
+  // Then
+  assert.equal(problem?.what, `127.0.0.1 doesn't take the app's connections on port ${port}.`);
 });
 
 test('says what went wrong reaching the computer, by the error', () => {
-  assert.equal(HostCheck.reachProblem(ADDRESS, 'ECONNREFUSED', 2222).what, "192.168.1.20 doesn't take the app's connections on port 2222.");
-  assert.equal(HostCheck.reachProblem('nope.local', 'ENOTFOUND', 2222).what, "There's no nope.local on the network.");
-  for (const code of ['ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH', undefined]) {
-    assert.equal(HostCheck.reachProblem(ADDRESS, code, 2222).what, 'Nothing answered at 192.168.1.20.', code);
-    assert.match(HostCheck.reachProblem(ADDRESS, code, 2223).fix, /with port 2223 open, such as in an AWS security group/, code);
-  }
+  // Given
+  // The address, the error Node gave, and what the check says.
+  const cases: [string, string | undefined, string][] = [
+    [ADDRESS, 'ECONNREFUSED', "192.168.1.20 doesn't take the app's connections on port 2222."],
+    ['nope.local', 'ENOTFOUND', "There's no nope.local on the network."],
+    [ADDRESS, 'ETIMEDOUT', 'Nothing answered at 192.168.1.20.'],
+    [ADDRESS, 'EHOSTUNREACH', 'Nothing answered at 192.168.1.20.'],
+    [ADDRESS, 'ENETUNREACH', 'Nothing answered at 192.168.1.20.'],
+    [ADDRESS, undefined, 'Nothing answered at 192.168.1.20.'],
+  ];
+
+  // When
+  const said = cases.map(([address, code]) => [address, code, HostCheck.reachProblem(address, code, 2222).what]);
+
+  // Then
+  assert.deepEqual(said, cases);
+});
+
+test('says to open the port, such as in an AWS security group, when nothing answered', () => {
+  // Given
+  const codes = ['ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH', undefined];
+
+  // When
+  const fixes = codes.map((code) => HostCheck.reachProblem(ADDRESS, code, 2223).fix);
+
+  // Then
+  const opensPort = /with port 2223 open, such as in an AWS security group/;
+  assert.deepEqual(
+    fixes.map((fix) => opensPort.test(fix)),
+    [true, true, true, true],
+  );
 });
 
 test('says what went wrong signing in, by what ssh printed', () => {
+  // Given
+  // What ssh printed, and what the check says.
   const cases: [string, string][] = [
     ['claude@192.168.1.20: Permission denied (publickey).', "192.168.1.20 didn't let the app in."],
     ['Host key verification failed.', "192.168.1.20's SSH key isn't the one in the line you pasted."],
@@ -58,16 +105,29 @@ test('says what went wrong signing in, by what ssh printed', () => {
     ['ssh: connect to host 192.168.1.20 port 2222: Connection timed out', 'Nothing answered at 192.168.1.20.'],
     ['ssh: Could not resolve hostname 192.168.1.20: Name or service not known', "There's no 192.168.1.20 on the network."],
   ];
-  for (const [stderr, what] of cases) assert.equal(HostCheck.signInProblem(ADDRESS, stderr, 2222).what, what, stderr);
+
+  // When
+  const said = cases.map(([stderr]) => [stderr, HostCheck.signInProblem(ADDRESS, stderr, 2222).what]);
+
+  // Then
+  assert.deepEqual(said, cases);
 });
 
 test("passes on ssh's last words when it can't tell what went wrong", () => {
-  const problem = HostCheck.signInProblem(ADDRESS, 'debug: one\nkex_exchange_identification: read: Connection reset\n\n', 2222);
-  assert.equal(problem.what, "SSH couldn't sign in to 192.168.1.20.");
-  assert.equal(problem.fix, 'kex_exchange_identification: read: Connection reset');
+  // Given
+  const stderr = 'debug: one\nkex_exchange_identification: read: Connection reset\n\n';
+
+  // When
+  const problem = HostCheck.signInProblem(ADDRESS, stderr, 2222);
+
+  // Then
+  const expected = { what: "SSH couldn't sign in to 192.168.1.20.", fix: 'kex_exchange_identification: read: Connection reset' };
+  assert.deepEqual(problem, expected);
 });
 
 test("says what went wrong reaching the app's container, by what docker printed, on a host or on this computer", () => {
+  // Given
+  // Where the container is, what docker printed, and what the check says.
   const cases: [string, string, string][] = [
     [ADDRESS, 'Error response from daemon: No such container: floqix', "The app's container isn't on 192.168.1.20."],
     [ADDRESS, 'Error response from daemon: container 3f2a9c is not running', "The app's container is stopped on 192.168.1.20."],
@@ -96,21 +156,62 @@ test("says what went wrong reaching the app's container, by what docker printed,
     ],
     [ADDRESS, "host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock", "The app's container on 192.168.1.20 isn't taking connections."],
   ];
-  for (const [where, stderr, what] of cases) assert.equal(HostCheck.containerProblem(where, stderr).what, what, stderr);
+
+  // When
+  const said = cases.map(([where, stderr]) => [where, stderr, HostCheck.containerProblem(where, stderr).what]);
+
+  // Then
+  assert.deepEqual(said, cases);
 });
 
-test('a pretend step passes after a moment, and ends at once when stopped', async () => {
-  assert.equal(await HostCheck.pretend('test-pretend'), null);
-  const stopped = HostCheck.pretend('test-stopped');
+test('a pretend step passes after a moment', async () => {
+  // Given
+  const check = 'test-pretend';
+
+  // When
+  const problem = await HostCheck.pretend(check);
+
+  // Then
+  assert.equal(problem, null);
+});
+
+test('a pretend step ends at once when stopped', async () => {
+  // Given
+  const step = HostCheck.pretend('test-stopped');
+
+  // When
   HostCheck.stop('test-stopped');
-  assert.equal((await stopped)?.what, 'Stopped.');
+  const problem = await step;
+
+  // Then
+  assert.equal(problem?.what, 'Stopped.');
 });
 
-test("takes the host server's answer to hello, or says which side is older", () => {
-  assert.equal(HostCheck.helloProblem(ADDRESS, '{"id":1,"result":{"protocol":1}}'), null);
+test("takes the host server's answer to hello", () => {
+  // Given
+  const answer = '{"id":1,"result":{"protocol":1}}';
+
+  // When
+  const problem = HostCheck.helloProblem(ADDRESS, answer);
+
+  // Then
+  assert.equal(problem, null);
+});
+
+test("says which side is older when hello isn't answered as the app speaks", () => {
+  // Given
+  // Where the container is, its first line, and what the check says.
   const older = '{"id":1,"error":{"message":"The app speaks version 2 of the host server\'s protocol, and this host speaks 1: update the host\'s container."}}';
-  assert.equal(HostCheck.helloProblem(ADDRESS, older)?.what, 'The container on 192.168.1.20 is from an older version of the app.');
   const newer = '{"id":1,"error":{"message":"The app speaks version 1 of the host server\'s protocol, and this host speaks 2: update the app."}}';
-  assert.equal(HostCheck.helloProblem(ADDRESS, newer)?.what, 'The container on 192.168.1.20 is from a newer version of the app.');
-  assert.equal(HostCheck.helloProblem('this computer', 'Welcome to Ubuntu')?.what, 'The container on this computer is from an older version of the app.');
+  const cases: [string, string, string][] = [
+    [ADDRESS, older, 'The container on 192.168.1.20 is from an older version of the app.'],
+    [ADDRESS, newer, 'The container on 192.168.1.20 is from a newer version of the app.'],
+    ['this computer', 'Welcome to Ubuntu', 'The container on this computer is from an older version of the app.'],
+  ];
+
+  // When
+  const said = cases.map(([where, line]) => [where, line, HostCheck.helloProblem(where, line)?.what]);
+
+  // Then
+  assert.deepEqual(said, cases);
 });

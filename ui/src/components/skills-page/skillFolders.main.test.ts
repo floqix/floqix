@@ -26,86 +26,191 @@ async function write(root: string, parts: string[], text: string) {
 }
 
 test('reads the name, description and instructions of a SKILL.md', () => {
-  const file = SkillFolders.readSkillFile('---\nname: deploy-preview\ndescription: Builds the site.\n---\n\n# Deploy\n\nRun it.\n');
-  assert.deepEqual(file, { name: 'deploy-preview', description: 'Builds the site.', instructions: '# Deploy\n\nRun it.' });
+  // Given
+  const text = '---\nname: deploy-preview\ndescription: Builds the site.\n---\n\n# Deploy\n\nRun it.\n';
+
+  // When
+  const file = SkillFolders.readSkillFile(text);
+
+  // Then
+  const expected = { name: 'deploy-preview', description: 'Builds the site.', instructions: '# Deploy\n\nRun it.' };
+  assert.deepEqual(file, expected);
 });
 
 test('reads a SKILL.md with Windows line endings and a byte order mark', () => {
-  const file = SkillFolders.readSkillFile('﻿---\r\nname: pdf\r\ndescription: Reads PDFs.\r\n---\r\nBody\r\n');
-  assert.deepEqual(file, { name: 'pdf', description: 'Reads PDFs.', instructions: 'Body' });
+  // Given
+  const text = '﻿---\r\nname: pdf\r\ndescription: Reads PDFs.\r\n---\r\nBody\r\n';
+
+  // When
+  const file = SkillFolders.readSkillFile(text);
+
+  // Then
+  const expected = { name: 'pdf', description: 'Reads PDFs.', instructions: 'Body' };
+  assert.deepEqual(file, expected);
 });
 
 test('takes a description with a colon in it whole', () => {
-  assert.equal(SkillFolders.readSkillFile('---\ndescription: Use when: the user asks\n---\n').description, 'Use when: the user asks');
+  // Given
+  const text = '---\ndescription: Use when: the user asks\n---\n';
+
+  // When
+  const file = SkillFolders.readSkillFile(text);
+
+  // Then
+  assert.equal(file.description, 'Use when: the user asks');
 });
 
 test('joins a plain description that goes on over indented lines', () => {
-  const file = SkillFolders.readSkillFile('---\ndescription: Reads PDFs,\n  fills forms\n  and merges them.\nname: pdf\n---\n');
-  assert.equal(file.description, 'Reads PDFs, fills forms and merges them.');
-  assert.equal(file.name, 'pdf');
+  // Given
+  const text = '---\ndescription: Reads PDFs,\n  fills forms\n  and merges them.\nname: pdf\n---\n';
+
+  // When
+  const file = SkillFolders.readSkillFile(text);
+
+  // Then
+  const expected = { name: 'pdf', description: 'Reads PDFs, fills forms and merges them.', instructions: '' };
+  assert.deepEqual(file, expected);
 });
 
 test('undoes the quotes and escapes of quoted values', () => {
-  assert.equal(SkillFolders.readSkillFile('---\ndescription: "Say \\"hi\\" \\\\ bye"\n---\n').description, 'Say "hi" \\ bye');
-  assert.equal(SkillFolders.readSkillFile("---\ndescription: 'It''s here: now'\n---\n").description, "It's here: now");
+  // Given
+  const texts = ['---\ndescription: "Say \\"hi\\" \\\\ bye"\n---\n', "---\ndescription: 'It''s here: now'\n---\n"];
+
+  // When
+  const descriptions = texts.map((text) => SkillFolders.readSkillFile(text).description);
+
+  // Then
+  assert.deepEqual(descriptions, ['Say "hi" \\ bye', "It's here: now"]);
 });
 
-test('keeps the lines of a | block and joins those of a > block', () => {
-  const literal = SkillFolders.readSkillFile('---\ndescription: |\n  First line.\n  Second line.\nname: a\n---\n');
-  assert.equal(literal.description, 'First line.\nSecond line.');
-  const folded = SkillFolders.readSkillFile('---\ndescription: >-\n  One\n  sentence.\n\n  Another.\n---\n');
-  assert.equal(folded.description, 'One sentence.\nAnother.');
+test('keeps the lines of a | block', () => {
+  // Given
+  const text = '---\ndescription: |\n  First line.\n  Second line.\nname: a\n---\n';
+
+  // When
+  const file = SkillFolders.readSkillFile(text);
+
+  // Then
+  assert.equal(file.description, 'First line.\nSecond line.');
+});
+
+test('joins the lines of a > block', () => {
+  // Given
+  const text = '---\ndescription: >-\n  One\n  sentence.\n\n  Another.\n---\n';
+
+  // When
+  const file = SkillFolders.readSkillFile(text);
+
+  // Then
+  assert.equal(file.description, 'One sentence.\nAnother.');
 });
 
 test('takes a file with no frontmatter as all instructions', () => {
-  assert.deepEqual(SkillFolders.readSkillFile('# Just text\n'), { instructions: '# Just text' });
-  assert.deepEqual(SkillFolders.readSkillFile('---\nname: never closed\n'), { instructions: '---\nname: never closed' });
+  // Given
+  const texts = ['# Just text\n', '---\nname: never closed\n'];
+
+  // When
+  const files = texts.map((text) => SkillFolders.readSkillFile(text));
+
+  // Then
+  assert.deepEqual(files, [{ instructions: '# Just text' }, { instructions: '---\nname: never closed' }]);
 });
 
 test('says where a skill is: personal, in a project, or elsewhere', () => {
+  // Given
   const home = path.resolve('home-of-test');
   const personal = path.join(home, '.claude', 'skills');
-  assert.deepEqual(SkillFolders.whereIs(path.join(personal, 'notes'), personal), { scope: 'personal', place: 'Personal' });
-  assert.deepEqual(SkillFolders.whereIs(path.join(personal, 'synced', 'abc', 'pdf'), personal), { scope: 'personal', place: 'Personal' });
-  assert.deepEqual(SkillFolders.whereIs(path.join(home, 'code', 'website', '.claude', 'skills', 'deploy'), personal), {
-    scope: 'project',
-    place: 'website',
-  });
-  assert.deepEqual(SkillFolders.whereIs(path.join(home, 'Downloads', 'skills-main', 'skills', 'pdf'), personal), {
-    scope: 'other',
-    place: 'skills-main',
-  });
-  assert.deepEqual(SkillFolders.whereIs(path.join(home, 'code', 'impeccable', '.cursor', 'skills', 'impeccable'), personal), {
-    scope: 'other',
-    place: 'impeccable',
-  });
+  const folders = [
+    path.join(personal, 'notes'),
+    path.join(personal, 'synced', 'abc', 'pdf'),
+    path.join(home, 'code', 'website', '.claude', 'skills', 'deploy'),
+    path.join(home, 'Downloads', 'skills-main', 'skills', 'pdf'),
+    path.join(home, 'code', 'impeccable', '.cursor', 'skills', 'impeccable'),
+  ];
+
+  // When
+  const places = folders.map((folder) => SkillFolders.whereIs(folder, personal));
+
+  // Then
+  const expected = [
+    { scope: 'personal', place: 'Personal' },
+    { scope: 'personal', place: 'Personal' },
+    { scope: 'project', place: 'website' },
+    { scope: 'other', place: 'skills-main' },
+    { scope: 'other', place: 'impeccable' },
+  ];
+  assert.deepEqual(places, expected);
+});
+
+test("finds your personal skills in ~/.claude/skills when CLAUDE_CONFIG_DIR isn't set", () => {
+  // Given
+  const home = path.resolve('home-of-test');
+
+  // When
+  const folder = SkillFolders.personalSkillsFolder({}, home);
+
+  // Then
+  assert.equal(folder, path.join(home, '.claude', 'skills'));
 });
 
 test('finds your personal skills in CLAUDE_CONFIG_DIR when it is set', () => {
-  const home = path.resolve('home-of-test');
-  assert.equal(SkillFolders.personalSkillsFolder({}, home), path.join(home, '.claude', 'skills'));
-  assert.equal(SkillFolders.personalSkillsFolder({ CLAUDE_CONFIG_DIR: path.resolve('elsewhere') }, home), path.join(path.resolve('elsewhere'), 'skills'));
+  // Given
+  const env = { CLAUDE_CONFIG_DIR: path.resolve('elsewhere') };
+
+  // When
+  const folder = SkillFolders.personalSkillsFolder(env, path.resolve('home-of-test'));
+
+  // Then
+  assert.equal(folder, path.join(path.resolve('elsewhere'), 'skills'));
 });
 
-test('reads a skill folder, and marks one that is gone as missing', async (t) => {
+test('reads a skill folder', async (t) => {
+  // Given
   const root = await scratch(t);
   await write(root, ['pdf', 'SKILL.md'], '---\ndescription: Reads PDFs.\n---\nUse the scripts.');
   await write(root, ['pdf', 'scripts', 'read.py'], '');
   await write(root, ['pdf', 'forms.md'], '');
   await write(root, ['pdf', '.DS_Store'], '');
-  const skill = await SkillFolders.readSkill(path.join(root, 'pdf'), path.join(root, 'personal'));
-  assert.equal(skill.name, 'pdf');
-  assert.equal(skill.description, 'Reads PDFs.');
-  assert.equal(skill.instructions, 'Use the scripts.');
-  assert.deepEqual(skill.files, ['forms.md', 'scripts/']);
-  assert.equal(skill.missing, undefined);
 
-  const gone = await SkillFolders.readSkill(path.join(root, 'gone'), path.join(root, 'personal'));
-  assert.equal(gone.name, 'gone');
-  assert.equal(gone.missing, true);
+  // When
+  const skill = await SkillFolders.readSkill(path.join(root, 'pdf'), path.join(root, 'personal'));
+
+  // Then
+  const expected = {
+    path: path.join(root, 'pdf'),
+    name: 'pdf',
+    description: 'Reads PDFs.',
+    instructions: 'Use the scripts.',
+    files: ['forms.md', 'scripts/'],
+    scope: 'other',
+    place: path.basename(root),
+  };
+  assert.deepEqual(skill, expected);
+});
+
+test('marks a skill folder that is gone as missing', async (t) => {
+  // Given
+  const root = await scratch(t);
+
+  // When
+  const skill = await SkillFolders.readSkill(path.join(root, 'gone'), path.join(root, 'personal'));
+
+  // Then
+  const expected = {
+    path: path.join(root, 'gone'),
+    name: 'gone',
+    description: '',
+    instructions: '',
+    files: [],
+    scope: 'other',
+    place: path.basename(root),
+    missing: true,
+  };
+  assert.deepEqual(skill, expected);
 });
 
 test('finds the skill folders under a folder, and leaves out copies and packages', async (t) => {
+  // Given
   const root = await scratch(t);
   const skill = (name: string) => `---\nname: ${name}\ndescription: About ${name}.\n---\n`;
   await write(root, ['website', '.claude', 'skills', 'deploy-preview', 'SKILL.md'], skill('deploy-preview'));
@@ -118,19 +223,25 @@ test('finds the skill folders under a folder, and leaves out copies and packages
   await write(root, ['collection', 'skills', 'pdf', 'SKILL.md'], skill('pdf'));
   await write(root, ['collection', 'skills', 'not-a-skill', 'README.md'], 'No SKILL.md here.');
 
+  // When
   const search = await SkillFolders.searchForSkills(root, path.join(root, 'personal'));
-  assert.equal(search.name, path.basename(root));
-  assert.equal(search.stopped, false);
-  assert.deepEqual(
-    search.skills.map((each) => [each.name, each.within, each.scope, each.place]),
-    [
+
+  // Then
+  const expected = {
+    name: path.basename(root),
+    skills: [
       ['deploy-preview', path.join('website', '.claude', 'skills', 'deploy-preview'), 'project', 'website'],
       ['pdf', path.join('collection', 'skills', 'pdf'), 'other', 'collection'],
     ],
-  );
+    otherTools: 0,
+    tests: 0,
+    stopped: false,
+  };
+  assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.within, each.scope, each.place]) }, expected);
 });
 
 test("leaves out and counts the skills made for other tools and in tests, and lists Claude Code's copy first", async (t) => {
+  // Given
   const root = await scratch(t);
   const skill = (name: string) => `---\nname: ${name}\n---\n`;
   await write(root, ['.claude', 'skills', 'notes', 'SKILL.md'], skill('notes'));
@@ -144,34 +255,46 @@ test("leaves out and counts the skills made for other tools and in tests, and li
   await write(root, ['tests', 'workspace', '.claude', 'skills', 'audit', 'SKILL.md'], skill('audit'));
   await write(root, ['src', '__tests__', 'skills', 'lint', 'SKILL.md'], skill('lint'));
 
+  // When
   const search = await SkillFolders.searchForSkills(root, path.join(root, 'personal'));
-  assert.deepEqual(
-    search.skills.map((each) => [each.name, each.within, each.forClaude]),
-    [
+
+  // Then
+  const expected = {
+    name: path.basename(root),
+    skills: [
       ['notes', path.join('.claude', 'skills', 'notes'), true],
       ['polish', path.join('zeta', '.claude', 'skills', 'polish'), true],
       ['polish', path.join('alpha-plugin', 'skills', 'polish'), false],
     ],
-  );
-  assert.equal(search.otherTools, 4);
-  assert.equal(search.tests, 2);
+    otherTools: 4,
+    tests: 2,
+    stopped: false,
+  };
+  assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.within, each.forClaude]) }, expected);
 });
 
 test("finds another tool's skills when its folder is the one searched", async (t) => {
+  // Given
   const root = await scratch(t);
   await write(root, ['.cursor', 'skills', 'polish', 'SKILL.md'], '---\nname: polish\n---\n');
+
+  // When
   const search = await SkillFolders.searchForSkills(path.join(root, '.cursor'), path.join(root, 'personal'));
-  assert.deepEqual(
-    search.skills.map((each) => each.within),
-    [path.join('skills', 'polish')],
-  );
-  assert.equal(search.otherTools, 0);
+
+  // Then
+  const expected = { name: '.cursor', skills: [path.join('skills', 'polish')], otherTools: 0, tests: 0, stopped: false };
+  assert.deepEqual({ ...search, skills: search.skills.map((each) => each.within) }, expected);
 });
 
 test('finds the folder searched when it is a skill itself', async (t) => {
+  // Given
   const root = await scratch(t);
   await write(root, ['notes', 'SKILL.md'], '---\nname: notes\n---\n');
+
+  // When
   const search = await SkillFolders.searchForSkills(path.join(root, 'notes'), path.join(root, 'personal'));
+
+  // Then
   assert.deepEqual(
     search.skills.map((each) => each.within),
     ['notes'],
@@ -179,21 +302,31 @@ test('finds the folder searched when it is a skill itself', async (t) => {
 });
 
 test('stops after the most folders it looks in, and says so', async (t) => {
+  // Given
   const root = await scratch(t);
   for (const name of ['a', 'b', 'c', 'd']) await write(root, [name, 'deeper', 'x', 'SKILL.md'], '---\nname: x\n---\n');
+
+  // When
   const search = await SkillFolders.searchForSkills(root, path.join(root, 'personal'), 3);
-  assert.equal(search.stopped, true);
-  assert.deepEqual(search.skills, []);
+
+  // Then
+  const expected = { name: path.basename(root), skills: [], otherTools: 0, tests: 0, stopped: true };
+  assert.deepEqual(search, expected);
 });
 
 test('takes a link to a skill folder as that skill, without following links further', async (t) => {
+  // Given
   const root = await scratch(t);
   await write(root, ['elsewhere', 'linked', 'SKILL.md'], '---\nname: linked\n---\n');
   await fs.promises.mkdir(path.join(root, 'skills'));
   // A junction on Windows, which needs no administrator, and a symbolic link elsewhere.
   await fs.promises.symlink(path.join(root, 'elsewhere', 'linked'), path.join(root, 'skills', 'linked'), 'junction');
   await fs.promises.symlink(root, path.join(root, 'skills', 'loop'), 'junction');
+
+  // When
   const search = await SkillFolders.searchForSkills(path.join(root, 'skills'), path.join(root, 'personal'));
+
+  // Then
   assert.deepEqual(
     search.skills.map((each) => each.path),
     [path.join(root, 'skills', 'linked')],
@@ -201,6 +334,7 @@ test('takes a link to a skill folder as that skill, without following links furt
 });
 
 test("says which skills Claude loads in a session anyway: personal ones, and the session folder's own", async (t) => {
+  // Given
   const root = await scratch(t);
   const personal = path.join(root, 'home', '.claude', 'skills');
   const project = path.join(root, 'app');
@@ -208,9 +342,16 @@ test("says which skills Claude loads in a session anyway: personal ones, and the
   // A fork's worktree, whose .claude/skills is a copy of the project's.
   const worktree = path.join(root, 'app', '.claude', 'worktrees', 'fork-1');
   await write(worktree, ['.claude', 'skills', 'deploy', 'SKILL.md'], '---\nname: deploy\n---\n');
-  assert.equal(SkillFolders.alwaysOnIn(path.join(personal, 'notes'), project, personal), 'personal');
-  assert.equal(SkillFolders.alwaysOnIn(path.join(project, '.claude', 'skills', 'deploy'), project, personal), 'project');
-  assert.equal(SkillFolders.alwaysOnIn(path.join(project, '.claude', 'skills', 'deploy'), worktree, personal), 'project');
-  assert.equal(SkillFolders.alwaysOnIn(path.join(root, 'downloads', 'skills', 'pdf'), project, personal), undefined);
-  assert.equal(SkillFolders.alwaysOnIn(path.join(root, 'other', '.claude', 'skills', 'lint'), project, personal), undefined);
+
+  // When
+  const loaded = [
+    SkillFolders.alwaysOnIn(path.join(personal, 'notes'), project, personal),
+    SkillFolders.alwaysOnIn(path.join(project, '.claude', 'skills', 'deploy'), project, personal),
+    SkillFolders.alwaysOnIn(path.join(project, '.claude', 'skills', 'deploy'), worktree, personal),
+    SkillFolders.alwaysOnIn(path.join(root, 'downloads', 'skills', 'pdf'), project, personal),
+    SkillFolders.alwaysOnIn(path.join(root, 'other', '.claude', 'skills', 'lint'), project, personal),
+  ];
+
+  // Then
+  assert.deepEqual(loaded, ['personal', 'project', 'project', undefined, undefined]);
 });

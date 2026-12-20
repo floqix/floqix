@@ -8,19 +8,45 @@ import { ClaudeCommand } from './claudeCommand.main.ts';
 const DEBUGGER_OPTION = '--inspect-publish-uid=http';
 
 test("claude doesn't get the app's NODE_OPTIONS, in any case, and gets the rest", () => {
+  // Given
   const env = { PATH: 'bin', NODE_OPTIONS: DEBUGGER_OPTION, node_options: DEBUGGER_OPTION, OTHER: 'kept' };
-  assert.deepEqual(ClaudeCommand.environment(env), { PATH: 'bin', OTHER: 'kept', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' });
+
+  // When
+  const environment = ClaudeCommand.environment(env);
+
+  // Then
+  const expected = { PATH: 'bin', OTHER: 'kept', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' };
+  assert.deepEqual(environment, expected);
 });
 
 // Without them, a rollback could only roll back the conversation, not the files.
 test('claude keeps file checkpoints, whatever the app was started with, unless its own settings turn them off', () => {
+  // Given
   const env = { enable_sdk: 'x', claude_code_enable_sdk_file_checkpointing: 'false', CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING: '1' };
-  assert.deepEqual(ClaudeCommand.environment(env), {
+
+  // When
+  const environment = ClaudeCommand.environment(env);
+
+  // Then
+  const expected = {
     enable_sdk: 'x',
     CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING: '1',
     CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true',
-  });
+  };
+  assert.deepEqual(environment, expected);
 });
+
+// Whether claude isn't installed, as the app can't find it to start it, asked only for
+// its version, which it gives without calling the model.
+function claudeIsMissing() {
+  return new Promise<boolean>((resolve) => {
+    const child = ClaudeCommand.spawn(['--version']);
+    child.stdout.resume();
+    child.stderr.resume();
+    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT'));
+    child.on('close', () => resolve(false));
+  });
+}
 
 // Whether a line claude printed is its answer to the request below.
 function isSettingsAnswer(line: string) {
@@ -36,18 +62,24 @@ function isSettingsAnswer(line: string) {
 // environment, and asks it for its settings, which it answers without calling the
 // model. Skipped where claude isn't installed.
 test('claude starts from an app started in a terminal where VS Code debugs Node', { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
   const before = process.env.NODE_OPTIONS;
   process.env.NODE_OPTIONS = DEBUGGER_OPTION;
   t.after(() => {
     if (before === undefined) delete process.env.NODE_OPTIONS;
     else process.env.NODE_OPTIONS = before;
   });
-
   const child = ClaudeCommand.spawn(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose']);
   t.after(() => child.kill());
-  // How claude ended: missing when it isn't installed, or whether it answered, and with
-  // what code it exited.
-  const ended = await new Promise<{ missing?: boolean; error?: Error; answered?: boolean; code?: number | null }>((resolve) => {
+
+  // When
+  // How claude ended: whether it answered, and with what code it exited. It fails with
+  // the error claude couldn't start with, if any.
+  const ended = await new Promise<{ answered: boolean; code: number | null }>((resolve, reject) => {
     let output = '';
     let answered = false;
     child.stdout.setEncoding('utf8');
@@ -59,16 +91,12 @@ test('claude starts from an app started in a terminal where VS Code debugs Node'
         child.stdin.end();
       }
     });
-    child.on('error', (error: NodeJS.ErrnoException) => resolve({ missing: error.code === 'ENOENT', error }));
+    child.on('error', reject);
     child.on('close', (code) => resolve({ answered, code }));
     child.stdin.on('error', () => {});
     child.stdin.write(`${JSON.stringify({ type: 'control_request', request_id: 'settings', request: { subtype: 'get_settings' } })}\n`);
   });
 
-  if (ended.missing) {
-    t.skip('claude is not installed');
-    return;
-  }
-  assert.ifError(ended.error);
+  // Then
   assert.ok(ended.answered, `claude exited with code ${ended.code} before it answered`);
 });
