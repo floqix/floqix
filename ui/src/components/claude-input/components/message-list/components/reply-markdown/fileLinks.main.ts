@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): which file or folder a link in one
 // of Claude's replies points to, and whether opening it could run it, for
 // ReplyMarkdown.main.ts beside this file; and how claude is asked to write such links,
-// for ClaudeInput.main.ts. It needs no Electron, so its tests (fileLinks.main.test.ts)
-// can load it.
+// for TabClaude (src/components/claude-input/lib/tabClaude.main.ts). It needs no
+// Electron, so its tests (fileLinks.main.test.ts) can load it.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -34,7 +34,7 @@ export class FileLinks {
       .filter(Boolean),
   );
 
-  // What claude is asked on top of its own system prompt (see ClaudeInput.main.ts), as the
+  // What claude is asked on top of its own system prompt (see TabClaude), as the
   // user asked, so that each file or folder Claude names in a reply is a link that opens
   // it: a path from the folder Claude works in, a line as #L12 and a folder ending in /, as
   // the Claude Code extension for VS Code asks for, and a full path for anything else. A

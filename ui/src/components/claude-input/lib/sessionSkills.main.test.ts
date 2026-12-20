@@ -370,7 +370,7 @@ function claudeIsInstalled() {
   });
 }
 
-// Starts claude as the app starts a chat's (see launchClaude in ClaudeInput.main.ts), with
+// Starts claude as the app starts a chat's (see TabClaude in tabClaude.main.ts), with
 // args, in cwd, for a test to ask it what doesn't go to the model: next(matches, ms) waits
 // up to ms for a line it prints that matches, ask(request) sends it a control request and
 // resolves with its answer, and stop() ends it and resolves once it has exited. Rejects

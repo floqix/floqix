@@ -1,5 +1,6 @@
 // Runs in the main process (see the top of main.ts): how the app starts claude, for the
-// files beside it that run it, ClaudeInput.main.ts and modelSettings.main.ts.
+// files that run it, in lib/: RealClaudeCli, the claude a chat works with, and
+// OneOffClaude, one started for a single request.
 import { spawn as spawnProcess, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
