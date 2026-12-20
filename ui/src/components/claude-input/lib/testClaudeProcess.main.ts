@@ -1,5 +1,5 @@
 // For the tests that ask claude what doesn't go to the model (sessionSkills.main.test.ts):
-// claude, started as the app starts a chat's (see launchClaude in ClaudeInput.main.ts),
+// claude, started as the app starts a chat's (see TabClaude in tabClaude.main.ts),
 // which keeps the lines of JSON it prints until a test takes them (next). A test sends it
 // a control request and gets its answer (ask), and ends it (stop).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';

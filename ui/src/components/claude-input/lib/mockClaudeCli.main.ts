@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): a stand-in for claude that calls no
 // model, which each chat works with in an app started with --mock-claude (see
-// launchClaude in ClaudeInput.main.ts), so the chat can be tried and checked at no cost.
+// TabClaude in tabClaude.main.ts), so the chat can be tried and checked at no cost.
 // It reads what the app writes as claude does, and answers every message with the same
 // turn: it opens the turn as claude does (see OPENING), then prints its messages
 // (MESSAGES, unless it's given others), each at its time and as one whole line, as claude
@@ -213,7 +213,7 @@ export class MockClaudeCli extends ClaudeCli {
   private ending = false;
   private exited = false;
 
-  // A claude started with args, as launchClaude starts one, in the folder cwd, or where
+  // A claude started with args, as TabClaude starts one, in the folder cwd, or where
   // the app was started when it's undefined, which answers every message with messages.
   constructor(args: string[], cwd: string | undefined, messages: MockMessage[] = MockClaudeCli.MESSAGES) {
     super();
