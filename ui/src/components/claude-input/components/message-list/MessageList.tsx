@@ -429,7 +429,7 @@ export function MessageList({ messages, workingSince, steps = [], cwd, onRollbac
               >
                 <ThinkingRow
                   startedAt={workingSince}
-                  step={liveStep && StepLabels.liveStepText(liveStep, cwd)}
+                  stepText={liveStep && StepLabels.liveStepText(liveStep, cwd)}
                   settled={liveStep !== undefined && !StepLabels.stepInProgress(liveStep)}
                   wraps={liveStep?.kind === 'write'}
                 />
