@@ -17,9 +17,9 @@ function fakeProcesses(t: TestContext, options: Partial<ProcessesOptions> = {}) 
   return { dataDir, processes };
 }
 
-// Sends what the processes are to turn down, as a test of its own checks, for a test of
-// what comes after it.
-function turnedDown(send: () => unknown) {
+// Sends what the processes are to turn down, and passes over the refusal, which a test of
+// its own checks, for a test of what comes after it.
+function ignoringRefusal(send: () => unknown) {
   try {
     send();
   } catch {
@@ -127,11 +127,11 @@ function restartedIn(dataDir: string) {
 // The process 'done', followed by listener, which the app has tried to forget while it
 // runs, which is turned down (see "won’t forget a process that runs"), and then has
 // ended the input of.
-function done(t: TestContext) {
+function toForget(t: TestContext) {
   const { dataDir, processes } = fakeProcesses(t);
   const listener = new RecordingListener();
   processes.start('done', [], Testing.tempFolder(), listener);
-  turnedDown(() => processes.forget('done'));
+  ignoringRefusal(() => processes.forget('done'));
   processes.end('done', 1);
   return { dataDir, processes, listener };
 }
@@ -331,12 +331,12 @@ test('writes each input once, however often it comes, and in order', async (t) =
   // Sent again, as the app sends what it isn't sure arrived.
   processes.write('typing', 1, 'a\n');
   // Turned down, as it comes before input 2, and so never written.
-  turnedDown(() => processes.write('typing', 3, 'c\n'));
+  ignoringRefusal(() => processes.write('typing', 3, 'c\n'));
   processes.write('typing', 2, 'b\n');
   processes.end('typing', 3);
   processes.end('typing', 3);
   // Turned down, as the input has ended.
-  turnedDown(() => processes.write('typing', 4, 'd\n'));
+  ignoringRefusal(() => processes.write('typing', 4, 'd\n'));
   await listener.until(Testing.ended);
   // After the line that says how it was started.
   const [, ...rest] = Testing.printed(listener.events);
@@ -561,7 +561,7 @@ test('won’t forget a process that runs', (t) => {
 
 test('forgets a process that has ended', async (t) => {
   // Given
-  const { processes, listener } = done(t);
+  const { processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
@@ -573,7 +573,7 @@ test('forgets a process that has ended', async (t) => {
 
 test('deletes the files of a process it forgets', async (t) => {
   // Given
-  const { dataDir, processes, listener } = done(t);
+  const { dataDir, processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
@@ -585,7 +585,7 @@ test('deletes the files of a process it forgets', async (t) => {
 
 test('knows no process it has forgotten', async (t) => {
   // Given
-  const { processes, listener } = done(t);
+  const { processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
@@ -598,7 +598,7 @@ test('knows no process it has forgotten', async (t) => {
 
 test('numbers the events of a process from 1 when its name is used again', async (t) => {
   // Given
-  const { processes, listener } = done(t);
+  const { processes, listener } = toForget(t);
 
   // When
   await listener.until(Testing.ended);
