@@ -13,6 +13,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
+import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
 import { BridgeRequest } from './lib/bridgeRequest';
 import { Conversation } from './lib/conversation';
@@ -460,15 +461,8 @@ export function ClaudeInput({
   // conversation being saved each time; once it has ended, it goes into the answer that
   // took it, which keeps how it ended.
   function followBackground(call: ToolStep) {
-    const atWork = call.agent?.state === 'working' || call.background?.state === 'running';
-    setBackground((map) => {
-      if (!atWork && !map.has(call.id)) return map;
-      const next = new Map(map);
-      if (atWork) next.set(call.id, call);
-      else next.delete(call.id);
-      return next;
-    });
-    if (!atWork) setMessages((list) => Subagents.withAgentCalls(list, new Map([[call.id, call]])));
+    setBackground((calls) => BackgroundCalls.withCall(calls, call));
+    if (!BackgroundCalls.isAtWork(call)) setMessages((list) => Subagents.withAgentCalls(list, new Map([[call.id, call]])));
   }
 
   // What comes of the chat's runs, as the main process tells it: each step Claude takes
