@@ -17,9 +17,10 @@
 // Not hooked up yet: no chat's claude is started with the server. Hooking it up, in
 // launchClaude in ClaudeInput.main.ts, takes three things: start claude with args();
 // in handleRequest, answer a request the server handles (see handles) with answer, whose
-// report hands each artifact to the chat's page; and let Claude call the tool without
-// asking you, as it changes nothing, by starting claude with --allowedTools and
-// TOOL_NAME. Then the side panel shows what the page is handed.
+// report tells the chat's page of each artifact, with when, as a run event of type
+// artifact (see RunEvent in src/lib/bridge.ts), which the chat keeps with its
+// conversation and its side panel shows; and let Claude call the tool without asking
+// you, as it changes nothing, by starting claude with --allowedTools and TOOL_NAME.
 import path from 'node:path';
 import type { Artifact } from '../../../lib/bridge.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
