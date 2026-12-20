@@ -1,6 +1,6 @@
 // Adapted from the reference design's usage-limit sign; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limit from claude's own reports (see
-// usageLimitOf in src/components/claude-input/ClaudeInput.main.ts), and leaving out the
+// UsageLimits in src/components/claude-input/lib/usageLimits.main.ts), and leaving out the
 // second slot it keeps for agents that report two windows.
 
 import { useEffect, useState } from 'react';

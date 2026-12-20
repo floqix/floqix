@@ -34,8 +34,9 @@ const VOLUMES = [
   [`${NAME}-server`, '/var/lib/host-server'],
 ];
 
-// How the app starts claude (see launchClaude in the app's ClaudeInput.main.ts), and a
-// message for it, as a line of stream-json.
+// How the app starts claude (see TabClaude in the app's
+// src/components/claude-input/lib/tabClaude.main.ts), and a message for it, as a line of
+// stream-json.
 const APP_ARGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--replay-user-messages'];
 const MESSAGE = `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } })}\n`;
 
