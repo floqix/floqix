@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Minus, Square, X } from '@mynaui/icons-react';
 import { Copy } from 'lucide-react';
+import { AppWindow } from './lib/appWindow';
 
 // What the three buttons share, then how minimize and maximize answer the pointer, and
 // how close does. Tailwind only finds class names written out in full, so keep them whole.
@@ -23,20 +23,7 @@ const RED_FILL = 'hover:bg-titlebar-close hover:text-on-dark active:bg-titlebar-
 // is a hand over them, and there's no focus ring. The colours are in
 // src/styles/colors.css.
 export function WindowControls() {
-  const [maximized, setMaximized] = useState(false);
-
-  // Asked once, then kept up to date by WindowTitlebar.main.ts, which says so however
-  // the window was maximized or restored, such as by a double-click on the title bar or
-  // Win+Up.
-  useEffect(() => {
-    let mounted = true;
-    window.appWindow.isMaximized().then((value) => mounted && setMaximized(value));
-    const stop = window.appWindow.onMaximizedChange(setMaximized);
-    return () => {
-      mounted = false;
-      stop();
-    };
-  }, []);
+  const maximized = AppWindow.useMaximized();
 
   function handleMinimize() {
     window.appWindow.minimize();

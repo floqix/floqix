@@ -1,17 +1,5 @@
 import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
-
-// The graph's size in its own units. It's drawn as wide as its card, so only the shape
-// counts.
-const WIDTH = 600;
-const HEIGHT = 56;
-
-// The top of a graph, in percent: the first of 10, 25, 50 and 100 that clears every
-// value, so a quiet computer still draws a shape, which the label on the top line keeps
-// from reading as a busy one.
-function ceilingOf(values: number[]) {
-  const peak = Math.max(0, ...values);
-  return [10, 25, 50].find((step) => peak <= step) ?? 100;
-}
+import { GraphLine } from './lib/graphLine';
 
 // The colours of a graph's line and the area under it, by whose CPU it shows (tone):
 // the whole computer's in orange, the app's in near-black (see graph-computer and
@@ -40,14 +28,9 @@ interface CpuGraphProps {
 
 export function CpuGraph({ title, value, values, slots, tone }: CpuGraphProps) {
   const { line, fill } = TONES[tone];
-  const ceiling = ceilingOf([...values, value]);
-  const step = WIDTH / Math.max(1, slots - 1);
-  const first = WIDTH - step * (values.length - 1);
-  const points = values.map((each, index) => {
-    const y = HEIGHT - (Math.min(ceiling, Math.max(0, each)) / ceiling) * HEIGHT;
-    return `${(first + index * step).toFixed(1)},${y.toFixed(1)}`;
-  });
-  const area = points.length > 1 ? [...points, `${WIDTH},${HEIGHT}`, `${first.toFixed(1)},${HEIGHT}`].join(' ') : '';
+  const graph = new GraphLine(values, value, slots);
+  const path = graph.path();
+  const area = graph.area();
 
   return (
     <div className="rounded-md bg-card py-1">
@@ -57,17 +40,20 @@ export function CpuGraph({ title, value, values, slots, tone }: CpuGraphProps) {
           <span className="shrink-0 text-subtitle font-medium tabular-nums text-foreground">{PerformanceStats.formatPercent(value)}</span>
         </div>
         <div className="relative">
-          <svg aria-hidden="true" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="h-16 w-full overflow-visible">
-            {[0, HEIGHT / 2].map((y) => (
-              <line key={y} x1={0} x2={WIDTH} y1={y} y2={y} strokeWidth={1} vectorEffect="non-scaling-stroke" className="stroke-meter-track" />
+          <svg
+            aria-hidden="true"
+            viewBox={`0 0 ${GraphLine.WIDTH} ${GraphLine.HEIGHT}`}
+            preserveAspectRatio="none"
+            className="h-16 w-full overflow-visible"
+          >
+            {[0, GraphLine.HEIGHT / 2].map((y) => (
+              <line key={y} x1={0} x2={GraphLine.WIDTH} y1={y} y2={y} strokeWidth={1} vectorEffect="non-scaling-stroke" className="stroke-meter-track" />
             ))}
             {area && <polygon points={area} className={fill} />}
-            {points.length > 1 && (
-              <path d={`M${points.join(' L')}`} strokeWidth={1.5} vectorEffect="non-scaling-stroke" className={`fill-none ${line}`} />
-            )}
+            {path && <path d={path} strokeWidth={1.5} vectorEffect="non-scaling-stroke" className={`fill-none ${line}`} />}
           </svg>
           <span aria-hidden="true" className="absolute top-0 left-0 -translate-y-1/2 bg-card pr-1.5 text-micro tabular-nums text-passive">
-            {PerformanceStats.formatPercent(ceiling)}
+            {PerformanceStats.formatPercent(graph.ceiling)}
           </span>
         </div>
       </div>
