@@ -61,7 +61,7 @@ function runningAs(version: string) {
 // How tall the page draws for the recent versions to show under the Updates tab's card,
 // rather than 600, and for the popup that asks before going back, centred in the page,
 // to sit under the time the app last looked, which the screenshot masks.
-const TALL = { width: 800, height: 1100 };
+const TALL = { width: 800, height: 1240 };
 
 // The time the app last looked, which comes from the clock as the test runs, a few
 // seconds after the app's start.
