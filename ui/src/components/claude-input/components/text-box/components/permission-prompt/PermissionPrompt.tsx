@@ -136,7 +136,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
       {request.reason && <p className="mt-0.5 text-small-relaxed break-words text-chat-muted">{request.reason}</p>}
       {request.patch !== undefined ? (
         <div className="mt-2">
-          <Diff patch={request.patch} cut={request.patchCut} short />
+          <Diff patch={request.patch} cut={request.patchCut} compact />
         </div>
       ) : (
         request.subject && (
