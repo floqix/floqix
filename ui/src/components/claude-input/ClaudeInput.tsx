@@ -17,6 +17,7 @@ import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { RunEvents } from './lib/runEvents';
+import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
@@ -279,11 +280,11 @@ export function ClaudeInput({
   // events below). Until then it can't know whether Claude is working, so a message you
   // send waits in the queue.
   const [following, setFollowing] = useState(false);
-  // The claude CLI's ID for this conversation, so that each prompt continues it.
-  const sessionId = useRef(opening?.sessionId ?? null);
-  // In a chat forked from another's, or rolled back, that has no session of its own yet,
-  // where its next message starts one from (see above), or null.
-  const forkFrom = useRef(opening?.forkFrom ?? null);
+  // Which of the claude CLI's sessions the next prompt goes on in: the one it named for
+  // this conversation, so that each prompt continues it, or in a chat forked from
+  // another's, or rolled back, that has none of its own yet, where its next message starts
+  // one from (see above).
+  const claudeSession = SessionToResume.useSessionToResume(opening);
   // The rollback you've asked for, while its confirmation is open (see rollBack), and a
   // count of those asked for, so what the main process says of an earlier one that you
   // closed goes nowhere.
@@ -390,8 +391,7 @@ export function ClaudeInput({
         runId: id,
         tabId,
         prompt: text,
-        sessionId: sessionId.current,
-        forkFrom: sessionId.current ? null : forkFrom.current,
+        ...claudeSession.forAsk(),
         permissionMode,
         files: files.map((file) => file.path),
         cwd: cwd ?? null,
@@ -415,15 +415,10 @@ export function ClaudeInput({
   // is, it's the answer to what you stopped, if you did, and one that says you stopped
   // Claude releases the queue (see releaseQueue).
   //
-  // An answer names claude's session, which the next message continues. In a fork that
-  // has no session yet (forkFrom), the first answer names the fork's own, unless it's an
-  // error: claude names a session then even when it made none, as when the session to
-  // fork isn't there any more, so the next message forks it again.
+  // An answer names claude's session, which the next message continues, but for an error
+  // in a fork that has no session yet (see SessionToResume.took).
   function take(id: string, answer: Answer) {
-    if (answer.sessionId && !(forkFrom.current && answer.error)) {
-      sessionId.current = answer.sessionId;
-      forkFrom.current = null;
-    }
+    claudeSession.took(answer);
     // An answer that doesn't say, such as one that never reached Claude, leaves the
     // last reading as it was.
     if (answer.context) setContext(answer.context);
@@ -544,8 +539,7 @@ export function ClaudeInput({
     handedOver.current = true;
     onConversationChange?.({
       messages,
-      sessionId: sessionId.current,
-      forkFrom: forkFrom.current ?? undefined,
+      ...claudeSession.saved(),
       context,
       ...(skills.length > 0 ? { skills } : {}),
     });
@@ -690,7 +684,7 @@ export function ClaudeInput({
     if (!point || working || !following) return;
     const asked = ++rollbacksAsked.current;
     setRollback({ index, busy: false });
-    const session = sessionId.current ?? forkFrom.current?.sessionId;
+    const session = claudeSession.latest();
     let preview: RollbackPreview;
     try {
       preview = session
@@ -730,7 +724,7 @@ export function ClaudeInput({
     try {
       result = await window.claude.rollback({
         tabId,
-        sessionId: sessionId.current ?? forkFrom.current?.sessionId ?? null,
+        sessionId: claudeSession.latest(),
         messageId: point.messageId,
         cwd: cwd ?? null,
         restoreFiles: Boolean(asked.preview.files?.length),
@@ -744,8 +738,7 @@ export function ClaudeInput({
       setRollback((now) => now && { ...now, busy: false, error });
       return;
     }
-    sessionId.current = null;
-    forkFrom.current = point.resumeAt;
+    claudeSession.rolledBack(point.resumeAt);
     setContext(undefined);
     setMessages((list) => list.slice(0, point.start));
     setRollback(null);
