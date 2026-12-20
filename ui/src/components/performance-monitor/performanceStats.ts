@@ -10,6 +10,7 @@ import type { Frame } from './lib/interfaces/Frame.ts';
 import type { Render } from './lib/interfaces/Render.ts';
 import type { KeySummary } from './lib/interfaces/KeySummary.ts';
 import type { ChannelRow } from './lib/interfaces/ChannelRow.ts';
+import { ScriptTotal } from './lib/scriptTotal.ts';
 
 export class PerformanceStats {
   // How long a key takes to show before it feels slow, and slower, in ms: under 50ms
@@ -73,50 +74,27 @@ export class PerformanceStats {
   // number of frames it ran in, and its time spent working out style and layout it
   // forced, in ms.
   static topScripts(frames: Frame[]) {
-    const bySource = new Map<
-      string,
-      { source: string; fn: string; file: string; invokers: Map<string, number>; ms: number; frames: number; forcedLayout: number }
-    >();
+    const bySource = new Map<string, ScriptTotal>();
     for (const frame of frames) {
-      const seen = new Set<string>();
       for (const script of frame.scripts) {
-        const kept = bySource.get(script.source) ?? {
-          source: script.source,
-          fn: script.fn,
-          file: script.file,
-          invokers: new Map(),
-          ms: 0,
-          frames: 0,
-          forcedLayout: 0,
-        };
-        kept.ms += script.ms;
-        kept.forcedLayout += script.forcedLayout;
-        kept.invokers.set(script.invoker, (kept.invokers.get(script.invoker) ?? 0) + script.ms);
-        if (!seen.has(script.source)) kept.frames += 1;
-        seen.add(script.source);
-        bySource.set(script.source, kept);
+        const total = bySource.get(script.source) ?? new ScriptTotal(script);
+        total.record(script, frame);
+        bySource.set(script.source, total);
       }
     }
-    return [...bySource.values()]
-      .map(({ invokers, ...kept }) => ({
-        ...kept,
-        invoker: [...invokers].reduce((most, each) => (each[1] > most[1] ? each : most), ['', -1])[0],
-      }))
-      .sort((a, b) => b.ms - a.ms);
+    return [...bySource.values()].map((total) => total.summary()).sort((a, b) => b.ms - a.ms);
   }
 
   // The parts of the app that rendered from one time to another (performance.now()
   // times), the longest in all first: each part's id, how many times and its time in all.
   static rendersBetween(renders: Render[], from: number, to: number) {
-    const byPart = new Map<string, { id: string; count: number; ms: number }>();
-    for (const render of renders) {
-      if (render.at < from || render.at > to) continue;
-      const kept = byPart.get(render.id) ?? { id: render.id, count: 0, ms: 0 };
-      kept.count += 1;
-      kept.ms += render.ms;
-      byPart.set(render.id, kept);
-    }
-    return [...byPart.values()].sort((a, b) => b.ms - a.ms);
+    const byPart = Map.groupBy(
+      renders.filter((render) => render.at >= from && render.at <= to),
+      (render) => render.id,
+    );
+    return [...byPart]
+      .map(([id, partRenders]) => ({ id, count: partRenders.length, ms: partRenders.reduce((sum, render) => sum + render.ms, 0) }))
+      .sort((a, b) => b.ms - a.ms);
   }
 
   // The code that ran in the slow frames that overlap the time from one time to another,
@@ -188,12 +166,8 @@ export class PerformanceStats {
   // A size in bytes, in the largest unit it fills: '512 KB', '120 MB', '1.2 GB'.
   static formatBytes(bytes: number) {
     const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
-    let value = bytes;
-    let unit = 0;
-    while (value >= 1_024 && unit < units.length - 1) {
-      value /= 1_024;
-      unit += 1;
-    }
+    const unit = Math.max(0, units.findLastIndex((_, power) => bytes >= 1_024 ** power));
+    const value = bytes / 1_024 ** unit;
     const digits = unit >= 3 && value < 10 ? 1 : 0;
     return `${value.toFixed(digits)} ${units[unit]}`;
   }
