@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronDown } from '@mynaui/icons-react';
+import { ChevronDown, ClockCircle, Infinity as InfinityIcon } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { Diff } from '@/components/claude-input/components/Diff';
 import { StopKeys } from '@/components/claude-input/stopKeys';
 import { MenuStyles } from '@/components/common/menuStyles';
 import type { PermissionDecision, PermissionMode, PermissionRequest, SendResult } from '@/lib/bridge';
-import type { MenuPlacement } from './lib/MenuPlacement';
 
 // What the buttons share: 28px tall, 10px in at the sides, 12px text, a fill
 // (--button-color) with a 1px edge 13% darker and the filled buttons' bevel
@@ -41,10 +40,13 @@ interface PermissionPromptProps {
 // well that scrolls past eight lines. Under them, at the right, Deny and Allow once.
 // When the call can be allowed for the rest of the session, such as every edit to that
 // file, or claude offers to allow more from now on, such as the command in this
-// project, a chevron beside Allow once opens a menu with those, the session's first.
-// The menu sits on the card as the Add menu sits on the text box (see AddMenu): 6px
-// above its top edge, as wide as it and lined up with its edges, measured as it opens.
-// Each choice is on one line, cut short with an ellipsis if it's wider still.
+// project, a chevron beside Allow once opens a menu with those, the session's first,
+// each with an icon for how long it lasts: a clock for the session, an infinity sign for
+// from now on. The menu opens at the chevron, as the user picked in a design review: its
+// bottom edge 6px above the chevron and its right edge lined up with the split pill's,
+// growing out of that corner, over the end of what the card is about. It's as wide as
+// its choices, but no wider than the card's text, measured as it opens; each choice is
+// on one line, cut short with an ellipsis if it's wider still.
 //
 // Deny tells claude no, which stops Claude there, as No does in Claude Code; Escape or
 // Ctrl+C anywhere on the card does the same (see StopKeys.isStopKey), and Escape's key
@@ -65,14 +67,13 @@ interface PermissionPromptProps {
 // the box mustn't allow anything. A click or Space on Allow does.
 export function PermissionPrompt({ runId, request, more, onModeChange }: PermissionPromptProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   // Whether an answer is on its way, and why the last one couldn't go.
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // Whether there's more than Allow once, for the chevron's menu.
   const offers = Boolean(request.sessionAllow || request.alwaysAllow);
-  // Where the chevron's menu goes, from the chevron to the card around it.
-  const [menuPlacement, setMenuPlacement] = useState<MenuPlacement>();
+  // The widest the chevron's menu may be: the width of the card's text.
+  const [menuMaxWidth, setMenuMaxWidth] = useState<number>();
 
   // The card takes the focus only when nothing has it, or when what had it went with the
   // text box the card stands in for, so a key pressed elsewhere still goes there.
@@ -101,12 +102,10 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
   }
 
   function handleMenuOpenChange(open: boolean) {
-    const trigger = menuTriggerRef.current;
     const card = cardRef.current;
-    if (!open || !trigger || !card) return;
-    const button = trigger.getBoundingClientRect();
-    const box = card.getBoundingClientRect();
-    setMenuPlacement({ lift: button.top - box.top + 6, shift: box.right - button.right, width: box.width });
+    if (!open || !card) return;
+    const style = getComputedStyle(card);
+    setMenuMaxWidth(card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
   }
 
   // Escape or Ctrl+C denies, and is the card's alone, so the chat doesn't also stop Claude
@@ -170,33 +169,33 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
           {offers && (
             <DropdownMenu.Root onOpenChange={handleMenuOpenChange}>
               <DropdownMenu.Trigger asChild>
-                <button ref={menuTriggerRef} type="button" data-allow="" disabled={busy} aria-label="More ways to allow" className={ALLOW_MENU}>
+                <button type="button" data-allow="" disabled={busy} aria-label="More ways to allow" className={ALLOW_MENU}>
                   <ChevronDown size={14} aria-hidden="true" />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 {/* Escape closes the menu, and only the menu, rather than denying too. It's
                     the app's menu panel with a card's hairline for an edge, as the user
-                    found the menus' faint one hard to see over the chat
-                    (MenuStyles.PANEL_EDGED). Its width, set here, wins over the panel's.
-                    Radix moves a menu aligned at its end the other way, hence -shift. */}
+                    found the menus' faint one hard to see over the chat, and it opens over
+                    the card's white too (MenuStyles.PANEL_EDGED). Its width, set here, wins
+                    over the panel's. */}
                 <DropdownMenu.Content
                   side="top"
                   align="end"
-                  sideOffset={menuPlacement?.lift}
-                  alignOffset={menuPlacement ? -menuPlacement.shift : undefined}
-                  avoidCollisions={false}
+                  sideOffset={6}
                   onEscapeKeyDown={(event) => event.stopPropagation()}
-                  style={menuPlacement ? { width: menuPlacement.width } : undefined}
+                  style={{ width: 'max-content', maxWidth: menuMaxWidth }}
                   className={`${MenuStyles.PANEL_EDGED} origin-(--radix-dropdown-menu-content-transform-origin)`}
                 >
                   {request.sessionAllow && (
                     <DropdownMenu.Item onSelect={() => answer('allow-session')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+                      <ClockCircle size={15} aria-hidden="true" />
                       <span className="min-w-0 truncate">{request.sessionAllow}</span>
                     </DropdownMenu.Item>
                   )}
                   {request.alwaysAllow && (
                     <DropdownMenu.Item onSelect={() => answer('allow-always')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+                      <InfinityIcon size={15} aria-hidden="true" />
                       <span className="min-w-0 truncate">{request.alwaysAllow}</span>
                     </DropdownMenu.Item>
                   )}
