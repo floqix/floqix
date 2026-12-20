@@ -53,56 +53,185 @@ function start(t: TestContext, args: string[] = []) {
   return { cli, printed, ended, tick: (ms: number) => t.mock.timers.tick(ms) };
 }
 
-test('a message is answered with the messages, each at its time, after the turn opens', (t) => {
+// Writes the app's control requests to cli, one after another: for claude's settings, to
+// switch to acceptEdits, to stop a task, and to stop the turn.
+function writeRequests(cli: MockClaudeCli) {
+  cli.write(controlLine('settings', { subtype: 'get_settings' }));
+  cli.write(controlLine('mode-1', { subtype: 'set_permission_mode', mode: 'acceptEdits' }));
+  cli.write(controlLine('stop-1', { subtype: 'stop_task', task_id: 'task-1' }));
+  cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
+}
+
+// A mock claude (see start) on a turn for a message, which has opened with its start but
+// not yet echoed the message.
+function turnUnderWay(t: TestContext) {
+  const started = start(t);
+  started.cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  started.tick(MockClaudeCli.INIT_AT);
+  return started;
+}
+
+// A mock claude (see start) written a message, then another while it works on the first,
+// then the end of its stdin, then a message after that.
+function writtenWhileItWorks(t: TestContext) {
+  const started = start(t);
+  started.cli.write(messageLine(FIRST, 'First'));
+  started.tick(100);
+  started.cli.write(messageLine(SECOND, 'Second'));
+  started.cli.end();
+  started.cli.write(messageLine('5d2a8c4e-3f1b-4a6d-8e9c-7b0d2f4a6c44', 'Written after stdin closed'));
+  return started;
+}
+
+test('each line of a turn comes at its time', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+  const times = [MockClaudeCli.INIT_AT, MockClaudeCli.ECHO_AT, ...MockClaudeCli.MESSAGES.map((message) => message.at)];
+
+  // When
+  // How many lines have come a millisecond before each line's time, and at it.
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  const counts: number[][] = [];
+  let now = 0;
+  for (const at of times) {
+    tick(at - 1 - now);
+    const before = printed.length;
+    tick(1);
+    counts.push([before, printed.length]);
+    now = at;
+  }
+
+  // Then
+  assert.deepEqual(
+    counts,
+    times.map((_, index) => [index, index + 1]),
+  );
+});
+
+test('nothing more comes once a turn has ended', (t) => {
+  // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
   cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
 
-  const times = [MockClaudeCli.INIT_AT, MockClaudeCli.ECHO_AT, ...MockClaudeCli.MESSAGES.map((message) => message.at)];
-  let now = 0;
-  for (const [index, at] of times.entries()) {
-    tick(at - 1 - now);
-    assert.equal(printed.length, index, `line ${index + 1} came before ${at} ms`);
-    tick(1);
-    assert.equal(printed.length, index + 1, `line ${index + 1} didn't come at ${at} ms`);
-    now = at;
-  }
+  // When
   tick(60_000);
-  assert.equal(printed.length, TURN_LINES, 'more came after the turn');
 
-  const [opening, echo, ...messages] = printed;
-  const session = opening.session_id;
-  assert.equal(typeof session, 'string');
-  assert.deepEqual(withoutIds(opening), {
-    type: 'system',
-    subtype: 'init',
-    cwd: '/project',
-    model: MockClaudeCli.MODEL,
-    permissionMode: 'acceptEdits',
-  });
-  assert.deepEqual(echo, {
+  // Then
+  assert.equal(printed.length, TURN_LINES);
+});
+
+test('a turn opens in the folder, model and permission mode it was started with, in a session', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+
+  // When
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
+
+  // Then
+  // The session's ID changes from run to run, so only its type is checked.
+  const [opening] = printed;
+  const expected = { type: 'system', subtype: 'init', cwd: '/project', model: MockClaudeCli.MODEL, permissionMode: 'acceptEdits', session: 'string' };
+  assert.deepEqual({ ...withoutIds(opening), session: typeof opening.session_id }, expected);
+});
+
+test('a turn echoes the message it answers', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+
+  // When
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
+
+  // Then
+  const [opening, echo] = printed;
+  const expected = {
     type: 'user',
     message: { role: 'user', content: 'Sum up notes.txt' },
     parent_tool_use_id: null,
     uuid: FIRST,
     isReplay: true,
-    session_id: session,
-  });
-  assert.deepEqual(messages.map(withoutIds), MockClaudeCli.MESSAGES.map((message) => JSON.parse(message.line)));
-  assert.ok(printed.every((line) => line.session_id === session));
-  assert.equal(new Set(printed.map((line) => line.uuid)).size, TURN_LINES, 'two lines have the same ID');
+    session_id: opening.session_id,
+  };
+  assert.deepEqual(echo, expected);
+});
+
+test('a message is answered with the messages, after the turn opens', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+
+  // When
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
+
+  // Then
+  const [, , ...messages] = printed;
+  assert.deepEqual(
+    messages.map(withoutIds),
+    MockClaudeCli.MESSAGES.map((message) => JSON.parse(message.line)),
+  );
+});
+
+test('every line of a turn is in the session it opened in', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+
+  // When
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
+
+  // Then
+  const [opening] = printed;
+  assert.deepEqual(
+    printed.filter((line) => line.session_id !== opening.session_id),
+    [],
+  );
+});
+
+test('every line of a turn has an ID of its own', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+
+  // When
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
+
+  // Then
+  assert.equal(new Set(printed.map((line) => line.uuid)).size, TURN_LINES);
+});
+
+test('a turn ends with its result', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--permission-mode', 'acceptEdits']);
+
+  // When
+  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
+  tick(TURN_ENDS_AT);
+
+  // Then
+  const [, , ...messages] = printed;
   assert.equal(messages.at(-1)?.type, 'result');
 });
 
-test("the app's control requests are answered as claude answers them, a moment later", async (t) => {
+test("the app's control requests are answered as claude answers them", async (t) => {
+  // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { cli, printed, tick } = start(t);
-  cli.write(controlLine('settings', { subtype: 'get_settings' }));
-  cli.write(controlLine('mode-1', { subtype: 'set_permission_mode', mode: 'acceptEdits' }));
-  cli.write(controlLine('stop-1', { subtype: 'stop_task', task_id: 'task-1' }));
-  cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
-  assert.equal(printed.length, 0, 'it answered while the app was still writing');
+  const { cli, printed } = start(t);
+
+  // When
+  writeRequests(cli);
   await settle();
+
+  // Then
   assert.deepEqual(printed.map(withoutIds), [
     { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { applied: { model: MockClaudeCli.MODEL, effort: MockClaudeCli.EFFORT } } } },
     { type: 'control_response', response: { subtype: 'success', request_id: 'mode-1', response: { mode: 'acceptEdits' } } },
@@ -110,20 +239,46 @@ test("the app's control requests are answered as claude answers them, a moment l
     { type: 'control_response', response: { subtype: 'success', request_id: 'stop-1', response: {} } },
     { type: 'control_response', response: { subtype: 'success', request_id: 'interrupt', response: { still_queued: [] } } },
   ]);
+});
 
+test("the app's control requests are answered a moment after it writes them, not while it does", (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed } = start(t);
+
+  // When
+  writeRequests(cli);
+
+  // Then
+  assert.equal(printed.length, 0);
+});
+
+test('the next turn opens in the permission mode the app switched to', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t);
+  writeRequests(cli);
+  await settle();
+
+  // When
   // The next turn opens in the mode it switched to.
   cli.write(messageLine(FIRST, 'Sum up notes.txt'));
   tick(MockClaudeCli.INIT_AT);
+
+  // Then
   assert.equal(printed.at(-1)?.permissionMode, 'acceptEdits');
 });
 
-test('a stop ends the turn under way at once, in an error, opening it first if it had not', async (t) => {
+test('a stop ends the turn under way at once, opening it first if it had not', async (t) => {
+  // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { cli, printed, tick } = start(t);
-  cli.write(messageLine(FIRST, 'Sum up notes.txt'));
-  tick(MockClaudeCli.INIT_AT);
+  const { cli, printed } = turnUnderWay(t);
+
+  // When
   cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
   await settle();
+
+  // Then
   assert.deepEqual(
     printed.map((line) => [line.type, line.subtype ?? (line.isReplay ? 'echo' : undefined)]),
     [
@@ -134,42 +289,144 @@ test('a stop ends the turn under way at once, in an error, opening it first if i
       ['result', 'error_during_execution'],
     ],
   );
-  assert.equal(printed[2].uuid, FIRST);
-  assert.equal(printed[4].is_error, true);
-  tick(60_000);
-  assert.equal(printed.length, 5, 'the rest of the turn came after the stop');
 });
 
-test('a message written while it works waits its turn, and it exits once its stdin closes and it has answered', async (t) => {
+test('a stop that opens the turn echoes the message the turn was for', async (t) => {
+  // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { cli, printed, ended, tick } = start(t);
-  cli.write(messageLine(FIRST, 'First'));
-  tick(100);
-  cli.write(messageLine(SECOND, 'Second'));
-  cli.end();
-  cli.write(messageLine('5d2a8c4e-3f1b-4a6d-8e9c-7b0d2f4a6c44', 'Written after stdin closed'));
+  const { cli, printed } = turnUnderWay(t);
 
+  // When
+  cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
+  await settle();
+
+  // Then
+  assert.equal(printed[2].uuid, FIRST);
+});
+
+test('a stop ends the turn in an error', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed } = turnUnderWay(t);
+
+  // When
+  cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
+  await settle();
+
+  // Then
+  assert.equal(printed[4].is_error, true);
+});
+
+test('nothing more of a turn comes after a stop', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = turnUnderWay(t);
+  cli.write(controlLine('interrupt', { subtype: 'interrupt' }));
+  await settle();
+
+  // When
+  tick(60_000);
+
+  // Then
+  assert.equal(printed.length, 5);
+});
+
+test('a message written while it works waits its turn', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { printed, tick } = writtenWhileItWorks(t);
+
+  // When
   tick(TURN_ENDS_AT - 100);
   await settle();
+
+  // Then
   assert.equal(printed.length, TURN_LINES);
-  assert.deepEqual(ended, [], 'it exited with a message left');
+});
+
+test('it does not exit while a message waits its turn', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { ended, tick } = writtenWhileItWorks(t);
+
+  // When
+  tick(TURN_ENDS_AT - 100);
+  await settle();
+
+  // Then
+  assert.deepEqual(ended, []);
+});
+
+test('a message that waited its turn is answered once the turn before has ended', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { printed, tick } = writtenWhileItWorks(t);
+  tick(TURN_ENDS_AT - 100);
+  await settle();
+
+  // When
   tick(TURN_ENDS_AT);
   await settle();
+
+  // Then
   assert.equal(printed.length, 2 * TURN_LINES);
+});
+
+test('messages are answered in the order they were written', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { printed, tick } = writtenWhileItWorks(t);
+  tick(TURN_ENDS_AT - 100);
+  await settle();
+
+  // When
+  tick(TURN_ENDS_AT);
+  await settle();
+
+  // Then
   assert.deepEqual(
     printed.filter((line) => line.isReplay).map((line) => line.uuid),
     [FIRST, SECOND],
   );
+});
+
+test('it exits once its stdin closes and it has answered', async (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { ended, tick } = writtenWhileItWorks(t);
+  tick(TURN_ENDS_AT - 100);
+  await settle();
+
+  // When
+  tick(TURN_ENDS_AT);
+  await settle();
+
+  // Then
   assert.deepEqual(ended, [{ code: 0, signal: null }]);
 });
 
-test('it goes on in the session --resume names, and in a new one for a fork', (t) => {
+test('it goes on in the session --resume names', (t) => {
+  // Given
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const resumed = start(t, ['--resume', SESSION]);
-  const forked = start(t, ['--resume', SESSION, '--fork-session', '--resume-session-at', FIRST]);
-  resumed.cli.write(messageLine(FIRST, 'First'));
-  forked.cli.write(messageLine(SECOND, 'Second'));
-  t.mock.timers.tick(MockClaudeCli.INIT_AT);
-  assert.equal(resumed.printed[0].session_id, SESSION);
-  assert.notEqual(forked.printed[0].session_id, SESSION);
+  const { cli, printed, tick } = start(t, ['--resume', SESSION]);
+
+  // When
+  cli.write(messageLine(FIRST, 'First'));
+  tick(MockClaudeCli.INIT_AT);
+
+  // Then
+  assert.equal(printed[0].session_id, SESSION);
+});
+
+test('it goes on in a new session for a fork', (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { cli, printed, tick } = start(t, ['--resume', SESSION, '--fork-session', '--resume-session-at', FIRST]);
+
+  // When
+  cli.write(messageLine(SECOND, 'Second'));
+  tick(MockClaudeCli.INIT_AT);
+
+  // Then
+  assert.notEqual(printed[0].session_id, SESSION);
 });
