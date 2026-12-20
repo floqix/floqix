@@ -11,7 +11,7 @@ Scope: the home page of Floqix's website, `site/index.html`, a Persuade surface.
 
 Audience and job: developers who work with agents, most likely already running Claude Code with several sessions going, looking for a tool that fits how they work. The page gives them insight into the app without noise, and never uses text from the screenshots' sample project (see `site/CLAUDE.md`). They arrive from GitHub or a link, judge the tool by what it visibly does, and leave with the installer for their system or the source.
 
-Proof on hand: the app's real screenshots in `docs/images/`, the README's features, the latest release (v1.1.0, 10 December 2026), and the code itself (no account, no telemetry). No testimonials, counts or logos exist, and none may be invented.
+Proof on hand: the app's real screenshots in `docs/images/`, the README's features, the latest release (v1.2.0, 19 December 2026), and the code itself (no account, no telemetry). No testimonials, counts or logos exist, and none may be invented.
 
 ## Direction contract
 

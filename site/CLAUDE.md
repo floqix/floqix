@@ -43,7 +43,7 @@ Their legal section also asks for GitHub's written permission for any use of its
 
 ## Downloads
 
-The download links in `index.html` point at the v1.1.0 release's files, so they work without JavaScript. `page.js` asks the GitHub API for the newest release and replaces each link with the file whose name ends the same way (`ENDINGS` in `page.js`), and updates the version, date and release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+The download links in `index.html` point at the v1.2.0 release's files, so they work without JavaScript. `page.js` asks the GitHub API for the newest release and replaces each link with the file whose name ends the same way (`ENDINGS` in `page.js`), and updates the version, date and release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
 ## Publishing
 
@@ -51,12 +51,9 @@ As the user decided on 19 December 2026, GitHub Pages publishes the site at http
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the installers aren't signed. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and which installers aren't signed. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
-Two things change with the first release after v1.1.0, which `page.js` will link to as soon as it's out:
-
-- The release workflow signs the Windows installer from then on (see "Installers" in `ui/CLAUDE.md`), so the Windows note about the unsigned installer and Smart App Control goes. The macOS one stays until the Mac builds are signed.
-- v1.1.0 came out before the rename and installs as Agentic IDE; the next release installs as Floqix.
+The Windows installer is signed from v1.2.0 on, but the Mac ones aren't yet (see "Installers" in `ui/CLAUDE.md`). When they are, the macOS note about allowing the app goes too.
 
 ## Checking a change
 
