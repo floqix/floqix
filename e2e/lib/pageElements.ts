@@ -86,7 +86,8 @@ export class PageElements {
     const style = getComputedStyle(element);
     const contentWidth = style.overflowX === 'visible' ? Math.max(box.width, element.scrollWidth) : box.width;
     const contentHeight = style.overflowY === 'visible' ? Math.max(box.height, element.scrollHeight) : box.height;
-    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, contentWidth, contentHeight, text, value, covered };
+    const focused = document.activeElement === element;
+    return { x, y, left: box.left, top: box.top, width: box.width, height: box.height, contentWidth, contentHeight, text, value, focused, covered };
   };
 
   private readonly page: DevTools;

@@ -99,6 +99,12 @@ export class App {
     return (await this.elements.locateAll(target)).map((found) => found.text.replace(/\s+/g, ' ').trim());
   }
 
+  // Waits until what target points at has the focus, such as a new chat's text box, which
+  // takes it as the chat opens.
+  async waitForFocus(target: Target) {
+    await this.waitFor(`${PageElements.describe(target)} to have the focus`, 100, async () => (await this.elements.locate(target))?.focused);
+  }
+
   // Waits until what target points at shows and has stopped moving, such as the text box
   // sliding down after a chat's first message.
   async waitUntilStill(target: Target) {

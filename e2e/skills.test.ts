@@ -53,6 +53,13 @@ async function addLibrary(app: App) {
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 }
 
+// Opens a new chat in app, in a tab of its own, once its text box has taken the focus,
+// as a new chat's does as it opens, which would close a menu opened before it.
+async function newChat(app: App) {
+  await app.click('New tab');
+  await app.waitForFocus('Prompt');
+}
+
 test("the sidebar's Skills row opens the Skills page, which says how to add skills while it has none", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
@@ -204,7 +211,7 @@ test("the + menu's Skills lists the Skills page's skills, to install in the chat
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);
-  await app.click('New tab');
+  await newChat(app);
   await app.click('Add files or skills');
 
   // When
@@ -219,7 +226,7 @@ test('a skill picked in the + menu is installed in the session, and a pill after
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);
-  await app.click('New tab');
+  await newChat(app);
   await app.click('Add files or skills');
   await app.click({ selector: '[role="menuitem"]', name: /^Skills/ });
 
