@@ -1,6 +1,6 @@
 // Tests for how the Add a host popup sets up a new host (hostSetup.ts): the snippets that
-// start the container and let in the app's key, and their one-line copies. npm test runs
-// them.
+// run host-server setup from the container's image, and their one-line copies. npm test
+// runs them. host/scripts/check.ts runs setup itself, as the snippets do.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostSetup } from './hostSetup.ts';
@@ -11,118 +11,210 @@ const GOES_ON = { linux: '\\', macos: '\\', windows: '`' };
 // An app key, as AppKey gives it.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 
-const snippets = () => HostSetup.SYSTEMS.map((system) => ({ system, snippet: HostSetup.snippet(system, KEY) }));
+// docker run as each snippet has it on one line, after sudo on Linux.
+const RUN = `docker run --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock -e "FLOQIX_NAME=$(hostname)" ghcr.io/floqix/floqix setup "${KEY}"`;
 
-test('each system has a guide, in the order its tile shows', () => {
-  assert.deepEqual([...HostSetup.SYSTEMS], ['linux', 'macos', 'windows']);
-  assert.deepEqual(Object.keys(HostSetup.GUIDES).sort(), [...HostSetup.SYSTEMS].sort());
+test('the systems come in the order their tiles show', () => {
+  // Given
+  // The popup lays its tiles out from SYSTEMS, in its order.
+
+  // When
+  const systems = [...HostSetup.SYSTEMS];
+
+  // Then
+  assert.deepEqual(systems, ['linux', 'macos', 'windows']);
 });
 
-test('each snippet takes away the container it made before, then starts it from the published image, as host/CLAUDE.md does', () => {
-  for (const { system, snippet } of snippets()) {
-    for (const part of [
-      'docker rm -f floqix',
-      'docker run -d --name floqix',
-      '--restart unless-stopped',
-      '-v floqix-claude:/home/claude/.claude',
-      '-v floqix-workspace:/workspace',
-      '-v floqix-server:/var/lib/host-server',
-      `  ${HostSetup.IMAGE}\n`,
-    ]) {
-      assert.ok(snippet.includes(part), `${system}: ${part}`);
-    }
-    assert.ok(snippet.indexOf('docker rm -f floqix') < snippet.indexOf('docker run'), system);
-  }
-  assert.equal(HostSetup.IMAGE, 'ghcr.io/floqix/floqix:latest');
+test('each system has a guide, and nothing else has one', () => {
+  // Given
+  const systems = [...HostSetup.SYSTEMS].sort();
+
+  // When
+  const guided = Object.keys(HostSetup.GUIDES).sort();
+
+  // Then
+  assert.deepEqual(guided, systems);
 });
 
-test("docker run goes on to its image's line with the shell's own mark", () => {
-  for (const { system, snippet } of snippets()) {
+test("each snippet runs setup from the newest published image, as root with Docker's socket, with the host's name and the app's key", () => {
+  // Given
+  const systems = HostSetup.SYSTEMS;
+
+  // When
+  const snippets = systems.map((system) => ({ system, snippet: HostSetup.snippet(system, KEY) }));
+
+  // Then
+  // docker run's parts, each on a line of its own, with the image GitHub publishes.
+  const parts = [
+    'docker run --rm --pull always -u root ',
+    '  -v /var/run/docker.sock:/var/run/docker.sock ',
+    '  -e "FLOQIX_NAME=$(hostname)" ',
+    '  ghcr.io/floqix/floqix setup ',
+    `  "${KEY}"`,
+  ];
+  const found = snippets.map(({ system, snippet }) => ({
+    system,
+    missing: parts.filter((part) => !snippet.includes(part)),
+    endsWithKey: snippet.endsWith(`"${KEY}"`),
+  }));
+  const expected = systems.map((system) => ({ system, missing: [], endsWithKey: true }));
+  assert.deepEqual(found, expected);
+});
+
+test("docker run goes on to the key's line with the shell's own mark", () => {
+  // Given
+  const systems = HostSetup.SYSTEMS;
+
+  // When
+  const snippets = systems.map((system) => ({ system, snippet: HostSetup.snippet(system, KEY) }));
+
+  // Then
+  // For each snippet: whether it has docker run, the lines from there to the key's that
+  // don't go on with the shell's mark, and whether the key's line, the last, goes on too.
+  const found = snippets.map(({ system, snippet }) => {
     const lines = snippet.split('\n');
     const first = lines.findIndex((line) => line.includes('docker run'));
-    const last = lines.findIndex((line) => line.includes(HostSetup.IMAGE));
-    assert.ok(first >= 0 && last > first, system);
-    for (const line of lines.slice(first, last)) assert.ok(line.endsWith(` ${GOES_ON[system]}`), `${system}: ${line}`);
-    assert.ok(!lines[last]?.endsWith(GOES_ON[system]), system);
-  }
+    return {
+      system,
+      runs: first >= 0,
+      notGoingOn: lines.slice(first, -1).filter((line) => !line.endsWith(` ${GOES_ON[system]}`)),
+      lastGoesOn: Boolean(lines.at(-1)?.endsWith(GOES_ON[system])),
+    };
+  });
+  const expected = systems.map((system) => ({ system, runs: true, notGoingOn: [], lastGoesOn: false }));
+  assert.deepEqual(found, expected);
 });
 
-test('Linux installs Docker when it is missing, and uses sudo as the others need not', () => {
-  const linux = HostSetup.snippet('linux', KEY);
-  assert.match(linux, /^command -v docker >\/dev\/null \|\|\n {2}curl -fsSL https:\/\/get\.docker\.com \| sudo sh\n/);
-  assert.match(linux, /\nsudo docker run /);
-  assert.ok(!HostSetup.snippet('macos', KEY).includes('sudo'));
-  assert.ok(!HostSetup.snippet('windows', KEY).includes('sudo'));
+test('Linux installs Docker when it is missing, and runs it with sudo', () => {
+  // Given
+  const system = 'linux';
+
+  // When
+  const snippet = HostSetup.snippet(system, KEY);
+
+  // Then
+  assert.match(snippet, /^command -v docker >\/dev\/null \|\|\n {2}curl -fsSL https:\/\/get\.docker\.com \| sudo sh\nsudo docker run /);
 });
 
-test("each snippet lets in the app's key with restrict, to run the connect command alone", () => {
-  const linux = HostSetup.snippet('linux', KEY);
-  assert.ok(linux.includes(`K='${KEY}'`));
-  assert.ok(linux.includes('K="restrict,command=\\"sudo -n $C\\" $K"'));
-  assert.ok(linux.includes('C="$D exec -i floqix host-server connect"'));
-  const mac = HostSetup.snippet('macos', KEY);
-  assert.ok(mac.includes('K="restrict,command=\\"$C\\" $K"'));
-  const windows = HostSetup.snippet('windows', KEY);
-  assert.ok(windows.includes(`$k = '${KEY}'`));
-  assert.ok(windows.includes('$k = "restrict,command=""$c"" $k"'));
-  assert.ok(windows.includes("$c = 'docker exec -i floqix host-server connect'"));
+test('macOS and Windows go straight to docker run, without sudo, as they need neither', () => {
+  // Given
+  const systems = ['macos', 'windows'] as const;
+
+  // When
+  const snippets = systems.map((system) => ({ system, snippet: HostSetup.snippet(system, KEY) }));
+
+  // Then
+  const found = snippets.map(({ system, snippet }) => ({ system, startsWithRun: snippet.startsWith('docker run '), sudo: snippet.includes('sudo') }));
+  const expected = systems.map((system) => ({ system, startsWithRun: true, sudo: false }));
+  assert.deepEqual(found, expected);
 });
 
-test('on Linux, sudo allows that one command, and the login joins no docker group', () => {
-  const linux = HostSetup.snippet('linux', KEY);
-  assert.ok(linux.includes('echo "$U ALL=(root) NOPASSWD: $C" |\n  sudo tee /etc/sudoers.d/floqix >/dev/null'));
-  assert.ok(linux.includes('sudo chmod 440 /etc/sudoers.d/floqix'));
-  assert.ok(!/usermod|docker group|gpasswd/.test(linux));
+test("no snippet changes the host's own system: no SSH server, keys or rules of its own", () => {
+  // Given
+  const systems = HostSetup.SYSTEMS;
+
+  // When
+  const snippets = systems.map((system) => HostSetup.snippet(system, KEY));
+
+  // Then
+  assert.doesNotMatch(snippets.join('\n'), /authorized_keys|sudoers|\.ssh|usermod|Add-WindowsCapability|Start-Service|icacls|ProgramData/);
 });
 
-test('the key goes in the authorized keys once, readable by their owner alone', () => {
-  for (const system of ['linux', 'macos'] as const) {
-    const snippet = HostSetup.snippet(system, KEY);
-    assert.ok(snippet.includes('mkdir -p ~/.ssh && chmod 700 ~/.ssh'), system);
-    assert.ok(snippet.includes('grep -qxF "$K" ~/.ssh/authorized_keys 2>/dev/null ||\n  echo "$K" >> ~/.ssh/authorized_keys'), system);
-    assert.ok(snippet.includes('chmod 600 ~/.ssh/authorized_keys'), system);
-  }
-  const windows = HostSetup.snippet('windows', KEY);
-  assert.ok(windows.includes('if (-not ((Get-Content $f -EA 0) -contains $k)) {\n  Add-Content -LiteralPath $f $k }'));
-  assert.ok(windows.includes("/grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F'"));
+test('a PC takes its snippet in PowerShell, with no administrator', () => {
+  // Given
+  const guide = HostSetup.GUIDES.windows;
+
+  // When
+  const pasteInto = guide.pasteInto;
+
+  // Then
+  assert.equal(pasteInto, 'PowerShell');
 });
 
-test('each snippet ends by printing the line to paste: the user, the addresses and the SSH key', () => {
-  for (const system of ['linux', 'macos'] as const) {
-    const snippet = HostSetup.snippet(system, KEY);
-    assert.ok(snippet.endsWith('P=$(curl -fsS https://checkip.amazonaws.com)\nH=$(cut -d\' \' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)\necho "$U@$L,$P $H"'), system);
-  }
-  assert.ok(HostSetup.snippet('windows', KEY).endsWith('"$env:USERNAME@$l,$p $($h[0]) $($h[1])"'));
+test("Linux's guide says to let the port in first on AWS or another cloud", () => {
+  // Given
+  const guide = HostSetup.GUIDES.linux;
+
+  // When
+  const does = guide.does;
+
+  // Then
+  assert.match(does, /On AWS or another cloud, let in TCP port 2222 first, as in its security group\.$/);
 });
 
-test('each snippet goes on the clipboard as the same commands on one line', () => {
-  const run =
-    'docker run -d --name floqix --restart unless-stopped -v floqix-claude:/home/claude/.claude -v floqix-workspace:/workspace -v floqix-server:/var/lib/host-server ghcr.io/floqix/floqix:latest';
-  const linux = HostSetup.oneLine(HostSetup.snippet('linux', KEY));
-  assert.ok(linux.startsWith(`command -v docker >/dev/null || curl -fsSL https://get.docker.com | sudo sh; sudo docker rm -f floqix >/dev/null 2>&1; sudo ${run}; `));
-  assert.ok(linux.includes('; echo "$U ALL=(root) NOPASSWD: $C" | sudo tee /etc/sudoers.d/floqix >/dev/null; '));
-  assert.ok(linux.endsWith('; echo "$U@$L,$P $H"'));
-  const windows = HostSetup.oneLine(HostSetup.snippet('windows', KEY));
-  assert.ok(windows.includes('; if (-not (Get-Service sshd -EA 0)) { Add-WindowsCapability -Online -Name $n }; '));
-  assert.ok(windows.includes("; icacls.exe $f /inheritance:r /grant '*S-1-5-32-544:F' /grant '*S-1-5-18:F' | Out-Null; "));
+test("Windows' guide says to let Docker Desktop take connections when Windows asks", () => {
+  // Given
+  const guide = HostSetup.GUIDES.windows;
+
+  // When
+  const does = guide.does;
+
+  // Then
+  assert.match(does, /If Windows asks whether Docker Desktop may take connections, allow it\.$/);
+});
+
+test('each guide says what its snippet does', () => {
+  // Given
+  const systems = HostSetup.SYSTEMS;
+
+  // When
+  const does = systems.map((system) => HostSetup.GUIDES[system].does);
+
+  // Then
+  const says = /starts the container, lets this app in, and prints the line to paste below\./;
+  assert.deepEqual(
+    does.map((text) => says.test(text)),
+    systems.map(() => true),
+  );
+});
+
+test('each snippet goes on the clipboard as the same command on one line', () => {
+  // Given
+  const systems = ['linux', 'macos', 'windows'] as const;
+
+  // When
+  const copied = systems.map((system) => HostSetup.oneLine(HostSetup.snippet(system, KEY)));
+
+  // Then
+  const expected = [`command -v docker >/dev/null || curl -fsSL https://get.docker.com | sudo sh; sudo ${RUN}`, RUN, RUN];
+  assert.deepEqual(copied, expected);
 });
 
 test('what goes on the clipboard has no line break, even at its end, nor a tab or other control character, which terminals stop to ask about', () => {
-  for (const { system, snippet } of snippets()) {
-    assert.doesNotMatch(HostSetup.oneLine(snippet), /[\x00-\x1f\x7f]/, system);
-  }
+  // Given
+  const systems = HostSetup.SYSTEMS;
+
+  // When
+  const copied = systems.map((system) => HostSetup.oneLine(HostSetup.snippet(system, KEY)));
+
+  // Then
+  assert.doesNotMatch(copied.join(' '), /[\x00-\x1f\x7f]/);
 });
 
 test('a part of a snippet goes on one line too, as when it is selected and copied', () => {
-  assert.equal(HostSetup.oneLine('unless-stopped `\r\n  -v floqix-claude:/home/claude/.claude `\r\n'), 'unless-stopped -v floqix-claude:/home/claude/.claude `');
-  assert.equal(HostSetup.oneLine('  ghcr.io/floqix/floqix:latest\nipconfig getifaddr en0'), 'ghcr.io/floqix/floqix:latest; ipconfig getifaddr en0');
-  assert.equal(HostSetup.oneLine('floqix:latest'), 'floqix:latest');
+  // Given
+  const selected = [
+    '-u root `\r\n  -v /var/run/docker.sock:/var/run/docker.sock `\r\n',
+    '  curl -fsSL https://get.docker.com | sudo sh\nsudo docker run',
+    'floqix setup',
+  ];
+
+  // When
+  const copied = selected.map((text) => HostSetup.oneLine(text));
+
+  // Then
+  const expected = ['-u root -v /var/run/docker.sock:/var/run/docker.sock `', 'curl -fsSL https://get.docker.com | sudo sh; sudo docker run', 'floqix setup'];
+  assert.deepEqual(copied, expected);
 });
 
 test("no line is too long for the popup to show whole, but the one with the app's key", () => {
-  for (const { system, snippet } of snippets()) {
-    for (const line of snippet.split('\n')) {
-      if (!line.includes(KEY)) assert.ok(line.length <= 60, `${system}: ${line}`);
-    }
-  }
+  // Given
+  const systems = HostSetup.SYSTEMS;
+
+  // When
+  const lines = systems.flatMap((system) => HostSetup.snippet(system, KEY).split('\n'));
+
+  // Then
+  const tooLong = lines.filter((line) => !line.includes(KEY) && line.length > 60);
+  assert.deepEqual(tooLong, []);
 });

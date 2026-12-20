@@ -1,12 +1,24 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { PROTOCOL } from './protocol.ts';
-import { socketPath, tempFolder } from './testing.ts';
+import { Protocol } from './protocol.ts';
+import { Testing } from './testing.ts';
 
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
+
+// What the app asks the server here: hello, with the server's protocol, and then the list
+// of its processes.
+const REQUESTS = [
+  { id: 1, method: 'hello', params: { protocol: Protocol.PROTOCOL } },
+  { id: 2, method: 'list', params: {} },
+];
+
+// A socket and a folder for a server of the test's own (where), which no server is at yet.
+function place() {
+  return { socket: Testing.socketPath(), data: Testing.tempFolder() };
+}
 
 // Runs host-server with args, with the server's socket and folder (where) in its
 // environment, as the tests can't have the container's.
@@ -32,8 +44,9 @@ function hostServer(args: string[], where: { socket: string; data: string }) {
   };
 }
 
-test('host-server serves, and host-server connect joins the app to it until the app lets go', async (t) => {
-  const where = { socket: socketPath(), data: tempFolder() };
+// Runs host-server, to serve at where, and resolves once it says it's listening. It's
+// ended when the test t ends.
+async function serving(t: TestContext, where: { socket: string; data: string }) {
   const server = hostServer([], where);
   t.after(() => server.child.kill());
   await new Promise<void>((resolve, reject) => {
@@ -42,34 +55,121 @@ test('host-server serves, and host-server connect joins the app to it until the 
     });
     server.child.on('close', () => reject(new Error(`The server stopped: ${server.errors()}`)));
   });
+}
 
+// Runs host-server connect at where, as the app does: it sends REQUESTS, and then lets go,
+// ending its input.
+function connect(where: { socket: string; data: string }) {
   const app = hostServer(['connect'], where);
-  app.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: PROTOCOL } })}\n`);
-  app.child.stdin.write(`${JSON.stringify({ id: 2, method: 'list', params: {} })}\n`);
+  for (const request of REQUESTS) app.child.stdin.write(`${JSON.stringify(request)}\n`);
   app.child.stdin.end();
-  assert.equal(await app.ended(), 0);
-  assert.deepEqual(
-    app.output().trim().split('\n').map((line) => JSON.parse(line)),
-    [
-      { id: 1, result: { protocol: PROTOCOL } },
-      { id: 2, result: { processes: [] } },
-    ],
-  );
+  return app;
+}
 
+test('host-server connect joins the app to the server, which answers it', async (t) => {
+  // Given
+  const where = place();
+  await serving(t, where);
+
+  // When
+  const app = connect(where);
+  await app.ended();
+  const answers = app.output().trim().split('\n').map((line) => JSON.parse(line));
+
+  // Then
+  const expected = [
+    { id: 1, result: { protocol: Protocol.PROTOCOL } },
+    { id: 2, result: { processes: [] } },
+  ];
+  assert.deepEqual(answers, expected);
+});
+
+test('host-server connect ends, with code 0, once the app lets go', async (t) => {
+  // Given
+  const where = place();
+  await serving(t, where);
+
+  // When
+  const code = await connect(where).ended();
+
+  // Then
+  assert.equal(code, 0);
+});
+
+test('host-server won’t serve where a server runs already', async (t) => {
+  // Given
+  const where = place();
+  await serving(t, where);
+  // An app that came and went, after which the server goes on serving.
+  await connect(where).ended();
+
+  // When
+  const code = await hostServer([], where).ended();
+
+  // Then
+  assert.equal(code, 1);
+});
+
+test('host-server says so when a server runs already where it would serve', async (t) => {
+  // Given
+  const where = place();
+  await serving(t, where);
+  // An app that came and went, after which the server goes on serving.
+  await connect(where).ended();
+
+  // When
   const another = hostServer([], where);
-  assert.equal(await another.ended(), 1);
+  await another.ended();
+
+  // Then
   assert.match(another.errors(), /running at .* already/);
 });
 
-test('host-server connect says so when there’s no server to reach', async () => {
-  const app = hostServer(['connect'], { socket: socketPath(), data: tempFolder() });
+test('host-server connect ends with code 1 when there’s no server to reach', async () => {
+  // Given
+  const where = place();
+
+  // When
+  const app = hostServer(['connect'], where);
   app.child.stdin.end();
-  assert.equal(await app.ended(), 1);
+  const code = await app.ended();
+
+  // Then
+  assert.equal(code, 1);
+});
+
+test('host-server connect says so when there’s no server to reach', async () => {
+  // Given
+  const where = place();
+
+  // When
+  const app = hostServer(['connect'], where);
+  app.child.stdin.end();
+  await app.ended();
+
+  // Then
   assert.match(app.errors(), /can't reach the server/);
 });
 
-test('host-server turns down a command it hasn’t got', async () => {
-  const app = hostServer(['dance'], { socket: socketPath(), data: tempFolder() });
-  assert.equal(await app.ended(), 2);
+test('host-server ends with code 2 given a command it hasn’t got', async () => {
+  // Given
+  const where = place();
+
+  // When
+  const code = await hostServer(['dance'], where).ended();
+
+  // Then
+  assert.equal(code, 2);
+});
+
+test('host-server turns down a command it hasn’t got, saying which it has', async () => {
+  // Given
+  const where = place();
+
+  // When
+  const app = hostServer(['dance'], where);
+  await app.ended();
+
+  // Then
   assert.match(app.errors(), /host-server connect/);
 });

@@ -1,6 +1,7 @@
 import type { FileChange } from './FileChange.ts';
 import type { CutPayload } from './CutPayload.ts';
 import type { AgentDetails } from './AgentDetails.ts';
+import type { BackgroundCommand } from './BackgroundCommand.ts';
 
 // A tool call, by the tool's name (tool). kind says how the chat shows it: 'write' for a
 // tool that changes a file, 'command' for one that runs a shell command, 'agent' for one
@@ -11,7 +12,8 @@ import type { AgentDetails } from './AgentDetails.ts';
 // printed (outputCut when that's not all), and exitCode when it exited non-zero; a write
 // has file, the change it made, or error when it failed; and an agent, and any other
 // tool, has result, its answer. An agent also has agent, what claude says of its
-// subagent as it works.
+// subagent as it works, and a command that runs in the background has background, what
+// claude says of it as it runs, after its call has returned.
 export interface ToolStep {
   id: string;
   type: 'tool';
@@ -27,4 +29,5 @@ export interface ToolStep {
   error?: string;
   result?: string | CutPayload;
   agent?: AgentDetails;
+  background?: BackgroundCommand;
 }

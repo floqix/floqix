@@ -10,4 +10,6 @@ export interface ToolUseResult {
   totalTokens?: number;
   totalToolUseCount?: number;
   status?: string;
+  // A command's that runs in the background: its task's ID.
+  backgroundTaskId?: string;
 }

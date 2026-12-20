@@ -109,6 +109,15 @@
      tabular-nums) and
      src/components/claude-input/components/text-box/components/AgentsPill.tsx
      (how many subagents are at work, such as "2 agents", with tabular-nums) and
+     src/components/claude-input/components/text-box/components/CommandsPill.tsx
+     (how many commands run in the background, such as "2 commands", with
+     tabular-nums) and
+     src/components/claude-input/components/message-list/components/CommandStep.tsx
+     (how a command in the background is doing, under its step, with the last line
+     it printed in font-mono) and
+     src/components/claude-input/components/commands-dialog/CommandsDialog.tsx
+     (a row's state and time, with tabular-nums, its command line and its last line,
+     in font-mono) and
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (on a subagent's timeline, the line under a step's title, such as "Found 3
      files", and the tick by a done todo) and
@@ -155,7 +164,9 @@
      (what a step on a subagent's timeline was given and what came of it,
      font-mono) and
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
-     (the prompt on a subagent's card, font-mono). */
+     (the prompt on a subagent's card, font-mono) and
+     src/components/claude-input/components/command-card/components/OutputTail.tsx
+     (a command in the background and what it has printed, on its card, font-mono). */
   --text-caption-relaxed: 11px;
   --text-caption-relaxed--line-height: 1.625;
 
@@ -246,7 +257,12 @@
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
      (that a subagent couldn't be stopped, in red),
      src/components/claude-input/components/agent-map/components/SessionCard.tsx
-     (how many subagents are in each state, muted), and on the Performance page,
+     (how many subagents are in each state, muted),
+     src/components/claude-input/components/command-card/CommandCard.tsx
+     (that a command couldn't be stopped, in red) and
+     src/components/claude-input/components/command-card/components/OutputTail.tsx
+     (what a command's card says while it has no output to show, and that it shows
+     only the end of a long one, muted), and on the Performance page,
      in src/components/performance-monitor/: PerformanceMonitor.tsx (its Clear
      button), components/MonitorTable.tsx (its tables, the headings in
      font-medium, figures in tabular-nums), components/TypingSection.tsx (the
@@ -355,7 +371,9 @@
      (what a subagent is doing now, why it failed, the headings it folds under,
      and its tool calls, each tool's name in medium),
      src/components/claude-input/components/agent-map/components/SessionCard.tsx
-     (how many subagents the conversation has started), and on the Performance
+     (how many subagents the conversation has started),
+     src/components/claude-input/components/commands-dialog/CommandsDialog.tsx
+     (a command's name on its row, medium), and on the Performance
      page, in muted grey, in src/components/performance-monitor/:
      PerformanceMonitor.tsx (the line under its title),
      components/MonitorSection.tsx (the line under a section's heading),

@@ -1,0 +1,151 @@
+---
+name: coding-style
+description: How code in this repository is written. Covers classes rather than loose functions, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
+---
+
+# Coding style
+
+These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
+
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "Counters", "TypeScript", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
+
+## Classes
+
+As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`), and each file that belongs there but hasn't moved yet. These files aren't classes:
+
+- A component's own files, which take its name: its `.tsx`, and its `.main.ts`, the part of it that runs in the app's main process (see "Naming files and folders").
+- An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts` and `ui/src/renderer.tsx`; the host server's command, `host/src/main.ts`; `host/src/fakeClaude.ts`, the stand-in for claude that the host server's tests run; a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
+- A test, an interface's file (see "TypeScript"), and `ui/src/lib/bridge.ts`, which holds only types.
+- What shadcn/ui's CLI wrote: `ui/src/lib/utils.ts`, whose `cn` its components import, and the components in `ui/src/components/ui/` (see `ui/src/CLAUDE.md`).
+
+The rest:
+
+- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class. A class that only the file uses, such as an error it throws, can sit beside it.
+- Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
+- What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
+- A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
+- What keeps state keeps it in an instance's private fields, and what others do with it is its public methods:
+  - A service in the app's page is made once, in `renderer.tsx`, and handed down through React context: its class's static `Context`, which `renderer.tsx` provides, and its static `use<Class>()` hook, which a component calls to get it, such as `PagePerformance.usePagePerformance()`.
+  - What each component needs one of, such as what keeps one list at its end, is made by its hook, once for each component that calls it: `FollowEnd.useFollowEnd()`.
+  - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `ui/main.ts` imports it.
+- A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
+- No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
+
+## Counters
+
+As the user asked, a counter you'd otherwise keep by hand, such as where a loop has got to in a buffer, the next number to hand out, or how many tries are left, is an object's private state. Its public methods say what happens at a high level, such as `nextLineEnd()` or `newId()`, never the counter, so the code that uses it reads as what it does rather than as sums on an index. The object's class follows "Classes": it's made with `new`, and has a file of its own, named after it, in the app in the `lib/` of what uses it.
+
+So rather than stepping through a file's bytes in place:
+
+```ts
+for (let done = 0; ; ) {
+  const read = fs.readSync(fd, buffer, 0, EventLog.CHUNK, done);
+  if (read === 0) break;
+  for (let at = buffer.indexOf(10); at !== -1 && at < read; at = buffer.indexOf(10, at + 1)) ends.push(done + at + 1);
+  done += read;
+}
+```
+
+an object keeps how far it has read and where it found the last line break, and says where each line ends:
+
+```ts
+const lines = new LineReader(fd);
+while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
+```
+
+- Where nothing needs counting, keep no counter: walk a list with `for…of`, or with its own methods, such as `map`, `filter`, `some` and `findIndex`, and count what matches with `filter(…).length`.
+- A count that's part of what the code works out, such as how often each script ran, is a field of the object it builds, added to through a method named for what it records, such as `record(script)`.
+
+## TypeScript
+
+The type checks run strict, and take no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
+
+- TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
+- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it. When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `TabClaude.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
+- No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
+
+## Naming files and folders
+
+Files are named as in React's own examples, Vite's React template and Airbnb's JavaScript style guide, and folders, as the user asked, all in lower case:
+
+- A folder's name is in lower case, with hyphens between words (kebab-case), whatever it holds. A component's folder takes the component's name, such as `sidebar-tab/` for `SidebarTab`, and a folder of several things is named for them, such as `common/`.
+- A component and the files that are only its own take the component's name in PascalCase (camelCase with a capital first letter), the name you import and write in JSX: `SidebarTab.tsx`, `SidebarTab.css`, `ClaudeInput.main.ts`. shadcn/ui's components keep the names its CLI gives them (see `ui/src/components/ui/CLAUDE.md`).
+- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `ui/CLAUDE.md`), not beside the component.
+- In an import, write each name's case exactly as it is on disk: Windows and macOS find `sidebar/` when an import says `Sidebar/`, and Vite builds it without a warning, so only Linux would catch the mistake.
+- To change only a name's case, use `git mv`, as git on Windows and macOS misses the change otherwise. A folder has to go through another name, as `git mv Foo foo` fails on Windows: `git mv Foo foo-renaming`, then `git mv foo-renaming foo`.
+
+## Tests
+
+As the user asked, every test has three sections and one assertion, so each reads as one case, what it starts from, what happens and what comes of it, and a failure names the one thing that broke.
+
+- The sections come in this order, each opened by a comment line of its own: `// Given`, what the test sets up; `// When`, the one thing it does; and `// Then`, what it checks. Other comments go inside them as usual, and a blank line comes before `// When` and `// Then`.
+- A test has one assertion. When what it checks is an object with several fields, keep it one test: build the whole object you expect, then compare it in one assertion, rather than one assertion for each field. A field whose value changes from run to run, such as a time, takes its value from what you check, as `startedAt` does here:
+
+  ```ts
+  // When
+  const [info] = processes.list();
+
+  // Then
+  const expected = { process: 'first', args: ['-p', '--verbose'], cwd, startedAt: info.startedAt, running: false, input: 2, seq: listener.events.length, exit: { code: 0, signal: null } };
+  assert.deepEqual(info, expected);
+  ```
+
+- When a test would check separate things, such as what a call answers and what it leaves on disk, make it a test for each, named for what it checks. Set up what they share through a helper, so each still reads whole.
+- Cases of one rule, such as the inputs a parser takes, are a test each, or one assertion over all of them, such as `assert.deepEqual(names.map(Attachments.isImageFile), [true, false])`. Not a loop of assertions.
+- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with the kept one: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.until(Testing.ended)`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
+- When what you check is that something fails, `When` holds the call, as a promise or in a function, and `Then` asserts it:
+
+  ```ts
+  // When
+  const saving = Attachments.savePastedImage('text/html', PNG);
+
+  // Then
+  await assert.rejects(saving, /Only a PNG, JPEG, GIF or WebP image can be pasted/);
+  ```
+
+  For a call that throws, `When` holds it in a function, such as `const write = () => processes.write('typing', 3, 'c\n');`, and `Then` asserts `assert.throws(write, /came before input 2/);`.
+- A test that can't run here, such as where claude isn't installed, skips through the test's `skip` option when that's known before it starts, or else at the top of `Given`. Cleanup, such as `t.after(() => …)`, goes in `Given` beside what it cleans up.
+
+## Components
+
+These cover the React components of the app's page, in `ui/src/`. Which folder each component goes in is in `ui/src/components/CLAUDE.md`.
+
+### Imports
+
+A parent imports its children by relative path, such as `./components/sidebar-tab/SidebarTab`. Everything else imports a component with the `@/` alias and its full path, such as `@/components/sidebar/components/session-list/SessionList`.
+
+### Props
+
+A component in TypeScript types its props with an interface named after it, `<Component>Props`, just above it (see "TypeScript").
+
+- Its props never include `className` or `style`, or class names under another name: what a caller may change about how it looks is a prop named for what it means, such as `tone="muted"`, and the component picks its own classes for it (see "Only the component that draws an element styles it" and "Writing an element's classes" below).
+
+### Event handlers go in the component they listen to
+
+If an event handler listens for an action taken on a component, such as a key press in the text box or a click on a button inside it, the handler goes in that component itself, not somewhere else. Don't write it in the page or component that uses this one and pass it in as a prop, and don't attach it from outside with a ref or `addEventListener`.
+
+- Keep the state the handler reads in the component too. `TextBox` holds the draft, so its own `handleKeyDown` can send the message on Enter.
+- When the page or component that uses a component needs to know what happened, give the component a prop named for the result, such as `onSend`, and call it from the handler. `TextBox` works out what Enter means and calls `onSend(text)`, and `ClaudeInput` only decides what to do with the message.
+
+### Only the component that draws an element styles it
+
+As the user asked, an element's classes and CSS are set only by the component that renders it. No other component or page changes them: it doesn't hand a component a `className` or `style`, or class names in another prop or in data; its CSS doesn't reach into another component's elements, as `.thinking-step .reply-markdown` or `.list > *` would, and neither do its Tailwind classes, as `[&_div]:` or `*:` would; and its code doesn't change them with `classList` or `style`.
+
+- When a component needs another to look different, the other one offers a prop named for what it means, such as `tone="thinking"` on `ReplyMarkdown` or `animated` on `CollapseChevron`, and picks its own classes for it.
+- To place or decorate another component, such as giving it a width in a row or drawing a tree's lines beside it, wrap it in an element of your own and style that, as `StepRun` puts each `StepRow` in a `div` that draws its piece of the tree.
+- An element may still follow the state of what's around it, with classes of its own: Tailwind's `group-*`, `in-*` and `has-*`, or a rule in its own component's CSS file that starts from an ancestor, such as `[data-reordering] [data-tab-select]` in `SidebarTab.css`. What inherits, such as the text colour or a CSS variable, passes into children as usual.
+- To change the whole window, such as the pointer during a drag, draw a layer of your own over it, as `ResizablePanel` and `ReorderList` do, rather than a class on `<html>` or a rule for every element.
+- What a component writes in its own JSX is its own, including what it hands another as children or in a prop, and so are the parts of libraries that leave their look to whoever uses them: Radix's primitives, `@mynaui/icons-react`'s icons, and our icons that only adjust one of those, such as `AcceptEditsIcon`. Shared class strings, such as `DIALOG_BUTTONS` and those in `menuStyles.ts`, are fine on a component's own elements, used whole (see "Writing an element's classes"). shadcn/ui's components take only what `ui/src/components/ui/CLAUDE.md` allows.
+
+### Writing an element's classes
+
+As the user asked, nothing merges classes: an element gets exactly the classes you write. Where two of them set the same thing, such as `h-8` and `h-7`, or `text-label` and `text-small`, both stay on it, and the one Tailwind's stylesheet puts later applies, wherever each sits in your list. So never write a class meant to replace another: each thing about an element, its height, padding, text style, colour or cursor, comes from one class in its list.
+
+- A list that never changes is one string: `className="flex items-center gap-2"`, or with a shared string, `` className={`${BUTTON} ${GREY_FILL}`} ``.
+- A class that depends on state is a ternary in a template literal, giving `''` when it's off: `` className={`shrink-0 ${open ? 'rotate-90' : ''}`} ``. Not `open && 'rotate-90'`, which gives `false`.
+- A long list with several such parts is an array of them joined with spaces, one part a line, as `SidebarTab` writes its row: `className={['relative flex h-8', selected ? 'text-foreground' : 'text-muted-foreground'].join(' ')}`.
+- When a state changes something the rest of the list sets, take that class out of the rest and write both sides of the ternary: `forking ? 'cursor-default opacity-40' : 'cursor-pointer'`, as `ForkButton` does, never `cursor-pointer` with `cursor-default` added on top.
+- A shared class string, such as `DIALOG_BUTTONS` or a constant in `menuStyles.ts`, is used whole, never with classes added that change what it sets. When you need it at another size or in another state, add that variant where the string is, built from the classes the two share, as `Dialog` builds `DIALOG_BUTTONS` and `DIALOG_BUTTONS_SMALL`.
+- Sizing elements against each other, such as buttons as wide as each other, is their container's job: give the container a grid or a flex row of its own, as `AgentCard` puts its buttons in a grid, rather than adding classes to each that fight its own.
+- Tailwind only finds class names written out in full, so build a list from whole names, never from pieces such as `` `h-${size}` ``.
+- `cn()` in `ui/src/lib/utils.ts` is there only for shadcn/ui's components, which import it (see `ui/src/components/ui/CLAUDE.md`). Don't use it in ours.

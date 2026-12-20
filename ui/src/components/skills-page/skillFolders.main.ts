@@ -17,6 +17,10 @@ export class SkillFolders {
   // The folders a search never looks in: git's own, and installed packages.
   private static readonly SKIPPED = new Set(['.git', 'node_modules']);
 
+  // The folders whose skills a search leaves out as tests' data, such as a repository's
+  // tests, whatever the case of their names.
+  private static readonly TEST_FOLDERS = new Set(['test', 'tests', '__tests__', 'fixtures', '__fixtures__', 'testdata']);
+
   // How many folders a search reads at once.
   private static readonly AT_ONCE = 16;
 
@@ -111,7 +115,11 @@ export class SkillFolders {
 
   // Searches root, and the folders in it, level by level, for skills (see look), given your
   // personal skills' folder (personal), and reads each one found (see readSkill), giving
-  // its folder's path within root. It stops after limit folders, saying so (stopped).
+  // its folder's path within root. Within root, it leaves out and counts the skills in
+  // another tool's folder, a hidden one other than .claude, such as .cursor/skills, which
+  // Claude Code never loads (otherTools), and those in a test folder, which are tests'
+  // data (tests). The skills come by name, each name's copies in a .claude folder, the
+  // ones made for Claude Code, first. It stops after limit folders, saying so (stopped).
   static async searchForSkills(root: string, personal: string, limit = SkillFolders.SEARCH_LIMIT): Promise<SkillSearch> {
     const found: string[] = [];
     let level = [root];
@@ -128,12 +136,27 @@ export class SkillFolders {
       found.push(...results.flatMap((result) => result.skills));
       if (stopped) break;
     }
-    const skills = await SkillFolders.mapLimited(found, SkillFolders.AT_ONCE, async (folder): Promise<FoundSkill> => ({
+    const kept: string[] = [];
+    let otherTools = 0;
+    let tests = 0;
+    for (const folder of found) {
+      const above = SkillFolders.foldersAbove(root, folder);
+      if (above.some((name) => SkillFolders.TEST_FOLDERS.has(name.toLowerCase()))) tests += 1;
+      else if (above.some((name) => name.startsWith('.') && name !== '.claude')) otherTools += 1;
+      else kept.push(folder);
+    }
+    const skills = await SkillFolders.mapLimited(kept, SkillFolders.AT_ONCE, async (folder): Promise<FoundSkill> => ({
       ...(await SkillFolders.readSkill(folder, personal)),
       within: path.relative(root, folder) || path.basename(folder),
+      forClaude: SkillFolders.foldersAbove(root, folder).includes('.claude'),
     }));
-    skills.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
-    return { name: path.basename(root) || root, skills, stopped };
+    skills.sort((a, b) => a.name.localeCompare(b.name) || Number(b.forClaude) - Number(a.forClaude) || a.path.localeCompare(b.path));
+    return { name: path.basename(root) || root, skills, otherTools, tests, stopped };
+  }
+
+  // The names of the folders between root and the skill folder in it (folder).
+  private static foldersAbove(root: string, folder: string) {
+    return path.relative(root, folder).split(path.sep).slice(0, -1);
   }
 
   // Whether folder is parent or inside it, as the system compares paths.

@@ -2,20 +2,27 @@
 // change" in CLAUDE.md, beside scripts/): Claude Code and the host server run in it, the
 // server runs claude for a connection, keeps it running through a dropped connection and
 // catches the next one up, ends each claude when the container stops, and keeps its
-// records, and Claude's sign-in, when the container is made again.
+// records, and Claude's sign-in, when the container is made again. host-server setup sets
+// a host up as the app's snippet runs it, and the app's key signs in to the container's
+// SSH server, to the host server alone.
 //
-// The image, the container and its volumes are named for this run (floqix-check-…)
-// and labelled, and go when it ends, as long as it isn't killed. `--clean` removes what
-// checks that were killed left behind, and what any check that's running has made, so
-// run it only when no other check runs.
+// The image, the containers and their volumes are named for this run (floqix-check-…),
+// and go when it ends, as long as it isn't killed: what the check makes itself is
+// labelled, and what setup makes is named after it. `--clean` removes what checks that
+// were killed left behind, and what any check that's running has made, so run it only
+// when no other check runs.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROTOCOL, type EventMessage, type Method, type ProcessEvent, type Requests, type Response } from '../src/protocol.ts';
-import { ended, eventStore, exitOf, waitFor } from '../src/testing.ts';
+import { EventStore } from '../src/eventStore.ts';
+import type { EventMessage } from '../src/interfaces/EventMessage.ts';
+import type { Requests } from '../src/interfaces/Requests.ts';
+import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
+import { Testing } from '../src/testing.ts';
+import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 // The folder the image builds from: host/, beside scripts/.
 const HOST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -42,14 +49,16 @@ function docker(args: string[], { mayFail = false } = {}) {
   return printed;
 }
 
-// Removes the containers, volumes and images labelled for a check: this run's (run), or
-// every check's.
+// Removes the containers, volumes and images of a check: this run's (run), or every
+// check's. Those the check made are labelled for it, and those host-server setup made,
+// which it doesn't label, are named after it.
 function clean(run?: string) {
   const filter = ['--filter', run ? `label=${LABEL}=${run}` : `label=${LABEL}`];
+  const named = ['--filter', `name=${run ? `${run}-` : 'floqix-check-'}`];
   const ids = (args: string[]) => [...new Set(docker(args).split(/\s+/).filter(Boolean))];
-  const containers = ids(['ps', '-aq', ...filter]);
+  const containers = [...new Set(ids(['ps', '-aq', ...filter]).concat(ids(['ps', '-aq', ...named])))];
   if (containers.length > 0) docker(['rm', '-f', ...containers], { mayFail: true });
-  const volumes = ids(['volume', 'ls', '-q', ...filter]);
+  const volumes = [...new Set(ids(['volume', 'ls', '-q', ...filter]).concat(ids(['volume', 'ls', '-q', ...named])))];
   if (volumes.length > 0) docker(['volume', 'rm', '-f', ...volumes], { mayFail: true });
   const images = ids(['images', '-q', ...filter]);
   if (images.length > 0) docker(['image', 'rm', '-f', ...images], { mayFail: true });
@@ -60,7 +69,7 @@ function clean(run?: string) {
 async function startContainer() {
   const mounts = VOLUMES.flatMap(([volume, at]) => ['-v', `${volume}:${at}`]);
   docker(['run', '-d', '--name', NAME, '--label', `${LABEL}=${NAME}`, ...mounts, NAME]);
-  await waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
+  await Testing.waitFor(() => docker(['logs', NAME]).includes('listening at /tmp/host-server.sock'), 30000);
 }
 
 // Resolves once child has ended, as it may have already.
@@ -86,7 +95,7 @@ async function within<T>(promise: Promise<T>, ms: number, message: string) {
 // that come (events, until). drop ends it as a network that goes does, without a word.
 async function connect() {
   const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
-  const store = eventStore();
+  const store = new EventStore();
   const answers = new Map<number, (response: Response) => void>();
   let partial = '';
   let lastId = 0;
@@ -111,11 +120,11 @@ async function connect() {
     child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     const response = await within(answered, 30000, `The host server didn't answer ${method}.`);
     if ('error' in response) throw new Error(`The host server turned down ${method}: ${response.error.message}`);
-    // The server answers each method with that method's result (see protocol.ts).
+    // The server answers each method with that method's result (see Requests).
     return response.result as Requests[M]['result'];
   }
 
-  assert.deepEqual(await request('hello', { protocol: PROTOCOL }), { protocol: PROTOCOL });
+  assert.deepEqual(await request('hello', { protocol: Protocol.PROTOCOL }), { protocol: Protocol.PROTOCOL });
   return {
     ...store,
     request,
@@ -135,12 +144,6 @@ function output(events: ProcessEvent[]) {
   return events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
 }
 
-interface ClaudeMessage {
-  type?: string;
-  subtype?: string;
-  message?: { content?: unknown };
-}
-
 function messages(events: ProcessEvent[]): ClaudeMessage[] {
   return output(events)
     .split('\n')
@@ -153,6 +156,59 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
         return {};
       }
     });
+}
+
+// The app's container on a host, as host-server setup makes it from the app's snippet
+// (see src/setup.ts), and one made before, as the docker run in CLAUDE.md makes it, for
+// setup to make again, each named after this run's. The check's own container signs in
+// to them over SSH, with keys it makes, as the app does from another computer.
+const SSH_NAME = `${NAME}-ssh`;
+const OLD_NAME = `${NAME}-old`;
+const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.PROTOCOL } })}\n`;
+
+// Makes an app's key in the check's own container, at file there, and gives its public
+// key, as the app makes its own (see AppKey in the app).
+function appKey(file: string) {
+  docker(['exec', NAME, 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-app', '-f', file]);
+  return docker(['exec', NAME, 'cat', `${file}.pub`]).trim();
+}
+
+// Runs host-server setup as the app's snippet does, as root with Docker's socket, for
+// the app whose public key is key, making or keeping container, with its SSH server on
+// port, or on any that's free. Gives how it ended and what it printed.
+function setup(key: string, container: string, port = '0') {
+  const ran = spawnSync(
+    'docker',
+    ['run', '--rm', '-u', 'root', '-v', '/var/run/docker.sock:/var/run/docker.sock', '-e', 'FLOQIX_NAME=check-host', '-e', `FLOQIX_CONTAINER=${container}`, '-e', `FLOQIX_PORT=${port}`, NAME, 'setup', key],
+    { encoding: 'utf8' },
+  );
+  if (ran.error) throw new Error(`Couldn't run docker: ${ran.error.message}`);
+  return { status: ran.status, printed: `${ran.stdout}${ran.stderr}` };
+}
+
+// The port container's SSH server is published on.
+function publishedPort(container: string) {
+  return docker(['port', container, '2222/tcp']).split('\n')[0]?.split(':').pop()?.trim() ?? '';
+}
+
+// Signs in to container's SSH server from the check's own container, as user, with the
+// key at file there, trusting only hostKey, as the app does, with extra options, and runs
+// command, or none, with input. Gives how ssh ended and what it printed.
+function ssh(
+  container: string,
+  hostKey: string,
+  file: string,
+  { user = 'claude', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
+) {
+  const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
+  docker(['exec', NAME, 'sh', '-c', `echo "[${ip}]:2222 ${hostKey}" > /tmp/known_hosts`]);
+  const options = ['-F', 'none', '-T', '-i', file, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=/tmp/known_hosts'];
+  const ran = spawnSync('docker', ['exec', '-i', NAME, 'ssh', ...options, '-o', 'ConnectTimeout=10', '-p', '2222', ...extra, `${user}@${ip}`, ...command], {
+    encoding: 'utf8',
+    input,
+    timeout: 30000,
+  });
+  return { status: ran.status, stdout: ran.stdout, stderr: ran.stderr };
 }
 
 // Runs one check (run), and says how it went.
@@ -201,9 +257,9 @@ async function main() {
     const app = await connect();
     assert.deepEqual(await app.request('start', { process: 'once', args: ['-p', 'hi'], cwd: '/workspace' }), { seq: 0, input: 0, running: true });
     await app.request('end', { process: 'once', input: 1 });
-    await app.until(ended, 60000);
+    await app.until(Testing.ended, 60000);
     assert.match(output(app.events), /Not logged in/);
-    const exit = exitOf(app.events);
+    const exit = Testing.exitOf(app.events);
     assert.ok(exit?.type === 'exit' && exit.code === 1, JSON.stringify(exit));
     first = [...app.events];
     await app.close();
@@ -231,7 +287,7 @@ async function main() {
     await app.request('attach', { process: 'chat', after: 0 });
     await app.until((events) => messages(events).some((message) => message.type === 'result'), 60000);
     await app.request('end', { process: 'chat', input: 2 });
-    await app.until(ended, 60000);
+    await app.until(Testing.ended, 60000);
     const said = messages(app.events);
     assert.ok(said.some((message) => message.type === 'system' && message.subtype === 'init'), 'claude never started its turn');
     assert.equal(said.filter((message) => message.type === 'user' && message.message?.content === 'hi').length, 1);
@@ -240,6 +296,63 @@ async function main() {
 
   await check('passes the host server’s tests in the container', () => {
     docker(['exec', NAME, 'sh', '-c', 'cd /opt/host-server && node --test "src/**/*.test.ts"']);
+  });
+
+  // The SSH server's key, from the line setup printed, and two apps' keys.
+  let hostKey = '';
+  let keyA = '';
+  let keyB = '';
+
+  await check('sets a host up with host-server setup, as the app’s snippet does', () => {
+    keyA = appKey('/tmp/app_a');
+    keyB = appKey('/tmp/app_b');
+    const ran = setup(keyA, SSH_NAME);
+    assert.equal(ran.status, 0, ran.printed);
+    const line = ran.printed.split('\n').find((each) => each.startsWith('claude@')) ?? '';
+    const port = publishedPort(SSH_NAME);
+    assert.match(line, new RegExp(`^claude@check-host:${port}(,\\S+:${port})? ssh-ed25519 [A-Za-z0-9+/]+=*$`), ran.printed);
+    hostKey = line.split(' ').slice(1).join(' ');
+    assert.equal(docker(['exec', SSH_NAME, 'cut', '-d', ' ', '-f', '1,2', '/var/lib/host-server/ssh/host_ed25519_key.pub']).trim(), hostKey);
+    assert.equal(docker(['inspect', '-f', '{{.HostConfig.RestartPolicy.Name}}', SSH_NAME]).trim(), 'unless-stopped');
+    assert.match(docker(['exec', SSH_NAME, 'sh', '-c', "ps -eo user=,args= | grep '[s]shd -D'"]), /^claude\s/);
+  });
+
+  await check('lets the app’s key in over SSH, to the host server alone', () => {
+    const hello = ssh(SSH_NAME, hostKey, '/tmp/app_a');
+    assert.equal(hello.status, 0, hello.stderr);
+    assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.PROTOCOL } });
+    const command = ssh(SSH_NAME, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
+    assert.doesNotMatch(command.stdout, /uid=/);
+    const forward = ssh(SSH_NAME, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
+    assert.equal(forward.status, 255, forward.stderr);
+    assert.match(ssh(SSH_NAME, hostKey, '/tmp/app_b').stderr, /Permission denied \(publickey\)/);
+    assert.match(ssh(SSH_NAME, hostKey, '/tmp/app_a', { user: 'root' }).stderr, /Permission denied/);
+  });
+
+  await check('keeps the container when setup runs again, and lets a second app’s key in', () => {
+    const id = docker(['inspect', '-f', '{{.Id}}', SSH_NAME]).trim();
+    for (const key of [keyA, keyB]) assert.equal(setup(key, SSH_NAME).status, 0);
+    assert.equal(docker(['inspect', '-f', '{{.Id}}', SSH_NAME]).trim(), id);
+    assert.equal(docker(['exec', SSH_NAME, 'grep', '-c', 'floqix-app', '/var/lib/host-server/ssh/authorized_keys']).trim(), '2');
+    for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SSH_NAME, hostKey, file).status, 0, file);
+  });
+
+  await check('makes a container from before again, with its volumes and settings, or leaves it be when the port is taken', () => {
+    docker(['run', '-d', '--name', OLD_NAME, '--restart', 'unless-stopped', '-e', 'CLAUDE_CODE_OAUTH_TOKEN=check-token', '-v', `${OLD_NAME}-workspace:/workspace`, NAME]);
+    docker(['exec', OLD_NAME, 'sh', '-c', 'echo kept > /workspace/marker']);
+    const old = docker(['inspect', '-f', '{{.Id}}', OLD_NAME]).trim();
+    const taken = publishedPort(SSH_NAME);
+    const refused = setup(keyA, OLD_NAME, taken);
+    assert.equal(refused.status, 1, refused.printed);
+    assert.match(refused.printed, new RegExp(`Port ${taken} is taken`));
+    assert.equal(docker(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_NAME]).trim(), `${old} true`);
+    const made = setup(keyA, OLD_NAME);
+    assert.equal(made.status, 0, made.printed);
+    assert.notEqual(docker(['inspect', '-f', '{{.Id}}', OLD_NAME]).trim(), old);
+    assert.match(docker(['inspect', '-f', '{{range .Config.Env}}{{println .}}{{end}}', OLD_NAME]), /^CLAUDE_CODE_OAUTH_TOKEN=check-token$/m);
+    assert.equal(docker(['exec', OLD_NAME, 'cat', '/workspace/marker']).trim(), 'kept');
+    assert.equal(docker(['ps', '-aq', '--filter', `id=${old}`]).trim(), '');
+    assert.equal(docker(['exec', OLD_NAME, 'sh', '-c', 'echo "$CLAUDE_CODE_OAUTH_TOKEN"']).trim(), 'check-token');
   });
 
   await check('ends each claude when the container stops', async () => {

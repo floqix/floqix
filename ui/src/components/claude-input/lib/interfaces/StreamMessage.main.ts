@@ -19,8 +19,10 @@ import type { TaskUsage } from './TaskUsage.main.ts';
 //   (tool_use_id), its type (subagent_type) and whether it runs in the background;
 //   'task_progress' with the tokens and tool calls it has used so far (usage) and what
 //   it's doing (description); 'task_updated' with a change to it (patch), such as its
-//   end; and 'task_notification' as it ends, with how it ended (status), its usage and
-//   whether a subagent started it (owned_by_subagent).
+//   end; and 'task_notification' as it ends, with how it ended (status), its usage,
+//   whether a subagent started it (owned_by_subagent) and a line that says how it went
+//   (summary), which for a command gives its exit code. Each says what kind of task it is
+//   (task_type): 'local_bash' for a command, 'local_agent' for a subagent.
 // - 'assistant': one of Claude's messages, with the model that wrote it; 'user': one
 //   sent to it, such as a tool's result, with its details (tool_use_result), or the
 //   echo of a message written to claude (isReplay, with the message's uuid), or of one
@@ -52,6 +54,8 @@ export interface StreamMessage {
   owned_by_subagent?: boolean;
   subagent_type?: string;
   description?: string;
+  summary?: string;
+  task_type?: string;
   status?: string;
   patch?: { status?: string; end_time?: number; is_backgrounded?: boolean };
   is_backgrounded?: boolean;

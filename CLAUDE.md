@@ -15,6 +15,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Put each note in the deepest `CLAUDE.md` whose folder holds everything it's about, and keep each one, this file most of all, to what applies to its whole folder. Claude Code loads a `CLAUDE.md` when it reads a file in its folder or one below it, so a note placed higher than it needs to be is clutter in all the work it isn't about. A rule about the app goes in `ui/CLAUDE.md`, not here, and a rule about the files in `ui/src/components/ui/` goes in `ui/src/components/ui/CLAUDE.md`, not in `ui/src/components/CLAUDE.md`, which gets at most a line that points there.
 
+As the user asked, this holds for the instructions they ask you to add to a `CLAUDE.md` too: unless they name the file, put each in the one farthest from the root whose folder still covers every case it could apply to, as each step closer to the root makes it noise in more work. A rule for every popup in the app goes in `ui/src/CLAUDE.md`, as every component and page that could draw one is in that folder, rather than in `ui/CLAUDE.md` or here.
+
 ## Worktrees
 
 Every session works in its own git worktree, never in the main checkout. Several sessions may be working at once, so `main` must always stay stable.
@@ -26,7 +28,7 @@ Every session works in its own git worktree, never in the main checkout. Several
 - To merge:
   1. In the worktree, commit and push anything left.
   2. Fetch and merge the latest `origin/main` into the branch, and resolve any conflicts there. If the right resolution isn't clear, ask the user. If anything came in, run the checks again, because two stable changes can still break each other.
-  3. Push the branch, and open a pull request from it into `main`, titled for the change, with what changed and why in its description, as a commit message has them: `gh pr create --repo floqix/floqix --base main --head <branch> --title "<title>" --body-file <file>`. A change to what the app shows has its screenshots there too (see "Screenshots of what changes on screen" in `ui/CLAUDE.md`). Then merge it by pushing the branch to `main` with `git push origin HEAD:main`: GitHub marks the pull request merged once its commits are on `main`. Git takes the push only as a fast-forward, so `main` only ever gets what was checked with all of it. If another session merged first, the push is rejected: go back to step 2, then push the branch again, which updates the pull request, and push to `main` again.
+  3. Push the branch, and open a pull request from it into `main`, titled for the change, with what changed and why in its description, as a commit message has them: `gh pr create --repo floqix/floqix --base main --head <branch> --title "<title>" --body-file <file>`. A change to what the app shows has its screenshots there too (see "Screenshots of what changes on screen" in `ui/CLAUDE.md`). Then merge it by pushing the branch to `main` with `git push origin HEAD:main`: GitHub marks the pull request merged once its commits are on `main`. Type that command exactly as it is, with nothing added, not even `2>&1` or a pipe: the rule in `.claude/settings.local.json` that lets a session merge without asking allows only that exact command, and anything else goes to auto mode's own check, which stops a push to `main` the user hasn't asked for in the chat. Git takes the push only as a fast-forward, so `main` only ever gets what was checked with all of it. If another session merged first, the push is rejected: go back to step 2, then push the branch again, which updates the pull request, and push to `main` again.
   4. Leave with `ExitWorktree` (`action: "keep"`), which returns you to the main checkout. If that checkout has no uncommitted changes, update it with `git pull --ff-only`. If it has some, someone is working there, so leave it alone.
   5. Remove the worktree with `git worktree remove <path>` (run `git worktree unlock <path>` first if git says it's locked). On Windows this can stop partway with "Permission denied", often because folders in it are marked read-only. Git checks that the worktree is clean before it starts deleting, so finish the job with `Remove-Item -Recurse -Force` on the worktree folder and on `.git/worktrees/<name>`. Then, once `gh pr view <branch> --repo floqix/floqix --json state` says `MERGED`, delete the branch locally with `git branch -d <branch>` and on `origin` with `git push origin --delete <branch>`. Deleted any sooner, the branch takes the pull request with it, closed rather than merged.
 - The user reviews merged work afterwards. Any further changes, including fixes from that review, start in a new worktree.
@@ -39,6 +41,10 @@ Every session works in its own git worktree, never in the main checkout. Several
 - Push every commit to `origin` right after you make it.
 - Stage files by name, never with `git add -A` or `git add .`, so another session's files can't end up in your commit.
 
+## README
+
+As the user asked, `README.md` stays true to the app, as it's what people read first on GitHub. When a change makes anything in it wrong or out of date, update the README in the same change. That includes a feature added, changed or removed, a change to how you install, run, build or test the app, a folder added to the repository, and something in its "Not built yet" being built. When what its screenshots show changes, take them again, as `docs/CLAUDE.md` says.
+
 ## Versions
 
 Make a version only when the user says to: never on your own, not after a merge, and not because one seems due. A version is a git tag on `main`, `v` and three numbers, as in `v1.0.0`. If the user doesn't say which number, add one to the middle number of the newest version and make the last 0, as they asked: `v1.1.0` after `v1.0.0`, then `v1.2.0`. The newest is the first that `git tag -l 'v*' --sort=-v:refname` lists after `git fetch --tags`, as sorted as plain text, `v1.9.0` would seem newer than `v1.10.0`. Never move or delete a version's tag unless they say to. Pushing one to `origin` has GitHub publish the version, through `.github/workflows/release.yml`: the host's container image (see "Versions" in `host/CLAUDE.md`), then a release on the repository's Releases page that carries the app's installers for Windows, macOS and Linux (see "Installers" in `ui/CLAUDE.md`). If any of it fails, the version gets no release.
@@ -46,6 +52,10 @@ Make a version only when the user says to: never on your own, not after a merge,
 ## Scope
 
 Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.
+
+## Coding style
+
+As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
 
 ## Code from other projects
 

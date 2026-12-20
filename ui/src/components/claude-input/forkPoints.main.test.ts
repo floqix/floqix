@@ -23,6 +23,7 @@ function user(uuid: string, text: string, { replay = false, parent = null }: { r
 }
 
 test("a reply is forked at the last entry Claude wrote for it, not at a subagent's", () => {
+  // Given
   const forkPoints = new ForkPoints();
   for (const message of [
     assistant('thinking-1', 'thinking'),
@@ -35,26 +36,73 @@ test("a reply is forked at the last entry Claude wrote for it, not at a subagent
   ]) {
     forkPoints.read(message);
   }
-  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: ENTRY });
+
+  // When
+  const forkPoint = forkPoints.take(SESSION);
+
+  // Then
+  const expected = { sessionId: SESSION, at: ENTRY };
+  assert.deepEqual(forkPoint, expected);
 });
 
-test('each answer in a run has its own fork point, and one Claude wrote nothing for has none', () => {
+test("a run's first answer has its own fork point", () => {
+  // Given
   const forkPoints = new ForkPoints();
   forkPoints.read(assistant(ENTRY, 'text'));
-  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: ENTRY });
+
+  // When
+  const forkPoint = forkPoints.take(SESSION);
+
+  // Then
+  const expected = { sessionId: SESSION, at: ENTRY };
+  assert.deepEqual(forkPoint, expected);
+});
+
+test('an answer Claude wrote nothing for has no fork point', () => {
+  // Given
+  const forkPoints = new ForkPoints();
+  forkPoints.read(assistant(ENTRY, 'text'));
+  forkPoints.take(SESSION);
+
+  // When
   // An answer to a slash command, which claude gives without Claude writing anything.
-  assert.equal(forkPoints.take(SESSION), undefined);
+  const forkPoint = forkPoints.take(SESSION);
+
+  // Then
+  assert.equal(forkPoint, undefined);
+});
+
+test('a later answer in the run has its own fork point', () => {
+  // Given
+  const forkPoints = new ForkPoints();
+  forkPoints.read(assistant(ENTRY, 'text'));
+  forkPoints.take(SESSION);
+  // An answer to a slash command, which claude gives without Claude writing anything.
+  forkPoints.take(SESSION);
   forkPoints.read(assistant('later', 'text'));
-  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: 'later' });
+
+  // When
+  const forkPoint = forkPoints.take(SESSION);
+
+  // Then
+  const expected = { sessionId: SESSION, at: 'later' };
+  assert.deepEqual(forkPoint, expected);
 });
 
 test('an answer that names no session has no fork point', () => {
+  // Given
   const forkPoints = new ForkPoints();
   forkPoints.read(assistant(ENTRY, 'text'));
-  assert.equal(forkPoints.take(undefined), undefined);
+
+  // When
+  const forkPoint = forkPoints.take(undefined);
+
+  // Then
+  assert.equal(forkPoint, undefined);
 });
 
 test("a turn you stopped is forked at the note claude ends it with, after all Claude did, not at a subagent's", () => {
+  // Given
   const forkPoints = new ForkPoints();
   for (const message of [
     user('prompt', 'Run sleep 40', { replay: true }),
@@ -68,16 +116,46 @@ test("a turn you stopped is forked at the note claude ends it with, after all Cl
   ] satisfies StreamMessage[]) {
     forkPoints.read(message);
   }
-  assert.deepEqual(forkPoints.take(SESSION, true), { sessionId: SESSION, at: ENTRY });
+
+  // When
+  const forkPoint = forkPoints.take(SESSION, true);
+
+  // Then
+  const expected = { sessionId: SESSION, at: ENTRY };
+  assert.deepEqual(forkPoint, expected);
 });
 
-test('a turn stopped before Claude wrote anything is forked at the note too', () => {
+// ForkPoints that have read a turn you stopped before Claude wrote anything.
+function stoppedBeforeWriting() {
   const forkPoints = new ForkPoints();
   forkPoints.read(user('prompt', 'Write an essay', { replay: true }));
   forkPoints.read(user(ENTRY, '[Request interrupted by user]'));
-  assert.deepEqual(forkPoints.take(SESSION, true), { sessionId: SESSION, at: ENTRY });
-  // Nor does a reply take a message sent to Claude for the end of what Claude wrote.
+  return forkPoints;
+}
+
+test('a turn stopped before Claude wrote anything is forked at the note too', () => {
+  // Given
+  const forkPoints = stoppedBeforeWriting();
+
+  // When
+  const forkPoint = forkPoints.take(SESSION, true);
+
+  // Then
+  const expected = { sessionId: SESSION, at: ENTRY };
+  assert.deepEqual(forkPoint, expected);
+});
+
+test("a reply doesn't take a message sent to Claude for the end of what Claude wrote", () => {
+  // Given
+  const forkPoints = stoppedBeforeWriting();
+  forkPoints.take(SESSION, true);
   forkPoints.read(assistant('reply', 'text'));
   forkPoints.read(user('steered', 'And this', { replay: true }));
-  assert.deepEqual(forkPoints.take(SESSION), { sessionId: SESSION, at: 'reply' });
+
+  // When
+  const forkPoint = forkPoints.take(SESSION);
+
+  // Then
+  const expected = { sessionId: SESSION, at: 'reply' };
+  assert.deepEqual(forkPoint, expected);
 });

@@ -328,15 +328,21 @@
 
   /* The dot of a subagent at work, and of the agents pill under the text box while one
      works: the Claude Code extension for VS Code's own busy green, as the user asked for
-     subagents to show as they do there.
-     In this repo: src/components/claude-input/components/AgentDot.tsx
-     and src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
+     subagents to show as they do there. The square of a command running in the
+     background, and of the commands pill while one runs, takes it too, so the colour says
+     the state and the shape the kind.
+     In this repo: src/components/claude-input/components/AgentDot.tsx,
+     src/components/claude-input/components/CommandMark.tsx,
+     src/components/claude-input/components/text-box/components/AgentsPill.tsx
+     and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-agents-working: #89d185;
 
   /* The agents pill under the text box while you point at it, 10% of near-black, as the
      Claude Code extension for VS Code darkens its pills, as the user asked for subagents
-     to show as they do there.
-     In this repo: src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
+     to show as they do there, and the pills that take its look.
+     In this repo: src/components/claude-input/components/text-box/components/AgentsPill.tsx,
+     src/components/claude-input/components/text-box/components/CommandsPill.tsx
+     and src/components/claude-input/components/text-box/components/add-menu/components/SkillsPill.tsx. */
   --color-agents-pill-hover: color-mix(in oklch, var(--color-foreground) 10%, transparent);
 
   /* The question mark in a circle on a tab whose agent needs your input, such as to
@@ -347,10 +353,14 @@
   --color-needs-input: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
 
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or
-     was stopped, and of the agents pill under the text box while no subagent works.
+     was stopped, and of the agents pill under the text box while no subagent works; and
+     the square of a command in the background that finished or was stopped, and of the
+     commands pill while none runs.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
-     src/components/claude-input/components/AgentDot.tsx
-     and src/components/claude-input/components/text-box/components/AgentsPill.tsx. */
+     src/components/claude-input/components/AgentDot.tsx,
+     src/components/claude-input/components/CommandMark.tsx,
+     src/components/claude-input/components/text-box/components/AgentsPill.tsx
+     and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
   /* The glow of a tab just renamed, and of a host's row just added, the working blue at

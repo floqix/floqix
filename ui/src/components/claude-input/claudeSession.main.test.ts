@@ -2,6 +2,7 @@
 // (claudeSession.main.ts). Where a run's answers can be forked is tested beside
 // forkPoints.main.ts. npm test runs them.
 import assert from 'node:assert/strict';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -14,58 +15,175 @@ const FORKED = '5d1c4f2e-8b1a-4c3d-9e2f-0a1b2c3d4e5f';
 const ENTRY = 'c94e60c8-1b51-48ed-8439-9e077be688b6';
 
 test("a chat's prompt continues its own session", () => {
-  assert.deepEqual(ClaudeSession.args(SESSION, null), ['--resume', SESSION]);
+  // Given
+  const sessionId = SESSION;
+  const forkFrom = null;
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, ['--resume', SESSION]);
 });
 
 test('a fork with no session of its own yet starts one from the session it forks, cut at the reply', () => {
-  assert.deepEqual(ClaudeSession.args(null, { sessionId: FORKED, at: ENTRY }), [
-    '--resume',
-    FORKED,
-    '--fork-session',
-    '--resume-session-at',
-    ENTRY,
-  ]);
+  // Given
+  const sessionId = null;
+  const forkFrom = { sessionId: FORKED, at: ENTRY };
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, ['--resume', FORKED, '--fork-session', '--resume-session-at', ENTRY]);
 });
 
 test('a fork that has a session of its own goes on in it', () => {
-  assert.deepEqual(ClaudeSession.args(SESSION, { sessionId: FORKED, at: ENTRY }), ['--resume', SESSION]);
+  // Given
+  const sessionId = SESSION;
+  const forkFrom = { sessionId: FORKED, at: ENTRY };
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, ['--resume', SESSION]);
 });
 
 test('a new chat starts a new session', () => {
-  assert.deepEqual(ClaudeSession.args(null, null), []);
+  // Given
+  const sessionId = null;
+  const forkFrom = null;
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, []);
 });
 
-test("a fork's Claude is told where it works now, and whose the files it named before are", () => {
+// The folder a session worked in (original), and the git worktree that a fork of it
+// works in (forked).
+function forkFolders() {
   const original = path.resolve('project');
-  const forked = path.join(original, '.claude', 'worktrees', 'fork-1');
+  return { original, forked: path.join(original, '.claude', 'worktrees', 'fork-1') };
+}
+
+test("a fork's Claude is told in a system reminder", () => {
+  // Given
+  const { original, forked } = forkFolders();
+
+  // When
   const note = ClaudeSession.forkedFolderNote(forked, [original]) ?? '';
+
+  // Then
   assert.match(note, /^<system-reminder>\n[^]*\n<\/system-reminder>$/);
+});
+
+test("a fork's Claude is told where it works now", () => {
+  // Given
+  const { original, forked } = forkFolders();
+
+  // When
+  const note = ClaudeSession.forkedFolderNote(forked, [original]) ?? '';
+
+  // Then
   assert.match(note, new RegExp(`works in ${escape(forked)} now`));
+});
+
+test("a fork's Claude is told whose the files it named before are", () => {
+  // Given
+  const { original, forked } = forkFolders();
+
+  // When
+  const note = ClaudeSession.forkedFolderNote(forked, [original]) ?? '';
+
+  // Then
   assert.match(note, new RegExp(`name in ${escape(original)} are the copies of the session it was forked from`));
-  // A fork of a fork names both folders its conversation worked in.
+});
+
+test('a fork of a fork names both folders its conversation worked in', () => {
+  // Given
+  const { original, forked } = forkFolders();
   const again = path.join(original, '.claude', 'worktrees', 'fork-2');
-  assert.match(ClaudeSession.forkedFolderNote(again, [original, forked]) ?? '', new RegExp(`${escape(original)} or ${escape(forked)}`));
+
+  // When
+  const note = ClaudeSession.forkedFolderNote(again, [original, forked]) ?? '';
+
+  // Then
+  assert.match(note, new RegExp(`${escape(original)} or ${escape(forked)}`));
 });
 
-test('a session that is no fork, or works where the app started, is told nothing', () => {
-  assert.equal(ClaudeSession.forkedFolderNote(path.resolve('project'), []), undefined);
-  assert.equal(ClaudeSession.forkedFolderNote(undefined, [path.resolve('project')]), undefined);
+test('a session that is no fork is told nothing', () => {
+  // Given
+  const formerFolders: string[] = [];
+
+  // When
+  const note = ClaudeSession.forkedFolderNote(path.resolve('project'), formerFolders);
+
+  // Then
+  assert.equal(note, undefined);
 });
 
-test("the note goes after a fork's first message, whatever it holds, but not with a slash command", () => {
+test('a session that works where the app started is told nothing', () => {
+  // Given
+  const cwd = undefined;
+
+  // When
+  const note = ClaudeSession.forkedFolderNote(cwd, [path.resolve('project')]);
+
+  // Then
+  assert.equal(note, undefined);
+});
+
+test("the note goes after a fork's first message", () => {
+  // Given
   const note = '<system-reminder>\nnote\n</system-reminder>';
-  assert.deepEqual(ClaudeSession.withForkNote('Go on', 'Go on', note), [
+
+  // When
+  const content = ClaudeSession.withForkNote('Go on', 'Go on', note);
+
+  // Then
+  const expected = [
     { type: 'text', text: 'Go on' },
     { type: 'text', text: note },
-  ]);
+  ];
+  assert.deepEqual(content, expected);
+});
+
+test("the note goes after a fork's first message, whatever it holds", () => {
+  // Given
+  const note = '<system-reminder>\nnote\n</system-reminder>';
   const image = { type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/png', data: '' } };
-  assert.deepEqual(ClaudeSession.withForkNote([image, { type: 'text', text: 'This' }], 'This', note), [
-    image,
-    { type: 'text', text: 'This' },
-    { type: 'text', text: note },
-  ]);
-  assert.equal(ClaudeSession.withForkNote('/compact', '/compact', note), '/compact');
-  assert.equal(ClaudeSession.withForkNote('Go on', 'Go on', undefined), 'Go on');
+
+  // When
+  const content = ClaudeSession.withForkNote([image, { type: 'text', text: 'This' }], 'This', note);
+
+  // Then
+  const expected = [image, { type: 'text', text: 'This' }, { type: 'text', text: note }];
+  assert.deepEqual(content, expected);
+});
+
+test("the note doesn't go with a slash command", () => {
+  // Given
+  const note = '<system-reminder>\nnote\n</system-reminder>';
+
+  // When
+  const content = ClaudeSession.withForkNote('/compact', '/compact', note);
+
+  // Then
+  assert.equal(content, '/compact');
+});
+
+test('a message with no note goes as it is', () => {
+  // Given
+  const note = undefined;
+
+  // When
+  const content = ClaudeSession.withForkNote('Go on', 'Go on', note);
+
+  // Then
+  assert.equal(content, 'Go on');
 });
 
 // text as a regular expression that matches it as it is, such as a Windows path.
@@ -73,36 +191,43 @@ function escape(text: string) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// claude's --resume-session-at isn't in its --help, so a claude that stopped taking it
-// would only show as forks that never start. Started as the app starts a fork of a
-// session that isn't there, claude takes the arguments and looks for the session, which
-// it does without calling the model, and says it isn't there; a claude that doesn't know
-// one of them exits on it instead, printing no result. Skipped where claude isn't
-// installed.
-test('claude takes the arguments that fork a session', { timeout: 60_000 }, async (t) => {
-  const missing = crypto.randomUUID();
+// Whether claude isn't installed, as the app can't find it to start it, asked only for
+// its version, which it gives without calling the model.
+function claudeIsMissing() {
+  return new Promise<boolean>((resolve) => {
+    const child = ClaudeCommand.spawn(['--version']);
+    child.stdout.resume();
+    child.stderr.resume();
+    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT'));
+    child.on('close', () => resolve(false));
+  });
+}
+
+// Starts claude as the app starts a fork of the session with the ID sessionId.
+function startFork(sessionId: string) {
   const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'];
-  const child = ClaudeCommand.spawn([...args, ...ClaudeSession.args(null, { sessionId: missing, at: crypto.randomUUID() })]);
-  t.after(() => child.kill());
-  // How claude ended: missing when it isn't installed, or what it printed.
-  const ended = await new Promise<{ missing?: boolean; error?: Error; output?: string; code?: number | null }>((resolve) => {
+  return ClaudeCommand.spawn([...args, ...ClaudeSession.args(null, { sessionId, at: crypto.randomUUID() })]);
+}
+
+// How claude (child) ended, given nothing to read: what it printed, and with what code it
+// exited. It fails with the error claude couldn't start with, if any.
+function ending(child: ChildProcessWithoutNullStreams) {
+  return new Promise<{ output: string; code: number | null }>((resolve, reject) => {
     let output = '';
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => (output += chunk));
     child.stderr.on('data', (chunk: string) => (output += chunk));
-    child.on('error', (error: NodeJS.ErrnoException) => resolve({ missing: error.code === 'ENOENT', error }));
+    child.on('error', reject);
     child.on('close', (code) => resolve({ output, code }));
     child.stdin.on('error', () => {});
     child.stdin.end();
   });
+}
 
-  if (ended.missing) {
-    t.skip('claude is not installed');
-    return;
-  }
-  assert.ifError(ended.error);
-  const result = (ended.output ?? '')
+// The result claude printed in output, the end of its answer, if it printed one.
+function resultIn(output: string) {
+  return output
     .split('\n')
     .map((line): StreamMessage | undefined => {
       try {
@@ -112,7 +237,43 @@ test('claude takes the arguments that fork a session', { timeout: 60_000 }, asyn
       }
     })
     .find((message) => message?.type === 'result');
-  assert.ok(result, `claude exited with code ${ended.code} without a result: ${ended.output}`);
-  assert.equal(result.is_error, true);
-  assert.match(ended.output ?? '', new RegExp(`No conversation found with session ID: ${missing}`));
+}
+
+// claude's --resume-session-at isn't in its --help, so a claude that stopped taking it
+// would only show as forks that never start. Started as the app starts a fork of a
+// session that isn't there, claude takes the arguments and looks for the session, which
+// it does without calling the model, and says it isn't there; a claude that doesn't know
+// one of them exits on it instead, printing no result. Skipped where claude isn't
+// installed.
+test('claude takes the arguments that fork a session, ending the turn with an error', { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const child = startFork(crypto.randomUUID());
+  t.after(() => child.kill());
+
+  // When
+  const ended = await ending(child);
+
+  // Then
+  assert.equal(resultIn(ended.output)?.is_error, true, `claude exited with code ${ended.code} without an error result: ${ended.output}`);
+});
+
+test("claude takes the arguments that fork a session, saying the session isn't there", { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const missing = crypto.randomUUID();
+  const child = startFork(missing);
+  t.after(() => child.kill());
+
+  // When
+  const ended = await ending(child);
+
+  // Then
+  assert.match(ended.output, new RegExp(`No conversation found with session ID: ${missing}`));
 });
