@@ -1,4 +1,5 @@
 import zlib from 'node:zlib';
+import { PngChunks } from './pngChunks.ts';
 
 // An image: its width and height in pixels, and its pixels row by row from the top left,
 // 4 bytes each: red, green, blue and alpha.
@@ -18,13 +19,9 @@ export class Png {
     let height = 0;
     let channels = 0;
     const compressed: Buffer[] = [];
-    // The file is a list of chunks, each its body's length, its type, its body and a
-    // checksum.
-    for (let at = 8; at < file.length; ) {
-      const length = file.readUInt32BE(at);
-      const type = file.toString('latin1', at + 4, at + 8);
-      const body = file.subarray(at + 8, at + 8 + length);
-      at += 12 + length;
+    const chunks = new PngChunks(file);
+    while (chunks.hasNextChunk()) {
+      const { type, body } = chunks.nextChunk();
       if (type === 'IHDR') {
         width = body.readUInt32BE(0);
         height = body.readUInt32BE(4);
