@@ -73,7 +73,7 @@ export function ProjectsSection({
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== 'false');
   const [creating, setCreating] = useState(false);
   // The host the New project popup opens on, when it opens from a host's row.
-  const [creatingOn, setCreatingOn] = useState<number | undefined>(undefined);
+  const [newProjectHostId, setNewProjectHostId] = useState<number | undefined>(undefined);
   // The host just added, whose row lights up, and that row's button, which the popups
   // that added it give focus to as they close.
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
@@ -93,12 +93,12 @@ export function ProjectsSection({
   }
 
   function handleNewProject() {
-    setCreatingOn(undefined);
+    setNewProjectHostId(undefined);
     setCreating(true);
   }
 
   function handleNewProjectOn(hostId: number) {
-    setCreatingOn(hostId);
+    setNewProjectHostId(hostId);
     setCreating(true);
   }
 
@@ -182,7 +182,7 @@ export function ProjectsSection({
       <NewProjectDialog
         open={creating}
         hosts={hosts}
-        startOn={creatingOn}
+        initialHostId={newProjectHostId}
         focusOnHostAdded={justAddedRow}
         onOpenChange={setCreating}
         onCreate={handleCreate}
