@@ -1,4 +1,4 @@
-import { WindowControls } from './components/WindowControls';
+import { WindowControls } from './components/window-controls/WindowControls';
 
 // The window's title bar on Windows, which the app draws itself because the window has
 // none of its own there (WindowTitlebar.main.ts): a 36px band across the top of the

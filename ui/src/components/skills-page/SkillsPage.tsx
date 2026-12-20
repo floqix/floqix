@@ -1,20 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
-import { AddSkillsDialog } from './components/AddSkillsDialog';
+import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
 import { SystemSkills } from './components/SystemSkills';
 import { ToolbarSearch } from './components/ToolbarSearch';
+import { SkillLists } from './lib/skillLists';
 import { PageButtons } from './pageButtons';
-
-// The skills in list by name, then by where their folders are.
-function byName(list: Skill[]) {
-  return [...list].sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
-}
 
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
 // place: the skills you've found on this computer, each a folder with a SKILL.md in it,
@@ -35,11 +31,13 @@ function byName(list: Skill[]) {
 // itself. The list is at most 768px wide, in the middle of what the details leave of the
 // panel.
 export function SkillsPage() {
-  // The skills in the list, in the order they were added, or undefined until they're read.
-  const [skills, setSkills] = useState<Skill[] | undefined>(undefined);
-  // The system skills, which come with the app, and whether they're unfolded: folded
-  // each time the page opens, until you ask for them.
-  const [system, setSystem] = useState<Skill[]>([]);
+  // The skills in the list, in the order they were added, or undefined until they're
+  // read, and the system skills, which come with the app.
+  const lists = SkillLists.useSkillLists();
+  const skills = lists.skills();
+  const system = lists.system();
+  // Whether the system skills are unfolded: folded each time the page opens, until you
+  // ask for them.
   const [systemOpen, setSystemOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -52,41 +50,11 @@ export function SkillsPage() {
   const [removing, setRemoving] = useState<Skill | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  useEffect(() => {
-    let current = true;
-    window.skills
-      .load()
-      .then((list) => {
-        if (current) setSkills(list);
-      })
-      .catch((error: unknown) => {
-        console.error("Couldn't read the skills:", error);
-        if (current) setSkills([]);
-      });
-    window.skills
-      .loadSystemSkills()
-      .then((list) => {
-        if (current) setSystem(list);
-      })
-      .catch((error: unknown) => console.error("Couldn't read the system skills:", error));
-    return () => {
-      current = false;
-    };
-  }, []);
-
   const list = skills ?? [];
-  const needle = query.trim().toLowerCase();
-  const matches = (skill: Skill) => `${skill.name} ${skill.description} ${skill.place}`.toLowerCase().includes(needle);
-  const shown = byName(list).filter(matches);
-  const systemShown = byName(system).filter(matches);
+  const shown = SkillLists.matching(list, query);
+  const systemShown = SkillLists.matching(system, query);
   // A system skill's details stay open only while it shows, unfolded.
   const selected = [...shown, ...(systemOpen ? systemShown : [])].find((skill) => skill.path === selectedPath);
-
-  // The list as it is now, kept on screen and saved.
-  function keep(next: Skill[]) {
-    setSkills(next);
-    window.skills.save(next.map((skill) => skill.path)).catch((error: unknown) => console.error("Couldn't save the skills:", error));
-  }
 
   async function chooseFolder() {
     const folder = await window.skills.chooseFolder();
@@ -100,7 +68,7 @@ export function SkillsPage() {
   }
 
   function handleAdd(found: Skill[]) {
-    keep([...list, ...found.filter((skill) => !list.some((each) => each.path === skill.path))]);
+    lists.add(found);
     setAddDialogOpen(false);
     setQuery('');
   }
@@ -120,7 +88,7 @@ export function SkillsPage() {
   }
 
   function handleConfirmRemove() {
-    if (removing) keep(list.filter((skill) => skill.path !== removing.path));
+    if (removing) lists.remove(removing);
     setConfirming(false);
   }
 
@@ -183,7 +151,7 @@ export function SkillsPage() {
               onSelect={handleSelect}
             />
           )}
-          {needle !== '' && shown.length === 0 && systemShown.length === 0 && (
+          {query.trim() !== '' && shown.length === 0 && systemShown.length === 0 && (
             <div className="flex flex-col items-center gap-1 py-12 text-center">
               <p className="text-control font-medium text-foreground">No skills match.</p>
               <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>

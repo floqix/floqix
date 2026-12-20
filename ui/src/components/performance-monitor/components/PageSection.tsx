@@ -2,7 +2,7 @@ import { MonitorRow } from '@/components/performance-monitor/components/MonitorR
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
 import type { Tab } from '@/lib/bridge';
-import type { PagePerformance } from '@/lib/pagePerformance';
+import type { PageNow } from '@/lib/interfaces/PageNow';
 
 // How many elements make a page heavy to style and lay out: the browser works out each
 // one's style again when something that may affect it changes.
@@ -13,7 +13,7 @@ const MANY_ELEMENTS = 50_000;
 // animations are running on it, and its JavaScript's memory; and how many chats are open
 // (tabs), and working.
 interface PageSectionProps {
-  page: ReturnType<typeof PagePerformance.pageNow>;
+  page: PageNow;
   tabs: Tab[];
 }
 

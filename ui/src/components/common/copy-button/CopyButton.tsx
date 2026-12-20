@@ -1,10 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Tooltip } from 'radix-ui';
-
-// How long the check stays after a copy: long enough to notice, short enough that a
-// second copy reads as a second one.
-const CONFIRM_MS = 1400;
+import { CopiedCheck } from './lib/copiedCheck';
 
 // Copies a message's text, such as a reply's Markdown, to the clipboard, through the
 // native one (see CopyButton.main.ts). A copy that worked swaps the icon for a green
@@ -27,22 +23,16 @@ interface CopyButtonProps {
 }
 
 export function CopyButton({ text, label }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const check = CopiedCheck.useCopiedCheck();
 
   function handleClick() {
     window.clipboard.writeText(text).then(
-      () => {
-        setCopied(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), CONFIRM_MS);
-      },
+      () => check.show(),
       () => {},
     );
   }
 
+  const copied = check.shown();
   const name = copied ? 'Copied' : label;
 
   return (

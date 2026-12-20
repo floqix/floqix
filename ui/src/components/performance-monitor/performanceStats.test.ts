@@ -234,6 +234,38 @@ test('a process is named for what it does in the app', () => {
   assert.deepEqual(names, ['Main process', 'Page', 'Another page', 'Network Service']);
 });
 
+test('processes are listed the main process, the page and the GPU first, then by the memory they hold', () => {
+  // Given
+  const processes = [
+    { pid: 1, type: 'Utility', name: 'Network Service', cpu: 0, memory: 10 },
+    { pid: 2, type: 'GPU', name: '', cpu: 0, memory: 5 },
+    { pid: 3, type: 'Tab', name: '', cpu: 0, memory: 30 },
+    { pid: 4, type: 'Tab', name: '', cpu: 0, memory: 20 },
+    { pid: 5, type: 'Browser', name: '', cpu: 0, memory: 1 },
+  ];
+
+  // When
+  const listed = PerformanceStats.processesInOrder(processes, 4);
+
+  // Then
+  assert.deepEqual(listed.map((process) => process.pid), [5, 4, 2, 3, 1]);
+});
+
+test("a part of the app is named for what it is, and a chat's part after its tab", () => {
+  // Given
+  const tabs = [
+    { id: 3, title: 'Fix the build', projectId: null },
+    { id: 4, title: 'A name far too long to show whole in a table', projectId: null },
+  ];
+
+  // When
+  const names = ['sidebar', 'performance', 'conversation:3', 'chat:4', 'text-box:9'].map((id) => PerformanceStats.partName(id, tabs));
+
+  // Then
+  const expected = ['Sidebar', 'This page', 'Fix the build: conversation', 'A name far too long to show who…: whole chat', 'Tab 9, deleted: text box'];
+  assert.deepEqual(names, expected);
+});
+
 test('the page is drawn in software when the GPU composites or rasterizes nothing', () => {
   // Given
   const gpu = { gpu_compositing: 'enabled', rasterization: 'enabled', webgl: 'enabled' };

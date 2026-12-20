@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Spinner } from '@mynaui/icons-react';
 import { RadioGroup } from 'radix-ui';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -8,17 +8,12 @@ import { RadioItem } from '@/components/common/RadioItem';
 import { PageButtons } from '@/components/skills-page/pageButtons';
 import type { FoundSkill, Skill, SkillSearch } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
+import { FolderSearch } from './lib/folderSearch';
+import { FoundSkills, type FoundGroup, type Holdback } from './lib/foundSkills';
 
 // n of something, such as "1 skill" or "4 copies".
 function count(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
-}
-
-// The folder that a skill a search found is in, within the folder searched, such as
-// .claude\skills, or '' for the folder searched itself.
-function folderOf(skill: FoundSkill) {
-  const cut = Math.max(skill.relativePath.lastIndexOf('\\'), skill.relativePath.lastIndexOf('/'));
-  return cut < 0 ? '' : skill.relativePath.slice(0, cut);
 }
 
 // What a search left out, as the end of the line under the popup's title, such as ",
@@ -30,33 +25,11 @@ function leftOut({ leftOutForOtherTools: otherTools, leftOutAsTests: tests }: Sk
   return '';
 }
 
-// Why a skill a search found starts unchecked, or can't be checked: a copy of it is in
-// the list already (in-list), or another skill there has its name (same-name).
-type Holdback = 'in-list' | 'same-name' | undefined;
-
+// What a row says holds its skill back (see Holdback).
 const NOTES: Record<Exclude<Holdback, undefined>, string> = {
   'in-list': 'In your list',
   'same-name': 'Same name as one in your list',
 };
-
-// A skill a search found, as one row of the popup: its name; its copies, the folders
-// whose SKILL.md gives that name, in the search's order, so the copies made for Claude
-// Code first; and what holds it back, if anything.
-type FoundGroup = { name: string; copies: FoundSkill[]; holdback: Holdback };
-
-// The skills a search found (found), by name, each with its copies and what holds it
-// back, given the skills in the list (added).
-function groupsOf(found: FoundSkill[], added: Skill[]): FoundGroup[] {
-  const listed = new Set(added.map((skill) => skill.path));
-  const names = new Set(added.map((skill) => skill.name));
-  const byName = new Map<string, FoundSkill[]>();
-  for (const skill of found) byName.set(skill.name, [...(byName.get(skill.name) ?? []), skill]);
-  return [...byName].map(([name, copies]) => ({
-    name,
-    copies,
-    holdback: copies.some((copy) => listed.has(copy.path)) ? 'in-list' : names.has(name) ? 'same-name' : undefined,
-  }));
-}
 
 // The popup that adds skills from a folder, while open is set: first it searches the
 // folder picked (folder) and says so, then lists the skills found in it, one row for
@@ -88,8 +61,7 @@ interface AddSkillsDialogProps {
 }
 
 export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseAnother }: AddSkillsDialogProps) {
-  const [search, setSearch] = useState<SkillSearch | undefined>(undefined);
-  const [failed, setFailed] = useState(false);
+  const { search, failed } = FolderSearch.useFolderSearch(folder);
   // The skills checked, by name, once you've changed any; until then, the ones that
   // nothing holds back.
   const [picked, setPicked] = useState<Set<string> | undefined>(undefined);
@@ -99,46 +71,16 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
   const [openCopies, setOpenCopies] = useState<string | null>(null);
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
-  useEffect(() => {
-    let current = true;
-    window.skills
-      .search(folder)
-      .then((result) => {
-        if (current) setSearch(result);
-      })
-      .catch((error: unknown) => {
-        console.error("Couldn't search for skills:", error);
-        if (current) setFailed(true);
-      });
-    return () => {
-      current = false;
-    };
-  }, [folder]);
-
-  const groups = groupsOf(search?.skills ?? [], added);
-  const listed = new Set(added.map((skill) => skill.path));
-  const checked = picked ?? new Set(groups.filter((group) => group.holdback === undefined).map((group) => group.name));
-
-  // The copy a skill adds: the one in the list, the one picked, or the first.
-  function chosenCopy(group: FoundGroup) {
-    return (
-      group.copies.find((copy) => listed.has(copy.path)) ??
-      group.copies.find((copy) => copy.path === copies.get(group.name)) ??
-      group.copies[0]
-    );
-  }
-
-  const chosen = groups.filter((group) => checked.has(group.name) && group.holdback !== 'in-list').map(chosenCopy);
+  const found = new FoundSkills(search?.skills ?? [], added, picked, copies);
+  const { groups } = found;
+  const chosen = found.chosen();
 
   function handleOpenChange(next: boolean) {
     if (!next) onClose();
   }
 
   function handleCheck(name: string, on: boolean) {
-    const next = new Set(checked);
-    if (on) next.add(name);
-    else next.delete(name);
-    setPicked(next);
+    setPicked(found.checkedWith(name, on));
   }
 
   function handleCopiesOpen(name: string, on: boolean) {
@@ -211,8 +153,8 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
                 <FoundRow
                   key={group.name}
                   group={group}
-                  chosen={chosenCopy(group)}
-                  checked={checked.has(group.name) && group.holdback !== 'in-list'}
+                  chosen={found.copyOf(group)}
+                  checked={found.isChecked(group)}
                   open={openCopies === group.name}
                   onCheckedChange={(on) => handleCheck(group.name, on)}
                   onOpenChange={(on) => handleCopiesOpen(group.name, on)}
@@ -263,7 +205,7 @@ interface FoundRowProps {
 function FoundRow({ group, chosen, checked, open, onCheckedChange, onOpenChange, onChoose }: FoundRowProps) {
   const inList = group.holdback === 'in-list';
   const many = group.copies.length > 1 && !inList;
-  const where = folderOf(chosen);
+  const where = FoundSkills.folderOf(chosen);
   const copiesId = useId();
 
   function handleCheckedChange(next: boolean | 'indeterminate') {
