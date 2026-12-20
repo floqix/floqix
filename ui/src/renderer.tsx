@@ -12,9 +12,10 @@ import './styles/app.css';
 
 // The page's services, each made once, here, and provided to the whole page (see draw),
 // where a component asks for one with its use hook, such as
-// PagePerformance.usePagePerformance (see "Classes" in CLAUDE.md). What the page measures
-// of its own speed, for the Performance page, is made before anything else, so it watches
-// from the moment the page loads. The sessions (Sessions) are made later, once they're
+// PagePerformance.usePagePerformance (see "Classes" in the coding-style skill, in
+// .claude/skills/ at the repository's root). What the page measures of its own speed, for
+// the Performance page, is made before anything else, so it watches from the moment the
+// page loads. The sessions (Sessions) are made later, once they're
 // read, for the main page alone.
 const pagePerformance = new PagePerformance();
 const hostStatuses = new HostStatuses();
