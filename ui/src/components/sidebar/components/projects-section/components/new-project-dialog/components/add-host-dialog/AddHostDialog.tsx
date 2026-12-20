@@ -79,8 +79,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   const [added, setAdded] = useState(false);
   const addressRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const check = ConnectionCheck.useConnectionCheck();
-  const { state } = check;
+  const [state, check] = ConnectionCheck.useConnectionCheck();
   // The app's public key for the snippets, or what kept it from being made, or nothing
   // until the main process says, asked for each time it opens.
   const appKey = AppKey.useAppKey(open);

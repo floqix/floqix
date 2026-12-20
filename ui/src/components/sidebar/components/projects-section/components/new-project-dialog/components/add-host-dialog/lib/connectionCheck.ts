@@ -16,9 +16,24 @@ export type CheckState =
 // time, each by the main process (see hostCheck.main.ts), so the popup can say which step
 // is under way: the app's container on this computer, in one; or a host on another, in
 // two, reaching it, then signing in over SSH to its container.
+//
+// One ConnectionCheck runs the popup's checks, one at a time, made by useConnectionCheck
+// for the popup.
 export class ConnectionCheck {
   // How long a step runs before the popup says it's still trying, in ms.
   private static readonly SLOW_MS = 2000;
+
+  // Tells the popup where the check is, which draws it again.
+  private readonly setState: (state: CheckState) => void;
+  // The name of the check under way, or null, so the answers of one that was ended are
+  // passed over.
+  private current: string | null = null;
+  // Says, once the step under way has taken SLOW_MS, that it's still trying.
+  private slowTimer: number | undefined;
+
+  private constructor(setState: (state: CheckState) => void) {
+    this.setState = setState;
+  }
 
   // What each step of a check of target says while it's under way.
   static steps(target: HostTarget) {
@@ -26,65 +41,95 @@ export class ConnectionCheck {
     return [`Reaching ${HostLine.addressesOf(target)}…`, 'Signing in over SSH…'];
   }
 
-  // A check for the popup to run: where it is (state); start(line), which checks the host
-  // line says how to reach (see HostLine), from the first step, ending any check under
-  // way; stop(), which ends the check under way and goes back to idle; and end(), which
-  // ends it and leaves state as it is, as when the popup closes, so what it shows stays as
-  // it fades. A check under way ends when the popup goes too.
-  static useConnectionCheck() {
+  // Where the popup's check is (state), idle to start with, and the ConnectionCheck that
+  // runs it, for the popup, made once for it. A check under way ends when the popup goes.
+  static useConnectionCheck(): [CheckState, ConnectionCheck] {
     const [state, setState] = useState<CheckState>({ phase: 'idle' });
-    // The name of the check under way, or null, so the answers of one that was ended are
-    // passed over.
-    const current = useRef<string | null>(null);
-    const slowTimer = useRef<number | undefined>(undefined);
+    const check = useRef<ConnectionCheck | null>(null);
+    check.current ??= new ConnectionCheck(setState);
+    const connectionCheck = check.current;
 
-    useEffect(() => () => end(), []);
+    useEffect(() => () => connectionCheck.end(), []);
 
-    function end() {
-      window.clearTimeout(slowTimer.current);
-      const check = current.current;
-      current.current = null;
-      if (check) void window.hosts.stopCheck(check);
+    return [state, connectionCheck];
+  }
+
+  // Checks the host that line says how to reach (see HostLine), from the first step,
+  // ending any check under way.
+  async start(line: string) {
+    this.end();
+    const target = HostLine.read(line);
+    if ('problem' in target) {
+      this.setState({ phase: 'failed', step: 0, problem: { what: target.problem, fix: '' } });
+      return;
     }
-
-    function stop() {
-      end();
-      setState({ phase: 'idle' });
-    }
-
-    async function start(line: string) {
-      end();
-      const target = HostLine.read(line);
-      if ('problem' in target) {
-        setState({ phase: 'failed', step: 0, problem: { what: target.problem, fix: '' } });
+    const check = this.newCheck();
+    for (const [step, doing] of ConnectionCheck.steps(target).entries()) {
+      this.showUnderWay(check, step, doing);
+      const problem = await ConnectionCheck.runStep(check, line, step);
+      if (this.wasEnded(check)) return;
+      if (problem) {
+        this.finish({ phase: 'failed', step, problem });
         return;
       }
-      const steps = ConnectionCheck.steps(target);
-      const check = crypto.randomUUID();
-      current.current = check;
-      for (const [step, doing] of steps.entries()) {
-        setState({ phase: 'checking', step, doing, slow: false });
-        slowTimer.current = window.setTimeout(() => {
-          if (current.current === check) setState({ phase: 'checking', step, doing, slow: true });
-        }, ConnectionCheck.SLOW_MS);
-        let problem: HostCheckProblem | null;
-        try {
-          problem = await window.hosts.checkStep(check, line, step);
-        } catch (error) {
-          problem = { what: "The check didn't finish.", fix: error instanceof Error ? error.message : 'Try again.' };
-        }
-        if (current.current !== check) return;
-        window.clearTimeout(slowTimer.current);
-        if (problem) {
-          current.current = null;
-          setState({ phase: 'failed', step, problem });
-          return;
-        }
-      }
-      current.current = null;
-      setState({ phase: 'connected' });
     }
+    this.finish({ phase: 'connected' });
+  }
 
-    return { state, start, stop, end };
+  // Ends the check under way and goes back to idle.
+  stop() {
+    this.end();
+    this.setState({ phase: 'idle' });
+  }
+
+  // Ends the check under way and leaves where it got to as it is, as when the popup
+  // closes, so what it shows stays as it fades.
+  end() {
+    window.clearTimeout(this.slowTimer);
+    const check = this.current;
+    this.current = null;
+    if (check) void window.hosts.stopCheck(check);
+  }
+
+  // A new check, under the name the main process knows it by, which is the one under way
+  // from now.
+  private newCheck() {
+    const check = crypto.randomUUID();
+    this.current = check;
+    return check;
+  }
+
+  // Says that step of check is under way, doing what it says (doing), in place of the step
+  // before it, and once it has taken SLOW_MS, that it's still trying.
+  private showUnderWay(check: string, step: number, doing: string) {
+    window.clearTimeout(this.slowTimer);
+    this.setState({ phase: 'checking', step, doing, slow: false });
+    this.slowTimer = window.setTimeout(() => {
+      if (!this.wasEnded(check)) this.setState({ phase: 'checking', step, doing, slow: true });
+    }, ConnectionCheck.SLOW_MS);
+  }
+
+  // Whether check was ended, by stop, by end or by a new check, so its answers are passed
+  // over.
+  private wasEnded(check: string) {
+    return this.current !== check;
+  }
+
+  // The check under way is over, where it got to (state): connected, or failed at a step.
+  private finish(state: CheckState) {
+    window.clearTimeout(this.slowTimer);
+    this.current = null;
+    this.setState(state);
+  }
+
+  // Runs step of the check named check, of the host that line says how to reach, in the
+  // main process: what went wrong, or null once it has passed. A step that didn't finish,
+  // as when the main process couldn't answer, went wrong too.
+  private static async runStep(check: string, line: string, step: number): Promise<HostCheckProblem | null> {
+    try {
+      return await window.hosts.checkStep(check, line, step);
+    } catch (error) {
+      return { what: "The check didn't finish.", fix: error instanceof Error ? error.message : 'Try again.' };
+    }
   }
 }
