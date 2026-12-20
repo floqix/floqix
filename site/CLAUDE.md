@@ -54,6 +54,7 @@ As the user decided on 19 December 2026, GitHub Pages publishes the site at http
 - The domain is set in those settings, with HTTPS enforced, and not by a `CNAME` file, as the workflow deploys an artifact rather than a branch. GitHub's own address for the site, https://floqix.github.io/floqix/, and www.floqix.com redirect to it.
 - Its DNS is at GoDaddy, which the user manages: four A records for the domain itself, to GitHub Pages' addresses (185.199.108.153 to 185.199.111.153), and `www` as a CNAME to `floqix.github.io`.
 - The page's links are relative, so it works at the domain's root and from GitHub's sub-folder alike. Keep them relative.
+- As the user asked on 19 December 2026, the README links the site under its title, and the repository's Website field on GitHub, in its About box, points to it too, so search engines can find the site through GitHub. If the address changes, change both.
 
 ## Keeping it true
 
