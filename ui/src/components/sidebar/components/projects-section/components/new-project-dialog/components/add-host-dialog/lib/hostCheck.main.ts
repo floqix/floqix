@@ -32,9 +32,9 @@ export class HostCheck {
   // network.
   private static readonly PRETEND_MS = 500;
 
-  // The host server's protocol, as PROTOCOL in host/src/protocol.ts gives it: the host
-  // server answers hello only when the app speaks its own. The app's installers can't
-  // take that file, so it's copied here: change the two together.
+  // The host server's protocol, as Protocol.PROTOCOL in host/src/protocol.ts gives it:
+  // the host server answers hello only when the app speaks its own. The app's installers
+  // can't take that file, so it's copied here: change the two together.
   private static readonly PROTOCOL = 1;
 
   // What a step ends with when its check is stopped, which the page passes over.
