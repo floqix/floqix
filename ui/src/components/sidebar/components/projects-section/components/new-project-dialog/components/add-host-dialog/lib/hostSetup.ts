@@ -13,7 +13,7 @@ type SystemGuide = {
   pasteInto: string;
   shell: string;
   // Whether Docker Desktop must be running first, as Docker on a Mac or a PC is.
-  desktop: boolean;
+  needsDockerDesktop: boolean;
   // What the snippet does, and what to do first, in a sentence or two.
   does: string;
 };
@@ -56,7 +56,7 @@ export class HostSetup {
       machine: 'computer',
       pasteInto: 'a terminal',
       shell: 'Terminal',
-      desktop: false,
+      needsDockerDesktop: false,
       does: `It installs Docker if it isn't there, then ${HostSetup.DOES} On AWS or another cloud, let in TCP port ${HostSetup.PORT} first, as in its security group.`,
     },
     macos: {
@@ -65,7 +65,7 @@ export class HostSetup {
       machine: 'Mac',
       pasteInto: 'Terminal',
       shell: 'Terminal',
-      desktop: true,
+      needsDockerDesktop: true,
       does: `It ${HostSetup.DOES}`,
     },
     windows: {
@@ -74,7 +74,7 @@ export class HostSetup {
       machine: 'PC',
       pasteInto: 'PowerShell',
       shell: 'PowerShell',
-      desktop: true,
+      needsDockerDesktop: true,
       does: `It ${HostSetup.DOES} If Windows asks whether Docker Desktop may take connections, allow it.`,
     },
   };
