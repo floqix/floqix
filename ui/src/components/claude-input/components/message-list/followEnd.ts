@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import type { ChatMessage } from '@/lib/bridge';
 
 // Keeps a scrolling list at its end while you're reading there, so the newest thing in
 // it holds its distance from what sits under the list. MessageList uses it for the
@@ -19,13 +20,13 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 //   come back to its tab, even if a reply arrived while it was hidden.
 // - Scrolling up, or to 64px or more from the end, stops the following. Scrolling back
 //   down to within 64px of the end starts it again.
-// - While Claude is working (setLive), a small nudge up is a pause, not leaving: if your
+// - While Claude is working (live), a small nudge up is a pause, not leaving: if your
 //   own scroll stops within 320px of the end (or 40% of the list's height, if less) and
 //   nothing else happens for 1.8s, the list glides back to the end and follows again.
-// - Sending a message (sent), or asking for the latest (jumpToLatest, the button that
-//   shows while you're away from the end), brings you back to the end even from far
-//   up: the list follows again at once, cuts to a screen short of the end and glides
-//   the rest.
+// - Sending a message (one you sent joining the conversation), or asking for the latest
+//   (jumpToLatest, the button that shows while you're away from the end), brings you
+//   back to the end even from far up: the list follows again at once, cuts to a screen
+//   short of the end and glides the rest.
 // - Whether the list is following can be watched (subscribe, isFollowing), as
 //   JumpToLatest's button shows only while it isn't.
 // - A wheel, touch or key that could take you up, or anything you do on the minimap
@@ -76,30 +77,43 @@ export class FollowEnd {
   private live = false;
   private intentAt = 0;
   private relatchTimer: number | undefined;
+  // How many messages the conversation had when it last changed, so one that joins it
+  // can be told.
+  private messageCount: number;
 
-  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, getSpacer: () => HTMLElement | null) {
+  private constructor(
+    getList: () => HTMLElement | null,
+    getContent: () => HTMLElement | null,
+    getSpacer: () => HTMLElement | null,
+    messageCount: number,
+  ) {
     this.getList = getList;
     this.getContent = getContent;
     this.getSpacer = getSpacer;
+    this.messageCount = messageCount;
   }
 
-  // The following of a list, for the component that calls it, made once for it. listRef
-  // is the scrolling element, contentRef the element inside it that holds the messages,
-  // and spacerRef the empty element after that; the list follows when the list or its
-  // content changes size. A message you sent carries data-turn-start. The list's own
-  // scroll, wheel, touch, key and pointer handlers call the returned scrolled,
-  // scrollEnded, pause and release, the minimap pause and jumping, and its component
-  // calls sent when you send a message and setLive while Claude works on a reply.
+  // The following of a conversation's list, for the component that calls it, made once
+  // for it. listRef is the scrolling element, contentRef the element inside it that holds
+  // the messages, and spacerRef the empty element after that; the list follows when the
+  // list or its content changes size. A message you sent carries data-turn-start, and
+  // one that joins the conversation (messages) brings you back to the end. live says
+  // whether Claude is working on a reply. The list's own scroll, wheel, touch, key and
+  // pointer handlers call the returned scrolled, scrollEnded, pause and release, the
+  // minimap pause and jumping, and the jump-to-latest button jumpToLatest.
   static useFollowEnd(
     listRef: RefObject<HTMLElement | null>,
     contentRef: RefObject<HTMLElement | null>,
     spacerRef: RefObject<HTMLElement | null>,
+    messages: ChatMessage[],
+    live: boolean,
   ) {
     const follower = useRef<FollowEnd | null>(null);
     follower.current ??= new FollowEnd(
       () => listRef.current,
       () => contentRef.current,
       () => spacerRef.current,
+      messages.length,
     );
 
     // While the list is shown. In a hidden tab React stops its effects, and starts them
@@ -109,6 +123,12 @@ export class FollowEnd {
       () => follower.current?.watch(listRef.current, contentRef.current),
       [listRef, contentRef],
     );
+
+    // A message you send brings you back to the end, even if you had scrolled up.
+    useLayoutEffect(() => follower.current?.conversationChanged(messages), [messages]);
+
+    // While Claude works, a small nudge up returns to the end by itself.
+    useLayoutEffect(() => follower.current?.setLive(live), [live]);
 
     return follower.current;
   }
@@ -186,15 +206,6 @@ export class FollowEnd {
     this.toEnd(true);
   };
 
-  sent() {
-    this.jumpToLatest();
-  }
-
-  // Whether Claude is working on a reply.
-  setLive(value: boolean) {
-    this.live = value;
-  }
-
   readonly subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -216,6 +227,19 @@ export class FollowEnd {
       this.clearRelatch();
       this.glideFrom = null;
     };
+  }
+
+  // The conversation changed (messages): when a message joins it and the last is one
+  // you sent, you sent it, which brings you back to the end.
+  private conversationChanged(messages: ChatMessage[]) {
+    const added = messages.length > this.messageCount;
+    this.messageCount = messages.length;
+    if (added && messages.at(-1)?.role === 'user') this.jumpToLatest();
+  }
+
+  // Whether Claude is working on a reply.
+  private setLive(value: boolean) {
+    this.live = value;
   }
 
   private static relatchBand(list: HTMLElement) {

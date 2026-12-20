@@ -7,7 +7,7 @@
 // both staying in view once the turn is done, as does each command Claude runs in the
 // background.
 
-import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { Fragment, memo, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
@@ -299,8 +299,8 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
   const spacerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   // Keeps you at the end of the conversation while you're there, with your latest
-  // message near the top (see FollowEnd).
-  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef);
+  // message near the top, and brings you back to it when you send one (see FollowEnd).
+  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, waitingSince !== null);
   // Where the minimap's ticks go and which turn you're reading.
   const minimap = Minimap.useTurnMinimap(listRef, contentRef);
   // Which edges of the list fade out (see EdgeFade).
@@ -321,17 +321,6 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
   // what a turn's buttons call (see TurnHandlers).
   const renderText = useCallback((step: TextOrThinking) => renderStepText(step, cwd), [cwd]);
   const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand);
-
-  // A message you send brings you back to the end, even if you had scrolled up.
-  const count = useRef(messages.length);
-  useLayoutEffect(() => {
-    const added = messages.length > count.current;
-    count.current = messages.length;
-    if (added && messages.at(-1)?.role === 'user') follow.sent();
-  }, [messages, follow]);
-
-  // While Claude works, a small nudge up returns to the end by itself (see FollowEnd).
-  useLayoutEffect(() => follow.setLive(waitingSince !== null), [follow, waitingSince]);
 
   // A key that could take you up the conversation lets the scroll it causes decide
   // whether you stay at the end, as a wheel does (see ScrollKeys).
