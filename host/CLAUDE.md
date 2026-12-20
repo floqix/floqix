@@ -27,6 +27,7 @@ Its files, in `src/`:
 - `lineReader.ts` and `fileRange.ts`: how `eventLog.ts` reads its file: where each line ends, and the text from one place in it to another.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `ssh.ts`: the container's SSH server, and the keys it lets in.
+- `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup.ts`: `host-server setup`, which runs Docker through its socket.
 - `dockerFrames.ts`: the frames Docker sends a command's output in, as `setup.ts` reads what `host-server authorize` prints in the container.
 - `triesLeft.ts`: the tries left at something tried until it works, as `setup.ts` asks Docker whether a command has ended.

@@ -5,8 +5,8 @@ import type { SkillScope } from '../bridge.ts';
 // description is what its SKILL.md says it's for, or ''; instructions is the rest of
 // its SKILL.md; files are the other files and folders in its folder, a folder's name
 // ending in a slash; scope is where it is (see SkillScope), and place what the Skills
-// page calls that: Personal, the project's name, or the folder it's in. missing is set
-// when its folder or its SKILL.md is gone.
+// page calls that: Personal, the project's name, the folder it's in, or, for a system
+// skill, Comes with Floqix. missing is set when its folder or its SKILL.md is gone.
 export interface Skill {
   path: string;
   name: string;

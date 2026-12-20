@@ -6,6 +6,7 @@ import { ColumnArea } from '@/lib/columnArea';
 import { AddSkillsDialog } from './components/AddSkillsDialog';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
+import { SystemSkills } from './components/SystemSkills';
 import { ToolbarSearch } from './components/ToolbarSearch';
 import { PageButtons } from './pageButtons';
 
@@ -22,7 +23,9 @@ function byName(list: Skill[]) {
 // Remove asks first and then takes it off the list, leaving its folder as it is. Add
 // skills opens the system's folder picker, then the popup that searches the folder picked
 // and lets you choose which of its skills to add (AddSkillsDialog). With no skills yet,
-// the page says how to add some.
+// the page says how to add some. After yours come the skills that come with the app,
+// its system skills, folded away under a line until you ask for them (SystemSkills); the
+// search finds them too, and their details can't remove them.
 //
 // Its look: with no skills yet, a faint icon over a grey line and a grey button, under a
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
@@ -33,6 +36,10 @@ function byName(list: Skill[]) {
 export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're read.
   const [skills, setSkills] = useState<Skill[] | undefined>(undefined);
+  // The system skills, which come with the app, and whether they're unfolded: folded
+  // each time the page opens, until you ask for them.
+  const [system, setSystem] = useState<Skill[]>([]);
+  const [systemOpen, setSystemOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   // The folder being searched, numbered so each search starts afresh, and whether its
@@ -54,6 +61,12 @@ export function SkillsPage() {
         console.error("Couldn't read the skills:", error);
         if (current) setSkills([]);
       });
+    window.skills
+      .loadSystemSkills()
+      .then((list) => {
+        if (current) setSystem(list);
+      })
+      .catch((error: unknown) => console.error("Couldn't read the system skills:", error));
     return () => {
       current = false;
     };
@@ -61,10 +74,11 @@ export function SkillsPage() {
 
   const list = skills ?? [];
   const needle = query.trim().toLowerCase();
-  const shown = byName(list).filter((skill) =>
-    `${skill.name} ${skill.description} ${skill.place}`.toLowerCase().includes(needle),
-  );
-  const selected = shown.find((skill) => skill.path === selectedPath);
+  const matches = (skill: Skill) => `${skill.name} ${skill.description} ${skill.place}`.toLowerCase().includes(needle);
+  const shown = byName(list).filter(matches);
+  const systemShown = byName(system).filter(matches);
+  // A system skill's details stay open only while it shows, unfolded.
+  const selected = [...shown, ...(systemOpen ? systemShown : [])].find((skill) => skill.path === selectedPath);
 
   // The list as it is now, kept on screen and saved.
   function keep(next: Skill[]) {
@@ -129,7 +143,7 @@ export function SkillsPage() {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {list.length > 0 && <ToolbarSearch query={query} onQueryChange={setQuery} />}
+              {(list.length > 0 || system.length > 0) && <ToolbarSearch query={query} onQueryChange={setQuery} />}
               <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
                 Add skills
               </button>
@@ -146,26 +160,35 @@ export function SkillsPage() {
               </button>
             </div>
           )}
-          {list.length > 0 &&
-            (shown.length > 0 ? (
-              <section aria-label="Your skills" className="flex flex-col gap-0.5">
-                {shown.map((skill) => (
-                  <SkillRow
-                    key={skill.path}
-                    skill={skill}
-                    selected={skill.path === selected?.path}
-                    onSelect={() => handleSelect(skill.path)}
-                  />
-                ))}
-              </section>
-            ) : (
-              <div className="flex flex-col items-center gap-1 py-12 text-center">
-                <p className="text-control font-medium text-foreground">No skills match.</p>
-                <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
-                  Clear search
-                </button>
-              </div>
-            ))}
+          {shown.length > 0 && (
+            <section aria-label="Your skills" className="flex flex-col gap-0.5">
+              {shown.map((skill) => (
+                <SkillRow
+                  key={skill.path}
+                  skill={skill}
+                  selected={skill.path === selected?.path}
+                  onSelect={() => handleSelect(skill.path)}
+                />
+              ))}
+            </section>
+          )}
+          {systemShown.length > 0 && (
+            <SystemSkills
+              skills={systemShown}
+              open={systemOpen}
+              selectedPath={selected?.path}
+              onOpenChange={setSystemOpen}
+              onSelect={handleSelect}
+            />
+          )}
+          {needle !== '' && shown.length === 0 && systemShown.length === 0 && (
+            <div className="flex flex-col items-center gap-1 py-12 text-center">
+              <p className="text-control font-medium text-foreground">No skills match.</p>
+              <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
+                Clear search
+              </button>
+            </div>
+          )}
         </div>
       </div>
       {selected && (
