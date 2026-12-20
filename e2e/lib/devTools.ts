@@ -11,6 +11,9 @@ export class DevTools {
   private nextId = 1;
   // The calls sent and not answered yet, by id.
   private readonly calls = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
+  // What listens for each of the protocol's events, by the event's name, such as
+  // Page.fileChooserOpened (see on).
+  private readonly listeners = new Map<string, Set<(params: unknown) => void>>();
 
   private constructor(socket: WebSocket) {
     this.socket = socket;
@@ -65,6 +68,16 @@ export class DevTools {
     return result.value;
   }
 
+  // Calls listener with the params of each of the protocol's events named method, such
+  // as Page.fileChooserOpened, from now until the function it returns is called. An
+  // event comes only once its domain is enabled, such as with Page.enable.
+  on(method: string, listener: (params: unknown) => void) {
+    const listeners = this.listeners.get(method) ?? new Set();
+    listeners.add(listener);
+    this.listeners.set(method, listeners);
+    return () => listeners.delete(listener);
+  }
+
   close() {
     this.socket.close();
   }
@@ -72,9 +85,12 @@ export class DevTools {
   private receive(data: unknown) {
     if (typeof data !== 'string') return;
     // As the protocol says a message is: the answer to a call, with the call's id, or an
-    // event, which has none.
-    const message = JSON.parse(data) as { id?: number; result?: unknown; error?: { message: string } };
-    if (message.id === undefined) return;
+    // event, with its method and params instead.
+    const message = JSON.parse(data) as { id?: number; result?: unknown; error?: { message: string }; method?: string; params?: unknown };
+    if (message.id === undefined) {
+      for (const listener of this.listeners.get(message.method ?? '') ?? []) listener(message.params);
+      return;
+    }
     const call = this.calls.get(message.id);
     if (!call) return;
     this.calls.delete(message.id);
