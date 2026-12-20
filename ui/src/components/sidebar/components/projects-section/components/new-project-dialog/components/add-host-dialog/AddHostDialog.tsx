@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
-import type { AppKeyResult, Host } from '@/lib/bridge';
+import type { Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
 import { IpField } from './components/IpField';
 import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
+import { AppKey } from './lib/appKey';
 import { ConnectionCheck } from './lib/connectionCheck';
 import { HostLine } from './lib/hostLine';
 import type { HostSystem } from './lib/hostSetup';
@@ -76,13 +77,13 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   const [checkedName, setCheckedName] = useState('');
   // Whether it has handed over the host, which sends focus to focusOnAdd as it closes.
   const [added, setAdded] = useState(false);
-  // The app's public key for the snippets, or what kept it from being made, or nothing
-  // until the main process says.
-  const [appKey, setAppKey] = useState<AppKeyResult | undefined>(undefined);
   const addressRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const check = ConnectionCheck.useConnectionCheck();
   const { state } = check;
+  // The app's public key for the snippets, or what kept it from being made, or nothing
+  // until the main process says, asked for each time it opens.
+  const appKey = AppKey.useAppKey(open);
   const busy = state.phase === 'checking' || state.phase === 'connected';
 
   // Empty each time it opens, before it shows. Closing ends a check under way, but leaves
@@ -100,19 +101,6 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     setCheckedName('');
     setAdded(false);
     check.stop();
-  }, [open]);
-
-  // The app's public key, asked for each time it opens, which the main process makes the
-  // first time.
-  useEffect(() => {
-    if (!open) return undefined;
-    let current = true;
-    void window.hosts.appKey().then((result) => {
-      if (current) setAppKey(result);
-    });
-    return () => {
-      current = false;
-    };
   }, [open]);
 
   // Once the host has answered, Add host says so for a moment, then the host is added.
