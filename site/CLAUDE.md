@@ -43,16 +43,13 @@ Their legal section also asks for GitHub's written permission for any use of its
 
 ## Downloads
 
-The download links in `index.html` point at the v1.1.0 release's files, so they work without JavaScript. `page.js` asks the GitHub API for the newest release and replaces each link with the file whose name ends the same way (`ENDINGS` in `page.js`), and updates the version, date and release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the newest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+
+So nothing in `index.html` names a version. Its download links go to the newest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API turns the page away, as it does after 60 requests in an hour from one address.
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the installers aren't signed. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
-
-Two things change with the first release after v1.1.0, which `page.js` will link to as soon as it's out:
-
-- The release workflow signs the Windows installer from then on (see "Installers" in `ui/CLAUDE.md`), so the Windows note about the unsigned installer and Smart App Control goes. The macOS one stays until the Mac builds are signed.
-- v1.1.0 came out before the rename and installs as Agentic IDE; the next release installs as Floqix.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the Mac installers aren't signed. The Windows installer is signed from v1.2.0 on (see "Installers" in `ui/CLAUDE.md`), so it has no such note. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
 ## Checking a change
 
