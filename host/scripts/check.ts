@@ -25,7 +25,7 @@ import { Testing } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
 
 // The folder the image builds from: host/, beside scripts/.
-const HOST = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const HOST_FOLDER = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const LABEL = 'floqix.check';
 const NAME = `floqix-check-${randomBytes(3).toString('hex')}`;
 const VOLUMES = [
@@ -162,13 +162,13 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
 // (see src/setup.ts), and one made before, as the docker run in CLAUDE.md makes it, for
 // setup to make again, each named after this run's. The check's own container signs in
 // to them over SSH, with keys it makes, as the app does from another computer.
-const SSH_NAME = `${NAME}-ssh`;
-const OLD_NAME = `${NAME}-old`;
+const SETUP_CONTAINER = `${NAME}-ssh`;
+const OLD_CONTAINER = `${NAME}-old`;
 const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } })}\n`;
 
 // Makes an app's key in the check's own container, at file there, and gives its public
 // key, as the app makes its own (see AppKey in the app).
-function appKey(file: string) {
+function makeAppKey(file: string) {
   docker(['exec', NAME, 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-app', '-f', file]);
   return docker(['exec', NAME, 'cat', `${file}.pub`]).trim();
 }
@@ -228,7 +228,7 @@ async function main() {
   let first: ProcessEvent[] = [];
 
   await check('builds the image', () => {
-    const build = spawnSync('docker', ['build', '--label', `${LABEL}=${NAME}`, '-t', NAME, HOST], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    const build = spawnSync('docker', ['build', '--label', `${LABEL}=${NAME}`, '-t', NAME, HOST_FOLDER], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     if (build.error) throw new Error(`Couldn't run docker: ${build.error.message}`);
     if (build.status !== 0) throw new Error(`docker build failed:\n${`${build.stdout}${build.stderr}`.trim().split('\n').slice(-30).join('\n')}`);
   });
@@ -304,55 +304,55 @@ async function main() {
   let keyB = '';
 
   await check('sets a host up with host-server setup, as the app’s snippet does', () => {
-    keyA = appKey('/tmp/app_a');
-    keyB = appKey('/tmp/app_b');
-    const ran = setup(keyA, SSH_NAME);
+    keyA = makeAppKey('/tmp/app_a');
+    keyB = makeAppKey('/tmp/app_b');
+    const ran = setup(keyA, SETUP_CONTAINER);
     assert.equal(ran.status, 0, ran.printed);
     const line = ran.printed.split('\n').find((each) => each.startsWith('claude@')) ?? '';
-    const port = publishedPort(SSH_NAME);
+    const port = publishedPort(SETUP_CONTAINER);
     assert.match(line, new RegExp(`^claude@check-host:${port}(,\\S+:${port})? ssh-ed25519 [A-Za-z0-9+/]+=*$`), ran.printed);
     hostKey = line.split(' ').slice(1).join(' ');
-    assert.equal(docker(['exec', SSH_NAME, 'cut', '-d', ' ', '-f', '1,2', '/var/lib/host-server/ssh/host_ed25519_key.pub']).trim(), hostKey);
-    assert.equal(docker(['inspect', '-f', '{{.HostConfig.RestartPolicy.Name}}', SSH_NAME]).trim(), 'unless-stopped');
-    assert.match(docker(['exec', SSH_NAME, 'sh', '-c', "ps -eo user=,args= | grep '[s]shd -D'"]), /^claude\s/);
+    assert.equal(docker(['exec', SETUP_CONTAINER, 'cut', '-d', ' ', '-f', '1,2', '/var/lib/host-server/ssh/host_ed25519_key.pub']).trim(), hostKey);
+    assert.equal(docker(['inspect', '-f', '{{.HostConfig.RestartPolicy.Name}}', SETUP_CONTAINER]).trim(), 'unless-stopped');
+    assert.match(docker(['exec', SETUP_CONTAINER, 'sh', '-c', "ps -eo user=,args= | grep '[s]shd -D'"]), /^claude\s/);
   });
 
   await check('lets the app’s key in over SSH, to the host server alone', () => {
-    const hello = ssh(SSH_NAME, hostKey, '/tmp/app_a');
+    const hello = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
     assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION } });
-    const command = ssh(SSH_NAME, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
+    const command = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
-    const forward = ssh(SSH_NAME, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
+    const forward = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
     assert.equal(forward.status, 255, forward.stderr);
-    assert.match(ssh(SSH_NAME, hostKey, '/tmp/app_b').stderr, /Permission denied \(publickey\)/);
-    assert.match(ssh(SSH_NAME, hostKey, '/tmp/app_a', { user: 'root' }).stderr, /Permission denied/);
+    assert.match(ssh(SETUP_CONTAINER, hostKey, '/tmp/app_b').stderr, /Permission denied \(publickey\)/);
+    assert.match(ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { user: 'root' }).stderr, /Permission denied/);
   });
 
   await check('keeps the container when setup runs again, and lets a second app’s key in', () => {
-    const id = docker(['inspect', '-f', '{{.Id}}', SSH_NAME]).trim();
-    for (const key of [keyA, keyB]) assert.equal(setup(key, SSH_NAME).status, 0);
-    assert.equal(docker(['inspect', '-f', '{{.Id}}', SSH_NAME]).trim(), id);
-    assert.equal(docker(['exec', SSH_NAME, 'grep', '-c', 'floqix-app', '/var/lib/host-server/ssh/authorized_keys']).trim(), '2');
-    for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SSH_NAME, hostKey, file).status, 0, file);
+    const id = docker(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim();
+    for (const key of [keyA, keyB]) assert.equal(setup(key, SETUP_CONTAINER).status, 0);
+    assert.equal(docker(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim(), id);
+    assert.equal(docker(['exec', SETUP_CONTAINER, 'grep', '-c', 'floqix-app', '/var/lib/host-server/ssh/authorized_keys']).trim(), '2');
+    for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SETUP_CONTAINER, hostKey, file).status, 0, file);
   });
 
   await check('makes a container from before again, with its volumes and settings, or leaves it be when the port is taken', () => {
-    docker(['run', '-d', '--name', OLD_NAME, '--restart', 'unless-stopped', '-e', 'CLAUDE_CODE_OAUTH_TOKEN=check-token', '-v', `${OLD_NAME}-workspace:/workspace`, NAME]);
-    docker(['exec', OLD_NAME, 'sh', '-c', 'echo kept > /workspace/marker']);
-    const old = docker(['inspect', '-f', '{{.Id}}', OLD_NAME]).trim();
-    const taken = publishedPort(SSH_NAME);
-    const refused = setup(keyA, OLD_NAME, taken);
+    docker(['run', '-d', '--name', OLD_CONTAINER, '--restart', 'unless-stopped', '-e', 'CLAUDE_CODE_OAUTH_TOKEN=check-token', '-v', `${OLD_CONTAINER}-workspace:/workspace`, NAME]);
+    docker(['exec', OLD_CONTAINER, 'sh', '-c', 'echo kept > /workspace/marker']);
+    const old = docker(['inspect', '-f', '{{.Id}}', OLD_CONTAINER]).trim();
+    const taken = publishedPort(SETUP_CONTAINER);
+    const refused = setup(keyA, OLD_CONTAINER, taken);
     assert.equal(refused.status, 1, refused.printed);
     assert.match(refused.printed, new RegExp(`Port ${taken} is taken`));
-    assert.equal(docker(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_NAME]).trim(), `${old} true`);
-    const made = setup(keyA, OLD_NAME);
+    assert.equal(docker(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_CONTAINER]).trim(), `${old} true`);
+    const made = setup(keyA, OLD_CONTAINER);
     assert.equal(made.status, 0, made.printed);
-    assert.notEqual(docker(['inspect', '-f', '{{.Id}}', OLD_NAME]).trim(), old);
-    assert.match(docker(['inspect', '-f', '{{range .Config.Env}}{{println .}}{{end}}', OLD_NAME]), /^CLAUDE_CODE_OAUTH_TOKEN=check-token$/m);
-    assert.equal(docker(['exec', OLD_NAME, 'cat', '/workspace/marker']).trim(), 'kept');
+    assert.notEqual(docker(['inspect', '-f', '{{.Id}}', OLD_CONTAINER]).trim(), old);
+    assert.match(docker(['inspect', '-f', '{{range .Config.Env}}{{println .}}{{end}}', OLD_CONTAINER]), /^CLAUDE_CODE_OAUTH_TOKEN=check-token$/m);
+    assert.equal(docker(['exec', OLD_CONTAINER, 'cat', '/workspace/marker']).trim(), 'kept');
     assert.equal(docker(['ps', '-aq', '--filter', `id=${old}`]).trim(), '');
-    assert.equal(docker(['exec', OLD_NAME, 'sh', '-c', 'echo "$CLAUDE_CODE_OAUTH_TOKEN"']).trim(), 'check-token');
+    assert.equal(docker(['exec', OLD_CONTAINER, 'sh', '-c', 'echo "$CLAUDE_CODE_OAUTH_TOKEN"']).trim(), 'check-token');
   });
 
   await check('ends each claude when the container stops', async () => {
