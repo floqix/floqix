@@ -8,18 +8,22 @@ function say(message: unknown) {
   process.stdout.write(`${JSON.stringify(message)}\n`);
 }
 
+// Ends with code, without the bye that the end of its input brings.
+function endWith(code: number) {
+  exiting = true;
+  process.exitCode = code;
+  lines.close();
+  process.stdin.destroy();
+}
+
 say({ args: process.argv.slice(2), cwd: process.cwd(), nodeOptions: process.env.NODE_OPTIONS ?? null });
 const lines = readline.createInterface({ input: process.stdin });
 let exiting = false;
 lines.on('line', (line) => {
   const [word, ...rest] = line.split(' ');
   const text = rest.join(' ');
-  if (word === 'exit') {
-    exiting = true;
-    process.exitCode = Number(text);
-    lines.close();
-    process.stdin.destroy();
-  } else if (word === 'stderr') process.stderr.write(`${text}\n`);
+  if (word === 'exit') endWith(Number(text));
+  else if (word === 'stderr') process.stderr.write(`${text}\n`);
   else say({ echo: line });
 });
 lines.on('close', () => {
