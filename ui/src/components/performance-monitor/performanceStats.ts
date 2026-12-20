@@ -14,23 +14,23 @@ import type { ChannelRow } from './lib/interfaces/ChannelRow.ts';
 export class PerformanceStats {
   // How long a key takes to show before it feels slow, and slower, in ms: under 50ms
   // typing feels immediate, and from 100ms and 200ms the lag is plain to see.
-  static readonly KEY_STEPS = [50, 100, 200];
+  static readonly KEY_THRESHOLDS_MS = [50, 100, 200];
 
   // How long the keys pressed (keys, in all) took to show, from the slow interactions
   // measured (slow; see KeySummary).
   static keySummary(keys: number, slow: Timed[]): KeySummary {
-    const steps = PerformanceStats.KEY_STEPS;
+    const thresholds = PerformanceStats.KEY_THRESHOLDS_MS;
     const times = slow.filter((each) => each.kind === 'key').map((each) => each.ms);
     // Keys pressed before the count could start, or not counted, can't be fewer than
     // those measured.
     const all = Math.max(keys, times.length);
-    const [first, ...rest] = steps;
+    const [first, ...rest] = thresholds;
     const counts = [all - times.filter((ms) => ms >= first).length];
-    rest.forEach((step, index) => {
-      const from = steps[index];
-      counts.push(times.filter((ms) => ms >= from && ms < step).length);
+    rest.forEach((threshold, index) => {
+      const from = thresholds[index];
+      counts.push(times.filter((ms) => ms >= from && ms < threshold).length);
     });
-    counts.push(times.filter((ms) => ms >= steps[steps.length - 1]).length);
+    counts.push(times.filter((ms) => ms >= thresholds[thresholds.length - 1]).length);
     const slowFirst = times.toSorted((a, b) => b - a);
     return {
       keys: all,
