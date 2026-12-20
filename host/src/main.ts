@@ -13,7 +13,7 @@
 // they're set, as the tests set them. The container leaves them to the defaults below.
 import fs from 'node:fs';
 import net from 'node:net';
-import { createProcesses } from './processes.ts';
+import { Processes } from './processes.ts';
 import { listen } from './server.ts';
 import { setup, SetupProblem } from './setup.ts';
 import { appKey, authorize, listening, SSH_PORT, SSHD_CONFIG, supervise } from './ssh.ts';
@@ -30,7 +30,7 @@ function log(message: string) {
 // every process it runs, which records how each ended, before it goes. In the container,
 // it runs the SSH server too, once a key has been let in.
 async function serve() {
-  const processes = createProcesses({ dataDir: DATA, log });
+  const processes = new Processes({ dataDir: DATA, log });
   const server = await listen(SOCKET, processes, log);
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
   const stopSsh = fs.existsSync(SSHD_CONFIG) ? supervise(DATA, log) : () => {};

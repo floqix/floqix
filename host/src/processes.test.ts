@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
-import { createProcesses } from './processes.ts';
+import { Processes } from './processes.ts';
 import { Refusal } from './refusal.ts';
 import { ended, exitOf, FAKE_CLAUDE, follower, printed, tempFolder } from './testing.ts';
 
 // Processes that run the stand-in for claude, kept in a folder of their own (dataDir).
 function fakeProcesses(options: Partial<ProcessesOptions> = {}) {
   const dataDir = options.dataDir ?? tempFolder();
-  return { dataDir, processes: createProcesses({ dataDir, command: process.execPath, commandArgs: [FAKE_CLAUDE], ...options }) };
+  return { dataDir, processes: new Processes({ dataDir, command: process.execPath, commandArgs: [FAKE_CLAUDE], ...options }) };
 }
 
 test('runs claude with the app’s arguments in its folder, and numbers what it does', async () => {
@@ -166,7 +166,7 @@ test('knows the processes from before the server stopped, and which it lost', as
   fs.writeFileSync(path.join(dataDir, 'cut-short.jsonl'), `${half}\n`);
   fs.writeFileSync(path.join(dataDir, 'notes.json'), 'not a process');
 
-  const again = createProcesses({ dataDir, command: process.execPath, commandArgs: [FAKE_CLAUDE] });
+  const again = new Processes({ dataDir, command: process.execPath, commandArgs: [FAKE_CLAUDE] });
   const [cutShort, finished] = again.list();
   assert.deepEqual(cutShort, {
     process: 'cut-short',
