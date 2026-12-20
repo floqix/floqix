@@ -157,7 +157,7 @@ export function SidebarTab({
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
         <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
         <RenameField
-          title={title}
+          currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
           onRename={handleRename}
           onCancel={handleRenameCancel}
