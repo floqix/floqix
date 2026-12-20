@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the model and effort level claude
 // works with, which the page asks for through window.claude.settings (see preload.ts).
 // ModelLabel shares them with every chat's text box and shows them. Each run says them
-// too (see launchClaude in ClaudeInput.main.ts). The class is named ModelSettings, as
+// too (see TabClaude in lib/tabClaude.main.ts). The class is named ModelSettings, as
 // ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
 import type { ClaudeSettings } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge.main.ts';
@@ -34,8 +34,8 @@ export class ModelSettings {
 
   // The model and effort level claude works with (see of), from a claude given no prompt,
   // so nothing goes to the model; undefined when it doesn't say within 30s. The page asks
-  // once, to show them before the first message (each run also says; see launchClaude in
-  // ClaudeInput.main.ts).
+  // once, to show them before the first message (each run also says; see TabClaude in
+  // lib/tabClaude.main.ts).
   private static ask() {
     return new Promise<ClaudeSettings | undefined>((resolve) => {
       const child = ClaudeCommand.spawn(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose']);

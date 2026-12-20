@@ -56,8 +56,7 @@ async function awayWhileItGoesOn(processes: Processes) {
   processes.write('chat', 2, 'two\n');
   processes.end('chat', 3);
   const watcher = new Follower();
-  const { follow } = processes.attach('chat', 0, watcher);
-  follow();
+  processes.attach('chat', 0, watcher).follow();
   await watcher.until(Testing.ended);
   return { away, seen, watcher };
 }

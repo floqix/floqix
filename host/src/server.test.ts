@@ -1,19 +1,11 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
 import fs from 'node:fs';
-import net from 'node:net';
 import { test, type TestContext } from 'node:test';
-import { EventStore } from './eventStore.ts';
-import { IdSource } from './idSource.ts';
-import type { EventMessage } from './interfaces/EventMessage.ts';
-import type { Requests } from './interfaces/Requests.ts';
 import { Processes } from './processes.ts';
-import { Protocol, type Method, type Response } from './protocol.ts';
+import { Protocol, type Response } from './protocol.ts';
+import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
 import { Testing } from './testing.ts';
-
-// A connection to the server, as connectTo makes.
-type Connection = Awaited<ReturnType<typeof connectTo>>;
 
 // A server for the test t, which runs the stand-in for claude, at a socket of its own
 // (at). It's closed, and its processes ended, when the test ends.
@@ -28,53 +20,10 @@ async function startServer(t: TestContext) {
   return at;
 }
 
-// A connection to the server at at, as the app makes: it sends requests and waits for
-// their answers (request, or raw for a line of its own), keeps each request it sent with
-// its answer (asked), and keeps the events that come (events, until). It's closed when
-// the test t ends, unless it was before, as when a test drops it.
+// A connection to the server at at, as the app makes (see RecordingConnection). It's
+// closed when the test t ends, unless it was before, as when a test drops it.
 async function connectTo(t: TestContext, at: string) {
-  const socket = net.connect(at);
-  await once(socket, 'connect');
-  socket.setEncoding('utf8');
-  const answers = new Map<number | string | null, (response: Response) => void>();
-  const store = new EventStore();
-  const asked: { method: Method; response: Response }[] = [];
-  const ids = new IdSource();
-  let partial = '';
-  socket.on('data', (chunk: string) => {
-    const lines = (partial + chunk).split('\n');
-    partial = lines.pop() ?? '';
-    for (const line of lines) {
-      // The server's own messages.
-      const message = JSON.parse(line) as Response | EventMessage;
-      if ('id' in message) answers.get(message.id)?.(message);
-      else store.add([message.params]);
-    }
-  });
-  const answer = (id: number | string | null) => new Promise<Response>((resolve) => answers.set(id, resolve));
-  const connection = {
-    ...store,
-    socket,
-    asked,
-    async request<M extends Method>(method: M, params: Requests[M]['params']) {
-      const id = ids.newId();
-      const answered = answer(id);
-      socket.write(`${JSON.stringify({ id, method, params })}\n`);
-      const response = await answered;
-      asked.push({ method, response });
-      return response;
-    },
-    raw(line: string, id: number | string | null) {
-      const answered = answer(id);
-      socket.write(`${line}\n`);
-      return answered;
-    },
-    async close() {
-      if (socket.destroyed) return;
-      socket.end();
-      await once(socket, 'close');
-    },
-  };
+  const connection = await RecordingConnection.open(at);
   t.after(() => connection.close());
   return connection;
 }
@@ -102,21 +51,21 @@ function processesOf(response: Response) {
 
 // What the server didn't take of what apps asked: the requests it answered with an error,
 // and the lists it answered with anything but the processes.
-function notTaken(...apps: Connection[]) {
+function notTaken(...apps: RecordingConnection[]) {
   return apps.flatMap((app) => app.asked).filter(({ method, response }) => !('result' in response) || (method === 'list' && processesOf(response) === undefined));
 }
 
 // Sends what the server turns down before an app has said hello with its protocol (see
 // the tests above): a request, and hello with the protocols on either side of the
 // server's.
-async function refusedBeforeHello(app: Connection) {
+async function refusedBeforeHello(app: RecordingConnection) {
   await app.request('list', {});
   await app.request('hello', { protocol: Protocol.PROTOCOL + 1 });
   await app.request('hello', { protocol: Protocol.PROTOCOL - 1 });
 }
 
 // Sends each request that the server turns down, as the tests above send them.
-async function sendWhatItTurnsDown(app: Connection) {
+async function sendWhatItTurnsDown(app: RecordingConnection) {
   await app.raw('not json', null);
   await app.raw('{"id": 7, "params": {}}', 7);
   await app.raw('{"id": 8, "method": "dance", "params": {}}', 8);
@@ -162,7 +111,7 @@ async function dropAndCatchUp(t: TestContext, at: string) {
 // The app starts the process 'quiet', and once it has started, detaches from it, having
 // had the events this gives the number of by then, and then writes to the process and
 // kills it. Resolves once the process has ended.
-async function detachAndGoOn(app: Connection) {
+async function detachAndGoOn(app: RecordingConnection) {
   await app.request('start', { process: 'quiet', args: [], cwd: Testing.tempFolder() });
   await app.until((events) => Testing.printed(events).length === 1);
   await app.request('detach', { process: 'quiet' });

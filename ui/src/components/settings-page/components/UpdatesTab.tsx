@@ -17,12 +17,14 @@ import { AppUpdates } from '@/lib/appUpdates';
 // words on the left, 14px over 13px grey, and its button on the right, a popup's smaller
 // button, and a hairline between rows.
 export function UpdatesTab() {
-  const { status, checking, check } = AppUpdates.useAppUpdates();
+  const updates = AppUpdates.useAppUpdates();
+  const status = updates.status();
+  const checking = updates.isChecking();
   if (!status) return null;
   const { running, found, checkedAt, failed, automatic } = status;
 
   function handleCheck() {
-    check();
+    updates.check();
   }
 
   const lastLook = checking
