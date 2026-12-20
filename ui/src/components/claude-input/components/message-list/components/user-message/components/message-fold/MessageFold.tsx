@@ -3,18 +3,11 @@
 // and without what it remembers of each message's fold across remounts, its opening for
 // text found in the chat, or the scrolling fold of its message editor.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { useId, useRef, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { ChevronDown } from '@mynaui/icons-react';
-
-// A long message folds to this many of its lines...
-const FOLD_LINES = 10;
-// ...when that hides at least this many more, so opening it never shows just one line.
-const MIN_HIDDEN_LINES = 2;
-// Ends an opening or closing that never reports its end. A little over the 220ms the
-// height takes (MessageFold.css).
-const ANIMATION_FALLBACK_MS = 300;
+import { FoldHeight } from './lib/foldHeight';
+import { FoldMotion } from './lib/foldMotion';
 
 // The text of a message you sent (children), folded to its first ten lines when it's
 // taller than about twelve. The fold is measured from the text as drawn, at the bubble's
@@ -43,65 +36,23 @@ export function MessageFold({ children }: MessageFoldProps) {
   const clipId = useId();
   const clipRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  // The folded height in px, or undefined while the whole message fits.
-  const [foldHeight, setFoldHeight] = useState<number>();
-  const [open, setOpen] = useState(false);
-  // The height the text is heading for while an opening or closing moves, or undefined.
-  const [animation, setAnimation] = useState<{ height: number | undefined }>();
-  const fallbackTimer = useRef<number | undefined>(undefined);
+  // The folded height in px, or undefined while the whole message fits (see FoldHeight).
+  const foldHeight = FoldHeight.useFoldHeight(clipRef, contentRef);
+  // Whether it's open, and the height it's heading for while it opens or closes (see
+  // FoldMotion).
+  const { open, heading, motion } = FoldMotion.useFoldMotion();
 
-  useLayoutEffect(() => {
-    if (!clipRef.current || !contentRef.current) return;
-    const clip = clipRef.current;
-    const content = contentRef.current;
-    function measure() {
-      // Not drawn, as in a hidden tab: keep the fold it had rather than guess.
-      if (content.offsetHeight === 0) return;
-      const lineHeight = Number.parseFloat(getComputedStyle(clip).lineHeight) || 22;
-      const fold = Math.round(lineHeight * FOLD_LINES);
-      setFoldHeight(content.offsetHeight > fold + lineHeight * MIN_HIDDEN_LINES ? fold : undefined);
-    }
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => () => clearTimeout(fallbackTimer.current), []);
-
-  function finishAnimation() {
-    clearTimeout(fallbackTimer.current);
-    setAnimation(undefined);
-  }
-
+  // Opens or closes the fold: from the fold to the whole text, or from the whole text to
+  // the fold, or at once under reduced motion.
   function handleToggle() {
-    const next = !open;
-    if (reduceMotion) {
-      finishAnimation();
-      setOpen(next);
-      return;
-    }
-    clearTimeout(fallbackTimer.current);
-    fallbackTimer.current = setTimeout(finishAnimation, ANIMATION_FALLBACK_MS);
-    if (next) {
-      // From the fold to the whole text.
-      setAnimation({ height: contentRef.current?.offsetHeight });
-      setOpen(true);
-      return;
-    }
-    // Open, the text has no set height, and a height can't move from none: set it to
-    // the height it has now, let the browser lay that out, then head for the fold.
-    flushSync(() => {
-      setAnimation({ height: clipRef.current?.offsetHeight });
-      setOpen(false);
-    });
-    clipRef.current?.getBoundingClientRect();
-    setAnimation({ height: foldHeight });
+    if (reduceMotion) motion.switchAtOnce(!open);
+    else if (open) motion.fold(clipRef.current, foldHeight);
+    else motion.unfold(contentRef.current);
   }
 
   const folds = foldHeight !== undefined;
   const folded = folds && !open;
-  const height = animation ? animation.height : folded ? foldHeight : undefined;
+  const height = heading ? heading.height : folded ? foldHeight : undefined;
 
   return (
     <>
@@ -110,10 +61,10 @@ export function MessageFold({ children }: MessageFoldProps) {
         id={clipId}
         className={folds ? 'message-fold' : undefined}
         data-folded={folded ? '' : undefined}
-        data-animating={animation ? '' : undefined}
+        data-animating={heading ? '' : undefined}
         style={height === undefined ? undefined : { height }}
         onTransitionEnd={(event) => {
-          if (event.target === event.currentTarget && event.propertyName === 'height') finishAnimation();
+          if (event.target === event.currentTarget && event.propertyName === 'height') motion.finish();
         }}
       >
         {/* flow-root keeps the text's margins inside, so its measured height is the real one. */}
