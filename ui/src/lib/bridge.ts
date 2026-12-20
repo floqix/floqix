@@ -16,6 +16,8 @@
 import type { AnswerDetails } from './interfaces/AnswerDetails.ts';
 import type { Bridges } from './interfaces/Bridges.ts';
 import type { ClaudeMessage } from './interfaces/ClaudeMessage.ts';
+import type { CommitArtifact } from './interfaces/CommitArtifact.ts';
+import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
@@ -144,6 +146,9 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   turn for at once. As the user asked, the tab counts as at work until none is left, so
 //   it isn't done while anything works on in the background.
 // - 'followed': all the main process has of the tab's runs has been told.
+// - 'artifact': something Claude made, as it reported it (see ArtifactServer in
+//   claude-input/lib/artifactServer.main.ts), with when, for the chat to keep and its side
+//   panel to show. Nothing sends it yet, as no chat's claude has the tool to report with.
 export type RunEvent =
   | { type: 'step'; runId: string; step: Step }
   | { type: 'background'; call: ToolStep }
@@ -160,7 +165,22 @@ export type RunEvent =
       answers: Answer[];
     }
   | { type: 'busy'; busy: boolean }
-  | { type: 'followed' };
+  | { type: 'followed' }
+  | { type: 'artifact'; artifact: ReportedArtifact };
+
+// ---- What Claude made in a chat (see artifactServer.main.ts in claude-input/lib/) -------
+
+export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
+export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
+
+// Something Claude made in a chat, an artifact, which it reports for the chat's side panel
+// to show: a commit, or a pull request. Each is told apart from the rest by its hash or
+// its address, so a second report of the same one updates it.
+export type Artifact = CommitArtifact | PullRequestArtifact;
+
+// An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
+// reported of it, and when it first did (reportedAt, a Date.now() time).
+export type ReportedArtifact = Artifact & { reportedAt: number };
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
