@@ -1,6 +1,6 @@
 import { CheckCircle, DangerCircle, QuestionCircle, Spinner } from '@mynaui/icons-react';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import { MarkPop, type Mark } from './lib/markPop';
+import { MarkPopIn, type Mark } from './lib/markPopIn';
 
 // How the marks draw Myna's icons: 12px, cropped to the 18-unit frame Myna draws in,
 // with the stroke thinned to match.
@@ -41,7 +41,7 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // run ends, pops in once, from 60% of its size and clear to whole over 200ms on an
 // ease-out curve. It doesn't when the row appears with it, nor when you mark the tab
 // unseen, as the button that does showed it already (MarkUnseenButton), nor under
-// reduced motion (see MarkPop).
+// reduced motion (see MarkPopIn).
 //
 // Every mark is 12px, the dot's slot too, with 2px taken back on each side, so any mark
 // takes 8px of the row and every title starts at the same place. Screen readers skip
@@ -56,10 +56,10 @@ interface StatusMarkProps {
 export function StatusMark(props: StatusMarkProps) {
   const mark = markOf(props);
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
-  const [popping, pop] = MarkPop.useMarkPop(mark);
+  const [popping, popIn] = MarkPopIn.useMarkPopIn(mark);
 
   function handleAnimationEnd() {
-    pop.ended();
+    popIn.ended();
   }
 
   return (

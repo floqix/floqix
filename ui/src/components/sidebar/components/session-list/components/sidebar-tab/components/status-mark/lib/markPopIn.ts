@@ -10,8 +10,9 @@ export type Mark = 'asking' | 'working' | 'quiet' | 'alert' | 'answer';
 // appears with doesn't, nor a check or an alert that comes as you mark the tab unseen,
 // from the dot, as the button that does showed it already (MarkUnseenButton).
 //
-// One MarkPop watches one tab's mark, made by useMarkPop for the StatusMark that calls it.
-export class MarkPop {
+// One MarkPopIn watches one tab's mark, made by useMarkPopIn for the StatusMark that calls
+// it.
+export class MarkPopIn {
   // Draws the mark again, popping in or not.
   private readonly setPopping: (popping: boolean) => void;
   // The mark shown last time, so that only one that comes now pops in.
@@ -22,28 +23,28 @@ export class MarkPop {
     this.setPopping = setPopping;
   }
 
-  // Whether the mark shown (mark) pops in now, and the MarkPop that says so, for the
+  // Whether the mark shown (mark) pops in now, and the MarkPopIn that says so, for the
   // StatusMark that calls it, made once for it. It looks before the window paints, so a
   // mark that comes pops in from its first frame.
-  static useMarkPop(mark: Mark): [boolean, MarkPop] {
+  static useMarkPopIn(mark: Mark): [boolean, MarkPopIn] {
     const [popping, setPopping] = useState(false);
-    const pop = useRef<MarkPop | null>(null);
-    pop.current ??= new MarkPop(mark, setPopping);
-    const markPop = pop.current;
+    const popIn = useRef<MarkPopIn | null>(null);
+    popIn.current ??= new MarkPopIn(mark, setPopping);
+    const markPopIn = popIn.current;
 
-    useLayoutEffect(() => markPop.show(mark), [mark]);
+    useLayoutEffect(() => markPopIn.show(mark), [mark]);
 
-    return [popping, markPop];
+    return [popping, markPopIn];
   }
 
-  // The pop has played out.
+  // The pop-in has played out.
   ended() {
     this.setPopping(false);
   }
 
   // The mark is shown now (mark), and pops in if it has just come.
   private show(mark: Mark) {
-    this.setPopping(MarkPop.cameNow(this.shown, mark));
+    this.setPopping(MarkPopIn.cameNow(this.shown, mark));
     this.shown = mark;
   }
 
