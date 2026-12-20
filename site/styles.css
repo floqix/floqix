@@ -160,6 +160,7 @@ picture { display: block; }
 .ver { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 18px; font: 500 11px/1.4 var(--text); letter-spacing: .26em; text-transform: uppercase; color: var(--soft); }
 .ver a { color: var(--mist); text-decoration: underline; text-decoration-color: rgb(142 156 230 / .5); text-underline-offset: 4px; }
 .ver a:hover { text-decoration-color: var(--gold); }
+.ver span:empty { display: none; }
 .oses { margin-top: 64px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .os { padding: 34px 40px 8px 0; }
 .os + .os { padding-left: 40px; border-left: 1px solid var(--line); }
