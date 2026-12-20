@@ -1,6 +1,6 @@
 # site
 
-The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies. Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies, published at https://floqix.github.io/floqix/ (see "Publishing"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
 
 ## Before you change anything here
 
@@ -46,6 +46,10 @@ Their legal section also asks for GitHub's written permission for any use of its
 The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the newest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
 So nothing in `index.html` names a version. Its download links go to the newest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API turns the page away, as it does after 60 requests in an hour from one address.
+
+## Publishing
+
+As the user decided on 19 December 2026, GitHub Pages publishes the site at https://floqix.github.io/floqix/. `.github/workflows/website.yml` deploys `site/` each time a merge to `main` changes it, without the notes (`*.md`) or the images' `.json` files. So merging is publishing: check a change as "Checking a change" says before it merges. The page's links are relative, which is what lets it work from that sub-folder, so keep them relative. Pages can be turned off under the repository's Settings, Pages.
 
 ## Keeping it true
 
