@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 // Which mark a tab shows (see StatusMark): the question mark while its agent waits on you,
 // the spinner while it works, then, while there's an answer you haven't opened, the alert
@@ -13,38 +13,54 @@ export type Mark = 'asking' | 'working' | 'quiet' | 'alert' | 'answer';
 // One MarkPopIn watches one tab's mark, made by useMarkPopIn for the StatusMark that calls
 // it.
 export class MarkPopIn {
-  // Draws the mark again, popping in or not.
-  private readonly setPopping: (popping: boolean) => void;
+  // Whether the mark pops in now, and what to tell when that changes.
+  private popping = false;
+  private readonly listeners = new Set<() => void>();
   // The mark shown last time, so that only one that comes now pops in.
   private shown: Mark;
 
-  private constructor(mark: Mark, setPopping: (popping: boolean) => void) {
+  private constructor(mark: Mark) {
     this.shown = mark;
-    this.setPopping = setPopping;
   }
 
-  // Whether the mark shown (mark) pops in now, and the MarkPopIn that says so, for the
-  // StatusMark that calls it, made once for it. It looks before the window paints, so a
-  // mark that comes pops in from its first frame.
-  static useMarkPopIn(mark: Mark): [boolean, MarkPopIn] {
-    const [popping, setPopping] = useState(false);
-    const popIn = useRef<MarkPopIn | null>(null);
-    popIn.current ??= new MarkPopIn(mark, setPopping);
-    const markPopIn = popIn.current;
+  // The pop-in of the mark shown (mark), for the StatusMark that calls it, made once for
+  // it, which draws the mark again each time it starts or stops popping in. It looks
+  // before the window paints, so a mark that comes pops in from its first frame.
+  static useMarkPopIn(mark: Mark) {
+    const made = useRef<MarkPopIn | null>(null);
+    made.current ??= new MarkPopIn(mark);
+    const popIn = made.current;
+    useSyncExternalStore(popIn.subscribe, popIn.isPopping);
 
-    useLayoutEffect(() => markPopIn.show(mark), [mark]);
+    useLayoutEffect(() => popIn.show(mark), [mark]);
 
-    return [popping, markPopIn];
+    return popIn;
   }
+
+  // Whether the mark pops in now.
+  readonly isPopping = () => this.popping;
 
   // The pop-in has played out.
   ended() {
-    this.setPopping(false);
+    this.change(false);
+  }
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private change(popping: boolean) {
+    if (popping === this.popping) return;
+    this.popping = popping;
+    for (const listener of this.listeners) listener();
   }
 
   // The mark is shown now (mark), and pops in if it has just come.
   private show(mark: Mark) {
-    this.setPopping(MarkPopIn.cameNow(this.shown, mark));
+    this.change(MarkPopIn.cameNow(this.shown, mark));
     this.shown = mark;
   }
 

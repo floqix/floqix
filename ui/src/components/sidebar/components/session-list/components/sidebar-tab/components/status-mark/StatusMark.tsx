@@ -56,7 +56,8 @@ interface StatusMarkProps {
 export function StatusMark(props: StatusMarkProps) {
   const mark = markOf(props);
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
-  const [popping, popIn] = MarkPopIn.useMarkPopIn(mark);
+  const popIn = MarkPopIn.useMarkPopIn(mark);
+  const popping = popIn.isPopping();
 
   function handleAnimationEnd() {
     popIn.ended();
