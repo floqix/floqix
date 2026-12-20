@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, the TypeScript we use and avoid, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "TypeScript", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "Counters", "TypeScript", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so they don't cover it.
 
 ## Classes
 
@@ -30,6 +30,31 @@ The rest:
   - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `ui/main.ts` imports it.
 - A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
 - No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
+
+## Counters
+
+As the user asked, a counter you'd otherwise keep by hand, such as where a loop has got to in a buffer, the next number to hand out, or how many tries are left, is an object's private state. Its public methods say what happens at a high level, such as `nextLineEnd()` or `newId()`, never the counter, so the code that uses it reads as what it does rather than as sums on an index. The object's class follows "Classes": it's made with `new`, and has a file of its own, named after it, in the app in the `lib/` of what uses it.
+
+So rather than stepping through a file's bytes in place:
+
+```ts
+for (let done = 0; ; ) {
+  const read = fs.readSync(fd, buffer, 0, EventLog.CHUNK, done);
+  if (read === 0) break;
+  for (let at = buffer.indexOf(10); at !== -1 && at < read; at = buffer.indexOf(10, at + 1)) ends.push(done + at + 1);
+  done += read;
+}
+```
+
+an object keeps how far it has read and where it found the last line break, and says where each line ends:
+
+```ts
+const lines = new LineReader(fd);
+while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
+```
+
+- Where nothing needs counting, keep no counter: walk a list with `for…of`, or with its own methods, such as `map`, `filter`, `some` and `findIndex`, and count what matches with `filter(…).length`.
+- A count that's part of what the code works out, such as how often each script ran, is a field of the object it builds, added to through a method named for what it records, such as `record(script)`.
 
 ## TypeScript
 
