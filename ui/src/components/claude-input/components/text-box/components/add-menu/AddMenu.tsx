@@ -126,8 +126,8 @@ export function AddMenu({ folder, skills, onAttach, onSkillsChange, onOpenSkills
               </>
             ) : (
               <SkillList
-                library={library.skills}
-                failed={library.failed}
+                library={library.skills()}
+                failed={library.failed()}
                 installed={skills}
                 recent={RecentSkills.list()}
                 onToggle={handleToggle}
