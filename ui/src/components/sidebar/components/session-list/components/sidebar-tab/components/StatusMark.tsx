@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import { CheckCircle, DangerCircle, QuestionCircle, Spinner } from '@mynaui/icons-react';
 import { LoopAnimation } from '@/lib/loopAnimation';
+import { MarkPop, type Mark } from './status-mark/lib/markPop';
 
 // How the marks draw Myna's icons: 12px, cropped to the 18-unit frame Myna draws in,
 // with the stroke thinned to match.
@@ -8,11 +8,7 @@ const ICON = { size: 12, viewBox: '1.2 1.2 21.6 21.6', stroke: 1.35 };
 // The pop a mark comes in with.
 const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none';
 
-// Which mark a tab shows: the question mark while its agent waits on you, the spinner
-// while it works, then, while there's an answer you haven't opened, the alert if it was
-// an error or the check if it wasn't, and otherwise the dot.
-type Mark = 'asking' | 'working' | 'quiet' | 'alert' | 'answer';
-
+// Which mark a tab shows, from what its agent is doing (see Mark).
 function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
   if (asking) return 'asking';
   if (working) return 'working';
@@ -45,7 +41,7 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // run ends, pops in once, from 60% of its size and clear to whole over 200ms on an
 // ease-out curve. It doesn't when the row appears with it, nor when you mark the tab
 // unseen, as the button that does showed it already (MarkUnseenButton), nor under
-// reduced motion.
+// reduced motion (see MarkPop).
 //
 // Every mark is 12px, the dot's slot too, with 2px taken back on each side, so any mark
 // takes 8px of the row and every title starts at the same place. Screen readers skip
@@ -59,21 +55,11 @@ interface StatusMarkProps {
 
 export function StatusMark(props: StatusMarkProps) {
   const mark = markOf(props);
-  // The mark shown last time, so that only one that comes now pops in.
-  const shown = useRef(mark);
-  const [popping, setPopping] = useState(false);
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
-
-  useLayoutEffect(() => {
-    const came =
-      mark !== shown.current &&
-      (mark === 'asking' || ((mark === 'alert' || mark === 'answer') && shown.current !== 'quiet'));
-    setPopping(came);
-    shown.current = mark;
-  }, [mark]);
+  const [popping, pop] = MarkPop.useMarkPop(mark);
 
   function handleAnimationEnd() {
-    setPopping(false);
+    pop.ended();
   }
 
   return (
