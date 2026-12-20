@@ -4,11 +4,11 @@ import { useRef, useState, type ChangeEvent, type FocusEvent, type KeyboardEvent
 const MAX_LENGTH = 100;
 
 // The field a name in the sidebar turns into while you rename it, such as a tab's or a
-// project's (title), holding the name with all of it selected, so typing replaces it.
-// Enter, or clicking away, keeps the new name and calls onRename(name); Escape calls
+// project's (currentName), holding the name with all of it selected, so typing replaces
+// it. Enter, or clicking away, keeps the new name and calls onRename(name); Escape calls
 // onCancel and keeps the old one. A name that's empty once its spaces at either end are
-// gone, or the same as before, changes nothing, as if cancelled. title also names the
-// field for screen readers, as "Rename Tab 1".
+// gone, or the same as before, changes nothing, as if cancelled. currentName also names
+// the field for screen readers, as "Rename Tab 1".
 //
 // Its look: just the text, 14px in near-black, with no box, no outline and no
 // background of its own, so the name looks edited in place. With roomAtEnd it stops 36px
@@ -20,14 +20,14 @@ const MAX_LENGTH = 100;
 // name too long for the field stays at its start, where the field would scroll to the
 // end of what's selected and the name would jump left as the field opened.
 interface RenameFieldProps {
-  title: string;
+  currentName: string;
   roomAtEnd?: boolean;
   onRename: (name: string) => void;
   onCancel: () => void;
 }
 
-export function RenameField({ title, roomAtEnd, onRename, onCancel }: RenameFieldProps) {
-  const [draft, setDraft] = useState(title);
+export function RenameField({ currentName, roomAtEnd, onRename, onCancel }: RenameFieldProps) {
+  const [draft, setDraft] = useState(currentName);
   // Escape ends the editing, and the blur that comes with it mustn't keep the draft.
   const cancelled = useRef(false);
 
@@ -55,14 +55,14 @@ export function RenameField({ title, roomAtEnd, onRename, onCancel }: RenameFiel
   function handleBlur() {
     if (cancelled.current) return;
     const name = draft.trim();
-    if (name && name !== title) onRename(name);
+    if (name && name !== currentName) onRename(name);
     else onCancel();
   }
 
   return (
     <input
       autoFocus
-      aria-label={`Rename ${title}`}
+      aria-label={`Rename ${currentName}`}
       maxLength={MAX_LENGTH}
       value={draft}
       onChange={handleChange}

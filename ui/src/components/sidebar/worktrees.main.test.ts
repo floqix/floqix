@@ -60,14 +60,14 @@ function files(folder: string) {
   return found;
 }
 
-// A folder's path as the disk spells it, to compare two ways of writing one.
-function real(folder: string) {
+// A folder's real path, as the disk has it, to compare two ways of writing one.
+function realPath(folder: string) {
   return fs.realpathSync.native(folder);
 }
 
-// What Worktrees.make gave, with the fork's folder as the disk spells it (see real).
-function spelled(made: MadeWorktree) {
-  return made.folder === undefined ? made : { ...made, folder: real(made.folder) };
+// What Worktrees.make gave, with the fork's folder as its real path (see realPath).
+function withRealPath(made: MadeWorktree) {
+  return made.folder === undefined ? made : { ...made, folder: realPath(made.folder) };
 }
 
 // A repository with a commit, and a session's work on top of it since: a file changed, a
@@ -118,8 +118,8 @@ test("a fork works in fork-1 in the repository's .claude/worktrees, beside Claud
   const made = await Worktrees.make(repo);
 
   // Then
-  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-1')), from: repo };
-  assert.deepEqual(spelled(made), expected);
+  const expected = { folder: realPath(path.join(repo, '.claude', 'worktrees', 'fork-1')), from: repo };
+  assert.deepEqual(withRealPath(made), expected);
 });
 
 test("a fork's worktree has the session's files as they are now", { skip: !HAS_GIT }, async (t) => {
@@ -207,8 +207,8 @@ test('a session in a folder inside the repository forks into the same folder in 
   const made = await Worktrees.make(path.join(repo, 'sub'));
 
   // Then
-  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-1', 'sub')), from: path.join(repo, 'sub') };
-  assert.deepEqual(spelled(made), expected);
+  const expected = { folder: realPath(path.join(repo, '.claude', 'worktrees', 'fork-1', 'sub')), from: path.join(repo, 'sub') };
+  assert.deepEqual(withRealPath(made), expected);
 });
 
 test("a fork of a session in a folder inside the repository has that folder's files", { skip: !HAS_GIT }, async (t) => {
@@ -231,8 +231,8 @@ test('each fork gets a worktree of its own', { skip: !HAS_GIT }, async (t) => {
   const second = await Worktrees.make(repo);
 
   // Then
-  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-2')), from: repo };
-  assert.deepEqual(spelled(second), expected);
+  const expected = { folder: realPath(path.join(repo, '.claude', 'worktrees', 'fork-2')), from: repo };
+  assert.deepEqual(withRealPath(second), expected);
 });
 
 test("a fork's worktree isn't among the files of the next fork made from the session", { skip: !HAS_GIT }, async (t) => {
@@ -257,8 +257,8 @@ test('a fork of a fork goes beside it', { skip: !HAS_GIT }, async (t) => {
   const third = await Worktrees.make(first.folder);
 
   // Then
-  const expected = { folder: real(path.join(repo, '.claude', 'worktrees', 'fork-3')), from: first.folder };
-  assert.deepEqual(spelled(third), expected);
+  const expected = { folder: realPath(path.join(repo, '.claude', 'worktrees', 'fork-3')), from: first.folder };
+  assert.deepEqual(withRealPath(third), expected);
 });
 
 test("a fork of a fork has the first fork's files", { skip: !HAS_GIT }, async (t) => {

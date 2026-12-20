@@ -45,7 +45,7 @@ expose('claude', {
   previewRollback: invoke('claude:preview-rollback'),
   rollback: invoke('claude:rollback'),
   onRunEvent: subscribe('claude:run-event'),
-  follow: invoke('claude:follow'),
+  replayRuns: invoke('claude:replay-runs'),
   runningTabs: invoke('claude:running-tabs'),
   settings: invoke('claude:settings'),
   onSettings: subscribe('claude:settings'),

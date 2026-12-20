@@ -38,7 +38,7 @@ export function MainPage({ saved }: MainPageProps) {
               tabs={sessions.tabs}
               projects={sessions.projects}
               hosts={sessions.hosts}
-              selectedId={sessions.openId}
+              selectedId={sessions.openTabId}
               onAddTab={sessions.addTab}
               onSelectTab={sessions.selectTab}
               onRenameTab={sessions.renameTab}
@@ -58,7 +58,7 @@ export function MainPage({ saved }: MainPageProps) {
         </ErrorBoundary>
         <CentrePanel
           tabs={sessions.tabs}
-          openId={sessions.openId}
+          openTabId={sessions.openTabId}
           page={sessions.page}
           restored={saved?.chats}
           folderOf={sessions.folderOf}

@@ -32,7 +32,7 @@ async function connectTo(t: TestContext, at: string) {
 // protocol, as the app does first.
 async function greeted(t: TestContext) {
   const app = await connectTo(t, await startServer(t));
-  await app.request('hello', { protocol: Protocol.PROTOCOL });
+  await app.request('hello', { protocol: Protocol.VERSION });
   return app;
 }
 
@@ -60,8 +60,8 @@ function notTaken(...apps: RecordingConnection[]) {
 // server's.
 async function refusedBeforeHello(app: RecordingConnection) {
   await app.request('list', {});
-  await app.request('hello', { protocol: Protocol.PROTOCOL + 1 });
-  await app.request('hello', { protocol: Protocol.PROTOCOL - 1 });
+  await app.request('hello', { protocol: Protocol.VERSION + 1 });
+  await app.request('hello', { protocol: Protocol.VERSION - 1 });
 }
 
 // Sends each request that the server turns down, as the tests above send them.
@@ -81,7 +81,7 @@ async function sendWhatItTurnsDown(app: RecordingConnection) {
 // ends its input, while the process goes on. Resolves once the process has ended.
 async function dropAndComeBack(t: TestContext, at: string) {
   const first = await connectTo(t, at);
-  await first.request('hello', { protocol: Protocol.PROTOCOL });
+  await first.request('hello', { protocol: Protocol.VERSION });
   await first.request('start', { process: 'chat', args: ['-p'], cwd: Testing.tempFolder() });
   await first.request('write', { process: 'chat', input: 1, data: 'one\n' });
   await first.until((events) => Testing.printed(events).length === 2);
@@ -90,7 +90,7 @@ async function dropAndComeBack(t: TestContext, at: string) {
   first.socket.destroy();
 
   const second = await connectTo(t, at);
-  await second.request('hello', { protocol: Protocol.PROTOCOL });
+  await second.request('hello', { protocol: Protocol.VERSION });
   await second.request('write', { process: 'chat', input: 2, data: 'two\n' });
   // Sent again, as the app sends what it isn't sure arrived, and written once.
   await second.request('write', { process: 'chat', input: 2, data: 'two\n' });
@@ -138,7 +138,7 @@ test('turns down an app that speaks a newer protocol, saying to update the host�
   const app = await connectTo(t, await startServer(t));
 
   // When
-  const response = await app.request('hello', { protocol: Protocol.PROTOCOL + 1 });
+  const response = await app.request('hello', { protocol: Protocol.VERSION + 1 });
 
   // Then
   assert.ok(turnedDown(response, /update the host's container/), JSON.stringify(response));
@@ -149,7 +149,7 @@ test('turns down an app that speaks an older protocol, saying to update the app'
   const app = await connectTo(t, await startServer(t));
 
   // When
-  const response = await app.request('hello', { protocol: Protocol.PROTOCOL - 1 });
+  const response = await app.request('hello', { protocol: Protocol.VERSION - 1 });
 
   // Then
   assert.ok(turnedDown(response, /update the app/), JSON.stringify(response));
@@ -161,17 +161,17 @@ test('answers hello with the server’s protocol, after turning down what came b
   await refusedBeforeHello(app);
 
   // When
-  const response = await app.request('hello', { protocol: Protocol.PROTOCOL });
+  const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.PROTOCOL } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
 });
 
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
   await refusedBeforeHello(app);
-  await app.request('hello', { protocol: Protocol.PROTOCOL });
+  await app.request('hello', { protocol: Protocol.VERSION });
 
   // When
   const response = await app.request('list', {});
@@ -396,8 +396,8 @@ test('listens where a server that was killed left its socket file', async (t) =>
   const app = await connectTo(t, at);
 
   // When
-  const response = await app.request('hello', { protocol: Protocol.PROTOCOL });
+  const response = await app.request('hello', { protocol: Protocol.VERSION });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.PROTOCOL } });
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
 });

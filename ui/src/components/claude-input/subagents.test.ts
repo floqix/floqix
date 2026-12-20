@@ -214,7 +214,7 @@ test('a subagent in the background shows as claude last said of it, in the answe
   const { messages, now } = conversationWithBackground();
 
   // When
-  const shown = Subagents.withAgentCalls(messages, new Map([['bg', now]]));
+  const shown = Subagents.withLatestCalls(messages, new Map([['bg', now]]));
 
   // Then
   assert.equal(shown[1].steps?.[0], now);
@@ -225,7 +225,7 @@ test("the messages a subagent's call isn't in stay as they were", () => {
   const { messages, now } = conversationWithBackground();
 
   // When
-  const shown = Subagents.withAgentCalls(messages, new Map([['bg', now]]));
+  const shown = Subagents.withLatestCalls(messages, new Map([['bg', now]]));
 
   // Then
   // The rest stay as they were, so the conversation doesn't draw them again.
@@ -237,7 +237,7 @@ test('a conversation with no call to show in it stays as it was', () => {
   const { messages } = conversationWithBackground();
 
   // When
-  const shown = Subagents.withAgentCalls(messages, new Map());
+  const shown = Subagents.withLatestCalls(messages, new Map());
 
   // Then
   assert.equal(shown, messages);

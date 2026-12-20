@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Subagents } from '@/components/claude-input/subagents';
 import type { Step, ToolStep } from '@/lib/bridge';
-import { ClaudeSteps } from './claudeSteps';
+import { StepLabels } from './stepLabels';
 
 // The tool call the live row names in place of its own place in the conversation (see
 // ThinkingRow).
@@ -39,7 +39,7 @@ export class LiveStep {
     const step = row.current.named(live ? steps : [], Date.now());
 
     // A finished step on the row moves up once its time is out.
-    const holding = step && !ClaudeSteps.stepInProgress(step) ? step.id : undefined;
+    const holding = step && !StepLabels.stepInProgress(step) ? step.id : undefined;
     useEffect(() => {
       if (!holding) return;
       const timer = setTimeout(() => setNow(Date.now()), row.current?.timeLeft(holding) ?? 0);
@@ -53,7 +53,7 @@ export class LiveStep {
   private named(steps: Step[], now: number) {
     const calls = steps.filter(LiveStep.isNamed);
     const latest = calls.at(-1);
-    const step = calls.findLast(ClaudeSteps.stepInProgress) ?? (latest && this.stillShows(latest, now) ? latest : undefined);
+    const step = calls.findLast(StepLabels.stepInProgress) ?? (latest && this.stillShows(latest, now) ? latest : undefined);
     if (step && !this.shownAt.has(step.id)) this.shownAt.set(step.id, now);
     return step;
   }

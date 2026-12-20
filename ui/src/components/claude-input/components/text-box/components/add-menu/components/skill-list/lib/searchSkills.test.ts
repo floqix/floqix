@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SessionSkill } from '../../../../../../../../../lib/bridge.ts';
-import { SearchSkills } from './searchSkills.ts';
+import { SearchSkills, type SkillListEntry } from './searchSkills.ts';
 
 function skill(name: string, description = ''): SessionSkill {
   return { path: `/skills/${name}`, name, description };
@@ -19,6 +19,8 @@ const SKILLS = [
 ];
 
 const names = (skills: SessionSkill[]) => skills.map((each) => each.name);
+
+const keys = (entries: SkillListEntry[]) => entries.map((entry) => entry.key);
 
 test('lists every skill A to Z when nothing is typed', () => {
   // Given
@@ -36,7 +38,7 @@ test('sorts skills A to Z by name', () => {
   const skills = SKILLS;
 
   // When
-  const sorted = SearchSkills.byName(skills);
+  const sorted = SearchSkills.sortedByName(skills);
 
   // Then
   assert.deepEqual(names(sorted), ['code-review', 'pdf-extract', 'pdf-forms', 'preview-pdf', 'review', 'xlsx-sheets']);
@@ -84,4 +86,79 @@ test('needs every word in a description', () => {
 
   // Then
   assert.deepEqual(found, [['code-review'], []]);
+});
+
+test("lists the session's skills, then the recent ones, then all A to Z, then those always on", () => {
+  // Given
+  const library: SessionSkill[] = [...SKILLS, { ...skill('house-style'), always: 'project' }];
+
+  // When
+  const entries = SearchSkills.entries(library, '', ['/skills/review'], ['/skills/pdf-forms']);
+
+  // Then
+  assert.deepEqual(keys(entries), [
+    'heading:In this session',
+    'In this session:/skills/review',
+    'heading:Recently used',
+    'Recently used:/skills/pdf-forms',
+    'heading:All skills',
+    'All skills:/skills/code-review',
+    'All skills:/skills/pdf-extract',
+    'All skills:/skills/pdf-forms',
+    'All skills:/skills/preview-pdf',
+    'All skills:/skills/review',
+    'All skills:/skills/xlsx-sheets',
+    'heading:Always on',
+    'Always on:/skills/house-style',
+  ]);
+});
+
+test("leaves the session's skills out of the recent ones", () => {
+  // Given
+  const recent = ['/skills/review', '/skills/pdf-forms'];
+
+  // When
+  const entries = SearchSkills.entries(SKILLS, '', ['/skills/review'], recent);
+
+  // Then
+  assert.deepEqual(keys(entries).filter((key) => key.startsWith('Recently used:')), ['Recently used:/skills/pdf-forms']);
+});
+
+test('lists five recent skills at most, the latest first', () => {
+  // Given
+  const recent = ['/skills/xlsx-sheets', '/skills/review', '/skills/preview-pdf', '/skills/pdf-extract', '/skills/pdf-forms', '/skills/code-review'];
+
+  // When
+  const entries = SearchSkills.entries(SKILLS, '', [], recent);
+
+  // Then
+  assert.deepEqual(keys(entries).filter((key) => key.startsWith('Recently used:')), [
+    'Recently used:/skills/xlsx-sheets',
+    'Recently used:/skills/review',
+    'Recently used:/skills/preview-pdf',
+    'Recently used:/skills/pdf-extract',
+    'Recently used:/skills/pdf-forms',
+  ]);
+});
+
+test('leaves out the heading of a group with no skills', () => {
+  // Given
+  const library = SKILLS;
+
+  // When
+  const entries = SearchSkills.entries(library, '', [], []);
+
+  // Then
+  assert.deepEqual(keys(entries).filter((key) => key.startsWith('heading:')), ['heading:All skills']);
+});
+
+test('lists only the skills that match what was typed, best first, under no heading', () => {
+  // Given
+  const typed = 'pdf';
+
+  // When
+  const entries = SearchSkills.entries(SKILLS, typed, ['/skills/review'], ['/skills/pdf-forms']);
+
+  // Then
+  assert.deepEqual(keys(entries), ['found:/skills/pdf-extract', 'found:/skills/pdf-forms', 'found:/skills/preview-pdf', 'found:/skills/xlsx-sheets']);
 });

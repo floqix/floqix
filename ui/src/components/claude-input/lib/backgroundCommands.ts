@@ -1,31 +1,31 @@
 // The commands a chat has run in the background, for the pill under its text box (see
 // CommandsPill), the popup it opens (see CommandsDialog) and the line under each in the
-// conversation (see CommandStep). The types come by their path rather than through @/,
-// so the test beside this file, which Node runs, can check them too.
+// conversation (see BackgroundCommandStep). The types come by their path rather than
+// through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
 import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
 
 // A command's step that ran in the background (see BackgroundCommand).
-export type CommandCall = ToolStep & { background: BackgroundCommand };
+export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
 
 export class BackgroundCommands {
   // Whether step is a command that ran in the background, typed as exactly that.
-  static isCommandCall(step: Step): step is CommandCall {
+  static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {
     return step.type === 'tool' && step.kind === 'command' && step.background !== undefined;
   }
 
   // The commands a conversation (messages, each answer with the steps taken on the way)
   // and the turn Claude is on (live: its steps so far, or null when it's on none) have
   // run in the background, the first started first, a subagent's too.
-  static ofChat(messages: ChatMessage[], live: Step[] | null): CommandCall[] {
+  static ofChat(messages: ChatMessage[], live: Step[] | null): BackgroundCommandCall[] {
     const steps = messages.flatMap((message) => (message.role === 'user' ? [] : (message.steps ?? [])));
-    return [...steps, ...(live ?? [])].filter(BackgroundCommands.isCommandCall);
+    return [...steps, ...(live ?? [])].filter(BackgroundCommands.isBackgroundCommandCall);
   }
 
   // How many of a chat's commands (see ofChat) run, and their state as a whole, as the
   // agents pill sums up the subagents (see Subagents.summary): undefined while the chat has
   // run none in the background. One that was stopped didn't fail.
-  static summary(commands: CommandCall[]): CommandsSummary | undefined {
+  static summary(commands: BackgroundCommandCall[]): CommandsSummary | undefined {
     if (commands.length === 0) return undefined;
     const running = commands.filter((command) => command.background.state === 'running').length;
     const failed = commands.some((command) => command.background.state === 'failed');

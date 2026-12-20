@@ -18,12 +18,12 @@
 import { createContext, useContext } from 'react';
 import type { Chat, ChatMessage, SavedChat, SavedSessions } from '@/lib/bridge';
 import type { OpenTabs } from './interfaces/OpenTabs';
-import type { Kept } from './interfaces/Kept';
+import type { ChatUiState } from './interfaces/ChatUiState';
 
 export class SessionStore {
-  // What each chat keeps besides its conversation (see Kept), by its name in
+  // What each chat keeps besides its conversation (see ChatUiState), by its name in
   // sessionStorage (see storageName).
-  private static readonly KEPT_KEYS: (keyof Kept)[] = ['queue', 'draft', 'sidePanel'];
+  private static readonly KEPT_KEYS: (keyof ChatUiState)[] = ['queue', 'draft', 'sidePanel'];
 
   // Hands the one SessionStore down from renderer.tsx to every part of the page. It holds
   // null outside it, where there's none.
@@ -110,9 +110,9 @@ export class SessionStore {
 
   // What the chat of the tab numbered id has kept under key, or undefined. What
   // sessionStorage holds is what keep put there.
-  kept<K extends keyof Kept>(id: number, key: K): Kept[K] | undefined {
+  kept<K extends keyof ChatUiState>(id: number, key: K): ChatUiState[K] | undefined {
     const name = SessionStore.storageName(id, key);
-    if (this.keptNow.has(name)) return this.keptNow.get(name) as Kept[K];
+    if (this.keptNow.has(name)) return this.keptNow.get(name) as ChatUiState[K];
     try {
       return JSON.parse(sessionStorage.getItem(name) ?? 'null') ?? undefined;
     } catch {
@@ -121,7 +121,7 @@ export class SessionStore {
   }
 
   // Keeps value under key for the chat of the tab numbered id (see the top of this file).
-  keep<K extends keyof Kept>(id: number, key: K, value: Kept[K]) {
+  keep<K extends keyof ChatUiState>(id: number, key: K, value: ChatUiState[K]) {
     const name = SessionStore.storageName(id, key);
     this.keptNow.set(name, value);
     try {
@@ -131,13 +131,13 @@ export class SessionStore {
     }
   }
 
-  private forget(id: number, key: keyof Kept) {
+  private forget(id: number, key: keyof ChatUiState) {
     const name = SessionStore.storageName(id, key);
     this.keptNow.delete(name);
     sessionStorage.removeItem(name);
   }
 
-  private static storageName(id: number, key: keyof Kept) {
+  private static storageName(id: number, key: keyof ChatUiState) {
     return `chat-${id}-${key}`;
   }
 

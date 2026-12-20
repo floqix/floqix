@@ -106,9 +106,9 @@ export type Answer = AnswerContent & {
 export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 
 // Your answer to a permission request: allow it this once ('allow'), allow it and the
-// same again for the rest of the session ('allow-session', see sessionAllow), allow it
-// and what it offers to allow from now on ('allow-always', see alwaysAllow), or deny it,
-// which stops Claude, as No does in Claude Code.
+// same again for the rest of the session ('allow-session', see sessionAllowLabel),
+// allow it and what it offers to allow from now on ('allow-always', see
+// alwaysAllowLabel), or deny it, which stops Claude, as No does in Claude Code.
 export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
 
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
@@ -129,7 +129,7 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   each time that changes: as claude asks, and as each is answered, or dropped because
 //   claude no longer needs it, such as when you stop Claude.
 // - 'run': a run the main process still has, for a chat that's starting over to take it
-//   up (see 'claude:follow'), or one the chat is to take up as its run working now: a
+//   up (see 'claude:replay-runs'), or one the chat is to take up as its run working now: a
 //   turn the chat's claude started by itself, as when a command it ran in the
 //   background ends, or a message that waited for such a turn, as claude starts on it.
 //   It says whether the run's finished, whether you've stopped what it's answering now
@@ -139,13 +139,13 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 // - 'background': a subagent or command in the background of an answer the chat has
 //   had, which works on after it: its call as claude says of it now (call), each time
 //   that changes until it has ended, the last time as it ended, or as stopped when claude
-//   ends; and for a chat taking up its runs (see 'claude:follow'), each still at work.
+//   ends; and for a chat taking up its runs (see 'claude:replay-runs'), each still at work.
 // - 'busy': whether the tab's claude has work under way, each time that changes, and for
 //   a chat taking up its runs: a turn, a command or subagent that works on in the
 //   background, or the end of one that it has still to tell Claude of, which it starts a
 //   turn for at once. As the user asked, the tab counts as at work until none is left, so
 //   it isn't done while anything works on in the background.
-// - 'followed': all the main process has of the tab's runs has been told.
+// - 'replayed': all the main process has of the tab's runs has been told.
 // - 'artifact': something Claude made, as it reported it (see ArtifactServer in
 //   claude-input/lib/artifactServer.main.ts), with when, for the chat to keep and its side
 //   panel to show. Nothing sends it yet, as no chat's claude has the tool to report with.
@@ -165,7 +165,7 @@ export type RunEvent =
       answers: Answer[];
     }
   | { type: 'busy'; busy: boolean }
-  | { type: 'followed' }
+  | { type: 'replayed' }
   | { type: 'artifact'; artifact: ReportedArtifact };
 
 // ---- What Claude made in a chat (see artifactServer.main.ts in claude-input/lib/) -------
@@ -185,10 +185,10 @@ export type ReportedArtifact = Artifact & { reportedAt: number };
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
 export type { SendResult } from './interfaces/SendResult.ts';
-export type { RollbackFiles } from './interfaces/RollbackFiles.ts';
+export type { FileCheckpoint } from './interfaces/FileCheckpoint.ts';
 export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
 
-// What a rollback would do to the files Claude changed (see RollbackFiles): the files it
+// What a rollback would do to the files Claude changed (see FileCheckpoint): the files it
 // would put back as they were, each by its path from the session's folder, or by its
 // whole path when it's anywhere else (files, empty when none has changed since); or why
 // none can be put back (unavailable), in words that follow "Files can't be restored: ",

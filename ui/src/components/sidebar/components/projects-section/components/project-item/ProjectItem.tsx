@@ -108,7 +108,7 @@ export function ProjectItem({
         {renaming ? (
           <div className="flex h-8 min-w-0 flex-1 items-center gap-2 pr-1 pl-2.5 text-foreground">
             <CollapseChevron open={open} />
-            <RenameField title={name} onRename={handleRename} onCancel={handleRenameCancel} />
+            <RenameField currentName={name} onRename={handleRename} onCancel={handleRenameCancel} />
           </div>
         ) : (
           <>

@@ -64,7 +64,7 @@ export class Server {
 class Connection implements Listener {
   // The longest request a connection may send, in characters. A message to claude can carry
   // images, so it's generous, but it keeps one connection from filling the server's memory.
-  private static readonly MAX_REQUEST = 64 * 1024 * 1024;
+  private static readonly MAX_REQUEST_LENGTH = 64 * 1024 * 1024;
 
   private readonly processes: Processes;
   private readonly log: (message: string) => void;
@@ -89,8 +89,8 @@ class Connection implements Listener {
     socket.on('data', (chunk: string) => {
       if (this.closing) return;
       for (const line of this.incoming.add(chunk)) if (line.trim()) this.handle(line);
-      if (this.incoming.isLongerThan(Connection.MAX_REQUEST)) {
-        this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST} characters, so the connection is closing.` } });
+      if (this.incoming.isLongerThan(Connection.MAX_REQUEST_LENGTH)) {
+        this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST_LENGTH} characters, so the connection is closing.` } });
         this.closing = true;
         this.incoming.drop();
         socket.end();
@@ -170,12 +170,12 @@ class Connection implements Listener {
   private answer(id: number | string, method: string, params: Params) {
     if (method === 'hello') {
       const protocol = Connection.count(params, 'protocol', 0);
-      if (protocol !== Protocol.PROTOCOL) {
-        const which = protocol < Protocol.PROTOCOL ? 'the app' : "the host's container";
-        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.PROTOCOL}: update ${which}.`);
+      if (protocol !== Protocol.VERSION) {
+        const which = protocol < Protocol.VERSION ? 'the app' : "the host's container";
+        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.VERSION}: update ${which}.`);
       }
       this.greeted = true;
-      return this.reply({ id, result: { protocol: Protocol.PROTOCOL } });
+      return this.reply({ id, result: { protocol: Protocol.VERSION } });
     }
     if (!this.greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
     const { processes } = this;

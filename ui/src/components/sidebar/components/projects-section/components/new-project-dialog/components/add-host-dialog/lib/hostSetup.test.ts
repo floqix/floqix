@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { HostSetup } from './hostSetup.ts';
 
 // The shell's mark that a command goes on to the next line, for each system.
-const GOES_ON = { linux: '\\', macos: '\\', windows: '`' };
+const LINE_CONTINUATION = { linux: '\\', macos: '\\', windows: '`' };
 
 // An app key, as AppKey gives it.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
@@ -77,11 +77,11 @@ test("docker run goes on to the key's line with the shell's own mark", () => {
     return {
       system,
       runs: first >= 0,
-      notGoingOn: lines.slice(first, -1).filter((line) => !line.endsWith(` ${GOES_ON[system]}`)),
-      lastGoesOn: Boolean(lines.at(-1)?.endsWith(GOES_ON[system])),
+      notContinued: lines.slice(first, -1).filter((line) => !line.endsWith(` ${LINE_CONTINUATION[system]}`)),
+      lastContinued: Boolean(lines.at(-1)?.endsWith(LINE_CONTINUATION[system])),
     };
   });
-  const expected = systems.map((system) => ({ system, runs: true, notGoingOn: [], lastGoesOn: false }));
+  const expected = systems.map((system) => ({ system, runs: true, notContinued: [], lastContinued: false }));
   assert.deepEqual(found, expected);
 });
 

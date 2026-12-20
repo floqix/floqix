@@ -11,13 +11,13 @@ import { Fragment, memo, useCallback, useMemo, useRef, useSyncExternalStore } fr
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
-import { BackgroundCommands, type CommandCall } from '@/components/claude-input/lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { Rollback } from '@/components/claude-input/lib/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
 import type { ChatMessage, Step, ToolStep } from '@/lib/bridge';
-import { ClaudeSteps } from './claudeSteps';
+import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
-import { CommandStep } from './components/CommandStep';
+import { BackgroundCommandStep } from './components/BackgroundCommandStep';
 import { JumpToLatest } from './components/JumpToLatest';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
@@ -89,14 +89,14 @@ type TextOrThinking = Exclude<Step, ToolStep>;
 type TurnItem =
   | { kind: 'run'; key: string; steps: ToolStep[] }
   | { kind: 'write'; key: string; step: ToolStep }
-  | { kind: 'command'; key: string; step: CommandCall }
+  | { kind: 'background-command'; key: string; step: BackgroundCommandCall }
   | { kind: 'text' | 'thinking'; key: string; step: TextOrThinking }
   | AgentItem;
 
 // A turn's steps as the chat draws them, in order: back-to-back tool calls as one run
 // ({ kind: 'run', key, steps }); on its own each file Claude changed ('write'), each
-// command it ran in the background ('command'), each stretch of text Claude wrote
-// ('text') and each thinking summary ('thinking'), as { kind, key, step }; and each
+// command it ran in the background ('background-command'), each stretch of text Claude
+// wrote ('text') and each thinking summary ('thinking'), as { kind, key, step }; and each
 // subagent, its call with the steps it took (those whose parent is the call), as
 // { kind: 'agent', key, step, steps }. A run keeps its first step's ID as its key, so it
 // stays the same element as more steps join it.
@@ -110,8 +110,8 @@ function turnItems(steps: Step[]) {
       const item: AgentItem = { kind: 'agent', key: step.id, step, steps: [] };
       agents.set(step.id, item);
       items.push(item);
-    } else if (BackgroundCommands.isCommandCall(step)) {
-      items.push({ kind: 'command', key: step.id, step });
+    } else if (BackgroundCommands.isBackgroundCommandCall(step)) {
+      items.push({ kind: 'background-command', key: step.id, step });
     } else if (step.type === 'tool' && step.kind !== 'write') {
       const last = items.at(-1);
       if (last?.kind === 'run') last.steps.push(step);
@@ -131,8 +131,8 @@ function turnItems(steps: Step[]) {
 // in the background, which runs on after the turn as a subagent does; and a run holding
 // a call that failed.
 function staysInView(item: TurnItem) {
-  if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'command') return true;
-  return item.kind === 'run' && item.steps.some(ClaudeSteps.isFailedCall);
+  if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'background-command') return true;
+  return item.kind === 'run' && item.steps.some(StepLabels.isFailedCall);
 }
 
 // Text Claude wrote between its steps, or a summary of its thinking (step), drawn as a
@@ -154,7 +154,7 @@ export function renderStepText(step: TextOrThinking, cwd: string | undefined) {
 // the rest of the turn, or 8px in the fold. A file Claude changed is named by its path
 // from the folder Claude works in (cwd), and text Claude wrote is drawn by renderText
 // (see renderStepText). enter fades in a run as it forms, while Claude works, and a
-// subagent's steps as they come. The step the live row names (onLiveRow, see
+// subagent's steps as they come. The step the live row names (liveRowStep, see
 // LiveStep.useLiveStep) is left out until it moves up from there. A command in the
 // background opens its card through onOpenCommand, given its step's ID.
 function renderItems(
@@ -163,17 +163,17 @@ function renderItems(
   enter: boolean,
   renderText: (step: TextOrThinking) => ReactNode,
   onOpenCommand?: (id: string) => void,
-  onLiveRow?: ToolStep,
+  liveRowStep?: ToolStep,
 ) {
   return items.map((item) => {
     if (item.kind === 'run') {
-      const shown = item.steps.filter((step) => step !== onLiveRow);
+      const shown = item.steps.filter((step) => step !== liveRowStep);
       return shown.length > 0 && <StepRun key={item.key} steps={shown} enter={enter} />;
     }
-    if (item.kind === 'write') return item.step !== onLiveRow && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
-    if (item.kind === 'command') {
+    if (item.kind === 'write') return item.step !== liveRowStep && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
+    if (item.kind === 'background-command') {
       const { id } = item.step;
-      return item.step !== onLiveRow && <CommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
+      return item.step !== liveRowStep && <BackgroundCommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
     }
     if (item.kind === 'agent') {
       return <AgentStep key={item.key} step={item.step} steps={item.steps} live={enter} renderText={renderText} />;
@@ -188,7 +188,8 @@ function renderItems(
 // answer is a reply, what went wrong (see TurnError), or that you stopped it (see
 // TurnStopped). A note with no time, such as one saying the app closed before the answer
 // came, has no heading. working says whether Claude is working on a later message,
-// latest whether this is the latest answer, and last whether the conversation ends here.
+// latest whether this is the latest answer, and endsConversation whether the
+// conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
 // Rollback.points), which gives a reply its row even when it has no text to copy, so a
 // turn that only changed files isn't left without a way back.
@@ -204,7 +205,7 @@ interface TurnProps {
   cwd: string | undefined;
   working: boolean;
   latest: boolean;
-  last: boolean;
+  endsConversation: boolean;
   rollbackable: boolean;
   reduceMotion: boolean | null;
   renderText: (step: TextOrThinking) => ReactNode;
@@ -219,7 +220,7 @@ const Turn = memo(function Turn({
   cwd,
   working,
   latest,
-  last,
+  endsConversation,
   rollbackable,
   reduceMotion,
   renderText,
@@ -259,7 +260,7 @@ const Turn = memo(function Turn({
           ) : rollback ? (
             <ReplyActions onRollback={rollback} onFork={fork} working={working} latest={latest} />
           ) : (
-            last && !working && ANSWER_ROW
+            endsConversation && !working && ANSWER_ROW
           )}
         </div>
       ) : message.role === 'stopped' ? (
@@ -271,7 +272,7 @@ const Turn = memo(function Turn({
   );
 });
 
-// waitingSince is when the prompt Claude is working on was sent (a Date.now() time), or
+// workingSince is when the prompt Claude is working on was sent (a Date.now() time), or
 // null while it isn't working on one, and steps the steps it has taken on it so far. cwd
 // is the folder Claude works in, the project's, if the chat is in one. A reply, or a
 // turn you stopped, that the conversation can be rolled back to before (see
@@ -285,7 +286,7 @@ const Turn = memo(function Turn({
 // its step's ID.
 interface MessageListProps {
   messages: ChatMessage[];
-  waitingSince: number | null;
+  workingSince: number | null;
   steps?: Step[];
   cwd: string | undefined;
   onRollback?: (index: number) => void;
@@ -293,20 +294,20 @@ interface MessageListProps {
   onOpenCommand?: (id: string) => void;
 }
 
-export function MessageList({ messages, waitingSince, steps = [], cwd, onRollback, onFork, onOpenCommand }: MessageListProps) {
+export function MessageList({ messages, workingSince, steps = [], cwd, onRollback, onFork, onOpenCommand }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   // Keeps you at the end of the conversation while you're there, with your latest
   // message near the top, and brings you back to it when you send one (see FollowEnd).
-  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, waitingSince !== null);
+  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, workingSince !== null);
   // Where the minimap's ticks go and which turn you're reading.
   const minimap = Minimap.useTurnMinimap(listRef, contentRef);
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);
   // The step the live row names while Claude works on it, if any (see LiveStep).
-  const liveStep = LiveStep.useLiveStep(steps, waitingSince !== null);
+  const liveStep = LiveStep.useLiveStep(steps, workingSince !== null);
   // Where the latest answer is in messages, whose fork, while Claude isn't working, gets
   // the files as that answer left them.
   const latestAnswer = messages.findLastIndex((message) => message.role !== 'user');
@@ -382,9 +383,9 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
               message={message}
               index={index}
               cwd={cwd}
-              working={waitingSince !== null}
+              working={workingSince !== null}
               latest={index === latestAnswer}
-              last={index === messages.length - 1}
+              endsConversation={index === messages.length - 1}
               rollbackable={rollbackable.has(index)}
               reduceMotion={reduceMotion}
               renderText={renderText}
@@ -393,21 +394,21 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
               onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
             />
           ))}
-          {waitingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep)}
+          {workingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep)}
           {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
               Keyed by when the prompt was sent, so each prompt gets a row of its own. A
               file Claude changes is named there by its path, which wraps. */}
           <AnimatePresence mode="popLayout">
-            {waitingSince !== null && (
+            {workingSince !== null && (
               <motion.div
-                key={waitingSince}
+                key={workingSince}
                 exit={{ opacity: 0 }}
                 transition={reduceMotion ? { duration: 0 } : LEAVE}
               >
                 <ThinkingRow
-                  startedAt={waitingSince}
-                  step={liveStep && ClaudeSteps.liveStepText(liveStep, cwd)}
-                  settled={liveStep !== undefined && !ClaudeSteps.stepInProgress(liveStep)}
+                  startedAt={workingSince}
+                  stepText={liveStep && StepLabels.liveStepText(liveStep, cwd)}
+                  settled={liveStep !== undefined && !StepLabels.stepInProgress(liveStep)}
                   wraps={liveStep?.kind === 'write'}
                 />
               </motion.div>
@@ -418,7 +419,7 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
             when the list is at its end (FollowEnd sizes it). */}
         <div ref={spacerRef} aria-hidden="true" className="pointer-events-none" />
       </div>
-      <TurnMinimap minimap={minimap} messages={messages} onInput={follow.pause} onJump={follow.jumping} />
+      <TurnMinimap minimap={minimap} messages={messages} onUserScroll={follow.pause} onJump={follow.jumping} />
       {/* Over the middle of the conversation's column, wherever the column sits: a row
           as wide as the list inside its padding, at its foot, holding the column. */}
       {!following && !atEnd && (

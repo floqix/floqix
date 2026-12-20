@@ -20,7 +20,7 @@ const ORANGE = 'text-warning';
 // short (cut), an orange note under it says so. It draws the change under each file
 // Claude changes (WriteStep, in message-list/) and under each edit a subagent makes
 // (TimelineStep, in agent-step/), and the change Claude asks to make (PermissionPrompt,
-// in text-box/). There it's short: it scrolls once it's taller than 128px, to leave room
+// in text-box/). There it's compact: it scrolls once it's taller than 128px, to leave room
 // for the conversation. Its corners are rounded, so the canvas it's drawn on doesn't
 // show around them on a white card.
 //
@@ -34,16 +34,16 @@ const ORANGE = 'text-warning';
 interface DiffProps {
   patch: string;
   cut?: boolean;
-  short?: boolean;
+  compact?: boolean;
 }
 
-export const Diff = memo(function Diff({ patch, cut = false, short = false }: DiffProps) {
+export const Diff = memo(function Diff({ patch, cut = false, compact = false }: DiffProps) {
   return (
     <div className="mt-0.5 mb-1 overflow-hidden rounded-lg bg-background">
       <div
         className={[
           'overflow-auto rounded-lg border border-border bg-background py-1 font-mono text-small-code [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]',
-          short ? 'max-h-32' : 'max-h-64',
+          compact ? 'max-h-32' : 'max-h-64',
         ].join(' ')}
       >
         <div className="w-max min-w-full">

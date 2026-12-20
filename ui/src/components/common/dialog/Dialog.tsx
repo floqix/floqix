@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ArrowLeft, X } from '@mynaui/icons-react';
 import { Dialog as RadixDialog } from 'radix-ui';
+import { DialogFocus } from './lib/dialogFocus';
 
 // What the buttons share, whatever their size: 8px corners, a fill (--button-color) with
 // a 1px edge 13% darker, a faint light line along the top inside and a dark one along the
@@ -43,12 +44,6 @@ export const DialogClose = RadixDialog.Close;
 const QUIET_BUTTON =
   'isolate inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none select-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:text-foreground focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:before:inset-0 motion-reduce:before:transition-none!';
 
-// The text box of the chat on screen, as TextBox labels it, for focus to go to when what
-// it would go back to is gone.
-function shownPrompt() {
-  return Array.from(document.querySelectorAll<HTMLTextAreaElement>('textarea[aria-label="Prompt"]')).find((box) => box.checkVisibility());
-}
-
 // A popup over the window while open is set, titled title, with description in grey
 // under the title when there is one, and then its body (children), such as fields and
 // its buttons. The ✕, Escape or a click outside close it through onOpenChange(false).
@@ -67,8 +62,8 @@ function shownPrompt() {
 // Claude Code extension for VS Code draws its cards, goes back through
 // onOpenChange(false), as Escape and a click outside do. As the user asked, every popup
 // keeps its ✕ all the same, which there closes both it and the popup under it, through
-// onClose. With closeDisabled, such as while what it asked for is under way, the ✕ and
-// the arrow are disabled.
+// onCloseBoth. With closeDisabled, such as while what it asked for is under way, the ✕
+// and the arrow are disabled.
 //
 // focusOnOpen is the element to focus when it opens, such as the button it's for; by
 // default its first field or button. With none, or when the button that had focus goes,
@@ -85,7 +80,7 @@ interface DialogProps {
   description?: ReactNode;
   wide?: boolean;
   back?: boolean;
-  onClose?: () => void;
+  onCloseBoth?: () => void;
   closeDisabled?: boolean;
   focusOnOpen?: RefObject<HTMLElement | null>;
   returnFocusTo?: RefObject<HTMLElement | null>;
@@ -101,7 +96,7 @@ export function Dialog({
   description,
   wide = false,
   back = false,
-  onClose,
+  onCloseBoth,
   closeDisabled = false,
   focusOnOpen,
   returnFocusTo,
@@ -109,15 +104,7 @@ export function Dialog({
   focusOnClose,
   children,
 }: DialogProps) {
-  const returnTo = useRef<HTMLElement | null>(null);
-
-  // Before the dialog takes focus: a control reached with the keyboard gets it back. One
-  // that was clicked doesn't, as its tooltip would show.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const active = document.activeElement;
-    returnTo.current = active instanceof HTMLElement && active.matches(':focus-visible') ? active : null;
-  }, [open]);
+  const focus = DialogFocus.useDialogFocus(open);
 
   function handleOpenAutoFocus(event: Event) {
     if (!focusOnOpen?.current) return;
@@ -127,16 +114,13 @@ export function Dialog({
 
   // The ✕ of a popup over another closes both (see back above).
   function handleCloseBoth() {
-    if (onClose) onClose();
+    if (onCloseBoth) onCloseBoth();
     else onOpenChange(false);
   }
 
   function handleCloseAutoFocus(event: Event) {
     event.preventDefault();
-    const back = [focusOnClose?.current, ...(focusPromptOnClose ? [] : [returnTo.current, returnFocusTo?.current])].find(
-      (element) => element?.isConnected,
-    );
-    (back ?? shownPrompt())?.focus();
+    focus.giveBack(focusOnClose?.current, returnFocusTo?.current, focusPromptOnClose);
   }
 
   return (

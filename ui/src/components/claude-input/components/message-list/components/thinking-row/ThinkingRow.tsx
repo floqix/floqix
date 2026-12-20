@@ -28,18 +28,18 @@ const BEAT: Keyframe[] = [
   { offset: 1, opacity: 0.2 },
 ];
 
-// The outer dot at place step in the trail. Each starts its beat a twelfth of a lap
+// An outer dot, by its place in the trail. Each starts its beat a twelfth of a lap
 // (100ms) after the dot before it, so about four are lit at once and the light travels
 // round the edge. The delays are negative, so the light is already moving on the first
 // frame instead of starting from a dark grid. The beat runs with element.animate rather
 // than as a CSS animation, so it keeps off the page's main thread (see
 // LoopAnimation.useLoopAnimation).
 interface TrailDotProps {
-  step: number;
+  place: number;
 }
 
-function TrailDot({ step }: TrailDotProps) {
-  const beat = LoopAnimation.useLoopAnimation<HTMLSpanElement>(BEAT, { duration: LAP_MS, delay: (step * LAP_MS) / TRAIL.length - LAP_MS });
+function TrailDot({ place }: TrailDotProps) {
+  const beat = LoopAnimation.useLoopAnimation<HTMLSpanElement>(BEAT, { duration: LAP_MS, delay: (place * LAP_MS) / TRAIL.length - LAP_MS });
   return <span ref={beat} className="thinking-dot thinking-dot-outer" />;
 }
 
@@ -92,7 +92,7 @@ function Sweep({ children }: SweepProps) {
 // don't announce it every second.
 //
 // While Claude runs a tool, the row names that step in place of "Thinking", as its own
-// row would ("Reading a.ts", step), with the band sweeping across it; and for the
+// row would ("Reading a.ts", stepText), with the band sweeping across it; and for the
 // moment a finished step stays on the row (settled), it says what the step did ("Read
 // a.ts") in plain grey. A long name is cut short with an ellipsis, all but a file
 // Claude changes (wraps), which is named by its path, as its own row names it (see
@@ -100,12 +100,12 @@ function Sweep({ children }: SweepProps) {
 // the row growing a line at a time, and the time follows its end.
 interface ThinkingRowProps {
   startedAt: number;
-  step?: string;
+  stepText?: string;
   settled?: boolean;
   wraps?: boolean;
 }
 
-export function ThinkingRow({ startedAt, step, settled = false, wraps = false }: ThinkingRowProps) {
+export function ThinkingRow({ startedAt, stepText, settled = false, wraps = false }: ThinkingRowProps) {
   const worked = TimeSince.useTimeSince(startedAt);
 
   return (
@@ -113,8 +113,8 @@ export function ThinkingRow({ startedAt, step, settled = false, wraps = false }:
       <span aria-hidden="true" className="flex h-5 w-3 shrink-0 items-center justify-start text-chat-muted">
         <span className="thinking-lattice">
           {Array.from({ length: 16 }, (_, dot) => {
-            const step = TRAIL.indexOf(dot);
-            return step < 0 ? <span key={dot} className="thinking-dot" /> : <TrailDot key={dot} step={step} />;
+            const place = TRAIL.indexOf(dot);
+            return place < 0 ? <span key={dot} className="thinking-dot" /> : <TrailDot key={dot} place={place} />;
           })}
         </span>
       </span>
@@ -126,8 +126,8 @@ export function ThinkingRow({ startedAt, step, settled = false, wraps = false }:
           role="status"
           className={`thinking-label ${wraps ? 'thinking-label-wraps break-all' : 'min-w-0 truncate'} ${settled ? 'thinking-label-settled' : ''}`}
         >
-          {step ?? 'Thinking'}
-          {!wraps && !settled && <Sweep>{step ?? 'Thinking'}</Sweep>}
+          {stepText ?? 'Thinking'}
+          {!wraps && !settled && <Sweep>{stepText ?? 'Thinking'}</Sweep>}
         </span>
         <span aria-hidden="true" className={`shrink-0 text-chat-muted ${wraps ? 'ml-2' : ''}`}>
           ·

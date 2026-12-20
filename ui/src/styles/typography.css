@@ -112,7 +112,7 @@
      src/components/claude-input/components/text-box/components/CommandsPill.tsx
      (how many commands run in the background, such as "2 commands", with
      tabular-nums) and
-     src/components/claude-input/components/message-list/components/CommandStep.tsx
+     src/components/claude-input/components/message-list/components/BackgroundCommandStep.tsx
      (how a command in the background is doing, under its step, with the last line
      it printed in font-mono) and
      src/components/claude-input/components/commands-dialog/CommandsDialog.tsx
@@ -121,7 +121,7 @@
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (on a subagent's timeline, the line under a step's title, such as "Found 3
      files", and the tick by a done todo) and
-     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     src/components/claude-input/components/agent-step/components/timeline-step/components/tool-call-box/ToolCallBox.tsx
      ("IN" and "OUT" in the box under a step) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the Esc on a permission prompt's Deny, and how many more wait, with
@@ -165,7 +165,7 @@
      (a command and what it printed, font-mono) and
      src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
      (the note in place of a tool's input or answer too big to keep) and
-     src/components/claude-input/components/agent-step/components/timeline-step/components/ToolBox.tsx
+     src/components/claude-input/components/agent-step/components/timeline-step/components/tool-call-box/ToolCallBox.tsx
      (what a step on a subagent's timeline was given and what came of it,
      font-mono) and
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
@@ -313,7 +313,7 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the hint or the problem under a field) and, in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
-     IpField.tsx (the hint or the problem under the IP address) and
+     HostAddressField.tsx (the hint or the problem under the address) and
      new-host-steps/components/SetupSnippet.tsx (the snippet that sets up a new
      host, in font-mono, as a code block in a reply) and
      src/pages/ReviewPage.tsx
@@ -367,8 +367,8 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold), and in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/:
-     AddHostDialog.tsx (its tabs, medium), components/IpField.tsx (the label over
-     the IP address, semibold), components/new-host-steps/NewHostSteps.tsx (each
+     AddHostDialog.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
+     the address, semibold), components/new-host-steps/NewHostSteps.tsx (each
      step's title, semibold) and
      components/new-host-steps/components/SetupSnippet.tsx (where to paste the
      snippet, and what it does),
@@ -428,9 +428,9 @@
      semibold while unread),
      src/components/sidebar/components/SectionHeading.tsx (the "Sessions" and "Projects" headings,
      medium, or semibold while a session under them is unread),
-     src/components/sidebar/components/PerformanceSection.tsx (the Performance
+     src/components/sidebar/components/PerformanceRow.tsx (the Performance
      row at the sidebar's foot, medium),
-     src/components/sidebar/components/SkillsSection.tsx (the Skills row over it,
+     src/components/sidebar/components/SkillsRow.tsx (the Skills row over it,
      medium),
      src/components/sidebar/components/projects-section/components/project-item/ProjectItem.tsx
      (a project's name, medium, or semibold while a session in it is unread),
@@ -441,7 +441,7 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (what you type in its fields), and in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
-     IpField.tsx (what you type in it) and
+     HostAddressField.tsx (what you type in it) and
      new-host-steps/components/SystemPicker.tsx (a system's name, medium),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
      (the "Thinking" label and its timer),
@@ -468,7 +468,7 @@
      src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium)
      and UpdatesTab.tsx (its heading, medium, and a row's words), and the
      sidebar's Settings row,
-     src/components/sidebar/components/SettingsSection.tsx (medium). */
+     src/components/sidebar/components/SettingsRow.tsx (medium). */
   --text-label: 14px;
   --text-label--line-height: 20px;
 

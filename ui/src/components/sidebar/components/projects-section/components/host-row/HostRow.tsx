@@ -13,10 +13,10 @@ import { HostMenu } from './components/HostMenu';
 // the row is there only while it has no projects (see ProjectsSection): the host's name,
 // and at its end New project, which a click opens on the host (onNewProject).
 //
-// A host just added (arriving) lights up in the blue a session's row lights up in once
+// A host just added (justAdded) lights up in the blue a session's row lights up in once
 // it's renamed (renamed-glow, see SidebarTab.css): at full strength for 150ms, then
 // fading out over a second, easing in and out, as the user picked in a design review,
-// and then onArrived. Under reduced motion it doesn't light up. ref is its button, which
+// and then onGlowEnd. Under reduced motion it doesn't light up. ref is its button, which
 // the popups that added the host give focus to as they close.
 //
 // Its ⋯ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
@@ -32,14 +32,14 @@ interface HostRowProps {
   host: Host;
   status: HostStatus;
   hasProjects: boolean;
-  arriving?: boolean;
+  justAdded?: boolean;
   onRetry: () => void;
   onNewProject: () => void;
   onRemove: () => void;
-  onArrived?: () => void;
+  onGlowEnd?: () => void;
 }
 
-export function HostRow({ ref, host, status, hasProjects, arriving = false, onRetry, onNewProject, onRemove, onArrived }: HostRowProps) {
+export function HostRow({ ref, host, status, hasProjects, justAdded = false, onRetry, onNewProject, onRemove, onGlowEnd }: HostRowProps) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const rowRef = useRef<HTMLButtonElement | null>(null);
   const offline = status === 'offline';
@@ -58,8 +58,8 @@ export function HostRow({ ref, host, status, hasProjects, arriving = false, onRe
     else onRetry();
   }
 
-  function handleArrived() {
-    onArrived?.();
+  function handleGlowEnd() {
+    onGlowEnd?.();
   }
 
   function handleRemoveRequest() {
@@ -81,10 +81,10 @@ export function HostRow({ ref, host, status, hasProjects, arriving = false, onRe
         data-host-row=""
         className="group/host relative flex h-9 w-full shrink-0 rounded-lg has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
       >
-        {arriving && (
+        {justAdded && (
           <span
             aria-hidden="true"
-            onAnimationEnd={handleArrived}
+            onAnimationEnd={handleGlowEnd}
             className="pointer-events-none absolute inset-0 animate-out rounded-[inherit] bg-renamed-glow fade-out-0 delay-150 duration-1000 ease-in-out fill-mode-both motion-reduce:hidden"
           />
         )}

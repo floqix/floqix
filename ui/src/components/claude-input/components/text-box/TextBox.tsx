@@ -1,11 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { Attachments } from '@/components/claude-input/attachments';
+import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
-import type { ContextReading, PermissionMode, PermissionRequest, SavedPaste, SentFile } from '@/lib/bridge';
+import type { ContextReading, PermissionMode, PermissionRequest, SentFile } from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
-import { SessionStore } from '@/lib/sessionStore';
-import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
 import { AgentsPill } from './components/AgentsPill';
@@ -14,21 +11,17 @@ import { AttachedFiles } from './components/attached-files/AttachedFiles';
 import { ContextMeter } from './components/context-meter/ContextMeter';
 import { EditingQueuedMessage } from './components/EditingQueuedMessage';
 import { ModelLabel } from './components/ModelLabel';
-import { PermissionModePicker, startingPermissionMode } from './components/permission-mode-picker/PermissionModePicker';
+import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';
 import { SteerMessage } from './components/queued-messages/steerMessage';
 import { SendButton } from './components/SendButton';
 import { UsageLimitSign } from './components/usage-limit-sign/UsageLimitSign';
-
-// How soon after a send Ctrl/Cmd+Enter in the empty box steers the next queued message,
-// in ms: any sooner, and it would steer the message just queued.
-const STEER_NEXT_AFTER_SEND_MS = 1000;
-
-// A file as a message carries it: without the box's own ID for it.
-function payload(files: AttachedFile[]): SentFile[] {
-  return files.map(({ name, size, path, preview }) => ({ name, size, path, preview }));
-}
+import { MessageFiles } from './lib/messageFiles';
+import { PermissionCardFocus } from './lib/permissionCardFocus';
+import { RecentSend } from './lib/recentSend';
+import { SendKeys } from './lib/sendKeys';
+import { TextBoxContents } from './lib/textBoxContents';
 
 // The box you type a message into. Enter, or a click on the arrow button, hands the
 // message, the permission mode picked beside the button and the files attached to it
@@ -84,7 +77,7 @@ function payload(files: AttachedFile[]): SentFile[] {
 // account nears its usage limit (see UsageLimitSign).
 //
 // What you're writing, its files and the mode picked are kept for the chat of the tab
-// numbered tabId as they change (see SessionStore.kept), so a box that starts over
+// numbered tabId as they change (see TextBoxContents), so a box that starts over
 // with its chat, as when a change to its code is hot-loaded under npm run dev, has them
 // still. An edit of a queued message ends then, and leaves the message as it was.
 //
@@ -156,14 +149,18 @@ export function TextBox({
   onSkillsChange,
   onOpenSkills,
 }: TextBoxProps) {
-  // What the box had when its chat last kept it (see above), or undefined.
-  // Where the box keeps what you write (see SessionStore).
-  const sessionStore = SessionStore.useSessionStore();
-  const [opening] = useState(() => sessionStore.kept(tabId, 'draft'));
-  const [draft, setDraft] = useState(opening?.text ?? '');
-  const [permissionMode, setPermissionMode] = useState(opening?.permissionMode ?? startingPermissionMode);
-  // Each is { id, name, size, path, preview }: preview is an image's picture.
-  const [files, setFiles] = useState(opening?.files ?? []);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const asking = permissions.length > 0;
+  // Once nothing waits on you, the box is back, and so is the cursor in it (see
+  // PermissionCardFocus).
+  PermissionCardFocus.useReturnToBox(asking, textareaRef);
+  // What's in the box, as its chat last kept it, and the text and files of a queued
+  // message while you edit it (see TextBoxContents). An edit beginning or ending puts
+  // the cursor in the box.
+  const contents = TextBoxContents.useTextBoxContents(tabId, editing, () => textareaRef.current?.focus());
+  const draft = contents.draft();
+  const files = contents.files();
+  const permissionMode = contents.permissionMode();
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.
   const [modifierHeld, setModifierHeld] = useState(false);
@@ -174,66 +171,25 @@ export function TextBox({
   // QueuedMessages can tell a press it hasn't acted on yet.
   const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const lastSentAt = useRef(0);
-  // What you were writing when an edit began, put back when it ends; and the ID of the
-  // queued message the box holds.
-  const setAside = useRef<{ draft: string; files: AttachedFile[] } | null>(null);
-  const shownEdit = useRef<string | null>(null);
+  // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
+  const recentSend = RecentSend.useRecentSend();
   const text = draft.trim();
   const sendable = text !== '' || files.length > 0;
   const stops = working && !sendable && !editing;
   const steers = working && modifierHeld && !editing;
   const editingId = editing?.id ?? null;
-  const asking = permissions.length > 0;
-  // Whether Claude waited on you as of the last render, to tell when it stops.
-  const wasAsking = useRef(asking);
   // What the button does, for screen readers.
   let buttonLabel = working ? 'Queue message' : 'Send message';
   if (stops) buttonLabel = stopping ? 'Stopping turn' : 'Stop turn';
   else if (editing) buttonLabel = 'Save edit';
   else if (steers) buttonLabel = 'Steer message';
 
-  // An edit beginning or ending swaps what the box holds. Only a change of edit does:
-  // the box runs this again each time its tab is shown, which must leave it as it is.
-  useLayoutEffect(() => {
-    if (editingId === shownEdit.current) return;
-    if (editingId && editing) {
-      setAside.current ??= { draft, files };
-      setDraft(editing.text);
-      // The files are the queued message's, so taking one off mustn't throw its picture away.
-      setFiles(editing.files.map((file) => ({ ...file, id: crypto.randomUUID(), queued: true })));
-    } else if (setAside.current) {
-      setDraft(setAside.current.draft);
-      setFiles(setAside.current.files);
-      setAside.current = null;
-    }
-    shownEdit.current = editingId;
-    textareaRef.current?.focus();
-  }, [editingId]);
-
-  // Once nothing waits on you, the box is back, and so is the cursor in it, unless the
-  // focus went somewhere else meanwhile: the card it stood in for had it.
-  useEffect(() => {
-    const answered = wasAsking.current && !asking;
-    wasAsking.current = asking;
-    if (answered && (!document.activeElement || document.activeElement === document.body)) textareaRef.current?.focus();
-  }, [asking]);
-
-  // Keeps what you're writing (see above): during an edit, what you set aside for it,
-  // as the queued message stays in the queue.
-  useEffect(() => {
-    const writing = setAside.current ? { text: setAside.current.draft, files: setAside.current.files } : { text: draft, files };
-    sessionStore.keep(tabId, 'draft', { ...writing, permissionMode });
-  }, [draft, files, permissionMode, editingId]);
-
   function send() {
     if (!sendable || unavailable !== undefined) return;
-    onSend(text, permissionMode, payload(files));
-    setDraft('');
+    onSend(text, permissionMode, MessageFiles.asSent(files));
     // The pictures go with the message, which shows them, so they're kept.
-    setFiles([]);
-    lastSentAt.current = Date.now();
+    contents.clear();
+    recentSend.record();
     // A click leaves the focus on the button, which the empty box then
     // disables, so put the cursor back in the box for the next message.
     textareaRef.current?.focus();
@@ -244,14 +200,13 @@ export function TextBox({
     const steeredDraft = draft;
     const steeredFiles = files;
     setSteering(true);
-    const result = await SteerMessage.send(runId, { id: crypto.randomUUID(), text, files: payload(files) }, onSteered);
+    const result = await SteerMessage.send(runId, { id: crypto.randomUUID(), text, files: MessageFiles.asSent(files) }, onSteered);
     setSteering(false);
     textareaRef.current?.focus();
     if (result.error) return;
     // Anything typed while it went stays.
-    setDraft((current) => (current === steeredDraft ? '' : current));
-    setFiles((current) => (current === steeredFiles ? [] : current));
-    lastSentAt.current = Date.now();
+    contents.clearUnlessChanged(steeredDraft, steeredFiles);
+    recentSend.record();
   }
 
   // A press leaves the focus on the button, which turns back into the disabled send
@@ -265,7 +220,7 @@ export function TextBox({
   // An edit can't be emptied: deleting the message from the queue does that.
   function saveEdit() {
     if (!sendable) return;
-    onSaveEdit(text, payload(files));
+    onSaveEdit(text, MessageFiles.asSent(files));
   }
 
   function submit() {
@@ -275,23 +230,16 @@ export function TextBox({
   }
 
   // Adds files picked or dropped (File objects), leaving out any already attached and
-  // any that aren't on disk, such as text dragged from a web page.
+  // any that aren't on disk (see MessageFiles.fromPicked).
   function attach(picked: File[]) {
-    const added: AttachedFile[] = [];
-    for (const file of picked) {
-      const path = window.files.pathOf(file);
-      if (!path || [...files, ...added].some((attached) => attached.path === path)) continue;
-      const preview = Attachments.isImageFile(file.name) ? URL.createObjectURL(file) : undefined;
-      added.push({ id: crypto.randomUUID(), name: file.name, size: file.size, path, preview });
-    }
-    if (added.length > 0) setFiles([...files, ...added]);
+    contents.attach(MessageFiles.fromPicked(picked, files));
     textareaRef.current?.focus();
   }
 
   // Pasting files attaches them, as the Claude Code extension for VS Code does, which the
   // user asked for: one copied in the system's file manager as if it were dropped, and a
   // picture from the clipboard, which isn't on disk, once it's saved there (see
-  // window.files.savePasted), from where it goes as a dropped file does. A copy that
+  // MessageFiles.savePicture), from where it goes as a dropped file does. A copy that
   // holds text as well, as from Excel or Word, pastes its text too, which the user
   // chose over the extension, where only the files go in. A paste without files pastes
   // its text as usual. A picture that lands after its message has gone stays in the box,
@@ -300,52 +248,33 @@ export function TextBox({
     const pasted = Array.from(event.clipboardData.files);
     if (pasted.length === 0) return;
     if (!event.clipboardData.getData('text/plain')) event.preventDefault();
-    const pictures = pasted.filter((file) => !window.files.pathOf(file));
+    const pictures = MessageFiles.notOnDisk(pasted);
     if (pictures.length < pasted.length) attach(pasted);
     for (const picture of pictures) {
-      let saved: SavedPaste;
-      try {
-        saved = await window.files.savePasted(picture);
-      } catch (error) {
-        saved = { error: error instanceof Error ? error.message : String(error) };
-      }
-      if (saved.error !== undefined) {
-        console.error(`Couldn't attach the pasted ${picture.name}: ${saved.error}`);
-        continue;
-      }
-      const file = { id: crypto.randomUUID(), name: saved.name, size: picture.size, path: saved.path, preview: URL.createObjectURL(picture) };
-      setFiles((current) => [...current, file]);
+      const file = await MessageFiles.savePicture(picture);
+      if (file) contents.attach([file]);
     }
   }
 
-  function remove(id: string) {
-    const removed = files.find((file) => file.id === id);
-    if (removed?.preview && !removed.queued) URL.revokeObjectURL(removed.preview);
-    setFiles(files.filter((file) => file.id !== id));
-  }
-
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    setModifierHeld(event.metaKey || event.ctrlKey);
+    setModifierHeld(SendKeys.holdsSteer(event));
     if (event.key === 'Escape' && editing) {
       event.preventDefault();
       onCancelEdit();
       return;
     }
-    // Shift+Enter adds a line break, and an Enter that confirms an input-method
-    // composition is left alone.
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (!SendKeys.isSend(event)) return;
     event.preventDefault();
-    const modifier = event.metaKey || event.ctrlKey;
     if (editing) saveEdit();
-    else if (!modifier || !working) send();
+    else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
-    else if (unavailable === undefined && queue.length > 0 && !event.repeat && Date.now() - lastSentAt.current >= STEER_NEXT_AFTER_SEND_MS) {
+    else if (unavailable === undefined && queue.length > 0 && !event.repeat && !recentSend.isRecent()) {
       setSteerNextRequest(steerNextIds.newId());
     }
   }
 
   function handleKeyUp(event: KeyboardEvent<HTMLTextAreaElement>) {
-    setModifierHeld(event.metaKey || event.ctrlKey);
+    setModifierHeld(SendKeys.holdsSteer(event));
   }
 
   // A press on the box around the text, such as beside the button, puts the
@@ -361,10 +290,9 @@ export function TextBox({
     textareaRef.current?.focus();
   }
 
-  // Only a drag that carries files can be dropped here; text dragged into the box
-  // goes into it as usual.
+  // Only a drag that carries files can be dropped here (see MessageFiles.isFileDrag).
   function handleDragOver(event: DragEvent<HTMLFormElement>) {
-    if (!event.dataTransfer.types.includes('Files')) return;
+    if (!MessageFiles.isFileDrag(event.dataTransfer)) return;
     event.preventDefault();
     setDragging(true);
   }
@@ -373,16 +301,11 @@ export function TextBox({
     setDragging(false);
   }
 
-  // A folder in the drop is left out: only files attach.
   function handleDrop(event: DragEvent<HTMLFormElement>) {
     setDragging(false);
-    if (!event.dataTransfer.types.includes('Files')) return;
+    if (!MessageFiles.isFileDrag(event.dataTransfer)) return;
     event.preventDefault();
-    const dropped = Array.from(event.dataTransfer.items)
-      .filter((item) => item.kind === 'file' && !item.webkitGetAsEntry()?.isDirectory)
-      .map((item) => item.getAsFile())
-      .filter((file) => file !== null);
-    attach(dropped);
+    attach(MessageFiles.dropped(event.dataTransfer));
   }
 
   return (
@@ -405,7 +328,7 @@ export function TextBox({
           runId={runId}
           request={permissions[0]}
           more={permissions.length - 1}
-          onModeChange={setPermissionMode}
+          onModeChange={contents.setPermissionMode}
         />
       )}
       {/* Hidden rather than left out while Claude waits on you, so it keeps its place in
@@ -425,7 +348,7 @@ export function TextBox({
         className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
         {editing && <EditingQueuedMessage onCancel={onCancelEdit} />}
-        {files.length > 0 && <AttachedFiles files={files} onRemove={remove} />}
+        {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
         {/* Body text with the text box's line height (see src/styles/typography.css).
             The text is in near-black (foreground) and the hint in grey (muted-foreground).
             It starts one line tall and grows with its text up to ten lines (10lh, with
@@ -441,7 +364,7 @@ export function TextBox({
           autoFocus
           aria-label="Prompt"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => contents.write(event.target.value)}
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
@@ -462,7 +385,7 @@ export function TextBox({
             <ModelLabel />
             <UsageLimitSign />
           </div>
-          <PermissionModePicker mode={permissionMode} onChange={setPermissionMode} />
+          <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
           <SendButton
             disabled={stops ? stopping : !sendable || steering || unavailable !== undefined}
             steer={steers}

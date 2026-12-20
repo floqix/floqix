@@ -6,7 +6,6 @@ import { useState, type ReactNode, type RefObject } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
-import { Subagents } from '@/components/claude-input/subagents';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { ToolTitle } from '@/components/claude-input/toolTitle';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
@@ -25,9 +24,9 @@ function toolCalls(steps: Step[]) {
 // A subagent (subagent, see Subagent) and what it's done, in a popup over the map, titled
 // with its dot and name. Under the title, in the grey: its state, its type, its model and
 // whether it works in the foreground or the background, such as "Working ·
-// general-purpose · Opus 5.5 · foreground"; who started it, "Spawned by the main agent"
-// or by the subagent that did (parent); and its figures (see MapText.agentFigures),
-// counting up each second while it works (now).
+// general-purpose · Opus 5.5 · foreground" (see MapText.agentFacts); who started it,
+// "Spawned by the main agent" or by the subagent that did (parent); and its figures (see
+// MapText.agentFigures), counting up each second while it works (now).
 //
 // Under them, while it works, what it's doing now (see NowLine); once it failed, why; and
 // once it finished, its last words, its report, drawn by renderText as the conversation
@@ -57,16 +56,10 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
   const { call, state, steps, live } = subagent;
   const details = call.agent;
   const working = state === 'working';
-  const prompt = typeof call.input?.prompt === 'string' && call.input.prompt ? `${call.input.prompt}${call.input.promptCut ? '…' : ''}` : '';
-  const failure = state === 'failed' && typeof call.result === 'string' && call.result.trim() ? call.result.trim() : '';
-  const report = state === 'finished' ? steps.findLast((step): step is TextStep => step.type === 'text') : undefined;
+  const prompt = MapText.agentPrompt(subagent);
+  const failure = MapText.agentFailure(subagent);
+  const report = MapText.agentReport(subagent);
   const calls = toolCalls(steps);
-  const facts = [
-    Subagents.STATE_LABELS[state],
-    details?.type,
-    details?.model,
-    details?.background === undefined ? undefined : details.background ? 'background' : 'foreground',
-  ].filter((fact) => fact !== undefined);
   const figures = MapText.agentFigures(subagent, now);
 
   function handleOpenChange(next: boolean) {
@@ -80,7 +73,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
       open={open}
       onOpenChange={handleOpenChange}
       back
-      onClose={onClose}
+      onCloseBoth={onClose}
       wide={transcript}
       returnFocusTo={returnFocusTo}
       title={
@@ -91,7 +84,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
       }
       description={
         <>
-          <span className="block">{facts.join(' · ')}</span>
+          <span className="block">{MapText.agentFacts(subagent)}</span>
           <span className="block">Spawned by {parent ? MapText.agentName(parent) : 'the main agent'}</span>
           {figures && <span className="block tabular-nums">{figures}</span>}
         </>
@@ -112,7 +105,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
                 </pre>
               </Section>
             )}
-            <Section title={`Tool calls (${callCount(calls.length, details?.toolUses, working)})`} defaultOpen>
+            <Section title={`Tool calls (${MapText.callCount(calls.length, details?.toolUses, working)})`} defaultOpen>
               {calls.length > 0 && (
                 <ul className="mt-2 flex flex-col gap-1">
                   {calls.map((each) => (
@@ -130,14 +123,6 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
       </div>
     </Dialog>
   );
-}
-
-// How many tool calls the card lists (shown), and how many claude says the subagent has
-// made (made), when it says more: "3", or "3 of 14 shown". While the subagent works, the
-// calls it's making are still on their way, so the extension says so only when more than
-// ten are missing.
-function callCount(shown: number, made: number | undefined, working: boolean) {
-  return made !== undefined && made - shown > (working ? 10 : 0) ? `${shown} of ${made} shown` : String(shown);
 }
 
 // A tool call, as the extension names it on the card (see ToolTitle.of): its tool's name,

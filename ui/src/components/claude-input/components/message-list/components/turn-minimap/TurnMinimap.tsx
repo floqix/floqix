@@ -23,7 +23,7 @@ import { FirstAppearance } from './lib/firstAppearance';
 // - The wheel over the column scrolls the list. With the keyboard on the column, the
 //   arrows move 48px, Page Up and Page Down most of a screen, Home and End to the ends.
 // - Any of these first stops the list following the newest message, as your own
-//   scrolling would (onInput); pressing a tick, as a jump (onJump), which the list
+//   scrolling would (onUserScroll); pressing a tick, as a jump (onJump), which the list
 //   doesn't return from by itself, even close to the end while Claude works.
 //
 // It shows as soon as there's a turn, even before the list needs to scroll. As the user
@@ -38,11 +38,11 @@ import { FirstAppearance } from './lib/firstAppearance';
 interface TurnMinimapProps {
   minimap: Minimap;
   messages: ChatMessage[];
-  onInput: () => void;
+  onUserScroll: () => void;
   onJump: () => void;
 }
 
-export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapProps) {
+export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMinimapProps) {
   const geometry = useSyncExternalStore(minimap.subscribe, minimap.getSnapshot);
   const previews = useMemo(() => turnPreviews(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
@@ -61,7 +61,7 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
       minimap.scrollToTurn(index);
       return;
     }
-    onInput();
+    onUserScroll();
     if (!usable || event.button !== 0) return;
     // Anywhere else, as a scrollbar's track: the thumb under the pointer, and dragged from
     // there.
@@ -78,7 +78,7 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
       return;
     }
     if (active.pointerId !== event.pointerId) return;
-    onInput();
+    onUserScroll();
     minimap.scrollByDrag(active.startScrollTop, event.clientY - active.startY);
   }
 
@@ -89,13 +89,13 @@ export function TurnMinimap({ minimap, messages, onInput, onJump }: TurnMinimapP
   }
 
   function handleWheel(event: WheelEvent<HTMLDivElement>) {
-    onInput();
+    onUserScroll();
     if (!usable) return;
     minimap.scrollBy(event.deltaY);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    onInput();
+    onUserScroll();
     if (usable && minimap.scrollByKey(event.key)) event.preventDefault();
   }
 

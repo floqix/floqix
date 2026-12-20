@@ -92,7 +92,7 @@ test('an edit an ask rule holds names the file, the rule and the change, and can
     reason: "An ask rule in the project's .claude/settings.json asks before this.",
     patch: '-# Src\n+# Src\n+probe',
     patchCut: false,
-    sessionAllow: 'Allow edits to src\\CLAUDE.md this session',
+    sessionAllowLabel: 'Allow edits to src\\CLAUDE.md this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -111,7 +111,7 @@ test('an edit in Manual mode offers every edit for the session, in Accept Edits'
     question: 'Do you want to make this edit to notes.md?',
     patch: '-a\n+b',
     patchCut: false,
-    sessionAllow: 'Allow all edits this session',
+    sessionAllowLabel: 'Allow all edits this session',
     sessionMode: 'acceptEdits',
   };
   assert.deepEqual(request, expected);
@@ -131,7 +131,7 @@ test("a read outside Claude's folders says why, with the path and the rule it of
     question: 'Do you want to allow Read?',
     reason: 'Path is outside allowed working directories',
     subject: 'C:\\Windows\\win.ini',
-    sessionAllow: 'Allow Read(//c/Windows/**) this session',
+    sessionAllowLabel: 'Allow Read(//c/Windows/**) this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -149,8 +149,8 @@ test('a command shows the command, can be allowed again for the session, and off
     tool: 'Bash',
     question: 'Do you want to run this command?',
     subject: 'npm test',
-    sessionAllow: 'Allow this command this session',
-    alwaysAllow: 'Always allow Bash(npm test:*) in this project',
+    sessionAllowLabel: 'Allow this command this session',
+    alwaysAllowLabel: 'Always allow Bash(npm test:*) in this project',
   };
   assert.deepEqual(request, expected);
 });
@@ -174,7 +174,7 @@ test('Write asks to write the file, with its content as added lines', () => {
     question: 'Do you want to write a.md?',
     patch: '+one\n+two',
     patchCut: false,
-    sessionAllow: 'Allow edits to a.md this session',
+    sessionAllowLabel: 'Allow edits to a.md this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -194,7 +194,7 @@ test('a change too long to keep is cut short, and says so', () => {
     question: 'Do you want to write C:\\project\\big.txt?',
     patch: `+${content}`.slice(0, ClaudeSteps.MAX_PATCH),
     patchCut: true,
-    sessionAllow: 'Allow edits to C:\\project\\big.txt this session',
+    sessionAllowLabel: 'Allow edits to C:\\project\\big.txt this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -254,7 +254,7 @@ test("nothing more is offered when claude offers what the app can't name", () =>
     tool: 'Bash',
     question: 'Do you want to run this command?',
     subject: 'npm test',
-    sessionAllow: 'Allow this command this session',
+    sessionAllowLabel: 'Allow this command this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -274,7 +274,7 @@ test('a switch to Bypass Permissions that claude offers is never offered', () =>
     patch: '-a\n+b',
     patchCut: false,
     // The app's own way to allow it instead.
-    sessionAllow: 'Allow edits to notes.md this session',
+    sessionAllowLabel: 'Allow edits to notes.md this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -298,7 +298,7 @@ test('a call only you may answer, each time, is never offered for the session', 
   const request = ClaudePermissions.requestOf('r10', ask);
 
   // Then
-  assert.equal(request.sessionAllow, undefined);
+  assert.equal(request.sessionAllowLabel, undefined);
 });
 
 test('a call only you may answer, each time, is never allowed by what you allowed for the session', () => {
@@ -340,7 +340,7 @@ test("claude's change for the session isn't offered for a call an ask rule holds
     reason: "An ask rule in the project's .claude/settings.json asks before this.",
     patch: '-# Src\n+# Src\n+probe',
     patchCut: false,
-    sessionAllow: 'Allow edits to src\\CLAUDE.md this session',
+    sessionAllowLabel: 'Allow edits to src\\CLAUDE.md this session',
   };
   assert.deepEqual(request, expected);
 });
@@ -356,7 +356,7 @@ test("claude's change for the session isn't offered for a call claude says an as
   const request = ClaudePermissions.requestOf('r14', ask);
 
   // Then
-  assert.equal(request.sessionAllow, 'Allow edits to notes.md this session');
+  assert.equal(request.sessionAllowLabel, 'Allow edits to notes.md this session');
 });
 
 test('Allow lets the call go ahead as Claude made it', () => {

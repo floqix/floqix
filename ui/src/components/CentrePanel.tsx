@@ -18,7 +18,7 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
   '--centre-home': `calc((${SIDEBAR_WIDTH}px + 100vw - 8px) / 2)`,
 };
 
-// The panel beside the sidebar: the chat of the tab you're in (openId), or, in its
+// The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), the
 // Performance page (PerformanceMonitor) or the Settings page (SettingsPage). Every tab
 // in tabs has its own chat
@@ -39,7 +39,7 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // window, centred on CENTRE_HOME, as the panels beside it change.
 interface CentrePanelProps {
   tabs: Tab[];
-  openId: number | null;
+  openTabId: number | null;
   page: Page;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
@@ -58,7 +58,7 @@ interface CentrePanelProps {
 
 export function CentrePanel({
   tabs,
-  openId,
+  openTabId,
   page,
   restored,
   folderOf,
@@ -86,12 +86,12 @@ export function CentrePanel({
         {tabs.map((tab) => (
           <ErrorBoundary
             key={tab.id}
-            fallback={(tryAgain, error) => tab.id === openId && <CrashPanel onTryAgain={tryAgain} error={error} />}
+            fallback={(tryAgain, error) => tab.id === openTabId && <CrashPanel onTryAgain={tryAgain} error={error} />}
           >
             <Profiler id={`chat:${tab.id}`} onRender={recordRender}>
               <ClaudeInput
                 tabId={tab.id}
-                active={tab.id === openId}
+                active={tab.id === openTabId}
                 cwd={folderOf(tab)}
                 host={hostOf(tab)}
                 formerFolders={tab.formerFolders}

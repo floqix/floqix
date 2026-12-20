@@ -42,11 +42,11 @@
         <div class="hero-copy">
           <h1 id="hero-title">Claude Code,<br> side by side.</h1>
           <p class="sub">Floqix runs as many Claude Code sessions as you like, side by side. Every step each one takes stays in view, and a session stops and asks before it edits a file or runs a command.</p>
-          <div class="act">
+          <div class="actions">
             <a class="btn primary" id="get" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">
               <svg class="logo-win" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/></svg>
               <span class="get-label">Download for Windows</span>
-              <svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M12 5l5 5-5 5"/></svg>
+              <svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M12 5l5 5-5 5"/></svg>
             </a>
             <a class="btn ghost" href="https://github.com/floqix/floqix">
               <svg class="logo-gh" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
@@ -60,9 +60,9 @@
           <figure class="app">
             <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, one of them marked as waiting, and that session's chat, where in place of the message box it asks whether to make an edit to a file, with the diff, Deny and Allow once." fetchpriority="high">
           </figure>
-          <p class="lbl" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
+          <p class="label" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
           <span class="crest" aria-hidden="true"><i></i><b></b></span>
-          <span class="lead" aria-hidden="true"></span>
+          <span class="lead-line" aria-hidden="true"></span>
         </div>
       </div>
       <p class="status" aria-hidden="true">
@@ -81,27 +81,27 @@
           <canvas class="spine" aria-hidden="true"></canvas>
           <ol class="moments">
           <li class="moment">
-            <div class="txt"><h3>Run sessions side by side</h3><p>Start as many chats as you like, each with its own Claude Code, on their own or under a project. The sidebar shows which are working, which have answered since you last looked, and which are waiting for you, and a system notification tells you when one needs you while the window is in the background.</p></div>
+            <div class="text"><h3>Run sessions side by side</h3><p>Start as many chats as you like, each with its own Claude Code, on their own or under a project. The sidebar shows which are working, which have answered since you last looked, and which are waiting for you, and a system notification tells you when one needs you while the window is in the background.</p></div>
             <figure class="shot" style="--w:219px"><img src="images/sidebar.webp" width="476" height="500" loading="lazy" alt="The sidebar: one session on its own, and three under a project, one of them still working."></figure>
           </li>
           <li class="moment">
-            <div class="txt"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen, then fold under one line, such as "Worked for 12m", once Claude answers. Messages you send while it works wait their turn, or you can steer one into the turn it's on. Escape stops Claude.</p></div>
+            <div class="text"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen, then fold under one line, such as "Worked for 12m", once Claude answers. Messages you send while it works wait their turn, or you can steer one into the turn it's on. Escape stops Claude.</p></div>
             <figure class="shot" style="--w:718px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/steps-narrow.webp" width="720" height="448"><img src="images/steps.webp" width="1560" height="448" loading="lazy" alt="A session's steps as Claude works: a command with its exit code, Claude's thinking, and the file it's editing."></picture></figure>
           </li>
           <li class="moment ask">
-            <div class="txt"><h3>Decide what runs</h3><p>In Manual mode, a session stops before it edits a file or runs a command and shows you the diff or the command where the text box was. Deny it, allow it once, allow it for the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches to Accept Edits, Auto, Bypass Permissions or Don't Ask.</p></div>
-            <figure class="shot gold" style="--w:707px;--wn:320px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="696" height="210"><img src="images/question.webp" width="1538" height="446" loading="lazy" alt="A session asking whether to make an edit to a file, with the diff, Deny and Allow once."></picture><img class="foot-narrow" src="images/question-narrow-actions.webp" width="440" height="72" loading="lazy" alt=""></figure>
+            <div class="text"><h3>Decide what runs</h3><p>In Manual mode, a session stops before it edits a file or runs a command and shows you the diff or the command where the text box was. Deny it, allow it once, allow it for the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches to Accept Edits, Auto, Bypass Permissions or Don't Ask.</p></div>
+            <figure class="shot gold" style="--w:707px;--wn:320px"><picture><source media="(max-width: 900px)" srcset="images/question-narrow.webp" width="696" height="210"><img src="images/question.webp" width="1538" height="446" loading="lazy" alt="A session asking whether to make an edit to a file, with the diff, Deny and Allow once."></picture><img class="narrow-actions" src="images/question-narrow-actions.webp" width="440" height="72" loading="lazy" alt=""></figure>
           </li>
           <li class="moment">
-            <div class="txt"><h3>Keep each change in view</h3><p>Every file Claude changes stays in the session with its diff, so you can read what it did after the fact, not only while it happens.</p></div>
+            <div class="text"><h3>Keep each change in view</h3><p>Every file Claude changes stays in the session with its diff, so you can read what it did after the fact, not only while it happens.</p></div>
             <figure class="shot" style="--w:713px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/edit-narrow.webp" width="720" height="572"><img src="images/edit.webp" width="1550" height="572" loading="lazy" alt="An edit Claude made to a file, with the lines it added and removed."></picture></figure>
           </li>
           <li class="moment">
-            <div class="txt"><h3>Fork or roll back</h3><p>Fork any reply into a new session in a git worktree of its own, so the two never change each other's files. Or roll back to before a message: Claude forgets that exchange and everything after it, and the files it changed go back, from Claude Code's own checkpoints. Changes made by commands it ran stay as they are.</p></div>
+            <div class="text"><h3>Fork or roll back</h3><p>Fork any reply into a new session in a git worktree of its own, so the two never change each other's files. Or roll back to before a message: Claude forgets that exchange and everything after it, and the files it changed go back, from Claude Code's own checkpoints. Changes made by commands it ran stay as they are.</p></div>
             <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="The Roll back to this point? popup, listing the files that will go back to how they were."></figure>
           </li>
           <li class="moment">
-            <div class="txt"><h3>See every subagent</h3><p>When Claude starts subagents, the agent map shows them all, and the ones they start in turn: what state each is in, how long it has worked and how many tokens it has used. Open one for its prompt, its tool calls and its transcript, or stop it while it works.</p></div>
+            <div class="text"><h3>See every subagent</h3><p>When Claude starts subagents, the agent map shows them all, and the ones they start in turn: what state each is in, how long it has worked and how many tokens it has used. Open one for its prompt, its tool calls and its transcript, or stop it while it works.</p></div>
             <figure class="shot modal" style="--w:515px;--wn:239px"><picture><source media="(max-width: 900px)" srcset="images/agent-map-narrow.webp" width="520" height="270"><img src="images/agent-map.webp" width="1120" height="446" loading="lazy" alt="The agent map: a session and the two subagents it started, each with how long it worked and how many tokens it used."></picture></figure>
           </li>
           </ol>
@@ -130,10 +130,10 @@
 
     <section class="download" id="download" aria-labelledby="download-title">
       <div class="wrap">
-        <div class="dl-top">
+        <div class="download-head">
           <div>
             <h2 id="download-title">Download Floqix</h2>
-            <p class="ver"><span data-version>Latest release</span><span data-release-date></span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
+            <p class="release-metadata"><span data-version>Latest release</span><span data-release-date></span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
           </div>
           <p>Install Claude Code and sign in to it first. Forking a chat into its own worktree also needs Git.</p>
         </div>
@@ -160,10 +160,10 @@
         </div>
         <div class="src">
           <div><h3>Or run it from source</h3><p>You need Node.js 22.18 or later.</p></div>
-          <pre><code><span class="pr" aria-hidden="true">$ </span>git clone https://github.com/floqix/floqix.git
-<span class="pr" aria-hidden="true">$ </span>cd floqix/ui
-<span class="pr" aria-hidden="true">$ </span>npm install
-<span class="pr" aria-hidden="true">$ </span>npm start</code></pre>
+          <pre><code><span class="prompt" aria-hidden="true">$ </span>git clone https://github.com/floqix/floqix.git
+<span class="prompt" aria-hidden="true">$ </span>cd floqix/ui
+<span class="prompt" aria-hidden="true">$ </span>npm install
+<span class="prompt" aria-hidden="true">$ </span>npm start</code></pre>
         </div>
       </div>
     </section>
