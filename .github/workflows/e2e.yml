@@ -1,7 +1,8 @@
-# Starts the app on Windows, macOS and Linux, and checks that it looks as it does in the
-# screenshots in e2e/screenshots/ and quits when its window closes (see e2e/CLAUDE.md).
-# Each run also measures how much of the app's code the tests ran, and each merge's
-# Windows run updates the README's coverage badge (see "Coverage" in e2e/CLAUDE.md).
+# Starts the app on Windows, macOS and Linux, uses it as a user would, and checks that
+# each screen it reaches looks as it does in the screenshots in e2e/screenshots/ (see
+# e2e/CLAUDE.md). Each run also measures how much of the app's code the tests ran, and
+# each merge's run updates the README's coverage badge for each system (see "Coverage" in
+# e2e/CLAUDE.md).
 name: e2e
 
 on:
@@ -103,10 +104,10 @@ jobs:
           name: coverage-${{ runner.os }}
           path: e2e/coverage/
 
-  # The README's badge, after each merge whose tests pass everywhere: the share of the
-  # app's lines that the tests ran on Windows, the system the app is built and tested on.
-  # It goes in the badges branch, which holds nothing else, as e2e-coverage.json, which
-  # shields.io draws the badge from.
+  # The README's badges, after each merge whose tests pass everywhere: the share of the
+  # app's lines that the tests ran on each system. They go in the badges branch, which
+  # holds nothing else, as e2e-coverage-windows.json, e2e-coverage-macos.json and
+  # e2e-coverage-linux.json, which shields.io draws the badges from.
   badge:
     needs: e2e
     if: github.ref == 'refs/heads/main'
@@ -116,21 +117,25 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Each system's report, in a folder named after it, such as coverage/coverage-macOS.
       - uses: actions/download-artifact@v8
         with:
-          name: coverage-Windows
+          pattern: coverage-*
           path: coverage
 
-      # The branch is made afresh each time, one commit with the one file, so it never grows.
-      - name: Publish the badge
+      # The branch is made afresh each time, one commit with the three files, so it never
+      # grows.
+      - name: Publish the badges
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir badges
-          cp coverage/badge.json badges/e2e-coverage.json
+          for system in Windows macOS Linux; do
+            cp "coverage/coverage-$system/badge.json" "badges/e2e-coverage-$(echo "$system" | tr '[:upper:]' '[:lower:]').json"
+          done
           cd badges
           git init --quiet --initial-branch badges
-          git add e2e-coverage.json
+          git add e2e-coverage-windows.json e2e-coverage-macos.json e2e-coverage-linux.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit --quiet --message "Show the e2e tests' coverage of $GITHUB_SHA"
+            commit --quiet --message "Show the e2e tests' coverage of $GITHUB_SHA on each system"
           git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges

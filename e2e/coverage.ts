@@ -3,7 +3,7 @@
 // in coverage/, which git ignores: index.html shows each file line by line,
 // coverage-summary.md and coverage-details.md are the tables of the whole and of each
 // file that GitHub shows on each run's page, and badge.json is what the README's badge
-// shows.
+// for this system shows.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -17,6 +17,9 @@ const UI = path.join(REPOSITORY, 'ui');
 const REPORT = path.join(import.meta.dirname, 'coverage');
 // The badge's colour, after how MCR rates the share of lines: under 50%, under 80%, or more.
 const COLORS = { low: 'red', medium: 'yellow', high: 'brightgreen', unknown: 'lightgrey' };
+// The name of the system the tests ran on, after Node's process.platform, for the badge,
+// as the README shows a badge for each.
+const SYSTEMS: Record<string, string> = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
 
 // A failed run leaves no report behind, rather than the last one's.
 fs.rmSync(REPORT, { recursive: true, force: true });
@@ -72,9 +75,10 @@ async function report(data: string) {
   await coverage.addFromDir(data);
   const results = await coverage.generate();
   if (!results) throw new Error('The tests ran none of the app, so there is no coverage to report.');
-  // For the README's badge, which shields.io draws from this file (see
+  // For this system's badge in the README, which shields.io draws from this file (see
   // .github/workflows/e2e.yml): the share of the app's lines of code the tests ran.
   const { pct, status } = results.summary.lines;
-  const badge = { schemaVersion: 1, label: 'e2e coverage', message: `${Math.floor(Number(pct))}%`, color: COLORS[status] };
+  const label = `e2e coverage on ${SYSTEMS[process.platform] ?? process.platform}`;
+  const badge = { schemaVersion: 1, label, message: `${Math.floor(Number(pct))}%`, color: COLORS[status] };
   fs.writeFileSync(path.join(REPORT, 'badge.json'), `${JSON.stringify(badge)}\n`);
 }
