@@ -880,7 +880,7 @@ export function ClaudeInput({
                 </div>
               </motion.div>
             </div>
-            <ChatSidePanel open={sidePanelOpen} onToggle={toggleSidePanel} />
+            <ChatSidePanel open={sidePanelOpen} artifacts={artifacts} onToggle={toggleSidePanel} />
           </div>
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't

@@ -368,10 +368,11 @@
      and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
-  /* The glow of a tab just renamed, and of a host's row just added, the working blue at
-     14%.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css
-     and src/components/sidebar/components/projects-section/components/host-row/HostRow.tsx. */
+  /* The glow of a tab just renamed, of a host's row just added, and of a commit or pull
+     request just arrived in a chat's side panel, the working blue at 14%.
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css,
+     src/components/sidebar/components/projects-section/components/host-row/HostRow.tsx
+     and src/components/claude-input/components/chat-side-panel/components/artifact-list/components/ArrivalGlow.tsx. */
   --color-renamed-glow: color-mix(in oklab, var(--color-working) 14%, transparent);
 
   /* The fill of a line a diff adds (the green at 10%) or takes away (the red): in a

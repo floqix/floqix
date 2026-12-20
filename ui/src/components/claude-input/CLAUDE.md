@@ -12,7 +12,9 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 ## What Claude made: artifacts
 
-As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: for now, each commit it makes and each pull request it opens. It says so through a tool the app gives it, `report_artifact`, which the app answers itself (see `lib/artifactServer.main.ts`), so it works the same for a session on a host. The tool works, but isn't hooked up yet: no chat's claude starts with it, and the side panel shows nothing.
+As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: for now, each commit it makes and each pull request it opens. It says so through a tool the app gives it, `report_artifact`, which the app answers itself (see `lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`).
+
+- As the user asked, the tool isn't hooked up yet: no chat's claude starts with it, so nothing reaches the side panel. The top of `lib/artifactServer.main.ts` says what hooking it up takes.
 
 ## Commands in the background
 
