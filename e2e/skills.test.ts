@@ -1,0 +1,232 @@
+// Skills: the Skills page, which the sidebar's Skills row opens, with the system skills
+// that come with Floqix folded away under a line, Add skills, which searches a folder for
+// skill folders and adds the ones picked, a skill's details beside the list, the search,
+// and Remove; and the + menu under a chat's text box, which installs a skill from the
+// page in the chat's session (see ui/src/components/skills-page/ and
+// ui/src/components/claude-input/components/text-box/components/add-menu/).
+import { test, type TestContext } from 'node:test';
+import type { App } from './lib/app.ts';
+import { AppFolders } from './lib/appFolders.ts';
+import { Screenshots } from './lib/screenshots.ts';
+
+const TIMEOUT = 300_000;
+
+// What shows a folder's full path, which holds the test's temporary folder, so it
+// changes from one run to the next, and would show this computer's: a skill's folder in
+// its details, and the lines of Add skills and Remove that name a folder.
+const PATHS = { selector: 'p', name: /[\\/]/ };
+
+// The instructions in a system skill's SKILL.md, which change with the app's own plugin,
+// not with what these tests check.
+const INSTRUCTIONS = { selector: 'pre' };
+
+// A skill's SKILL.md: its name and what it's for, then its instructions.
+function skillFile(name: string, description: string, instructions: string) {
+  return `---\nname: ${name}\ndescription: ${description}\n---\n\n${instructions}\n`;
+}
+
+// A folder of the garden's skills, library, as a repository of skills is laid out: the
+// compost skill and the seeds skill at its top, and two copies of the rota skill, Claude
+// Code's in .claude/skills and another for a plugin.
+function library(folders: AppFolders) {
+  folders.write(['library', 'compost', 'SKILL.md'], skillFile('compost', "Turn the garden's scraps into compost, step by step.", '# Compost\n\nLayer greens and browns.'));
+  folders.write(['library', 'seeds', 'SKILL.md'], skillFile('seeds', 'Keep track of which seeds are sown in which bed.', '# Seeds\n\nNote the bed and the date.'));
+  folders.write(['library', '.claude', 'skills', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
+  folders.write(['library', 'plugin', 'rota', 'SKILL.md'], skillFile('rota', 'Draw up the hose rota for the beds.', '# Rota\n\nOne household a day.'));
+  return folders.folder('library');
+}
+
+// An app whose Add skills picks library, as its folder picker would (--pick-folder),
+// with the Skills page open.
+async function skillsPage(t: TestContext) {
+  const folders = AppFolders.make(t);
+  const app = await folders.startApp({ args: [`--pick-folder=${library(folders)}`] });
+  await app.click({ selector: 'button', name: 'Skills' });
+  await app.find('Skills you\'ve found on this computer, each a folder with a SKILL.md in it.');
+  return app;
+}
+
+// Adds the skills Add skills finds in library, as it checks them, to app's Skills page.
+async function addLibrary(app: App) {
+  await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
+  await app.click({ selector: 'button', name: 'Add 3 skills' });
+  await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
+}
+
+test("the sidebar's Skills row opens the Skills page, which says how to add skills while it has none", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+
+  // When
+  await app.click({ selector: 'button', name: 'Skills' });
+  await app.find(/^No skills yet\./);
+
+  // Then
+  Screenshots.check({ 'skills-empty': await app.screenshot() });
+});
+
+test('the line under your skills unfolds the system skills, which come with Floqix', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+
+  // When
+  await app.click({ selector: 'button', name: /system skills?$/ });
+  await app.find('They come with Floqix, and Claude has them in every session.');
+
+  // Then
+  Screenshots.check({ 'skills-system': await app.screenshot() });
+});
+
+test("a system skill's Remove is greyed out, and pointing at it says why", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await app.click({ selector: 'button', name: /system skills?$/ });
+  await app.click({ selector: 'button', name: /^harness/ });
+
+  // When
+  await app.hover({ selector: 'button', name: 'Remove' });
+  await app.find("It comes with Floqix, so it can't be removed.");
+
+  // Then
+  Screenshots.check({ 'skills-system-remove': await app.screenshot({ mask: [PATHS, INSTRUCTIONS], pointing: true }) });
+});
+
+test('Add skills searches the folder picked, and lists each skill it finds once, checked', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+
+  // When
+  await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
+  await app.find('Add skills from library');
+
+  // Then
+  Screenshots.check({ 'skills-found': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("a skill found in several folders lists its copies, Claude Code's picked", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
+
+  // When
+  await app.click({ selector: 'button', name: /^2 copies/ });
+  await app.find("Claude Code's");
+
+  // Then
+  Screenshots.check({ 'skills-copies': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test('Add puts the skills checked on the Skills page, by name', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
+
+  // When
+  await app.click({ selector: 'button', name: 'Add 3 skills' });
+  await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
+
+  // Then
+  Screenshots.check({ 'skills-added': await app.screenshot() });
+});
+
+test("a skill already on the page is greyed out the next time Add skills finds it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
+  await app.find({ name: 'In your list', nth: 2 });
+
+  // Then
+  Screenshots.check({ 'skills-in-list': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+
+  // When
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.find('Instructions (SKILL.md)');
+
+  // Then
+  Screenshots.check({ 'skills-details': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("the search finds the skills whose name or what they're for has the words typed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: 'Search skills' });
+
+  // When
+  await app.type('beds');
+  await app.waitUntilGone({ selector: 'button', name: /^compost/ });
+
+  // Then
+  Screenshots.check({ 'skills-search': await app.screenshot() });
+});
+
+test("a skill's Remove asks first, saying its folder stays where it is", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+
+  // When
+  await app.click({ selector: 'button', name: 'Remove' });
+  await app.find('Remove compost from Skills?');
+
+  // Then
+  Screenshots.check({ 'skills-remove-asks': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.click({ selector: 'button', name: 'Remove' });
+
+  // When
+  await app.click({ selector: 'button', name: 'Remove', within: { selector: '[role="alertdialog"], [role="dialog"]' } });
+  await app.waitUntilGone({ selector: 'button', name: /^compost/ });
+
+  // Then
+  Screenshots.check({ 'skills-removed': await app.screenshot() });
+});
+
+test("the + menu's Skills lists the Skills page's skills, to install in the chat's session", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click('New tab');
+  await app.click('Add files or skills');
+
+  // When
+  await app.click({ selector: '[role="menuitem"]', name: /^Skills/ });
+  await app.find({ selector: '[role="option"]', name: /^compost/ });
+
+  // Then
+  Screenshots.check({ 'skills-menu': await app.screenshot() });
+});
+
+test('a skill picked in the + menu is installed in the session, and a pill after the + counts it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click('New tab');
+  await app.click('Add files or skills');
+  await app.click({ selector: '[role="menuitem"]', name: /^Skills/ });
+
+  // When
+  await app.click({ selector: '[role="option"]', name: /^compost/ });
+  await app.press('Escape');
+  await app.press('Escape');
+  await app.find('1 skill installed in this session');
+
+  // Then
+  Screenshots.check({ 'skills-installed': await app.screenshot() });
+});
