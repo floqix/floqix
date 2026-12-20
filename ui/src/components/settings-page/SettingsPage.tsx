@@ -1,6 +1,6 @@
 import { ColumnArea } from '@/lib/columnArea';
 import { SettingsTabs } from './components/SettingsTabs';
-import { UpdatesTab } from './components/UpdatesTab';
+import { UpdatesTab } from './components/updates-tab/UpdatesTab';
 
 // The Settings page, which the sidebar's Settings row opens in the chat's place, as the
 // Skills and Performance rows open theirs: "Settings", then its tabs, listed down its left

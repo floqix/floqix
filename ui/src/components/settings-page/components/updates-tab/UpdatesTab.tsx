@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
 import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { AppUpdates } from '@/lib/appUpdates';
+import { RecentVersions } from './components/recent-versions/RecentVersions';
+import { UpdateRow } from './components/UpdateRow';
 
 // Settings' Updates tab: the version the app runs and whether the latest is another one,
 // newer or older, which the main process looks for on GitHub (see AppUpdates). That
@@ -10,18 +11,19 @@ import { AppUpdates } from '@/lib/appUpdates';
 // user asked, it shows here whether or not you closed its banner (see UpdateBanner), so
 // you can still find it.
 // Under that, when the app last looked, or that its last look failed, with Check now,
-// which looks again.
+// which looks again. Once the app has found the recent releases on GitHub, they're listed
+// under the card, to go back to an earlier version (RecentVersions).
 //
 // Its look is the Performance page's sections': "Updates" in 14px medium, what the app
 // does in 13px grey under it, then white rows on a card with 6px corners, each with its
 // words on the left, 14px over 13px grey, and its button on the right, a popup's smaller
-// button, and a hairline between rows.
+// button, and a hairline between rows (UpdateRow). The list starts 32px under the card.
 export function UpdatesTab() {
   const updates = AppUpdates.useAppUpdates();
   const status = updates.status();
   const checking = updates.isChecking();
   if (!status) return null;
-  const { runningVersion, found, checkedAt, failed, automatic } = status;
+  const { runningVersion, found, releases, checkedAt, failed, automatic } = status;
 
   function handleCheck() {
     updates.check();
@@ -96,6 +98,11 @@ export function UpdatesTab() {
           }
         />
       </div>
+      {releases.length > 0 && (
+        <div className="mt-5">
+          <RecentVersions releases={releases} running={runningVersion} />
+        </div>
+      )}
     </section>
   );
 }
@@ -116,26 +123,4 @@ function lastLookWhen(at: number) {
   const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   if (date.toDateString() === new Date().toDateString()) return `at ${time}`;
   return `on ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'long' })} at ${time}`;
-}
-
-// A row of the tab's card: its words (label, and detail in grey under it) on the left
-// and its button (action) on the right, 16px in at the sides and 10px from top and
-// bottom, with the hairline over it when it follows another row (divided).
-interface UpdateRowProps {
-  label: ReactNode;
-  detail: ReactNode;
-  action?: ReactNode;
-  divided?: boolean;
-}
-
-function UpdateRow({ label, detail, action, divided = false }: UpdateRowProps) {
-  return (
-    <div className={`flex items-center justify-between gap-4 px-4 py-2.5 ${divided ? 'border-t border-border' : ''}`}>
-      <div className="min-w-0 flex-1">
-        <div className="text-label text-foreground">{label}</div>
-        <div className="mt-0.5 text-control text-pretty text-muted-foreground">{detail}</div>
-      </div>
-      {action && <div className="flex shrink-0 items-center">{action}</div>}
-    </div>
-  );
 }

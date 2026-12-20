@@ -4,8 +4,8 @@ import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { IconButton } from '@/components/common/IconButton';
 import { AppUpdates } from '@/lib/appUpdates';
 import { ColumnArea } from '@/lib/columnArea';
+import { DismissedUpdate } from '@/lib/dismissedUpdate';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
-import { DismissedUpdate } from './lib/dismissedUpdate';
 
 // The banner at the top of the centre panel that offers the latest version of the app,
 // once the main process finds on GitHub that it isn't the one running, whether newer or
