@@ -233,8 +233,8 @@ test('finds the skill folders under a folder, and leaves out copies and packages
       ['deploy-preview', path.join('website', '.claude', 'skills', 'deploy-preview'), 'project', 'website'],
       ['pdf', path.join('collection', 'skills', 'pdf'), 'other', 'collection'],
     ],
-    otherTools: 0,
-    tests: 0,
+    leftOutForOtherTools: 0,
+    leftOutAsTests: 0,
     stopped: false,
   };
   assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.relativePath, each.scope, each.place]) }, expected);
@@ -266,8 +266,8 @@ test("leaves out and counts the skills made for other tools and in tests, and li
       ['polish', path.join('zeta', '.claude', 'skills', 'polish'), true],
       ['polish', path.join('alpha-plugin', 'skills', 'polish'), false],
     ],
-    otherTools: 4,
-    tests: 2,
+    leftOutForOtherTools: 4,
+    leftOutAsTests: 2,
     stopped: false,
   };
   assert.deepEqual({ ...search, skills: search.skills.map((each) => [each.name, each.relativePath, each.forClaude]) }, expected);
@@ -282,7 +282,7 @@ test("finds another tool's skills when its folder is the one searched", async (t
   const search = await SkillFolders.searchForSkills(path.join(root, '.cursor'), path.join(root, 'personal'));
 
   // Then
-  const expected = { name: '.cursor', skills: [path.join('skills', 'polish')], otherTools: 0, tests: 0, stopped: false };
+  const expected = { name: '.cursor', skills: [path.join('skills', 'polish')], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
   assert.deepEqual({ ...search, skills: search.skills.map((each) => each.relativePath) }, expected);
 });
 
@@ -310,7 +310,7 @@ test('stops after the most folders it looks in, and says so', async (t) => {
   const search = await SkillFolders.searchForSkills(root, path.join(root, 'personal'), 3);
 
   // Then
-  const expected = { name: path.basename(root), skills: [], otherTools: 0, tests: 0, stopped: true };
+  const expected = { name: path.basename(root), skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: true };
   assert.deepEqual(search, expected);
 });
 

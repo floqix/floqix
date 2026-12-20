@@ -151,7 +151,7 @@ export class SkillFolders {
       forClaude: SkillFolders.foldersAbove(root, folder).includes('.claude'),
     }));
     skills.sort((a, b) => a.name.localeCompare(b.name) || Number(b.forClaude) - Number(a.forClaude) || a.path.localeCompare(b.path));
-    return { name: path.basename(root) || root, skills, otherTools, tests, stopped };
+    return { name: path.basename(root) || root, skills, leftOutForOtherTools: otherTools, leftOutAsTests: tests, stopped };
   }
 
   // The names of the folders between root and the skill folder in it (folder).
