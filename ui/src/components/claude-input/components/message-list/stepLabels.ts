@@ -26,7 +26,14 @@ export class StepLabels {
   // / and \, as either may come.
   static fileBasename(path: string) {
     const trimmed = path.replace(/[\\/]+$/, '');
-    return trimmed.slice(Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\')) + 1) || trimmed;
+    return StepLabels.splitPath(trimmed).name || trimmed;
+  }
+
+  // A path in two: its folders, up to and with the last / or \, as either may come, and
+  // the name after them.
+  static splitPath(path: string) {
+    const nameStart = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1;
+    return { folders: path.slice(0, nameStart), name: path.slice(nameStart) };
   }
 
   // A file's path from the folder Claude works in (folder), such as src\a.ts, when the
@@ -99,17 +106,11 @@ export class StepLabels {
       }
       case 'WebFetch': {
         const url = text('url');
-        let host: string | undefined;
-        try {
-          host = url && new URL(url).host;
-        } catch {
-          host = undefined;
-        }
-        return { done: 'Fetched', live: 'Fetching', target: host || 'URL', targetTitle: url, icon: 'web' };
+        return { done: 'Fetched', live: 'Fetching', target: StepLabels.hostOf(url) || 'URL', targetTitle: url, icon: 'web' };
       }
       case 'ToolSearch': {
         const query = text('query');
-        const names = query && /^select:/i.test(query) ? query.slice('select:'.length).split(',').map((name) => name.trim()).filter(Boolean) : [];
+        const names = StepLabels.toolsToLoad(query);
         return names.length > 0
           ? { done: 'Loaded tools', live: 'Loading tools', target: names.join(', '), icon: 'tool' }
           : { done: 'Searched tools', live: 'Searching tools', target: query, icon: 'tool' };
@@ -169,6 +170,27 @@ export class StepLabels {
   // in view when the steps around them fold.
   static isFailedCall(step: Step) {
     return step.type === 'tool' && step.status === 'failed' && !StepLabels.exitedNonZero(step);
+  }
+
+  // The site a web address (url) is on, such as example.com, or undefined when it isn't
+  // one.
+  private static hostOf(url: string | undefined) {
+    try {
+      return url && new URL(url).host;
+    } catch {
+      return undefined;
+    }
+  }
+
+  // The tools a ToolSearch call loads by name (query, as select:Read,Edit), or none when
+  // it searches for them instead.
+  private static toolsToLoad(query: string | undefined) {
+    if (!query || !/^select:/i.test(query)) return [];
+    return query
+      .slice('select:'.length)
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean);
   }
 
   private static fileTarget(path: string | undefined): Pick<StepLabel, 'target' | 'targetTitle'> {

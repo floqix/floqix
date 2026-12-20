@@ -23,18 +23,24 @@ export class DiffRenderer {
   // What each of a diff's lines is: 'add' for one that starts with +, 'remove' for one
   // that starts with -, and 'context' for the rest, such as an unchanged line, a hunk's @@
   // line, and the lines git diff prints about each file. Those include the file's ---
-  // and +++ lines, which come as a pair just before its first @@ line, so they aren't
-  // taken for a removed line and an added one.
+  // and +++ lines, which aren't taken for a removed line and an added one.
   static diffLineKinds(lines: string[]): DiffLineKind[] {
     return lines.map((line, index) => {
-      const fileLine =
-        (line.startsWith('--- ') && lines[index + 1]?.startsWith('+++ ') && lines[index + 2]?.startsWith('@@')) ||
-        (line.startsWith('+++ ') && lines[index - 1]?.startsWith('--- ') && lines[index + 1]?.startsWith('@@'));
-      if (fileLine) return 'context';
+      if (DiffRenderer.isFileLine(lines, index)) return 'context';
       if (line.startsWith('+')) return 'add';
       if (line.startsWith('-')) return 'remove';
       return 'context';
     });
+  }
+
+  // Whether the line at index in lines is one of the --- and +++ lines git diff prints
+  // about a file, which come as a pair just before its first @@ line.
+  private static isFileLine(lines: string[], index: number) {
+    const line = lines[index];
+    return (
+      (line.startsWith('--- ') && lines[index + 1]?.startsWith('+++ ') && lines[index + 2]?.startsWith('@@')) ||
+      (line.startsWith('+++ ') && lines[index - 1]?.startsWith('--- ') && lines[index + 1]?.startsWith('@@'))
+    );
   }
 
   // The HTML of a diff (code, its lines each ending with a line break), or null for an
