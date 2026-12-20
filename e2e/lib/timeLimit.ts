@@ -6,11 +6,16 @@ import { setTimeout as sleep } from 'node:timers/promises';
 export class TimeLimit {
   // Resolves as promise does, or fails with message once ms have passed first.
   static async on<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
-    // ref: false, so the timer, left running once promise has settled, doesn't keep the
-    // tests from ending.
-    const late = sleep(ms, undefined, { ref: false }).then(() => {
+    const settled = new AbortController();
+    // ref: false, so the timer doesn't keep the tests from ending, and stopped once promise
+    // has settled.
+    const late = sleep(ms, undefined, { ref: false, signal: settled.signal }).then(() => {
       throw new Error(message);
     });
-    return Promise.race([promise, late]);
+    try {
+      return await Promise.race([promise, late]);
+    } finally {
+      settled.abort();
+    }
   }
 }

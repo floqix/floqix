@@ -1,4 +1,5 @@
 import { IdSource } from './idSource.ts';
+import { TimeLimit } from './timeLimit.ts';
 
 // A connection to one of the app's pages over Chromium's DevTools protocol
 // (https://chromedevtools.github.io/devtools-protocol/), on the WebSocket that Node has
@@ -11,8 +12,8 @@ export class DevTools {
 
   private readonly socket: WebSocket;
   private readonly ids = new IdSource();
-  // The calls sent and not answered yet, by id.
-  private readonly calls = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
+  // The calls sent and not answered yet, by id, each a promise and what settles it.
+  private readonly calls = new Map<number, PromiseWithResolvers<unknown>>();
   // What waits for the next of each of the protocol's events, by the event's name, such
   // as Page.fileChooserOpened (see next).
   private readonly waiting = new Map<string, ((params: unknown) => void)[]>();
@@ -48,23 +49,16 @@ export class DevTools {
 
   // Calls one of the protocol's methods, such as Page.captureScreenshot, and resolves
   // with its result.
-  send(method: string, params: object = {}) {
+  async send(method: string, params: object = {}) {
     const id = this.ids.newId();
+    const call = Promise.withResolvers<unknown>();
+    this.calls.set(id, call);
     this.socket.send(JSON.stringify({ id, method, params }));
-    return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.calls.delete(id);
-        reject(new Error(`The page didn't answer ${method} within ${DevTools.TIMEOUT / 1000} seconds.`));
-      }, DevTools.TIMEOUT);
-      // The open connection keeps the tests running while a call waits, so the timer
-      // needn't, and doesn't keep them from ending after one that's never answered.
-      timer.unref();
-      const settle = () => clearTimeout(timer);
-      this.calls.set(id, {
-        resolve: (result) => (settle(), resolve(result)),
-        reject: (error) => (settle(), reject(error)),
-      });
-    });
+    try {
+      return await TimeLimit.on(call.promise, DevTools.TIMEOUT, `The page didn't answer ${method} within ${DevTools.TIMEOUT / 1000} seconds.`);
+    } finally {
+      this.calls.delete(id);
+    }
   }
 
   // Runs expression in the page, waits for it if it's a promise, and resolves with its
