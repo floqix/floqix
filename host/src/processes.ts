@@ -16,6 +16,7 @@ import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
 import type { ProcessState } from './interfaces/ProcessState.ts';
 import type { Started } from './interfaces/Started.ts';
+import { ListenerAttachment } from './listenerAttachment.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
 import { Refusal } from './refusal.ts';
 
@@ -54,7 +55,7 @@ export class Processes {
       if (exit) proc.exit = exit;
       else this.record(proc, { type: 'exit', code: null, signal: null, lost: true });
       proc.events.close();
-      proc.setEnded();
+      proc.ended.resolve();
     }
   }
 
@@ -102,9 +103,8 @@ export class Processes {
   }
 
   private newProcess(name: string, started: Started): Process {
-    const { promise, resolve } = Promise.withResolvers<void>();
     const events = new EventLog(this.fileOf(name, '.jsonl'));
-    return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: promise, setEnded: resolve };
+    return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: Promise.withResolvers<void>() };
   }
 
   // Records what the process did (body): numbers it, adds it to the process's file, and
@@ -165,7 +165,7 @@ export class Processes {
       this.record(proc, { type: 'exit', code: child.pid === undefined ? null : code, signal });
       proc.child = undefined;
       proc.events.close();
-      proc.setEnded();
+      proc.ended.resolve();
       this.log(`${name} ended, ${signal ? `by ${signal}` : `with code ${code}`}`);
     });
     // Writing to a process that has ended fails, which its exit says already.
@@ -174,22 +174,14 @@ export class Processes {
     return Processes.stateOf(proc);
   }
 
-  // What listener gets for following the process named name from after its event
-  // numbered after: where the process has got to (result), and follow, which sends the
-  // events after that one and has listener get each later one as it comes. The server
-  // calls follow just after sending result, in the same turn, so no event comes between.
+  // Attaches listener to the process named name, from after its event numbered after: what
+  // this gives says where the process has got to, and starts listener following it (see
+  // ListenerAttachment). Turned down for an event the process hasn't had yet.
   attach(name: string, after: number, listener: Listener) {
     const proc = this.known(name);
     const seq = proc.events.count();
     if (after > seq) throw new Refusal(`${name} has had ${seq} events, not ${after}.`);
-    return {
-      result: Processes.stateOf(proc),
-      follow() {
-        const missed = proc.events.after(after);
-        if (missed) listener.send(missed);
-        proc.listeners.add(listener);
-      },
-    };
+    return new ListenerAttachment(proc, after, listener, Processes.stateOf(proc));
   }
 
   detach(name: string, listener: Listener) {
@@ -261,7 +253,7 @@ export class Processes {
   // running after graceMs. Each one's end is recorded as any other.
   async shutdown(graceMs = 5000) {
     const running = [...this.processes.values()].filter((proc) => proc.child);
-    const allEnded = Promise.all(running.map((proc) => proc.ended)).then(() => true);
+    const allEnded = Promise.all(running.map((proc) => proc.ended.promise)).then(() => true);
     const within = (ms: number) => Promise.race([allEnded, delay(ms, false, { ref: false })]);
     for (const proc of running) proc.child?.kill('SIGTERM');
     if (await within(graceMs)) return;
