@@ -401,9 +401,14 @@ test('a command in the background runs on after its call returns, until claude s
 test('one that exits with another code failed, and one that is stopped was stopped', () => {
   const steps = new ClaudeSteps();
   runInBackground(steps, 'bash-2', 'b6ptizd7v', 'Run the tests');
-  const failed = only(steps.read(commandEnded('b6ptizd7v', 'completed', 'Background command "Run the tests" completed (exit code 1)')));
+  const failed = only(steps.read(commandEnded('b6ptizd7v', 'failed', 'Background command "Run the tests" failed with exit code 3')));
   assert.equal(failed.background?.state, 'failed');
-  assert.equal(failed.background?.exitCode, 1);
+  assert.equal(failed.background?.exitCode, 3);
+
+  runInBackground(steps, 'bash-10', 'bcode', 'Run the tests');
+  const nonZero = only(steps.read(commandEnded('bcode', 'completed', 'Background command "Run the tests" completed (exit code 1)')));
+  assert.equal(nonZero.background?.state, 'failed');
+  assert.equal(nonZero.background?.exitCode, 1);
 
   runInBackground(steps, 'bash-3', 'b9qq');
   const killed = only(steps.read(task('task_updated', { task_id: 'b9qq', patch: { status: 'killed', end_time: 1234 } })));

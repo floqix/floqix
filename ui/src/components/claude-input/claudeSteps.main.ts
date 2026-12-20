@@ -353,7 +353,8 @@ export class ClaudeSteps {
   // its task's ID, and whether it runs in the background, as it starts (task_started) or
   // moves there (task_updated, is_backgrounded); and how it ends, with task_updated's
   // status and end time, then task_notification's status, with the exit code its summary
-  // gives, as in 'Background command "Run the tests" completed (exit code 1)'. A command
+  // gives, as in 'Background command "Run the tests" completed (exit code 0)' or
+  // '… failed with exit code 1'. A command
   // in the foreground gets nothing: its call says how it went. Returns the call as it is
   // now, or nothing when it's of an answer already taken (earlier), which goes to
   // onBackground instead, and is forgotten once claude says it has ended.
@@ -369,7 +370,7 @@ export class ClaudeSteps {
       background.state = ClaudeSteps.commandState(message.patch?.status, background.exitCode) ?? background.state;
       if (typeof message.patch?.end_time === 'number') background.endedAt = message.patch.end_time;
     } else if (message.subtype === 'task_notification') {
-      const exit = /\(exit code (-?\d+)/.exec(message.summary ?? '');
+      const exit = /exit code (-?\d+)/.exec(message.summary ?? '');
       if (exit) background.exitCode = Number(exit[1]);
       background.state = ClaudeSteps.commandState(message.status, background.exitCode) ?? background.state;
       background.endedAt ??= Date.now();
