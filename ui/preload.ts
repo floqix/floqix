@@ -120,3 +120,8 @@ expose('updates', {
   check: invoke('updates:check'),
   onStatus: subscribe('updates:status'),
 });
+
+expose('earlyDevelopment', {
+  showsBanner: invoke('early-development:shows-banner'),
+  newIssueLink: invoke('early-development:new-issue-link'),
+});

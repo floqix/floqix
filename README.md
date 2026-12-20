@@ -17,8 +17,10 @@ A desktop app for working with Claude Code.
 
 Floqix runs Claude Code in chats, as many as you like, side by side. It shows every step Claude takes as it works, asks you before Claude edits a file or runs a command, and lets you fork a conversation into its own git worktree or roll it back to an earlier message.
 
-> [!NOTE]
-> Floqix is in early development. It's built and tested on Windows. On macOS and Linux, GitHub's end-to-end tests start it and use it as on Windows, checking each screen they reach, but no one works with it there day to day yet.
+> [!IMPORTANT]
+> Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
+>
+> It's built and tested on Windows. On macOS and Linux, GitHub's end-to-end tests start it and use it as on Windows, checking each screen they reach, but no one works with it there day to day yet.
 
 ## Features
 
@@ -66,6 +68,7 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 - A Performance page measures what makes the app slow: how long your keys take to show, slow frames, React renders, the main process and CPU.
 - When a new version is out, a banner over the chat says so, with what's new, and its Update button opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
 - If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
+- The Updates tab also says that Floqix is in early development, and its Report a problem opens a new issue on GitHub with the app's version and system filled in. An installed copy also says so in a banner over the chat, with the same link, from the first time it starts until you close it.
 
 ### Sessions on another computer (in progress)
 

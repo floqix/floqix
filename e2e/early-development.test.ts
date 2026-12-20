@@ -1,0 +1,78 @@
+// Early development: the banner that says Floqix is in early development, which an
+// installed copy shows the first time it starts, and a copy run from source only when
+// started with --early-development-banner, with Report a problem, which opens a new issue
+// on GitHub with the app's version and system filled in, and its ✕, which hides it for
+// good; and Settings' Updates tab, which says so too, with a Report a problem of its own
+// (see ui/src/components/early-development-banner/ and ui/src/components/settings-page/).
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { AppFolders } from './lib/appFolders.ts';
+import { Screenshots } from './lib/screenshots.ts';
+
+const TIMEOUT = 300_000;
+
+// A copy run from source shows the banner with this, as an installed copy does.
+const SHOW_BANNER = ['--early-development-banner'];
+
+// What the banner says.
+const BANNER_TEXT = 'Floqix is in early development.';
+
+// The link Report a problem opens, which an app run hidden, as the tests run it, prints in
+// its place: a new issue on GitHub, in the form for a problem, with the version of a copy
+// run from source, package.json's 0.1.0, and the system, which differs from one computer
+// to the next.
+const NEW_ISSUE = /Hidden, so not opening https:\/\/github\.com\/floqix\/floqix\/issues\/new\?template=problem\.yml&version=0\.1\.0&system=\S+$/;
+
+test('a banner says Floqix is in early development the first time the app starts, as an installed copy', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+
+  // When
+  const app = await folders.startApp({ args: SHOW_BANNER });
+  await app.find(BANNER_TEXT);
+
+  // Then
+  Screenshots.check({ 'early-development-banner': await app.screenshot() });
+});
+
+test("the banner's Report a problem opens a new issue on GitHub, with the version and system filled in", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ args: SHOW_BANNER });
+  await app.find(BANNER_TEXT);
+
+  // When
+  await app.click({ selector: 'a', name: 'Report a problem' });
+  const line = await app.waitForPrinted(/Hidden, so not opening/);
+
+  // Then
+  assert.match(line, NEW_ISSUE);
+});
+
+test("the banner's ✕ hides it for good, even when the app starts again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const first = await folders.startApp({ args: SHOW_BANNER });
+  await first.click({ selector: 'button', name: 'Close', within: { selector: '[role="status"]', name: /early development/ } });
+  await first.waitUntilGone(BANNER_TEXT);
+  await first.close();
+
+  // When
+  const app = await folders.startApp({ args: SHOW_BANNER });
+
+  // Then
+  Screenshots.check({ 'early-development-dismissed': await app.screenshot() });
+});
+
+test("Settings' Report a problem opens a new issue on GitHub, with the version and system filled in", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ selector: 'button', name: 'Settings' });
+  await app.find('Early development');
+
+  // When
+  await app.click({ selector: 'a', name: 'Report a problem' });
+  const line = await app.waitForPrinted(/Hidden, so not opening/);
+
+  // Then
+  assert.match(line, NEW_ISSUE);
+});

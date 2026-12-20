@@ -1,0 +1,34 @@
+# The form for reporting a problem. The app's Report a problem opens it, in the banner
+# that says Floqix is in early development and in Settings' Updates tab, with the version
+# and system filled in: GitHub fills in a field from the link's query parameter named
+# after the field's id, so the app's link (ui/src/lib/newIssueLink.main.ts) names them
+# by the ids here. The README, the website and each release's notes link to it too.
+name: Report a problem
+description: Something in Floqix doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what Floqix did, and what you expected it to do.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps that lead to it, if you know them.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of Floqix, which Settings shows under Updates.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: The system Floqix runs on, such as Windows 11, macOS 15 or Ubuntu 24.04.
