@@ -15,6 +15,7 @@ import { ClaudeCli } from './claudeCli.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
+import { PrintingTurn } from './printingTurn.main.ts';
 
 // What one of the app's control requests asks, by its subtype, such as get_settings,
 // set_permission_mode (with mode), interrupt (with cancel_queued) or get_task_output
@@ -38,15 +39,8 @@ type AppLine = {
   response?: AppAnswer;
 };
 
-// A turn under way: its lines, opening first (see OPENING), each with when it comes and
-// whether it has been printed, and the timers that print them. While the turn waits on
-// the app's answer to a request of claude's, waitingOn is the request's ID and when it
-// came, and the lines after it wait with it.
-type Turn = {
-  lines: { at: number; line: string; printed: boolean }[];
-  timers: NodeJS.Timeout[];
-  waitingOn: { id: string; at: number } | null;
-};
+// A message the app wrote, which waits its turn: its ID and content.
+type AppMessage = { uuid: string; content: unknown };
 
 export class MockClaudeCli extends ClaudeCli {
   // When it opens each turn, in milliseconds after it takes the turn's message in: its
@@ -224,10 +218,10 @@ export class MockClaudeCli extends ClaudeCli {
   private mode: string;
   // What the app has written since its last whole line.
   private partial = '';
-  // The messages it hasn't started on, the next first: each one's ID and content.
-  private readonly queue: { uuid: string; content: unknown }[] = [];
+  // The messages it hasn't started on, the next first.
+  private readonly queue: AppMessage[] = [];
   // The turn under way, or null between turns.
-  private turn: Turn | null = null;
+  private turn: PrintingTurn | null = null;
   // Whether the app has closed its stdin, and whether it has exited.
   private ending = false;
   private exited = false;
@@ -334,21 +328,27 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Takes the app's answer to a request of claude's that the turn under way waits on (see
-  // printLine): the rest of the turn comes, each line as long after the answer as it came
-  // after the request, but for a denied tool call that the answer stops Claude at
-  // (interrupt), as the app's denials do, where the turn ends as a stop ends it.
+  // PrintingTurn): the rest of the turn comes, but for a denied tool call that the answer
+  // stops Claude at (interrupt), as the app's denials do, where the turn ends as a stop
+  // ends it.
   private answered(answer: AppAnswer) {
     const turn = this.turn;
-    if (!turn?.waitingOn || answer.request_id !== turn.waitingOn.id) return;
-    const asked = turn.waitingOn.at;
-    turn.waitingOn = null;
-    const stopped = answer.response?.behavior === 'deny' && answer.response.interrupt === true;
-    if (stopped || turn.lines.every((each) => each.printed)) {
-      this.turn = null;
-      this.printSoon(stopped ? this.stoppedLines(turn) : [], () => this.next());
-      return;
-    }
-    turn.timers = turn.lines.flatMap((each, index) => (each.printed ? [] : [setTimeout(() => this.printLine(turn, index), Math.max(0, each.at - asked))]));
+    if (!turn?.waitsOn(answer.request_id)) return;
+    if (MockClaudeCli.stopsClaude(answer)) this.endTurn(this.stoppedLines(turn));
+    else if (turn.isPrinted()) this.endTurn([]);
+    else turn.goOn();
+  }
+
+  // Whether the app's answer denies a tool call and stops Claude there.
+  private static stopsClaude(answer: AppAnswer) {
+    return answer.response?.behavior === 'deny' && answer.response.interrupt === true;
+  }
+
+  // Ends the turn under way with lines, a moment from now, then starts on the next
+  // message.
+  private endTurn(lines: object[]) {
+    this.turn = null;
+    this.printSoon(lines, () => this.next());
   }
 
   // Answers the app's control request with the ID id (request), as claude does: with the
@@ -361,7 +361,7 @@ export class MockClaudeCli extends ClaudeCli {
       return;
     }
     const lines: object[] = [];
-    const output = request.task_id !== undefined && Object.hasOwn(this.outputs, request.task_id) ? this.outputs[request.task_id] : undefined;
+    const output = this.outputOf(request.task_id);
     if (request.subtype === 'get_settings') {
       lines.push(MockClaudeCli.success(id, { applied: { model: MockClaudeCli.MODEL, effort: MockClaudeCli.EFFORT } }));
     } else if (request.subtype === 'get_task_output' && output !== undefined) {
@@ -376,29 +376,29 @@ export class MockClaudeCli extends ClaudeCli {
     this.printSoon(lines);
   }
 
+  // What the command in the background with the task ID taskId printed, when its script
+  // says (see MockScript), or undefined.
+  private outputOf(taskId: string | undefined) {
+    return taskId !== undefined && Object.hasOwn(this.outputs, taskId) ? this.outputs[taskId] : undefined;
+  }
+
   // Stops the turn under way, as claude does when the app asks it to (see interrupt in
   // ClaudeInput.main.ts): a turn that hasn't opened yet opens (see OPENING), and the turn
   // ends with the stop, in an error. The messages it hasn't started on go next, unless
   // cancelQueued drops them.
   private stop(id: string, cancelQueued: boolean) {
     if (cancelQueued) this.queue.splice(0);
-    const lines: object[] = [MockClaudeCli.success(id, { still_queued: this.queue.map((message) => message.uuid) })];
-    const turn = this.turn;
-    if (turn) {
-      this.turn = null;
-      lines.push(...this.stoppedLines(turn));
-    }
-    this.printSoon(lines, () => this.next());
+    const answer = MockClaudeCli.success(id, { still_queued: this.queue.map((message) => message.uuid) });
+    this.endTurn([answer, ...(this.turn ? this.stoppedLines(this.turn) : [])]);
   }
 
   // How a turn ends that's stopped partway (turn), as claude ends it: no more of it
   // comes, and it opens first if it hadn't (see OPENING), then says it was interrupted
   // and ends in an error.
-  private stoppedLines(turn: Turn) {
-    for (const timer of turn.timers) clearTimeout(timer);
-    const unopened = turn.lines.slice(0, MockClaudeCli.OPENING).filter((each) => !each.printed);
+  private stoppedLines(turn: PrintingTurn) {
+    turn.stop();
     return [
-      ...unopened.map((each) => this.ofSession(JSON.parse(each.line))),
+      ...turn.unprintedOf(MockClaudeCli.OPENING).map((message) => this.ofSession(message)),
       this.ofSession({
         type: 'user',
         message: { role: 'user', content: [{ type: 'text', text: '[Request interrupted by user]' }] },
@@ -416,38 +416,30 @@ export class MockClaudeCli extends ClaudeCli {
     else if (this.ending) this.exit();
   }
 
-  // Starts a turn for the next message: it opens it, with its start and its echo of the
-  // message, and prints the messages it answers with, its turn's (see the constructor),
-  // each line at its time from now.
+  // Starts a turn for the next message: it opens it (see opening), then prints the
+  // messages it answers with, its turn's (see the constructor), each at its time from now,
+  // and once it has printed the last, starts on the next message.
   private startTurn() {
     const message = this.queue.shift();
     if (!message) return;
-    const messages = this.turns.next();
-    const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: MockClaudeCli.MODEL, permissionMode: this.mode };
-    const echo = { type: 'user', message: { role: 'user', content: message.content }, parent_tool_use_id: null, uuid: message.uuid, isReplay: true };
-    const lines = [{ at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) }, { at: MockClaudeCli.ECHO_AT, line: JSON.stringify(echo) }, ...messages];
-    const turn: Turn = { lines: lines.map(({ at, line }) => ({ at, line, printed: false })), timers: [], waitingOn: null };
-    turn.timers = lines.map(({ at }, index) => setTimeout(() => this.printLine(turn, index), Math.max(0, at)));
-    this.turn = turn;
+    const lines = [...this.opening(message), ...this.turns.next()];
+    this.turn = new PrintingTurn(lines, (line) => this.print(this.ofSession(line)), () => this.turnPrinted());
   }
 
-  // Prints the line of the turn with that index, and ends the turn once every line of it
-  // has been printed. A request of claude's to the app, such as one to use a tool, holds
-  // the lines after it until the app answers it (see answered): from before it's printed,
-  // as the app may answer it as it reads it, as it does a call you've allowed already.
-  private printLine(turn: Turn, index: number) {
-    const entry = turn.lines[index];
-    entry.printed = true;
-    // The turn's lines are claude's messages, as JSON.
-    const message = JSON.parse(entry.line) as { type?: unknown; request_id?: unknown };
-    const asks = message.type === 'control_request' && typeof message.request_id === 'string';
-    if (asks && typeof message.request_id === 'string') {
-      for (const timer of turn.timers) clearTimeout(timer);
-      turn.timers = [];
-      turn.waitingOn = { id: message.request_id, at: entry.at };
-    }
-    this.print(this.ofSession(message));
-    if (asks || this.turn !== turn || !turn.lines.every((each) => each.printed)) return;
+  // The lines a turn for message opens with, at the times claude printed them: its start,
+  // and its echo of the message.
+  private opening(message: AppMessage): MockMessage[] {
+    const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: MockClaudeCli.MODEL, permissionMode: this.mode };
+    const echo = { type: 'user', message: { role: 'user', content: message.content }, parent_tool_use_id: null, uuid: message.uuid, isReplay: true };
+    return [
+      { at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) },
+      { at: MockClaudeCli.ECHO_AT, line: JSON.stringify(echo) },
+    ];
+  }
+
+  // Ends the turn under way, which has printed its last line, and starts on the next
+  // message.
+  private turnPrinted() {
     this.turn = null;
     this.next();
   }
