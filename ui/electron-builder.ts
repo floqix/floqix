@@ -40,6 +40,10 @@ export default {
   // dist/, the page and the preload as Vite builds them. electron-builder adds
   // package.json itself.
   files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*'],
+  // The app's own plugin, which every chat's claude starts with (see plugin/CLAUDE.md),
+  // goes beside the app rather than in it, as claude, another program, can't read into the
+  // archive the app is packed in, app.asar. Its notes stay behind.
+  extraResources: [{ from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] }],
   // The main process imports no package but Electron, which comes with the app, and Vite
   // has bundled the page's packages into dist/, so the app needs nothing in node_modules.
   // Answering false tells electron-builder that node_modules is seen to elsewhere, so it
