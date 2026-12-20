@@ -416,9 +416,9 @@
      semibold while unread),
      src/components/sidebar/components/SectionHeading.tsx (the "Sessions" and "Projects" headings,
      medium, or semibold while a session under them is unread),
-     src/components/sidebar/components/PerformanceSection.tsx (the Performance
+     src/components/sidebar/components/PerformanceRow.tsx (the Performance
      row at the sidebar's foot, medium),
-     src/components/sidebar/components/SkillsSection.tsx (the Skills row over it,
+     src/components/sidebar/components/SkillsRow.tsx (the Skills row over it,
      medium),
      src/components/sidebar/components/projects-section/components/project-item/ProjectItem.tsx
      (a project's name, medium, or semibold while a session in it is unread),
@@ -456,7 +456,7 @@
      src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium)
      and UpdatesTab.tsx (its heading, medium, and a row's words), and the
      sidebar's Settings row,
-     src/components/sidebar/components/SettingsSection.tsx (medium). */
+     src/components/sidebar/components/SettingsRow.tsx (medium). */
   --text-label: 14px;
   --text-label--line-height: 20px;
 

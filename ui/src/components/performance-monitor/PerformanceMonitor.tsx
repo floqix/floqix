@@ -28,7 +28,7 @@ const NAME_LENGTH = 32;
 const CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
 
 // The Performance page, which takes the chat's place in the panel beside the sidebar
-// while it's open (see PerformanceSection in the sidebar): what could make the app slow,
+// while it's open (see PerformanceRow in the sidebar): what could make the app slow,
 // to find what makes it lag. It reads the figures every two seconds while it's open,
 // what the page measures of itself (see src/lib/pagePerformance.ts) and what the main
 // process measures (see PerformanceMonitor.main.ts), and shows them in sections, the
