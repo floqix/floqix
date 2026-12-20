@@ -225,6 +225,8 @@ test('a skill picked in the + menu is installed in the session, and a pill after
 
   // When
   await app.click({ selector: '[role="option"]', name: /^compost/ });
+  // The list stays open, with the skill checked.
+  await app.find({ selector: '[role="option"][aria-checked="true"]', name: /^compost/ });
   await app.press('Escape');
   await app.press('Escape');
   await app.find('1 skill installed in this session');
