@@ -1,34 +1,36 @@
 import type { ReactNode } from 'react';
 import { IpField } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/IpField';
 import type { HostSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
+import type { AppKeyResult } from '@/lib/bridge';
 import { SetupSnippet } from './components/SetupSnippet';
 import { SystemPicker } from './components/SystemPicker';
 
 // Setting up a new host, in the Add a host popup's New host tab, as three numbered steps
 // on one page: pick the computer's system (SystemPicker), paste the snippet for it there
-// (SetupSnippet), and give the IP address it printed (IpField). Until a system is
-// picked, the second step waits, in grey, with nothing under it; the third takes an
-// address at any time, for whoever knows it already. The system picked goes to
-// onSystemChange, and what's typed to onAddressChange.
+// (SetupSnippet), which lets in the app's own key (appKey), and paste back the line it
+// printed (IpField). Until a system is picked, the second step waits, in grey, with
+// nothing under it; the third takes the line at any time, for whoever has it already. The
+// system picked goes to onSystemChange, and what's typed to onAddressChange.
 interface NewHostStepsProps {
   system: HostSystem | undefined;
+  appKey: AppKeyResult | undefined;
   address: string;
   problem: string | undefined;
   onSystemChange: (system: HostSystem) => void;
   onAddressChange: (address: string) => void;
 }
 
-export function NewHostSteps({ system, address, problem, onSystemChange, onAddressChange }: NewHostStepsProps) {
+export function NewHostSteps({ system, appKey, address, problem, onSystemChange, onAddressChange }: NewHostStepsProps) {
   return (
     <ol className="flex flex-col">
       <Step number={1} title="Pick its system">
         <SystemPicker value={system} onChange={onSystemChange} />
       </Step>
       <Step number={2} title="Start the container on it" waiting={!system}>
-        {system && <SetupSnippet system={system} />}
+        {system && <SetupSnippet system={system} appKey={appKey} />}
       </Step>
-      <Step number={3} title="Give its IP address" last>
-        <IpField value={address} hint="The address the snippet printed at its end." problem={problem} underStep onChange={onAddressChange} />
+      <Step number={3} title="Paste the line it printed" last>
+        <IpField value={address} hint="The snippet prints it at its end." problem={problem} underStep onChange={onAddressChange} />
       </Step>
     </ol>
   );

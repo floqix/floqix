@@ -7,13 +7,14 @@ import { ColumnArea } from '@/lib/columnArea';
 import { WhatsNewDialog } from './components/WhatsNewDialog';
 import { DismissedUpdate } from './lib/dismissedUpdate';
 
-// The banner at the top of the centre panel that says a newer version of the app is out,
-// once the main process finds one on GitHub (see AppUpdates): "Floqix 1.2.0 is
-// available.", then What's new, which opens what changed (WhatsNewDialog), Update, which
-// opens the release on GitHub to download the installer there, as the app doesn't install
-// it itself yet, and a ✕. As the user asked, the ✕ hides that version's banner for good,
-// even after the app restarts (DismissedUpdate); a newer version shows it again, and
-// Settings' Updates tab still shows the one you closed (see UpdatesTab).
+// The banner at the top of the centre panel that offers the latest version of the app,
+// once the main process finds on GitHub that it isn't the one running, whether newer or
+// older (see AppUpdates): "Floqix 1.2.0 is available.", then What's new, which opens what
+// changed (WhatsNewDialog), Update, which opens the release on GitHub to download the
+// installer there, as the app doesn't install it itself yet, and a ✕. As the user asked,
+// the ✕ hides the banner, even after the app restarts, until a version newer than the
+// one you closed it on is out (DismissedUpdate), and Settings' Updates tab still shows
+// the one you closed (see UpdatesTab).
 //
 // Its look, the user's pick in a design review: a white card (card) at the top of the
 // panel's column (centre-column), 12px down, 44px tall, with the hairline edge, 10px
@@ -27,7 +28,7 @@ export function UpdateBanner() {
   const [notesOpen, setNotesOpen] = useState(false);
 
   const update = status?.found;
-  if (!update || update.version === dismissed) return null;
+  if (!update || DismissedUpdate.hides(update.version, dismissed)) return null;
   const { version } = update;
 
   function handleOpenNotes() {

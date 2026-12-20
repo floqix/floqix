@@ -11,7 +11,7 @@ Scope: the home page of Floqix's website, `site/index.html`, a Persuade surface.
 
 Audience and job: developers who work with agents, most likely already running Claude Code with several sessions going, looking for a tool that fits how they work. The page gives them insight into the app without noise, and never uses text from the screenshots' sample project (see `site/CLAUDE.md`). They arrive from GitHub or a link, judge the tool by what it visibly does, and leave with the installer for their system or the source.
 
-Proof on hand: the app's real screenshots in `docs/images/`, the README's features, the latest release (v1.1.0, 10 December 2026), and the code itself (no account, no telemetry). No testimonials, counts or logos exist, and none may be invented.
+Proof on hand: the app's real screenshots in `docs/images/`, the README's features, the latest release (v1.2.0, 19 December 2026), and the code itself (no account, no telemetry). No testimonials, counts or logos exist, and none may be invented.
 
 ## Direction contract
 
@@ -29,6 +29,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Open decisions
 
-- Publishing: the site is static and ready for GitHub Pages, but turning Pages on for the repository is the user's call.
+- Publishing: settled. The user had the site published with GitHub Pages on 19 December 2026, on their own domain, https://floqix.com/.
 - Licensing, for the user under the repository's licensing rule: self-hosting the fonts (SIL Open Font License 1.1), and any Apple or Linux logos. The GitHub mark is settled: the user approved it on 19 December 2026.
 - Screenshots: the hero's window, waiting on its question, places the main window's session list on the permission prompt's window. A screenshot taken at one such moment of the app would replace it.

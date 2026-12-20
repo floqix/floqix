@@ -417,8 +417,6 @@ function launchClaude(
   let held: { answer: AnswerContent; at: number } | undefined;
   // Closes claude once it has waited IDLE_MS for a message (see rest).
   let idle: NodeJS.Timeout | undefined;
-  // How many commands and subagents claude runs in the background, as it last said.
-  let background = 0;
   // Whether the page was last told that claude has work under way (see tellBusy).
   let toldBusy = false;
   // What claude waits on you to allow or deny, by its ID for each request, the oldest
@@ -528,14 +526,15 @@ function launchClaude(
     tell(page, tabId, { type: 'run', runId, finished, stopping, turnStartedAt, steps: run.steps, permissions: run.permissions, answers: [] });
   }
 
-  // Whether claude has work under way for the chat: a turn; a subagent in the background
-  // of an answer it gave, until it says the subagent has ended; or the end of a task in
-  // the background that it has still to tell Claude of, which it starts a turn for at once
-  // (see TaskNotifications). The page counts the tab as at work until none is left (see
-  // 'busy' in RunEvent), so a tab isn't done while its subagents work on, nor done and
-  // then at work again as Claude starts on what one found.
+  // Whether claude has work under way for the chat: a turn; a command or subagent it runs
+  // in the background, until it says it has ended, such as a build Claude left running as
+  // it answered; or the end of a task in the background that it has still to tell Claude
+  // of, which it starts a turn for at once (see TaskNotifications). The page counts the
+  // tab as at work until none is left (see 'busy' in RunEvent), so, as the user asked, a
+  // tab isn't done while anything works on in the background, nor done and then at work
+  // again as Claude starts on what came of it.
   function busy() {
-    return current !== null || steps.anyInBackground() || notifications.pending();
+    return current !== null || notifications.running() || steps.anyInBackground() || notifications.pending();
   }
 
   // Tells the page whether claude has work under way (see busy), each time that changes.
@@ -605,7 +604,7 @@ function launchClaude(
   // unless it runs something in the background, which it then waits for first.
   function rest() {
     clearTimeout(idle);
-    if (!ending && !current && background === 0) idle = setTimeout(close, IDLE_MS);
+    if (!ending && !current && !notifications.running()) idle = setTimeout(close, IDLE_MS);
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
@@ -620,7 +619,7 @@ function launchClaude(
 
   // claude has ended, or never started (error): the run it worked on ends with what went
   // wrong, unless you'd stopped it, which has stopped all the same, and so do the runs
-  // waiting for it, and the subagents it ran in the background.
+  // waiting for it, and the commands and subagents it ran in the background.
   function gone(error: string) {
     if (exited) return;
     exited = true;
@@ -635,7 +634,7 @@ function launchClaude(
       finishRun(now.run.stopping ? { stopped: true, limit, title, steps: steps.take() } : { error, limit, title, steps: steps.take() });
     } else next();
     steps.end();
-    notifications.clear();
+    notifications.end();
     tellBusy();
   }
 
@@ -698,7 +697,7 @@ function launchClaude(
     } else if (message.type === 'system' && message.subtype === 'status') {
       if (typeof message.permissionMode === 'string') mode = message.permissionMode;
     } else if (message.type === 'system' && message.subtype === 'background_tasks_changed') {
-      background = Array.isArray(message.tasks) ? message.tasks.length : 0;
+      // notifications has read which tasks run in the background now.
       if (!current) rest();
     } else if (message.type === 'system' && message.subtype === 'session_title_changed') title = message.title;
     else if (message.type === 'rate_limit_event') rateLimit = message.rate_limit_info;

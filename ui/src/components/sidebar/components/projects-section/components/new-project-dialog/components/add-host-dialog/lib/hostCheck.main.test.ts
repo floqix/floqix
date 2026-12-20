@@ -1,20 +1,17 @@
 // Tests for how Add a host checks that the app can reach a host (hostCheck.main.ts): what
 // each way a step fails says, and reaching a computer on a port. npm test runs them. They
-// don't run ssh, which would need a host to reach.
+// run neither ssh nor docker, which would need a host to reach.
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import os from 'node:os';
 import { test } from 'node:test';
 import { HostCheck } from './hostCheck.main.ts';
 
 const ADDRESS = '192.168.1.20';
+const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 
-test('hands ssh only an IP address or a name, never an option', () => {
-  for (const address of ['192.168.1.20', 'fe80::1', 'fe80::1%eth0', 'build-box.local']) assert.ok(HostCheck.isAddress(address), address);
-  for (const address of ['-oProxyCommand=calc', 'build box', 'a;b', 'user@host', '']) assert.ok(!HostCheck.isAddress(address), address);
-});
-
-test('turns down an address that would reach ssh as an option, without running it', async () => {
-  const problem = await HostCheck.step('test-option', '-oProxyCommand=calc', 1);
+test('turns down what would reach ssh as an option, without running it', async () => {
+  const problem = await HostCheck.step('test-option', `ubuntu@-oProxyCommand=calc ${KEY}`, 1, os.tmpdir());
   assert.equal(problem?.what, "-oProxyCommand=calc isn't an address.");
 });
 
@@ -50,11 +47,11 @@ test('says what went wrong reaching the computer, by the error', () => {
 
 test('says what went wrong signing in, by what ssh printed', () => {
   const cases: [string, string][] = [
-    ['pedrum@192.168.1.20: Permission denied (publickey,password).', "192.168.1.20 didn't take your SSH login."],
-    ['Host key verification failed.', "This computer doesn't know 192.168.1.20's SSH key yet."],
+    ['floqix@192.168.1.20: Permission denied (publickey).', "192.168.1.20 didn't let the app in."],
+    ['Host key verification failed.', "192.168.1.20's SSH key isn't the one in the line you pasted."],
     [
       '@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nHost key verification failed.',
-      "192.168.1.20's SSH key has changed since this computer last saw it.",
+      "192.168.1.20's SSH key isn't the one in the line you pasted.",
     ],
     ['ssh: connect to host 192.168.1.20 port 22: Connection refused', "192.168.1.20 doesn't take SSH connections."],
     ['ssh: connect to host 192.168.1.20 port 22: Connection timed out', 'Nothing answered at 192.168.1.20.'],
@@ -65,37 +62,45 @@ test('says what went wrong signing in, by what ssh printed', () => {
 
 test("passes on ssh's last words when it can't tell what went wrong", () => {
   const problem = HostCheck.signInProblem(ADDRESS, 'debug: one\nkex_exchange_identification: read: Connection reset\n\n');
-  assert.equal(problem.what, "SSH couldn't sign you in to 192.168.1.20.");
+  assert.equal(problem.what, "SSH couldn't sign in to 192.168.1.20.");
   assert.equal(problem.fix, 'kex_exchange_identification: read: Connection reset');
 });
 
-test("says what went wrong reaching the app's container, by what docker printed", () => {
-  const cases: [number, string, string][] = [
-    [1, 'Error response from daemon: No such container: floqix', "The app's container isn't on 192.168.1.20."],
-    [1, 'Error response from daemon: container 3f2a9c is not running', "The app's container is stopped on 192.168.1.20."],
-    [1, 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?', "Docker isn't running on 192.168.1.20."],
+test("says what went wrong reaching the app's container, by what docker printed, on a host or on this computer", () => {
+  const cases: [string, number, string, string][] = [
+    [ADDRESS, 1, 'Error response from daemon: No such container: floqix', "The app's container isn't on 192.168.1.20."],
+    [ADDRESS, 1, 'Error response from daemon: container 3f2a9c is not running', "The app's container is stopped on 192.168.1.20."],
+    [ADDRESS, 1, 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?', "Docker isn't running on 192.168.1.20."],
     [
+      'this computer',
       1,
       'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.47/containers/floqix/json": open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.',
-      "Docker isn't running on 192.168.1.20.",
+      "Docker isn't running on this computer.",
     ],
     [
+      'this computer',
+      1,
+      'failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.',
+      "Docker isn't running on this computer.",
+    ],
+    [
+      ADDRESS,
       1,
       'permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.47/containers/floqix/json": dial unix /var/run/docker.sock: connect: permission denied',
       "Your login on 192.168.1.20 can't use Docker.",
     ],
-    [127, 'bash: line 1: docker: command not found', "There's no docker command on 192.168.1.20."],
-    [127, 'zsh:1: command not found: docker', "There's no docker command on 192.168.1.20."],
-    [1, "'docker' is not recognized as an internal or external command,\noperable program or batch file.", "There's no docker command on 192.168.1.20."],
+    [ADDRESS, 127, 'bash: line 1: docker: command not found', "There's no docker command on 192.168.1.20."],
+    [ADDRESS, 1, "'docker' is not recognized as an internal or external command,\noperable program or batch file.", "There's no docker command on 192.168.1.20."],
     [
+      ADDRESS,
       127,
       'OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown',
       'The container on 192.168.1.20 is from an older version of the app.',
     ],
-    [1, "host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock", "The app's container on 192.168.1.20 isn't taking connections."],
-    [255, 'pedrum@192.168.1.20: Permission denied (publickey).', "192.168.1.20 didn't take your SSH login."],
+    [ADDRESS, 1, "host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock", "The app's container on 192.168.1.20 isn't taking connections."],
+    [ADDRESS, 255, 'floqix@192.168.1.20: Permission denied (publickey).', "192.168.1.20 didn't let the app in."],
   ];
-  for (const [code, stderr, what] of cases) assert.equal(HostCheck.containerProblem(ADDRESS, code, stderr).what, what, stderr);
+  for (const [where, code, stderr, what] of cases) assert.equal(HostCheck.containerProblem(where, code, stderr).what, what, stderr);
 });
 
 test('a pretend step passes after a moment, and ends at once when stopped', async () => {
@@ -111,5 +116,5 @@ test("takes the host server's answer to hello, or says which side is older", () 
   assert.equal(HostCheck.helloProblem(ADDRESS, older)?.what, 'The container on 192.168.1.20 is from an older version of the app.');
   const newer = '{"id":1,"error":{"message":"The app speaks version 1 of the host server\'s protocol, and this host speaks 2: update the app."}}';
   assert.equal(HostCheck.helloProblem(ADDRESS, newer)?.what, 'The container on 192.168.1.20 is from a newer version of the app.');
-  assert.equal(HostCheck.helloProblem(ADDRESS, 'Welcome to Ubuntu')?.what, 'The container on 192.168.1.20 is from an older version of the app.');
+  assert.equal(HostCheck.helloProblem('this computer', 'Welcome to Ubuntu')?.what, 'The container on this computer is from an older version of the app.');
 });

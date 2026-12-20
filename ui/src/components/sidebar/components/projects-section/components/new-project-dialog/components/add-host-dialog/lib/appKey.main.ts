@@ -1,0 +1,88 @@
+// Runs in the main process (see the top of main.ts): the app's own SSH key, which a host's
+// snippet lets in to its container alone (see HostSetup), and the hosts' keys the app
+// trusts, in a known_hosts file of its own. Both are in an ssh folder in the app's data
+// folder, readable by the user alone, as ssh-keygen makes the key, so the app never reads
+// or changes the user's own ~/.ssh. The private key never leaves this computer: only the
+// public key goes into the snippets.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import type { HostTarget } from './hostLine.ts';
+import { HostLine } from './hostLine.ts';
+
+export class AppKey {
+  // The key's file, in the app's ssh folder, and the comment on its public key, which
+  // names it in a host's authorized_keys.
+  private static readonly KEY_FILE = 'floqix_ed25519';
+  private static readonly COMMENT = 'floqix-app';
+
+  // The key being made, so two asking at once share one.
+  private static making: Promise<string> | undefined;
+
+  // The app's ssh folder, in its data folder (folder).
+  static folderIn(folder: string) {
+    return path.join(folder, 'ssh');
+  }
+
+  // The private key's file, for ssh's -i.
+  static keyFile(folder: string) {
+    return path.join(AppKey.folderIn(folder), AppKey.KEY_FILE);
+  }
+
+  // The app's known_hosts file, with the keys of the hosts it trusts.
+  static knownHostsFile(folder: string) {
+    return path.join(AppKey.folderIn(folder), 'known_hosts');
+  }
+
+  // The app's public key, as a line of authorized_keys takes it ("ssh-ed25519 AAAA…
+  // floqix-app"), making the key first, with the system's ssh-keygen, the first time
+  // it's asked for. It rejects when ssh-keygen can't make it, as when it isn't installed.
+  static publicKey(folder: string): Promise<string> {
+    AppKey.making ??= AppKey.make(folder).finally(() => {
+      AppKey.making = undefined;
+    });
+    return AppKey.making;
+  }
+
+  // Trusts target's key at each of its addresses, and no other key there: its line goes
+  // into the app's known_hosts, in place of any that named one of its addresses.
+  static async pin(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
+    const file = AppKey.knownHostsFile(folder);
+    const hosts = new Set(HostLine.knownHostsLine(target).split(' ')[0]?.split(','));
+    let lines: string[] = [];
+    try {
+      lines = (await fs.promises.readFile(file, 'utf8')).split(/\r?\n/);
+    } catch {
+      lines = [];
+    }
+    const kept = lines.filter((line) => line.trim() && !line.split(' ')[0]?.split(',').some((host) => hosts.has(host)));
+    await fs.promises.mkdir(AppKey.folderIn(folder), { recursive: true });
+    await fs.promises.writeFile(file, `${[...kept, HostLine.knownHostsLine(target)].join('\n')}\n`, { mode: 0o600 });
+  }
+
+  private static async make(folder: string) {
+    const key = AppKey.keyFile(folder);
+    const pub = `${key}.pub`;
+    if (!fs.existsSync(key) || !fs.existsSync(pub)) {
+      await fs.promises.mkdir(AppKey.folderIn(folder), { recursive: true, mode: 0o700 });
+      await fs.promises.rm(key, { force: true });
+      await fs.promises.rm(pub, { force: true });
+      await AppKey.keygen(['-q', '-t', 'ed25519', '-N', '', '-C', AppKey.COMMENT, '-f', key]);
+    }
+    return (await fs.promises.readFile(pub, 'utf8')).trim();
+  }
+
+  // Runs the system's ssh-keygen, which comes with its ssh (see Ssh), with args.
+  private static keygen(args: string[]) {
+    return new Promise<void>((resolve, reject) => {
+      const child = spawn('ssh-keygen', args, { windowsHide: true });
+      let said = '';
+      child.stderr.setEncoding('utf8');
+      child.stderr.on('data', (chunk: string) => {
+        said += chunk;
+      });
+      child.once('error', reject);
+      child.once('close', (code) => (code === 0 ? resolve() : reject(new Error(said.trim() || `ssh-keygen ended with ${code}.`))));
+    });
+  }
+}

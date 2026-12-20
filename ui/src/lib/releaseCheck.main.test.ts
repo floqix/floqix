@@ -1,5 +1,5 @@
-// Tests for whether a release on GitHub is a newer version of the app, and what it says
-// changed (releaseCheck.main.ts). npm test runs them.
+// Tests for whether a release on GitHub is a version of the app other than the one
+// running, and what it says changed (releaseCheck.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ReleaseCheck } from './releaseCheck.main.ts';
@@ -27,23 +27,25 @@ const RELEASE = {
   prerelease: false,
 };
 
-test('a higher number in any place is newer, compared as numbers', () => {
-  assert.equal(ReleaseCheck.isNewer('v1.2.0', '1.1.0'), true);
-  assert.equal(ReleaseCheck.isNewer('v2.0.0', '1.9.9'), true);
-  assert.equal(ReleaseCheck.isNewer('v1.1.1', '1.1.0'), true);
-  assert.equal(ReleaseCheck.isNewer('v1.10.0', '1.9.0'), true);
+test('the same three numbers are the same version, compared as numbers', () => {
+  assert.equal(ReleaseCheck.isSame('v1.1.0', '1.1.0'), true);
+  assert.equal(ReleaseCheck.isSame('1.1.0', 'v1.1.0'), true);
+  assert.equal(ReleaseCheck.isSame('v1.01.0', '1.1.0'), true);
 });
 
-test('the same version, or an older one, is not newer', () => {
-  assert.equal(ReleaseCheck.isNewer('v1.1.0', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isNewer('1.1.0', 'v1.1.0'), false);
-  assert.equal(ReleaseCheck.isNewer('v1.0.9', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isNewer('v0.9.0', '1.0.0'), false);
+test('a higher or a lower number in any place is another version', () => {
+  assert.equal(ReleaseCheck.isSame('v1.2.0', '1.1.0'), false);
+  assert.equal(ReleaseCheck.isSame('v2.0.0', '1.9.9'), false);
+  assert.equal(ReleaseCheck.isSame('v1.1.1', '1.1.0'), false);
+  assert.equal(ReleaseCheck.isSame('v1.10.0', '1.1.0'), false);
+  assert.equal(ReleaseCheck.isSame('v1.0.9', '1.1.0'), false);
+  assert.equal(ReleaseCheck.isSame('v0.9.0', '1.0.0'), false);
 });
 
-test('a tag without three numbers is never newer', () => {
-  assert.equal(ReleaseCheck.isNewer('nightly', '1.1.0'), false);
-  assert.equal(ReleaseCheck.isNewer('v1.2', '1.1.0'), false);
+test('a version without three numbers is never the same as another', () => {
+  assert.equal(ReleaseCheck.isSame('nightly', 'nightly'), false);
+  assert.equal(ReleaseCheck.isSame('v1.1', '1.1.0'), false);
+  assert.equal(ReleaseCheck.isSame('v1.1.0', 'dev'), false);
 });
 
 test("the changes are the notes' list lines, without who made them, or the new contributors", () => {
@@ -62,7 +64,7 @@ test('notes written by hand keep their list lines as they are', () => {
 });
 
 test('a newer release is the update, with its version, page, date and changes', () => {
-  assert.deepEqual(ReleaseCheck.newer(RELEASE, '1.1.0'), {
+  assert.deepEqual(ReleaseCheck.update(RELEASE, '1.1.0'), {
     version: '1.2.0',
     running: '1.1.0',
     changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
@@ -71,22 +73,36 @@ test('a newer release is the update, with its version, page, date and changes', 
   });
 });
 
-test('a release that is the version running, or older, is no update', () => {
-  assert.equal(ReleaseCheck.newer(RELEASE, '1.2.0'), null);
-  assert.equal(ReleaseCheck.newer(RELEASE, '1.3.0'), null);
+test('an older release is the update too, as it is another version', () => {
+  assert.deepEqual(ReleaseCheck.update(RELEASE, '1.3.0'), {
+    version: '1.2.0',
+    running: '1.3.0',
+    changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
+    url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
+    publishedAt: '2026-12-18T10:00:00Z',
+  });
+});
+
+test('a release that is the version running is no update', () => {
+  assert.equal(ReleaseCheck.update(RELEASE, '1.2.0'), null);
+});
+
+test('a release whose tag has not three numbers is no update', () => {
+  assert.equal(ReleaseCheck.update({ ...RELEASE, tag_name: 'nightly' }, '1.1.0'), null);
+  assert.equal(ReleaseCheck.update({ ...RELEASE, tag_name: 'v1.2' }, '1.1.0'), null);
 });
 
 test('a draft, a pre-release, or something that is no release is no update', () => {
-  assert.equal(ReleaseCheck.newer({ ...RELEASE, draft: true }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.newer({ ...RELEASE, prerelease: true }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.newer({ ...RELEASE, html_url: 'https://example.com/release' }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.newer({ message: 'Not Found' }, '1.1.0'), null);
-  assert.equal(ReleaseCheck.newer(null, '1.1.0'), null);
-  assert.equal(ReleaseCheck.newer('v1.2.0', '1.1.0'), null);
+  assert.equal(ReleaseCheck.update({ ...RELEASE, draft: true }, '1.1.0'), null);
+  assert.equal(ReleaseCheck.update({ ...RELEASE, prerelease: true }, '1.1.0'), null);
+  assert.equal(ReleaseCheck.update({ ...RELEASE, html_url: 'https://example.com/release' }, '1.1.0'), null);
+  assert.equal(ReleaseCheck.update({ message: 'Not Found' }, '1.1.0'), null);
+  assert.equal(ReleaseCheck.update(null, '1.1.0'), null);
+  assert.equal(ReleaseCheck.update('v1.2.0', '1.1.0'), null);
 });
 
 test('a release without notes or a date still is one', () => {
-  assert.deepEqual(ReleaseCheck.newer({ ...RELEASE, body: null, published_at: null }, '1.1.0'), {
+  assert.deepEqual(ReleaseCheck.update({ ...RELEASE, body: null, published_at: null }, '1.1.0'), {
     version: '1.2.0',
     running: '1.1.0',
     changes: [],

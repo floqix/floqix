@@ -43,7 +43,7 @@
           <h1 id="hero-title">Claude Code,<br> side by side.</h1>
           <p class="sub">Floqix runs as many Claude Code sessions as you like, side by side. Every step each one takes stays in view, and a session stops and asks before it edits a file or runs a command.</p>
           <div class="act">
-            <a class="btn primary" id="get" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-win-x64.exe" data-asset="win">
+            <a class="btn primary" id="get" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">
               <svg class="logo-win" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8.4v8.4H3zM12.6 3H21v8.4h-8.4zM3 12.6h8.4V21H3zM12.6 12.6H21V21h-8.4z"/></svg>
               <span class="get-label">Download for Windows</span>
               <svg class="arw" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h14M12 5l5 5-5 5"/></svg>
@@ -53,7 +53,7 @@
               <span>Source on GitHub</span>
             </a>
           </div>
-          <p class="fine"><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes><span data-version>Version 1.1.0</span></a>, also for <a href="#download">macOS</a> and <a href="#download">Linux</a>. Free and open source, Apache-2.0.</p>
+          <p class="fine"><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes><span data-version>Latest release</span></a>, also for <a href="#download">macOS</a> and <a href="#download">Linux</a>. Free and open source, Apache-2.0.</p>
         </div>
 
         <div class="app-wrap">
@@ -133,29 +133,28 @@
         <div class="dl-top">
           <div>
             <h2 id="download-title">Download Floqix</h2>
-            <p class="ver"><span data-version>Version 1.1.0</span><span data-release-date>10 December 2026</span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
+            <p class="ver"><span data-version>Latest release</span><span data-release-date></span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a></p>
           </div>
           <p>Install Claude Code and sign in to it first. Forking a chat into its own worktree also needs Git.</p>
         </div>
         <div class="oses">
           <div class="os" id="os-win">
             <h3>Windows</h3>
-            <div class="files"><a class="file main" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-win-x64.exe" data-asset="win">Installer<small>.exe</small></a></div>
-            <p class="os-note">The installer isn't signed yet, so Windows warns before it runs: choose More info, then Run anyway. Where Smart App Control is on, Windows won't run it.</p>
+            <div class="files"><a class="file main" href="https://github.com/floqix/floqix/releases/latest" data-asset="win">Installer<small>.exe</small></a></div>
           </div>
           <div class="os" id="os-mac">
             <h3>macOS</h3>
             <div class="files">
-              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-mac-arm64.dmg" data-asset="macArm">Apple silicon<small>.dmg</small></a>
-              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-mac-x64.dmg" data-asset="macIntel">Intel<small>.dmg</small></a>
+              <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="macArm">Apple silicon<small>.dmg</small></a>
+              <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="macIntel">Intel<small>.dmg</small></a>
             </div>
-            <p class="os-note">Not signed yet either: open it once, then allow it under System Settings, Privacy &amp; Security.</p>
+            <p class="os-note">Not signed yet: open it once, then allow it under System Settings, Privacy &amp; Security.</p>
           </div>
           <div class="os" id="os-linux">
             <h3>Linux</h3>
             <div class="files">
-              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-linux-amd64.deb" data-asset="deb">Debian and Ubuntu<small>.deb</small></a>
-              <a class="file" href="https://github.com/floqix/floqix/releases/download/v1.1.0/agentic-ide-1.1.0-linux-x86_64.AppImage" data-asset="appimage">Any distribution<small>AppImage</small></a>
+              <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="deb">Debian and Ubuntu<small>.deb</small></a>
+              <a class="file" href="https://github.com/floqix/floqix/releases/latest" data-asset="appimage">Any distribution<small>AppImage</small></a>
             </div>
           </div>
         </div>
@@ -178,7 +177,7 @@
           <dt>Which Claude Code does it run?</dt>
           <dd>Yours: the <code>claude</code> that Claude Code's installer puts in <code>~/.local/bin</code>, or the one on your <code>PATH</code>.</dd>
           <dt>Can it run sessions on another computer?</dt>
-          <dd>Not yet. The host side is ready, but in the app hosts show as offline for now. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet either.</dd>
+          <dd>Not yet. The host side is ready, and the app can add a host and check that it reaches it, but it can't run sessions there yet. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet either.</dd>
           <dt>Which systems does it run on?</dt>
           <dd>Windows, macOS and Linux. It's built on Windows, and its end-to-end tests run on all three.</dd>
         </dl>

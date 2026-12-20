@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, another computer that a project's sessions run on (see "Projects on another computer" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` makes the container, and `src/` is the host server, its main program. The app is to start the container on a host over SSH, with the user's own SSH login, and reach the host server through it. The Dockerfile's comments say why each part is there.
+What runs on a host, another computer that a project's sessions run on (see "Projects on another computer" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` makes the container, and `src/` is the host server, its main program. A snippet the app shows starts the container on a host and lets the app in (see `ui/src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/CLAUDE.md`), and the app reaches the host server through SSH with a key of its own, or through docker itself when the container is on the app's own computer. The Dockerfile's comments say why each part is there.
 
 ## The container
 
@@ -10,7 +10,7 @@ Debian, with Claude Code, git and Node, and claude run as a user of its own, `cl
 
 The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever its computer sleeps or the network goes.
 
-- The app reaches it with `ssh <host> docker exec -i floqix host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
+- The app reaches it with `docker exec -i floqix host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on another computer, as the one command the app's own SSH key may run there, which the snippet sets in the key's line in `authorized_keys`, with `restrict`, and on Linux through sudo, with a rule in `/etc/sudoers.d/floqix` for that one command; on the app's own computer, by running it there. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The app's Add a host popup checks a host this way before it adds it, and says hello with its own copy of `PROTOCOL`, as the app's installers can't take this folder (see `hostCheck.main.ts` in the app's `add-host-dialog/lib/`). Change the two together.
 - Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on this computer (see `ui/src/components/claude-input/ClaudeInput.main.ts`), and passes on its output without reading it.

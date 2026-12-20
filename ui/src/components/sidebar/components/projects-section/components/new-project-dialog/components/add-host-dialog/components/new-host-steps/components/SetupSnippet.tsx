@@ -4,6 +4,7 @@ import {
   HostSetup,
   type HostSystem,
 } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
+import type { AppKeyResult } from '@/lib/bridge';
 
 // Where to paste the snippet that sets up a new host on its system (system), and what it
 // does, in 13px grey, with Docker Desktop a link to its page where the system needs it
@@ -12,13 +13,17 @@ import {
 // copy button at its right end, and under it the snippet in 12px mono, which scrolls
 // sideways with a thin scrollbar should a line not fit. It shows over several lines, but
 // goes on the clipboard on one (see HostSetup.oneLine), from the copy button or as a
-// copy of what's selected in it.
+// copy of what's selected in it. The snippet lets in the app's own public key (appKey),
+// so it shows once the main process has it; when it couldn't make it, what went wrong
+// shows in its place, in 12px red.
 interface SetupSnippetProps {
   system: HostSystem;
+  appKey: AppKeyResult | undefined;
 }
 
-export function SetupSnippet({ system }: SetupSnippetProps) {
+export function SetupSnippet({ system, appKey }: SetupSnippetProps) {
   const guide = HostSetup.GUIDES[system];
+  const snippet = appKey?.key === undefined ? undefined : HostSetup.snippet(system, appKey.key);
 
   // A copy of what's selected in the snippet puts it on one line too. A selection that
   // reaches outside the snippet copies as it would anywhere else.
@@ -46,18 +51,21 @@ export function SetupSnippet({ system }: SetupSnippetProps) {
         )}{' '}
         this into {guide.pasteInto} on the {guide.machine}. {guide.does}
       </p>
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex items-center gap-2 border-b border-border bg-block-header py-1 pr-1 pl-3 text-caption text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">{guide.shell}</span>
-          <CopyButton text={HostSetup.oneLine(guide.snippet)} label="Copy the snippet" />
+      {appKey?.error !== undefined && <p className="text-small-relaxed text-destructive">{appKey.error}</p>}
+      {snippet !== undefined && (
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
+          <div className="flex items-center gap-2 border-b border-border bg-block-header py-1 pr-1 pl-3 text-caption text-muted-foreground">
+            <span className="min-w-0 flex-1 truncate">{guide.shell}</span>
+            <CopyButton text={HostSetup.oneLine(snippet)} label="Copy the snippet" />
+          </div>
+          <pre
+            onCopy={handleCopy}
+            className="m-0 overflow-x-auto px-3 py-2.5 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
+          >
+            <code className="font-mono text-small-relaxed text-foreground">{snippet}</code>
+          </pre>
         </div>
-        <pre
-          onCopy={handleCopy}
-          className="m-0 overflow-x-auto px-3 py-2.5 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
-        >
-          <code className="font-mono text-small-relaxed text-foreground">{guide.snippet}</code>
-        </pre>
-      </div>
+      )}
     </div>
   );
 }
