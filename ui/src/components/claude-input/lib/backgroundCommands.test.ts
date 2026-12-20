@@ -52,6 +52,24 @@ test('the summary counts those running, says one failed once none runs, and is n
   assert.deepEqual(summaries, [undefined, { running: 1, state: 'running' }, { running: 0, state: 'failed' }]);
 });
 
+test('a list of commands has those running first, the first started first, then those that failed, then the rest, the last to end first', () => {
+  // Given
+  const steps = [
+    command('finished early', { startedAt: 1000, endedAt: 2000, state: 'finished', exitCode: 0 }),
+    command('running second', { startedAt: 3000, state: 'running' }),
+    command('failed', { startedAt: 1000, endedAt: 1500, state: 'failed', exitCode: 1 }),
+    command('running first', { startedAt: 2000, state: 'running' }),
+    command('stopped late', { startedAt: 1000, endedAt: 5000, state: 'stopped' }),
+  ];
+  const commands = steps.filter(BackgroundCommands.isBackgroundCommandCall);
+
+  // When
+  const listed = BackgroundCommands.inListOrder(commands).map((each) => each.id);
+
+  // Then
+  assert.deepEqual(listed, ['running first', 'running second', 'failed', 'stopped late', 'finished early']);
+});
+
 test('a state in words gives the exit code once the command has exited', () => {
   // Given
   const commands: BackgroundCommand[] = [

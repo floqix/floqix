@@ -13,11 +13,17 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
+import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
+import { BridgeRequest } from './lib/bridgeRequest';
 import { ChatArtifacts } from './lib/chatArtifacts';
+import { Conversation } from './lib/conversation';
 import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
+import { RunEvents } from './lib/runEvents';
+import { SessionToResume } from './lib/sessionToResume';
+import { WorkReport } from './lib/workReport';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
@@ -26,19 +32,14 @@ import { AccountUsage } from './accountUsage';
 import type {
   Answer,
   Chat,
-  ChatMessage,
-  ClaudeMessage,
-  ErrorMessage,
   Host,
   PermissionMode,
   PermissionRequest,
   RollbackPreview,
   RunEvent,
   SavedChat,
-  SendResult,
   SentFile,
   Step,
-  StoppedMessage,
   ToolStep,
 } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
@@ -48,25 +49,6 @@ import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
-
-// Claude Code's /rename, which names the session: as you say, or as it makes up.
-const RENAME = /^\/rename(?:\s|$)/;
-
-// What an answer of claude's adds to the conversation: its reply, what went wrong, or
-// that you stopped Claude (see stop below), headed by how long Claude worked on it, from
-// when it started on it to when the answer came (startedAt and at, Date.now() times),
-// with the steps Claude took on the way, when it took any (see claudeSteps.main.ts
-// beside this file). It keeps the answer's ID (answerId), so it goes in only once, and
-// so the main process knows once it's saved. It keeps where the conversation can be
-// forked at it (forkPoint; see fork below), when it has one.
-function answerMessage(answer: Answer): ChatMessage {
-  const workedMs = answer.at - answer.startedAt;
-  let message: ClaudeMessage | ErrorMessage | StoppedMessage;
-  if (answer.error) message = { role: 'error', text: answer.error, workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-  else if (answer.stopped) message = { role: 'stopped', workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-  else message = { role: 'claude', text: answer.reply ?? '', workedMs, at: answer.at, answerId: answer.id, forkPoint: answer.forkPoint };
-  return answer.steps?.length ? { ...message, steps: answer.steps } : message;
-}
 
 // The steps so far with step, which claude sent as it took it or as it changed, in the
 // place of the one with its ID, or added at the end.
@@ -286,11 +268,11 @@ export function ClaudeInput({
   // events below). Until then it can't know whether Claude is working, so a message you
   // send waits in the queue.
   const [caughtUp, setCaughtUp] = useState(false);
-  // The claude CLI's ID for this conversation, so that each prompt continues it.
-  const sessionId = useRef(opening?.sessionId ?? null);
-  // In a chat forked from another's, or rolled back, that has no session of its own yet,
-  // where its next message starts one from (see above), or null.
-  const forkFrom = useRef(opening?.forkFrom ?? null);
+  // Which of the claude CLI's sessions the next prompt goes on in: the one it named for
+  // this conversation, so that each prompt continues it, or in a chat forked from
+  // another's, or rolled back, that has none of its own yet, where its next message starts
+  // one from (see above).
+  const claudeSession = SessionToResume.useSessionToResume(opening);
   // The rollback you've asked for, while its confirmation is open (see rollBack), and
   // which ask for one is the latest, so what the main process says of an earlier one that
   // you closed goes nowhere.
@@ -368,34 +350,10 @@ export function ClaudeInput({
   // tab's claude has other work under way, such as a command or subagent that works on in
   // the background of an answer, as the user asked (see claudeBusy).
   const busy = working || claudeBusy;
-  // Whether the session was at work as of the last render, to tell when it starts and
-  // stops, and when the answer that ended its last run came (see take), until the sidebar
-  // has been told.
-  const wasBusy = useRef(false);
-  const answeredAt = useRef<number | null>(null);
-  // The session is done once Claude's answer has come and nothing is at work, unless the
-  // next queued message goes now (see below), which keeps it at work, as when you stop
-  // Claude with a message waiting. Only then is the sidebar told that it stopped, so the
-  // tab isn't marked as having an answer you haven't seen while Claude goes on to the
-  // queued message, or while its commands and subagents work on in the background and
-  // Claude answers what came of them. A session at work without a run, such as one whose
-  // subagents work on as the chat starts over, is told as working from the last message
-  // you sent. It's told before the window paints, so the tab never shows a finished tab's
-  // mark for a frame on the way, and this checks after every render rather than only when
-  // the session stops, as an answer a chat takes up as it starts over comes while it
-  // wasn't at work (see takeUp).
-  useLayoutEffect(() => {
-    const was = wasBusy.current;
-    wasBusy.current = busy;
-    if (busy && !was && !working) {
-      onWorkingChange?.(true, messages.findLast((message) => message.role === 'user')?.at ?? Date.now());
-    }
-    if (busy || nextGoes) return;
-    if (answeredAt.current !== null) onWorkingChange?.(false, answeredAt.current);
-    else if (was) onWorkingChange?.(false, Date.now());
-    answeredAt.current = null;
-    if (was) onDone?.(failed);
-  });
+  // Tells the sidebar when the session starts working by itself, when it stops, and when
+  // Claude is done: once its answer has come and nothing is at work, unless the next
+  // queued message goes now (see below), which keeps the session at work (see WorkReport).
+  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes, failed, messages }, onWorkingChange, onDone);
 
   // Shows the prompt, with when it was sent and the files attached to it, and sends it to
   // the claude CLI (see ClaudeInput.main.ts) in the permission mode picked for it, with
@@ -415,29 +373,25 @@ export function ClaudeInput({
     setWorkingSince(sentAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
-    let started: SendResult;
-    try {
-      started = await window.claude.ask({
+    const started = await BridgeRequest.result(() =>
+      window.claude.ask({
         runId: id,
         tabId,
         prompt: text,
-        sessionId: sessionId.current,
-        forkFrom: sessionId.current ? null : forkFrom.current,
+        ...claudeSession.forAsk(),
         permissionMode,
         files: files.map((file) => file.path),
         cwd: cwd ?? null,
         formerFolders: formerFolders ?? [],
-      });
-    } catch (error) {
-      started = { error: error instanceof Error ? error.message : String(error) };
-    }
+      }),
+    );
     // A run that couldn't start ends with what went wrong.
     if (started?.error && alive.current) {
       take(id, { id: `${id}:ask`, error: started.error, startedAt: sentAt, at: Date.now(), final: true });
     }
   }
 
-  // An answer from the run with the ID id (see answerMessage), which goes into the
+  // An answer from the run with the ID id (see Conversation), which goes into the
   // conversation once, however many times it comes. The run ends with its last (final).
   // One that isn't came before messages steered into Claude's turn, which it answers
   // next: it goes above them, and Claude starts on them. Such an answer with nothing in
@@ -446,15 +400,10 @@ export function ClaudeInput({
   // is, it's the answer to what you stopped, if you did, and one that says you stopped
   // Claude releases the queue (see releaseQueue).
   //
-  // An answer names claude's session, which the next message continues. In a fork that
-  // has no session yet (forkFrom), the first answer names the fork's own, unless it's an
-  // error: claude names a session then even when it made none, as when the session to
-  // fork isn't there any more, so the next message forks it again.
+  // An answer names claude's session, which the next message continues, but for an error
+  // in a fork that has no session yet (see SessionToResume.took).
   function take(id: string, answer: Answer) {
-    if (answer.sessionId && !(forkFrom.current && answer.error)) {
-      sessionId.current = answer.sessionId;
-      forkFrom.current = null;
-    }
+    claudeSession.took(answer);
     // An answer that doesn't say, such as one that never reached Claude, leaves the
     // last reading as it was.
     if (answer.context) setContext(answer.context);
@@ -467,17 +416,7 @@ export function ClaudeInput({
       setStopping(false);
       if (answer.stopped) releaseQueue();
     }
-    const empty = !answer.final && !answer.error && !answer.stopped && !answer.reply?.trim() && !answer.steps?.length;
-    if (!empty) {
-      const reply = answerMessage(answer);
-      setMessages((list) => {
-        if (list.some((message) => message.answerId === answer.id)) return list;
-        const later: ChatMessage[] = answer.final
-          ? []
-          : list.filter((message) => message.steerId !== undefined && answer.untaken?.includes(message.steerId));
-        return [...list.filter((message) => !later.includes(message)), reply, ...later];
-      });
-    }
+    if (!Conversation.leavesOut(answer)) setMessages((list) => Conversation.withAnswer(list, answer));
     if (!current) return;
     if (!answer.final) {
       setWorkingSince(answer.at);
@@ -486,12 +425,12 @@ export function ClaudeInput({
     // claude gives the session's name at the start of every turn once it has one, so
     // only a /rename's name counts as a new one: the last it gave.
     const prompt = messagesNow.current.find((message) => message.runId === id);
-    if (answer.title && RENAME.test(prompt?.text?.trim() ?? '')) onRename?.(answer.title);
+    if (answer.title && SlashCommand.isRename(prompt?.text ?? '')) onRename?.(answer.title);
     runIdNow.current = null;
     setRunId(null);
     setWorkingSince(null);
     // The sidebar learns the answer came once Claude is done (see above).
-    answeredAt.current = answer.at;
+    workReport.answered(answer.at);
   }
 
   // What Claude waits on you to allow or deny in the run working now (list), which the
@@ -531,15 +470,8 @@ export function ClaudeInput({
   // conversation being saved each time; once it has ended, it goes into the answer that
   // took it, which keeps how it ended.
   function updateBackgroundCall(call: ToolStep) {
-    const atWork = call.agent?.state === 'working' || call.background?.state === 'running';
-    setBackground((map) => {
-      if (!atWork && !map.has(call.id)) return map;
-      const next = new Map(map);
-      if (atWork) next.set(call.id, call);
-      else next.delete(call.id);
-      return next;
-    });
-    if (!atWork) setMessages((list) => Subagents.withLatestCalls(list, new Map([[call.id, call]])));
+    setBackground((calls) => BackgroundCalls.withCall(calls, call));
+    if (!BackgroundCalls.isAtWork(call)) setMessages((list) => Subagents.withLatestCalls(list, new Map([[call.id, call]])));
   }
 
   // What comes of the chat's runs, as the main process tells it: each step Claude takes
@@ -547,32 +479,22 @@ export function ClaudeInput({
   // for, each time that changes, each answer, and how each subagent of an earlier answer
   // that works on in the background is doing. This listens here, above the Activity,
   // so what comes while the tab is hidden is there when it's shown. As the chat starts,
-  // it asks for all the main process has of its runs (replayRuns), which comes the same
-  // way, after anything already on its way: so the chat takes up a run Claude is still
-  // working on, and any answer that came while there was no chat to take it. Only then
-  // does it know whether Claude is working (caughtUp).
-  const onRunEvent = useRef<(event: RunEvent) => void>(undefined);
-  useLayoutEffect(() => {
-    onRunEvent.current = (event) => {
-      if (event.type === 'step') {
-        if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
-      } else if (event.type === 'permissions') {
-        if (event.runId === runIdNow.current) askFor(event.permissions);
-      } else if (event.type === 'answer') take(event.runId, event.answer);
-      else if (event.type === 'run') takeUp(event);
-      else if (event.type === 'background') updateBackgroundCall(event.call);
-      else if (event.type === 'busy') setClaudeBusy(event.busy);
-      else if (event.type === 'replayed') setCaughtUp(true);
-      else if (event.type === 'artifact') setArtifacts((list) => ChatArtifacts.withReport(list, event.artifact));
-    };
+  // it asks for all the main process has of its runs (see RunEvents), which comes the
+  // same way, after anything already on its way: so the chat takes up a run Claude is
+  // still working on, and any answer that came while there was no chat to take it. Only
+  // then does it know whether Claude is working (caughtUp).
+  RunEvents.useRunEvents(tabId, (event) => {
+    if (event.type === 'step') {
+      if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
+    } else if (event.type === 'permissions') {
+      if (event.runId === runIdNow.current) askFor(event.permissions);
+    } else if (event.type === 'answer') take(event.runId, event.answer);
+    else if (event.type === 'run') takeUp(event);
+    else if (event.type === 'background') updateBackgroundCall(event.call);
+    else if (event.type === 'busy') setClaudeBusy(event.busy);
+    else if (event.type === 'replayed') setCaughtUp(true);
+    else if (event.type === 'artifact') setArtifacts((list) => ChatArtifacts.withReport(list, event.artifact));
   });
-  useEffect(() => {
-    const stop = window.claude.onRunEvent((id, event) => {
-      if (id === tabId) onRunEvent.current?.(event);
-    });
-    window.claude.replayRuns(tabId);
-    return stop;
-  }, []);
 
   // claude's session ID is taken from an answer before the answer is added to the
   // messages, so what's handed over has the newest, and a fork's forkFrom goes once it's
@@ -586,8 +508,7 @@ export function ClaudeInput({
     handedOver.current = true;
     onConversationChange?.({
       messages,
-      sessionId: sessionId.current,
-      forkFrom: forkFrom.current ?? undefined,
+      ...claudeSession.saved(),
       context,
       ...(skills.length > 0 ? { skills } : {}),
       ...(artifacts.length > 0 ? { artifacts } : {}),
@@ -640,12 +561,7 @@ export function ClaudeInput({
     if (!id || stopping) return;
     setStopping(true);
     releaseQueue();
-    let result: SendResult;
-    try {
-      result = await window.claude.stop(id);
-    } catch (error) {
-      result = { error: error instanceof Error ? error.message : String(error) };
-    }
+    const result = await BridgeRequest.result(() => window.claude.stop(id));
     // A run that had already ended has its answer on its way, which shows instead.
     if (result?.error && alive.current && runIdNow.current === id) setStopping(false);
   }
@@ -733,15 +649,13 @@ export function ClaudeInput({
     if (!point || working || !caughtUp) return;
     const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
-    const session = sessionId.current ?? forkFrom.current?.sessionId;
-    let preview: RollbackPreview;
-    try {
-      preview = session
-        ? await window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null })
-        : { unavailable: 'the agent has no session to put them back from' };
-    } catch (error) {
-      preview = { unavailable: error instanceof Error ? error.message : String(error) };
-    }
+    const session = claudeSession.latest();
+    const preview: RollbackPreview = session
+      ? await BridgeRequest.answer(
+          () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),
+          (unavailable): RollbackPreview => ({ unavailable }),
+        )
+      : { unavailable: 'the agent has no session to put them back from' };
     if (!alive.current || !rollbackAsks.isLatest(asked)) return;
     setRollback((now) => (now?.index === index ? { ...now, preview } : now));
   }
@@ -769,26 +683,17 @@ export function ClaudeInput({
       return;
     }
     setRollback({ ...asked, busy: true, error: undefined });
-    let result: SendResult;
-    try {
-      result = await window.claude.rollback({
-        tabId,
-        sessionId: sessionId.current ?? forkFrom.current?.sessionId ?? null,
-        messageId: point.messageId,
-        cwd: cwd ?? null,
-        restoreFiles: Boolean(asked.preview.files?.length),
-      });
-    } catch (error) {
-      result = { error: error instanceof Error ? error.message : String(error) };
-    }
+    const restoreFiles = Boolean(asked.preview.files?.length);
+    const result = await BridgeRequest.result(() =>
+      window.claude.rollback({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null, restoreFiles }),
+    );
     if (!alive.current) return;
     const { error } = result;
     if (error) {
       setRollback((now) => now && { ...now, busy: false, error });
       return;
     }
-    sessionId.current = null;
-    forkFrom.current = point.resumeAt;
+    claudeSession.rolledBack(point.resumeAt);
     setContext(undefined);
     setMessages((list) => list.slice(0, point.start));
     setRollback(null);

@@ -9,6 +9,10 @@ import type { CommandsSummary } from './interfaces/CommandsSummary.ts';
 export type BackgroundCommandCall = ToolStep & { background: BackgroundCommand };
 
 export class BackgroundCommands {
+  // Where a command comes in a list of them (see inListOrder): those running first, then
+  // those that failed, then the rest, as the agent map orders its subagents.
+  private static readonly LIST_PLACE: Record<BackgroundCommand['state'], number> = { running: 0, failed: 1, finished: 2, stopped: 2 };
+
   // Whether step is a command that ran in the background, typed as exactly that.
   static isBackgroundCommandCall(step: Step): step is BackgroundCommandCall {
     return step.type === 'tool' && step.kind === 'command' && step.background !== undefined;
@@ -30,6 +34,15 @@ export class BackgroundCommands {
     const running = commands.filter((command) => command.background.state === 'running').length;
     const failed = commands.some((command) => command.background.state === 'failed');
     return { running, state: running > 0 ? 'running' : failed ? 'failed' : 'idle' };
+  }
+
+  // A chat's commands (see ofChat) in the order a list of them shows them, as the popup
+  // of them does (see CommandsDialog): those running first, the first started first, then
+  // those that failed, then the rest, each the last to end first.
+  static inListOrder(commands: BackgroundCommandCall[]): BackgroundCommandCall[] {
+    return [...commands].sort(
+      (a, b) => BackgroundCommands.LIST_PLACE[a.background.state] - BackgroundCommands.LIST_PLACE[b.background.state] || BackgroundCommands.byTime(a, b),
+    );
   }
 
   // What a command is called: the description Claude gave it, or else its command line.
@@ -69,6 +82,13 @@ export class BackgroundCommands {
       if (message.role === 'user' || !message.steps?.some(BackgroundCommands.isRunning)) return message;
       return { ...message, steps: message.steps.map(BackgroundCommands.stopped) };
     });
+  }
+
+  // Of two commands in the same place in a list of them, which comes first: of those
+  // running, the first started; of the rest, the last to end.
+  private static byTime(a: BackgroundCommandCall, b: BackgroundCommandCall) {
+    if (a.background.state === 'running') return a.background.startedAt - b.background.startedAt;
+    return (b.background.endedAt ?? 0) - (a.background.endedAt ?? 0);
   }
 
   // Whether step is a command running in the background.

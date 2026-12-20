@@ -86,18 +86,21 @@ export class Subagents {
   // way) and of the turn Claude is on (live: its steps so far, or null when it's on
   // none), the first started first.
   static ofChat(messages: ChatMessage[], live: Step[] | null): Subagent[] {
-    const turns = messages.flatMap((message) => (message.role === 'user' ? [] : [{ steps: message.steps ?? [], live: false }]));
-    if (live) turns.push({ steps: live, live: true });
+    const answered = messages.flatMap((message) => (message.role === 'user' ? [] : Subagents.ofTurn(message.steps ?? [], false)));
+    return live ? [...answered, ...Subagents.ofTurn(live, true)] : answered;
+  }
+
+  // The subagents a turn started (steps, the steps taken in it; live, whether Claude is
+  // still on it), the first started first, each with the steps it took.
+  private static ofTurn(steps: Step[], live: boolean): Subagent[] {
+    const byCall = new Map<string, Subagent>();
     const subagents: Subagent[] = [];
-    for (const turn of turns) {
-      const byCall = new Map<string, Subagent>();
-      for (const step of turn.steps) {
-        if (step.parent) byCall.get(step.parent)?.steps.push(step);
-        if (!Subagents.isAgentCall(step)) continue;
-        const subagent = { call: step, steps: [], parent: step.parent ?? null, live: turn.live, state: Subagents.agentState(step, turn.live) };
-        byCall.set(step.id, subagent);
-        subagents.push(subagent);
-      }
+    for (const step of steps) {
+      if (step.parent) byCall.get(step.parent)?.steps.push(step);
+      if (!Subagents.isAgentCall(step)) continue;
+      const subagent = { call: step, steps: [], parent: step.parent ?? null, live, state: Subagents.agentState(step, live) };
+      byCall.set(step.id, subagent);
+      subagents.push(subagent);
     }
     return subagents;
   }
