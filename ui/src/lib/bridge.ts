@@ -104,9 +104,9 @@ export type Answer = AnswerContent & {
 export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 
 // Your answer to a permission request: allow it this once ('allow'), allow it and the
-// same again for the rest of the session ('allow-session', see sessionAllow), allow it
-// and what it offers to allow from now on ('allow-always', see alwaysAllow), or deny it,
-// which stops Claude, as No does in Claude Code.
+// same again for the rest of the session ('allow-session', see sessionAllowLabel),
+// allow it and what it offers to allow from now on ('allow-always', see
+// alwaysAllowLabel), or deny it, which stops Claude, as No does in Claude Code.
 export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
 
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';

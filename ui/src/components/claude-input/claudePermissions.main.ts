@@ -117,12 +117,12 @@ export class ClaudePermissions {
     }
     const session = ClaudePermissions.sessionOptionOf(ask, tool);
     if (session) {
-      request.sessionAllow = session.label;
+      request.sessionAllowLabel = session.label;
       const mode = session.updates && ClaudePermissions.sessionModeOf(session.updates);
       if (mode) request.sessionMode = mode;
     }
     const offer = ClaudePermissions.offerOf(ask);
-    if (offer && !offer.session) request.alwaysAllow = offer.label;
+    if (offer && !offer.session) request.alwaysAllowLabel = offer.label;
     return request;
   }
 

@@ -71,7 +71,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // Whether there's more than Allow once, for the chevron's menu.
-  const offers = Boolean(request.sessionAllow || request.alwaysAllow);
+  const offers = Boolean(request.sessionAllowLabel || request.alwaysAllowLabel);
   // The widest the chevron's menu may be: the width of the card's text.
   const [menuMaxWidth, setMenuMaxWidth] = useState<number>();
 
@@ -187,16 +187,16 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
                   style={{ width: 'max-content', maxWidth: menuMaxWidth }}
                   className={`${MenuStyles.PANEL_EDGED} origin-(--radix-dropdown-menu-content-transform-origin)`}
                 >
-                  {request.sessionAllow && (
+                  {request.sessionAllowLabel && (
                     <DropdownMenu.Item onSelect={() => answer('allow-session')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
                       <ClockCircle size={15} aria-hidden="true" />
-                      <span className="min-w-0 truncate">{request.sessionAllow}</span>
+                      <span className="min-w-0 truncate">{request.sessionAllowLabel}</span>
                     </DropdownMenu.Item>
                   )}
-                  {request.alwaysAllow && (
+                  {request.alwaysAllowLabel && (
                     <DropdownMenu.Item onSelect={() => answer('allow-always')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
                       <InfinityIcon size={15} aria-hidden="true" />
-                      <span className="min-w-0 truncate">{request.alwaysAllow}</span>
+                      <span className="min-w-0 truncate">{request.alwaysAllowLabel}</span>
                     </DropdownMenu.Item>
                   )}
                 </DropdownMenu.Content>

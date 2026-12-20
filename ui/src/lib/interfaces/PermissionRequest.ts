@@ -5,12 +5,12 @@ import type { PermissionMode } from '../bridge.ts';
 // put to you, and why claude asks, when it says (reason), such as an ask rule in the
 // project's settings. Then what it's about: for a change to a file, the change as a
 // diff's lines (patch, cut short when patchCut), and for anything else its subject,
-// such as a command, a path or what the tool was called with. sessionAllow names what
+// such as a command, a path or what the tool was called with. sessionAllowLabel names what
 // allowing it for the rest of the session lets Claude do without asking you again, such
 // as "Allow edits to CLAUDE.md this session" or "Allow all edits this session", when it
 // can be allowed so; sessionMode is the permission mode that switches Claude to, when it
 // does, which the text box's picker then shows, so the chat's later messages go in it
-// too. alwaysAllow names what claude offers to allow from now on, beyond the session,
+// too. alwaysAllowLabel names what claude offers to allow from now on, beyond the session,
 // such as "Always allow Bash(npm test:*) in this project", when it offers that.
 export interface PermissionRequest {
   id: string;
@@ -20,7 +20,7 @@ export interface PermissionRequest {
   patch?: string;
   patchCut?: boolean;
   subject?: string;
-  sessionAllow?: string;
+  sessionAllowLabel?: string;
   sessionMode?: PermissionMode;
-  alwaysAllow?: string;
+  alwaysAllowLabel?: string;
 }
