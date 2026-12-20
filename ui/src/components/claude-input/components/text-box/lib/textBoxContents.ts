@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import type { PermissionMode } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
+import type { Draft } from '@/lib/interfaces/Draft';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { SessionStore } from '@/lib/sessionStore';
 import { startingPermissionMode } from '../components/permission-mode-picker/PermissionModePicker';
@@ -21,73 +23,133 @@ type Writing = { text: string; files: AttachedFile[] };
 //
 // One TextBoxContents is made by useTextBoxContents for the text box that calls it.
 export class TextBoxContents {
+  // What's in the box, and what to tell when it changes.
+  private now: Draft;
+  private readonly listeners = new Set<() => void>();
   // What you were writing when an edit began, put back when it ends; and the ID of the
   // queued message the box holds.
   private setAside: Writing | null = null;
   private shownEdit: string | null = null;
 
-  // What's in the box of the chat of the tab numbered tabId, with their setters: draft,
-  // the text you're writing; files; and permissionMode. editing is the queued message
-  // you're editing, or null, and onEditChange is called once an edit beginning or ending
-  // has swapped what the box holds.
-  static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void) {
-    // Where the box keeps what you write, and what it had when its chat last kept it, or
-    // undefined.
+  // A box with what its chat kept (kept), or empty, in the mode last picked.
+  constructor(kept: Draft | undefined) {
+    this.now = { text: kept?.text ?? '', files: kept?.files ?? [], permissionMode: kept?.permissionMode ?? startingPermissionMode() };
+  }
+
+  // What's in the box of the chat of the tab numbered tabId, made once for the text box
+  // that calls it, which draws the box again each time it changes. editing is the queued
+  // message you're editing, or null, and onEditChange is called once an edit beginning or
+  // ending has swapped what the box holds.
+  static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void): TextBoxContents {
+    // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();
-    const [opening] = useState(() => sessionStore.kept(tabId, 'draft'));
-    const [draft, setDraft] = useState(opening?.text ?? '');
-    const [permissionMode, setPermissionMode] = useState(opening?.permissionMode ?? startingPermissionMode);
-    // Each is { id, name, size, path, preview }: preview is an image's picture.
-    const [files, setFiles] = useState(opening?.files ?? []);
     const made = useRef<TextBoxContents | null>(null);
-    const contents = (made.current ??= new TextBoxContents());
+    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'));
+    const contents = made.current;
+    const now = useSyncExternalStore(contents.subscribe, contents.current);
     const editingId = editing?.id ?? null;
 
     // An edit beginning or ending swaps what the box holds. Only a change of edit does:
     // the box runs this again each time its tab is shown, which must leave it as it is.
     useLayoutEffect(() => {
-      if (!contents.isNewEdit(editingId)) return;
-      const shown = contents.swap(editing, { text: draft, files });
-      if (shown) {
-        setDraft(shown.text);
-        setFiles(shown.files);
-      }
-      onEditChange();
+      if (contents.swapFor(editing)) onEditChange();
     }, [editingId]);
 
     // Keeps what's in the box (see above): during an edit, what you set aside for it.
     useEffect(() => {
-      sessionStore.keep(tabId, 'draft', { ...contents.writing({ text: draft, files }), permissionMode });
-    }, [draft, files, permissionMode, editingId]);
+      sessionStore.keep(tabId, 'draft', contents.kept());
+    }, [now, editingId]);
 
-    return { draft, setDraft, files, setFiles, permissionMode, setPermissionMode };
+    return contents;
   }
 
-  // Whether the queued message you're editing, by its ID (editingId, null for none), is
-  // another than the one the box holds, which it now holds.
-  private isNewEdit(editingId: string | null): boolean {
+  // What you're writing.
+  draft(): string {
+    return this.now.text;
+  }
+
+  // The files attached to it, each { id, name, size, path, preview }: preview is an
+  // image's picture.
+  files(): AttachedFile[] {
+    return this.now.files;
+  }
+
+  // The permission mode picked for the next message.
+  permissionMode(): PermissionMode {
+    return this.now.permissionMode;
+  }
+
+  // Takes what you've written (text) as you write it.
+  write(text: string) {
+    if (text !== this.now.text) this.change({ ...this.now, text });
+  }
+
+  // Empties the box, as its message goes.
+  clear() {
+    this.change({ ...this.now, text: '', files: [] });
+  }
+
+  // Empties the box once what it held (text and files) has been steered into Claude's
+  // turn, but keeps anything you wrote or attached while it went.
+  clearUnlessChanged(text: string, files: AttachedFile[]) {
+    const left = { text: this.now.text === text ? '' : this.now.text, files: this.now.files === files ? [] : this.now.files };
+    if (left.text !== this.now.text || left.files !== this.now.files) this.change({ ...this.now, ...left });
+  }
+
+  // Attaches files (added) after those attached already.
+  attach(added: AttachedFile[]) {
+    if (added.length > 0) this.change({ ...this.now, files: [...this.now.files, ...added] });
+  }
+
+  // Takes the file with the ID id off the message, letting go of its picture (see
+  // MessageFiles.release).
+  readonly remove = (id: string) => {
+    const removed = this.now.files.find((file) => file.id === id);
+    if (removed) MessageFiles.release(removed);
+    this.change({ ...this.now, files: this.now.files.filter((file) => file.id !== id) });
+  };
+
+  // Sets the permission mode for the next message, as picked, or as allowing every edit
+  // for the session switches it.
+  readonly setPermissionMode = (mode: PermissionMode) => {
+    if (mode !== this.now.permissionMode) this.change({ ...this.now, permissionMode: mode });
+  };
+
+  // Swaps what the box holds as an edit begins or ends, when the queued message you're
+  // editing (editing, or null for none) isn't the one it holds: the message's text and
+  // files in, with what you were writing set aside, or once the edit ends, what you set
+  // aside back. Says whether the edit changed.
+  private swapFor(editing: QueuedMessage | null): boolean {
+    const editingId = editing?.id ?? null;
     if (editingId === this.shownEdit) return false;
     this.shownEdit = editingId;
+    if (editing?.id) {
+      this.setAside ??= { text: this.now.text, files: this.now.files };
+      this.change({ ...this.now, text: editing.text, files: MessageFiles.forEditing(editing.files) });
+    } else if (this.setAside) {
+      const setAside = this.setAside;
+      this.setAside = null;
+      this.change({ ...this.now, ...setAside });
+    }
     return true;
   }
 
-  // What the box shows as an edit begins or ends: the text and files of the queued
-  // message you're editing (editing), with what you were writing (now) set aside, or
-  // once it ends (editing null), what you set aside, given back. Undefined when there's
-  // nothing set aside to give back.
-  private swap(editing: QueuedMessage | null, now: Writing): Writing | undefined {
-    if (editing?.id) {
-      this.setAside ??= now;
-      return { text: editing.text, files: MessageFiles.forEditing(editing.files) };
-    }
-    const setAside = this.setAside ?? undefined;
-    this.setAside = null;
-    return setAside;
+  // What's in the box, as its chat keeps it: during an edit, what you set aside for it.
+  private kept(): Draft {
+    return { ...this.now, ...this.setAside };
   }
 
-  // What you're writing, as the chat keeps it (now, what the box holds): during an edit,
-  // what you set aside for it.
-  private writing(now: Writing): Writing {
-    return this.setAside ?? now;
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private readonly current = () => this.now;
+
+  private change(now: Draft) {
+    this.now = now;
+    for (const listener of this.listeners) listener();
   }
 }

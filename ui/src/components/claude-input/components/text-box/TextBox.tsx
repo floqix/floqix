@@ -157,11 +157,10 @@ export function TextBox({
   // What's in the box, as its chat last kept it, and the text and files of a queued
   // message while you edit it (see TextBoxContents). An edit beginning or ending puts
   // the cursor in the box.
-  const { draft, setDraft, files, setFiles, permissionMode, setPermissionMode } = TextBoxContents.useTextBoxContents(
-    tabId,
-    editing,
-    () => textareaRef.current?.focus(),
-  );
+  const contents = TextBoxContents.useTextBoxContents(tabId, editing, () => textareaRef.current?.focus());
+  const draft = contents.draft();
+  const files = contents.files();
+  const permissionMode = contents.permissionMode();
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.
   const [modifierHeld, setModifierHeld] = useState(false);
@@ -188,9 +187,8 @@ export function TextBox({
   function send() {
     if (!sendable || unavailable !== undefined) return;
     onSend(text, permissionMode, MessageFiles.asSent(files));
-    setDraft('');
     // The pictures go with the message, which shows them, so they're kept.
-    setFiles([]);
+    contents.clear();
     recentSend.record();
     // A click leaves the focus on the button, which the empty box then
     // disables, so put the cursor back in the box for the next message.
@@ -207,8 +205,7 @@ export function TextBox({
     textareaRef.current?.focus();
     if (result.error) return;
     // Anything typed while it went stays.
-    setDraft((current) => (current === steeredDraft ? '' : current));
-    setFiles((current) => (current === steeredFiles ? [] : current));
+    contents.clearUnlessChanged(steeredDraft, steeredFiles);
     recentSend.record();
   }
 
@@ -235,8 +232,7 @@ export function TextBox({
   // Adds files picked or dropped (File objects), leaving out any already attached and
   // any that aren't on disk (see MessageFiles.fromPicked).
   function attach(picked: File[]) {
-    const added = MessageFiles.fromPicked(picked, files);
-    if (added.length > 0) setFiles([...files, ...added]);
+    contents.attach(MessageFiles.fromPicked(picked, files));
     textareaRef.current?.focus();
   }
 
@@ -256,14 +252,8 @@ export function TextBox({
     if (pictures.length < pasted.length) attach(pasted);
     for (const picture of pictures) {
       const file = await MessageFiles.savePicture(picture);
-      if (file) setFiles((current) => [...current, file]);
+      if (file) contents.attach([file]);
     }
-  }
-
-  function remove(id: string) {
-    const removed = files.find((file) => file.id === id);
-    if (removed) MessageFiles.release(removed);
-    setFiles(files.filter((file) => file.id !== id));
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -338,7 +328,7 @@ export function TextBox({
           runId={runId}
           request={permissions[0]}
           more={permissions.length - 1}
-          onModeChange={setPermissionMode}
+          onModeChange={contents.setPermissionMode}
         />
       )}
       {/* Hidden rather than left out while Claude waits on you, so it keeps its place in
@@ -358,7 +348,7 @@ export function TextBox({
         className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
         {editing && <EditingQueuedMessage onCancel={onCancelEdit} />}
-        {files.length > 0 && <AttachedFiles files={files} onRemove={remove} />}
+        {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
         {/* Body text with the text box's line height (see src/styles/typography.css).
             The text is in near-black (foreground) and the hint in grey (muted-foreground).
             It starts one line tall and grows with its text up to ten lines (10lh, with
@@ -374,7 +364,7 @@ export function TextBox({
           autoFocus
           aria-label="Prompt"
           value={draft}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => contents.write(event.target.value)}
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
@@ -395,7 +385,7 @@ export function TextBox({
             <ModelLabel />
             <UsageLimitSign />
           </div>
-          <PermissionModePicker mode={permissionMode} onChange={setPermissionMode} />
+          <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
           <SendButton
             disabled={stops ? stopping : !sendable || steering || unavailable !== undefined}
             steer={steers}
