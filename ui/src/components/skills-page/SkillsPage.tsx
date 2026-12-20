@@ -44,8 +44,8 @@ export function SkillsPage() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   // The folder being searched, numbered so each search starts afresh, and whether its
   // popup is open.
-  const [search, setSearch] = useState<{ folder: string; n: number } | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [folderSearch, setFolderSearch] = useState<{ folder: string; n: number } | null>(null);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   // The skill whose Remove was clicked, and whether the popup asking about it is open.
   const [removing, setRemoving] = useState<Skill | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -89,8 +89,8 @@ export function SkillsPage() {
   async function chooseFolder() {
     const folder = await window.skills.chooseFolder();
     if (!folder) return;
-    setSearch((last) => ({ folder, n: (last?.n ?? 0) + 1 }));
-    setSearchOpen(true);
+    setFolderSearch((last) => ({ folder, n: (last?.n ?? 0) + 1 }));
+    setAddDialogOpen(true);
   }
 
   function handleAddClick() {
@@ -99,12 +99,12 @@ export function SkillsPage() {
 
   function handleAdd(found: Skill[]) {
     keep([...list, ...found.filter((skill) => !list.some((each) => each.path === skill.path))]);
-    setSearchOpen(false);
+    setAddDialogOpen(false);
     setQuery('');
   }
 
   function handleChooseAnother() {
-    setSearchOpen(false);
+    setAddDialogOpen(false);
     handleAddClick();
   }
 
@@ -199,13 +199,13 @@ export function SkillsPage() {
           onRemove={() => handleRemoveClick(selected)}
         />
       )}
-      {search && (
+      {folderSearch && (
         <AddSkillsDialog
-          key={search.n}
-          open={searchOpen}
-          folder={search.folder}
+          key={folderSearch.n}
+          open={addDialogOpen}
+          folder={folderSearch.folder}
           added={list}
-          onClose={() => setSearchOpen(false)}
+          onClose={() => setAddDialogOpen(false)}
           onAdd={handleAdd}
           onChooseAnother={handleChooseAnother}
         />
