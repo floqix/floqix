@@ -37,9 +37,10 @@ export default {
   directories: { output: 'release' },
   // Only what the app runs: main.ts and the TypeScript the main process imports, which
   // Node runs as it is (see "How the TypeScript runs" in the run-floqix skill), and
-  // dist/, the page and the preload as Vite builds them. electron-builder adds
+  // dist/, the page and the preload as Vite builds them, without the page's source map,
+  // which is for the e2e tests' coverage (see vite.config.ts). electron-builder adds
   // package.json itself.
-  files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*'],
+  files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*', '!dist/**/*.map'],
   // The app's own plugin, which every chat's claude starts with (see plugin/CLAUDE.md),
   // goes beside the app rather than in it, as claude, another program, can't read into the
   // archive the app is packed in, app.asar. Its notes stay behind.

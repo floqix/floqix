@@ -10,4 +10,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, 'src') },
   },
+  build: {
+    // A source map beside the page's bundle in dist/, so the e2e tests' coverage counts
+    // the lines of the files the page is built from (see "Coverage" in e2e/CLAUDE.md), and
+    // DevTools shows those files. The installers leave it out (see electron-builder.ts).
+    sourcemap: true,
+  },
 });
