@@ -1,5 +1,5 @@
-// Tests for which session a run goes on in and what a fork's Claude is told
-// (claudeSession.main.ts). Where a run's answers can be forked is tested beside
+// Tests for which session a run goes on in, whether its folder is there, and what a
+// fork's Claude is told (claudeSession.main.ts). Where a run's answers can be forked is tested beside
 // forkPoints.main.ts. npm test runs them.
 import assert from 'node:assert/strict';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
@@ -184,6 +184,39 @@ test('a message with no note goes as it is', () => {
 
   // Then
   assert.equal(content, 'Go on');
+});
+
+test('a folder that is there is one claude can start in', async () => {
+  // Given
+  const cwd = import.meta.dirname;
+
+  // When
+  const problem = await ClaudeSession.folderProblem(cwd);
+
+  // Then
+  assert.equal(problem, undefined);
+});
+
+test('a folder that has gone is said to have gone', async () => {
+  // Given
+  const cwd = path.join(import.meta.dirname, crypto.randomUUID());
+
+  // When
+  const problem = await ClaudeSession.folderProblem(cwd);
+
+  // Then
+  assert.equal(problem, `The project's folder isn't there any more: ${cwd}`);
+});
+
+test("a folder that isn't a full path is one the app can't tell", async () => {
+  // Given
+  const cwd = 'notes';
+
+  // When
+  const problem = await ClaudeSession.folderProblem(cwd);
+
+  // Then
+  assert.equal(problem, "The app couldn't tell which folder the session is in.");
 });
 
 // text as a regular expression that matches it as it is, such as a Windows path.
