@@ -14,6 +14,7 @@ import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
+import { BridgeRequest } from './lib/bridgeRequest';
 import { Conversation } from './lib/conversation';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
@@ -34,7 +35,6 @@ import type {
   RollbackPreview,
   RunEvent,
   SavedChat,
-  SendResult,
   SentFile,
   Step,
   ToolStep,
@@ -363,9 +363,8 @@ export function ClaudeInput({
     setWaitingSince(sentAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
-    let started: SendResult;
-    try {
-      started = await window.claude.ask({
+    const started = await BridgeRequest.result(() =>
+      window.claude.ask({
         runId: id,
         tabId,
         prompt: text,
@@ -374,10 +373,8 @@ export function ClaudeInput({
         files: files.map((file) => file.path),
         cwd: cwd ?? null,
         formerFolders: formerFolders ?? [],
-      });
-    } catch (error) {
-      started = { error: error instanceof Error ? error.message : String(error) };
-    }
+      }),
+    );
     // A run that couldn't start ends with what went wrong.
     if (started?.error && alive.current) {
       take(id, { id: `${id}:ask`, error: started.error, startedAt: sentAt, at: Date.now(), final: true });
@@ -559,12 +556,7 @@ export function ClaudeInput({
     if (!id || stopping) return;
     setStopping(true);
     releaseQueue();
-    let result: SendResult;
-    try {
-      result = await window.claude.stop(id);
-    } catch (error) {
-      result = { error: error instanceof Error ? error.message : String(error) };
-    }
+    const result = await BridgeRequest.result(() => window.claude.stop(id));
     // A run that had already ended has its answer on its way, which shows instead.
     if (result?.error && alive.current && runIdNow.current === id) setStopping(false);
   }
@@ -653,14 +645,12 @@ export function ClaudeInput({
     const asked = ++rollbacksAsked.current;
     setRollback({ index, busy: false });
     const session = claudeSession.latest();
-    let preview: RollbackPreview;
-    try {
-      preview = session
-        ? await window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null })
-        : { unavailable: 'the agent has no session to put them back from' };
-    } catch (error) {
-      preview = { unavailable: error instanceof Error ? error.message : String(error) };
-    }
+    const preview: RollbackPreview = session
+      ? await BridgeRequest.answer(
+          () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),
+          (unavailable): RollbackPreview => ({ unavailable }),
+        )
+      : { unavailable: 'the agent has no session to put them back from' };
     if (!alive.current || rollbacksAsked.current !== asked) return;
     setRollback((now) => (now?.index === index ? { ...now, preview } : now));
   }
@@ -688,18 +678,10 @@ export function ClaudeInput({
       return;
     }
     setRollback({ ...asked, busy: true, error: undefined });
-    let result: SendResult;
-    try {
-      result = await window.claude.rollback({
-        tabId,
-        sessionId: claudeSession.latest(),
-        messageId: point.messageId,
-        cwd: cwd ?? null,
-        restoreFiles: Boolean(asked.preview.files?.length),
-      });
-    } catch (error) {
-      result = { error: error instanceof Error ? error.message : String(error) };
-    }
+    const restoreFiles = Boolean(asked.preview.files?.length);
+    const result = await BridgeRequest.result(() =>
+      window.claude.rollback({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null, restoreFiles }),
+    );
     if (!alive.current) return;
     const { error } = result;
     if (error) {
