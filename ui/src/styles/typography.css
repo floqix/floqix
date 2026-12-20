@@ -112,7 +112,7 @@
      src/components/claude-input/components/text-box/components/CommandsPill.tsx
      (how many commands run in the background, such as "2 commands", with
      tabular-nums) and
-     src/components/claude-input/components/message-list/components/CommandStep.tsx
+     src/components/claude-input/components/message-list/components/BackgroundCommandStep.tsx
      (how a command in the background is doing, under its step, with the last line
      it printed in font-mono) and
      src/components/claude-input/components/commands-dialog/CommandsDialog.tsx

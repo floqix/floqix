@@ -12,7 +12,7 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 ## Commands in the background
 
-A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `CommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the popup of them it opens, with each command's card (see `components/commands-dialog/CLAUDE.md`).
+A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the popup of them it opens, with each command's card (see `components/commands-dialog/CLAUDE.md`).
 
 - As the user asked, a command's mark is a square the size of a subagent's dot (`CommandMark`), in the same colours: green while it runs, red once it failed, grey once it's done. The colour says the state, and the shape says it's a command.
 - The app reads the end of each running command's output every two seconds, through the chat's claude, which costs no tokens, for the line under its step. A chat that opens on a command that was running when the app closed shows it stopped, as it ended with the app.

@@ -13,7 +13,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import type { AskedRollback } from './lib/interfaces/AskedRollback';
-import { BackgroundCommands, type CommandCall } from './lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
@@ -327,7 +327,7 @@ export function ClaudeInput({
   const cardCommand = commandCard ? commands.find((command) => command.id === commandCard.id) : undefined;
 
   // The subagent that ran a command, by its name, when one did, rather than Claude.
-  function startedBy(command: CommandCall) {
+  function startedBy(command: BackgroundCommandCall) {
     const parent = command.parent ? subagents.find((subagent) => subagent.call.id === command.parent) : undefined;
     return parent ? MapText.agentName(parent) : undefined;
   }

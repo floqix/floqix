@@ -11,13 +11,13 @@ import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef, useSyncE
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
-import { BackgroundCommands, type CommandCall } from '@/components/claude-input/lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { Rollback } from '@/components/claude-input/lib/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
 import type { ChatMessage, Step, ToolStep } from '@/lib/bridge';
 import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
-import { CommandStep } from './components/CommandStep';
+import { BackgroundCommandStep } from './components/BackgroundCommandStep';
 import { JumpToLatest } from './components/JumpToLatest';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
@@ -87,14 +87,14 @@ type TextOrThinking = Exclude<Step, ToolStep>;
 type TurnItem =
   | { kind: 'run'; key: string; steps: ToolStep[] }
   | { kind: 'write'; key: string; step: ToolStep }
-  | { kind: 'command'; key: string; step: CommandCall }
+  | { kind: 'background-command'; key: string; step: BackgroundCommandCall }
   | { kind: 'text' | 'thinking'; key: string; step: TextOrThinking }
   | AgentItem;
 
 // A turn's steps as the chat draws them, in order: back-to-back tool calls as one run
 // ({ kind: 'run', key, steps }); on its own each file Claude changed ('write'), each
-// command it ran in the background ('command'), each stretch of text Claude wrote
-// ('text') and each thinking summary ('thinking'), as { kind, key, step }; and each
+// command it ran in the background ('background-command'), each stretch of text Claude
+// wrote ('text') and each thinking summary ('thinking'), as { kind, key, step }; and each
 // subagent, its call with the steps it took (those whose parent is the call), as
 // { kind: 'agent', key, step, steps }. A run keeps its first step's ID as its key, so it
 // stays the same element as more steps join it.
@@ -108,8 +108,8 @@ function turnItems(steps: Step[]) {
       const item: AgentItem = { kind: 'agent', key: step.id, step, steps: [] };
       agents.set(step.id, item);
       items.push(item);
-    } else if (BackgroundCommands.isCommandCall(step)) {
-      items.push({ kind: 'command', key: step.id, step });
+    } else if (BackgroundCommands.isBackgroundCommandCall(step)) {
+      items.push({ kind: 'background-command', key: step.id, step });
     } else if (step.type === 'tool' && step.kind !== 'write') {
       const last = items.at(-1);
       if (last?.kind === 'run') last.steps.push(step);
@@ -129,7 +129,7 @@ function turnItems(steps: Step[]) {
 // in the background, which runs on after the turn as a subagent does; and a run holding
 // a call that failed.
 function staysInView(item: TurnItem) {
-  if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'command') return true;
+  if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'background-command') return true;
   return item.kind === 'run' && item.steps.some(StepLabels.isFailedCall);
 }
 
@@ -169,9 +169,9 @@ function renderItems(
       return shown.length > 0 && <StepRun key={item.key} steps={shown} enter={enter} />;
     }
     if (item.kind === 'write') return item.step !== onLiveRow && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
-    if (item.kind === 'command') {
+    if (item.kind === 'background-command') {
       const { id } = item.step;
-      return item.step !== onLiveRow && <CommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
+      return item.step !== onLiveRow && <BackgroundCommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
     }
     if (item.kind === 'agent') {
       return <AgentStep key={item.key} step={item.step} steps={item.steps} live={enter} renderText={renderText} />;

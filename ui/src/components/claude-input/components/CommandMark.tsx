@@ -15,7 +15,7 @@ const COLOURS: Record<BackgroundCommand['state'], string> = {
 // the colour says the state and the shape says it's a command. It sits beside a
 // command's name in the chat's popup of its commands (see CommandsDialog) and on its card
 // (see CommandCard), and beside how it's doing under its step in the conversation (see
-// CommandStep). Screen readers skip it, as the words beside it say the state.
+// BackgroundCommandStep). Screen readers skip it, as the words beside it say the state.
 interface CommandMarkProps {
   state: BackgroundCommand['state'];
 }

@@ -1,6 +1,6 @@
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
 import { CommandMark } from '@/components/claude-input/components/CommandMark';
-import { BackgroundCommands, type CommandCall } from '@/components/claude-input/lib/backgroundCommands';
+import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { StepRow } from './step-run/components/step-row/StepRow';
 
 // A command Claude ran in the background (step), on its own in the conversation, as a
@@ -12,12 +12,12 @@ import { StepRow } from './step-run/components/step-row/StepRow';
 // 13s". The line opens the command's card (onOpen; see CommandCard), and darkens while
 // pointed at; keyboard focus shows a 2px grey outline 2px out. A line too long for the
 // conversation ends in an ellipsis.
-interface CommandStepProps {
-  step: CommandCall;
+interface BackgroundCommandStepProps {
+  step: BackgroundCommandCall;
   onOpen?: () => void;
 }
 
-export function CommandStep({ step, onOpen }: CommandStepProps) {
+export function BackgroundCommandStep({ step, onOpen }: BackgroundCommandStepProps) {
   const { background } = step;
   const running = background.state === 'running';
   const ran = BackgroundCommands.ranFor(background, Date.now());
