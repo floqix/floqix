@@ -19,7 +19,7 @@
 // requests).
 import fs from 'node:fs';
 import path from 'node:path';
-import { FreeName } from '../../../lib/freeName.main.ts';
+import { NameCandidates } from '../../../lib/nameCandidates.main.ts';
 import { SkillFolders } from '../../skills-page/skillFolders.main.ts';
 
 export class SessionSkills {
@@ -170,9 +170,9 @@ export class SessionSkills {
   // name, or else name with the first number from 2 after it that nothing in links has,
   // as pdf-2 is when two skills' folders are both called pdf.
   private static freeName(links: string, name: string) {
-    const names = new FreeName((n) => `${name}-${n}`, name);
-    let free = names.next();
-    while (fs.lstatSync(path.join(links, free), { throwIfNoEntry: false })) free = names.next();
+    const candidates = new NameCandidates((n) => `${name}-${n}`, name);
+    let free = candidates.next();
+    while (fs.lstatSync(path.join(links, free), { throwIfNoEntry: false })) free = candidates.next();
     return free;
   }
 
