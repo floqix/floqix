@@ -3,6 +3,7 @@
 // the processes it follows, a line of JSON each (see protocol.ts).
 import fs from 'node:fs';
 import net from 'node:net';
+import { IncomingLines } from './incomingLines.ts';
 import type { Listener } from './interfaces/Listener.ts';
 import type { Processes } from './processes.ts';
 import { Protocol, type Response } from './protocol.ts';
@@ -67,9 +68,9 @@ class Connection {
   private readonly processes: Processes;
   private readonly log: (message: string) => void;
   private greeted = false;
-  // The request coming in, in pieces, until its line ends.
-  private pieces: string[] = [];
-  private length = 0;
+  // The requests coming in, a line each, with the one still coming kept in pieces until
+  // its line ends.
+  private readonly incoming = new IncomingLines();
   // Set once the connection is closing, for a request too long, after which nothing more
   // it sends is read.
   private closing = false;
@@ -91,23 +92,11 @@ class Connection {
     socket.setEncoding('utf8');
     socket.on('data', (chunk: string) => {
       if (this.closing) return;
-      let start = 0;
-      for (let end = chunk.indexOf('\n'); end !== -1; end = chunk.indexOf('\n', start)) {
-        this.pieces.push(chunk.slice(start, end));
-        const line = this.pieces.join('');
-        this.pieces = [];
-        this.length = 0;
-        start = end + 1;
-        if (line.trim()) this.handle(line);
-      }
-      if (start < chunk.length) {
-        this.pieces.push(chunk.slice(start));
-        this.length += chunk.length - start;
-      }
-      if (this.length > Connection.MAX_REQUEST) {
+      for (const line of this.incoming.add(chunk)) if (line.trim()) this.handle(line);
+      if (this.incoming.isLongerThan(Connection.MAX_REQUEST)) {
         this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST} characters, so the connection is closing.` } });
         this.closing = true;
-        this.pieces = [];
+        this.incoming.drop();
         socket.end();
       }
     });
