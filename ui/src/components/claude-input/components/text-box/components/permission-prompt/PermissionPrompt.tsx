@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronDown } from '@mynaui/icons-react';
+import { ChevronDown, ClockCircle, Infinity as InfinityIcon } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { Diff } from '@/components/claude-input/components/Diff';
 import { StopKeys } from '@/components/claude-input/stopKeys';
@@ -40,12 +40,13 @@ interface PermissionPromptProps {
 // well that scrolls past eight lines. Under them, at the right, Deny and Allow once.
 // When the call can be allowed for the rest of the session, such as every edit to that
 // file, or claude offers to allow more from now on, such as the command in this
-// project, a chevron beside Allow once opens a menu with those, the session's first.
-// The menu opens at the chevron, as the user picked in a design review: its bottom edge
-// 6px above the chevron and its right edge lined up with the split pill's, growing out
-// of that corner, over the end of what the card is about. It's as wide as its choices,
-// but no wider than the card's text, measured as it opens; each choice is on one line,
-// cut short with an ellipsis if it's wider still.
+// project, a chevron beside Allow once opens a menu with those, the session's first,
+// each with an icon for how long it lasts: a clock for the session, an infinity sign for
+// from now on. The menu opens at the chevron, as the user picked in a design review: its
+// bottom edge 6px above the chevron and its right edge lined up with the split pill's,
+// growing out of that corner, over the end of what the card is about. It's as wide as
+// its choices, but no wider than the card's text, measured as it opens; each choice is
+// on one line, cut short with an ellipsis if it's wider still.
 //
 // Deny tells claude no, which stops Claude there, as No does in Claude Code; Escape or
 // Ctrl+C anywhere on the card does the same (see StopKeys.isStopKey), and Escape's key
@@ -188,11 +189,13 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
                 >
                   {request.sessionAllow && (
                     <DropdownMenu.Item onSelect={() => answer('allow-session')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+                      <ClockCircle size={15} aria-hidden="true" />
                       <span className="min-w-0 truncate">{request.sessionAllow}</span>
                     </DropdownMenu.Item>
                   )}
                   {request.alwaysAllow && (
                     <DropdownMenu.Item onSelect={() => answer('allow-always')} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+                      <InfinityIcon size={15} aria-hidden="true" />
                       <span className="min-w-0 truncate">{request.alwaysAllow}</span>
                     </DropdownMenu.Item>
                   )}
