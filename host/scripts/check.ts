@@ -196,7 +196,12 @@ function publishedPort(container: string) {
 // Signs in to container's SSH server from the check's own container, as user, with the
 // key at file there, trusting only hostKey, as the app does, with extra options, and runs
 // command, or none, with input. Gives how ssh ended and what it printed.
-function ssh(container: string, hostKey: string, file: string, { user = 'claude', extra = [] as string[], command = [] as string[], input = HELLO } = {}) {
+function ssh(
+  container: string,
+  hostKey: string,
+  file: string,
+  { user = 'claude', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
+) {
   const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
   docker(['exec', NAME, 'sh', '-c', `echo "[${ip}]:2222 ${hostKey}" > /tmp/known_hosts`]);
   const options = ['-F', 'none', '-T', '-i', file, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=/tmp/known_hosts'];
