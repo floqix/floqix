@@ -16,7 +16,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
-import { appKey, SSH_PORT } from './ssh.ts';
+import { Ssh } from './ssh.ts';
 
 // Docker's socket, where the snippet mounts it.
 const SOCKET = '/var/run/docker.sock';
@@ -34,7 +34,7 @@ const VOLUMES = [
 const PUBLIC_IP = 'https://checkip.amazonaws.com';
 
 // The port inside the container, as Docker names it.
-const PORT_KEY = `${SSH_PORT}/tcp`;
+const PORT_KEY = `${Ssh.PORT}/tcp`;
 
 // What went wrong, said for the person who ran setup.
 export class SetupProblem extends Error {}
@@ -144,7 +144,7 @@ export function containerNameOf(text: string | undefined) {
 // The port to publish the server on, from FLOQIX_PORT (text): 2222 unless it's given, and
 // 0 for any that's free.
 export function portOf(text: string | undefined) {
-  if (text === undefined || text === '') return SSH_PORT;
+  if (text === undefined || text === '') return Ssh.PORT;
   const port = Number(text);
   if (!/^\d+$/.test(text) || port > 65535) throw new SetupProblem(`FLOQIX_PORT is ${text}, which isn't a port.`);
   return port;
@@ -294,7 +294,7 @@ async function authorizeIn(id: string, key: string) {
 
 // Sets this host up for the app whose public key text is (see the top of this file).
 export async function setup(text: string, env: NodeJS.ProcessEnv = process.env) {
-  const key = appKey(text);
+  const key = Ssh.appKey(text);
   if (!key) throw new SetupProblem('Give the app\'s key, as its snippet does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
   const name = containerNameOf(env.FLOQIX_CONTAINER);
   const port = portOf(env.FLOQIX_PORT);

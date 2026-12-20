@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { appKey, authorize, authorizedLine, hostKeyFile } from './ssh.ts';
+import { Ssh } from './ssh.ts';
 import { tempFolder } from './testing.ts';
 
 // An app's key, as the app makes it.
@@ -17,9 +17,9 @@ const OTHER = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE
 const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;
 
 test("takes an app's key, with its comment or without, its spaces made single", () => {
-  assert.equal(appKey(KEY), KEY);
-  assert.equal(appKey(`  ${KEY.replace(' ', '   ')}\n`), KEY);
-  assert.equal(appKey(KEY.split(' ').slice(0, 2).join(' ')), KEY.split(' ').slice(0, 2).join(' '));
+  assert.equal(Ssh.appKey(KEY), KEY);
+  assert.equal(Ssh.appKey(`  ${KEY.replace(' ', '   ')}\n`), KEY);
+  assert.equal(Ssh.appKey(KEY.split(' ').slice(0, 2).join(' ')), KEY.split(' ').slice(0, 2).join(' '));
 });
 
 test("takes nothing else as an app's key: no options, no second key, nothing to run", () => {
@@ -36,26 +36,26 @@ test("takes nothing else as an app's key: no options, no second key, nothing to 
     'ssh-dss AAAAB3NzaC1kc3MAAACBAP',
     'ssh-ed25519 AAAA$(id)',
   ]) {
-    assert.equal(appKey(text), null, JSON.stringify(text));
+    assert.equal(Ssh.appKey(text), null, JSON.stringify(text));
   }
 });
 
 test('lets a key in to host-server connect alone', () => {
-  assert.equal(authorizedLine(KEY), `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);
+  assert.equal(Ssh.authorizedLine(KEY), `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);
 });
 
 test("makes the server's key once, and lets each app's key in once, keeping the others", { skip: !hasKeygen && 'ssh-keygen isn’t here' }, () => {
   const data = tempFolder();
-  const hostKey = authorize(data, KEY);
+  const hostKey = Ssh.authorize(data, KEY);
   assert.match(hostKey, /^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/);
-  assert.ok(fs.existsSync(hostKeyFile(data)));
-  assert.equal(authorize(data, KEY), hostKey);
-  assert.equal(authorize(data, OTHER), hostKey);
+  assert.ok(fs.existsSync(Ssh.hostKeyFile(data)));
+  assert.equal(Ssh.authorize(data, KEY), hostKey);
+  assert.equal(Ssh.authorize(data, OTHER), hostKey);
   const authorized = path.join(data, 'ssh', 'authorized_keys');
-  assert.equal(fs.readFileSync(authorized, 'utf8'), `${authorizedLine(KEY)}\n${authorizedLine(OTHER)}\n`);
+  assert.equal(fs.readFileSync(authorized, 'utf8'), `${Ssh.authorizedLine(KEY)}\n${Ssh.authorizedLine(OTHER)}\n`);
   if (process.platform !== 'win32') {
     assert.equal(fs.statSync(path.join(data, 'ssh')).mode & 0o777, 0o700);
     assert.equal(fs.statSync(authorized).mode & 0o777, 0o600);
-    assert.equal(fs.statSync(hostKeyFile(data)).mode & 0o777, 0o600);
+    assert.equal(fs.statSync(Ssh.hostKeyFile(data)).mode & 0o777, 0o600);
   }
 });

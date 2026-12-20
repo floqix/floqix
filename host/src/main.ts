@@ -16,7 +16,7 @@ import net from 'node:net';
 import { Processes } from './processes.ts';
 import { Server } from './server.ts';
 import { setup, SetupProblem } from './setup.ts';
-import { appKey, authorize, listening, SSH_PORT, SSHD_CONFIG, supervise } from './ssh.ts';
+import { Ssh } from './ssh.ts';
 
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
@@ -33,13 +33,13 @@ async function serve() {
   const processes = new Processes({ dataDir: DATA, log });
   const server = await Server.listen(SOCKET, processes, log);
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
-  const stopSsh = fs.existsSync(SSHD_CONFIG) ? supervise(DATA, log) : () => {};
+  const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;
   let stopping = false;
   const stop = (signal: string) => {
     if (stopping) return;
     stopping = true;
     log(`${signal}: ending every process`);
-    stopSsh();
+    ssh?.stop();
     server.close();
     void processes.shutdown().then(() => process.exit(0));
   };
@@ -68,14 +68,14 @@ function connect() {
 // Lets the app's key (text) in, and prints the SSH server's key once the server, which
 // serve starts once there's a key, takes connections.
 async function authorizeKey(text: string) {
-  const key = appKey(text);
+  const key = Ssh.appKey(text);
   if (!key) {
     log("that isn't an app's SSH key");
     process.exitCode = 2;
     return;
   }
-  const hostKey = authorize(DATA, key);
-  if (!(await listening(SSH_PORT, 20000))) {
+  const hostKey = Ssh.authorize(DATA, key);
+  if (!(await Ssh.listening(Ssh.PORT, 20000))) {
     log("the SSH server didn't start: docker logs says why");
     process.exitCode = 1;
     return;
