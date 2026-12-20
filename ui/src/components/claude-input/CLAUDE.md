@@ -31,6 +31,7 @@ While Claude works and the text box is empty, the send button is Stop, and Escap
 Started with `--mock-claude`, every chat works with a stand-in for claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
+- Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. The file also holds what each command in the background printed, for the app to read as it runs.
 - Only the chat's claude stands in: the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
 
 ## While the session's host is offline

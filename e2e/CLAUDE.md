@@ -1,49 +1,75 @@
 # e2e
 
-The end-to-end tests: they start the whole app, as a user does, and check it from outside. GitHub runs them on Windows, macOS and Linux (`.github/workflows/e2e.yml`), as sessions here run the app on Windows only (see "Operating systems" in `ui/CLAUDE.md`).
+The end-to-end tests: they start the whole app, as a user does, use it as a user would, with the mouse and the keyboard, and check it from outside. GitHub runs them on Windows, macOS and Linux (`.github/workflows/e2e.yml`), as sessions here run the app on Windows only (see "Operating systems" in `ui/CLAUDE.md`).
 
 ## What they check
 
-`app.test.ts` has two tests, and each starts the app as on its first start and waits until its page has drawn and stopped changing, as a test checks one thing (see "Tests" in the `coding-style` skill). The first takes a screenshot, and checks that it looks as the one kept for this system in `screenshots/` does: `app-win32.png`, `app-darwin.png` or `app-linux.png`, after Node's `process.platform`. Each system has its own, as each draws text in its own way, and only on Windows does the page draw the title bar (see `ui/src/components/window-titlebar/`). The second closes the app's window from the page, as the window's close button does, and checks that the app quits, with code 0.
+Each `.test.ts` file checks a part of the app, as its notes in `ui/` describe it: `app.test.ts` the first screen and quitting; `chat.test.ts` a chat's turns, its folds and its scrollbar, and stopping Claude; `queue.test.ts` the messages that wait their turn; `text-box.test.ts` attaching files and the permission modes; `steps.test.ts` what a chat shows of Claude's work, its replies, its errors and the usage limit; `permissions.test.ts` what Claude asks you to allow; `agents.test.ts` and `commands.test.ts` subagents and commands in the background; `sessions.test.ts`, `projects.test.ts`, `forks.test.ts` and `hosts.test.ts` the sidebar's sessions, projects, forks and rollbacks, and hosts; `side-panel.test.ts` the chat's side panel; `skills.test.ts` the Skills page and installing a skill; `updates.test.ts` Settings' Updates tab and the update banner; and `performance.test.ts` the Performance page.
 
-- The app runs as `npm start` runs it, on what `npm run build` put in `ui/dist/`, but hidden (`--hidden`, see `ui/main.ts`), so it never shows a window, here or on GitHub. Its page draws offscreen at 800 by 600, and the screenshot has one pixel to each of the page's, whatever the screen's scaling.
-- It draws without the graphics card (`--disable-gpu`), on the processor, as on GitHub's machines, which have none: a graphics card smooths the edges of icons a little differently. So on Windows, a run here matches GitHub's screenshot, and `npm test` here tells you whether a change alters the first screen before you push it.
-- It starts with an empty data folder of its own (`--user-data-dir`), so it starts as on a new computer and never touches your sessions, and the test that started it deletes the folder after.
-- It finds no claude: it gets an empty home folder and a PATH without the folders that hold claude, as GitHub's machines have no claude. Otherwise it would ask claude for its model and show it in the text box once claude answers, which differs from one computer to the next and comes at no set time.
+Each test ends with what the user sees: a screenshot of the window, which it checks against the one kept for this system in `screenshots/`, named for what it shows and the system, after Node's `process.platform`, such as `chat-reply-win32.png`, `chat-reply-darwin.png` or `chat-reply-linux.png`. Each system has its own, as each draws text in its own way, and only on Windows does the page draw the title bar (see `ui/src/components/window-titlebar/`). A test whose result doesn't show in the window checks it another way, in one assertion (see "Tests" in the `coding-style` skill): the app's exit code, what a hidden app prints in place of opening a link, or the Performance page's sections, as what it shows is what it measures as the test runs.
+
+- The app runs as `npm start` runs it, on what `npm run build` put in `ui/dist/`, but hidden (`--hidden`, see `ui/main.ts`), so it never shows a window, here or on GitHub. Its page draws offscreen at 800 by 600, and a screenshot has one pixel to each of the page's, whatever the screen's scaling.
+- It draws without the graphics card (`--disable-gpu`), on the processor, as on GitHub's machines, which have none: a graphics card smooths the edges of icons a little differently. So on Windows, a run here matches GitHub's screenshots, and `npm test` here tells you whether a change alters what the app shows before you push it.
+- Each test starts it in folders of its own (`lib/appFolders.ts`), made empty in the system's temporary folder and deleted after: its data folder (`--user-data-dir`), so it starts as on a new computer and never touches your sessions, its home folder, its temporary folder, and the folder it starts in, beside what the test puts there first, such as a project's folder, the sessions it opens with or skill folders.
+- It finds no claude: it gets an empty home folder and a PATH without the folders that hold claude, as GitHub's machines have no claude. A test that sends a message starts it with the stand-in for claude (`--mock-claude`, see `ui/src/components/claude-input/CLAUDE.md`), with the turns that test scripts (`lib/turn.ts`), each printed as claude prints it, at set times.
+- What differs from one computer and one run to the next is stood in for in the app's main process (`lib/standIns.cts`): its clock starts at 1 December 2026, 09:41 UTC (`App.NOW`), in the time zone UTC and in US English, the internet has no answer but GitHub's latest release, which a test may give (`AppOptions.release`), and the clipboard is the app's own.
+- The app's own switches for a hidden copy stand in for the rest: `--mock-hosts` passes Add a host's check, `--pick-folder` answers the Skills page's folder picker, and `--check-updates` has a copy run from source look for the latest release (see `ui/.claude/skills/run-floqix/SKILL.md`).
 - The tests reach the page over Chromium's DevTools protocol, on Node's own `fetch` and `WebSocket`, as Claude's checks do (see "Checking the app" in `ui/.claude/skills/run-floqix/SKILL.md`), and read and write PNGs with Node's zlib, so they need no packages.
-- A pixel counts as the same when each of its channels is within 8 of the kept screenshot's, out of 255 (`TOLERANCE` in `lib/screenshots.ts`), for slight differences in how the edges of text and shapes are smoothed. Every other pixel must match.
-- Each step that waits, such as for the page to stop changing, gives up after a minute, and each call to the page after 30 seconds, with a message that names it, and a test that fails prints what the app printed.
+- A test points at what it uses as a user finds it, by its text or the name it has for a screen reader, and clicks it once it has stopped moving and nothing covers it (`lib/pageElements.ts`).
+
+## Screenshots that hold still
+
+A screenshot is taken once the page has stopped changing: three in a row, half a second apart, look the same. As Playwright's do, it leaves out the caret, which blinks, and stills what moves: an animation that ends, such as a popup opening, is taken at its end, and one that goes round for as long as something works, such as a spinner, is stopped.
+
+- A pixel counts as the same when each of its channels is within 8 of the other's, out of 255 (`TOLERANCE` in `lib/screenshots.ts`), and up to 16 pixels may differ by more (`STRAY`), for the few on the rim of a round or shadowed shape that Chromium smooths a little differently from one run to the next. Anything the app draws differently, even a letter, changes many more.
+- What changes from one run to the next is painted over in magenta, which the app never draws, through the screenshot's `mask`: a timer, such as "Worked for 4s" while Claude works or the row that thinks, a figure that's measured, and anything that shows a full path, as it holds the test's temporary folder.
+- The repository is public, so, as with the screenshots in its pull requests (see "Screenshots of what changes on screen" in `ui/CLAUDE.md`), nothing from this computer goes in one: no session, path or name of yours. That's one more reason to mask a path.
+
+## Running them
+
+The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here, or `node --test <file>` for one file. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here.
+
+- The files run side by side, each in a process of its own, and each file's tests one after another.
+- Each step that waits, such as for the page to stop changing, gives up after a minute, and each call to the page after 30 seconds, with a message that names what it waited for, where what the page showed then is (`results/<test>-<system>-failed.png`), and the end of what the app printed.
+- `E2E_TRACE=1` prints how long each wait took, to find what makes a test slow.
+
+## Writing a test
+
+A test makes its folders and starts the app in them (`AppFolders.make(t).startApp(options)`, with `AppOptions` in `lib/interfaces/`), uses it through `App` (`lib/app.ts`), as a user would, and ends with `Screenshots.check`, in given, when and then (see "Tests" in the `coding-style` skill): what it does in When, with a wait for what comes of it, such as `app.find('Worked for 2s')`, and the screenshot in Then.
+
+- Script claude's turns with `Turn` (`lib/turn.ts`), such as `new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1', '…').reply('…').lines`: each step comes a set time after the one before, so the chat's times, such as "Worked for 2s", are the same in every run.
+- Wait for what the test does before its screenshot, rather than for a time: a screenshot waits only for the page to stop changing, which it also does between two steps of a turn.
+- Mask what changes from one run to the next (see "Screenshots that hold still"), and run the test a few times to see that its screenshot doesn't.
 
 Its files:
 
-- `app.test.ts`: the tests.
-- `lib/app.ts`: starts the app, takes the screenshot and closes the app.
+- `*.test.ts`: the tests.
+- `lib/app.ts`: the app, as a test uses it, which hands how each thing is done to the classes beside it: `appProcess.ts` starts it and keeps what it prints, `appEnvironment.ts` is the environment it runs in, `electronExecutable.ts` finds Electron, downloading it one test file at a time, `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `wait.ts` waits, and `appCoverage.ts` saves the page's coverage.
+- `lib/appFolders.ts`: the folders a test starts the app in.
+- `lib/standIns.cts`: the stand-ins in the app's main process.
+- `lib/turn.ts`: a turn for claude's stand-in.
 - `lib/devTools.ts`: the connection to the page.
 - `lib/screenshots.ts`: compares a screenshot with the kept one.
 - `lib/png.ts`: reads and writes PNG files.
 - `coverage.ts` and `lib/pageCoverage.cts`: measure how much of the app's code the tests run (see "Coverage").
 
-## Running them
-
-The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm install` and `npm run build`. Then, here, `npm test`, which needs no `npm install` here. `npm run coverage` runs them and reports their coverage (see "Coverage"), and `npm run typecheck` checks the types, both after `npm install` here.
-
 ## Coverage
 
 `npm run coverage` (`coverage.ts`) runs the tests as `npm test` does, with V8's coverage on, and reports how much of the app's own code they ran: `main.ts`, `preload.ts` and `src/` in `ui/`, not its packages. The report is made by MCR (monocart-coverage-reports), the one package here.
 
-- It sets `NODE_V8_COVERAGE`, which has Node, and Electron's main process with it, write the coverage of what each process ran into that folder as it quits. The page runs in a process of its own, without Node, so when the variable is set, `lib/app.ts` puts `lib/pageCoverage.cts` into the app's main process, with `--require` in `NODE_OPTIONS`. It starts V8's coverage in the window's page before the page runs a line, and saves it into the same folder when `App.close()` asks, just before the window closes. So the run measures the app's first start as `npm test` runs it, and checks the same things.
+- It sets `NODE_V8_COVERAGE`, which has Node, and Electron's main process with it, write the coverage of what each process ran into that folder as it quits. The page runs in a process of its own, without Node, so when the variable is set, `lib/appEnvironment.ts` puts `lib/pageCoverage.cts` into the app's main process, with `--require` in `NODE_OPTIONS`. It starts V8's coverage in the window's page before the page runs a line, and saves it into the same folder when `App` asks, just before the window closes, as each test's app closes at its end. So the run measures what the tests did, and checks the same things as `npm test`.
 - MCR reads the main process's TypeScript with its types blanked out, as Node runs it (`stripTypeScriptTypes`), which keeps each line where it was, so the report shows those files that way. It maps the page's bundle back to the files it was built from through the source map that `npm run build` puts beside it in `dist/` (see `ui/vite.config.ts`), which the installers leave out.
 - A line counts when it holds code: blank lines and comments don't. A file the app never loads doesn't show in the report at all, rather than at 0%. Today that's only files that hold nothing but types, as the main process imports all of its files as it starts, and the page is a single bundle: a page that loaded a part of itself only when it's needed, with `import()`, would change that.
-- The report goes in `coverage/`, which git ignores: `index.html` shows each file line by line, with what ran and what didn't; `coverage-summary.md` and `coverage-details.md` are its tables of the whole and of each file; and `badge.json` is the README's badge. The console shows the table of the whole.
+- The report goes in `coverage/`, which git ignores: `index.html` shows each file line by line, with what ran and what didn't; `coverage-summary.md` and `coverage-details.md` are its tables of the whole and of each file; and `badge.json` is the README's badge for this system. The console shows the table of the whole.
 - When the tests fail, it makes no report, and fails as they did.
 
-## When the first screen changes
+## When what the app shows changes
 
-A change to what the app shows as it starts, such as in the sidebar, the title bar or the text box, fails the screenshot's test until the kept screenshots show it too.
+A change to what the app shows, such as in the sidebar, a chat or a popup, fails each test whose screenshot shows it, until the kept screenshots show it too.
 
-When that test fails, it puts the new screenshot in `results/`, which git ignores, and when it differs from the kept one, a picture of the difference beside it (`-diff.png`), with the pixels that differ in red. If the app looks as it should in the new screenshot, copy it into `screenshots/` in place of the old one, and commit it with the change.
+When a screenshot's check fails, it puts the new screenshot in `results/`, which git ignores, and when it differs from the kept one, a picture of the difference beside it (`-diff.png`), with the pixels that differ in red. If the app looks as it should in the new screenshot, copy it into `screenshots/` in place of the old one, and commit it with the change. A test that checks several screenshots checks them all before it fails, so one run puts every new one in `results/`.
 
-GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-macOS` and `e2e-Linux`, and only GitHub can make the macOS and Linux screenshots. So before you merge a change to the first screen, take all three from the same run on GitHub, with the GitHub CLI signed in (`gh auth login`):
+GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-macOS` and `e2e-Linux`, and only GitHub can make the macOS and Linux screenshots. So before you merge a change to what the app shows, take all three from the same run on GitHub, with the GitHub CLI signed in (`gh auth login`):
 
 1. Push your branch, and run the tests on it: `gh workflow run e2e.yml --ref <branch>`.
 2. Wait for the run to end: `gh run watch <run>`, with the run's number from `gh run list --workflow e2e.yml`.
@@ -57,4 +83,4 @@ GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-
 - It runs on set versions of each system (`windows-2025`, `macos-15` and `ubuntu-24.04`), not on `-latest`, so the screenshots change only when we change those. Moving to a newer version takes new screenshots.
 - On Linux, it lets Electron's sandbox start, which Ubuntu's AppArmor otherwise stops, and runs the tests under `xvfb-run`, as Electron needs a display there even with its window hidden.
 - Each system runs the tests with `npm run coverage`, shows the coverage's tables on the run's page, and keeps the whole report with the run, as `coverage-Windows`, `coverage-macOS` and `coverage-Linux`.
-- After a run on `main` whose tests pass on all three systems, the `badge` job puts Windows' `badge.json` in the `badges` branch, as `e2e-coverage.json`, which the README's badge reads through shields.io. Windows' figure is the badge's, as the app is built and tested on Windows. The branch holds only that file, in one commit made afresh each time, so nothing else goes in it. shields.io and GitHub each keep a copy of the badge for a few minutes, so a new figure can take that long to show.
+- After a run on `main` whose tests pass on all three systems, the `badge` job puts each system's `badge.json` in the `badges` branch, as `e2e-coverage-windows.json`, `e2e-coverage-macos.json` and `e2e-coverage-linux.json`, which the README's three badges read through shields.io. The branch holds only those files, in one commit made afresh each time, so nothing else goes in it. shields.io and GitHub each keep a copy of a badge for a few minutes, so a new figure can take that long to show.
