@@ -77,7 +77,7 @@ export class FollowEnd {
   private intentAt = 0;
   private relatchTimer: number | undefined;
 
-  constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, getSpacer: () => HTMLElement | null) {
+  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, getSpacer: () => HTMLElement | null) {
     this.getList = getList;
     this.getContent = getContent;
     this.getSpacer = getSpacer;
@@ -126,25 +126,15 @@ export class FollowEnd {
     const list = this.getList();
     if (!list) return;
     const top = list.scrollTop;
-    const up = top < this.lastTop - 1;
-    this.lastTop = top;
-    const { sentTo, glideFrom } = this;
-    const ours =
-      (sentTo !== null && Math.abs(top - sentTo) < FollowEnd.OURS_PX) ||
-      (this.gliding() &&
-        glideFrom !== null &&
-        sentTo !== null &&
-        top >= Math.min(glideFrom, sentTo) - FollowEnd.OURS_PX &&
-        top <= Math.max(glideFrom, sentTo) + FollowEnd.OURS_PX);
-    if (ours) return;
+    const up = this.wentUp(top);
+    if (this.isOurs(top)) return;
     const fromEnd = FollowEnd.endOf(list) - top;
     if (fromEnd >= FollowEnd.AWAY_PX || (up && fromEnd > FollowEnd.OURS_PX)) {
       this.setFollowing(false);
       this.glideFrom = null;
       // Your own nudge, or the scrolling that carries on after it, re-arms the return
       // while it stays near the end.
-      const nudging = this.relatchTimer !== undefined || performance.now() - this.intentAt < FollowEnd.RELATCH_INTENT_MS;
-      if (nudging && fromEnd <= FollowEnd.relatchBand(list)) this.scheduleRelatch();
+      if (this.nudging() && fromEnd <= FollowEnd.relatchBand(list)) this.scheduleRelatch();
       else this.clearRelatch();
     } else if (!up) {
       this.clearRelatch();
@@ -157,9 +147,7 @@ export class FollowEnd {
   // ends the glide. Then the list catches up with anything that grew meanwhile.
   readonly scrollEnded = () => {
     const list = this.getList();
-    if (!list || this.glideFrom === null) return;
-    const top = list.scrollTop;
-    if ((this.sentTo === null || Math.abs(top - this.sentTo) >= FollowEnd.OURS_PX) && FollowEnd.endOf(list) - top >= FollowEnd.OURS_PX) return;
+    if (!list || !this.glideLanded(list)) return;
     this.glideFrom = null;
     this.follow();
   };
@@ -194,8 +182,7 @@ export class FollowEnd {
   readonly jumpToLatest = () => {
     this.clearRelatch();
     this.setFollowing(true);
-    this.pausedUntil = 0;
-    clearTimeout(this.pauseTimer);
+    this.endHold();
     this.toEnd(true);
   };
 
@@ -217,7 +204,7 @@ export class FollowEnd {
 
   // Follows the sizes of the list and its content until the returned function is called.
   // The first size it sees counts as a resize of the list, so it lands at once.
-  watch(list: HTMLElement | null, content: HTMLElement | null) {
+  private watch(list: HTMLElement | null, content: HTMLElement | null) {
     if (!list || !content) return;
     this.lastSize = '';
     const observer = new ResizeObserver(() => this.resized());
@@ -225,9 +212,8 @@ export class FollowEnd {
     observer.observe(content);
     return () => {
       observer.disconnect();
-      clearTimeout(this.pauseTimer);
+      this.endHold();
       this.clearRelatch();
-      this.pausedUntil = 0;
       this.glideFrom = null;
     };
   }
@@ -246,6 +232,61 @@ export class FollowEnd {
 
   private gliding() {
     return this.glideFrom !== null && performance.now() - this.aimedAt < FollowEnd.GLIDE_LIMIT_MS;
+  }
+
+  // Whether a scroll that landed at top is one of ours: where our last move sent the
+  // list, or, while a glide is under way, anywhere on its way there.
+  private isOurs(top: number) {
+    const { sentTo, glideFrom } = this;
+    if (sentTo === null) return false;
+    if (Math.abs(top - sentTo) < FollowEnd.OURS_PX) return true;
+    return (
+      this.gliding() &&
+      glideFrom !== null &&
+      top >= Math.min(glideFrom, sentTo) - FollowEnd.OURS_PX &&
+      top <= Math.max(glideFrom, sentTo) + FollowEnd.OURS_PX
+    );
+  }
+
+  // Whether a glide under way has landed: the list is where it was going, or at its end.
+  private glideLanded(list: HTMLElement) {
+    if (this.glideFrom === null) return false;
+    const top = list.scrollTop;
+    return (this.sentTo !== null && Math.abs(top - this.sentTo) < FollowEnd.OURS_PX) || FollowEnd.endOf(list) - top < FollowEnd.OURS_PX;
+  }
+
+  // Whether the list went up since the last scroll event, now that one has landed at top.
+  private wentUp(top: number) {
+    const up = top < this.lastTop - 1;
+    this.lastTop = top;
+    return up;
+  }
+
+  // Whether you're nudging the list: a return to the end is pending after a nudge, or you
+  // reached for the list (wheel, touch, keys, minimap) just now.
+  private nudging() {
+    return this.relatchTimer !== undefined || performance.now() - this.intentAt < FollowEnd.RELATCH_INTENT_MS;
+  }
+
+  // Whether the following is held for a moment, so the scroll you're causing decides (see
+  // hold).
+  private holding() {
+    return performance.now() < this.pausedUntil;
+  }
+
+  // Ends a hold before its time, or as its time runs out.
+  private endHold() {
+    this.pausedUntil = 0;
+    clearTimeout(this.pauseTimer);
+  }
+
+  // Whether the list itself changed size since it was last measured, rather than only its
+  // content. The border box: a scrollbar appearing narrows the content, not the list.
+  private listResized(list: HTMLElement) {
+    const size = `${list.offsetWidth}x${list.offsetHeight}`;
+    const resized = size !== this.lastSize;
+    this.lastSize = size;
+    return resized;
   }
 
   // Starts or stops the following, and tells whoever watches it.
@@ -325,19 +366,16 @@ export class FollowEnd {
   }
 
   private follow() {
-    if (this.following && performance.now() >= this.pausedUntil) this.toEnd(false);
+    if (this.following && !this.holding()) this.toEnd(false);
   }
 
-  // The list or its content changed size (the ResizeObserver's callback).
+  // The list or its content changed size (the ResizeObserver's callback). A resize of
+  // the list itself lands at once, so the text reflows in place.
   private resized() {
     const list = this.getList();
     if (!list) return;
-    // The border box: a scrollbar appearing narrows the content, not the list.
-    const size = `${list.offsetWidth}x${list.offsetHeight}`;
-    const listResized = size !== this.lastSize;
-    this.lastSize = size;
-    if (!listResized) return this.follow();
-    if (!this.following || performance.now() < this.pausedUntil) return;
+    if (!this.listResized(list)) return this.follow();
+    if (!this.following || this.holding()) return;
     this.stopGlide(list);
     this.sizeSpacer(list);
     this.jump(list, FollowEnd.endOf(list));
@@ -370,7 +408,7 @@ export class FollowEnd {
     this.pausedUntil = performance.now() + FollowEnd.PAUSE_MS;
     clearTimeout(this.pauseTimer);
     this.pauseTimer = setTimeout(() => {
-      this.pausedUntil = 0;
+      this.endHold();
       this.follow();
     }, FollowEnd.PAUSE_MS);
   }
