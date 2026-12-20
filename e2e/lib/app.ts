@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Computer } from './computer.ts';
@@ -156,6 +157,9 @@ export class App {
   // Where a failed test leaves what the page showed when it gave up (see waitFor).
   private static readonly RESULTS = path.join(import.meta.dirname, '..', 'results');
 
+  // The longest Electron's download takes, for the tests that wait on it (see electron).
+  private static readonly DOWNLOAD_MS = 5 * 60_000;
+
   private readonly process: ChildProcess;
   private readonly page: DevTools;
   // What the app has printed, for when something fails.
@@ -179,9 +183,7 @@ export class App {
     if (!fs.existsSync(path.join(App.UI, 'dist', 'index.html'))) {
       throw new Error("The app isn't built: run npm run build in ui/ first.");
     }
-    // The electron package names Electron's executable for this system, and downloads
-    // it first if npm didn't.
-    const electron: string = createRequire(path.join(App.UI, 'package.json'))('electron');
+    const electron = await App.electron();
     // Port 0 lets Chromium pick a free port, which it prints as it starts. --disable-gpu
     // has Chromium draw on the processor, as it does on GitHub's machines, which have no
     // graphics card, as a graphics card smooths the edges of icons a little differently.
@@ -475,6 +477,34 @@ export class App {
 
   // ---- How it's done ----------------------------------------------------------------------
 
+  // The path to Electron's executable for this system, which the electron package names,
+  // downloading Electron first if npm didn't. The tests' files run side by side, each in
+  // a process of its own, so the first to ask downloads it while the others wait for it,
+  // rather than each unpacking it over the others' as they start it. They take turns by a
+  // folder in the system's temporary folder, which only one can make at a time, and which
+  // is taken for left behind once it's older than DOWNLOAD_MS.
+  private static async electron() {
+    const lock = path.join(os.tmpdir(), 'floqix-e2e-electron-download');
+    const deadline = Date.now() + 2 * App.DOWNLOAD_MS;
+    while (Date.now() < deadline) {
+      try {
+        fs.mkdirSync(lock);
+      } catch {
+        const age = Date.now() - (fs.statSync(lock, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+        if (age > App.DOWNLOAD_MS) fs.rmSync(lock, { recursive: true, force: true });
+        await sleep(250);
+        continue;
+      }
+      try {
+        // As the electron package's main module is: the executable's path.
+        return createRequire(path.join(App.UI, 'package.json'))('electron') as string;
+      } finally {
+        fs.rmSync(lock, { recursive: true, force: true });
+      }
+    }
+    throw new Error("Gave up waiting for another test's download of Electron.");
+  }
+
   // The environment the app runs in: this one, with the home folder computer's and claude
   // out of reach, and the stand-ins for what differs from one computer and one run to the
   // next in its main process (see standIns.cts). The app runs claude when it finds it, in
@@ -581,10 +611,15 @@ export class App {
     });
   }
 
-  // screenshot, a PNG, with the boxes of what each of mask points at painted over (see
-  // MASK), or as it is when mask points at nothing.
+  // screenshot, a PNG, with the boxes of everything each of mask points at painted over
+  // (see MASK), or as it is when mask points at nothing.
   private async masked(screenshot: Buffer, mask: Target[]) {
-    const boxes = (await Promise.all(mask.map((target) => this.locate(target, false)))).filter((found) => found !== null);
+    const all = async (target: Target) => {
+      const count = await this.count(target);
+      const query: Locator = typeof target === 'string' || target instanceof RegExp ? { name: target } : target;
+      return Promise.all(Array.from({ length: count }, (_, nth) => this.locate({ ...query, nth }, false)));
+    };
+    const boxes = (await Promise.all(mask.map(all))).flat().filter((found) => found !== null);
     if (boxes.length === 0) return screenshot;
     const image = Png.decode(screenshot);
     for (const box of boxes) {

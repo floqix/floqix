@@ -32,13 +32,14 @@ export class Screenshots {
   }
 
   // Whether two screenshots, PNGs, look the same, as check compares them: every pixel
-  // within TOLERANCE. A page can redraw the edge of a shape a shade lighter or darker as
-  // it works, such as while a timer near it counts.
+  // within TOLERANCE, but for STRAY. A page can redraw the edge of a shape a shade
+  // lighter or darker from one frame to the next, such as while a timer near it counts,
+  // or the corner of a button, by more.
   static same(one: Buffer, other: Buffer) {
     const first = Png.decode(one);
     const second = Png.decode(other);
     if (first.width !== second.width || first.height !== second.height) return false;
-    return Screenshots.compare(first, second).differing === 0;
+    return Screenshots.compare(first, second).differing <= Screenshots.STRAY;
   }
 
   // What's wrong with screenshot, a PNG, against the one kept as name for this system, or
