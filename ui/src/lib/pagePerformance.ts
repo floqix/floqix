@@ -70,14 +70,8 @@ export class PagePerformance {
   // frame, those since the page loaded included (buffered).
   constructor() {
     this.startTraffic();
-    const eventObserver = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) if (entry instanceof PerformanceEventTiming) this.readEvent(entry);
-    });
-    if (PagePerformance.interactionsMeasured) eventObserver.observe(PagePerformance.EVENT_OPTIONS);
-    const frameObserver = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) this.readFrame(entry);
-    });
-    if (PagePerformance.framesMeasured) frameObserver.observe({ type: 'long-animation-frame', buffered: true });
+    this.watchEvents();
+    this.watchFrames();
   }
 
   // The PagePerformance that renderer.tsx made as the page loaded, for a component that
@@ -164,6 +158,22 @@ export class PagePerformance {
         this.trafficStart = traffic;
       })
       .catch(() => {});
+  }
+
+  // Has the browser tell it of each slow event (see readEvent), where it measures them.
+  private watchEvents() {
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) if (entry instanceof PerformanceEventTiming) this.readEvent(entry);
+    });
+    if (PagePerformance.interactionsMeasured) observer.observe(PagePerformance.EVENT_OPTIONS);
+  }
+
+  // Has the browser tell it of each slow frame (see readFrame), where it measures them.
+  private watchFrames() {
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) this.readFrame(entry);
+    });
+    if (PagePerformance.framesMeasured) observer.observe({ type: 'long-animation-frame', buffered: true });
   }
 
   // An event the browser timed (see Interaction). Each is kept, as a key is several
