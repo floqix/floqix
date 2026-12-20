@@ -231,7 +231,7 @@ export function ClaudeInput({
   );
   // When Claude started on what it's working on (a Date.now() time), or null while it
   // isn't working.
-  const [waitingSince, setWaitingSince] = useState<number | null>(null);
+  const [workingSince, setWorkingSince] = useState<number | null>(null);
   // Whether the tab's claude has work under way, as the main process says (see 'busy' in
   // RunEvent): a turn, or a command or subagent that works on in the background of an
   // answer.
@@ -302,7 +302,7 @@ export function ClaudeInput({
     };
   }, []);
   const started = messages.length > 0;
-  const working = waitingSince !== null;
+  const working = workingSince !== null;
   // Whether the next queued message goes as soon as Claude isn't working, as it does
   // unless you're editing it (see the queue below).
   const nextGoes = queue.length > 0 && queue[0].id !== editingId;
@@ -403,7 +403,7 @@ export function ClaudeInput({
     setPermissions([]);
     setStopping(false);
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
-    setWaitingSince(sentAt);
+    setWorkingSince(sentAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
     let started: SendResult;
@@ -471,7 +471,7 @@ export function ClaudeInput({
     }
     if (!current) return;
     if (!answer.final) {
-      setWaitingSince(answer.at);
+      setWorkingSince(answer.at);
       return;
     }
     // claude gives the session's name at the start of every turn once it has one, so
@@ -480,7 +480,7 @@ export function ClaudeInput({
     if (answer.title && RENAME.test(prompt?.text?.trim() ?? '')) onRename?.(answer.title);
     runIdNow.current = null;
     setRunId(null);
-    setWaitingSince(null);
+    setWorkingSince(null);
     // The sidebar learns the answer came once Claude is done (see above).
     answeredAt.current = answer.at;
   }
@@ -508,7 +508,7 @@ export function ClaudeInput({
     for (const answer of answers) take(id, answer);
     if (finished) return;
     setRunId(id);
-    setWaitingSince(turnStartedAt);
+    setWorkingSince(turnStartedAt);
     setSteps(taken);
     askFor(asked ?? []);
     setStopping(Boolean(stopped));
@@ -812,7 +812,7 @@ export function ClaudeInput({
                   <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                     <MessageList
                       messages={shown}
-                      waitingSince={waitingSince}
+                      workingSince={workingSince}
                       steps={steps}
                       cwd={cwd}
                       onRollback={askRollback}

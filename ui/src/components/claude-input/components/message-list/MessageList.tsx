@@ -269,7 +269,7 @@ const Turn = memo(function Turn({
   );
 });
 
-// waitingSince is when the prompt Claude is working on was sent (a Date.now() time), or
+// workingSince is when the prompt Claude is working on was sent (a Date.now() time), or
 // null while it isn't working on one, and steps the steps it has taken on it so far. cwd
 // is the folder Claude works in, the project's, if the chat is in one. A reply, or a
 // turn you stopped, that the conversation can be rolled back to before (see
@@ -283,7 +283,7 @@ const Turn = memo(function Turn({
 // its step's ID.
 interface MessageListProps {
   messages: ChatMessage[];
-  waitingSince: number | null;
+  workingSince: number | null;
   steps?: Step[];
   cwd: string | undefined;
   onRollback?: (index: number) => void;
@@ -291,7 +291,7 @@ interface MessageListProps {
   onOpenCommand?: (id: string) => void;
 }
 
-export function MessageList({ messages, waitingSince, steps = [], cwd, onRollback, onFork, onOpenCommand }: MessageListProps) {
+export function MessageList({ messages, workingSince, steps = [], cwd, onRollback, onFork, onOpenCommand }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
@@ -304,7 +304,7 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);
   // The step the live row names while Claude works on it, if any (see LiveStep).
-  const liveStep = LiveStep.useLiveStep(steps, waitingSince !== null);
+  const liveStep = LiveStep.useLiveStep(steps, workingSince !== null);
   // Where the latest answer is in messages, whose fork, while Claude isn't working, gets
   // the files as that answer left them.
   const latestAnswer = messages.findLastIndex((message) => message.role !== 'user');
@@ -340,7 +340,7 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
   }, [messages, follow]);
 
   // While Claude works, a small nudge up returns to the end by itself (see FollowEnd).
-  useLayoutEffect(() => follow.setLive(waitingSince !== null), [follow, waitingSince]);
+  useLayoutEffect(() => follow.setLive(workingSince !== null), [follow, workingSince]);
 
   // A key that could take you up the conversation lets the scroll it causes decide
   // whether you stay at the end, as a wheel does. Not one typed into something.
@@ -404,7 +404,7 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
               message={message}
               index={index}
               cwd={cwd}
-              working={waitingSince !== null}
+              working={workingSince !== null}
               latest={index === latestAnswer}
               last={index === messages.length - 1}
               rollbackable={rollbackable.has(index)}
@@ -415,19 +415,19 @@ export function MessageList({ messages, waitingSince, steps = [], cwd, onRollbac
               onOpenCommand={onOpenCommand ? openCommand : undefined}
             />
           ))}
-          {waitingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? openCommand : undefined, liveStep)}
+          {workingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? openCommand : undefined, liveStep)}
           {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
               Keyed by when the prompt was sent, so each prompt gets a row of its own. A
               file Claude changes is named there by its path, which wraps. */}
           <AnimatePresence mode="popLayout">
-            {waitingSince !== null && (
+            {workingSince !== null && (
               <motion.div
-                key={waitingSince}
+                key={workingSince}
                 exit={{ opacity: 0 }}
                 transition={reduceMotion ? { duration: 0 } : LEAVE}
               >
                 <ThinkingRow
-                  startedAt={waitingSince}
+                  startedAt={workingSince}
                   step={liveStep && StepLabels.liveStepText(liveStep, cwd)}
                   settled={liveStep !== undefined && !StepLabels.stepInProgress(liveStep)}
                   wraps={liveStep?.kind === 'write'}
