@@ -148,7 +148,9 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
                 choose a folder inside it.
               </p>
             )}
-            <div className="overflow-hidden rounded-md border border-border">
+            {/* The box keeps its whole height, so that the list scrolls, rather than the
+                box shrinking to fit the popup and cutting its rows off. */}
+            <div className="shrink-0 overflow-hidden rounded-md border border-border">
               {found.map((skill, index) => (
                 <FoundRow
                   key={skill.path}
