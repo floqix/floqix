@@ -72,15 +72,9 @@ export class Worktrees {
     }
     if (gitEntry && !gitEntry.isFile()) return;
     // The main checkout, as git has it while the worktree is there, or else as the
-    // worktree's place in it says (see worktreesFolder).
-    const main = (gitEntry && (await Worktrees.mainCheckout(root).catch(() => undefined))) || path.dirname(path.dirname(path.dirname(root)));
-    if (gitEntry) {
-      try {
-        await Worktrees.git(main, ['worktree', 'remove', '--force', root]);
-      } catch {
-        await fs.promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
-      }
-    }
+    // worktree's place in it says.
+    const main = (gitEntry && (await Worktrees.mainCheckout(root).catch(() => undefined))) || Worktrees.checkoutHolding(root);
+    if (gitEntry) await Worktrees.deleteWorktree(main, root);
     await Worktrees.git(main, ['worktree', 'prune']).catch(() => {});
     await Worktrees.git(main, ['branch', '--quiet', '-d', `worktree-${path.basename(root)}`]).catch(() => {});
   }
@@ -129,6 +123,23 @@ export class Worktrees {
   // Claude Code makes for its own sessions (claude --worktree).
   private static worktreesFolder(main: string) {
     return path.join(main, '.claude', 'worktrees');
+  }
+
+  // The main checkout that the fork's worktree at root is in, by where it is: the folder
+  // that holds the .claude/worktrees it's in (see worktreesFolder).
+  private static checkoutHolding(root: string) {
+    return path.dirname(path.dirname(path.dirname(root)));
+  }
+
+  // Removes the fork's worktree at root from the main checkout main, with any changes in
+  // it. When git can't, as while a claude that's ending still works in it, its folder is
+  // deleted, with a few tries, for git to forget it after.
+  private static async deleteWorktree(main: string, root: string) {
+    try {
+      await Worktrees.git(main, ['worktree', 'remove', '--force', root]);
+    } catch {
+      await fs.promises.rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    }
   }
 
   // Leaves the forks' worktrees out of the repository's files, as Claude Code leaves out
