@@ -116,7 +116,7 @@ export function createProcesses({ dataDir, command = 'claude', commandArgs = [],
     try {
       proc.events.append(line);
     } catch (error) {
-      log(`couldn't keep an event of ${proc.name}: ${(error as Error).message}`);
+      log(`couldn't keep an event of ${proc.name}: ${error instanceof Error ? error.message : String(error)}`);
       return;
     }
     if (body.type === 'exit') proc.exit = { code: body.code, signal: body.signal, ...(body.lost ? { lost: true } : {}) };
