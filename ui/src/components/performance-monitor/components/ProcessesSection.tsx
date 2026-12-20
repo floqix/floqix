@@ -16,9 +16,7 @@ interface ProcessesSectionProps {
 
 export function ProcessesSection({ latest }: ProcessesSectionProps) {
   const { cores } = latest.computer;
-  const rank = (process: ProcessReading) =>
-    process.type === 'Browser' ? 0 : process.pid === latest.page ? 1 : process.type === 'GPU' ? 2 : 3;
-  const processes = latest.processes.toSorted((a, b) => rank(a) - rank(b) || b.memory - a.memory);
+  const processes = PerformanceStats.processesInOrder(latest.processes, latest.page);
   const largest = Math.max(1, ...processes.map((process) => process.memory));
   const memory = processes.reduce((sum, process) => sum + process.memory, 0);
 
