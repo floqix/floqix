@@ -62,18 +62,6 @@ function isForkPoint(value: unknown): value is ForkPoint {
 // being deleted does.
 const runs = new Map<string, Run>();
 
-// Whether a session's folder (cwd) is one claude can start in: an absolute path to a
-// folder that's there now. Resolves with an error message when it isn't.
-async function folderProblem(cwd: string) {
-  if (typeof cwd !== 'string' || !path.isAbsolute(cwd)) return "The app couldn't tell which folder the session is in.";
-  try {
-    if ((await fs.promises.stat(cwd)).isDirectory()) return undefined;
-  } catch {
-    // Gone, or out of reach: said below.
-  }
-  return `The project's folder isn't there any more: ${cwd}`;
-}
-
 // Has the chat of the tab numbered tabId's claude answer a message (prompt), with any
 // files attached to it (their paths on disk; images go inside the message, see
 // Attachments.messageContent in attachments.main.ts), in the given permission mode, in a
@@ -107,7 +95,7 @@ async function askClaude(
   if (!PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
   if (!Attachments.filesAreValid(files)) return fail("The app couldn't tell which files were attached.");
   // Checked first, as claude given a folder that's gone fails as if it weren't installed.
-  const problem = cwd === undefined ? undefined : await folderProblem(cwd);
+  const problem = cwd === undefined ? undefined : await ClaudeSession.folderProblem(cwd);
   if (problem) return fail(problem);
   let content: MessageContent;
   try {
@@ -277,7 +265,7 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 // RewindFiles.rewind in lib/rewindFiles.main.ts), which changes nothing. cwd is null
 // for a session in no project, whose claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
-  if (cwd !== null && (await folderProblem(cwd))) return { unavailable: "the session's folder isn't there any more" };
+  if (cwd !== null && (await ClaudeSession.folderProblem(cwd))) return { unavailable: "the session's folder isn't there any more" };
   const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: true });
   return RewindFiles.previewOf(rewind, cwd ?? process.cwd());
 });
@@ -298,7 +286,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   }
   if (restoreFiles) {
     if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to put back." };
-    const problem = cwd === null ? undefined : await folderProblem(cwd);
+    const problem = cwd === null ? undefined : await ClaudeSession.folderProblem(cwd);
     if (problem) return { error: problem };
   }
   const claude = TabClaude.of(tabId);
