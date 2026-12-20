@@ -120,7 +120,7 @@ async function connect() {
     child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     const response = await within(answered, 30000, `The host server didn't answer ${method}.`);
     if ('error' in response) throw new Error(`The host server turned down ${method}: ${response.error.message}`);
-    // The server answers each method with that method's result (see protocol.ts).
+    // The server answers each method with that method's result (see Requests).
     return response.result as Requests[M]['result'];
   }
 
