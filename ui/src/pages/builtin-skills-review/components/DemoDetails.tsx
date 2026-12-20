@@ -1,0 +1,120 @@
+import { Folder, Trash } from '@mynaui/icons-react';
+import { Tooltip } from 'radix-ui';
+import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
+import { PageButtons } from '@/components/skills-page/pageButtons';
+import { DemoSkills, type DemoSkill } from '../lib/demoSkills';
+
+// Where the panel's width is remembered between runs, the same for every demo.
+const WIDTH_KEY = 'builtin-skills-review-details';
+
+// What the greyed-out Remove says when you point at it or tab to it.
+const WHY = "It comes with Floqix, so it can't be removed.";
+
+// Remove as it looks when it can't be used: the quiet Remove at 40%, with no hover fill,
+// taking the pointer and keyboard focus only for its tooltip, as the Fork button does
+// while it's busy.
+const GREYED =
+  'relative inline-flex h-7 shrink-0 cursor-default items-center justify-center gap-1.5 rounded-md px-2.5 text-small whitespace-nowrap text-muted-foreground opacity-40 outline-none select-none';
+
+// What Claude does with a skill, as the Skills page says it, and for one that comes with
+// Floqix, that Claude has it in every session.
+function whereClaudeUsesIt(skill: DemoSkill) {
+  if (skill.builtIn) return 'Claude loads it in every session, as it comes with Floqix.';
+  if (skill.scope === 'personal') return "Claude loads it in every session, as it's in your personal skills.";
+  if (skill.scope === 'project') return `Claude loads it in sessions in ${skill.place}, from that project's .claude/skills.`;
+  return 'Claude loads it in each session you install it in, from the + menu under the text box.';
+}
+
+// A skill's details beside a demo's list, as the Skills page's SkillDetails draws them:
+// its name and where it is, Show in folder and Remove, then what it's for, where Claude
+// uses it, its instructions, its folder and its other files. For a skill that comes with
+// Floqix, Remove is greyed out and says why. Its name is the one Claude knows with
+// fullName (see DemoSkills.nameOf). Nothing here opens a folder or removes a skill.
+interface DemoDetailsProps {
+  skill: DemoSkill;
+  fullName: boolean;
+  onClose: () => void;
+}
+
+export function DemoDetails({ skill, fullName, onClose }: DemoDetailsProps) {
+  // The demo's buttons answer, but do nothing.
+  function ignore() {}
+
+  return (
+    <SidePanel
+      title={DemoSkills.nameOf(skill, fullName)}
+      subtitle={skill.place}
+      storageKey={WIDTH_KEY}
+      onClose={onClose}
+      actions={
+        <>
+          <button type="button" onClick={ignore} className={PageButtons.SECONDARY_SM}>
+            <Folder size={14} aria-hidden="true" />
+            Show in folder
+          </button>
+          {skill.builtIn ? (
+            <GreyedRemove />
+          ) : (
+            <button type="button" onClick={ignore} className={PageButtons.QUIET_SM}>
+              <Trash size={14} aria-hidden="true" />
+              Remove
+            </button>
+          )}
+        </>
+      }
+    >
+      <SidePanelSection title="What it's for">
+        <p className="text-body text-foreground">{skill.description}</p>
+      </SidePanelSection>
+      <SidePanelSection title="Where Claude uses it">
+        <p className="text-body text-foreground">{whereClaudeUsesIt(skill)}</p>
+      </SidePanelSection>
+      <SidePanelSection title="Instructions (SKILL.md)">
+        <pre className="rounded-lg border border-border bg-card px-3 py-2.5 font-mono text-small-relaxed break-words whitespace-pre-wrap text-foreground">
+          {skill.instructions}
+        </pre>
+      </SidePanelSection>
+      <SidePanelSection title="Folder">
+        <p className="font-mono text-caption break-all text-foreground">{skill.path}</p>
+      </SidePanelSection>
+      {skill.files.length > 0 && (
+        <SidePanelSection title="Other files">
+          <ul className="flex flex-col">
+            {skill.files.map((file) => (
+              <li key={file} className="font-mono text-caption text-foreground">
+                {file}
+              </li>
+            ))}
+          </ul>
+        </SidePanelSection>
+      )}
+    </SidePanel>
+  );
+}
+
+// Remove, greyed out, for a skill that comes with Floqix. After 400ms on it, or at once
+// with keyboard focus, a tooltip under it says why, in the look of the Fork button's.
+function GreyedRemove() {
+  return (
+    <Tooltip.Provider delayDuration={400} disableHoverableContent>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <button type="button" aria-disabled="true" className={GREYED}>
+            <Trash size={14} aria-hidden="true" />
+            Remove
+          </button>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content
+            side="bottom"
+            sideOffset={0}
+            className="pointer-events-none z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md bg-popover px-3 py-1.5 text-small text-wrap text-foreground shadow-popover fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+          >
+            {WHY}
+            <Tooltip.Arrow className="z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-popover fill-popover" />
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
+  );
+}
