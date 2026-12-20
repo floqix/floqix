@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
-import type { Host } from '@/lib/bridge';
+import type { AppKeyResult, Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
 import { IpField } from './components/IpField';
 import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
 import { ConnectionCheck } from './lib/connectionCheck';
-import { HostSetup, type HostSystem } from './lib/hostSetup';
+import { HostLine } from './lib/hostLine';
+import type { HostSystem } from './lib/hostSetup';
 
 // A tab: 28px tall, 13px medium text, grey and darkening as you point at it, until it's
 // the one open, which is white, with a 1px shadow under it and near-black text. Changes
@@ -26,20 +27,23 @@ const PANEL =
 const HOLD_MS = 650;
 
 // The popup that adds a host, while open is set, in one of two ways, as two tabs across
-// its top. Existing host, a computer that already runs the app's container, takes its
-// IP address alone. New host sets one up in three steps on one page (NewHostSteps):
-// pick its system, paste the snippet for it there, which starts the container, and give
-// the IP address the snippet printed. The two share the address, and the system picked
-// stays while you go between them.
+// its top. Existing host, a computer that already runs the app's container, takes how to
+// reach it alone: localhost for the one on this computer, or the line a host's snippet
+// printed on another (see HostLine). New host sets one up in three steps on one page
+// (NewHostSteps): pick its system, paste the snippet for it there, which starts the
+// container and lets in the app's own SSH key (appKey, which the main process makes the
+// first time the popup opens), and paste back the line the snippet printed. The two share
+// the field, and the system picked stays while you go between them.
 //
-// Add host, or Enter in the field, checks the address is one, saying under the field
-// what's wrong until it changes, and then checks that the app can reach the host there
+// Add host, or Enter in the field, checks what's in it, saying under the field what's
+// wrong until it changes, and then checks that the app can reach the host
 // (ConnectionCheck), as the user picked in a design review: the button turns into a
 // spinner and Connecting… (AddHostButtonLabel), the fields take no input, Cancel turns
 // into Stop, which ends the check, and beside the buttons a line says each step as it
 // comes, and Still trying. once one takes long. Once the host answers, the button says
-// Connected for a moment, then the host goes to onAdd, as its address and its name too,
-// as the popup asks for no name, and the popup that opened this one closes them both.
+// Connected for a moment, then the host goes to onAdd, named after its first address, as
+// the popup asks for no name, with what reaches it, and the popup that opened this one
+// closes them both.
 // When the host doesn't answer, the button says Try again, and the line beside it says
 // what went wrong, in red, and what to do; changing the address puts the popup back as
 // it was. Cancel, the ✕, Escape or a click outside close it through onOpenChange(false),
@@ -55,7 +59,7 @@ const HOLD_MS = 650;
 interface AddHostDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (host: Pick<Host, 'name' | 'address'>) => void;
+  onAdd: (host: Pick<Host, 'name' | 'address' | 'reach'>) => void;
   returnFocusTo?: RefObject<HTMLElement | null>;
   focusOnAdd?: RefObject<HTMLElement | null>;
 }
@@ -67,10 +71,14 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   const [address, setAddress] = useState('');
   // What's wrong with the address as an address, once Add host has looked.
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  // The address of the last check, which names the host.
+  // What the last check was of, which reaches the host, and the name it gives it.
   const [checked, setChecked] = useState('');
+  const [checkedName, setCheckedName] = useState('');
   // Whether it has handed over the host, which sends focus to focusOnAdd as it closes.
   const [added, setAdded] = useState(false);
+  // The app's public key for the snippets, or what kept it from being made, or nothing
+  // until the main process says.
+  const [appKey, setAppKey] = useState<AppKeyResult | undefined>(undefined);
   const addressRef = useRef<HTMLInputElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const check = ConnectionCheck.useConnectionCheck();
@@ -89,8 +97,22 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     setAddress('');
     setProblem(undefined);
     setChecked('');
+    setCheckedName('');
     setAdded(false);
     check.stop();
+  }, [open]);
+
+  // The app's public key, asked for each time it opens, which the main process makes the
+  // first time.
+  useEffect(() => {
+    if (!open) return undefined;
+    let current = true;
+    void window.hosts.appKey().then((result) => {
+      if (current) setAppKey(result);
+    });
+    return () => {
+      current = false;
+    };
   }, [open]);
 
   // Once the host has answered, Add host says so for a moment, then the host is added.
@@ -98,7 +120,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     if (state.phase !== 'connected' || !open) return undefined;
     const timer = window.setTimeout(() => {
       setAdded(true);
-      onAdd({ name: checked, address: checked });
+      onAdd({ name: checkedName, address: checkedName, reach: checked });
     }, HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [state.phase, open]);
@@ -112,11 +134,15 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const found = HostSetup.problemWith(address);
-    setProblem(found);
-    if (found) return;
+    const target = HostLine.read(address);
+    if ('problem' in target) {
+      setProblem(target.problem);
+      return;
+    }
+    setProblem(undefined);
     const trimmed = address.trim();
     setChecked(trimmed);
+    setCheckedName(HostLine.nameOf(target));
     // The fields take no input while the host is checked, so the keyboard waits on Add
     // host, which becomes Try again should the check fail.
     addRef.current?.focus();
@@ -158,21 +184,34 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
             </Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="existing" tabIndex={-1} className={PANEL}>
-            <IpField ref={addressRef} value={address} hint="It already runs the container." problem={problem} onChange={handleAddressChange} />
+            <IpField
+              ref={addressRef}
+              value={address}
+              hint="localhost for the container on this computer, or the line its snippet printed on another."
+              problem={problem}
+              onChange={handleAddressChange}
+            />
           </Tabs.Content>
           <Tabs.Content value="new" tabIndex={-1} className={PANEL}>
-            <NewHostSteps system={system} address={address} problem={problem} onSystemChange={setSystem} onAddressChange={handleAddressChange} />
+            <NewHostSteps
+              system={system}
+              appKey={appKey}
+              address={address}
+              problem={problem}
+              onSystemChange={setSystem}
+              onAddressChange={handleAddressChange}
+            />
           </Tabs.Content>
         </Tabs.Root>
         <div className="flex shrink-0 items-center gap-3 p-4 pt-3">
           <p role="status" className="min-w-0 flex-1 pl-1 text-small-relaxed text-muted-foreground">
             {state.phase === 'checking' && (
               <span key={state.step} className="animate-in fade-in-0 duration-150 motion-reduce:animate-none">
-                {ConnectionCheck.doing(state.step, checked)}
+                {state.doing}
                 {state.slow && ' Still trying.'}
               </span>
             )}
-            {state.phase === 'connected' && `Connected to ${checked}.`}
+            {state.phase === 'connected' && `Connected to ${checkedName}.`}
             {state.phase === 'failed' && (
               <span className="animate-in fade-in-0 duration-150 motion-reduce:animate-none">
                 <span className="text-destructive">{state.problem.what}</span> {state.problem.fix}

@@ -64,7 +64,7 @@ interface NewProjectDialogProps {
   focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
   onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
-  onAddHost: (host: Pick<Host, 'name' | 'address'>) => Host;
+  onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach'>) => Host;
 }
 
 export function NewProjectDialog({ open, hosts, startOn, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
@@ -106,7 +106,7 @@ export function NewProjectDialog({ open, hosts, startOn, focusOnHostAdded, onOpe
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
-  function handleAddHost(added: Pick<Host, 'name' | 'address'>) {
+  function handleAddHost(added: Pick<Host, 'name' | 'address' | 'reach'>) {
     setHostAdded(true);
     setAddingHost(false);
     onAddHost(added);

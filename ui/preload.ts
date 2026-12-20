@@ -67,6 +67,7 @@ expose('projects', {
 });
 
 expose('hosts', {
+  appKey: invoke('hosts:app-key'),
   checkStep: invoke('hosts:check-step'),
   stopCheck: invoke('hosts:stop-check'),
 });

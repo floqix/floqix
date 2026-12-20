@@ -52,7 +52,7 @@ interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
   onDeleteProject: (id: number) => void;
-  onAddHost: (host: Pick<Host, 'name' | 'address'>) => Host;
+  onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach'>) => Host;
   onRemoveHost: (id: number) => void;
 }
 
@@ -109,7 +109,7 @@ export function ProjectsSection({
   }
 
   // A host the New project popup adds, which Add a host has just reached.
-  function handleAddHost(host: Pick<Host, 'name' | 'address'>) {
+  function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach'>) {
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
     setArrived(added.id);
