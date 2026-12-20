@@ -58,7 +58,7 @@ As the user decided on 19 December 2026, GitHub Pages publishes the site at http
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the Mac installers aren't signed. The Windows installer is signed from v1.2.0 on (see "Installers" in `ui/CLAUDE.md`), so it has no such note. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the Mac installers aren't signed. It says Floqix is in early development, as the README does: under the hero's download button, in the release metadata, beside the downloads, in the macOS and Linux notes and in the first question (see "Early development" in the repository's `CLAUDE.md`). The Windows installer is signed from v1.2.0 on (see "Installers" in `ui/CLAUDE.md`), so it has no such note. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
 ## Checking a change
 

@@ -83,8 +83,8 @@ h1 { font: 300 clamp(60px, 8.6vw, 124px)/.86 var(--display); letter-spacing: -.0
 .btn.ghost { border: 1px solid rgb(255 194 75 / .75); color: var(--gold); }
 .btn.ghost:hover { background: rgb(255 194 75 / .08); }
 .fine { margin-top: 18px; font-size: 13.5px; color: var(--dim); }
-.fine a { color: var(--mist); text-decoration: underline; text-decoration-color: rgb(142 156 230 / .5); text-underline-offset: 3px; transition: text-decoration-color .3s; }
-.fine a:hover { text-decoration-color: var(--gold); }
+.fine a, .download-head > p a, .faq dd a { color: var(--mist); text-decoration: underline; text-decoration-color: rgb(142 156 230 / .5); text-underline-offset: 3px; transition: text-decoration-color .3s; }
+.fine a:hover, .download-head > p a:hover, .faq dd a:hover { text-decoration-color: var(--gold); }
 
 .app-wrap { position: relative; margin-top: 22px; }
 .app { position: relative; border-radius: 10px; overflow: hidden; background: #F5F5F5;
