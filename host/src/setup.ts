@@ -106,6 +106,7 @@ async function containerNamed(name: string) {
   const reply = await request('GET', `/containers/${encodeURIComponent(name)}/json`);
   if (reply.status === 404) return null;
   if (reply.status !== 200) throw new SetupProblem(`Docker couldn't look for the ${name} container: ${said(reply)}`);
+  // What Docker's API says it answers with (see Container).
   return JSON.parse(reply.body.toString('utf8')) as Container;
 }
 
@@ -245,6 +246,7 @@ async function replace(name: string, image: string, port: number, existing: Cont
   let old: { container: Container; imageEnv: string[] } | undefined;
   if (existing) {
     const before = await request('GET', `/images/${existing.Image}/json`);
+    // What Docker's API says it answers with for an image, of which only its Env is read.
     const imageEnv = before.status === 200 ? ((JSON.parse(before.body.toString('utf8')) as { Config?: { Env?: string[] | null } }).Config?.Env ?? []) : [];
     old = { container: existing, imageEnv };
     console.log(`Making the ${name} container again from ${image}, with the volumes it had…`);
