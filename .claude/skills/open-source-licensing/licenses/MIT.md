@@ -23,4 +23,5 @@
 
 ## Learnings
 
+- A repository's MIT license can leave some of its files out. Primer's Octicons (https://github.com/primer/octicons) puts its code under MIT, but not GitHub's logos, such as `mark-github`: its README's license section says GitHub's logo guidelines apply to those (https://brand.github.com/foundations/logo). They're trademark rules, not a license, so using the mark is the user's decision, and it needs no entry in `THIRD_PARTY_NOTICES.md`. Read the license section of a repository's README as well as its `LICENSE`.
 - Project scaffolders count as imports. `create-electron-app` copies its templates' files verbatim into the new project, so those files come with Electron Forge's MIT license and need an entry in `THIRD_PARTY_NOTICES.md`. The `"license"` the template writes into the new `package.json` is only a default for the new project: set it to `Apache-2.0`.

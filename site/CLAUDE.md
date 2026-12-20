@@ -1,30 +1,63 @@
 # site
 
-The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies. Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies, published at https://floqix.github.io/floqix/ (see "Publishing"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+
+## Before you change anything here
+
+Study the app first, so you understand its features as they are today, not as the page or your memory has them. As the user asked:
+
+- Read the repository's `README.md`, its features above all, and `ui/CLAUDE.md` with the notes beside the parts of the app the change is about.
+- Read the pull requests merged since the page last changed (`gh pr list --repo floqix/floqix --state merged`). The README can lag behind them: it still said installers and a session's skills weren't built after both were.
+- Where these disagree, the code decides. If you still aren't sure what a feature does, run the app (the `run-floqix` skill) and look.
+
+The page may say only what the app does. A feature that isn't built, or is in progress, is said to be so.
+
+## Who it's for, and what it says
+
+The visitor is a developer who works with agents, most likely already running Claude Code, looking for a tool that fits how they work. The page gives them insight into the app without noise: what each feature does and why it matters when several agents run at once, in plain words.
+
+- Describe the app, never the sample project in its screenshots. No session names, file names, code or other text from the screenshots' project, such as "pantry", "recipes" or "parse fractions", goes in the page's own words: not in its copy, its labels, its alt text, or its captions. Say what a screenshot shows in general terms, such as "a session waiting on an edit, with the diff".
+- Every sentence tells the visitor something about the app. No filler, no story for its own sake, no claims the app can't back.
 
 ## Files
 
-- `index.html`: the page. The hero, then "A morning with four sessions", three facts about how Floqix runs, the downloads, the questions and the footer.
+- `index.html`: the page. The hero; "How it works", six features in the order you meet them, down a spine of light; "And more"; three facts about how Floqix runs; the downloads; the questions; and the footer.
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
-- `field.js`: the hero's field of light, drawn with WebGL. Each ribbon is a session, laid out in units of the app window, so the field follows the window at every width. Without WebGL the hero keeps its CSS background; with reduced motion the field draws one still frame.
-- `page.js`: the hero's loop, the download button for the visitor's system, and the links to the newest release.
+- `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
+- `page.js`: the download button for the visitor's system, and the links to the newest release.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
 
-## The hero's loop
+## The hero
 
-`page.js` moves `data-state` on `.hero` through `working`, `waiting` and `done`, and sets `data-press` while Allow once lights up. The CSS shows the question in the window, the ring, the labels and the status line from those attributes, and `field.js` turns the ribbon of the session that asks gold while the state is `waiting`. With reduced motion the hero holds on `waiting`.
+As the user asked, the hero holds one moment and nothing in it moves: a session waiting for you. The window shows that session asking whether to make an edit (`images/app-asking.webp`), `field.js` draws the field as one still frame with that session's ribbon in gold, a ring marks where the ribbon crests under the window, and the status line counts the four sessions at that moment. If the screenshot changes, keep the label, the ring and the status line true to it.
+
+## GitHub's mark
+
+The "Source on GitHub" button carries GitHub's mark, as the user decided on 19 December 2026: the path of `mark-github-16.svg` from Primer's Octicons (https://github.com/primer/octicons), unchanged. Octicons' MIT license doesn't cover GitHub's logos. They're GitHub's trademarks, and Octicons' README points to GitHub's logo guidelines for them (https://brand.github.com/foundations/logo). Those allow the mark as a button that links to your project on GitHub, and ask that it:
+
+- stays as GitHub drew it, with no change to its shape and no effects;
+- is white or black, so here it's white, though the button's words are gold;
+- never suggests that GitHub endorses Floqix, and is less prominent than Floqix's own name.
+
+Their legal section also asks for GitHub's written permission for any use of its logos, without saying how that fits the uses they list as allowed. So use the mark only on links to the repository, and read the guidelines again before using it anywhere new. It needs no entry in `THIRD_PARTY_NOTICES.md`, which holds the notices licenses require: the guidelines ask for none.
 
 ## Downloads
 
-The download links in `index.html` point at the v1.1.0 release's files, so they work without JavaScript. `page.js` asks the GitHub API for the newest release and replaces each link with the file whose name ends the same way (`ENDINGS` in `page.js`), and updates the version, date and release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the newest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+
+So nothing in `index.html` names a version. Its download links go to the newest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API turns the page away, as it does after 60 requests in an hour from one address.
+
+## Publishing
+
+As the user decided on 19 December 2026, GitHub Pages publishes the site at https://floqix.github.io/floqix/. `.github/workflows/website.yml` deploys `site/` each time a merge to `main` changes it, without the notes (`*.md`) or the images' `.json` files. So merging is publishing: check a change as "Checking a change" says before it merges. The page's links are relative, which is what lets it work from that sub-folder, so keep them relative. Pages can be turned off under the repository's Settings, Pages.
 
 ## Keeping it true
 
-The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the installers aren't signed. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The times of day in "A morning with four sessions" are the story's; the screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
+The page makes no claim the app can't back: no invented users, quotes or numbers, and it says what isn't built yet and that the Mac installers aren't signed. The Windows installer is signed from v1.2.0 on (see "Installers" in `ui/CLAUDE.md`), so it has no such note. When a feature ships, or a "not yet" in the questions becomes true, update the page with it. The screens are the app's own, so retake them as `docs/CLAUDE.md` says when the app changes how they look.
 
 ## Checking a change
 
 Screenshot it with headless Edge. Two things to know:
 
 - Headless Edge won't make a window narrower than about 500 pixels, so a 390-pixel screenshot of the page lays it out too wide. To see a phone width, put the page in an `<iframe>` of that width and screenshot the frame.
-- `field.js` keeps WebGL's drawing buffer (`preserveDrawingBuffer`), because without it headless screenshots catch the field blank between frames.
+- `field.js` keeps WebGL's drawing buffer (`preserveDrawingBuffer`), because without it headless screenshots catch the field blank between frames. Add `--run-all-compositor-stages-before-draw` too, or a capture can catch the canvas before it's drawn.
