@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Attachments } from '@/components/claude-input/attachments';
+import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { ContextReading, PermissionMode, PermissionRequest, SavedPaste, SentFile } from '@/lib/bridge';
 import { SessionStore } from '@/lib/sessionStore';
@@ -7,6 +8,7 @@ import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
 import { AgentsPill } from './components/AgentsPill';
+import { CommandsPill } from './components/CommandsPill';
 import { AttachedFiles } from './components/attached-files/AttachedFiles';
 import { ContextMeter } from './components/context-meter/ContextMeter';
 import { EditingQueuedMessage } from './components/EditingQueuedMessage';
@@ -74,9 +76,11 @@ function payload(files: AttachedFile[]): SentFile[] {
 // Beside the + is how full the conversation's context window is (context, from
 // Claude's last answer; see ContextMeter), then, once the conversation has started a
 // subagent, the button that opens the chat's map of them, with how many are at work and
-// their state (agents), through onOpenAgentMap (see AgentsPill), then the model Claude works
-// with and its effort level (see ModelLabel), and then a warning once your account
-// nears its usage limit (see UsageLimitSign).
+// their state (agents), through onOpenAgentMap (see AgentsPill), and once it has run a
+// command in the background, the button that opens the popup of those, with how many run
+// and their state (commands), through onOpenCommands (see CommandsPill), then the model
+// Claude works with and its effort level (see ModelLabel), and then a warning once your
+// account nears its usage limit (see UsageLimitSign).
 //
 // What you're writing, its files and the mode picked are kept for the chat of the tab
 // numbered tabId as they change (see SessionStore.kept), so a box that starts over
@@ -109,6 +113,8 @@ interface TextBoxProps {
   context: ContextReading | undefined;
   agents: SubagentSummary | undefined;
   onOpenAgentMap: () => void;
+  commands: CommandsSummary | undefined;
+  onOpenCommands: () => void;
   onSend: (text: string, permissionMode: PermissionMode, files: SentFile[]) => void;
   onStop: () => void;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
@@ -136,6 +142,8 @@ export function TextBox({
   context,
   agents,
   onOpenAgentMap,
+  commands,
+  onOpenCommands,
   onSend,
   onStop,
   onSteered,
@@ -447,6 +455,7 @@ export function TextBox({
             <AddMenu folder={folder} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
+            <CommandsPill commands={commands} onOpen={onOpenCommands} />
             <ModelLabel />
             <UsageLimitSign />
           </div>
