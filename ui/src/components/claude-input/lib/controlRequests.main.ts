@@ -47,8 +47,9 @@ export class ControlRequests {
     this.waiting.clear();
   }
 
-  // A control request (request) as a line for claude's stdin, with the ID id.
-  private static line(id: string, request: Record<string, unknown>) {
+  // A control request (request) as a line for claude's stdin, with the ID id, as it's
+  // written here and to a claude started for one request (see OneOffClaude).
+  static line(id: string, request: Record<string, unknown>) {
     return `${JSON.stringify({ type: 'control_request', request_id: id, request })}\n`;
   }
 }
