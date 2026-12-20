@@ -1,5 +1,5 @@
-// Tests for telling a slash command from a message to the agent (slashCommand.ts). npm
-// test runs them.
+// Tests for telling a slash command from a message to the agent, and /rename from the
+// others (slashCommand.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SlashCommand } from './slashCommand.ts';
@@ -24,4 +24,15 @@ test('a path, or a message that only mentions a command, is said to the agent', 
 
   // Then
   assert.deepEqual(matches, [false, false, false, false]);
+});
+
+test('only /rename, with a name or without, renames the session', () => {
+  // Given
+  const texts = ['/rename', '/rename Garden notes', '  /rename\n', '/renamed', '/compact', 'Please rename it'];
+
+  // When
+  const renames = texts.map(SlashCommand.isRename);
+
+  // Then
+  assert.deepEqual(renames, [true, true, true, false, false, false]);
 });
