@@ -1,6 +1,6 @@
 # site
 
-The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies. Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
+The Floqix website: one home page in plain HTML, CSS and JavaScript, with no build step and no dependencies, published at https://floqix.github.io/floqix/ (see "Publishing"). Open `index.html` in a browser to see it, or serve the folder with any static server. Its design, the Shader portal world in the Indigo dusk colours, is recorded in `DESIGN.md` at the repository root, and the decision behind it in `.impeccable/surfaces/site-index-html.md`.
 
 ## Before you change anything here
 
@@ -44,6 +44,10 @@ Their legal section also asks for GitHub's written permission for any use of its
 ## Downloads
 
 The download links in `index.html` point at the v1.1.0 release's files, so they work without JavaScript. `page.js` asks the GitHub API for the newest release and replaces each link with the file whose name ends the same way (`ENDINGS` in `page.js`), and updates the version, date and release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+
+## Publishing
+
+As the user decided on 19 December 2026, GitHub Pages publishes the site at https://floqix.github.io/floqix/. `.github/workflows/website.yml` deploys `site/` each time a merge to `main` changes it, without the notes (`*.md`) or the images' `.json` files. So merging is publishing: check a change as "Checking a change" says before it merges. The page's links are relative, which is what lets it work from that sub-folder, so keep them relative. Pages can be turned off under the repository's Settings, Pages.
 
 ## Keeping it true
 

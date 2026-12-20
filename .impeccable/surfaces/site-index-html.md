@@ -29,6 +29,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Open decisions
 
-- Publishing: the site is static and ready for GitHub Pages, but turning Pages on for the repository is the user's call.
+- Publishing: settled. The user had the site published with GitHub Pages, at https://floqix.github.io/floqix/, on 19 December 2026.
 - Licensing, for the user under the repository's licensing rule: self-hosting the fonts (SIL Open Font License 1.1), and any Apple or Linux logos. The GitHub mark is settled: the user approved it on 19 December 2026.
 - Screenshots: the hero's window, waiting on its question, places the main window's session list on the permission prompt's window. A screenshot taken at one such moment of the app would replace it.
