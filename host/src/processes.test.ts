@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { Follower } from './follower.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
 import { Refusal } from './refusal.ts';
-import { ended, exitOf, FAKE_CLAUDE, follower, printed, tempFolder } from './testing.ts';
+import { ended, exitOf, FAKE_CLAUDE, printed, tempFolder } from './testing.ts';
 
 // Processes that run the stand-in for claude, kept in a folder of their own (dataDir).
 function fakeProcesses(options: Partial<ProcessesOptions> = {}) {
@@ -16,7 +17,7 @@ function fakeProcesses(options: Partial<ProcessesOptions> = {}) {
 test('runs claude with the app’s arguments in its folder, and numbers what it does', async () => {
   const { processes } = fakeProcesses();
   const cwd = tempFolder();
-  const listener = follower();
+  const listener = new Follower();
   assert.deepEqual(processes.start('first', ['-p', '--verbose'], cwd, listener), { seq: 0, input: 0, running: true });
   processes.write('first', 1, 'hello\n');
   processes.end('first', 2);
@@ -47,7 +48,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async () => 
   process.env.NODE_OPTIONS = '--no-warnings';
   try {
     const { processes } = fakeProcesses();
-    const listener = follower();
+    const listener = new Follower();
     processes.start('plain', [], tempFolder(), listener);
     processes.end('plain', 1);
     await listener.until(ended);
@@ -61,7 +62,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async () => 
 
 test('sends a listener the events after a number, and then each as it comes', async () => {
   const { processes } = fakeProcesses();
-  const away = follower();
+  const away = new Follower();
   processes.start('chat', [], tempFolder(), away);
   processes.write('chat', 1, 'one\n');
   await away.until((events) => printed(events).length === 2);
@@ -71,7 +72,7 @@ test('sends a listener the events after a number, and then each as it comes', as
   processes.detach('chat', away);
   processes.write('chat', 2, 'two\n');
   processes.end('chat', 3);
-  const watcher = follower();
+  const watcher = new Follower();
   const { follow } = processes.attach('chat', 0, watcher);
   follow();
   await watcher.until(ended);
@@ -88,7 +89,7 @@ test('sends a listener the events after a number, and then each as it comes', as
 
 test('writes each input once, however often it comes, and in order', async () => {
   const { processes } = fakeProcesses();
-  const listener = follower();
+  const listener = new Follower();
   processes.start('typing', [], tempFolder(), listener);
   processes.write('typing', 1, 'a\n');
   processes.write('typing', 1, 'a\n');
@@ -105,7 +106,7 @@ test('writes each input once, however often it comes, and in order', async () =>
 
 test('says how a process ended: the code it exited with, or the signal that ended it', async () => {
   const { processes } = fakeProcesses();
-  const exiting = follower();
+  const exiting = new Follower();
   processes.start('exiting', [], tempFolder(), exiting);
   processes.write('exiting', 1, 'stderr something broke\n');
   processes.write('exiting', 2, 'exit 3\n');
@@ -114,7 +115,7 @@ test('says how a process ended: the code it exited with, or the signal that ende
   assert.equal(errors.trim(), 'something broke');
   assert.equal(exitOf(exiting.events)?.type === 'exit' && exitOf(exiting.events)?.code, 3);
 
-  const killed = follower();
+  const killed = new Follower();
   processes.start('killed', [], tempFolder(), killed);
   await killed.until((events) => printed(events).length === 1);
   processes.kill('killed');
@@ -126,7 +127,7 @@ test('says how a process ended: the code it exited with, or the signal that ende
 
 test('says when claude can’t start', async () => {
   const { processes } = fakeProcesses({ command: 'no-such-claude-anywhere', commandArgs: [] });
-  const listener = follower();
+  const listener = new Follower();
   processes.start('missing', [], tempFolder(), listener);
   await listener.until(ended);
   assert.deepEqual(
@@ -142,12 +143,12 @@ test('turns down a name it can’t use or has already, and a folder that isn’t
   const { processes } = fakeProcesses();
   const cwd = tempFolder();
   for (const name of ['', '../up', 'a/b', '.hidden', 'x'.repeat(129)]) {
-    assert.throws(() => processes.start(name, [], cwd, follower()), Refusal, name);
+    assert.throws(() => processes.start(name, [], cwd, new Follower()), Refusal, name);
   }
-  processes.start('taken', [], cwd, follower());
-  assert.throws(() => processes.start('taken', [], cwd, follower()), /already/);
-  assert.throws(() => processes.start('nowhere', [], path.join(cwd, 'missing'), follower()), /no folder/);
-  assert.throws(() => processes.start('relative', [], 'workspace', follower()), /no folder/);
+  processes.start('taken', [], cwd, new Follower());
+  assert.throws(() => processes.start('taken', [], cwd, new Follower()), /already/);
+  assert.throws(() => processes.start('nowhere', [], path.join(cwd, 'missing'), new Follower()), /no folder/);
+  assert.throws(() => processes.start('relative', [], 'workspace', new Follower()), /no folder/);
   assert.throws(() => processes.write('unknown', 1, 'hi\n'), /no process named unknown/);
   processes.kill('taken');
 });
@@ -155,7 +156,7 @@ test('turns down a name it can’t use or has already, and a folder that isn’t
 test('knows the processes from before the server stopped, and which it lost', async () => {
   const dataDir = tempFolder();
   const { processes } = fakeProcesses({ dataDir });
-  const listener = follower();
+  const listener = new Follower();
   processes.start('finished', [], tempFolder(), listener);
   processes.end('finished', 1);
   await listener.until(ended);
@@ -181,7 +182,7 @@ test('knows the processes from before the server stopped, and which it lost', as
   assert.deepEqual(finished.exit, { code: 0, signal: null });
   assert.equal(finished.seq, listener.events.length);
 
-  const catchingUp = follower();
+  const catchingUp = new Follower();
   again.attach('cut-short', 0, catchingUp).follow();
   assert.deepEqual(catchingUp.events, [
     { process: 'cut-short', seq: 1, type: 'stdout', data: 'hi\n' },
@@ -192,7 +193,7 @@ test('knows the processes from before the server stopped, and which it lost', as
 
 test('forgets a process that has ended, but not one that runs', async () => {
   const { dataDir, processes } = fakeProcesses();
-  const listener = follower();
+  const listener = new Follower();
   processes.start('done', [], tempFolder(), listener);
   assert.throws(() => processes.forget('done'), /still running/);
   processes.end('done', 1);
@@ -203,7 +204,7 @@ test('forgets a process that has ended, but not one that runs', async () => {
   assert.throws(() => processes.attach('done', 0, listener), /no process named done/);
 
   // The name can be used again, from a fresh start.
-  const again = follower();
+  const again = new Follower();
   processes.start('done', [], tempFolder(), again);
   processes.end('done', 1);
   await again.until(ended);
@@ -212,8 +213,8 @@ test('forgets a process that has ended, but not one that runs', async () => {
 
 test('ends every process as the server stops, and records how', async () => {
   const { processes } = fakeProcesses();
-  const one = follower();
-  const two = follower();
+  const one = new Follower();
+  const two = new Follower();
   processes.start('one', [], tempFolder(), one);
   processes.start('two', [], tempFolder(), two);
   await one.until((events) => printed(events).length === 1);

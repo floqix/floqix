@@ -4,8 +4,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EventStore } from './eventStore.ts';
-import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { ProcessEvent } from './protocol.ts';
 
 // The stand-in for claude, which the tests' processes run with Node (see fakeClaude.ts).
@@ -32,18 +30,6 @@ export async function waitFor(check: () => boolean | Promise<boolean>, ms = 1000
     if (Date.now() > until) throw new Error('Timed out.');
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-}
-
-// A listener, as a connection is to the processes it follows, which keeps their events.
-export function follower() {
-  const store = new EventStore();
-  return {
-    ...store,
-    send(text: string) {
-      // The lines are the server's own event messages.
-      store.add(text.split('\n').filter(Boolean).map((line) => (JSON.parse(line) as EventMessage).params));
-    },
-  };
 }
 
 // What a process printed, a line of JSON at a time, as the stand-in for claude prints.
