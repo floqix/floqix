@@ -32,7 +32,8 @@ export function CopyButton({ text, label }: CopyButtonProps) {
     );
   }
 
-  const name = check.shown ? 'Copied' : label;
+  const copied = check.shown();
+  const name = copied ? 'Copied' : label;
 
   return (
     <Tooltip.Provider delayDuration={400} disableHoverableContent>
@@ -44,7 +45,7 @@ export function CopyButton({ text, label }: CopyButtonProps) {
             onClick={handleClick}
             className="relative isolate inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-chat-muted outline-none select-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] motion-reduce:transition-none motion-reduce:before:inset-0 motion-reduce:before:transition-none!"
           >
-            {check.shown ? (
+            {copied ? (
               <Check size={14} strokeWidth={1.5} aria-hidden="true" className="text-success" />
             ) : (
               <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
