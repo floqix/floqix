@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { Host } from '@/lib/bridge';
@@ -23,9 +23,6 @@ const TAB =
 // Tailwind to find.
 const PANEL =
   'min-h-0 overflow-y-auto px-5 pt-5 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]';
-
-// How long Add host says Connected before the host is added, in ms.
-const HOLD_MS = 650;
 
 // The popup that adds a host, while open is set, in one of two ways, as two tabs across
 // its top. Existing host, a computer that already runs the app's container, takes how to
@@ -103,14 +100,10 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
   }, [open]);
 
   // Once the host has answered, Add host says so for a moment, then the host is added.
-  useEffect(() => {
-    if (state.phase !== 'connected' || !open) return undefined;
-    const timer = window.setTimeout(() => {
-      setAdded(true);
-      onAdd({ name: checkedName, address: checkedName, reach: checked });
-    }, HOLD_MS);
-    return () => window.clearTimeout(timer);
-  }, [state.phase, open]);
+  ConnectionCheck.useAfterConnected(state, open, () => {
+    setAdded(true);
+    onAdd({ name: checkedName, address: checkedName, reach: checked });
+  });
 
   function handleAddressChange(next: string) {
     setAddress(next);
