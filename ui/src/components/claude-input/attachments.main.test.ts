@@ -37,94 +37,244 @@ function isIn(folder: string, file: string) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
-// Saves a pasted PNG as the text box does, and removes it once the test is over.
-async function paste(t: TestContext) {
-  const saved = await Attachments.savePastedImage('image/png', PNG);
+// Saves a picture of the given type pasted, a PNG's bytes, as the text box does, and
+// removes it once the test is over.
+async function paste(t: TestContext, type = 'image/png') {
+  const saved = await Attachments.savePastedImage(type, PNG);
   t.after(() => fs.promises.rm(path.dirname(saved), { recursive: true, force: true }));
   return saved;
 }
 
-test("a pasted picture is saved as image.png, out of Claude's reach until its message goes", async (t) => {
-  const saved = await paste(t);
+// Copies the files attached to a message where Claude can read them, as the app does
+// when the message goes, and removes the copies once the test is over.
+async function stage(t: TestContext, files: string[]) {
+  const copies = await Attachments.stage(files);
+  t.after(() => fs.promises.rm(path.dirname(copies[0]), { recursive: true, force: true }));
+  return copies;
+}
+
+test('a pasted picture is saved as image.png', async (t) => {
+  // Given
+  const type = 'image/png';
+
+  // When
+  const saved = await paste(t, type);
+
+  // Then
   assert.equal(path.basename(saved), 'image.png');
+});
+
+test('a pasted picture is saved with the bytes pasted', async (t) => {
+  // Given
+  const type = 'image/png';
+
+  // When
+  const saved = await paste(t, type);
+
+  // Then
   assert.deepEqual(new Uint8Array(await fs.promises.readFile(saved)), PNG);
+});
+
+test('a pasted picture is kept with the pictures pasted until its message goes', async (t) => {
+  // Given
+  const type = 'image/png';
+
+  // When
+  const saved = await paste(t, type);
+
+  // Then
   assert.ok(isIn(Attachments.PASTED, saved));
+});
+
+test("a pasted picture is out of Claude's reach until its message goes", async (t) => {
+  // Given
+  const type = 'image/png';
+
+  // When
+  const saved = await paste(t, type);
+
+  // Then
   assert.ok(!isIn(Attachments.FOLDER, saved));
 });
 
 test('a JPEG keeps its type in its name', async (t) => {
-  const saved = await Attachments.savePastedImage('image/jpeg', PNG);
-  t.after(() => fs.promises.rm(path.dirname(saved), { recursive: true, force: true }));
+  // Given
+  const type = 'image/jpeg';
+
+  // When
+  const saved = await paste(t, type);
+
+  // Then
   assert.equal(path.basename(saved), 'image.jpg');
 });
 
-test('two pastes are both kept', async (t) => {
+test('a second paste is saved apart from the first', async (t) => {
+  // Given
   const first = await paste(t);
+
+  // When
   const second = await paste(t);
-  assert.notEqual(first, second);
-  assert.ok(fs.existsSync(first));
-  assert.ok(fs.existsSync(second));
+
+  // Then
+  assert.notEqual(second, first);
+});
+
+test('two pastes are both kept', async (t) => {
+  // Given
+  const first = await paste(t);
+
+  // When
+  const second = await paste(t);
+
+  // Then
+  assert.deepEqual([first, second].map((file) => fs.existsSync(file)), [true, true]);
+});
+
+test('two pictures pasted on one message are both attached, the second as image (2).png', async (t) => {
+  // Given
+  const pasted = [await paste(t), await paste(t)];
+
+  // When
+  const copies = await stage(t, pasted);
+
+  // Then
+  assert.deepEqual(copies.map((copy) => path.basename(copy)), ['image.png', 'image (2).png']);
+});
+
+test('pictures attached to a message are copied where Claude can read them', async (t) => {
+  // Given
+  const pasted = [await paste(t), await paste(t)];
+
+  // When
+  const copies = await stage(t, pasted);
+
+  // Then
+  assert.ok(copies.every((copy) => isIn(Attachments.FOLDER, copy)));
 });
 
 test('pasted pictures go inside their message, ahead of its text, which says where they are', async (t) => {
-  const copies = await Attachments.stage([await paste(t), await paste(t)]);
-  t.after(() => fs.promises.rm(path.dirname(copies[0]), { recursive: true, force: true }));
-  assert.deepEqual(copies.map((copy) => path.basename(copy)), ['image.png', 'image (2).png']);
-  assert.ok(copies.every((copy) => isIn(Attachments.FOLDER, copy)));
-  assert.deepEqual(await Attachments.messageContent('What does this show?', copies), [
+  // Given
+  const copies = await stage(t, [await paste(t), await paste(t)]);
+
+  // When
+  const content = await Attachments.messageContent('What does this show?', copies);
+
+  // Then
+  const expected = [
     imageBlock('image/png', PNG),
     imageBlock('image/png', PNG),
     {
       type: 'text',
       text: `What does this show?\n\nAttached images (shown above, saved at these paths):\n- ${copies[0]}\n- ${copies[1]}`,
     },
-  ]);
+  ];
+  assert.deepEqual(content, expected);
 });
 
 test('JPEG, GIF and WebP images go inside the message too', async (t) => {
+  // Given
   const files = [await fileWith(t, 'a.jpg', JPEG), await fileWith(t, 'b.gif', GIF), await fileWith(t, 'c.webp', WEBP)];
+
+  // When
   const content = await Attachments.messageContent('', files);
-  assert.deepEqual(content.slice(0, 3), [imageBlock('image/jpeg', JPEG), imageBlock('image/gif', GIF), imageBlock('image/webp', WEBP)]);
+
+  // Then
+  const expected = [imageBlock('image/jpeg', JPEG), imageBlock('image/gif', GIF), imageBlock('image/webp', WEBP)];
+  assert.deepEqual(content.slice(0, 3), expected);
 });
 
-test('other files are listed for Claude to read, and a message without images is its text', async (t) => {
+test('other files are listed for Claude to read', async (t) => {
+  // Given
   const notes = await fileWith(t, 'notes.txt', 'hello');
-  assert.equal(await Attachments.messageContent('Read this', [notes]), `Read this\n\nAttached files (read these files):\n- ${notes}`);
-  assert.equal(await Attachments.messageContent('Just text', []), 'Just text');
+
+  // When
+  const content = await Attachments.messageContent('Read this', [notes]);
+
+  // Then
+  assert.equal(content, `Read this\n\nAttached files (read these files):\n- ${notes}`);
+});
+
+test('a message without files is its text', async () => {
+  // Given
+  const files: string[] = [];
+
+  // When
+  const content = await Attachments.messageContent('Just text', files);
+
+  // Then
+  assert.equal(content, 'Just text');
 });
 
 test("an image's type comes from what's in it, not its name", async (t) => {
+  // Given
   const pngNamedJpg = await fileWith(t, 'photo.jpg', PNG);
   const notAnImage = await fileWith(t, 'fake.png', 'not a picture');
-  assert.deepEqual(await Attachments.messageContent('', [pngNamedJpg, notAnImage]), [
+
+  // When
+  const content = await Attachments.messageContent('', [pngNamedJpg, notAnImage]);
+
+  // Then
+  const expected = [
     imageBlock('image/png', PNG),
     {
       type: 'text',
       text: `Attached images (shown above, saved at these paths):\n- ${pngNamedJpg}\n\nAttached files (read these files):\n- ${notAnImage}`,
     },
-  ]);
+  ];
+  assert.deepEqual(content, expected);
 });
 
 test('images past 16 MB in all are listed for Claude to read instead', async (t) => {
+  // Given
   const big = new Uint8Array(12 * 1024 * 1024);
   big.set(PNG);
   const first = await fileWith(t, 'first.png', big);
   const second = await fileWith(t, 'second.png', big);
+
+  // When
   const content = await Attachments.messageContent('', [first, second]);
-  assert.ok(Array.isArray(content));
-  assert.equal(content.length, 2);
-  assert.equal(content[0].type, 'image');
-  const text = content[1];
-  assert.ok(text.type === 'text');
-  assert.equal(
-    text.text,
-    `Attached images (shown above, saved at these paths):\n- ${first}\n\nAttached files (read these files):\n- ${second}`,
-  );
+
+  // Then
+  const expected = [
+    imageBlock('image/png', big),
+    {
+      type: 'text',
+      text: `Attached images (shown above, saved at these paths):\n- ${first}\n\nAttached files (read these files):\n- ${second}`,
+    },
+  ];
+  assert.deepEqual(content, expected);
 });
 
-test("anything but a picture Claude can read isn't saved", async () => {
-  await assert.rejects(Attachments.savePastedImage('text/html', PNG), /Only a PNG, JPEG, GIF or WebP image can be pasted/);
-  await assert.rejects(Attachments.savePastedImage('', PNG), /not this file/);
+test("a file that isn't a picture Claude can read isn't saved", async () => {
+  // Given
+  const type = 'text/html';
+
+  // When
+  const saving = Attachments.savePastedImage(type, PNG);
+
+  // Then
+  await assert.rejects(saving, /Only a PNG, JPEG, GIF or WebP image can be pasted/);
+});
+
+test("a paste with no type isn't saved", async () => {
+  // Given
+  const type = '';
+
+  // When
+  const saving = Attachments.savePastedImage(type, PNG);
+
+  // Then
+  await assert.rejects(saving, /not this file/);
+});
+
+test("a paste that isn't bytes isn't saved", async () => {
+  // Given
   // The page could send anything as the bytes, so the main process checks them.
-  await assert.rejects(Attachments.savePastedImage('image/png', 'not bytes' as unknown as Uint8Array), /couldn't read the pasted image/);
+  const bytes = 'not bytes' as unknown as Uint8Array;
+
+  // When
+  const saving = Attachments.savePastedImage('image/png', bytes);
+
+  // Then
+  await assert.rejects(saving, /couldn't read the pasted image/);
 });
