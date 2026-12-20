@@ -25,7 +25,7 @@ function whereClaudeUsesIt(skill: Skill) {
 // instructions, the rest of its SKILL.md as written, its folder and the other files in
 // it. For a skill whose folder is gone, it says so, with Remove alone. A system skill,
 // which comes with the app, can't be removed: its Remove is greyed out, and says why
-// (see SystemRemove).
+// (see UnavailableRemoveButton).
 //
 // Its look is SidePanel's, with a grey Show in folder and a quiet Remove with a trash
 // icon. The instructions are in a white box with the hairline edge and 8px corners, in
@@ -60,7 +60,7 @@ export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
             </button>
           )}
           {skill.scope === 'system' ? (
-            <SystemRemove />
+            <UnavailableRemoveButton />
           ) : (
             <button type="button" onClick={handleRemove} className={PageButtons.QUIET_SM}>
               <Trash size={14} aria-hidden="true" />
@@ -117,7 +117,7 @@ export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
 // 400ms on it, or at once with keyboard focus, a tooltip under it says
 // why, in the look of the Fork button's: white, 12px text, 8px corners, with a small
 // pointed tip, fading and growing in over 150ms.
-function SystemRemove() {
+function UnavailableRemoveButton() {
   return (
     <Tooltip.Provider delayDuration={400} disableHoverableContent>
       <Tooltip.Root>

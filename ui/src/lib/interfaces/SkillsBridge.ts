@@ -9,7 +9,7 @@ export interface SkillsBridge {
   load(): Promise<Skill[]>;
   // The skills that come with the app, its system skills, A to Z, each as its folder is
   // now.
-  loadSystem(): Promise<Skill[]>;
+  loadSystemSkills(): Promise<Skill[]>;
   // Saves the list: the skills' folders (paths), in the order they were added.
   save(paths: string[]): Promise<void>;
   // Opens the system's folder picker, and resolves with the folder picked, or null.

@@ -62,7 +62,7 @@ export function SkillsPage() {
         if (current) setSkills([]);
       });
     window.skills
-      .loadSystem()
+      .loadSystemSkills()
       .then((list) => {
         if (current) setSystem(list);
       })

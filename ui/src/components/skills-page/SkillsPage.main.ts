@@ -55,7 +55,7 @@ Bridge.handle('skills:load', () => {
 // The skills that come with the app, in its own plugin (see AppPlugin), which Claude has
 // in every session: its system skills, A to Z, each read from its folder. They're never
 // in the list, so they can't be removed from it.
-Bridge.handle('skills:load-system', async () => {
+Bridge.handle('skills:load-system-skills', async () => {
   const personal = SkillFolders.personalSkillsFolder();
   const folders = AppPlugin.skillFolders(AppPlugin.folder(app.getAppPath()));
   const skills = await Promise.all(folders.map((folder) => SkillFolders.readSkill(folder, personal)));
