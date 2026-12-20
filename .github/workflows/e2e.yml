@@ -1,5 +1,7 @@
 # Starts the app on Windows, macOS and Linux, and checks that it looks as it does in the
 # screenshots in e2e/screenshots/ and quits when its window closes (see e2e/CLAUDE.md).
+# Each run also measures how much of the app's code the tests ran, and each merge's
+# Windows run updates the README's coverage badge (see "Coverage" in e2e/CLAUDE.md).
 name: e2e
 
 on:
@@ -36,7 +38,9 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: ui/package-lock.json
+          cache-dependency-path: |
+            ui/package-lock.json
+            e2e/package-lock.json
 
       - name: Install the app's packages
         working-directory: ui
@@ -46,6 +50,11 @@ jobs:
         working-directory: ui
         run: npm run build
 
+      # The tests themselves need no packages, but the coverage report does.
+      - name: Install the tests' packages
+        working-directory: e2e
+        run: npm ci
+
       # Ubuntu stops a program with no AppArmor profile of its own, such as the Electron in
       # node_modules, from making the user namespaces Chromium's sandbox runs in, and
       # Electron stops rather than run without its sandbox.
@@ -53,18 +62,18 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-      # The tests need no packages of their own, so they run without npm ci in e2e/.
+      # npm run coverage runs the tests as npm test does, then makes the coverage report.
       - name: Test
         if: runner.os != 'Linux'
         working-directory: e2e
-        run: npm test
+        run: npm run coverage
 
       # Electron needs a display on Linux even with its window hidden, and GitHub's
       # machines have none, so xvfb-run gives it a virtual one.
       - name: Test
         if: runner.os == 'Linux'
         working-directory: e2e
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" npm test
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" npm run coverage
 
       - name: Keep the new screenshots
         if: failure()
@@ -73,3 +82,55 @@ jobs:
           name: e2e-${{ runner.os }}
           path: e2e/results/
           if-no-files-found: ignore
+
+      # On the run's page: the table of the whole, then each file's, folded away.
+      - name: Show the coverage
+        shell: bash
+        working-directory: e2e/coverage
+        run: |
+          {
+            cat coverage-summary.md
+            echo '<details><summary>Each file</summary>'
+            echo
+            cat coverage-details.md
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The whole report, with each file line by line in index.html, kept with the run.
+      - name: Keep the coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ runner.os }}
+          path: e2e/coverage/
+
+  # The README's badge, after each merge whose tests pass everywhere: the share of the
+  # app's lines that the tests ran on Windows, the system the app is built and tested on.
+  # It goes in the badges branch, which holds nothing else, as e2e-coverage.json, which
+  # shields.io draws the badge from.
+  badge:
+    needs: e2e
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Enough to push the badges branch, with the token GitHub gives each run.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: coverage-Windows
+          path: coverage
+
+      # The branch is made afresh each time, one commit with the one file, so it never grows.
+      - name: Publish the badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir badges
+          cp coverage/badge.json badges/e2e-coverage.json
+          cd badges
+          git init --quiet --initial-branch badges
+          git add e2e-coverage.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "Show the e2e tests' coverage of $GITHUB_SHA"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges

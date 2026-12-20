@@ -12,6 +12,11 @@ import { DevTools } from './devTools.ts';
 // offscreen at 800 by 600, and the tests reach it over Chromium's DevTools protocol.
 export class App {
   private static readonly UI = path.join(import.meta.dirname, '..', '..', 'ui');
+  // The folder V8 writes each process's coverage to, when the tests collect it (see
+  // coverage.ts). The app writes its own there too, its page's included (see
+  // pageCoverage.cts).
+  private static readonly COVERAGE = process.env.NODE_V8_COVERAGE;
+  private static readonly PAGE_COVERAGE = path.join(import.meta.dirname, 'pageCoverage.cts');
 
   private readonly process: ChildProcess;
   private readonly dataFolder: string;
@@ -90,6 +95,7 @@ export class App {
   // the app's exit code once it has quit, as it does when its window closes.
   async close() {
     if (!App.running(this.process)) throw new Error(`The app quit before its window closed, with code ${this.process.exitCode ?? this.process.signalCode}.`);
+    if (App.COVERAGE) await this.savePageCoverage(App.COVERAGE);
     const exited = new Promise<number | null>((resolve) => this.process.once('exit', resolve));
     // The page goes with the window, so the call may never be answered.
     this.page.send('Runtime.evaluate', { expression: 'appWindow.close()' }).catch(() => {});
@@ -113,6 +119,14 @@ export class App {
     return this.printed.join('');
   }
 
+  // Has the page's coverage so far saved in folder, beside what V8 writes for the main
+  // process as the app quits (see pageCoverage.cts).
+  private async savePageCoverage(folder: string) {
+    const file = path.join(folder, `page-${this.process.pid}.json`);
+    await this.page.evaluate(`savePageCoverage(${JSON.stringify(file)})`);
+    await App.waitFor(this.process, "the page's coverage to be saved", async () => fs.existsSync(file));
+  }
+
   // The environment the app runs in: this one, but with claude out of reach. The app runs
   // claude when it finds it, in ~/.local/bin or on PATH (see
   // ui/src/components/claude-input/claudeCommand.main.ts), to show the model claude works
@@ -133,6 +147,12 @@ export class App {
       [pathName]: withoutClaude.join(path.delimiter),
       // Set, it would run Electron as plain Node, as some tools set it for their own children.
       ELECTRON_RUN_AS_NODE: undefined,
+      // With coverage on, pageCoverage.cts goes into the app's main process, to collect the
+      // page's coverage too. NODE_OPTIONS takes a path with spaces in double quotes, with
+      // each backslash doubled, as JSON.stringify writes it.
+      ...(App.COVERAGE && {
+        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require ${JSON.stringify(App.PAGE_COVERAGE)}`.trim(),
+      }),
     };
   }
 
