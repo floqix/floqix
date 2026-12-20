@@ -1,15 +1,20 @@
 // Runs in the main process (see the top of main.ts): what the Skills page beside it
 // (SkillsPage.tsx) asks for through window.skills (see preload.ts): the list of skills,
-// kept in the app's data folder, each read from its folder; the system's folder picker;
-// searching a folder for skills (see skillFolders.main.ts); and showing a skill in the
-// system's file manager. The + menu under a chat's text box asks for the list too, to
-// install skills from it in the chat's session (see SkillList).
+// kept in the app's data folder, each read from its folder; the skills that come with
+// the app, its system skills; the system's folder picker; searching a folder for skills
+// (see skillFolders.main.ts); and showing a skill in the system's file manager. The +
+// menu under a chat's text box asks for the list too, to install skills from it in the
+// chat's session (see SkillList).
 import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, shell, type OpenDialogOptions } from 'electron';
-import type { SessionSkill } from '../../lib/bridge.ts';
+import type { SessionSkill, Skill } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge.main.ts';
+import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { SkillFolders } from './skillFolders.main.ts';
+
+// What the Skills page calls where a system skill is, under its name in its details.
+const SYSTEM_PLACE = 'Comes with Floqix';
 
 // An app started with --hidden (see main.ts) shows neither the folder picker nor the file
 // manager, as either would come up on the screen: it only logs them. Its folder picker
@@ -45,6 +50,16 @@ function savedFolders(): string[] {
 Bridge.handle('skills:load', () => {
   const personal = SkillFolders.personalSkillsFolder();
   return Promise.all(savedFolders().map((folder) => SkillFolders.readSkill(folder, personal)));
+});
+
+// The skills that come with the app, in its own plugin (see AppPlugin), which Claude has
+// in every session: its system skills, A to Z, each read from its folder. They're never
+// in the list, so they can't be removed from it.
+Bridge.handle('skills:load-system', async () => {
+  const personal = SkillFolders.personalSkillsFolder();
+  const folders = AppPlugin.skillFolders(AppPlugin.folder(app.getAppPath()));
+  const skills = await Promise.all(folders.map((folder) => SkillFolders.readSkill(folder, personal)));
+  return skills.map((skill): Skill => ({ ...skill, scope: 'system', place: SYSTEM_PLACE }));
 });
 
 // The skills in the list whose folders are still there, as the + menu lists them for a

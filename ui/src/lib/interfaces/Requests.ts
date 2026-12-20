@@ -44,6 +44,7 @@ export interface Requests {
   'hosts:check-step': (check: string, line: string, step: number) => HostCheckProblem | null;
   'hosts:stop-check': (check: string) => void;
   'skills:load': () => Skill[];
+  'skills:load-system': () => Skill[];
   'skills:save': (paths: string[]) => void;
   'skills:choose-folder': () => string | null;
   'skills:search': (folder: string) => SkillSearch;

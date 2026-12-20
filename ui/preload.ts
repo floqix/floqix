@@ -76,6 +76,7 @@ expose('hosts', {
 
 expose('skills', {
   load: invoke('skills:load'),
+  loadSystem: invoke('skills:load-system'),
   save: invoke('skills:save'),
   chooseFolder: invoke('skills:choose-folder'),
   search: invoke('skills:search'),

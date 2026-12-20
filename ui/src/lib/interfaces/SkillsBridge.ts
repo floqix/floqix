@@ -7,6 +7,9 @@ import type { SkillSearch } from './SkillSearch.ts';
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
   load(): Promise<Skill[]>;
+  // The skills that come with the app, its system skills, A to Z, each as its folder is
+  // now.
+  loadSystem(): Promise<Skill[]>;
   // Saves the list: the skills' folders (paths), in the order they were added.
   save(paths: string[]): Promise<void>;
   // Opens the system's folder picker, and resolves with the folder picked, or null.
