@@ -14,6 +14,7 @@
 // The parts of Electron's API used here, as the tests don't install Electron's types.
 type Debugger = {
   attach(): void;
+  isAttached(): boolean;
   sendCommand(method: string, params?: object): Promise<unknown>;
   on(event: 'message', listener: (event: unknown, method: string, params: { name?: string; payload?: string }) => void): void;
 };
@@ -33,7 +34,8 @@ if ('type' in process && process.type === 'browser') {
       // The window's page, which is offscreen in an app run hidden, as the tests run it.
       if (!['window', 'offscreen'].includes(contents.getType())) return;
       const page = contents.debugger;
-      page.attach();
+      // standIns.cts, loaded first, has attached it already (see App.environment).
+      if (!page.isAttached()) page.attach();
       // Sent before main.ts loads the page into the window, so that V8 counts each block
       // of code the page runs from its first line, as it does for the main process.
       Promise.all([
