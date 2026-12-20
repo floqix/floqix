@@ -87,14 +87,14 @@ export class HostSetup {
   // in bash, zsh and PowerShell alike, for the line setup prints. On Linux, Docker needs
   // sudo, as a login isn't in the docker group, which would make it root.
   static snippet(system: HostSystem, appKey: string) {
-    const goesOn = system === 'windows' ? '`' : '\\';
+    const lineContinuation = system === 'windows' ? '`' : '\\';
     const install = system === 'linux' ? ['command -v docker >/dev/null ||', '  curl -fsSL https://get.docker.com | sudo sh'] : [];
     return [
       ...install,
-      `${system === 'linux' ? 'sudo ' : ''}docker run --rm --pull always -u root ${goesOn}`,
-      `  -v /var/run/docker.sock:/var/run/docker.sock ${goesOn}`,
-      `  -e "FLOQIX_NAME=$(hostname)" ${goesOn}`,
-      `  ${HostSetup.IMAGE} setup ${goesOn}`,
+      `${system === 'linux' ? 'sudo ' : ''}docker run --rm --pull always -u root ${lineContinuation}`,
+      `  -v /var/run/docker.sock:/var/run/docker.sock ${lineContinuation}`,
+      `  -e "FLOQIX_NAME=$(hostname)" ${lineContinuation}`,
+      `  ${HostSetup.IMAGE} setup ${lineContinuation}`,
       `  "${appKey}"`,
     ].join('\n');
   }
