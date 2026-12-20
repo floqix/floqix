@@ -17,7 +17,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EventStore } from '../src/eventStore.ts';
+import { EventRecorder } from '../src/eventRecorder.ts';
 import type { EventMessage } from '../src/interfaces/EventMessage.ts';
 import type { Requests } from '../src/interfaces/Requests.ts';
 import { Protocol, type Method, type ProcessEvent, type Response } from '../src/protocol.ts';
@@ -95,7 +95,7 @@ async function within<T>(promise: Promise<T>, ms: number, message: string) {
 // that come (events, until). drop ends it as a network that goes does, without a word.
 async function connect() {
   const child = spawn('docker', ['exec', '-i', NAME, 'host-server', 'connect']);
-  const store = new EventStore();
+  const recorder = new EventRecorder();
   const answers = new Map<number, (response: Response) => void>();
   let partial = '';
   let lastId = 0;
@@ -107,7 +107,7 @@ async function connect() {
       if (!line.trim()) continue;
       // The host server's own messages.
       const message = JSON.parse(line) as Response | EventMessage;
-      if (!('id' in message)) store.add([message.params]);
+      if (!('id' in message)) recorder.add([message.params]);
       else if (typeof message.id === 'number') answers.get(message.id)?.(message);
     }
   });
@@ -126,7 +126,7 @@ async function connect() {
 
   assert.deepEqual(await request('hello', { protocol: Protocol.PROTOCOL }), { protocol: Protocol.PROTOCOL });
   return {
-    ...store,
+    ...recorder,
     request,
     async close() {
       child.stdin.end();

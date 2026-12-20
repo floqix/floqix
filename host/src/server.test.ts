@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import { test, type TestContext } from 'node:test';
-import { EventStore } from './eventStore.ts';
+import { EventRecorder } from './eventRecorder.ts';
 import type { EventMessage } from './interfaces/EventMessage.ts';
 import type { Requests } from './interfaces/Requests.ts';
 import { Processes } from './processes.ts';
@@ -36,7 +36,7 @@ async function connectTo(t: TestContext, at: string) {
   await once(socket, 'connect');
   socket.setEncoding('utf8');
   const answers = new Map<number | string | null, (response: Response) => void>();
-  const store = new EventStore();
+  const recorder = new EventRecorder();
   const asked: { method: Method; response: Response }[] = [];
   let partial = '';
   let lastId = 0;
@@ -47,12 +47,12 @@ async function connectTo(t: TestContext, at: string) {
       // The server's own messages.
       const message = JSON.parse(line) as Response | EventMessage;
       if ('id' in message) answers.get(message.id)?.(message);
-      else store.add([message.params]);
+      else recorder.add([message.params]);
     }
   });
   const answer = (id: number | string | null) => new Promise<Response>((resolve) => answers.set(id, resolve));
   const connection = {
-    ...store,
+    ...recorder,
     socket,
     asked,
     async request<M extends Method>(method: M, params: Requests[M]['params']) {

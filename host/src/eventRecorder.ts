@@ -1,12 +1,13 @@
-// Events as they come (add), kept in order (events), with a way to wait for those
-// expected (until), which fails after ms.
+// What the tests and the image's check keep of the events the server sends them: each
+// as it comes (add), in order (events), with a way to wait for those expected (until),
+// which fails after ms.
 import type { ProcessEvent } from './protocol.ts';
 
-export class EventStore {
+export class EventRecorder {
   readonly events: ProcessEvent[] = [];
   private readonly waiting = new Set<() => void>();
 
-  // add and until are arrow functions, so they still work from an object the store is
+  // add and until are arrow functions, so they still work from an object the recorder is
   // spread into, as a test's connection is.
   readonly add = (more: ProcessEvent[]) => {
     this.events.push(...more);
