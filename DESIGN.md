@@ -184,22 +184,22 @@ The hero holds one moment still: a session has stopped to ask, and its gold ribb
 One cool indigo family, hue 272 to 279, runs from the void to paper and carries everything; gold is the only accent a surface may wear, and rose exists only as light.
 
 ### Primary
-- **Deep Ribbon Indigo** (#2A3570): the darkest light in the field, where every cool ribbon's brightness starts; the download section's dusk glow (at 42%); the favicon's tile.
+- **Deep Ribbon Indigo** (#2A3570): the darkest light in the field, where every cool ribbon's brightness starts; the download section's dusk glow (at 42%); the logo's tile, in the app icon and the favicon.
 - **Ribbon Indigo** (#3A4890): the body of the ribbons; the scrollbar thumb.
 - **Dusk Blue** (#5A6BB0): the ribbons' middle light; the scrollbar thumb in Firefox.
-- **Periwinkle** (#8E9CE6): the ribbons' bright edge and a working session's dot. Every hairline, frame ring and link underline is this hue at partial opacity.
+- **Periwinkle** (#8E9CE6): the ribbons' bright edge and a working session's dot; one of the two birds behind the logo's gold one. Every hairline, frame ring and link underline is this hue at partial opacity.
 - **Action Indigo** (#34418A): the fill of the primary action (the hero's Download runs a vertical gradient around it, #3E4C9E to #313E85) and of each system's main installer.
 - **Action Edge** (#7F8EE0): the 1px edge of every filled indigo action.
 
 ### Secondary
-- **Waiting Gold** (#FFC24B): what concerns the visitor. A session waiting for you: the asking ribbon's middle, the label's dot and its "Waiting for you", the point, ring and lead line under the window, the window's ring and underglow, "1 waiting for you" in the status line, the spine's node and stretch at the feature that asks, the outline of the question's screenshot. And the visitor's own hand: every hover, the focus ring, text selection, the caret, the skip link. Its one resting use outside those is the outline and label of the secondary action, Source on GitHub.
+- **Waiting Gold** (#FFC24B): what concerns the visitor. A session waiting for you: the asking ribbon's middle, the label's dot and its "Waiting for you", the point, ring and lead line under the window, the window's ring and underglow, "1 waiting for you" in the status line, the spine's node and stretch at the feature that asks, the outline of the question's screenshot. And the visitor's own hand: every hover, the focus ring, text selection, the caret, the skip link. Its resting uses outside those are the outline and label of the secondary action, Source on GitHub, and the logo's lead bird, which is the visitor at the head of their sessions.
 
 ### Tertiary
 - **Ember Rose** (#E79CA4): light only. It colours the two ends of a ribbon's warm stretch, where gold fades back into indigo: the asking ribbon in the hero, and the spine beside the feature that asks. No CSS fill, border or text uses it.
 
 ### Neutral
 - **Void** (#060918): the ground of the whole page, behind the field and every section; the halo that keeps words legible on the field; text on gold.
-- **Mist** (#D2D7EE): display, section and item capitals, nav links, the label on the field, the spine's nodes, the code well's text.
+- **Mist** (#D2D7EE): display, section and item capitals, nav links, the label on the field, the spine's nodes, the code well's text; the other bird behind the logo's gold one.
 - **Paper** (#F3F4FA): the brightest text: the page's base colour, action labels, the questions; the field's hottest particles.
 - **Body** (#C3CAEB): running paragraphs: the hero's subcopy, section intros, the features in How it works, the note beside the downloads, the answers.
 - **Soft** (#AEB8E6): quieter text: the status line, the facts, the And more list's descriptions, release metadata, file types, install notes, the header's descriptor, the code well's prompts.
@@ -211,7 +211,7 @@ One cool indigo family, hue 272 to 279, runs from the void to paper and carries 
 Each particle's brightness runs through a ramp built from these colours. Cool ribbons go Deep Ribbon Indigo, Ribbon Indigo, Dusk Blue, Periwinkle, Mist, Paper. A warm stretch, the whole of the asking ribbon and the spine beside the feature that asks, mixes a rose ramp (#4A2440, #8E4F66, #C9808E, Ember Rose, #F6C9C9, #FFF1EC) at its ends with a gold ramp (#5A3A2A, Ember Rose, Waiting Gold, #FFD173, #FFE3A6, #FFF8EA) toward its middle, gold from mid-brightness up. Particles blend additively, so where ribbons cross they brighten rather than cover each other. The hero's ribbons carry no pulse, which its still frame would hold as a bright patch: the working session's ribbon is the brightest of the cool ones, the two that have answered are dimmer, and the asking one is gold.
 
 ### Named Rules
-**The Gold Means You Rule.** Gold marks only what concerns the visitor: a session waiting for them, and their own hand (hover, focus, selection, caret). The secondary action's outline is the one resting exception. Never use gold for decoration, headings, section accents or data.
+**The Gold Means You Rule.** Gold marks only what concerns the visitor: a session waiting for them, and their own hand (hover, focus, selection, caret). The secondary action's outline and the logo's lead bird, the visitor leading their sessions, are the resting exceptions. Never use gold for decoration, headings, section accents or data.
 
 **The Rose Is Light Rule.** Ember Rose appears only inside a warm ribbon, as light. It never fills, borders or colours text.
 
@@ -235,7 +235,7 @@ Each particle's brightness runs through a ramp built from these colours. Cool ri
 - **Label** (500, 11px, 1, 0.22em, uppercase): the words at the margins of the field: the label on the asking session's ribbon, and the status line. The header's descriptor and release metadata track wider, at 0.26em. The label's state sits under it in sentence case (400, 13.5px, gold).
 - **Nav** (500, 12px, 1, 0.26em, uppercase): header links; the footer's run at 11.5px and 0.24em.
 - **Button** (600, 12px, 1, 0.17em, uppercase): every action's label.
-- **Wordmark** (500, 19px, 1, 0.42em): FLOQIX, set in type (no logo exists); 17px in the footer.
+- **Wordmark** (500, 19px, 1, 0.42em): FLOQIX, set in type after the logo's mark (see Navigation); 17px in the footer.
 - **Mono** (400, 14px, 1.75): the run-from-source commands. Inline code is 0.86em of its line with ligatures off; file types on download links are 13px.
 
 ### Named Rules
@@ -305,10 +305,10 @@ Square, quiet and tracked: the download's arrow leans forward on hover and its e
 - **Arrangement:** stacked 10px apart under each system's name, in three hairline columns, with the install note (14.5px, Soft) below.
 
 ### Navigation
-- **Header:** over the field. The FLOQIX wordmark; the descriptor "For Claude Code" in tracked Soft capitals; the header rule, taking the remaining width; the links in Nav type, Mist, 32px apart; and a 46px round download button (a 1px periwinkle border at 45%, an 18px drawn download arrow at 1.4 stroke). Hover turns a link gold, and the round button's ring with its arrow.
+- **Header:** over the field. The logo: its mark, three swifts climbing to the right with the gold one leading, 1.5em tall and 0.6em before the FLOQIX wordmark (the files and their rules are in `docs/logo/`); the descriptor "For Claude Code" in tracked Soft capitals; the header rule, taking the remaining width; the links in Nav type, Mist, 32px apart; and a 46px round download button (a 1px periwinkle border at 45%, an 18px drawn download arrow at 1.4 stroke). Hover turns a link gold, and the round button's ring with its arrow.
 - **Narrow:** at 1180px the descriptor and rule go and the links close to 24px; at 900px only the round button stays.
-- **Footer:** on #04060F under a hairline: the wordmark at 17px, tracked links (11.5px, 0.24em) and the disclaimer at the right in small print.
-- **Favicon:** the field in miniature: a Deep Ribbon Indigo tile, one Periwinkle ribbon, one gold dot.
+- **Footer:** on #04060F under a hairline: the mark and wordmark at 17px, tracked links (11.5px, 0.24em) and the disclaimer at the right in small print.
+- **Favicon:** the logo's lead bird alone, gold on a Deep Ribbon Indigo tile, as the flock blurs at 16px; as `favicon.svg`, with `favicon.ico` for browsers that want one. Beside it, `apple-touch-icon.png` puts the flock on the tile, and `social.png`, the card a shared link shows, puts the logo and its name over the void.
 
 ### The label and the status line
 The words on the field.

@@ -26,6 +26,7 @@ The visitor is a developer who works with agents, most likely already running Cl
 - `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
 - `page.js`: the download button for the visitor's system, and the links to the newest release.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
+- `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its full address, https://floqix.com/social.png, as link previews need one: it's the one address on the page that isn't relative, so change it if the domain changes.
 
 ## The hero
 

@@ -41,7 +41,7 @@ It runs on the developer's own computer, beside their editor and terminal, and r
 
 - An independent open-source project, licensed Apache-2.0. It isn't made or endorsed by Anthropic: the site may name Claude Code, which it runs, but carries no Anthropic or Claude logo, mark or look. *(inferred)*
 - The voice is the README's: plain, specific and calm, saying what the app does in the words a developer would use, with no hype. *(inferred)*
-- No logo or mark exists yet.
+- The logo, which the user chose on 20 December 2026: three swifts flying up and to the right in a V, the one in front gold, as gold on the site marks the visitor. Its files and the rules for using them are in `docs/logo/`. *(user)*
 - The site should be modern and good looking, at the level of well-made open-source project sites. *(user)*
 
 ## Evidence on Hand
