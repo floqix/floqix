@@ -1,6 +1,11 @@
 <div align="center">
 
-# Floqix
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/floqix-lockup.svg">
+    <img src="docs/logo/floqix-lockup-light.svg" alt="Floqix" height="64">
+  </picture>
+</h1>
 
 A desktop app for working with Claude Code.
 
@@ -135,6 +140,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.
+- [`docs/logo/`](docs/logo/): the logo, and the files the app, the site and GitHub show it in.
 
 ## Not built yet
 
