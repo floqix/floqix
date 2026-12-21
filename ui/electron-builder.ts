@@ -56,10 +56,16 @@ export default {
   // What each system gets is the one place the build differs by system, as each installs
   // apps its own way (see "Operating systems" in CLAUDE.md).
 
+  // Each system's app icon is made from the logo in docs/logo/, at the repository's root
+  // (see the CLAUDE.md there): build/icon.ico for Windows, build/icon.icns for macOS and
+  // build/icons/ for Linux. Each shows the flock, but at 32 px and below, where the flock
+  // blurs, the gold bird alone. They're named here so electron-builder doesn't make
+  // Linux's from the .icns, as it would by default.
+
   // Windows: an installer that puts the app in the user's own programs folder, without
   // asking for an administrator, and adds it to the Start menu and the desktop. The
   // release workflow's is signed, as are the programs and libraries in it (see above).
-  win: { target: 'nsis', ...windowsSigning },
+  win: { target: 'nsis', icon: 'build/icon.ico', ...windowsSigning },
   // macOS: a disk image to drag the app from into Applications, one for Macs with Apple's
   // processors and one for Intel's. Without an Apple Developer ID, the app is signed only
   // ad hoc ('-'), which macOS opens once you allow it under System Settings → Privacy &
@@ -69,6 +75,7 @@ export default {
   mac: {
     target: { target: 'dmg', arch: ['arm64', 'x64'] },
     category: 'public.app-category.developer-tools',
+    icon: 'build/icon.icns',
     identity: '-',
     hardenedRuntime: false,
   },
@@ -77,6 +84,7 @@ export default {
   linux: {
     target: ['deb', 'AppImage'],
     category: 'Development',
+    icon: 'build/icons',
     maintainer: 'floqix',
   },
 } satisfies Configuration;
