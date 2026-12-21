@@ -1,6 +1,6 @@
 # docs
 
-`images/` holds the screenshots in the repository's `README.md`. Take them again when the parts of the app they show change.
+`images/` holds the screenshots in the repository's `README.md`. Take them again when the parts of the app they show change. `logo/` holds the logo, with its notes in `logo/CLAUDE.md`.
 
 ## Taking the screenshots
 
