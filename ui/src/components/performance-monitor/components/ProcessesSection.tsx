@@ -15,7 +15,6 @@ interface ProcessesSectionProps {
 }
 
 export function ProcessesSection({ latest }: ProcessesSectionProps) {
-  const { cores } = latest.computer;
   const processes = PerformanceStats.processesInOrder(latest.processes, latest.page);
   const largest = Math.max(1, ...processes.map((process) => process.memory));
   const memory = processes.reduce((sum, process) => sum + process.memory, 0);
@@ -30,7 +29,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
         </>
       ),
     },
-    { header: 'CPU', width: 64, cell: (process) => PerformanceStats.formatPercent(process.cpu / Math.max(1, cores)) },
+    { header: 'CPU', width: 64, cell: (process) => PerformanceStats.formatPercent(process.cpu) },
     { header: 'Memory', width: 80, cell: (process) => <span className="font-medium">{PerformanceStats.formatBytes(process.memory)}</span> },
     {
       header: 'Share',
@@ -49,7 +48,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
       description="The app's own processes, with how busy each was over the last 2 s as a share of the whole computer, and the memory it holds. claude runs in processes of its own, which aren't here."
       action={
         <span className="text-small tabular-nums text-muted-foreground">
-          {PerformanceStats.formatPercent(PerformanceStats.appCpu(processes, cores))} CPU · {PerformanceStats.formatBytes(memory)}
+          {PerformanceStats.formatPercent(PerformanceStats.appCpu(processes))} CPU · {PerformanceStats.formatBytes(memory)}
         </span>
       }
     >
