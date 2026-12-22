@@ -1,5 +1,5 @@
 import type { PermissionRequest, ToolStep } from '@/lib/bridge';
-import { AnsweredQuestions } from './components/AnsweredQuestions';
+import { AnsweredQuestions } from './components/answered-questions/AnsweredQuestions';
 import { QuestionCard } from './components/question-card/QuestionCard';
 
 // A call of Claude's that asks you questions (step, once claude has said Claude made it),

@@ -1,5 +1,5 @@
 import type { Step, PermissionRequest, Answer, PermissionDecision } from '../../../../lib/bridge.ts';
-import type { MessageContent } from '../../attachments.main.ts';
+import type { MessageContent } from '../attachments/attachments.main.ts';
 import type { AnswerNumbering } from '../answerNumbering.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
 

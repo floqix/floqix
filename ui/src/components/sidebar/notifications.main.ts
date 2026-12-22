@@ -10,7 +10,7 @@
 // on its own, though, so opening it from the Start Menu shows Electron's welcome window
 // rather than the app.
 import { app, BrowserWindow, Notification } from 'electron';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 
 export class Notifications {
   // An app started with --hidden (see main.ts) shows no notification and doesn't draw

@@ -264,7 +264,7 @@
      src/components/claude-input/components/message-list/components/question-step/components/question-card/QuestionCard.tsx
      (a question's chip, Skip, Next and Send answers, and why your answers
      couldn't go, in red),
-     src/components/claude-input/components/message-list/components/question-step/components/AnsweredQuestions.tsx
+     src/components/claude-input/components/message-list/components/question-step/components/answered-questions/AnsweredQuestions.tsx
      (the line that says how Claude's questions went, and each one's answer),
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (a step's title on a subagent's timeline, set as a step's row sets one, and a
@@ -515,7 +515,7 @@
      (Claude's replies) and
      src/components/claude-input/components/message-list/components/user-message/UserMessage.tsx
      (your message bubbles) and
-     src/components/claude-input/components/message-list/components/question-step/components/AnsweredQuestions.tsx
+     src/components/claude-input/components/message-list/components/question-step/components/answered-questions/AnsweredQuestions.tsx
      (what you wrote in place of answering Claude's questions, as a message of
      yours). */
   --text-reply: 14px;

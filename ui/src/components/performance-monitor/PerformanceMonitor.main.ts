@@ -7,7 +7,7 @@
 // (see lib/busyMeasures.main.ts).
 import os from 'node:os';
 import { app } from 'electron';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from './lib/busyMeasures.main.ts';
 
 // Command-line switches that cost the app speed, when it was started with them: copying

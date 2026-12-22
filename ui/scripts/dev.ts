@@ -14,16 +14,16 @@
 //
 // The app reads some of its code only as it starts: the main process's, and
 // vite.config.ts, which is read here. Once any of it changes, the open app takes in no
-// more changes, and stays as it was until you restart it (see lib/devServer.ts). preload.ts
-// is built as the app starts (see build-preload.ts), so a restart takes in its changes
-// too.
+// more changes, and stays as it was until you restart it (see lib/dev-server/devServer.ts).
+// preload.ts is built as the app starts (see build-preload.ts), so a restart takes in its
+// changes too.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import viteConfig from '../vite.config.ts';
 import { buildPreload } from './build-preload.ts';
-import { DevServer } from './lib/devServer.ts';
+import { DevServer } from './lib/dev-server/devServer.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

@@ -1,0 +1,137 @@
+// HostConnection, against a real host server in the test's process, joined through
+// host-server connect, as docker exec and ssh join one on a host (see TestHostServer).
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import type { ProcessEvent } from '../../../../host/src/protocol.ts';
+import { Testing } from '../../../../host/src/testing.ts';
+import type { Host, HostStatus } from '../bridge.ts';
+import { HostConnection } from './hostConnection.main.ts';
+import { HostProcessNames } from '../hostProcessNames.main.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
+import type { HostProcess } from '../interfaces/HostProcess.main.ts';
+import { TestHostServer } from '../testHostServer.main.ts';
+
+const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
+
+// The names of this copy of the app's processes, and of another's, as on another computer.
+const OWN = new HostProcessNames('0123abcd');
+const OTHERS = new HostProcessNames('fedcba98');
+
+// A process the app runs on the host, which starts the stand-in for claude there the first
+// time the app connects, in folder.
+class StartingProcess implements HostProcess {
+  readonly name = OWN.newName('tab1');
+  private readonly folder: string;
+
+  constructor(folder: string) {
+    this.folder = folder;
+  }
+
+  connected(server: HostServerConnection) {
+    void server.request('start', { process: this.name, args: [], cwd: this.folder }).catch(() => {});
+  }
+
+  take(_event: ProcessEvent) {}
+}
+
+// A host server, and the app's connection to it, which records each status it tells, both
+// ended once the test is done.
+async function hostConnection(t: TestContext) {
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), OWN);
+  t.after(() => connection.close());
+  const told: HostStatus[] = [];
+  connection.onStatus((status) => told.push(status));
+  return { server, connection, told };
+}
+
+test('connects to the host, and says so, without showing the try, which the app made by itself', async (t) => {
+  // Given
+  const { connection, told } = await hostConnection(t);
+
+  // When
+  connection.connect();
+  await Testing.waitFor(() => told.length > 0);
+
+  // Then
+  assert.deepEqual(told, ['connected']);
+});
+
+test('a try you ask for shows as connecting until it ends', async (t) => {
+  // Given
+  const { connection, told } = await hostConnection(t);
+
+  // When
+  connection.connect(true);
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // Then
+  assert.deepEqual(told, ['connecting', 'connected']);
+});
+
+test("a try you ask for that fails shows as connecting, then offline, as the host doesn't answer", async (t) => {
+  // Given
+  const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
+  t.after(() => connection.close());
+  const told: HostStatus[] = [];
+  connection.onStatus((status) => told.push(status));
+
+  // When
+  connection.connect(true);
+  await Testing.waitFor(() => told.length === 2);
+
+  // Then
+  assert.deepEqual(told, ['connecting', 'offline']);
+});
+
+test('connects again by itself once the connection drops, as when the network goes', async (t) => {
+  // Given
+  const { server, connection, told } = await hostConnection(t);
+  connection.connect();
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // When
+  await server.dropConnections();
+  await Testing.waitFor(() => told.length === 3);
+
+  // Then
+  assert.deepEqual(told, ['connected', 'offline', 'connected']);
+});
+
+test("as it connects, ends this copy of the app's processes there that nothing runs any more, and leaves other apps' alone", async (t) => {
+  // Given
+  const { server, connection } = await hostConnection(t);
+  const left = OWN.newName('tab1');
+  const others = OTHERS.newName('tab1');
+  server.processes.start(left, [], server.folder, { send() {} });
+  server.processes.start(others, [], server.folder, { send() {} });
+
+  // When
+  connection.connect();
+  await Testing.waitFor(() => server.processes.list().some((each) => each.process === left && !each.running));
+
+  // Then
+  const running = server.processes.list().map((each) => [each.process === left ? 'left' : 'others', each.running]);
+  assert.deepEqual(running, [
+    ['left', false],
+    ['others', true],
+  ]);
+});
+
+test("closing ends the app's processes on the host", async (t) => {
+  // Given
+  const { server, connection } = await hostConnection(t);
+  const process = new StartingProcess(server.folder);
+  connection.run(process);
+  connection.connect();
+  await Testing.waitFor(() => server.processes.list().some((each) => each.running));
+
+  // When
+  await connection.close();
+  await Testing.waitFor(() => !server.processes.list().some((each) => each.running));
+
+  // Then
+  const running = server.processes.list().filter((each) => each.running);
+  assert.deepEqual(running, []);
+});

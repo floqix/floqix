@@ -2,17 +2,17 @@
 // (SkillsPage.tsx) asks for through window.skills (see preload.ts): the list of skills,
 // kept in the app's data folder, each read from its folder; the skills that come with
 // the app, its system skills; the system's folder picker; searching a folder for skills
-// (see skillFolders.main.ts); and showing a skill in the system's file manager. The +
-// menu under a chat's text box asks for the list too, to install skills from it in the
-// chat's session (see SkillList).
+// (see src/lib/skill-folders/skillFolders.main.ts); and showing a skill in the system's
+// file manager. The + menu under a chat's text box asks for the list too, to install
+// skills from it in the chat's session (see SkillList).
 import path from 'node:path';
 import { app, shell } from 'electron';
 import type { SessionSkill, Skill } from '../../lib/bridge.ts';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
-import { SkillFolders } from './skillFolders.main.ts';
+import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
 
 // What the Skills page calls where a system skill is, under its name in its details.
 const SYSTEM_PLACE = 'Comes with Floqix';
@@ -62,7 +62,8 @@ Bridge.handle('skills:load-system-skills', async () => {
 // The skills in the list whose folders are still there, as the + menu lists them for a
 // chat whose session works in folder: claude starts there, or, for a chat with no
 // project, where the app started, as claude then does (see TabClaude in claude-input's
-// lib/tabClaude.main.ts). Each says why Claude loads it there anyway, if it does.
+// lib/tab-claude/tabClaude.main.ts). Each says why Claude loads it there anyway, if it
+// does.
 Bridge.handle('skills:for-session', async (_event, folder) => {
   const personal = SkillFolders.personalSkillsFolder();
   const sessionFolder = isFullPath(folder) ? folder : process.cwd();
