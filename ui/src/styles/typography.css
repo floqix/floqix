@@ -157,7 +157,9 @@
      the line under the name of an option in a menu.
      In this repo: the five option files in
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
-     (what each permission mode does, under its name). */
+     (what each permission mode does, under its name), and
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
+     (why a commit's menu can't open it on GitHub yet, under the rows it greys out). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
 

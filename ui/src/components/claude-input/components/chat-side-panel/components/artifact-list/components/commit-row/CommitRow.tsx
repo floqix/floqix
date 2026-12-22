@@ -1,7 +1,12 @@
-import { CopyButton } from '@/components/common/copy-button/CopyButton';
+import { EllipsisVertical } from 'lucide-react';
+import { ContextMenu, DropdownMenu } from 'radix-ui';
+import { IconButton } from '@/components/common/IconButton';
+import { MenuStyles } from '@/components/common/menuStyles';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { CommitArtifact } from '@/lib/bridge';
 import { ArrivalGlow } from '../ArrivalGlow';
+import { CommitMenuItems } from './components/CommitMenuItems';
+import { CommitPageCheck } from './lib/commitPageCheck';
 
 // How many characters of a hash the line shows, as git prints one cut short.
 const SHORT_SHA = 7;
@@ -9,28 +14,90 @@ const SHORT_SHA = 7;
 // A commit Claude made in the chat (commit, as it reported it, with when), on a line of
 // its own, as git log lists one: its hash cut short, the first line of its message, cut
 // short to the line, and when Claude made it, as the chat writes a time (see ChatTime).
-// At its end, while you point at the line or reach the button with the keyboard, a button
-// that copies the whole hash, as Claude gave it. It lights up as it arrives (arrived; see
-// ArrivalGlow).
+// It lights up as it arrives (arrived; see ArrivalGlow).
 //
-// Its look: a 32px line with 8px corners and the 4% tint while pointed at, as a sidebar
-// row has; the hash in the 11px mono font in grey, the title in 13px, and the time in
-// 11px light grey; the copy button the chat's quiet one, fading in over 150ms.
+// Its menu, as the user picked from a design review, opens from the ⋯ at the line's end,
+// which shows while you point at the line or reach it with the keyboard, and from a
+// right-click anywhere on the line: Open on GitHub and Copy link, once the commit is
+// pushed, and Copy hash (see CommitMenuItems). Whether it's pushed, git says, in the
+// first of folders that's there (see CommitPageCheck). It's asked as you point at the
+// line or reach it with the keyboard, so the menu knows by the time it opens, and again
+// as the menu opens. In a chat on a host (host, its name), whose folders the app can't
+// look in yet, it isn't asked, and the menu says so.
+//
+// Its look: a 32px line with 8px corners and the 4% tint while pointed at, or while its
+// right-click menu is open, as a sidebar row has; the hash in the 11px mono font in grey,
+// the title in 13px, and the time in 11px light grey; the ⋯ the quiet 24px icon button
+// of a project's row, fading in over 150ms and staying while its menu is open; and the
+// menus with the hairline edge of a menu over the chat, the ⋯'s under it, lined up with
+// its right edge, and the right-click's where the pointer is.
 interface CommitRowProps {
   commit: CommitArtifact & { reportedAt: number };
+  folders: string[];
+  host?: string;
   arrived: boolean;
 }
 
-export function CommitRow({ commit, arrived }: CommitRowProps) {
+export function CommitRow({ commit, folders, host, arrived }: CommitRowProps) {
+  const check = CommitPageCheck.useCommitPageCheck();
+  const short = commit.sha.slice(0, SHORT_SHA);
+
+  // Asks where the commit is on the web, unless the chat is on a host.
+  function lookUp() {
+    if (!host) check.refresh({ sha: commit.sha, folders });
+  }
+
+  function handlePointerEnter() {
+    lookUp();
+  }
+
+  function handleFocus() {
+    lookUp();
+  }
+
+  function handleMenuOpenChange(open: boolean) {
+    if (open) lookUp();
+  }
+
   return (
-    <div className="group/commit relative flex h-8 items-center gap-2.5 rounded-lg pr-0.5 pl-2 has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover">
-      {arrived ? <ArrivalGlow /> : null}
-      <span className="shrink-0 font-mono text-caption text-muted-foreground">{commit.sha.slice(0, SHORT_SHA)}</span>
-      <span className="min-w-0 flex-1 truncate text-control text-foreground">{commit.title}</span>
-      <span className="shrink-0 text-caption text-passive tabular-nums">{ChatTime.format(commit.reportedAt)}</span>
-      <span className="flex shrink-0 opacity-0 transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/commit:opacity-100 focus-within:opacity-100 motion-reduce:transition-none">
-        <CopyButton text={commit.sha} label="Copy hash" />
-      </span>
-    </div>
+    <ContextMenu.Root onOpenChange={handleMenuOpenChange}>
+      <ContextMenu.Trigger asChild>
+        <div
+          onPointerEnter={handlePointerEnter}
+          onFocus={handleFocus}
+          className="group/commit relative flex h-8 items-center gap-2.5 rounded-lg pr-1 pl-2 data-[state=open]:bg-interactive-hover has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
+        >
+          {arrived ? <ArrivalGlow /> : null}
+          <span className="shrink-0 font-mono text-caption text-muted-foreground">{short}</span>
+          <span className="min-w-0 flex-1 truncate text-control text-foreground">{commit.title}</span>
+          <span className="shrink-0 text-caption text-passive tabular-nums">{ChatTime.format(commit.reportedAt)}</span>
+          <span className="flex shrink-0 opacity-0 transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/commit:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 motion-reduce:transition-none">
+            <DropdownMenu.Root onOpenChange={handleMenuOpenChange}>
+              <DropdownMenu.Trigger asChild>
+                <IconButton label={`Commit actions for ${short}`}>
+                  <EllipsisVertical size={14} strokeWidth={1.5} aria-hidden="true" />
+                </IconButton>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content
+                  side="bottom"
+                  align="end"
+                  sideOffset={4}
+                  collisionPadding={8}
+                  className={`${MenuStyles.PANEL_EDGED} origin-(--radix-dropdown-menu-content-transform-origin)`}
+                >
+                  <CommitMenuItems menu={DropdownMenu} sha={commit.sha} page={check.page()} host={host} />
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </span>
+        </div>
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content collisionPadding={8} className={`${MenuStyles.PANEL_EDGED} origin-(--radix-context-menu-content-transform-origin)`}>
+          <CommitMenuItems menu={ContextMenu} sha={commit.sha} page={check.page()} host={host} />
+        </ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
   );
 }
