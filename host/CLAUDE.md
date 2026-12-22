@@ -103,15 +103,22 @@ docker exec -it floqix claude
 
 ## Versions
 
-Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `CLAUDE.md`), has GitHub publish the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/release.yml`, before it makes the version's release:
+GitHub publishes the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`:
+
+- As the user asked, with each merge that changes this folder, tagged `latest`, the image the app's snippet pulls (see "Setting a host up"), so a host gets the change the next time the snippet runs there, without waiting for a version. A merge that changes only notes (`*.md`) publishes nothing, as they aren't in the image, and a new image has the snippet make a host's container again, which ends the claude processes running in it.
+- With each version, when its tag, such as `v1.0.0`, is pushed (see "Versions" in the repository's `CLAUDE.md`), as `.github/workflows/release.yml` runs it before it makes the version's release. It's tagged with the version, its first two numbers, its first one, and `latest`: `1.0.0`, `1.0`, `1` and `latest` for `v1.0.0`. A host can stay on that one version, or follow the newest `1.0.x`, the newest `1.x.x`, or the newest of all.
+
+Each time:
 
 - It runs `check` in the toolbox first (see "Checking a change"), and publishes nothing if that fails.
 - It builds the image for both kinds of processor a host may have, x86 (amd64) and ARM (arm64), and Docker on a host pulls the one it runs.
-- It tags the image with the version, its first two numbers, its first one, and `latest`: `1.0.0`, `1.0`, `1` and `latest` for `v1.0.0`. A host can stay on that one version, or follow the newest `1.0.x`, the newest `1.x.x`, or the newest of all.
 - It builds the image afresh, so Claude Code in it is the newest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
+- A newer merge's run stops one still going, so the newest merge's image is the one left as `latest`.
 - The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a host popup sets up a new host with `latest`, the newest (see "Setting a host up"), so its snippet needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs the first version whose image has `pair`: with an older image, setup prints the line to paste back, which the app no longer asks for, and the app says the container is from an older version.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a host popup sets up a new host with `latest`, the newest (see "Setting a host up"), so its snippet needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs an image published after v1.4.0, as v1.4.0's and older ones have no `pair`: with one of those, setup prints the line to paste back, which the app no longer asks for, and the app says the container is from an older version.
+
+As a merge publishes `latest`, it reaches every host set up from then on before any version does. So a change that the released app can't work with, such as one to `Protocol.VERSION`, which the app must match exactly (see "The host server"), leaves released apps unable to use those hosts until a version brings them an app that matches. Tell the user when you merge one, as only they can make that version.
 
 ## Signing Claude in
 

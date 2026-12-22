@@ -21,8 +21,8 @@ permissions:
 
 jobs:
   # The host's container image, which host-image.yml checks, then publishes tagged with
-  # the version, such as 1.0.0, 1.0, 1 and latest for v1.0.0 (see "Versions" in
-  # host/CLAUDE.md).
+  # the version, such as 1.0.0, 1.0, 1 and latest for v1.0.0, as it publishes latest with
+  # each merge that changes the host (see "Versions" in host/CLAUDE.md).
   image:
     if: github.ref_type == 'tag'
     # Enough for host-image.yml to read the repository and publish its images.

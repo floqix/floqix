@@ -15,7 +15,7 @@ As the user asked, the app connects to a new host by itself once its snippet has
 
 - The user picked this over the app making the container's key and passing it in, which would have sent the host's private key through the clipboard and the terminal's history, and replaced it each time another computer's app was let in. The user asked whether the code could leak the same way: someone who had it could pretend to be the host, but only on the app's first connection, before the code is spent, and only from between the app and the host, where a leaked private key would work against every connection, for good.
 - While it waits, the app can't tell a snippet that hasn't run from an address or port that doesn't reach the host, as both answer with nothing, so once a moment has gone by, the line beside the buttons says to run the snippet.
-- The snippet runs the newest image GitHub publishes, so pairing works once a version whose image has it is out. A container from before pairing answers that it has none, and after a minute of that, the check says its container is from an older version.
+- The snippet runs the newest image GitHub publishes, and each image published after v1.4.0 has pairing. A container from before pairing answers that it has none, and after a minute of that, the check says its container is from an older version.
 
 ## Checking the host before it's added
 
