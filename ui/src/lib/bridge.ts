@@ -202,6 +202,11 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
+// Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
+// connected while it can; connecting while it tries because you asked, as with Retry; and
+// offline otherwise.
+export type HostStatus = 'connected' | 'connecting' | 'offline';
+
 // The app's own SSH public key, for the snippets that let it in to a host (see
 // appKey.main.ts), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };

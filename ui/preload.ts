@@ -72,6 +72,9 @@ expose('hosts', {
   appKey: invoke('hosts:app-key'),
   checkStep: invoke('hosts:check-step'),
   stopCheck: invoke('hosts:stop-check'),
+  statuses: invoke('hosts:statuses'),
+  connect: invoke('hosts:connect'),
+  onStatus: subscribe('hosts:status'),
 });
 
 expose('skills', {
