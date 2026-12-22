@@ -32,6 +32,7 @@ function reading({ devServer = false, devTools = false, software = false, p99 = 
   return {
     at: 0,
     processes: [],
+    claude: [],
     page: 1,
     main: { delay: { mean: 1, p99, max: p99 }, heapUsed: 0, heapTotal: 0, rss: 0 },
     traffic: [],
