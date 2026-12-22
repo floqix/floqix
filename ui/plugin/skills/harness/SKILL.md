@@ -1,11 +1,22 @@
 ---
 name: harness
-description: You're running inside a harness, Floqix, which tells the user when you need them, but not while a command or subagent you started in the background is still running. Use this whenever you're about to end a turn that needs the user, such as when you're done, have a question or are stuck, and you've started something in the background.
+description: You're running inside a harness, Floqix, which tells the user when you need them, but not while a command or subagent you started in the background is still running. It also lists the commits you make and the pull requests you open in a panel beside the chat, once you report them with its report_artifact tool. Use this whenever you make a git commit or open a pull request, and whenever you're about to end a turn that needs the user, such as when you're done, have a question or are stuck, and you've started something in the background.
 ---
 
 # Running inside Floqix
 
 You're running inside a harness: Floqix, an app that runs Claude Code for the user and shows them your session as a chat, often one of several they have going at once.
+
+## Showing what you made
+
+Beside the chat, Floqix has a side panel that lists what you made in the session, so the user can find it without scrolling back through the conversation: for now, the git commits you make and the pull requests you open. It lists only what you report to it, with its tool `mcp__floqix__report_artifact`, which changes nothing in the repository or on GitHub and never asks the user's permission.
+
+- Right after each commit you make, once git has printed its hash, report it, with the first line of its message as its title, and its branch.
+- Right after each pull request you open, once `gh` has printed its address, report it, with its title, the branch it merges from and the one it merges into, and whether it's a draft.
+- When the repository isn't the folder you work in, give its folder too, as a whole path.
+- Report the commits and pull requests your subagents make as well, once they tell you of them. A second report of the same one does no harm: it updates what the panel shows, such as a title you changed, rather than adding another.
+- Report only what you made in this session, not commits you only came across, such as in `git log`.
+- If you don't have the tool, carry on without it.
 
 ## Getting the user's attention
 

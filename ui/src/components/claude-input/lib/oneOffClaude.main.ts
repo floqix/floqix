@@ -7,7 +7,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
-import { JsonLines } from './jsonLines.main.ts';
+import { JsonLines } from '../../../lib/jsonLines.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
 
