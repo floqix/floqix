@@ -48,4 +48,7 @@ export class MockUpdater implements Updater {
   restart() {
     console.log(`Mocked updater, so not restarting to install ${this.ready ?? 'nothing'}`);
   }
+
+  // It never fails once a download is ready, as it installs nothing, so it tells no one.
+  onError(_listener: (error: unknown) => void) {}
 }

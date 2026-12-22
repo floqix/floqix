@@ -11,9 +11,14 @@ export interface Updater {
   // cancel stops it.
   download(version: string, filesUrl: string, onProgress: (percent: number) => void): Promise<void>;
   // Stops a download under way, and keeps the app from installing what one got ready as it
-  // quits.
+  // quits, where it still can (see UpdaterKind).
   cancel(): void;
   // Quits the app, installs the version the last download got ready, and starts the app
   // again.
   restart(): void;
+  // Calls listener with what went wrong each time installing fails, even once a download
+  // is ready: on a Mac, Squirrel.Mac checks the version's signature only once it has it,
+  // and on any system, its installer may not run as the app restarts, such as when you
+  // cancel Linux's password prompt.
+  onError(listener: (error: unknown) => void): void;
 }
