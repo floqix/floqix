@@ -1,6 +1,12 @@
 # SkillsPage
 
-The Skills page, which the sidebar's Skills row opens in the panel, in the chat's place: the skills you've found on this computer, each a folder with a SKILL.md in it, kept in the app's data folder. Each is listed with what it's for, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): where it is (Personal, a project's name, or the folder it's in), where Claude uses it, its SKILL.md and its files, with Show in folder and Remove, which asks first and takes it off the list without touching its folder.
+The Skills page, which the sidebar's Skills row opens in the panel, in the chat's place, with two tabs across the top of its list: Skills, which it opens on, and MCP servers (see "MCP servers" below). Each tab says what it lists under the page's title, with a search over it that keeps its words from one tab to the other.
+
+- The user picked the tabs from a design review, over a section for each kind on one page, one list of both with a filter, and tabs down the left as Settings has them, as VS Code and Devin Desktop give each kind a tab.
+
+## Skills
+
+The skills you've found on this computer, each a folder with a SKILL.md in it, kept in the app's data folder. Each is listed with what it's for, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): where it is (Personal, a project's name, or the folder it's in), where Claude uses it, its SKILL.md and its files, with Show in folder and Remove, which asks first and takes it off the list without touching its folder.
 
 After your skills come the ones that come with Floqix, its system skills (see `plugin/CLAUDE.md` in the app's folder), folded away under a quiet line that says how many there are, "2 system skills", until you click it to unfold them. A search finds them too, and the line counts the ones it matches. Their details say Comes with Floqix, and as they can't be removed, Remove is greyed out, and pointing at it says why. Show in folder still opens a system skill's folder.
 
@@ -14,3 +20,12 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 - The list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
 - As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/pages/CLAUDE.md`).
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
+
+## MCP servers
+
+The MCP servers Claude has in every session: yours, from your Claude Code settings and your claude.ai account, which the app asks claude for each time the page opens, as claude connects to each, without calling the model, which takes a few seconds; and after them the ones that come with Floqix, its system MCP servers, such as `floqix`, which gives Claude the tool to report what it made (see `lib/systemMcpServers.main.ts`), folded away under a quiet line as the system skills are. A row has the server's command or address under its name, and at its right how many tools it gives Claude, or Needs sign-in, Can't connect, Connecting… or Off. While one of yours needs a sign-in or can't connect, the tab has an orange triangle or a red circle after its name, as the Performance page marks its tabs, so it doesn't hide behind the tab. A click opens its details, as a skill's: where it comes from, whether Claude Code connects to it, with Check again while it doesn't, which asks claude again, where Claude has it, its tools, and how it runs.
+
+- As with skills, a row doesn't say where its server comes from: only the details do.
+- claude is asked in your home folder, so a project's own servers, in its `.mcp.json`, don't show.
+- The page doesn't add or remove servers yet, nor sign you in to one: Claude Code's `claude mcp` and `/mcp` do, and claude.ai's connectors on claude.ai.
+- With `--mock-claude`, the tab lists the stand-in's servers, one in each state, rather than asking claude (see `lib/mockMcpServers.main.ts`).

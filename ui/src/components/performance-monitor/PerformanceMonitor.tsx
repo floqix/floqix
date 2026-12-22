@@ -17,16 +17,17 @@ import { SetupSection } from './components/SetupSection';
 import { TypingSection } from './components/TypingSection';
 import { MonitorReadings } from './lib/monitorReadings';
 import { MonitorTones } from './lib/monitorTones';
-import { PerformanceStats } from './performanceStats';
+import { PerformanceStats } from './lib/performance-stats/performanceStats';
 
 // The Performance page, which takes the chat's place in the panel beside the sidebar
 // while it's open (see PerformanceRow in the sidebar): what could make the app slow,
 // to find what makes it lag. It reads the figures every two seconds while it's open (see
-// MonitorReadings), what the page measures of itself (see src/lib/pagePerformance.ts)
-// and what the main process measures (see PerformanceMonitor.main.ts), and shows them in
-// sections, under three tabs across its top, as a task manager has them, each over one
-// stretch of time. A tab's name has a mark after it while a figure it leads with is worth
-// a look (see MonitorTones). It opens on the first:
+// MonitorReadings), what the page measures of itself (see
+// src/services/page-performance/pagePerformance.ts) and what the main process measures
+// (see PerformanceMonitor.main.ts), and shows them in sections, under three tabs across
+// its top, as a task manager has them, each over one stretch of time. A tab's name has a
+// mark after it while a figure it leads with is worth a look (see MonitorTones). It opens
+// on the first:
 // - Responsiveness, what you felt since the page loaded or you cleared it:
 //   - Typing: how long your keys took to show, and what the time went on.
 //   - Slow frames: the frames that kept the page from answering you, and the code in them.

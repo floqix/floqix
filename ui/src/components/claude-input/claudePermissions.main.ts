@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): what Claude asks you before it
-// acts, in the chat's runs (see TabClaude in lib/tabClaude.main.ts).
+// acts, in the chat's runs (see TabClaude in lib/tab-claude/tabClaude.main.ts).
 //
 // claude asks the app, where it would ask you in Claude Code, once it's started with
 // --permission-prompt-tool stdio, as the Claude Agent SDK starts it: for a tool call
@@ -300,7 +300,7 @@ export class ClaudePermissions {
   // this app doesn't know, or one that doesn't allow more. Never a switch to Bypass
   // Permissions, which only the permission mode picker makes, as the Claude Code extension
   // for VS Code leaves it out: the chat's claude can switch to it (see TabClaude's args, in
-  // lib/tabClaude.main.ts).
+  // lib/tab-claude/tabClaude.main.ts).
   private static updateLabel(update: PermissionUpdate) {
     const scope = ClaudePermissions.scopeOf(update.destination);
     if (!scope) return undefined;

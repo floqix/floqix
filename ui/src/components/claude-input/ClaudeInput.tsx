@@ -20,7 +20,7 @@ import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
-import { Rollback } from './lib/rollback';
+import { Rollback } from './lib/rollback/rollback';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
@@ -44,7 +44,7 @@ import type {
   ToolStep,
 } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
-import { PagePerformance } from '@/lib/pagePerformance';
+import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 
@@ -121,7 +121,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
-// SessionSkills in lib/sessionSkills.main.ts).
+// SessionSkills in lib/session-skills/sessionSkills.main.ts).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
@@ -141,11 +141,11 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // it had been started from that folder. Without one, it starts where the app did.
 //
 // A chat in a project on a host runs there (host): its claude runs on the host, in the
-// project's folder there (see TabClaude in lib/tabClaude.main.ts). While the app can't
-// reach the host (see HostStatuses), a strip across the top of the chat says so, with
-// Retry (HostOfflineBanner), and the text box keeps what you write but won't send it,
-// saying when you can. A rollback there leaves the files as they are, as the app can't
-// put back files on a host yet (see askRollback).
+// project's folder there (see TabClaude in lib/tab-claude/tabClaude.main.ts). While the
+// app can't reach the host (see HostStatuses), a strip across the top of the chat says
+// so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
+// send it, saying when you can. A rollback there leaves the files as they are, as the app
+// can't put back files on a host yet (see askRollback).
 //
 // The conversation can be forked at a reply of Claude's (see fork below):
 // onFork(conversation) hands over a new conversation, with the messages up to that

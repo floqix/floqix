@@ -1,9 +1,11 @@
+import type { McpCheck } from '../bridge.ts';
+import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 
-// The skills on the Skills page, kept in the app's data folder, and finding more on disk
-// (see SkillsPage.main.ts).
+// The skills on the Skills page, kept in the app's data folder, and finding more on disk;
+// and the MCP servers on its other tab, which Claude Code has (see SkillsPage.main.ts).
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
   load(): Promise<Skill[]>;
@@ -23,4 +25,9 @@ export interface SkillsBridge {
   // as the + menu lists them for a chat whose session works in folder, or in the app's
   // own folder when the chat has none (see SessionSkill).
   forSession(folder: string | undefined): Promise<SessionSkill[]>;
+  // Asks claude which MCP servers Claude has in every session, and how each is, which
+  // takes a few seconds, as claude connects to each (see McpCheck).
+  checkMcpServers(): Promise<McpCheck>;
+  // The MCP servers that come with the app, its system MCP servers, A to Z.
+  loadSystemMcpServers(): Promise<McpServer[]>;
 }

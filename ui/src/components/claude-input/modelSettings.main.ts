@@ -2,11 +2,11 @@
 // works with, and the models it offers, which the page asks for through
 // window.claude.settings (see preload.ts) for the pickers under the text box (see
 // ModelPicker and EffortPicker). Each run of a chat that has picked neither says the
-// model and effort level again (see TabClaude in lib/tabClaude.main.ts). The class is
-// named ModelSettings, as ClaudeSettings is the type of what it gives (see
+// model and effort level again (see TabClaude in lib/tab-claude/tabClaude.main.ts). The
+// class is named ModelSettings, as ClaudeSettings is the type of what it gives (see
 // src/lib/bridge.ts).
 import type { ModelOptions } from '../../lib/bridge.ts';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { ControlRequests } from './lib/controlRequests.main.ts';
 import { ModelReplies } from './lib/modelReplies.main.ts';
 import { OneOffClaude } from './lib/oneOffClaude.main.ts';
@@ -40,7 +40,7 @@ export class ModelSettings {
   // is asked both at once; undefined when it doesn't say within ANSWER_MS. The page asks
   // once, to show them before the first message (each run of a chat that has picked
   // neither a model nor an effort level also says; see TabClaude in
-  // lib/tabClaude.main.ts).
+  // lib/tab-claude/tabClaude.main.ts).
   private static async ask(): Promise<ModelOptions | undefined> {
     const asked = await OneOffClaude.askEach({
       args: ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],

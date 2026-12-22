@@ -3,8 +3,8 @@
 // popup of the chat's commands it opens, with each command's card (see
 // ui/src/components/claude-input/ and its components' notes).
 import { test, type TestContext } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;

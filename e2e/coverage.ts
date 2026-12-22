@@ -24,10 +24,10 @@ const SYSTEMS: Record<string, string> = { win32: 'Windows', darwin: 'macOS', lin
 // A failed run leaves no report behind, rather than the last one's.
 fs.rmSync(REPORT, { recursive: true, force: true });
 // V8 writes each process's coverage here as it quits: the tests' own, and the app's, its
-// page's included (see lib/app.ts).
+// page's included (see lib/app/app.ts).
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-e2e-coverage-'));
 try {
-  const tests = spawnSync(process.execPath, ['--test', '*.test.ts', 'lib/*.test.ts'], {
+  const tests = spawnSync(process.execPath, ['--test', '*.test.ts', 'lib/**/*.test.ts'], {
     cwd: import.meta.dirname,
     stdio: 'inherit',
     env: { ...process.env, NODE_V8_COVERAGE: data },

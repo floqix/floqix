@@ -4,7 +4,7 @@
 // tabClaude.main.ts). It keeps nothing itself.
 import type { WebContents } from 'electron';
 import type { Answer, AnswerContent, RunEvent } from '../../../lib/bridge.ts';
-import { Bridge } from '../../../lib/bridge.main.ts';
+import { Bridge } from '../../../lib/bridge/bridge.main.ts';
 import { AnswerNumbering } from './answerNumbering.main.ts';
 import type { Run } from './interfaces/Run.main.ts';
 

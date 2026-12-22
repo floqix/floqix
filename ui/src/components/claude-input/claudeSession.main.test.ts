@@ -1,6 +1,6 @@
 // Tests for which session a run goes on in, whether its folder is there, and what a
-// fork's Claude is told (claudeSession.main.ts). Where a run's answers can be forked is tested beside
-// forkPoints.main.ts. npm test runs them.
+// fork's Claude is told (claudeSession.main.ts). Where a run's answers can be forked is
+// tested beside lib/tab-claude/forkPoints.main.ts. npm test runs them.
 import assert from 'node:assert/strict';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
