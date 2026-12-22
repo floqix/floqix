@@ -5,13 +5,18 @@
 //   host-server connect         joins its own input and output to the server, for the app,
 //                               which runs it through ssh and docker exec -i
 //   host-server setup <key>     starts the container on a host and lets the app's key in,
-//                               from the app's snippet (see setup.ts)
+//                               from the app's snippet (see setup.ts), which pipes it the
+//                               app's pairing code
 //   host-server authorize <key> lets an app's key in to the SSH server, which setup runs
-//                               in the container, and prints the server's key
+//                               in the container, keeps the pairing code setup hands it in
+//                               FLOQIX_PAIRING, if any (see pairing.ts), and prints the
+//                               server's key
 //
 // The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
 // they're set, as the tests set them. The container leaves them to the defaults below.
 import net from 'node:net';
+import { Pairing } from './pairing.ts';
+import { PipedInput } from './pipedInput.ts';
 import { Processes } from './processes/processes.ts';
 import { Server } from './server/server.ts';
 import { Setup } from './setup/setup.ts';
@@ -29,10 +34,11 @@ function log(message: string) {
 
 // Runs the server until it's told to stop, as docker stop does, with SIGTERM. Then it ends
 // every process it runs, which records how each ended, before it goes. In the container,
-// it runs the SSH server too, once a key has been let in.
+// it runs the SSH server too, once a key has been let in, and proves the pairing codes
+// that apps' snippets left.
 async function serve() {
   const processes = new Processes({ dataDir: DATA, log });
-  const server = await Server.listen(SOCKET, processes, log);
+  const server = await Server.listen(SOCKET, processes, log, new Pairing(DATA));
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
   const ssh = Ssh.start(DATA, log);
   StopSignals.onStop(async (signal) => {
@@ -61,14 +67,24 @@ function connect() {
   process.stdout.on('error', () => socket.destroy());
 }
 
-// Lets the app's key (text) in, and prints the SSH server's key once the server, which
-// serve starts once there's a key, takes connections.
-async function authorizeKey(text: string) {
+// Lets the app's key (text) in, keeping the pairing code that came with it (code), if
+// any, first, so the app finds it once it can sign in, and prints the SSH server's key
+// once the server, which serve starts once there's a key, takes connections.
+async function authorizeKey(text: string, code: string | undefined) {
   const key = Ssh.appKey(text);
   if (!key) {
     log("that isn't an app's SSH key");
     process.exitCode = 2;
     return;
+  }
+  if (code !== undefined) {
+    const valid = Pairing.codeOf(code);
+    if (!valid) {
+      log("FLOQIX_PAIRING isn't a pairing code");
+      process.exitCode = 2;
+      return;
+    }
+    new Pairing(DATA).offer(key, valid);
   }
   const hostKey = Ssh.authorize(DATA, key);
   if (!(await Ssh.takesConnections())) {
@@ -83,8 +99,8 @@ const [command = 'serve', ...rest] = process.argv.slice(2);
 try {
   if (command === 'serve' && rest.length === 0) await serve();
   else if (command === 'connect' && rest.length === 0) connect();
-  else if (command === 'setup') await Setup.run(rest.join(' '));
-  else if (command === 'authorize') await authorizeKey(rest.join(' '));
+  else if (command === 'setup') await Setup.run(rest.join(' '), process.env, await PipedInput.read(process.stdin));
+  else if (command === 'authorize') await authorizeKey(rest.join(' '), process.env.FLOQIX_PAIRING);
   else {
     log('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');
     process.exitCode = 2;

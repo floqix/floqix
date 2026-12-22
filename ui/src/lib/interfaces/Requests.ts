@@ -10,7 +10,7 @@ import type { ModelOptions } from './ModelOptions.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
+import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, PairingRequest, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
@@ -43,6 +43,8 @@ export interface Requests {
   'projects:check-folder': (text: string) => FolderCheck;
   'hosts:app-key': () => AppKeyResult;
   'hosts:check-step': (check: string, line: string, step: number) => HostCheckProblem | null;
+  'hosts:pair-step': (check: string, request: PairingRequest, step: number) => HostCheckProblem | null;
+  'hosts:paired-line': (check: string, request: PairingRequest) => string | null;
   'hosts:stop-check': (check: string) => void;
   'hosts:statuses': () => [id: number, status: HostStatus][];
   'hosts:connect': (id: number) => void;

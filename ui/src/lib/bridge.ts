@@ -208,6 +208,11 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
+// A new host for Add a host to pair with (see hostPairing.main.ts): the address and port
+// the app reaches its container's SSH server at, as they were given, and the one-time
+// code its snippet piped the host.
+export type PairingRequest = { address: string; port: number; code: string };
+
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and
 // offline otherwise.

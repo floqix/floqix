@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import { IncomingLines } from './incomingLines.ts';
 import type { Listener } from '../interfaces/Listener.ts';
+import type { Pairing } from '../pairing.ts';
 import type { Processes } from '../processes/processes.ts';
 import { Protocol, type Response } from '../protocol.ts';
 import { Refusal } from '../refusal.ts';
@@ -26,13 +27,14 @@ export class Server {
   }
 
   // Listens for connections at socketPath, a Unix socket's path (a named pipe's in the
-  // tests on Windows), and serves processes to each. A socket file left by a server that
-  // was killed would keep it from listening, so it goes first, unless a server answers
-  // there.
-  static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}) {
+  // tests on Windows), and serves processes to each, and the pairing codes the app's
+  // snippets left (pairing), when there are any to prove. A socket file left by a server
+  // that was killed would keep it from listening, so it goes first, unless a server
+  // answers there.
+  static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}, pairing?: Pairing) {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
     Server.removeOldSocketFile(socketPath);
-    const server = net.createServer((socket) => new Connection(socket, processes, log));
+    const server = net.createServer((socket) => new Connection(socket, processes, log, pairing));
     await Server.startListening(server, socketPath);
     return server;
   }
@@ -68,6 +70,7 @@ class Connection implements Listener {
 
   private readonly processes: Processes;
   private readonly log: (message: string) => void;
+  private readonly pairing: Pairing | undefined;
   private greeted = false;
   // The requests coming in, a line each, with the one still coming kept in pieces until
   // its line ends.
@@ -78,11 +81,13 @@ class Connection implements Listener {
   private readonly socket: net.Socket;
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
-  // come. It has to say hello, with the server's protocol, before anything else.
-  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void) {
+  // come, about processes, and proving pairing codes (pairing), where there are any. It
+  // has to say hello, with the server's protocol, before anything else.
+  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined) {
     this.socket = socket;
     this.processes = processes;
     this.log = log;
+    this.pairing = pairing;
     log('a connection opened');
 
     socket.setEncoding('utf8');
@@ -204,6 +209,12 @@ class Connection implements Listener {
       case 'forget':
         processes.forget(Connection.text(params, 'process'));
         return this.reply({ id, result: {} });
+      case 'pair': {
+        if (!this.pairing) throw new Refusal('This host server keeps no pairing codes.');
+        const proof = this.pairing.prove(Connection.text(params, 'key'), Connection.text(params, 'nonce'));
+        this.log('proved a pairing code');
+        return this.reply({ id, result: { proof } });
+      }
       default:
         throw new Refusal(`The host server has no request called ${method}.`);
     }

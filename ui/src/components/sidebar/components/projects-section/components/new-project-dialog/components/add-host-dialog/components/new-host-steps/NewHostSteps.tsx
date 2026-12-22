@@ -1,36 +1,77 @@
-import type { ReactNode } from 'react';
-import { HostAddressField } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/HostAddressField';
+import type { ReactNode, Ref } from 'react';
+import {
+  AddressPortFields,
+  type AddressPortProblem,
+} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/AddressPortFields';
 import type { HostSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
 import type { AppKeyResult } from '@/lib/bridge';
 import { SetupSnippet } from './components/SetupSnippet';
 import { SystemPicker } from './components/SystemPicker';
 
+// What's wrong with what New host was given, once Add host has looked: one of the
+// address and the port (AddressPortProblem), or that no system is picked yet.
+export type NewHostProblem = AddressPortProblem | { field: 'system'; text: string };
+
 // Setting up a new host, in the Add a host popup's New host tab, as three numbered steps
-// on one page: pick the computer's system (SystemPicker), paste the snippet for it there
-// (SetupSnippet), which lets in the app's own key (appKey), and paste back the line it
-// printed (HostAddressField). Until a system is picked, the second step waits, in grey, with
-// nothing under it; the third takes the line at any time, for whoever has it already. The
-// system picked goes to onSystemChange, and what's typed to onAddressChange.
+// on one page, as the user asked: where the app reaches it, its address and port
+// (AddressPortFields); its system (SystemPicker); and the snippet to run on it
+// (SetupSnippet), which lets in the app's own key (appKey) with the one-time pairing
+// code (code), and publishes the container's SSH server on the port, or on 2222 while
+// the port isn't one. Until a system is picked, the last step waits, in grey, with
+// nothing under it. Under the snippet, it says to press Add host, which waits for the
+// host and pairs with it. What's typed goes to onAddressChange and onPortChange, the
+// system picked to onSystemChange, and what's wrong (problem) shows under the step it's
+// about, in red. addressRef is the address's field, for the popup to focus.
 interface NewHostStepsProps {
+  addressRef?: Ref<HTMLInputElement>;
+  address: string;
+  port: number;
+  portText: string;
   system: HostSystem | undefined;
   appKey: AppKeyResult | undefined;
-  address: string;
-  problem: string | undefined;
-  onSystemChange: (system: HostSystem) => void;
+  code: string;
+  problem: NewHostProblem | undefined;
   onAddressChange: (address: string) => void;
+  onPortChange: (port: string) => void;
+  onSystemChange: (system: HostSystem) => void;
 }
 
-export function NewHostSteps({ system, appKey, address, problem, onSystemChange, onAddressChange }: NewHostStepsProps) {
+export function NewHostSteps({
+  addressRef,
+  address,
+  port,
+  portText,
+  system,
+  appKey,
+  code,
+  problem,
+  onAddressChange,
+  onPortChange,
+  onSystemChange,
+}: NewHostStepsProps) {
   return (
     <ol className="flex flex-col">
-      <Step number={1} title="Pick its system">
+      <Step number={1} title="Where the app reaches it">
+        <AddressPortFields
+          ref={addressRef}
+          address={address}
+          port={portText}
+          problem={problem?.field === 'system' ? undefined : problem}
+          onAddressChange={onAddressChange}
+          onPortChange={onPortChange}
+        />
+      </Step>
+      <Step number={2} title="Pick its system">
         <SystemPicker value={system} onChange={onSystemChange} />
+        {problem?.field === 'system' && <p className="text-small-relaxed text-destructive">{problem.text}</p>}
       </Step>
-      <Step number={2} title="Start the container on it" waiting={!system}>
-        {system && <SetupSnippet system={system} appKey={appKey} />}
-      </Step>
-      <Step number={3} title="Paste the line it printed" last>
-        <HostAddressField value={address} hint="The snippet prints it at its end." problem={problem} underStep onChange={onAddressChange} />
+      <Step number={3} title="Run this on it" waiting={!system} last>
+        {system && (
+          <>
+            <SetupSnippet system={system} appKey={appKey} code={code} port={port} />
+            <p className="text-small-relaxed text-muted-foreground">Then press Add host: the app waits until the host answers, and connects.</p>
+          </>
+        )}
       </Step>
     </ol>
   );
