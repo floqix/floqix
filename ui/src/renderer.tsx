@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/ErrorBoundary';
 import { AccountUsage } from '@/components/claude-input/accountUsage';
-import { Sessions } from '@/components/sidebar/sessions';
+import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostStatuses } from '@/lib/hostStatuses';
 import { PagePerformance } from '@/lib/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';

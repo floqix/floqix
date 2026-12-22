@@ -67,7 +67,7 @@ import { IdSource } from '@/lib/idSource';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import { Notifications } from './notifications';
-import type { Page } from './Sidebar';
+import type { Page } from '../../Sidebar';
 
 // The sessions as they are at one moment: the tabs, the projects and the hosts, the
 // number of the tab selected (selectedId), and what the panel shows (page). Each change
