@@ -15,10 +15,10 @@ import fs from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
-import { Docker } from './docker.ts';
-import type { Container } from './interfaces/Container.ts';
-import { SetupProblem } from './setupProblem.ts';
-import { Ssh } from './ssh.ts';
+import { Docker } from './docker/docker.ts';
+import type { Container } from './Container.ts';
+import { SetupProblem } from '../setupProblem.ts';
+import { Ssh } from '../ssh.ts';
 
 export class Setup {
   // The container's volumes, after its name, and where each goes in it, as the docker run

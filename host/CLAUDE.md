@@ -31,10 +31,11 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `ssh.ts`: the container's SSH server, and the keys it lets in.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
-- `setup.ts`: `host-server setup`, which runs Docker through its socket.
-- `docker.ts`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one.
-- `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
-- `triesLeft.ts`: the tries left at something tried until it works, as `docker.ts` asks Docker whether a command has ended.
+- `setup/`: `host-server setup`, which runs Docker through its socket (`setup.ts`), with the classes only it uses:
+  - `docker/`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
+    - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
+    - `triesLeft.ts`: the tries left at something tried until it works, as `docker.ts` asks Docker whether a command has ended.
+  - `Container.ts`: the parts of what Docker says of a container that setup reads.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
 
@@ -89,7 +90,7 @@ docker exec -it floqix claude
 - The volume `floqix-workspace` holds the projects' folders, such as `/workspace/my-project`.
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is made again.
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
-- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which makes the container as this `docker run` does, with port 2222 published, so a change here goes in `Setup.settings` in `src/setup.ts` too.
+- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which makes the container as this `docker run` does, with port 2222 published, so a change here goes in `Setup.settings` in `src/setup/setup.ts` too.
 - A container started this way takes no SSH connections, as nothing has let a key in, and nor does it publish the port: that's for `setup`.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 

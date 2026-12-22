@@ -3,10 +3,10 @@
 // scripts/check.ts runs it, with Docker, as the app's snippet does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Container } from './interfaces/Container.ts';
+import type { Container } from './Container.ts';
 import { Setup } from './setup.ts';
-import { SetupProblem } from './setupProblem.ts';
-import { Testing } from './testing.ts';
+import { SetupProblem } from '../setupProblem.ts';
+import { Testing } from '../testing.ts';
 
 const ID = 'a'.repeat(64);
 const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';

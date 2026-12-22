@@ -4,8 +4,8 @@
 // for the person who ran setup.
 import http from 'node:http';
 import { DockerFrames } from './dockerFrames.ts';
-import type { Container } from './interfaces/Container.ts';
-import { SetupProblem } from './setupProblem.ts';
+import type { Container } from '../Container.ts';
+import { SetupProblem } from '../../setupProblem.ts';
 import { TriesLeft } from './triesLeft.ts';
 
 // A reply from Docker: its status, and what came with it.
