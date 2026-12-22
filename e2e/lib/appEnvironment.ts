@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppCoverage } from './appCoverage.ts';
-import type { AppFolders } from './appFolders.ts';
+import type { AppFolders } from './app-folders/appFolders.ts';
 import type { AppOptions } from './interfaces/AppOptions.ts';
 
 // The environment the app runs in: the tests' own, with its home and temporary folders in

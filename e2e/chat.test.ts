@@ -3,7 +3,7 @@
 // steering a message into its turn, a long message folded, and the conversation's
 // scrollbar (see ui/src/components/claude-input/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 

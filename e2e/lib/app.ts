@@ -1,5 +1,5 @@
 import { AppCoverage } from './appCoverage.ts';
-import type { AppFolders } from './appFolders.ts';
+import type { AppFolders } from './app-folders/appFolders.ts';
 import { AppProcess } from './appProcess.ts';
 import type { DevTools } from './devTools.ts';
 import { FilePicker } from './filePicker.ts';

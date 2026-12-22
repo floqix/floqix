@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppEnvironment } from './appEnvironment.ts';
-import type { AppFolders } from './appFolders.ts';
+import type { AppFolders } from './app-folders/appFolders.ts';
 import { DevTools } from './devTools.ts';
 import { ElectronExecutable } from './electronExecutable.ts';
 import type { AppOptions } from './interfaces/AppOptions.ts';

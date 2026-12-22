@@ -3,7 +3,7 @@
 // card for each subagent and its transcript (see ui/src/components/claude-input/
 // components/agent-step/, agent-map/ and text-box/).
 import { test, type TestContext } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 

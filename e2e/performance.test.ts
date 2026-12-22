@@ -5,7 +5,7 @@
 // so its test checks what it's made of, its sections, rather than a screenshot.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;

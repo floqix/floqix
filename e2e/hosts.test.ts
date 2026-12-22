@@ -5,7 +5,7 @@
 // folders). The app's check of a host passes every step at once (--mock-hosts), without
 // docker or ssh.
 import { test, type TestContext } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;

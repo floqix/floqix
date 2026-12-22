@@ -6,7 +6,7 @@
 // (see ui/src/components/early-development-banner/ and ui/src/components/settings-page/).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
