@@ -68,6 +68,7 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
+- A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, with a button that copies its hash.
 - Under the text box: how full the context window is, the model and effort level, and a warning as your account nears its usage limit.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow: how long your keys take to show, slow frames, React renders, the main process and CPU.
@@ -146,7 +147,6 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
-- The commits and pull requests Claude makes, listed in the chat's side panel: the list is there, and so is the tool Claude is to report them with, but no session has the tool yet.
 - Installing an update, or an earlier version, from inside the app: for now, Update and Go back open the release on GitHub, to download the installer there.
 
 ## Acknowledgements

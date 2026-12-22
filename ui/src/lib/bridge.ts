@@ -148,7 +148,8 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 // - 'replayed': all the main process has of the tab's runs has been told.
 // - 'artifact': something Claude made, as it reported it (see ArtifactServer in
 //   claude-input/lib/artifactServer.main.ts), with when, for the chat to keep and its side
-//   panel to show. Nothing sends it yet, as no chat's claude has the tool to report with.
+//   panel to show: as Claude reports it, and again for a chat taking up its runs (see
+//   'claude:replay-runs'), which takes in one it already has in place of the one it has.
 export type RunEvent =
   | { type: 'step'; runId: string; step: Step }
   | { type: 'background'; call: ToolStep }
