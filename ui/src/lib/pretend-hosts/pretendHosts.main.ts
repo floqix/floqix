@@ -7,7 +7,7 @@
 // would. Any other stays offline, as a host that doesn't answer would.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import { HostServerConnection } from './hostServerConnection.main.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { PretendHostServer } from './pretendHostServer.main.ts';
 
 export class PretendHosts {

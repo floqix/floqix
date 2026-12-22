@@ -5,8 +5,8 @@
 // would, and turns down every other request: a chat on a stand-in host works with the
 // stand-in for claude (--mock-claude), which needs no host.
 import { PassThrough } from 'node:stream';
-import { HostServerConnection } from './hostServerConnection.main.ts';
-import { JsonLines } from './jsonLines.main.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { JsonLines } from '../jsonLines.main.ts';
 
 export class PretendHostServer {
   // Where the app writes its requests, where the answers come back, and the errors, as a
