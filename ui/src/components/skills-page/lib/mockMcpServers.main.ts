@@ -2,10 +2,10 @@
 // Electron: the MCP servers that the stand-in for claude has (see --mock-claude in
 // SkillsPage.main.ts), so the Skills page's MCP servers can be tried and checked at no
 // cost, as each chat works with a stand-in for claude (see MockClaudeCli in claude-input's
-// lib/mockClaudeCli.main.ts). Its answer is as claude gives one (see McpStatusCheck in
-// mcpStatusCheck.main.ts), with a server in each state and of each kind: one on the web,
-// connected, one waiting for you to sign in, a program that failed, and a connector on
-// your claude.ai account. They're few enough that the system MCP servers still show
+// lib/tab-claude/mock-claude-cli/mockClaudeCli.main.ts). Its answer is as claude gives
+// one (see McpStatusCheck in mcpStatusCheck.main.ts), with a server in each state and of
+// each kind: one on the web, connected, one waiting for you to sign in, a program that
+// failed, and a connector on your claude.ai account. They're few enough that the system MCP servers still show
 // under them, unfolded, in an 800 by 600 window, as the e2e tests have it.
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 

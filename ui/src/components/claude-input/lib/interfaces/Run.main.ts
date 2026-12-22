@@ -1,5 +1,5 @@
 import type { Step, PermissionRequest, Answer, PermissionDecision } from '../../../../lib/bridge.ts';
-import type { MessageContent } from '../../attachments.main.ts';
+import type { MessageContent } from '../attachments/attachments.main.ts';
 import type { AnswerNumbering } from '../answerNumbering.main.ts';
 
 // A claude run whose answers the page hasn't all saved yet (see runs in

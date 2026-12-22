@@ -21,7 +21,7 @@
     }
   },
   "scripts": {
-    "test": "node --test \"*.test.ts\" \"lib/*.test.ts\"",
+    "test": "node --test \"*.test.ts\" \"lib/**/*.test.ts\"",
     "coverage": "node coverage.ts",
     "typecheck": "tsc"
   },

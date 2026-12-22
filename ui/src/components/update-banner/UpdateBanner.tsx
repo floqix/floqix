@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowUpCircle, X } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { IconButton } from '@/components/common/IconButton';
-import { AppUpdates } from '@/lib/appUpdates';
+import { AppUpdates } from '@/lib/app-updates/appUpdates';
 import { ColumnArea } from '@/lib/columnArea';
 import { DismissedUpdate } from '@/lib/dismissedUpdate';
 import { WhatsNewDialog } from './components/WhatsNewDialog';

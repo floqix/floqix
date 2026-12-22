@@ -1,10 +1,8 @@
 // Tests for the MCP servers the Skills page lists, from claude's answer to mcp_status
-// (mcpServers.main.ts), and the app's own (systemMcpServers.main.ts). Each report is as
-// claude gives one.
+// (mcpServers.main.ts). Each report is as claude gives one.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { McpServers } from './mcpServers.main.ts';
-import { SystemMcpServers } from './systemMcpServers.main.ts';
 
 test('a server claude starts shows its command, an argument with a space in quotes, and its tools', () => {
   // Given
@@ -167,18 +165,4 @@ test('a check where claude never answers says it ran out of time', () => {
 
   // Then
   assert.deepEqual(check, { problem: "Claude Code didn't say which MCP servers it has in time." });
-});
-
-test('the app comes with one MCP server, floqix, whose tool reports what Claude made', () => {
-  // Given
-  // The servers the app starts every chat's claude with.
-
-  // When
-  const servers = SystemMcpServers.list();
-
-  // Then
-  assert.deepEqual(
-    servers.map((server) => ({ name: server.name, scope: server.scope, tools: server.tools.map((tool) => tool.name) })),
-    [{ name: 'floqix', scope: 'system', tools: ['report_artifact'] }],
-  );
 });

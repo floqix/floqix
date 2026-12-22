@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { InfoCircle, X } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { ColumnArea } from '@/lib/columnArea';
-import { EarlyDevelopment } from '@/lib/earlyDevelopment';
+import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 import { DismissedBanner } from './lib/dismissedBanner';
 
 // The banner at the top of the centre panel that says Floqix is in early development, from

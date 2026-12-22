@@ -4,9 +4,9 @@
 // the app starts again (see ui/src/components/sidebar/ and the notes in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app.ts';
-import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import type { App } from './lib/app/app.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;

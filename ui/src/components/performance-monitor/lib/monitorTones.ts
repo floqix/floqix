@@ -4,7 +4,7 @@
 import type { PageMeasures } from '../../../lib/interfaces/PageMeasures.ts';
 import type { PageNow } from '../../../lib/interfaces/PageNow.ts';
 import type { PerformanceReading } from '../../../lib/interfaces/PerformanceReading.ts';
-import { PerformanceStats } from '../performanceStats.ts';
+import { PerformanceStats } from './performance-stats/performanceStats.ts';
 
 // How a figure on the Performance page reads: as it should be (normal), worth a look
 // (warn) or the likely cause of a slow app (bad).

@@ -20,7 +20,7 @@ The Settings row, the last at the sidebar's foot, under the Performance row, whi
 
 ## Forks
 
-A fork of a session opens in a tab right under the session's, and works in a git worktree of its own, which `worktrees.main.ts` in this folder makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+A fork of a session opens in a tab right under the session's, and works in a git worktree of its own, which `lib/forks/worktrees.main.ts` makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
 
 ## Notifications when an agent is done
 
@@ -28,6 +28,6 @@ When a tab's agent is done and waits for you while the app's window isn't focuse
 
 It also comes when Claude waits on you to allow or deny something before it goes on (see `PermissionPrompt`), such as "Tab 3 needs your permission" over "Do you want to make this edit to CLAUDE.md?", as Claude Code tells you when it needs your permission.
 
-- Our files: `notifications.ts` and `notifications.main.ts` in this folder; in `sessions.ts` beside them, `notifyTabDone` and `notifyTabPermission`, which each chat's `onDone` and `onPermission` call, and the listener that opens a tab; and `onDone` and `onPermission` in `src/components/claude-input/ClaudeInput.tsx`.
+- Our files: `notifications.main.ts` in this folder; `services/sessions/notifications.ts`, and in `sessions.ts` beside it, `notifyTabDone` and `notifyTabPermission`, which each chat's `onDone` and `onPermission` call, and the listener that opens a tab; and `onDone` and `onPermission` in `src/components/claude-input/ClaudeInput.tsx`.
 - The app's `harness` skill tells Claude that no notification comes while what it started works on in the background, so it ends that before it needs you (see `plugin/CLAUDE.md` in the app's folder). Change the two together.
 - On Windows, which shows notifications only from an app with a Start Menu shortcut, Electron makes one for the app, `floqix`, the first time it shows a notification. It starts electron.exe on its own, so opened from the Start Menu it shows Electron's welcome window rather than the app.
