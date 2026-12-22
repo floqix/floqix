@@ -36,7 +36,7 @@ import './src/lib/sessionStore.main.ts';
 import './src/components/sidebar/lib/forks/forks.main.ts';
 import './src/components/sidebar/notifications.main.ts';
 import './src/lib/app-updates/appUpdates.main.ts';
-import './src/lib/earlyDevelopment.main.ts';
+import './src/lib/early-development/earlyDevelopment.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
 
 // --hidden runs the app without ever showing its window, so Claude can check the UI

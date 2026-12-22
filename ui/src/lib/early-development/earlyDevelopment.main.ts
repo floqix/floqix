@@ -10,7 +10,7 @@
 // screenshots must not show it. Started with --early-development-banner, a copy run from
 // source shows it too, to try it.
 import { app } from 'electron';
-import { Bridge } from './bridge.main.ts';
+import { Bridge } from '../bridge.main.ts';
 import { NewIssueLink } from './newIssueLink.main.ts';
 
 export class EarlyDevelopment {

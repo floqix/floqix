@@ -1,7 +1,7 @@
 import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { AppUpdates } from '@/lib/app-updates/appUpdates';
-import { EarlyDevelopment } from '@/lib/earlyDevelopment';
+import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 import { RecentVersions } from './components/recent-versions/RecentVersions';
 import { UpdateRow } from './components/UpdateRow';
 
