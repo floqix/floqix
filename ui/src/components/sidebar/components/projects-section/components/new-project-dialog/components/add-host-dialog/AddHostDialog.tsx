@@ -7,7 +7,7 @@ import { HostAddressField } from './components/HostAddressField';
 import { NewHostSteps } from './components/new-host-steps/NewHostSteps';
 import { AppKey } from './lib/appKey';
 import { ConnectionCheck } from './lib/connectionCheck';
-import { HostLine } from './lib/hostLine';
+import { HostLine } from '@/lib/hostLine';
 import type { HostSystem } from './lib/hostSetup';
 
 // A tab: 28px tall, 13px medium text, grey and darkening as you point at it, until it's

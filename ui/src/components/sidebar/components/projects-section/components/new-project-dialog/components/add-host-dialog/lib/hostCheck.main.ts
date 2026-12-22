@@ -14,11 +14,11 @@
 import net from 'node:net';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { HostCheckProblem } from '../../../../../../../../../lib/bridge.ts';
-import { AppKey } from './appKey.main.ts';
-import { Docker } from './docker.main.ts';
+import { AppKey } from '../../../../../../../../../lib/appKey.main.ts';
+import { Docker } from '../../../../../../../../../lib/docker.main.ts';
 import { HostCheckStep } from './hostCheckStep.main.ts';
-import { HostLine, type HostTarget } from './hostLine.ts';
-import { Ssh } from './ssh.main.ts';
+import { HostLine, type HostTarget } from '../../../../../../../../../lib/hostLine.ts';
+import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 
 // An address of a host, and its SSH port.
 type Address = { host: string; port: number };

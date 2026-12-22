@@ -103,7 +103,7 @@ import type { ClaudeCli } from './claudeCli.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';
 import { CommandOutput } from './commandOutput.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
-import { JsonLines } from './jsonLines.main.ts';
+import { JsonLines } from '../../../lib/jsonLines.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
