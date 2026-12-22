@@ -2,7 +2,7 @@
 // which the page asks for through window.forks (see preload.ts), made and removed by
 // worktrees.main.ts beside this file.
 import path from 'node:path';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../../../lib/bridge.main.ts';
 import { Worktrees } from './worktrees.main.ts';
 
 export class Forks {

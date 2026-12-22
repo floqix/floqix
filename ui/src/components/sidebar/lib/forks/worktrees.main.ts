@@ -7,8 +7,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { MadeWorktree } from '../../lib/bridge.ts';
-import { NameCandidates } from '../../lib/nameCandidates.main.ts';
+import type { MadeWorktree } from '../../../../lib/bridge.ts';
+import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
 
 // git exiting with a code other than 0 (code), saying why on stderr (message), or not
 // starting at all (missing, when it isn't installed).

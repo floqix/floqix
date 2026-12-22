@@ -20,7 +20,7 @@ The Settings row, the last at the sidebar's foot, under the Performance row, whi
 
 ## Forks
 
-A fork of a session opens in a tab right under the session's, and works in a git worktree of its own, which `worktrees.main.ts` in this folder makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+A fork of a session opens in a tab right under the session's, and works in a git worktree of its own, which `lib/forks/worktrees.main.ts` makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
 
 ## Notifications when an agent is done
 
