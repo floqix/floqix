@@ -1,31 +1,42 @@
 // Adapted from the reference design's usage-limit sign; see THIRD_PARTY_NOTICES.md.
-// Modified from the original: reading the limit from claude's own reports (see
-// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts), and
-// leaving out the second slot it keeps for agents that report two windows.
+// Modified from the original: reading the limits from claude's own reports (see
+// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
+// showing only while Claude Code warns of one, naming it, opening Settings' Usage tab,
+// and leaving out the second slot it keeps for agents that report two windows.
 
-import { ClockCircle, DangerTriangle } from '@mynaui/icons-react';
+import { ChartPie, ClockCircle } from '@mynaui/icons-react';
 import { Tooltip } from 'radix-ui';
-import { AccountUsage } from '@/components/claude-input/accountUsage';
+import { AccountUsage } from '@/services/accountUsage';
 import { UsageWarning } from './lib/usageWarning';
 
-// A warning that your account is near its usage limit, beside the context meter under
-// the text box: once the nearest limit is 82% used, an amber triangle (caution), 14px on
-// a round 22px spot, which pops in from half its size over 280ms; once the limit is
-// reached, a red clock (destructive) instead. The limit is the account's (see
-// AccountUsage), so every chat shows the same, and it goes once the limit resets.
+// A warning beside the context meter under the text box, while Claude Code warns of one
+// of your plan's limits (see UsageWarning): a pie, for a share used, in amber (caution)
+// while the limit is near or usage credits pay past it, and once it's reached, a red
+// clock (destructive), for the wait until it resets, each 14px on a round 22px spot that
+// pops in from half its size over 280ms. The pie reads apart from the amber triangle that
+// marks max effort beside the model's name. The limits are the plan's (see AccountUsage),
+// so every chat shows the same, and the sign goes once the limit resets. A click opens
+// Settings' Usage tab (onOpenUsage), with every limit.
 //
 // Pointing at it for 400ms, or keyboard focus, shows 6px above it what it means, with
-// no pointed tip: the sign again in 13px and "Approaching weekly limit" (or
-// "Approaching limit", or "Usage limit reached") in medium 12px of its colour, then
-// "Weekly usage limit 91% used. Resets in 4d." in 11.5px grey, on a white card with
-// 10px corners and a faint edge. Screen readers hear the same when they reach it, and
-// a change in it as it happens. The look is in UsageLimitSign.css, beside this file.
-export function UsageLimitSign() {
-  const limit = AccountUsage.useUsageLimit();
-  // Drawn again when the limit resets, so the sign goes.
-  UsageWarning.useRedrawAtReset(limit);
-  const { shown, full, label, detail, resets } = UsageWarning.of(limit, Date.now());
-  const Icon = full ? ClockCircle : DangerTriangle;
+// no pointed tip: the sign again in 13px and "Approaching your weekly limit" (or "5-hour
+// limit reached", or "Using usage credits") in medium 12px of its colour, then "84% used
+// · resets in 1d 22h" in 11.5px grey, on a white card with 10px corners and a faint edge.
+// Screen readers hear the same when they reach it, and a change in it as it happens. The
+// look is in UsageLimitSign.css, beside this file.
+interface UsageLimitSignProps {
+  onOpenUsage: () => void;
+}
+
+export function UsageLimitSign({ onOpenUsage }: UsageLimitSignProps) {
+  const usage = AccountUsage.usePlanUsage();
+  const { shown, state, label, detail, resets } = UsageWarning.of(usage, Date.now());
+  const full = state === 'reached';
+  const Icon = full ? ClockCircle : ChartPie;
+
+  function handleClick() {
+    onOpenUsage();
+  }
 
   return (
     <>
@@ -33,7 +44,7 @@ export function UsageLimitSign() {
         <Tooltip.Provider delayDuration={400} disableHoverableContent>
           <Tooltip.Root>
             <Tooltip.Trigger asChild>
-              <button type="button" aria-label={`${label}. ${detail}`} data-full={full || undefined} className="usage-limit-sign">
+              <button type="button" aria-label={`${label}. ${detail}`} data-full={full || undefined} onClick={handleClick} className="usage-limit-sign">
                 <Icon viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
               </button>
             </Tooltip.Trigger>

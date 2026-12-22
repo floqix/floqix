@@ -47,7 +47,9 @@
 // The Skills and Performance rows at the sidebar's foot open the Skills page and the
 // Performance page in the panel, in the chat's place (page), with no tab selected in the
 // sidebar, until you open a tab, start one or fork one, or a notification opens one. The
-// chats stay open behind them.
+// chats stay open behind them. The Settings row opens the Settings page as it does, on
+// the tab it last showed (settingsTab), and the usage-limit sign and banner open it on
+// its Usage tab (openSettings).
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
@@ -66,14 +68,15 @@ import type { Chat, Host, Project, SavedSessions, SavedTab, Tab } from '@/lib/br
 import { IdSource } from '@/lib/idSource';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
+import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { Notifications } from './notifications';
 import type { Page } from '../../Sidebar';
 
 // The sessions as they are at one moment: the tabs, the projects and the hosts, the
-// number of the tab selected (selectedId), and what the panel shows (page). Each change
-// makes a new one, with a new list for each list that changed, so React tells one from
-// the next.
-type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts'> & { page: Page };
+// number of the tab selected (selectedId), what the panel shows (page), and the tab the
+// Settings page shows (settingsTab). Each change makes a new one, with a new list for
+// each list that changed, so React tells one from the next.
+type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts'> & { page: Page; settingsTab: SettingsTab };
 
 export class Sessions {
   // The app's first start opens one tab, so there's a chat to type into right away.
@@ -82,6 +85,10 @@ export class Sessions {
   // What the panel shows (see Page), kept in the page's sessionStorage, which lasts until
   // the app closes, so a page open in the chat's place stays open when the page reloads.
   private static readonly PAGE_KEY = 'open-page';
+
+  // The tab the Settings page shows, kept there too, so it opens again on the tab it
+  // showed last.
+  private static readonly SETTINGS_TAB_KEY = 'settings-tab';
 
   // The longest name a tab takes, in characters, as long as a name you type in the
   // sidebar can be (see RenameField).
@@ -117,6 +124,7 @@ export class Sessions {
       projects: opening.projects,
       hosts: opening.hosts,
       page,
+      settingsTab: Sessions.openingSettingsTab(),
     };
     this.save();
     // A notification you click opens its tab, unless the tab has been deleted since. It
@@ -150,6 +158,11 @@ export class Sessions {
   // What the panel shows: the chat of the tab selected, or a page in its place.
   get page() {
     return this.now.page;
+  }
+
+  // The tab the Settings page shows.
+  get settingsTab() {
+    return this.now.settingsTab;
   }
 
   // The tab whose chat you're in: the one selected, while the panel shows its chat rather
@@ -229,6 +242,12 @@ export class Sessions {
   // A page the sidebar opens in the chat's place: the Skills page or the Performance page.
   readonly openPage = (next: Exclude<Page, 'chat'>) => {
     this.change({ page: next });
+  };
+
+  // Opens the Settings page on one of its tabs (tab), as the usage-limit sign opens its
+  // Usage tab, or as you pick one of its tabs.
+  readonly openSettings = (tab: SettingsTab) => {
+    this.change({ page: 'settings', settingsTab: tab });
   };
 
   // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
@@ -384,7 +403,8 @@ export class Sessions {
   // The sessions with changes made, unless none of them changes anything. Coming into a
   // tab's chat marks it seen, however you came (see above), in the same change, so its row
   // is never drawn unseen while you're in it. The tabs are saved when they, the projects,
-  // the hosts or the tab selected changed, and what the panel shows when it changed.
+  // the hosts or the tab selected changed, and what the panel shows and the Settings
+  // page's tab when they changed.
   private change(changes: Partial<SessionsNow>) {
     const before = this.now;
     const now = { ...before, ...changes };
@@ -395,10 +415,11 @@ export class Sessions {
       now.selectedId !== before.selectedId ||
       now.projects !== before.projects ||
       now.hosts !== before.hosts;
-    if (!toSave && now.page === before.page) return;
+    if (!toSave && now.page === before.page && now.settingsTab === before.settingsTab) return;
     this.now = now;
     if (toSave) this.save();
     if (now.page !== before.page) Sessions.keepPage(now.page);
+    if (now.settingsTab !== before.settingsTab) Sessions.keepSettingsTab(now.settingsTab);
     for (const listener of this.listeners) listener();
   }
 
@@ -504,6 +525,18 @@ export class Sessions {
   // Keeps what the panel shows (page), for openingPage to find after a reload.
   private static keepPage(page: Page) {
     sessionStorage.setItem(Sessions.PAGE_KEY, page);
+  }
+
+  // The tab the Settings page shows as the page starts: the one it showed before a
+  // reload, or Updates.
+  private static openingSettingsTab(): SettingsTab {
+    return sessionStorage.getItem(Sessions.SETTINGS_TAB_KEY) === 'usage' ? 'usage' : 'updates';
+  }
+
+  // Keeps the tab the Settings page shows (tab), for openingSettingsTab to find after a
+  // reload.
+  private static keepSettingsTab(tab: SettingsTab) {
+    sessionStorage.setItem(Sessions.SETTINGS_TAB_KEY, tab);
   }
 
   // Whether something saved as a project is one: { id, name, path, open }, and hostId when

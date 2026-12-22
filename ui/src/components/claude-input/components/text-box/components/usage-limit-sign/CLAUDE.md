@@ -1,3 +1,6 @@
 # UsageLimitSign
 
-A warning beside the context meter once your account nears its usage limit, which turns into a clock once the limit is reached. Pointing at it says more.
+A warning beside the context meter while Claude Code warns of one of your plan's usage limits: an amber pie while the limit is near, or usage credits pay past it, which turns into a red clock once the limit is reached. Pointing at it names the limit and says when it resets, and a click opens Settings' Usage tab.
+
+- As the user picked in a design review, nothing shows how much of the plan is used while there's room: the sign comes only when Claude Code warns, and the details are on Settings' Usage tab (see `src/components/settings-page/components/usage-tab/CLAUDE.md`).
+- The pie reads apart from the amber triangle that marks max effort beside the model's name, which the sign used to repeat.

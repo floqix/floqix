@@ -80,7 +80,8 @@ export type Step = TextStep | ThinkingStep | ToolStep;
 // ---- A claude run -----------------------------------------------------------------------
 
 export type { ContextReading } from './interfaces/ContextReading.ts';
-export type { UsageLimit } from './interfaces/UsageLimit.ts';
+export type { PlanLimit } from './interfaces/PlanLimit.ts';
+export type { PlanUsage } from './interfaces/PlanUsage.ts';
 export type { ClaudeSettings } from './interfaces/ClaudeSettings.ts';
 
 // What claude answered: its reply, what went wrong (error), or that you stopped it before

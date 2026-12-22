@@ -71,7 +71,8 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
 - A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, with a button that copies its hash.
-- Under the text box: how full the context window is, the model and effort level, and a warning as your account nears its usage limit.
+- Under the text box: how full the context window is, the model and effort level, and a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets.
+- The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
 - When a new version is out, a banner over the chat says so, with what's new, and its Update button opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
