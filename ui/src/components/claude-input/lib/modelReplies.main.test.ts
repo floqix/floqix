@@ -1,0 +1,130 @@
+// Tests for what claude's answers say of the model it works with and the models it
+// offers (modelReplies.main.ts), read from answers shaped as claude 2.1.332 and 2.1.353
+// gave them in December 2026. npm test runs them.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ModelReplies } from './modelReplies.main.ts';
+
+// Models as claude lists them in its answer to initialize: the aliases first, then older
+// models by their IDs, marked with overflow when marked says so, as claude 2.1.353 marks
+// them and 2.1.332 doesn't.
+function models(marked: boolean) {
+  const older = marked ? { overflow: true } : {};
+  return [
+    { value: 'default', resolvedModel: 'claude-opus-5-5', displayName: 'Default (recommended)', description: 'Opus 5.5 · For complex work and everyday tasks', supportedEffortLevels: ['low', 'medium', 'high', 'xhigh', 'max'] },
+    { value: 'sonnet', resolvedModel: 'claude-sonnet-5-5', displayName: 'Sonnet 5.5', description: 'Most efficient for simpler tasks', supportedEffortLevels: ['low', 'medium', 'high', 'xhigh', 'max'] },
+    { value: 'claude-opus-4-6', resolvedModel: 'claude-opus-4-6', displayName: 'Opus 4.6', description: 'For complex work and everyday tasks', supportedEffortLevels: ['low', 'medium', 'high', 'max'], ...older },
+    { value: 'claude-haiku-4-5-20251001', resolvedModel: 'claude-haiku-4-5-20251001', displayName: 'Haiku 4.5', description: 'Fastest for quick answers', ...older },
+  ];
+}
+
+test('the settings say the model by its name, and its effort level', () => {
+  // Given
+  const reply = { applied: { model: 'claude-opus-5-5', effort: 'high' } };
+
+  // When
+  const settings = ModelReplies.settingsOf(reply, {});
+
+  // Then
+  assert.deepEqual(settings, { model: 'Opus 5.5', effort: 'high', effortPinned: false });
+});
+
+test('CLAUDE_CODE_EFFORT_LEVEL in Claude Code\'s settings pins the effort level', () => {
+  // Given
+  const reply = { applied: { model: 'claude-opus-5-5', effort: 'max' }, effective: { env: { CLAUDE_CODE_EFFORT_LEVEL: 'max' } } };
+
+  // When
+  const settings = ModelReplies.settingsOf(reply, {});
+
+  // Then
+  assert.equal(settings?.effortPinned, true);
+});
+
+test('CLAUDE_CODE_EFFORT_LEVEL in the app\'s environment pins the effort level', () => {
+  // Given
+  const reply = { applied: { model: 'claude-opus-5-5', effort: 'low' } };
+
+  // When
+  const settings = ModelReplies.settingsOf(reply, { CLAUDE_CODE_EFFORT_LEVEL: 'low' });
+
+  // Then
+  assert.equal(settings?.effortPinned, true);
+});
+
+test('an answer that names no model gives no settings', () => {
+  // Given
+  const reply = { applied: { effort: 'high' } };
+
+  // When
+  const settings = ModelReplies.settingsOf(reply, {});
+
+  // Then
+  assert.equal(settings, undefined);
+});
+
+test('the model Claude Code\'s settings files name is read as they name it', () => {
+  // Given
+  const reply = { applied: { model: 'claude-opus-5-5' }, effective: { model: 'opus[1m]' } };
+
+  // When
+  const model = ModelReplies.settingsModelOf(reply);
+
+  // Then
+  assert.equal(model, 'opus[1m]');
+});
+
+test('each model claude offers comes with the model it runs and its effort levels', () => {
+  // Given
+  const reply = { models: models(true) };
+
+  // When
+  const [, sonnet] = ModelReplies.choicesOf(reply);
+
+  // Then
+  const expected = { value: 'sonnet', name: 'Sonnet 5.5', runs: 'Sonnet 5.5', description: 'Most efficient for simpler tasks', levels: ['low', 'medium', 'high', 'xhigh', 'max'], older: false };
+  assert.deepEqual(sonnet, expected);
+});
+
+test('the models claude marks to fold away are the older ones', () => {
+  // Given
+  const reply = { models: models(true) };
+
+  // When
+  const older = ModelReplies.choicesOf(reply).map((choice) => choice.older);
+
+  // Then
+  assert.deepEqual(older, [false, false, true, true]);
+});
+
+test('from a claude that marks none, the models named by their IDs are the older ones', () => {
+  // Given
+  const reply = { models: models(false) };
+
+  // When
+  const older = ModelReplies.choicesOf(reply).map((choice) => choice.older);
+
+  // Then
+  assert.deepEqual(older, [false, false, true, true]);
+});
+
+test('a model with no effort levels has none', () => {
+  // Given
+  const reply = { models: models(true) };
+
+  // When
+  const haiku = ModelReplies.choicesOf(reply).at(-1);
+
+  // Then
+  assert.deepEqual(haiku?.levels, []);
+});
+
+test('what claude doesn\'t describe as a model is left out', () => {
+  // Given
+  const reply = { models: [null, 'sonnet', { value: 'opus' }, { displayName: 'Fable 5.2' }, ...models(true).slice(1, 2)] };
+
+  // When
+  const values = ModelReplies.choicesOf(reply).map((choice) => choice.value);
+
+  // Then
+  assert.deepEqual(values, ['sonnet']);
+});

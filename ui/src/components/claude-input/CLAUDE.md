@@ -39,7 +39,7 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. The file also holds what each command in the background printed, for the app to read as it runs.
-- Only the chat's claude stands in, with the MCP servers the Skills page lists, which are the stand-in's (see `src/components/skills-page/CLAUDE.md`): the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
+- Only the chat's claude stands in, with the MCP servers the Skills page lists, which are the stand-in's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
 
 ## Sessions on a host
 
@@ -51,7 +51,7 @@ Claude there can't reach this computer's files, so for now:
 - It has neither the skills that come with the app nor those installed in the session from the + menu.
 - It isn't asked to link the files it names, which the chat couldn't open.
 - Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its popup.
-- The text box names the model and effort level of this computer's settings, which every chat shares.
+- The model and effort pickers offer what claude on this computer offers, and Default names the model this computer's Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as this computer does (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
 A host signs Claude in with a sign-in of its own (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Until it has, the chat says to run `docker exec -it floqix claude` on the host, where claude itself would say to run /login, which needs a terminal.

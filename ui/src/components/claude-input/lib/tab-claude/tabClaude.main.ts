@@ -100,7 +100,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
-import type { AnswerContent, Artifact, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
@@ -122,6 +122,8 @@ import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
 import { HostSignIn } from './hostSignIn.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
+import { ModelPicks } from '../modelPicks.main.ts';
+import { ModelReplies } from '../modelReplies.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
@@ -134,8 +136,9 @@ import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 import type { ToolPermissionAsk } from '../interfaces/ToolPermissionAsk.main.ts';
 
 // A run waiting its turn (see ask): the page that asked for it (from), its ID, the run,
-// and its message (content) and the permission mode it goes in (wanted).
-type WaitingRun = { from: WebContents; id: string; run: Run; content: MessageContent; wanted: PermissionMode };
+// and its message (content), the permission mode it goes in (wanted), and the model and
+// effort level it goes with (pick).
+type WaitingRun = { from: WebContents; id: string; run: Run; content: MessageContent; wanted: PermissionMode; pick: ModelPick };
 
 export class TabClaude {
   // How long a run waits, after an earlier answer, for claude to start on the messages it
@@ -164,8 +167,8 @@ export class TabClaude {
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
   // the chat can be tried and checked at no cost: it answers every message with the same
   // fixed messages, at the pace claude printed them. Only the chat's claude stands in: the
-  // model the text box names before a chat's first message, and a rollback, still ask the
-  // claude that's installed (see modelSettings.main.ts and rewindFiles.main.ts).
+  // models the text box offers to pick from, and a rollback, still ask the claude that's
+  // installed (see modelSettings.main.ts and rewindFiles.main.ts).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
   // --mock-claude=<file> has the stand-in answer with the turns in file instead, a turn for
@@ -207,6 +210,9 @@ export class TabClaude {
   // claudeMode), as it last said.
   private session: string | undefined;
   private mode: string;
+  // The model and effort level claude works with, as picked for the chat's messages, each
+  // null while it's left to Claude Code's settings (see switchPick).
+  private pick: ModelPick;
   private model: string | undefined;
   private rateLimit: RateLimitInfo | undefined;
   private title: string | undefined;
@@ -261,6 +267,7 @@ export class TabClaude {
     cwd: string | undefined,
     host: HostConnection | undefined,
     permissionMode: PermissionMode,
+    pick: ModelPick,
     sessionId: string | null,
     forkFrom: ForkPoint | null,
     keepRun: (runId: string, run: Run) => void,
@@ -270,30 +277,33 @@ export class TabClaude {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = TabClaude.grantsOf(tabId);
-    this.cli = this.startCli(this.args(permissionMode, sessionId, forkFrom));
+    this.cli = this.startCli(this.args(permissionMode, pick, sessionId, forkFrom));
     this.requests = new ControlRequests(this.cli);
     this.page = sender;
     this.session = sessionId ?? undefined;
     this.mode = TabClaude.claudeMode(permissionMode);
+    this.pick = pick;
     this.outputs = setInterval(this.readOutputs, TabClaude.OUTPUT_MS);
     this.listen();
   }
 
   // Starts a claude for the chat of the tab numbered tabId (see the top of this file), in
   // the folder cwd, on the host the connection host reaches when the session is on one,
-  // which the chat then works with, in place of any it worked with before. keepRun keeps a
-  // turn it starts by itself as a run of its own (see adopt).
+  // with the model and effort level picked (pick), which the chat then works with, in
+  // place of any it worked with before. keepRun keeps a turn it starts by itself as a run
+  // of its own (see adopt).
   static start(
     tabId: number,
     sender: WebContents,
     cwd: string | undefined,
     host: HostConnection | undefined,
     permissionMode: PermissionMode,
+    pick: ModelPick,
     sessionId: string | null,
     forkFrom: ForkPoint | null,
     keepRun: (runId: string, run: Run) => void,
   ) {
-    const claude = new TabClaude(tabId, sender, cwd, host, permissionMode, sessionId, forkFrom, keepRun);
+    const claude = new TabClaude(tabId, sender, cwd, host, permissionMode, pick, sessionId, forkFrom, keepRun);
     TabClaude.claudes.set(tabId, claude);
     return claude;
   }
@@ -383,15 +393,16 @@ export class TabClaude {
   }
 
   // Has claude answer a message (content) in the run with the ID runId (run), in the
-  // permission mode it goes in (wanted): now, while claude works on nothing, or else once
-  // it has done with the runs before it. from is the page that asked, which the run's
-  // events go to. Stopping one that waits drops it before claude has it.
-  ask(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode) {
+  // permission mode it goes in (wanted), with the model and effort level it goes with
+  // (pick): now, while claude works on nothing, or else once it has done with the runs
+  // before it. from is the page that asked, which the run's events go to. Stopping one that
+  // waits drops it before claude has it.
+  ask(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, pick: ModelPick) {
     if (!this.current && this.waiting.length === 0) {
-      void this.begin(from, runId, run, content, wanted, false);
+      void this.begin(from, runId, run, content, wanted, pick, false);
       return;
     }
-    const entry: WaitingRun = { from, id: runId, run, content, wanted };
+    const entry: WaitingRun = { from, id: runId, run, content, wanted, pick };
     this.waiting.push(entry);
     run.interrupt = () => this.drop(entry);
   }
@@ -468,14 +479,17 @@ export class TabClaude {
   // above), and claude starts with the rules and folders you've allowed for the tab's
   // session. --allow-dangerously-skip-permissions lets the chat switch it to Bypass
   // Permissions for a later message (see switchMode), which claude allows only when it was
-  // started so; it doesn't start in that mode unless the message's is that. Every claude
-  // starts with the app's own MCP server, whose tool Claude reports what it made with,
-  // such as a commit, for the chat's side panel, allowed without asking you (see
-  // ArtifactServer in artifactServer.main.ts), which the app answers through claude's own
-  // input and output, so a claude on a host has it too. claude on this computer also
-  // starts with the folders it may read without asking and the rest that depends on this
-  // computer's files (see localArgs), and one on a host without it (see hostArgs).
-  private args(permissionMode: PermissionMode, sessionId: string | null, forkFrom: ForkPoint | null) {
+  // started so; it doesn't start in that mode unless the message's is that. It starts with
+  // the model and effort level picked for the message, when either is (see
+  // ModelPicks.args), which holds for a session it resumes too, as claude would otherwise
+  // resume it on the model it was saved on. Every claude starts with the app's own MCP
+  // server, whose tool Claude reports what it made with, such as a commit, for the chat's
+  // side panel, allowed without asking you (see ArtifactServer in artifactServer.main.ts),
+  // which the app answers through claude's own input and output, so a claude on a host has
+  // it too. claude on this computer also starts with the folders it may read without
+  // asking and the rest that depends on this computer's files (see localArgs), and one on
+  // a host without it (see hostArgs).
+  private args(permissionMode: PermissionMode, pick: ModelPick, sessionId: string | null, forkFrom: ForkPoint | null) {
     return [
       '-p',
       '--input-format', 'stream-json',
@@ -483,6 +497,7 @@ export class TabClaude {
       '--verbose',
       '--replay-user-messages',
       '--permission-mode', permissionMode,
+      ...ModelPicks.args(pick),
       '--allow-dangerously-skip-permissions',
       '--permission-prompt-tool', 'stdio',
       ...ArtifactServer.args(),
@@ -551,23 +566,24 @@ export class TabClaude {
     });
   }
 
-  // Has claude start on the run's message, in the permission mode it goes in (wanted).
-  // A run that waited (waited) is told to the page again as it starts, as the page may
-  // have taken up a turn claude started by itself meanwhile. Until claude has the
-  // message, stopping the run ends it without sending it, rather than stopping claude,
-  // which isn't working on it yet. The message goes with the run's ID as its own, which
-  // claude keeps as the message's ID in the session, so the page knows the file
-  // checkpoint it starts (see rewindFiles.main.ts) by the run it sent. A claude on a host
-  // isn't asked for the model it works with, as the text box shows the one claude here
-  // works with, which every chat shares (see ModelLabel).
-  private async begin(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, waited: boolean) {
+  // Has claude start on the run's message, in the permission mode it goes in (wanted),
+  // with the model and effort level it goes with (pick). A run that waited (waited) is
+  // told to the page again as it starts, as the page may have taken up a turn claude
+  // started by itself meanwhile. Until claude has the message, stopping the run ends it
+  // without sending it, rather than stopping claude, which isn't working on it yet. The
+  // message goes with the run's ID as its own, which claude keeps as the message's ID in
+  // the session, so the page knows the file checkpoint it starts (see rewindFiles.main.ts)
+  // by the run it sent. A claude on a host isn't asked for the model it works with, as
+  // the text box shows what's picked, or else what Claude Code's settings give here (see
+  // ModelPicker).
+  private async begin(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, pick: ModelPick, waited: boolean) {
     this.page = from;
     this.current = { id: runId, run };
     this.tellBusy();
     clearTimeout(this.idle);
     if (waited) this.tellRun(runId, run);
     run.interrupt = () => {};
-    const problem = await this.switchMode(wanted);
+    const problem = (await this.switchMode(wanted)) ?? (await this.switchPick(pick));
     // claude may have ended meanwhile, which ended the run too.
     if (this.current?.run !== run) return;
     if (problem) return this.finishRun({ error: problem });
@@ -611,6 +627,43 @@ export class TabClaude {
         resolve(undefined);
       });
     });
+  }
+
+  // Switches claude to the model and effort level the run's message goes with (pick), from
+  // those it works with now, and resolves with why it couldn't, if it couldn't, such as
+  // for a model claude doesn't offer. Neither takes a call to the model.
+  private async switchPick(pick: ModelPick) {
+    const problem = pick.model === this.pick.model ? undefined : await this.switchModel(pick.model);
+    if (problem || pick.effort === this.pick.effort) return problem;
+    return this.switchEffort(pick.effort);
+  }
+
+  // Switches claude to the model picked (model), or, when it's null, back to the one
+  // Claude Code's settings name (see ModelReplies.settingsModelOf), which claude says when
+  // asked, or else to its own default.
+  private async switchModel(model: string | null) {
+    const settings = model === null ? await this.request('settings', ModelSettings.GET_SETTINGS) : undefined;
+    const name = model ?? ModelReplies.settingsModelOf(settings?.response) ?? 'default';
+    const response = await this.request('model', { subtype: 'set_model', model: name });
+    if (response.subtype !== 'success') return `Claude couldn't switch to ${model ?? 'the default model'}: ${response.error || 'it gave no reason.'}`;
+    this.pick = { ...this.pick, model };
+    return undefined;
+  }
+
+  // Switches claude to the effort level picked (effort), or, when it's null, back to the
+  // one Claude Code's settings give, as a level picked in a session does, which claude
+  // keeps apart from its settings files.
+  private async switchEffort(effort: string | null) {
+    const response = await this.request('effort', { subtype: 'apply_flag_settings', settings: { effortLevel: effort } });
+    if (response.subtype !== 'success') return `Claude couldn't switch effort levels: ${response.error || 'it gave no reason.'}`;
+    this.pick = { ...this.pick, effort };
+    return undefined;
+  }
+
+  // Asks claude request, with an ID of its own that starts with kind (see
+  // ControlRequests.ask), and resolves with its answer.
+  private request(kind: string, request: Record<string, unknown>) {
+    return new Promise<ControlResponse>((resolve) => this.requests.ask(kind, request, resolve));
   }
 
   // Takes up a turn claude started by itself as a run of its own, which the page takes
@@ -692,7 +745,7 @@ export class TabClaude {
       return;
     }
     const after = this.waiting.shift();
-    if (after) void this.begin(after.from, after.id, after.run, after.content, after.wanted, true);
+    if (after) void this.begin(after.from, after.id, after.run, after.content, after.wanted, after.pick, true);
     else this.rest();
   }
 
@@ -892,14 +945,16 @@ export class TabClaude {
   }
 
   // claude's answer to a control request of the app's (response): the settings it
-  // applies (see ModelSettings.REQUEST), which go to the page, or one that something here
-  // waits on (see ControlRequests).
+  // applies (see ModelSettings.REQUEST), or one that something here waits on (see
+  // ControlRequests). The settings go to the page when the chat has picked neither a model
+  // nor an effort level, as they're then what Claude Code's settings give, which the page
+  // shows for every chat that hasn't picked them; a chat that has shows its picks.
   private answered(response: ControlResponse | undefined) {
     const id = response?.request_id;
     if (!response || id === undefined) return;
     if (id === ModelSettings.ID) {
-      const settings = ModelSettings.of(response.response);
-      if (settings) Bridge.send(this.page, 'claude:settings', settings);
+      const settings = ModelReplies.settingsOf(response.response);
+      if (settings && this.pick.model === null && this.pick.effort === null) Bridge.send(this.page, 'claude:settings', settings);
       return;
     }
     this.requests.answered(response);

@@ -9,6 +9,7 @@ import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
 import type { RollbackPreview, RunEvent, TaskOutput, Unsubscribe } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
+import type { ModelOptions } from './ModelOptions.ts';
 
 // The claude CLI, which the main process runs for the page (see ClaudeInput.main.ts and
 // modelSettings.main.ts).
@@ -54,8 +55,10 @@ export interface ClaudeBridge {
   replayRuns(tabId: number): Promise<void>;
   // The numbers of the tabs whose runs the main process still has.
   runningTabs(): Promise<number[]>;
-  // The model and effort level claude works with, or undefined when it doesn't say.
-  settings(): Promise<ClaudeSettings | undefined>;
-  // Calls listener(settings) each time a run says them.
+  // The model and effort level Claude Code's settings give, and the models claude offers
+  // (see ModelOptions), or undefined when it doesn't say.
+  settings(): Promise<ModelOptions | undefined>;
+  // Calls listener(settings) each time a run of a chat that has picked neither a model nor
+  // an effort level says the model and effort level it works with.
   onSettings(listener: (settings: ClaudeSettings) => void): Unsubscribe;
 }

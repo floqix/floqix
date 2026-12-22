@@ -33,6 +33,7 @@ import type {
   Answer,
   Chat,
   Host,
+  ModelPick,
   PermissionMode,
   PermissionRequest,
   RollbackPreview,
@@ -243,7 +244,7 @@ export function ClaudeInput({
   // messages yet, as when the last one is uninstalled.
   const hadSkills = useRef(skills.length > 0);
   // The messages waiting their turn, the next first: each { id, text, files,
-  // permissionMode }, as the text box handed it over.
+  // permissionMode, pick }, as the text box handed it over.
   const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? []);
   // Whether the side panel at the chat's right is open (see ChatSidePanel): closed until
   // you open it.
@@ -364,11 +365,11 @@ export function ClaudeInput({
 
   // Shows the prompt, with when it was sent and the files attached to it, and sends it to
   // the claude CLI (see ClaudeInput.main.ts) in the permission mode picked for it, with
-  // the files for Claude to read, in a new run. What comes of it comes as run events
-  // (see below). The prompt keeps the run's ID (runId), so a chat that takes the run up
-  // can tell what it asked. Each file is { name, size, path, preview }, as the text box
-  // hands it over.
-  async function run(text: string, permissionMode: PermissionMode, files: SentFile[]) {
+  // the model and effort level picked for it (pick), and the files for Claude to read, in
+  // a new run. What comes of it comes as run events (see below). The prompt keeps the
+  // run's ID (runId), so a chat that takes the run up can tell what it asked. Each file is
+  // { name, size, path, preview }, as the text box hands it over.
+  async function run(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     const sentAt = Date.now();
     const id = crypto.randomUUID();
     runIdNow.current = id;
@@ -387,6 +388,7 @@ export function ClaudeInput({
         prompt: text,
         ...claudeSession.forAsk(),
         permissionMode,
+        pick,
         files: files.map((file) => file.path),
         cwd: cwd ?? null,
         formerFolders: formerFolders ?? [],
@@ -544,8 +546,8 @@ export function ClaudeInput({
     if (!caughtUp || working || !nextGoes) return;
     const going = QueueRelease.next(queue, editingId);
     setQueue(queue.slice(going.length));
-    const { text, permissionMode, files } = QueueRelease.joined(going);
-    run(text, permissionMode, files);
+    const { text, permissionMode, files, pick } = QueueRelease.joined(going);
+    run(text, permissionMode, files, pick);
   }, [caughtUp, working, queue, editingId]);
 
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
@@ -597,18 +599,18 @@ export function ClaudeInput({
   // messages wait their turn, or while the chat is still taking up its runs. While Claude
   // waits on your answer to the questions it asks you, it answers them in your own words
   // instead (see answerInOwnWords).
-  function send(text: string, permissionMode: PermissionMode, files: SentFile[] = []) {
+  function send(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     const asked = questionRequests[0];
     const id = runIdNow.current;
     if (asked && id) {
-      void answerInOwnWords(id, asked.id, { text, files, permissionMode });
+      void answerInOwnWords(id, asked.id, { text, files, permissionMode, pick });
       return;
     }
     if (!caughtUp || working || queue.length > 0) {
-      setQueue((list) => [...list, { id: crypto.randomUUID(), text, files, permissionMode }]);
+      setQueue((list) => [...list, { id: crypto.randomUUID(), text, files, permissionMode, pick }]);
       return;
     }
-    run(text, permissionMode, files);
+    run(text, permissionMode, files, pick);
   }
 
   // Answers the questions Claude asks you in its request with the ID requestId, in the run

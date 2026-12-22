@@ -1,5 +1,6 @@
 // Its imports come by their path rather than through @/, and with their extension, so
 // the tests beside this file, which Node runs, can load it.
+import type { ModelPick } from '../../../lib/interfaces/ModelPick.ts';
 import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
 import { SlashCommand } from './slashCommand.ts';
 
@@ -13,9 +14,14 @@ import { SlashCommand } from './slashCommand.ts';
 // claude 2.1.332 did in December 2026.
 //
 // A slash command goes on its own, as it runs as a command only at the start of a
-// message, and a message queued in another permission mode, or one you're editing, ends
-// the batch before it: the messages released after it go at once in a batch of their own.
+// message, and a message queued in another permission mode, or with another model or
+// effort level picked, or one you're editing, ends the batch before it: the messages
+// released after it go at once in a batch of their own.
 export class QueueRelease {
+  // What a message queued before the app could pick a model goes with: neither picked, so
+  // Claude Code's settings choose, as they did then.
+  private static readonly NO_PICK: ModelPick = { model: null, effort: null };
+
   // The queue (queue) with every message in it released, as stopping Claude leaves it, or
   // the queue itself when each one already is, so the chat doesn't render for nothing.
   static released(queue: QueuedMessage[]) {
@@ -32,20 +38,33 @@ export class QueueRelease {
     const going = [first];
     if (!QueueRelease.goesWithOthers(first)) return going;
     for (const message of after) {
-      if (message.id === editingId || !QueueRelease.goesWithOthers(message) || message.permissionMode !== first.permissionMode) break;
+      if (message.id === editingId || !QueueRelease.goesWithOthers(message) || !QueueRelease.goTheSameWay(message, first)) break;
       going.push(message);
     }
     return going;
   }
 
   // The one message that messages going together (going, from next) go as, in the
-  // permission mode they share.
+  // permission mode they share, with the model and effort level they share (pick).
   static joined(going: QueuedMessage[]) {
     return {
       text: going.map((message) => message.text).filter((text) => text !== '').join('\n\n'),
       files: going.flatMap((message) => message.files),
       permissionMode: going[0].permissionMode,
+      pick: QueueRelease.pickOf(going[0]),
     };
+  }
+
+  // Whether two queued messages (one and other) go in the same permission mode, with the
+  // same model and effort level, so they can go as one.
+  private static goTheSameWay(one: QueuedMessage, other: QueuedMessage) {
+    const [onePick, otherPick] = [QueueRelease.pickOf(one), QueueRelease.pickOf(other)];
+    return one.permissionMode === other.permissionMode && onePick.model === otherPick.model && onePick.effort === otherPick.effort;
+  }
+
+  // The model and effort level a queued message (message) goes with.
+  private static pickOf(message: QueuedMessage) {
+    return message.pick ?? QueueRelease.NO_PICK;
   }
 
   // Whether a message (message) can go together with others: it's released, and not a
