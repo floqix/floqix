@@ -16,7 +16,7 @@ export function TextBoxCardDemo() {
 
   return (
     <DemoChat
-      hint="Pick with the mouse or the number keys, Enter goes on, Escape skips."
+      hint="The card takes the text box's place, as a permission request does. Pick with the mouse or the number keys, Enter goes on, Escape skips."
       latest={ended ?? 'asking'}
       conversation={
         ended && (

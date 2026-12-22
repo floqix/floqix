@@ -21,7 +21,7 @@ export function ConversationFormDemo() {
 
   return (
     <DemoChat
-      hint="Pick in the conversation and send, or write an answer of your own in the text box."
+      hint="Every question sits in the conversation, and the text box stays under it. Pick and send, or write an answer of your own in the text box."
       latest={ended ?? 'asking'}
       conversation={
         <>

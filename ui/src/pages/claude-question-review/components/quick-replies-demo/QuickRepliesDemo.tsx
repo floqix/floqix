@@ -28,7 +28,7 @@ export function QuickRepliesDemo() {
 
   return (
     <DemoChat
-      hint="Click a choice to answer, or type your own answer and press Enter."
+      hint="Claude asks in the conversation, and its choices sit over the text box. Click one, or type your own answer and press Enter."
       latest={ended ? ended : `question ${shown}`}
       conversation={
         <>

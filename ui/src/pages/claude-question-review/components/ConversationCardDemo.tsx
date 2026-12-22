@@ -22,7 +22,7 @@ export function ConversationCardDemo() {
 
   return (
     <DemoChat
-      hint="Pick in the card, with the mouse or the number keys, or write an answer of your own in the text box."
+      hint="The card sits in the conversation, and the text box stays under it. Pick in the card, or write an answer of your own in the text box."
       latest={ended ?? 'asking'}
       conversation={
         <>

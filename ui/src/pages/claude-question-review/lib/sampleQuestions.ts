@@ -5,6 +5,19 @@ import type { AskedQuestion } from './interfaces/AskedQuestion';
 // questions of the kinds it asks: one with an option it recommends, one whose options
 // each come with a preview, and one where you may pick more than one.
 export class SampleQuestions {
+  // What you asked, and Claude answered, before, so the conversation scrolls, as a real
+  // one does.
+  static readonly EARLIER_MESSAGE = 'What does the line Add a host asks for hold?';
+  static readonly EARLIER_REPLY = [
+    "It's the line a host's setup command prints at its end, in three parts:",
+    '',
+    '- the user the app signs in as, `claude`;',
+    "- the host's addresses, each with the port its container's SSH server is published on: its name on its own network, and the address the internet sees;",
+    "- the SSH key of the container's server, which the app trusts alone there.",
+    '',
+    'The app tries every address at once, and signs in at whichever answers first.',
+  ].join('\n');
+
   // What you asked for.
   static readonly MESSAGE = 'Split the line a host prints into fields I can check and change before the app connects.';
 
