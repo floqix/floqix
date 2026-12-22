@@ -1,4 +1,4 @@
-import { Attachments } from '@/components/claude-input/attachments';
+import { Attachments } from '@/components/claude-input/lib/attachments/attachments';
 import type { SavedPaste, SentFile } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 

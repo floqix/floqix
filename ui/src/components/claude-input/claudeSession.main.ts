@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ForkPoint } from '../../lib/bridge.ts';
-import type { MessageContent } from './attachments.main.ts';
+import type { MessageContent } from './lib/attachments/attachments.main.ts';
 
 export class ClaudeSession {
   // Text that runs one of Claude Code's slash commands, such as /compact, as

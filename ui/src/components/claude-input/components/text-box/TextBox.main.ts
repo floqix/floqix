@@ -3,7 +3,7 @@
 // itself: saving a picture pasted into it to disk.
 import path from 'node:path';
 import { Bridge } from '../../../../lib/bridge.main.ts';
-import { Attachments } from '../../attachments.main.ts';
+import { Attachments } from '../../lib/attachments/attachments.main.ts';
 
 // Saves a picture pasted into the text box, from its type and its bytes (see
 // Attachments.savePastedImage), and resolves with { path, name }, where it was saved and

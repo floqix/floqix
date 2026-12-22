@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { File } from '@mynaui/icons-react';
-import { Attachments } from '@/components/claude-input/attachments';
+import { Attachments } from '@/components/claude-input/lib/attachments/attachments';
 
 // A file other than an image, attached to the message you're writing (name, and size in
 // bytes): a 200px card as tall as an image's tile, 56px, with 10px corners, a faint

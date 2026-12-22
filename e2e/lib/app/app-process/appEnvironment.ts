@@ -36,7 +36,8 @@ export class AppEnvironment {
   // The home folder, empty, as each system names it, HOME on macOS and Linux and
   // USERPROFILE on Windows, so the app finds no claude in ~/.local/bin, as on GitHub's
   // machines; and the temporary folder, as each system names it, where the app copies the
-  // files attached to a message (see ui/src/components/claude-input/attachments.main.ts).
+  // files attached to a message (see
+  // ui/src/components/claude-input/lib/attachments/attachments.main.ts).
   private static folders(folders: AppFolders) {
     return { HOME: folders.home, USERPROFILE: folders.home, TMPDIR: folders.temp, TMP: folders.temp, TEMP: folders.temp };
   }

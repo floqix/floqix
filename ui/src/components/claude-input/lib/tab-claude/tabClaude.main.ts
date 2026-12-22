@@ -91,7 +91,7 @@ import { app, type WebContents } from 'electron';
 import type { AnswerContent, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
-import { Attachments, type MessageContent } from '../../attachments.main.ts';
+import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
 import { ClaudeSteps } from '../../claudeSteps.main.ts';
