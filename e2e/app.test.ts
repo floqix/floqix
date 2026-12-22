@@ -1,15 +1,15 @@
 // The app as a whole: it starts as a user would the first time, looking as it does in
-// the screenshot kept for this operating system (see lib/screenshots.ts), and quits when
-// its window closes, from the page, as its close button does, or from that button, where
-// the page draws it. GitHub runs these on Windows, macOS and Linux (see
-// .github/workflows/e2e.yml).
+// the screenshot kept for this operating system (see lib/screenshots/screenshots.ts),
+// and quits when its window closes, from the page, as its close button does, or from
+// that button, where the page draws it. GitHub runs these on Windows, macOS and Linux
+// (see .github/workflows/e2e.yml).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 
-// Each step that waits gives up first, with a message that names it (see lib/app.ts), so
-// a test's own time limit is only a backstop.
+// Each step that waits gives up first, with a message that names it (see lib/app/app.ts),
+// so a test's own time limit is only a backstop.
 const TIMEOUT = 300_000;
 
 test('the app starts as on a new computer, looking as it did', { timeout: TIMEOUT }, async (t) => {

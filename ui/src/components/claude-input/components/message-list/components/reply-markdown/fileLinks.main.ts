@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): which file or folder a link in one
 // of Claude's replies points to, and whether opening it could run it, for
 // ReplyMarkdown.main.ts beside this file; and how claude is asked to write such links,
-// for TabClaude (src/components/claude-input/lib/tabClaude.main.ts). It needs no
+// for TabClaude (src/components/claude-input/lib/tab-claude/tabClaude.main.ts). It needs no
 // Electron, so its tests (fileLinks.main.test.ts) can load it.
 import fs from 'node:fs';
 import os from 'node:os';

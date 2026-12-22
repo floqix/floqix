@@ -9,9 +9,10 @@ import type { ContextReading } from './ContextReading.ts';
 // its own; context, how full its context window was after the last answer; skills,
 // the skills installed in its session from the + menu (see AddMenu), by their folders, in
 // the order they were installed, which Claude gets once the conversation is saved with
-// them (see SessionSkills in src/components/claude-input/lib/sessionSkills.main.ts); and
-// artifacts, what Claude made in it and reported, such as its commits, the first report
-// first (see ChatArtifacts in src/components/claude-input/lib/chatArtifacts.ts).
+// them (see SessionSkills in
+// src/components/claude-input/lib/session-skills/sessionSkills.main.ts); and artifacts,
+// what Claude made in it and reported, such as its commits, the first report first (see
+// ChatArtifacts in src/components/claude-input/lib/chatArtifacts.ts).
 export interface Chat {
   messages: ChatMessage[];
   sessionId: string | null;

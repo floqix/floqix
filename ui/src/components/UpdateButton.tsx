@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { DIALOG_BUTTONS, DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
-import { Sessions } from '@/components/sidebar/sessions';
-import { AppUpdates } from '@/lib/appUpdates';
+import { Sessions } from '@/components/sidebar/services/sessions/sessions';
+import { AppUpdates } from '@/lib/app-updates/appUpdates';
 import type { AppRelease } from '@/lib/bridge';
 
 // The button that takes the app to another version (release), as Update or Go back

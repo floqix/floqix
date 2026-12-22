@@ -2,9 +2,9 @@
 // them with a message, and picks the permission mode Claude works in (see
 // ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
-import { Png } from './lib/png.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { Png } from './lib/png/png.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;

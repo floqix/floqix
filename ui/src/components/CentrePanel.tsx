@@ -7,7 +7,7 @@ import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/
 import { SettingsPage } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import type { Chat, Host, SavedSessions, Tab } from '@/lib/bridge';
-import { PagePerformance } from '@/lib/pagePerformance';
+import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 
 // The middle of the panel with the sidebar at its starting width and no side panel

@@ -8,7 +8,8 @@
 // (see scripts/dev.ts): it takes up its conversation where it was (see keptChat), rather
 // than as the app opened. So is what each chat has that isn't saved, its queued messages
 // and what's in its text box (see kept and keep). The tabs need no such keeping, as the
-// page keeps them in one Sessions all along (see src/components/sidebar/sessions.ts).
+// page keeps them in one Sessions all along (see
+// src/components/sidebar/services/sessions/sessions.ts).
 //
 // One SessionStore keeps them for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads, reads the sessions with

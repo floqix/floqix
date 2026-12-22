@@ -10,9 +10,9 @@
 // none.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { AppFolders } from './lib/appFolders.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;

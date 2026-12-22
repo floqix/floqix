@@ -2,7 +2,7 @@ import { MonitorRow } from '@/components/performance-monitor/components/MonitorR
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { Part } from './lib/Part';
 

@@ -12,7 +12,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
-import { Rollback } from '@/components/claude-input/lib/rollback';
+import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
 import type { ChatMessage, Step, ToolStep } from '@/lib/bridge';
 import { StepLabels } from './stepLabels';

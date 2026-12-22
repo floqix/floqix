@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { PerformanceReading } from '@/lib/bridge';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { PageNow } from '@/lib/interfaces/PageNow';
-import { PagePerformance } from '@/lib/pagePerformance';
+import { PagePerformance } from '@/services/page-performance/pagePerformance';
 
 // What the Performance page last read: the main process's readings, the oldest first;
 // whether the main process failed to answer the latest read; what the page measured of

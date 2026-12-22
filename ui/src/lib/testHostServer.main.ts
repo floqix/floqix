@@ -9,8 +9,8 @@ import fs from 'node:fs';
 import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Processes } from '../../../host/src/processes.ts';
-import { Server } from '../../../host/src/server.ts';
+import { Processes } from '../../../host/src/processes/processes.ts';
+import { Server } from '../../../host/src/server/server.ts';
 import { Testing } from '../../../host/src/testing.ts';
 
 export class TestHostServer {

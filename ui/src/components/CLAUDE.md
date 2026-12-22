@@ -17,7 +17,9 @@ components/
   sidebar/
     Sidebar.tsx
     services/
-      sessions.ts
+      sessions/
+        sessions.ts
+        notifications.ts
     components/
       session-list/
         SessionList.tsx
