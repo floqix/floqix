@@ -15,7 +15,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import type { Host, HostStatus } from './bridge.ts';
 import { Bridge } from './bridge/bridge.main.ts';
-import { HostConnection } from './hostConnection.main.ts';
+import { HostConnection } from './host-connection/hostConnection.main.ts';
 import { HostLine } from './hostLine.ts';
 import { HostProcessNames } from './hostProcessNames.main.ts';
 import { HostReach } from './hostReach.main.ts';

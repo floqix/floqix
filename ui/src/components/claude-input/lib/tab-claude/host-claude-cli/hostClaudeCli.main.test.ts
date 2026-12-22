@@ -9,7 +9,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../../../../host/src/testing.ts';
 import type { Host } from '../../../../../lib/bridge.ts';
-import { HostConnection } from '../../../../../lib/hostConnection.main.ts';
+import { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../../../../../lib/hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import { JsonLines } from '../../../../../lib/jsonLines.main.ts';

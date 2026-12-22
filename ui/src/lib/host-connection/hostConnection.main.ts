@@ -12,10 +12,10 @@
 // so each time it connects, it ends those of this copy of the app's there that nothing
 // here runs any more, such as one left when the app last quit while the host couldn't be
 // reached (see sweep).
-import type { Host, HostStatus } from './bridge.ts';
-import type { HostProcessNames } from './hostProcessNames.main.ts';
-import type { HostServerConnection } from './hostServerConnection.main.ts';
-import type { HostProcess } from './interfaces/HostProcess.main.ts';
+import type { Host, HostStatus } from '../bridge.ts';
+import type { HostProcessNames } from '../hostProcessNames.main.ts';
+import type { HostServerConnection } from '../hostServerConnection.main.ts';
+import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import { ReconnectDelay } from './reconnectDelay.main.ts';
 
 export class HostConnection {

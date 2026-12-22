@@ -14,7 +14,7 @@
 // the connection. Once claude has ended, the host server forgets it.
 import type { Exit } from '../../../../../../../host/src/interfaces/Exit.ts';
 import type { ProcessEvent } from '../../../../../../../host/src/protocol.ts';
-import type { HostConnection } from '../../../../../lib/hostConnection.main.ts';
+import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
 import type { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
 import type { HostProcess } from '../../../../../lib/interfaces/HostProcess.main.ts';
 import { ClaudeCli } from '../../claudeCli.main.ts';
