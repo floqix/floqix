@@ -11,6 +11,7 @@ Debian, with Claude Code, git and Node, and claude run as a user of its own, `cl
 The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever its computer sleeps or the network goes.
 
 - The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on another computer, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the app's own computer, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
+- The first time an app connects, it asks the server to prove the one-time pairing code the app's snippet gave setup (`pair`), before it trusts the SSH server's key (see "Setting a host up").
 - The app's Add a host popup checks a host this way before it adds it, and says hello with its own copy of `Protocol.VERSION`, as the app's installers can't take this folder (see `hostCheck.main.ts` in the app's `add-host-dialog/lib/`). Change the two together.
 - Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on this computer (see `ui/src/components/claude-input/lib/tabClaude.main.ts`), and passes on its output without reading it.
@@ -28,8 +29,10 @@ Its files, in `src/`:
 - `lineReader.ts` and `fileRange.ts`: how `eventLog.ts` reads its file: where each line ends, and the text from one place in it to another.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `ssh.ts`: the container's SSH server, and the keys it lets in.
+- `pairing.ts`: the one-time pairing codes that apps' snippets leave, and the proof of one that `pair` answers with.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup.ts`: `host-server setup`, which runs Docker through its socket.
+- `pipedInput.ts`: what was piped to a program, as the snippet pipes setup its pairing code.
 - `docker.ts`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one.
 - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
 - `triesLeft.ts`: the tries left at something tried until it works, as `docker.ts` asks Docker whether a command has ended.
@@ -38,26 +41,29 @@ Its files, in `src/`:
 
 ## Setting a host up
 
-As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a host popup shows with the app's own public key in it (see `lib/hostSetup.ts` in the app's `add-host-dialog/`):
+As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a host popup shows with the app's own public key and a one-time pairing code in it (see `lib/hostSetup.ts` in the app's `add-host-dialog/`):
 
 ```sh
-docker run --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock \
-  -e "FLOQIX_NAME=$(hostname)" ghcr.io/floqix/floqix setup "ssh-ed25519 AAAA… floqix-app"
+echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
+  docker run -i --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock \
+  ghcr.io/floqix/floqix setup "ssh-ed25519 AAAA… floqix-app"
 ```
 
-On Linux it goes through `sudo`, after a line that installs Docker if it isn't there. It needs nothing of the host but Docker: no administrator on a PC, and nothing on the host's own system changes but its containers.
+In PowerShell, a string is piped in place of `echo`'s. On Linux it goes through `sudo`, after a line that installs Docker if it isn't there. It needs nothing of the host but Docker: no administrator on a PC, and nothing on the host's own system changes but its containers.
 
-- `setup` runs in a container of its own, from the newest image, which `--pull always` fetches each time, as root, with Docker's socket, which it runs Docker through as the `docker` command would. `$(hostname)` gives it the host's name, which a container can't see, in bash, zsh and PowerShell alike.
-- It starts the `floqix` container as the `docker run` in "Building and starting it" does, with its SSH server published on port 2222. A `floqix` container that's there already stays as it is, if it's from this image with the port published; otherwise it's made again, keeping its volumes and what it was given with `-e`, such as a token for Claude. The new container starts before the old one goes, so when it can't, as when the port is taken, the old one starts again as it was, and setup says what to do.
-- It lets the app's key in, with `host-server authorize` in the container, which keeps the keys let in before, one for each computer whose app adds the host, and prints the line to paste in the app: `claude@<name>:2222,<address the internet sees>:2222` and the SSH server's key, which the app then trusts alone there. The address comes from `https://checkip.amazonaws.com`.
+- `setup` runs in a container of its own, from the newest image, which `--pull always` fetches each time, as root, with Docker's socket, which it runs Docker through as the `docker` command would.
+- It starts the `floqix` container as the `docker run` in "Building and starting it" does, with its SSH server published on port 2222, or on the port the app was given, which the snippet sets with `-e FLOQIX_PORT`. A `floqix` container that's there already stays as it is, if it's from this image with the port published; otherwise it's made again, keeping its volumes and what it was given with `-e`, such as a token for Claude. The new container starts before the old one goes, so when it can't, as when the port is taken, the old one starts again as it was, and setup says what to do.
+- It lets the app's key in, with `host-server authorize` in the container, which keeps the keys let in before, one for each computer whose app adds the host, and says the container is ready. The app then connects by itself, at the address and port it was given, which setup doesn't guess: behind NAT or a firewall, only the user knows what reaches the host.
+- The pairing code comes in on setup's input, which `docker run -i` hands it, rather than as an argument, which anyone on a Linux host could read as the command runs. Setup hands it to `host-server authorize` in its settings (`FLOQIX_PAIRING`), which no one else on the host can read either, and authorize keeps it for the app's key, beside the SSH server's keys, before it lets the key in. The first time the app signs in, trusting the key the server shows, it asks the host server to prove the code (`pair`), for a nonce of the app's own: an HMAC of the nonce and the server's own key, keyed with the code (`src/pairing.ts`). The app checks the proof against the key ssh showed it, and only then trusts that key, and it alone there. Something answering in the server's place has neither the code nor the server's key, so it can't make the proof. The server spends the code as it proves it, and lets it lapse 15 minutes after it kept it, so a code read later, as from a shell's history, is of no use.
+- The snippets of apps from before pairing pipe setup no code, and run it with `-e "FLOQIX_NAME=$(hostname)"`, the host's name, which a container can't see. For them, setup prints the line they take back, as it did: `claude@<name>:2222,<address the internet sees>:2222` and the SSH server's key, the address from `https://checkip.amazonaws.com`.
 - `FLOQIX_CONTAINER` and `FLOQIX_PORT` name the container and its port on the host in place of `floqix` and 2222, as `scripts/check.ts` sets them, and `FLOQIX_PORT=0` takes any free port.
-- In a cloud, such as on AWS, the app reaches the host only once its firewall lets TCP port 2222 in, as an AWS security group does.
+- In a cloud, such as on AWS, the app reaches the host only once its firewall lets the port in, as an AWS security group does.
 
 The SSH server (`sshd_config`, `src/ssh.ts`):
 
 - It runs as `claude`, so it can sign in no one else, and the host server starts it only once a key is let in: a container nothing has been let in to takes no SSH connections.
 - It takes keys alone, and a key that gets in runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.
-- Its key and the keys it lets in are in `/var/lib/host-server/ssh`, in the `floqix-server` volume, so they stay when the container is made again. The image has no SSH keys of its own: the server makes its key the first time a key is let in.
+- Its key and the keys it lets in are in `/var/lib/host-server/ssh`, in the `floqix-server` volume, so they stay when the container is made again, with the pairing codes not yet proved, in `pairing/`, which only `claude` can read. The image has no SSH keys of its own: the server makes its key the first time a key is let in.
 - Docker's socket is root on the host, so only `setup`'s own container, which goes when it ends, has it, never the `floqix` container.
 
 ## Working on the server
@@ -101,7 +107,7 @@ Pushing a version's tag, such as `v1.0.0` (see "Versions" in the repository's `C
 - It builds the image afresh, so Claude Code in it is the newest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
 - The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a host popup sets up a new host with `latest`, the newest (see "Setting a host up"), so its snippet needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a host popup sets up a new host with `latest`, the newest (see "Setting a host up"), so its snippet needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs the first version whose image has `pair`: with an older image, setup prints the line to paste back, which the app no longer asks for, and the app says the container is from an older version.
 
 ## Signing Claude in
 
@@ -133,6 +139,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - `host-server setup`, run as the app's snippet runs it, starts a container with the SSH server published, as `claude`, and prints the line with its port and the SSH server's key;
 - an app's key signs in over SSH and reaches the host server, which answers hello, and a command it asks for runs `host-server connect` instead. Forwarding, a key not let in and root are turned away;
 - setup run again keeps the container, and lets a second app's key in beside the first;
+- setup piped a pairing code, as the app's snippet pipes it, lets a third app's key in and prints no line, and that app, signing in for the first time, gets the proof of the code for the key ssh showed it, once;
 - setup makes a container from before again, keeping its volumes and what it was given with `-e`, and when the port is taken, says so and leaves the one before as it was;
 - `docker stop` takes a moment, as the server ends each claude itself;
 - once the container is made again from the same volumes, Claude's sign-in file and the server's records are still there.

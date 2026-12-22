@@ -3,8 +3,9 @@
 // server runs claude for a connection, keeps it running through a dropped connection and
 // catches the next one up, ends each claude when the container stops, and keeps its
 // records, and Claude's sign-in, when the container is made again. host-server setup sets
-// a host up as the app's snippet runs it, and the app's key signs in to the container's
-// SSH server, to the host server alone.
+// a host up as the app's snippet runs it, the app's key signs in to the container's SSH
+// server, to the host server alone, and the host proves the one-time pairing code the
+// snippet piped setup, once.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -16,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Pairing } from '../src/pairing.ts';
 import { Protocol, type ProcessEvent } from '../src/protocol.ts';
 import { Testing } from '../src/testing.ts';
 import type { ClaudeMessage } from './ClaudeMessage.ts';
@@ -113,12 +115,30 @@ function makeAppKey(file: string) {
 
 // Runs host-server setup as the app's snippet does, as root with Docker's socket, for
 // the app whose public key is key, making or keeping container, with its SSH server on
-// port, or on any that's free. Gives how it ended and what it printed.
-function setup(key: string, container: string, port = '0') {
+// port, or on any that's free, piping it the pairing code (code), as the snippet does, or
+// none, as an app's from before pairing doesn't. Gives how it ended and what it printed.
+function setup(key: string, container: string, port = '0', code?: string) {
   const ran = spawnSync(
     'docker',
-    ['run', '--rm', '-u', 'root', '-v', '/var/run/docker.sock:/var/run/docker.sock', '-e', 'FLOQIX_NAME=check-host', '-e', `FLOQIX_CONTAINER=${container}`, '-e', `FLOQIX_PORT=${port}`, NAME, 'setup', key],
-    { encoding: 'utf8' },
+    [
+      'run',
+      ...(code ? ['-i'] : []),
+      '--rm',
+      '-u',
+      'root',
+      '-v',
+      '/var/run/docker.sock:/var/run/docker.sock',
+      '-e',
+      'FLOQIX_NAME=check-host',
+      '-e',
+      `FLOQIX_CONTAINER=${container}`,
+      '-e',
+      `FLOQIX_PORT=${port}`,
+      NAME,
+      'setup',
+      key,
+    ],
+    { encoding: 'utf8', input: code ? `${code}\n` : undefined },
   );
   if (ran.error) throw new Error(`Couldn't run docker: ${ran.error.message}`);
   return { status: ran.status, printed: `${ran.stdout}${ran.stderr}` };
@@ -147,6 +167,27 @@ function ssh(
     timeout: 30000,
   });
   return { status: ran.status, stdout: ran.stdout, stderr: ran.stderr };
+}
+
+// Pairs with container's SSH server from the check's own container as the app does the
+// first time it reaches a host: it signs in with the key at file there, trusting the key
+// the server shows, which ssh keeps in a known_hosts file of its own, says hello and asks
+// the host server to prove the code it was given for key, for a nonce of its own. Gives
+// what the host server answered to pair, the key ssh was shown, and the nonce.
+function pairWith(container: string, file: string, key: string) {
+  const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
+  docker(['exec', NAME, 'rm', '-f', '/tmp/known_hosts_pairing']);
+  const nonce = randomBytes(16).toString('hex');
+  const pair = `${JSON.stringify({ id: 2, method: 'pair', params: { key, nonce } })}\n`;
+  const options = ['-F', 'none', '-T', '-i', file, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=/tmp/known_hosts_pairing'];
+  const ran = spawnSync('docker', ['exec', '-i', NAME, 'ssh', ...options, '-o', 'ConnectTimeout=10', '-p', '2222', `claude@${ip}`], {
+    encoding: 'utf8',
+    input: `${HELLO}${pair}`,
+    timeout: 30000,
+  });
+  const answer: unknown = JSON.parse(ran.stdout.split('\n')[1] ?? 'null');
+  const shown = docker(['exec', NAME, 'cat', '/tmp/known_hosts_pairing']).trim().split(/\s+/).slice(1, 3).join(' ');
+  return { answer, shown, nonce };
 }
 
 // Runs one check (run), and says how it went.
@@ -273,6 +314,20 @@ async function main() {
     assert.equal(docker(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim(), id);
     assert.equal(docker(['exec', SETUP_CONTAINER, 'grep', '-c', 'floqix-app', '/var/lib/host-server/ssh/authorized_keys']).trim(), '2');
     for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SETUP_CONTAINER, hostKey, file).status, 0, file);
+  });
+
+  await check('pairs with an app whose snippet pipes setup a one-time code, which the host proves once', () => {
+    const keyC = makeAppKey('/tmp/app_c');
+    const code = randomBytes(16).toString('hex');
+    const ran = setup(keyC, SETUP_CONTAINER, '0', code);
+    assert.equal(ran.status, 0, ran.printed);
+    assert.match(ran.printed, /container is ready, with its SSH server on port \d+/);
+    assert.doesNotMatch(ran.printed, /claude@/);
+    const paired = pairWith(SETUP_CONTAINER, '/tmp/app_c', keyC);
+    assert.equal(paired.shown, hostKey);
+    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey) } });
+    const again = pairWith(SETUP_CONTAINER, '/tmp/app_c', keyC);
+    assert.match(JSON.stringify(again.answer), /No pairing code is kept for this key/);
   });
 
   await check('makes a container from before again, with its volumes and settings, or leaves it be when the port is taken', () => {
