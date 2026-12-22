@@ -1,8 +1,9 @@
 # Publishes a version when its tag, such as v1.0.0, is pushed (see "Versions" in
 # CLAUDE.md): the host's container image, then a GitHub release of the version that
-# carries the app's installers for Windows, macOS and Linux. The release comes last, once
-# the image is published and every installer is made, so a version that fails anywhere
-# gets no release.
+# carries the app's installers for Windows, macOS and Linux, with the update files that an
+# installed copy reads to install the version in place of the one it runs. The release
+# comes last, once the image is published and every installer is made, so a version that
+# fails anywhere gets no release.
 #
 # Started by hand on a branch, from its Actions page or with gh workflow run release.yml
 # --ref <branch>, it only makes the installers, to try them without making a version, and
@@ -149,6 +150,12 @@ jobs:
           $unsigned = Get-ChildItem -Recurse -Include *.exe, *.dll | Get-AuthenticodeSignature | Where-Object Status -ne Valid
           if ($unsigned) { $unsigned | Format-List Path, Status, StatusMessage; exit 1 }
 
+      # The installers, and beside them the update files that electron-builder writes (see
+      # publish in ui/electron-builder.ts), which an installed copy reads to install the
+      # version in place of its own (see ui/src/lib/updateInstaller.main.ts): each system's
+      # update file, such as latest.yml for Windows and latest-linux.yml for Linux, which
+      # names its installers with their SHA-512, and the block maps, with which a later
+      # update downloads only what changed.
       - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ runner.os }}
@@ -157,15 +164,18 @@ jobs:
             ui/release/*.dmg
             ui/release/*.deb
             ui/release/*.AppImage
+            ui/release/latest*.yml
+            ui/release/*.blockmap
           if-no-files-found: error
 
-  # The version's release, with every system's installers, and notes that GitHub writes
-  # from what changed since the release before, under a paragraph that says Floqix is in
-  # early development (--notes, which gh puts above the notes it has GitHub write). It's
-  # a paragraph, not a list item, as the app's What's new lists only the notes' list
-  # items (see ui/src/lib/releaseCheck.main.ts). As the user chose, the release's title
-  # says so too, such as "v1.4.0 (early development)", which the Releases list shows,
-  # while its tag stays the version alone, as the app and the website read the tag.
+  # The version's release, with every system's installers and update files, and notes
+  # that GitHub writes from what changed since the release before, under a paragraph that
+  # says Floqix is in early development (--notes, which gh puts above the notes it has
+  # GitHub write). It's a paragraph, not a list item, as the app's What's new lists only
+  # the notes' list items (see ui/src/lib/releaseCheck.main.ts). As the user chose, the
+  # release's title says so too, such as "v1.4.0 (early development)", which the Releases
+  # list shows, while its tag stays the version alone, as the app and the website read the
+  # tag, and an installed copy finds the version's update files under it.
   release:
     needs: [image, installers]
     if: github.ref_type == 'tag'
