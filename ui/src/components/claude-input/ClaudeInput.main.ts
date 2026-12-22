@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { WebContents } from 'electron';
-import type { ForkPoint, PermissionMode, SendResult } from '../../lib/bridge.ts';
+import type { ForkPoint, ModelPick, PermissionMode, SendResult } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import type { HostConnection } from '../../lib/host-connection/hostConnection.main.ts';
 import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
@@ -13,6 +13,7 @@ import { Attachments, type MessageContent } from './lib/attachments/attachments.
 import { ClaudePermissions } from './claudePermissions.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
+import { ModelPicks } from './lib/modelPicks.main.ts';
 import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
@@ -67,9 +68,9 @@ const runs = new Map<string, Run>();
 
 // Has the chat of the tab numbered tabId's claude answer a message (prompt), with any
 // files attached to it (their paths on disk; images go inside the message, see
-// Attachments.messageContent in attachments.main.ts), in the given permission mode, in a
-// run with the page's ID runId (see runs above). What comes of it goes to the page
-// (sender), as TabClaude says.
+// Attachments.messageContent in attachments.main.ts), in the given permission mode, with
+// the model and effort level picked (pick), in a run with the page's ID runId (see runs
+// above). What comes of it goes to the page (sender), as TabClaude says.
 //
 // The chat's claude takes the message when it works in the session the chat goes on in
 // (sessionId, the session of the chat's last answer) and the chat's folder (cwd).
@@ -93,6 +94,7 @@ async function askClaude(
   sessionId: string | null,
   forkFrom: ForkPoint | null,
   permissionMode: PermissionMode,
+  pick: ModelPick,
   files: string[] = [],
   cwd: string | undefined = undefined,
   formerFolders: string[] = [],
@@ -127,8 +129,8 @@ async function askClaude(
     claude.end();
     claude = undefined;
   }
-  claude ??= TabClaude.start(tabId, sender, cwd, host, permissionMode, sessionId, forkFrom, (adoptedId, adopted) => runs.set(adoptedId, adopted));
-  claude.ask(sender, runId, run, content, permissionMode);
+  claude ??= TabClaude.start(tabId, sender, cwd, host, permissionMode, pick, sessionId, forkFrom, (adoptedId, adopted) => runs.set(adoptedId, adopted));
+  claude.ask(sender, runId, run, content, permissionMode, pick);
 }
 
 // What a message (prompt) with the files attached to it (their paths on disk) says to
@@ -209,18 +211,22 @@ SessionStore.onChatDeleted((tabId) => {
 // null, or missing, from a session that isn't a fork waiting for its first message, and
 // formerFolders empty, or missing, from one that isn't a fork in a worktree of its own.
 // hostId is the number of the host the session is on, and null, or missing, from one on
-// this computer.
-Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, files, cwd, formerFolders, hostId }) => {
+// this computer. pick is missing from a page that doesn't know of picking a model, which
+// leaves both to Claude Code's settings.
+Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId }) => {
   if (typeof runId !== 'string' || !UUID.test(runId) || runs.has(runId)) return { error: "The app couldn't tell which run this is." };
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab the message is in." };
   if (forkFrom != null && !isForkPoint(forkFrom)) return { error: "The app couldn't tell where the session was forked from." };
+  const picked = pick ?? ModelPicks.NONE;
+  const unknownPick = ModelPicks.problemWith(picked);
+  if (unknownPick) return { error: unknownPick };
   const former = formerFolders ?? [];
   if (!Array.isArray(former) || !former.every((folder) => typeof folder === 'string' && path.isAbsolute(folder))) {
     return { error: "The app couldn't tell which folders the session was forked from." };
   }
   const host = hostId == null ? undefined : HostConnections.of(hostId);
   if (hostId != null && !host) return { error: "The app doesn't know the host this session is on." };
-  askClaude(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, files, cwd ?? undefined, former, host);
+  askClaude(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, picked, files, cwd ?? undefined, former, host);
   return {};
 });
 Bridge.handle('claude:steer', (_event, { runId, messageId, prompt, files }) => steerClaude(runId, messageId, prompt, files));

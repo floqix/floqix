@@ -1,7 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
-import type { ContextReading, PermissionMode, PermissionRequest, SentFile } from '@/lib/bridge';
+import type { ContextReading, ModelPick, PermissionMode, PermissionRequest, SentFile } from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
@@ -10,7 +10,8 @@ import { CommandsPill } from './components/CommandsPill';
 import { AttachedFiles } from './components/attached-files/AttachedFiles';
 import { ContextMeter } from './components/context-meter/ContextMeter';
 import { EditingQueuedMessage } from './components/EditingQueuedMessage';
-import { ModelLabel } from './components/ModelLabel';
+import { EffortPicker } from './components/effort-picker/EffortPicker';
+import { ModelPicker } from './components/model-picker/ModelPicker';
 import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';
@@ -24,10 +25,12 @@ import { SendKeys } from './lib/sendKeys';
 import { TextBoxContents } from './lib/textBoxContents';
 
 // The box you type a message into. Enter, or a click on the arrow button, hands the
-// message, the permission mode picked beside the button and the files attached to it
-// to onSend, and empties the box. The mode stays as picked for the next message, and can
-// change while Claude works. A new box starts in the mode last picked in any chat, even
-// in an earlier run (see PermissionModePicker).
+// message, the permission mode picked beside the button, the files attached to it, and
+// the model and effort level picked after the context meter (see ModelPicker and
+// EffortPicker) to onSend, and empties the box. The mode, the model and the effort level
+// stay as picked for the next message, and can change while Claude works. A new box
+// starts in the mode, and with the model and effort level, last picked in any chat, even
+// in an earlier run (see PermissionModePicker and LastPick).
 //
 // While Claude works (working), what you send is queued (see ClaudeInput), and the
 // button says so. The queue (queue, the next first) shows over the box (QueuedMessages),
@@ -72,14 +75,16 @@ import { TextBoxContents } from './lib/textBoxContents';
 // subagent, the button that opens the chat's map of them, with how many are at work and
 // their state (agents), through onOpenAgentMap (see AgentsPill), and once it has run a
 // command in the background, the button that opens the popup of those, with how many run
-// and their state (commands), through onOpenCommands (see CommandsPill), then the model
-// Claude works with and its effort level (see ModelLabel), and then a warning once your
-// account nears its usage limit (see UsageLimitSign).
+// and their state (commands), through onOpenCommands (see CommandsPill), then the pickers
+// of the model Claude works with and its effort level (see ModelPicker and
+// EffortPicker), and then a warning once your account nears its usage limit (see
+// UsageLimitSign).
 //
-// What you're writing, its files and the mode picked are kept for the chat of the tab
-// numbered tabId as they change (see TextBoxContents), so a box that starts over
-// with its chat, as when a change to its code is hot-loaded under npm run dev, has them
-// still. An edit of a queued message ends then, and leaves the message as it was.
+// What you're writing, its files, the mode picked, and the model and effort level picked
+// are kept for the chat of the tab numbered tabId as they change (see TextBoxContents),
+// so a box that starts over with its chat, as when a change to its code is hot-loaded
+// under npm run dev, has them still. An edit of a queued message ends then, and leaves
+// the message as it was.
 //
 // While the chat can't send (unavailable, saying why, such as while its session's host
 // is offline), the box says why in place of its hint, and keeps what you write, but
@@ -109,7 +114,7 @@ interface TextBoxProps {
   onOpenAgentMap: () => void;
   commands: CommandsSummary | undefined;
   onOpenCommands: () => void;
-  onSend: (text: string, permissionMode: PermissionMode, files: SentFile[]) => void;
+  onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
   onEditQueued: (id: string) => void;
@@ -161,6 +166,7 @@ export function TextBox({
   const draft = contents.draft();
   const files = contents.files();
   const permissionMode = contents.permissionMode();
+  const pick = contents.pick();
   const [dragging, setDragging] = useState(false);
   // Whether Ctrl/Cmd is held down in the box, which makes the button steer.
   const [modifierHeld, setModifierHeld] = useState(false);
@@ -186,7 +192,7 @@ export function TextBox({
 
   function send() {
     if (!sendable || unavailable !== undefined) return;
-    onSend(text, permissionMode, MessageFiles.asSent(files));
+    onSend(text, permissionMode, MessageFiles.asSent(files), pick);
     // The pictures go with the message, which shows them, so they're kept.
     contents.clear();
     recentSend.record();
@@ -372,8 +378,9 @@ export function TextBox({
           className="mx-3 mt-3 block max-h-[calc(10lh+16px)] w-[calc(100%-24px)] resize-none bg-transparent px-4 py-2 text-prompt text-foreground outline-none field-sizing-content [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] placeholder:text-muted-foreground"
         />
         {/* The row under the text, 12px in from the box's corners: the message tools,
-            the + and 2px on the context meter and the usage-limit sign, then the
-            permission mode picker and, 6px on, the send button. The send button stays
+            the + and 2px on the context meter, the model and effort pickers and the
+            usage-limit sign, then the permission mode picker and, 6px on, the send
+            button. The send button stays
             disabled while there's nothing to send, or while a steer is on its way; as
             Stop, while Claude is stopping. */}
         <div className="flex items-center gap-1.5 px-3 pb-3">
@@ -382,7 +389,8 @@ export function TextBox({
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
-            <ModelLabel />
+            <ModelPicker model={pick.model} onChange={contents.setModel} />
+            <EffortPicker model={pick.model} effort={pick.effort} onChange={contents.setEffort} />
             <UsageLimitSign />
           </div>
           <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
