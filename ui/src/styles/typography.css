@@ -447,6 +447,8 @@
      semibold while unread),
      src/components/sidebar/components/SectionHeading.tsx (the "Sessions" and "Projects" headings,
      medium, or semibold while a session under them is unread),
+     src/components/sidebar/components/TasksSection.tsx (the "Tasks" heading
+     under them, medium),
      src/components/sidebar/components/PerformanceRow.tsx (the Performance
      row at the sidebar's foot, medium),
      src/components/sidebar/components/SkillsRow.tsx (the Skills row over it,

@@ -1,6 +1,13 @@
 # Sidebar
 
-The left sidebar, with its two sections, Sessions and Projects, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
+The left sidebar, with its three sections, Sessions, Projects and Tasks, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it, but for Tasks' (see TasksSection).
+
+## TasksSection
+
+The Tasks section, under Projects, a place kept for tasks: tickets you write for Claude, as a Jira issue is for a teammate, which come later.
+
+- As the user asked, for now it's an empty placeholder: the Tasks heading alone, with no + and nothing under it. It has no chevron either, as nothing folds under it, as the Performance row has none, and pointing at it changes nothing.
+- A design review of how a task and the sessions Claude works on it in could fit together came before the user asked for the placeholder, with no pick made. It's in the commit that added it, `d8a3ca45`.
 
 ## PerformanceRow
 
