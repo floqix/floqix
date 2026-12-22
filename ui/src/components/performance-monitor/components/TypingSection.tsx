@@ -1,4 +1,4 @@
-import { METER_FILLS, MeterBar, type MeterTone } from '@/components/performance-monitor/components/MeterBar';
+import { METER_FILLS, MeterBar, type MeterTone } from '@/components/common/MeterBar';
 import { MonitorRow, TONE_TEXT } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';

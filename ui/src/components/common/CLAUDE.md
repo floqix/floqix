@@ -12,6 +12,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
 - `CopyButton`, in `copy-button/`, which copies a message's text.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋯.
+- `MeterBar`, a thin round-ended bar filled by its parts' shares, such as the Performance page's and Settings' Usage tab's.
 - `Checkbox`, such as each skill's in the Skills page's Add skills popup, and `RadioItem`, a radio button drawn as the checkbox, round, such as each copy of a skill there.
 - In `dialog/`, `Dialog`, the popup every dialog is drawn in, and `ConfirmDialog`, the one that asks before something can't be undone.
 - `ErrorBoundary`, in `error-boundary/`, what takes the place of a part of the app that crashed.
