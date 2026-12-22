@@ -10,21 +10,16 @@
 //   which electron-builder marks with a package-type file in the app's resources,
 //   installs the new .deb with dpkg, through the system's password prompt, as the user
 //   agreed. The AppImage counts first, as one built beside the .deb carries that file too.
-// - macOS: electron-updater downloads the version's zip and hands it to Squirrel.Mac, the
-//   framework Electron apps update themselves with there, which installs it as the app
-//   restarts or quits. As the user asked, Macs update in place too, once the release
-//   workflow signs every Mac build with the user's Developer ID (see "Signing on macOS" in
-//   ui/CLAUDE.md), as Squirrel.Mac takes only a version signed with the same Developer ID
-//   as the one running. A copy signed only ad hoc, as npm run installers makes one on a
-//   Mac, fails to install a version, and offers its release on GitHub then. Once
-//   Squirrel.Mac has the version, it installs it as the app quits even if you then close
-//   its banner, as it can't let go of it.
+// - macOS: none yet, as the user agreed. electron-updater installs there through
+//   Squirrel.Mac, which takes only a version signed with the same Developer ID as the one
+//   running, and the app is signed only ad hoc (see electron-builder.ts), so Update opens
+//   the version's release on GitHub there, to download it.
 // A copy run from source installs none on any system: it's updated with git.
 //
 // It needs nothing from Electron, so its test runs in Node.
 
 // electron-updater's updater for each way a copy can install a version in place.
-export type UpdaterName = 'nsis' | 'mac' | 'app-image' | 'deb';
+export type UpdaterName = 'nsis' | 'app-image' | 'deb';
 
 export class UpdaterKind {
   // The updater for a copy of the app running on system, Node's name for it, such as
@@ -35,7 +30,6 @@ export class UpdaterKind {
   static of(system: string, packaged: boolean, appImage: string | undefined, packageType: string | undefined): UpdaterName | null {
     if (!packaged) return null;
     if (system === 'win32') return 'nsis';
-    if (system === 'darwin') return 'mac';
     if (system !== 'linux') return null;
     if (appImage) return 'app-image';
     return packageType === 'deb' ? 'deb' : null;

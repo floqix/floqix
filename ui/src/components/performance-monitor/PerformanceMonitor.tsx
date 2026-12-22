@@ -34,7 +34,7 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 //   - React renders: how often each part of the app rendered, under the dev server.
 // - Processes, what the app uses, live:
 //   - CPU: how busy the computer and the app are, in graphs over two minutes.
-//   - Processes: the app's processes, each one's CPU and memory.
+//   - Processes: the app's processes and each claude it started, each one's CPU and memory.
 //   - Main process: how late it runs, and the messages between it and the page.
 // - Setup, how the app runs, now:
 //   - Setup: how the app runs, such as from the dev server or with DevTools open.

@@ -1,5 +1,6 @@
 // Tests for how the app starts claude (claudeCommand.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { test } from 'node:test';
 import { ClaudeCommand } from './claudeCommand.main.ts';
 
@@ -66,6 +67,41 @@ function claudeIsMissing() {
     child.on('close', () => resolve(false));
   });
 }
+
+// The Performance page measures the claude processes the app started that still run (see
+// BusyMeasures). Skipped where claude isn't installed.
+test('a claude it starts counts as running', { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
+
+  // When
+  const child = ClaudeCommand.spawn(['--version']);
+  child.stdout.resume();
+  child.stderr.resume();
+
+  // Then
+  assert.equal(ClaudeCommand.running().includes(child.pid ?? -1), true);
+});
+
+test("a claude that has exited doesn't count as running", { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const child = ClaudeCommand.spawn(['--version']);
+  child.stdout.resume();
+  child.stderr.resume();
+
+  // When
+  await once(child, 'exit');
+
+  // Then
+  assert.equal(ClaudeCommand.running().includes(child.pid ?? -1), false);
+});
 
 // Whether a line claude printed is its answer to the request below.
 function isSettingsAnswer(line: string) {
