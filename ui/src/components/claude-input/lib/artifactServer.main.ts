@@ -39,6 +39,16 @@ export class ArtifactServer {
   static readonly TOOL = 'report_artifact';
   static readonly TOOL_NAME = `mcp__${ArtifactServer.NAME}__${ArtifactServer.TOOL}`;
 
+  // What the server is for, as the Skills page says it under its name, where it lists the
+  // app's own MCP servers (see SystemMcpServers in skills-page's
+  // lib/systemMcpServers.main.ts).
+  static readonly DESCRIPTION =
+    "Lets Claude show you what it made in a chat, each commit it makes and each pull request it opens, in the chat's side panel.";
+
+  // What Claude reads of when and how to call the tool, which the Skills page shows too.
+  static readonly TOOL_DESCRIPTION =
+    "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, or a pull request you opened. Call it once for each, right after git or gh says it's done, with the hash or the address it printed. Calling it again for the same commit or pull request updates what the panel shows rather than adding another. It changes nothing in the repository or on GitHub.";
+
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
 
@@ -59,8 +69,7 @@ export class ArtifactServer {
     name: ArtifactServer.TOOL,
     annotations: { title: 'Report an artifact', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { 'anthropic/alwaysLoad': true },
-    description:
-      "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, or a pull request you opened. Call it once for each, right after git or gh says it's done, with the hash or the address it printed. Calling it again for the same commit or pull request updates what the panel shows rather than adding another. It changes nothing in the repository or on GitHub.",
+    description: ArtifactServer.TOOL_DESCRIPTION,
     inputSchema: {
       type: 'object',
       properties: {
