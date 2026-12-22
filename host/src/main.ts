@@ -13,7 +13,7 @@
 // they're set, as the tests set them. The container leaves them to the defaults below.
 import net from 'node:net';
 import { Processes } from './processes/processes.ts';
-import { Server } from './server.ts';
+import { Server } from './server/server.ts';
 import { Setup } from './setup.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
-import { Processes } from './processes/processes.ts';
-import { Protocol, type Response } from './protocol.ts';
+import { Processes } from '../processes/processes.ts';
+import { Protocol, type Response } from '../protocol.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../testing.ts';
 
 // A server for the test t, which runs the stand-in for claude, at a socket of its own
 // (at). It's closed, and its processes ended, when the test ends.

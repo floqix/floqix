@@ -100,7 +100,7 @@ export class HostServerCommand {
 }
 ```
 
-- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `host/src/server.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
+- The same goes for such an object kept in a field or a list rather than handed back. Often the object that keeps it can do its job itself: `Connection`, in `host/src/server/server.ts`, is the `Listener` that the processes it follows send their events to, rather than keeping an object literal with a `send` of its own.
 - The class follows "Classes": a file of its own, named after it, in the app in the `lib/` of what uses it. Choose its name afresh, for what it is (see "Choosing names"), rather than keep the helper's.
 - A constructor can't wait, so when making the object has to, as a connection waits until it has connected, a static method makes it and resolves with it: `await RecordingConnection.open(at)`.
 - Don't spread an instance into an object literal to add to it, as `{ ...store, request, close }` did: extend its class, or keep the instance in a field.

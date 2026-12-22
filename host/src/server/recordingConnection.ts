@@ -4,11 +4,11 @@
 // request and resolves with its answer (request), or a line of its own (raw).
 import { once } from 'node:events';
 import net from 'node:net';
-import { EventRecorder } from './eventRecorder.ts';
-import { IdSource } from './idSource.ts';
-import type { EventMessage } from './interfaces/EventMessage.ts';
-import type { Requests } from './interfaces/Requests.ts';
-import type { Method, Response } from './protocol.ts';
+import { EventRecorder } from '../eventRecorder.ts';
+import { IdSource } from '../idSource.ts';
+import type { EventMessage } from '../interfaces/EventMessage.ts';
+import type { Requests } from '../interfaces/Requests.ts';
+import type { Method, Response } from '../protocol.ts';
 
 export class RecordingConnection extends EventRecorder {
   readonly socket: net.Socket;
