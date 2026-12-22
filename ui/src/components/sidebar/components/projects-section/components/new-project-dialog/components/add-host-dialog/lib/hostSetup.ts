@@ -23,28 +23,30 @@ type SystemGuide = {
 // is short and the same on each system, with the work in the container's image: it runs
 // host-server setup from the image GitHub publishes (see host/src/setup.ts, at the
 // repository's root), which starts the app's container there, or makes it again from the
-// newest image, with its volumes, lets the app's own key in to the container's SSH server,
-// to run the app's connect command alone, and prints the line to paste in the popup's last
-// step (see HostLine). setup runs in a container of its own, as root, with Docker's
-// socket, which is all it needs of the host, so nothing on the host's own system changes
-// but its containers, and no step needs an administrator but Docker's own install. On
-// Linux, the snippet installs Docker first if it isn't there. Each line is short enough
-// for the popup to show whole but the key's, and the snippet goes on the clipboard on one
-// line (oneLine).
+// newest image, with its volumes, with its SSH server on the port you gave the popup,
+// and lets the app's own key in to that server, to run the app's connect command alone.
+// With the key goes a one-time pairing code (newCode), which the snippet pipes setup,
+// so it never shows in the host's list of what's running, and which the host proves the
+// first time the app connects, before the app trusts its key (see HostPairing). setup
+// runs in a container of its own, as root, with Docker's socket, which is all it needs of
+// the host, so nothing on the host's own system changes but its containers, and no step
+// needs an administrator but Docker's own install. On Linux, the snippet installs Docker
+// first if it isn't there. Each line is short enough for the popup to show whole but the
+// key's, and the snippet goes on the clipboard on one line (oneLine).
 export class HostSetup {
   // The container's image, as GitHub publishes it (see "Versions" in host/CLAUDE.md):
   // the newest version, which --pull always fetches each time the snippet runs.
   static readonly IMAGE = 'ghcr.io/floqix/floqix';
 
-  // The port the container's SSH server is published on, which a cloud's firewall must
-  // let in (see host/src/ssh.ts).
+  // The port the container's SSH server is published on unless the popup is given
+  // another, which a cloud's firewall must let in (see host/src/ssh.ts).
   static readonly PORT = 2222;
 
   // The systems, in the order their tiles show.
   static readonly SYSTEMS: readonly HostSystem[] = ['linux', 'macos', 'windows'];
 
   // What each snippet does, after Docker's install on Linux.
-  private static readonly DOES = 'starts the container, lets this app in, and prints the line to paste below.';
+  private static readonly DOES = 'starts the container, with its SSH server on the port above, and lets this app in.';
 
   // The guides. A host in a cloud, most likely on Linux, takes the port only once its
   // firewall lets it in, such as an AWS security group, and a PC on the app's network
@@ -57,7 +59,7 @@ export class HostSetup {
       pasteInto: 'a terminal',
       shell: 'Terminal',
       needsDockerDesktop: false,
-      does: `It installs Docker if it isn't there, then ${HostSetup.DOES} On AWS or another cloud, let in TCP port ${HostSetup.PORT} first, as in its security group.`,
+      does: `It installs Docker if it isn't there, then ${HostSetup.DOES} On AWS or another cloud, let the port in first, as in its security group.`,
     },
     macos: {
       name: 'macOS',
@@ -79,21 +81,31 @@ export class HostSetup {
     },
   };
 
-  // The snippet that sets up a host on system and lets in the app's public key (appKey,
-  // as AppKey gives it: "ssh-ed25519 AAAA… floqix-app"), which has a line of its own, the
-  // one too long for the popup to show whole. It's docker run, an argument or two a line,
-  // each line but the last ending in the shell's mark that the command goes on: \, or
-  // PowerShell's backtick. $(hostname) is the host's name, which the container can't see,
-  // in bash, zsh and PowerShell alike, for the line setup prints. On Linux, Docker needs
-  // sudo, as a login isn't in the docker group, which would make it root.
-  static snippet(system: HostSystem, appKey: string) {
+  // A new pairing code for a snippet: 16 random bytes, in hex, as the host takes it (see
+  // host/src/pairing.ts).
+  static newCode() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  // The snippet that sets up a host on system, with the container's SSH server on port,
+  // and lets in the app's public key (appKey, as AppKey gives it: "ssh-ed25519 AAAA…
+  // floqix-app"), which has a line of its own, the one too long for the popup to show
+  // whole, with the pairing code (code), which it pipes setup: echo's in bash and zsh, and
+  // a string's in PowerShell, which docker run -i hands setup. The pipe goes on to docker
+  // run's line in each shell, and docker run goes on with its arguments, an argument or
+  // two a line, each line but the last ending in the shell's mark that the command goes
+  // on: \, or PowerShell's backtick. The port goes in only when it isn't 2222. On Linux,
+  // Docker needs sudo, as a login isn't in the docker group, which would make it root.
+  static snippet(system: HostSystem, appKey: string, code: string, port: number) {
     const lineContinuation = system === 'windows' ? '`' : '\\';
     const install = system === 'linux' ? ['command -v docker >/dev/null ||', '  curl -fsSL https://get.docker.com | sudo sh'] : [];
+    const publish = port === HostSetup.PORT ? [] : [`  -e FLOQIX_PORT=${port} ${lineContinuation}`];
     return [
       ...install,
-      `${system === 'linux' ? 'sudo ' : ''}docker run --rm --pull always -u root ${lineContinuation}`,
+      `${system === 'windows' ? `'${code}'` : `echo ${code}`} |`,
+      `  ${system === 'linux' ? 'sudo ' : ''}docker run -i --rm --pull always -u root ${lineContinuation}`,
       `  -v /var/run/docker.sock:/var/run/docker.sock ${lineContinuation}`,
-      `  -e "FLOQIX_NAME=$(hostname)" ${lineContinuation}`,
+      ...publish,
       `  ${HostSetup.IMAGE} setup ${lineContinuation}`,
       `  "${appKey}"`,
     ].join('\n');

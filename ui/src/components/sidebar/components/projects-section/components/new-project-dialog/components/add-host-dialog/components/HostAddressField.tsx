@@ -7,21 +7,21 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// How the app reaches a host, in the Add a host popup: localhost, or the line a host's
-// snippet printed (see HostLine), with its label, the field, and under it hint, or what's
-// wrong with it (problem) once Add host has checked it. Each change goes to onChange, and
-// ref to the field, for the popup to focus. With underStep, the field sits under a step
-// whose title asks for it, so it shows no label of its own.
+// How the app reaches a host that runs its container already, in the Add a host popup's
+// Existing host: localhost, for the container on this computer, with its label, the
+// field, and under it hint, or what's wrong with it (problem) once Add host has checked
+// it. It takes a line an older host's snippet printed too (see HostLine), but doesn't
+// ask for one, as a host's snippet now lets the app in by itself (see New host). Each
+// change goes to onChange, and ref to the field, for the popup to focus.
 interface HostAddressFieldProps {
   ref?: Ref<HTMLInputElement>;
   value: string;
   hint: string;
   problem: string | undefined;
-  underStep?: boolean;
   onChange: (value: string) => void;
 }
 
-export function HostAddressField({ ref, value, hint, problem, underStep = false, onChange }: HostAddressFieldProps) {
+export function HostAddressField({ ref, value, hint, problem, onChange }: HostAddressFieldProps) {
   const id = useId();
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -30,11 +30,9 @@ export function HostAddressField({ ref, value, hint, problem, underStep = false,
 
   return (
     <div className="flex flex-col gap-2">
-      {!underStep && (
-        <label htmlFor={id} className={LABEL}>
-          Address
-        </label>
-      )}
+      <label htmlFor={id} className={LABEL}>
+        Address
+      </label>
       <input
         ref={ref}
         id={id}
@@ -42,8 +40,7 @@ export function HostAddressField({ ref, value, hint, problem, underStep = false,
         onChange={handleChange}
         autoComplete="off"
         spellCheck={false}
-        placeholder="localhost, or the line the snippet printed"
-        aria-label={underStep ? 'Address' : undefined}
+        placeholder="localhost"
         aria-invalid={problem ? true : undefined}
         aria-describedby={`${id}-note`}
         className={FIELD}

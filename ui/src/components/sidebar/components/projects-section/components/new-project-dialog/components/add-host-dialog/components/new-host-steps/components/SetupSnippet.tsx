@@ -14,16 +14,19 @@ import type { AppKeyResult } from '@/lib/bridge';
 // sideways with a thin scrollbar should a line not fit. It shows over several lines, but
 // goes on the clipboard on one (see HostSetup.oneLine), from the copy button or as a
 // copy of what's selected in it. The snippet lets in the app's own public key (appKey),
-// so it shows once the main process has it; when it couldn't make it, what went wrong
-// shows in its place, in 12px red.
+// with the one-time pairing code (code), and publishes the container's SSH server on
+// port, so it shows once the main process has the key; when it couldn't make it, what
+// went wrong shows in its place, in 12px red.
 interface SetupSnippetProps {
   system: HostSystem;
   appKey: AppKeyResult | undefined;
+  code: string;
+  port: number;
 }
 
-export function SetupSnippet({ system, appKey }: SetupSnippetProps) {
+export function SetupSnippet({ system, appKey, code, port }: SetupSnippetProps) {
   const guide = HostSetup.GUIDES[system];
-  const snippet = appKey?.key === undefined ? undefined : HostSetup.snippet(system, appKey.key);
+  const snippet = appKey?.key === undefined ? undefined : HostSetup.snippet(system, appKey.key, code, port);
 
   // A copy of what's selected in the snippet puts it on one line too. A selection that
   // reaches outside the snippet copies as it would anywhere else.
