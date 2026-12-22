@@ -4,9 +4,9 @@
 // stand-in for the model's API. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
-import type { Task } from './interfaces/Task.ts';
+import type { Task } from './Task.ts';
 
 const COMMAND: Task = { id: 'b2gojv064', run: '0mxct1ahd-7141334e' };
 const OTHER_COMMAND: Task = { id: 'b6ptizd7v', run: '0mxct7ue0-84e5b5b4' };

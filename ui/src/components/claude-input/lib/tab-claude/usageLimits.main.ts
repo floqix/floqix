@@ -3,9 +3,9 @@
 // during a turn, for each answer of a chat's runs (see TabClaude in tabClaude.main.ts).
 // AccountUsage, in accountUsage.ts beside ClaudeInput.tsx, shares it with every chat, and
 // UsageLimitSign shows it.
-import type { UsageLimit } from '../../../lib/bridge.ts';
-import type { RateLimitInfo } from './interfaces/RateLimitInfo.main.ts';
-import type { RateLimitWindow } from './interfaces/RateLimitWindow.main.ts';
+import type { UsageLimit } from '../../../../lib/bridge.ts';
+import type { RateLimitInfo } from '../interfaces/RateLimitInfo.main.ts';
+import type { RateLimitWindow } from '../interfaces/RateLimitWindow.main.ts';
 
 // A window of the usage limit as claude reports it, with its name, such as 'five_hour'.
 type NamedReading = RateLimitWindow & { window?: string };

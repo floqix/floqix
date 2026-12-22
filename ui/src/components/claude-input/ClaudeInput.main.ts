@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the runs that each chat beside it
 // (ClaudeInput.tsx) asks for through window.claude (see preload.ts), the messages it steers
 // into them, and stopping them, which the claude the chat works with from one message to
-// the next answers (see TabClaude, in lib/tabClaude.main.ts).
+// the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
 import fs from 'node:fs';
 import path from 'node:path';
 import type { WebContents } from 'electron';
@@ -13,7 +13,7 @@ import { ClaudeSession } from './claudeSession.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
-import { TabClaude } from './lib/tabClaude.main.ts';
+import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../lib/sessionStore.main.ts';
 import type { Run } from './lib/interfaces/Run.main.ts';
 

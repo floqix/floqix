@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts): which of claude's sessions a run of
 // the chat beside it goes on in, whether the folder it works in is there, and what a
 // fork's Claude is told about that folder, for ClaudeInput.main.ts and the claude the chat
-// works with (TabClaude, in lib/tabClaude.main.ts). Where its answers can be forked is
-// ForkPoints's (forkPoints.main.ts). It needs nothing of Electron's, so the tests beside
-// it can load it.
+// works with (TabClaude, in lib/tab-claude/tabClaude.main.ts). Where its answers can be
+// forked is ForkPoints's, beside TabClaude (forkPoints.main.ts). It needs nothing of
+// Electron's, so the tests beside it can load it.
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ForkPoint } from '../../lib/bridge.ts';

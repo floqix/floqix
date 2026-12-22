@@ -11,8 +11,8 @@
 // answer. It needs nothing of Electron's, so the tests beside it can load it.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { ClaudeCli } from './claudeCli.main.ts';
-import { JsonLines } from './jsonLines.main.ts';
+import { ClaudeCli } from '../../claudeCli.main.ts';
+import { JsonLines } from '../../jsonLines.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
 import { MockTurns } from './mockTurns.main.ts';

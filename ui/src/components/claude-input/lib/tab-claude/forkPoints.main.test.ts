@@ -2,7 +2,7 @@
 // are written as claude prints them in stream-json. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';

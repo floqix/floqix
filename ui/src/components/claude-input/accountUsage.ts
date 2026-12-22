@@ -2,10 +2,10 @@ import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { UsageLimit } from '@/lib/bridge';
 
 // How close your account is to its usage limit, as Claude's latest answer in any chat
-// reported it (see UsageLimits in src/components/claude-input/lib/usageLimits.main.ts):
-// { percent, window, resetsAt }, or undefined until an answer has said. One reading for
-// the whole app, as the limit is the account's: every chat's text box shows the same
-// one.
+// reported it (see UsageLimits in
+// src/components/claude-input/lib/tab-claude/usageLimits.main.ts): { percent, window,
+// resetsAt }, or undefined until an answer has said. One reading for the whole app, as
+// the limit is the account's: every chat's text box shows the same one.
 //
 // One AccountUsage keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it

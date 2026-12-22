@@ -2,7 +2,7 @@
 // subagents in the background, and which of them have ended without Claude having been
 // told yet, for TabClaude (tabClaude.main.ts). It needs nothing of Electron's, so the
 // test beside it can load it.
-import type { StreamMessage } from './interfaces/StreamMessage.main.ts';
+import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';
 
 // Follows, from what claude prints (read each message, as ClaudeSteps in
 // claudeSteps.main.ts does), the tasks it runs in the background, commands and

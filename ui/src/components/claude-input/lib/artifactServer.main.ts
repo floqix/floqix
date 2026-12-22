@@ -15,13 +15,13 @@
 // mcp__floqix__report_artifact.
 //
 // Not hooked up yet: no chat's claude is started with the server. Hooking it up, in
-// TabClaude (tabClaude.main.ts beside this file), takes three things: start claude with
-// args(), among the arguments its constructor gives it; in its handleRequest, answer a
-// request the server handles (see handles) with answer, whose report tells the chat's
-// page of each artifact, with when, as a run event of type artifact (through
+// TabClaude (tab-claude/tabClaude.main.ts, beside this file), takes three things: start
+// claude with args(), among the arguments its constructor gives it; in its handleRequest,
+// answer a request the server handles (see handles) with answer, whose report tells the
+// chat's page of each artifact, with when, as a run event of type artifact (through
 // ClaudeRuns.tell; see RunEvent in src/lib/bridge.ts), which the chat keeps with its
-// conversation and its side panel shows; and let Claude call the tool without asking
-// you, as it changes nothing, by starting claude with --allowedTools and TOOL_NAME.
+// conversation and its side panel shows; and let Claude call the tool without asking you,
+// as it changes nothing, by starting claude with --allowedTools and TOOL_NAME.
 import path from 'node:path';
 import type { Artifact } from '../../../lib/bridge.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';

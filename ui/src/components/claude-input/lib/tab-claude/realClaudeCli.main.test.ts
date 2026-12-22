@@ -2,7 +2,7 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../claudeCommand.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 
 // Whether a line claude printed is its answer to the request below.
