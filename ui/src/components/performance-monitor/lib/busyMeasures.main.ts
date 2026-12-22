@@ -66,6 +66,8 @@ export class BusyMeasures {
       pid: metric.pid,
       type: metric.type,
       name: metric.name ?? metric.serviceName ?? '',
+      // Already a share of all the computer's cores: Electron divides Chromium's figure,
+      // a share of one core, by how many there are.
       cpu: metric.cpu.percentCPUUsage,
       // Electron gives it in kilobytes.
       memory: metric.memory.workingSetSize * 1024,
