@@ -12,7 +12,7 @@
 // The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
 // they're set, as the tests set them. The container leaves them to the defaults below.
 import net from 'node:net';
-import { Processes } from './processes.ts';
+import { Processes } from './processes/processes.ts';
 import { Server } from './server.ts';
 import { Setup } from './setup.ts';
 import { SetupProblem } from './setupProblem.ts';

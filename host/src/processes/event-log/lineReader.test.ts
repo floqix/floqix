@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { LineReader } from './lineReader.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../../testing.ts';
 
 // The lines of a new file that holds text. The file is closed when the test t ends.
 function linesOf(t: TestContext, text: string) {

@@ -1,8 +1,8 @@
 // A Listener for the tests, which records the events a process sends it, so a test can
 // read them (events) or wait for one (until).
-import { EventRecorder } from './eventRecorder.ts';
-import type { EventMessage } from './interfaces/EventMessage.ts';
-import type { Listener } from './interfaces/Listener.ts';
+import { EventRecorder } from '../eventRecorder.ts';
+import type { EventMessage } from '../interfaces/EventMessage.ts';
+import type { Listener } from '../interfaces/Listener.ts';
 
 export class RecordingListener extends EventRecorder implements Listener {
   send(text: string) {

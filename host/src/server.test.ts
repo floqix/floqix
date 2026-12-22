@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test, type TestContext } from 'node:test';
-import { Processes } from './processes.ts';
+import { Processes } from './processes/processes.ts';
 import { Protocol, type Response } from './protocol.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';

@@ -3,9 +3,9 @@
 // server answers attach with first, and follow(), which sends the listener the events
 // after that one, and then has it get each later one as it comes. The server calls follow
 // just after sending result, in the same turn, so no event comes between.
-import type { Listener } from './interfaces/Listener.ts';
+import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
-import type { ProcessState } from './interfaces/ProcessState.ts';
+import type { ProcessState } from '../interfaces/ProcessState.ts';
 
 export class ListenerAttachment {
   readonly result: ProcessState;

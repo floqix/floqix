@@ -5,8 +5,8 @@ import { test, type TestContext } from 'node:test';
 import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
-import { Refusal } from './refusal.ts';
-import { Testing } from './testing.ts';
+import { Refusal } from '../refusal.ts';
+import { Testing } from '../testing.ts';
 
 // Processes that run the stand-in for claude, kept in a folder of their own (dataDir).
 // Those still running when the test t ends are ended then.

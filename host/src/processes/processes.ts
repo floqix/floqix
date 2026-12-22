@@ -8,17 +8,17 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { EventLog } from './eventLog.ts';
-import type { Exit } from './interfaces/Exit.ts';
-import type { Listener } from './interfaces/Listener.ts';
+import { EventLog } from './event-log/eventLog.ts';
+import type { Exit } from '../interfaces/Exit.ts';
+import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
-import type { ProcessInfo } from './interfaces/ProcessInfo.ts';
-import type { ProcessState } from './interfaces/ProcessState.ts';
+import type { ProcessInfo } from '../interfaces/ProcessInfo.ts';
+import type { ProcessState } from '../interfaces/ProcessState.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
-import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from './protocol.ts';
-import { Refusal } from './refusal.ts';
+import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from '../protocol.ts';
+import { Refusal } from '../refusal.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { FileRange } from './fileRange.ts';
-import { Testing } from './testing.ts';
+import { Testing } from '../../testing.ts';
 
 // A new file that holds text, open to read. It's closed when the test t ends.
 function opened(t: TestContext, text: string) {
