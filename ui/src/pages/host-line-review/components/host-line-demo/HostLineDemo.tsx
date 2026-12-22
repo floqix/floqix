@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { DIALOG_BUTTONS, DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { AddHostButtonLabel } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/AddHostButtonLabel';
 import { HostLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostLine';
 import { DemoHosts, type DemoProblem, type HostPlace, type PrintedAddresses } from '@/pages/host-line-review/lib/demoHosts';
 import { HostParts, type FieldProblem, type SshLine } from '@/pages/host-line-review/lib/hostParts';
 import { HostFields } from './components/HostFields';
 import { PanelFrame } from './components/PanelFrame';
-import { PlacePicker } from './components/PlacePicker';
+import { PlaceTable } from './components/PlaceTable';
 import { PrintedLine } from './components/PrintedLine';
 
 // How long each step of the pretend check takes, in ms, about as long as a step on a home
@@ -26,27 +26,30 @@ type DemoCheck =
   | { phase: 'connected'; name: string }
   | { phase: 'failed'; problem: DemoProblem };
 
-// One option's demo: over it, where the host is, which you pick (PlacePicker); then the
-// end of what the host's snippet printed, which prints the addresses the option has it
-// print (printed), with a copy button for the line; then the Add a host popup, on its
-// Existing host tab, in place, whose field splits a line pasted in it into its parts
-// (HostFields). Add host checks the address and the port, then pretends to reach the
-// host from your laptop, as the app would, a step at a time: the button turns into a
-// spinner and Connecting…, the fields take no input, Cancel turns into Stop, and beside
-// the buttons a line says each step as it comes, then that it connected, or what went
-// wrong and what to do, in the app's words, with Try again. A whole line typed rather
-// than pasted splits on Add host, for you to check before it reaches the host. Cancel,
-// the ✕, Start over and picking another place put the popup back as it opens.
+// One option's demo: over it, a table of the three places the host can be, with what the
+// option asks of you in each, whose rows pick the place the rest shows (PlaceTable); then
+// what the place is, with Start over; then the end of what the host's snippet printed,
+// which prints the addresses the option has it print (printed), with a copy button for
+// the line; then the Add a host popup, on its Existing host tab, in place, whose field
+// splits a line pasted in it into its parts (HostFields). It opens with the line already
+// pasted, so the field shows the address the option starts with, as does picking another
+// place; Start over, Cancel and the ✕ empty it, as the popup opens, to paste the line
+// yourself. Add host checks the address and the port, then pretends to reach the host
+// from your laptop, as the app would, a step at a time: the button turns into a spinner
+// and Connecting…, the fields take no input, Cancel turns into Stop, and beside the
+// buttons a line says each step as it comes, then that it connected, or what went wrong
+// and what to do, in the app's words, with Try again. A whole line typed rather than
+// pasted splits on Add host, for you to check before it reaches the host.
 interface HostLineDemoProps {
   printed: PrintedAddresses;
 }
 
 export function HostLineDemo({ printed }: HostLineDemoProps) {
   const [place, setPlace] = useState<HostPlace>('network');
-  const [address, setAddress] = useState('');
-  const [port, setPort] = useState('');
-  // The line pasted, once it has split.
-  const [line, setLine] = useState<SshLine | undefined>(undefined);
+  // The line pasted, once it has split: at first, the line the snippet printed.
+  const [line, setLine] = useState<SshLine | undefined>(() => HostParts.read(DemoHosts.line('network', printed)));
+  const [address, setAddress] = useState(() => line?.addresses[0]?.host ?? '');
+  const [port, setPort] = useState(() => String(line?.addresses[0]?.port ?? ''));
   const [problem, setProblem] = useState<FieldProblem | undefined>(undefined);
   const [check, setCheck] = useState<DemoCheck>({ phase: 'idle' });
   const addRef = useRef<HTMLButtonElement>(null);
@@ -77,8 +80,8 @@ export function HostLineDemo({ printed }: HostLineDemoProps) {
 
   // The line goes into the fields: its first address and that address's port, with the
   // rest of the line kept, to show and to offer.
-  function split(pasted: SshLine) {
-    const [first] = pasted.addresses;
+  function split(pasted: SshLine | undefined) {
+    const [first] = pasted?.addresses ?? [];
     setLine(pasted);
     setAddress(first?.host ?? '');
     setPort(first ? String(first.port) : '');
@@ -99,8 +102,13 @@ export function HostLineDemo({ printed }: HostLineDemoProps) {
     setCheck({ phase: 'checking', doing: "Finding the app's container on this computer…", then: { phase: 'failed', problem: DemoHosts.reachThisComputer() } });
   }
 
+  // Another place shows with its snippet's line already pasted.
   function handlePlaceChange(next: HostPlace) {
     setPlace(next);
+    split(HostParts.read(DemoHosts.line(next, printed)));
+  }
+
+  function handleStartOver() {
     startOver();
   }
 
@@ -153,8 +161,13 @@ export function HostLineDemo({ printed }: HostLineDemoProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <PlacePicker place={place} onPlaceChange={handlePlaceChange} onStartOver={startOver} />
-      <p className="text-small-relaxed text-muted-foreground">{DemoHosts.about(place)}</p>
+      <PlaceTable printed={printed} place={place} onPlaceChange={handlePlaceChange} />
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-small-relaxed text-muted-foreground">{DemoHosts.about(place)}</p>
+        <button type="button" onClick={handleStartOver} className={DIALOG_BUTTONS_SMALL.secondary}>
+          Start over
+        </button>
+      </div>
       <PrintedLine line={DemoHosts.line(place, printed)} />
       <div className="flex justify-center rounded-lg bg-sidebar px-6 py-8">
         <PanelFrame title="Add a host" description="A computer that runs the app's container, for your projects' sessions." onClose={startOver}>

@@ -57,16 +57,57 @@ export class DemoHosts {
     },
   };
 
+  // What you do before Add host reaches the host in each place, as the field starts with
+  // the first address that each option has the snippet print: null when there's nothing
+  // to change.
+  private static readonly TO_CONNECT: Record<PrintedAddresses, Record<HostPlace, string | null>> = {
+    name: {
+      network: null,
+      cloud: "Type its public address, 198.51.100.24, from AWS's console.",
+      router: `Look up your home's public address, type it, and change the port to the router's ${DemoHosts.FORWARDED_PORT}.`,
+    },
+    internet: {
+      network: "Type its name, my-pc, in place of your router's address.",
+      cloud: null,
+      router: `Change the port to the router's ${DemoHosts.FORWARDED_PORT}.`,
+    },
+    both: {
+      network: null,
+      cloud: 'Click its public address, 198.51.100.24, under the field.',
+      router: `Click your home's address, 203.0.113.7, under the field, and change the port to ${DemoHosts.FORWARDED_PORT}.`,
+    },
+  };
+
+  // The places, in the order the demos list them.
+  static readonly PLACES: HostPlace[] = ['network', 'cloud', 'router'];
+
   // What the demo says of where the host at place is.
   static about(place: HostPlace) {
     return DemoHosts.HOSTS[place].about;
   }
 
+  // What you do before Add host reaches the host at place, when the snippet prints the
+  // addresses printed: null when there's nothing to change.
+  static toConnect(place: HostPlace, printed: PrintedAddresses) {
+    return DemoHosts.TO_CONNECT[printed][place];
+  }
+
+  // The address the field starts with, for the host at place, when the snippet prints the
+  // addresses printed: the first in the line.
+  static firstPrinted(place: HostPlace, printed: PrintedAddresses) {
+    return DemoHosts.addressesPrinted(place, printed)[0] ?? '';
+  }
+
+  // The addresses in the line the snippet prints for the host at place, each with its
+  // port, as ["my-pc:2222", "203.0.113.7:2222"].
+  static printedAt(place: HostPlace, printed: PrintedAddresses) {
+    return DemoHosts.addressesPrinted(place, printed).map((address) => `${address}:${DemoHosts.PORT}`);
+  }
+
   // The line the snippet prints for the host at place, with the addresses it prints
   // (printed), as "claude@my-pc:2222 ssh-ed25519 AAAA…".
   static line(place: HostPlace, printed: PrintedAddresses) {
-    const where = DemoHosts.addressesPrinted(place, printed).map((address) => `${address}:${DemoHosts.PORT}`);
-    return `${DemoHosts.USER}@${where.join(',')} ${DemoHosts.KEY}`;
+    return `${DemoHosts.USER}@${DemoHosts.printedAt(place, printed).join(',')} ${DemoHosts.KEY}`;
   }
 
   // What address is to the host at place: its name, the address the internet sees it at,

@@ -13,6 +13,13 @@ export type FieldProblem = { field: 'address' | 'port'; text: string };
 // A line a host's snippet printed, split into the parts Add a host shows: the address and
 // the port, as you've left them in its fields, and the rest of the line, as it was.
 export class HostParts {
+  // text read as a line a host's snippet printed, or undefined when it isn't one, such as
+  // localhost or an address alone.
+  static read(text: string): SshLine | undefined {
+    const target = HostLine.read(text);
+    return 'kind' in target && target.kind === 'ssh' ? target : undefined;
+  }
+
   // What's wrong with the address and the port (port, as typed) that the fields hold for
   // line, or undefined when the app can reach for the host with them.
   static problemWith(line: SshLine, address: string, port: string): FieldProblem | undefined {
