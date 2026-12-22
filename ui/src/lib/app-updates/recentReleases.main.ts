@@ -3,9 +3,9 @@
 // problem, or forward again (see RecentVersions). As the user asked, that's the latest
 // release, with the releases before it from the last two weeks, or the two before it,
 // whichever are more. It needs nothing from Electron, so its test runs in Node.
-import type { AppRelease } from './bridge.ts';
+import type { AppRelease } from '../bridge.ts';
 import { ReleaseCheck } from './releaseCheck.main.ts';
-import { VersionNumbers } from './versionNumbers.ts';
+import { VersionNumbers } from '../versionNumbers.ts';
 
 export class RecentReleases {
   // How long ago the releases before the latest may have come out, and how many of them

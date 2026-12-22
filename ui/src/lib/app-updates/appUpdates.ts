@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { UpdateStatus } from './bridge';
+import type { UpdateStatus } from '../bridge';
 
 // What the app knows about its updates (status), or null until the main process first
 // answers, and whether a look the component asked for is under way (checking).

@@ -35,7 +35,7 @@ import './src/components/claude-input/modelSettings.main.ts';
 import './src/lib/sessionStore.main.ts';
 import './src/components/sidebar/lib/forks/forks.main.ts';
 import './src/components/sidebar/notifications.main.ts';
-import './src/lib/appUpdates.main.ts';
+import './src/lib/app-updates/appUpdates.main.ts';
 import './src/lib/earlyDevelopment.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
 

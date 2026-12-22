@@ -18,8 +18,8 @@
 // Started with --app-version=<version>, such as 1.3.0, it takes itself to run that
 // version, to try going back from it to an earlier one, as no release is older than 0.1.0.
 import { app, BrowserWindow, net } from 'electron';
-import type { AppRelease, AppUpdate, UpdateStatus } from './bridge.ts';
-import { Bridge } from './bridge.main.ts';
+import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
+import { Bridge } from '../bridge.main.ts';
 import { RecentReleases } from './recentReleases.main.ts';
 import { ReleaseCheck } from './releaseCheck.main.ts';
 

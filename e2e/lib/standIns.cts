@@ -35,7 +35,7 @@ const fs: typeof import('node:fs') = require('node:fs');
 const path: typeof import('node:path') = require('node:path');
 
 // GitHub's API for the repository's latest release, and for its releases, as the app asks
-// it (see ui/src/lib/appUpdates.main.ts).
+// it (see ui/src/lib/app-updates/appUpdates.main.ts).
 const LATEST_RELEASE = 'https://api.github.com/repos/floqix/floqix/releases/latest';
 const RELEASES = 'https://api.github.com/repos/floqix/floqix/releases?per_page=30';
 

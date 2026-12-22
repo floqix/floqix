@@ -1,8 +1,8 @@
 // Runs in the main process (see appUpdates.main.ts): what a release on GitHub is, as the
 // app shows it, whether it's a version of the app other than the one running, and what
 // it says changed. It needs nothing from Electron, so its test runs in Node.
-import type { AppRelease, AppUpdate } from './bridge.ts';
-import { VersionNumbers } from './versionNumbers.ts';
+import type { AppRelease, AppUpdate } from '../bridge.ts';
+import { VersionNumbers } from '../versionNumbers.ts';
 
 export class ReleaseCheck {
   // A line of a list in Markdown, such as "* Fix the sidebar", and the end that GitHub's
