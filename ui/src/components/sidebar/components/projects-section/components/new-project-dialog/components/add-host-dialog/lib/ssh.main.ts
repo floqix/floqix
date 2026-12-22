@@ -28,9 +28,30 @@ export class Ssh {
     return spawn('ssh', Ssh.args(folder, user, host, port), { windowsHide: true });
   }
 
+  // Signs in to host on port as user, as connect does, but the first time, when the app
+  // has no key of the host's pinned yet: it trusts the key the host shows, which it keeps
+  // in knownHosts, a file of its own, for the app to check against the host's proof of
+  // its pairing code (see HostPairing) before it pins it.
+  static pair(folder: string, knownHosts: string, user: string, host: string, port: number) {
+    return spawn('ssh', Ssh.pairingArgs(folder, knownHosts, user, host, port), { windowsHide: true });
+  }
+
   // What connect hands ssh, for tests.
   static args(folder: string, user: string, host: string, port: number) {
-    const knownHosts = Ssh.option(AppKey.knownHostsFile(folder));
+    return Ssh.argsTrusting(folder, AppKey.knownHostsFile(folder), ['StrictHostKeyChecking=yes'], user, host, port);
+  }
+
+  // What pair hands ssh, for tests: it takes a key it hasn't seen, and adds no other key
+  // the host offers once it's in.
+  static pairingArgs(folder: string, knownHosts: string, user: string, host: string, port: number) {
+    return Ssh.argsTrusting(folder, knownHosts, ['StrictHostKeyChecking=accept-new', 'UpdateHostKeys=no'], user, host, port);
+  }
+
+  // The options that sign in to host on port as user with the app's key, trusting the
+  // host keys in the known_hosts file knownHostsFile as the options trust say: only
+  // those, or a new one too.
+  private static argsTrusting(folder: string, knownHostsFile: string, trust: string[], user: string, host: string, port: number) {
+    const knownHosts = Ssh.option(knownHostsFile);
     return [
       '-F',
       'none',
@@ -43,8 +64,7 @@ export class Ssh {
       'IdentityAgent=none',
       '-o',
       'BatchMode=yes',
-      '-o',
-      'StrictHostKeyChecking=yes',
+      ...trust.flatMap((option) => ['-o', option]),
       '-o',
       `UserKnownHostsFile=${knownHosts}`,
       '-o',

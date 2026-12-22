@@ -71,6 +71,8 @@ expose('projects', {
 expose('hosts', {
   appKey: invoke('hosts:app-key'),
   checkStep: invoke('hosts:check-step'),
+  pairStep: invoke('hosts:pair-step'),
+  pairedLine: invoke('hosts:paired-line'),
   stopCheck: invoke('hosts:stop-check'),
 });
 

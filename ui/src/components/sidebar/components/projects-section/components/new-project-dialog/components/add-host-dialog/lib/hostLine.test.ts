@@ -186,3 +186,58 @@ test("gives a host's addresses, for saying where something went wrong", () => {
   // Then
   assert.equal(addresses, '192.168.1.20 or 203.0.113.7');
 });
+
+test("takes a new host's address alone: a name, an IPv4 address, or an IPv6 one, bare or in brackets", () => {
+  // Given
+  const typed = [' my-pc ', '203.0.113.7', 'build.example.com', '2001:db8::7', '[2001:db8::7]', 'fe80::1%eth0'];
+
+  // When
+  const hosts = typed.map((text) => HostLine.hostOf(text));
+
+  // Then
+  assert.deepEqual(hosts, ['my-pc', '203.0.113.7', 'build.example.com', '2001:db8::7', '2001:db8::7', 'fe80::1%eth0']);
+});
+
+test("takes nothing else as a new host's address: no port, user or option, and nothing empty", () => {
+  // Given
+  const typed = ['', '  ', 'my-pc:2222', 'claude@my-pc', '-oProxyCommand=calc', 'my pc', '[my-pc]'];
+
+  // When
+  const hosts = typed.map((text) => HostLine.hostOf(text));
+
+  // Then
+  assert.deepEqual(
+    hosts,
+    typed.map(() => null),
+  );
+});
+
+test('takes a port from 1 to 65535, in digits alone', () => {
+  // Given
+  const typed = ['2222', ' 22 ', '1', '65535', '0', '65536', '22.5', '-22', 'ssh', ''];
+
+  // When
+  const ports = typed.map((text) => HostLine.portOf(text));
+
+  // Then
+  assert.deepEqual(ports, [2222, 22, 1, 65535, null, null, null, null, null, null]);
+});
+
+test('writes the line that reaches a host as it reads one, with an IPv6 address in brackets', () => {
+  // Given
+  const target: Extract<HostTarget, { kind: 'ssh' }> = {
+    kind: 'ssh',
+    user: 'claude',
+    addresses: [
+      { host: 'my-pc', port: 2222 },
+      { host: '2001:db8::7', port: 2223 },
+    ],
+    hostKey: KEY,
+  };
+
+  // When
+  const line = HostLine.lineOf(target);
+
+  // Then
+  assert.deepEqual({ line, read: HostLine.read(line) }, { line: `claude@my-pc:2222,[2001:db8::7]:2223 ${KEY}`, read: target });
+});

@@ -7,16 +7,18 @@ export type HostTarget =
   | { kind: 'local' }
   | { kind: 'ssh'; user: string; addresses: { host: string; port: number }[]; hostKey: string };
 
-// The text Add a host takes to reach a host, read into a HostTarget: localhost (or
-// 127.0.0.1, or ::1) for the app's container on this computer; or the line a new host's
-// snippet prints at its end (see HostSetup), the user to sign in as and the computer's
-// addresses, then the SSH key of the container's SSH server:
-// "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". The first address is the
-// computer's name on its own network, and the next the address the internet sees, each
-// with the port the container's SSH server is published on after a colon, or
-// [fe80::1]:2222 for an IPv6 address. An address without a port is on SSH's own. The page
-// reads it to check it as it's given; the main process reads it again, as it can't trust
-// what the page sends.
+// The text that says how to reach a host, read into a HostTarget: localhost (or
+// 127.0.0.1, or ::1) for the app's container on this computer; or a line with the user
+// to sign in as and the computer's addresses, then the SSH key of the container's SSH
+// server: "claude@my-pc:2222 ssh-ed25519 AAAA…". The app writes such a line (lineOf) for
+// a host it paired with, with the address and port it was given and the key the host
+// proved (see HostPairing), and keeps it as the host's reach. An older host's snippet
+// printed one to paste back, with the computer's name on its own network first, and the
+// address the internet sees after it: "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519
+// AAAA…". Each address has the port the container's SSH server is published on after a
+// colon, or [fe80::1]:2222 for an IPv6 address; one without a port is on SSH's own. The
+// page reads it to check it as it's given; the main process reads it again, as it can't
+// trust what the page sends.
 export class HostLine {
   // SSH's port.
   static readonly SSH_PORT = 22;
@@ -65,6 +67,30 @@ export class HostLine {
   static problemWith(text: string): string | undefined {
     const target = HostLine.read(text);
     return 'problem' in target ? target.problem : undefined;
+  }
+
+  // text as the address of a host alone, as New host takes it: a name on the network or
+  // an IPv4 address, never a dash first, which ssh would take for an option, or an IPv6
+  // address, bare or in brackets, which it gives bare; or null when it's none of these.
+  static hostOf(text: string) {
+    const trimmed = text.trim();
+    const bracketed = /^\[([^\]]+)\]$/.exec(trimmed)?.[1];
+    if (bracketed !== undefined) return HostLine.IPV6.test(bracketed) ? bracketed : null;
+    return HostLine.HOST.test(trimmed) || HostLine.IPV6.test(trimmed) ? trimmed : null;
+  }
+
+  // text as a port, from 1 to 65535, or null when it isn't one.
+  static portOf(text: string) {
+    const trimmed = text.trim();
+    const port = Number(trimmed);
+    return /^\d+$/.test(trimmed) && port >= 1 && port <= 65535 ? port : null;
+  }
+
+  // The line that says how to reach target, as read reads it: "claude@my-pc:2222
+  // ssh-ed25519 AAAA…", with an IPv6 address in brackets, before its port.
+  static lineOf(target: Extract<HostTarget, { kind: 'ssh' }>) {
+    const where = target.addresses.map(({ host, port }) => `${host.includes(':') ? `[${host}]` : host}:${port}`);
+    return `${target.user}@${where.join(',')} ${target.hostKey}`;
   }
 
   // The name of where target is, for the popup and the sidebar: this computer's

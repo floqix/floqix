@@ -185,7 +185,7 @@ export class HostCheck {
 
   // What went wrong when docker or ssh (program) didn't start (error): most likely, it
   // isn't installed.
-  private static startProblem(program: 'docker' | 'ssh', error: NodeJS.ErrnoException): HostCheckProblem {
+  static startProblem(program: 'docker' | 'ssh', error: NodeJS.ErrnoException): HostCheckProblem {
     if (error.code !== 'ENOENT') return { what: `${program} didn't start.`, fix: error.message };
     if (program === 'ssh') return { what: 'This computer has no ssh.', fix: "Install OpenSSH's client, then try again." };
     return { what: 'This computer has no docker command.', fix: 'Install Docker Desktop, then start the container with the snippet in New host.' };

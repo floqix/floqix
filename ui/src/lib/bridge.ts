@@ -202,6 +202,11 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
+// A new host for Add a host to pair with (see hostPairing.main.ts): the address and port
+// the app reaches its container's SSH server at, as they were given, and the one-time
+// code its snippet piped the host.
+export type PairingRequest = { address: string; port: number; code: string };
+
 // The app's own SSH public key, for the snippets that let it in to a host (see
 // appKey.main.ts), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
