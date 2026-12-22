@@ -8,7 +8,7 @@
 import path from 'node:path';
 import { app, shell } from 'electron';
 import type { SessionSkill, Skill } from '../../lib/bridge.ts';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';

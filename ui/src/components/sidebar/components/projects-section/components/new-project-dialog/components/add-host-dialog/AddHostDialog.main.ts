@@ -3,7 +3,7 @@
 // public key, for the snippets that let it in to a host (see AppKey), and checking that
 // the app can reach a host, a step at a time (see HostCheck).
 import { app } from 'electron';
-import { Bridge } from '../../../../../../../../lib/bridge.main.ts';
+import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { AppKey } from './lib/appKey.main.ts';
 import { HostCheck } from './lib/host-check/hostCheck.main.ts';
 

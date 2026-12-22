@@ -1,11 +1,11 @@
 // What passes between the page and the main process, and what each may ask of the other.
 // The page calls the functions in Bridges, which preload.ts gives it as window.claude,
 // window.sessions and the rest. preload.ts makes each one a request on a channel in
-// Requests, which the main process answers (see handle in bridge.main.ts), or a listener
-// on a channel in Events, which the main process sends on (see send in bridge.main.ts).
-// TypeScript checks the page, preload.ts and the main process against this file, so a
-// misspelled channel, or a call with the wrong arguments, fails the type check (npm run
-// typecheck) rather than in the running app.
+// Requests, which the main process answers (see handle in bridge/bridge.main.ts), or a
+// listener on a channel in Events, which the main process sends on (see send in
+// bridge/bridge.main.ts). TypeScript checks the page, preload.ts and the main process
+// against this file, so a misspelled channel, or a call with the wrong arguments, fails
+// the type check (npm run typecheck) rather than in the running app.
 //
 // It holds only types, so nothing in it runs, and both sides can import it. Each interface
 // is in a file of its own in interfaces/ beside this file (see "TypeScript" in the

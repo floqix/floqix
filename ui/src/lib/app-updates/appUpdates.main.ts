@@ -19,7 +19,7 @@
 // version, to try going back from it to an earlier one, as no release is older than 0.1.0.
 import { app, BrowserWindow, net } from 'electron';
 import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
-import { Bridge } from '../bridge.main.ts';
+import { Bridge } from '../bridge/bridge.main.ts';
 import { RecentReleases } from './recentReleases.main.ts';
 import { ReleaseCheck } from './releaseCheck.main.ts';
 

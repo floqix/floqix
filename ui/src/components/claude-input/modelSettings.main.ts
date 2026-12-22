@@ -4,7 +4,7 @@
 // too (see TabClaude in lib/tab-claude/tabClaude.main.ts). The class is named
 // ModelSettings, as ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
 import type { ClaudeSettings } from '../../lib/bridge.ts';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { ModelName } from './modelName.main.ts';
 import { ControlRequests } from './lib/controlRequests.main.ts';
 import { OneOffClaude } from './lib/oneOffClaude.main.ts';

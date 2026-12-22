@@ -3,7 +3,7 @@
 // (ReplyMarkdown.tsx), which asks through window.files (see preload.ts). main.ts opens
 // web and mail links.
 import { app, shell } from 'electron';
-import { Bridge } from '../../../../../../lib/bridge.main.ts';
+import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { FileLinks } from './fileLinks.main.ts';
 
 // An app started with --hidden (see main.ts) only logs what it would open, as the file

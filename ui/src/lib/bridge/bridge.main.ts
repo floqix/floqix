@@ -2,7 +2,7 @@
 // page asks and tells it things, on the channels in bridge.ts, which TypeScript checks
 // each call against.
 import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron';
-import type { ChannelTraffic, Events, Requests } from './bridge.ts';
+import type { ChannelTraffic, Events, Requests } from '../bridge.ts';
 import { ChannelTrafficTotal } from './channelTrafficTotal.main.ts';
 
 export class Bridge {

@@ -2,7 +2,7 @@
 // (TextBox.tsx) asks for through window.files (see preload.ts) that the page can't do
 // itself: saving a picture pasted into it to disk.
 import path from 'node:path';
-import { Bridge } from '../../../../lib/bridge.main.ts';
+import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
 
 // Saves a picture pasted into the text box, from its type and its bytes (see

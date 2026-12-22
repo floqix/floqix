@@ -1,4 +1,4 @@
-import type { ChannelTraffic } from './bridge.ts';
+import type { ChannelTraffic } from '../bridge.ts';
 
 // The messages on one channel between the page and the main process, added up as each
 // passes, for the Performance page (see ChannelTraffic in bridge.ts, and Bridge.traffic in
