@@ -21,7 +21,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
-import { SkillFolders } from '../../../skills-page/skillFolders.main.ts';
+import { SkillFolders } from '../../../../lib/skill-folders/skillFolders.main.ts';
 
 export class SessionSkills {
   // What each chat folder's links were last made to match (see sync), by the chat folder:

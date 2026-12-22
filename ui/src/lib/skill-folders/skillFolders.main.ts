@@ -4,9 +4,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { FoundSkill, Skill, SkillScope, SkillSearch } from '../../lib/bridge.ts';
-import { ListReader } from '../../lib/listReader.ts';
-import { SearchLimit } from './lib/searchLimit.main.ts';
+import type { FoundSkill, Skill, SkillScope, SkillSearch } from '../bridge.ts';
+import { ListReader } from '../listReader.ts';
+import { SearchLimit } from './searchLimit.main.ts';
 
 export class SkillFolders {
   // The file that makes a folder a skill, named as Claude Code names it.

@@ -23,7 +23,7 @@ export class AppEnvironment {
       // Set, it would run Electron as plain Node, as some tools set it for their own children.
       ELECTRON_RUN_AS_NODE: undefined,
       // Set, it would move your personal skills, which the app looks for in ~/.claude
-      // otherwise (see ui/src/components/skills-page/skillFolders.main.ts), out of the
+      // otherwise (see ui/src/lib/skill-folders/skillFolders.main.ts), out of the
       // home folder the app gets.
       CLAUDE_CONFIG_DIR: undefined,
       NODE_OPTIONS: AppEnvironment.nodeOptions(),
