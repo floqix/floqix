@@ -5,7 +5,7 @@
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge.main.ts';
 import { AppKey } from './lib/appKey.main.ts';
-import { HostCheck } from './lib/hostCheck.main.ts';
+import { HostCheck } from './lib/host-check/hostCheck.main.ts';
 
 // --mock-hosts has every step of a check pass after a moment, as for a host that answers,
 // without running docker or ssh (HostCheck.pretend), for trying and checking what comes

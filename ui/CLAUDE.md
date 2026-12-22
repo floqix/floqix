@@ -42,7 +42,7 @@ Where the code depends on the operating system now:
 - The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way, and each system checks a different signature, so only Windows' is signed for now (see "Installers").
 - Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/session-skills/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
 - Reaching a host over SSH (`src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/ssh.main.ts`): Add a host's check runs the system's ssh, and its ssh-keygen to make the app's own key, as the user agreed, which Windows 10 and later, macOS and most Linux systems come with. Where there's none, the check says so.
-- Reaching the app's container on this computer (`docker.main.ts`, beside `ssh.main.ts`): the check runs the system's docker, as the user agreed, which Docker Desktop and Docker Engine put on the PATH. Where there's none, the check says so.
+- Reaching the app's container on this computer (`docker.main.ts`, in `host-check/` beside `ssh.main.ts`): the check runs the system's docker, as the user agreed, which Docker Desktop and Docker Engine put on the PATH. Where there's none, the check says so.
 
 ## TypeScript
 

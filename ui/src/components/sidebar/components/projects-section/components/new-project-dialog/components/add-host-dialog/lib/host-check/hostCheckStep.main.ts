@@ -3,7 +3,7 @@
 // under way. It ends once, with whichever comes first of what it waits for (end), its
 // time running out, and its check being stopped (stop), and as it ends, it lets go of
 // what it started, such as its ssh.
-import type { HostCheckProblem } from '../../../../../../../../../lib/bridge.ts';
+import type { HostCheckProblem } from '../../../../../../../../../../lib/bridge.ts';
 
 export class HostCheckStep {
   // What a step ends with when its check is stopped, which the page passes over.
