@@ -15,15 +15,15 @@ export const review: Review = {
       letter: 'A',
       name: 'Tabs across the top',
       summary:
-        'Two tabs under the title, Skills and MCP servers, drawn as the Add a host popup draws its two. Each tab is the page as it is today for its kind: its own line under the title, search and Add, yours first, and what comes with Floqix folded away at the end.',
+        "Two tabs under the title, Skills and MCP servers, drawn as the Add a host popup draws its two. Each tab is the page as it is today for its kind: its own line under the title, search and Add, yours first, and what comes with Floqix folded away at the end. While a server needs you to sign in or can't connect, an amber dot on its tab says so.",
       Demo: TopTabsDemo,
       pros: [
-        "Skills keep the page they have today, and MCP servers get one just like it.",
+        'Skills keep the page they have today, and MCP servers get one just like it.',
         'Each kind has its own Add, which works its own way: skills from a folder, a server from a command or an address.',
         'The tabs say at a glance that MCP servers are here too.',
       ],
       cons: [
-        "One kind at a time: a server that can't connect, or needs you to sign in, hides behind its tab.",
+        'One kind at a time: the dot says a server needs a look, but not which, until you open its tab.',
         'The search finds only what the open tab lists.',
         'Skills over a Skills tab says the same word twice.',
       ],
@@ -67,16 +67,16 @@ export const review: Review = {
       letter: 'D',
       name: 'Tabs down the left, as in Settings',
       summary:
-        "The kinds as tabs down the page's left, as Settings lists its tabs, with the open one's list beside them, each the page as it is today for its kind, as in A. Other kinds Claude Code has, such as subagents and hooks, would each be a row more.",
+        "The kinds as tabs down the page's left, as Settings lists its tabs, with the open one's list beside them, each the page as it is today for its kind, with the same amber dot, as in A. Other kinds Claude Code has, such as subagents and hooks, would each be a row more.",
       Demo: SideTabsDemo,
       pros: [
         'Laid out as Settings is, which you picked from a design review.',
         'Room for more kinds later, such as subagents and hooks, a row each.',
-        "Skills keep the page they have today, and MCP servers get one just like it, as in A.",
+        'Skills keep the page they have today, and MCP servers get one just like it, as in A.',
       ],
       cons: [
         "The tabs take 150px from the list, which gets narrow while a row's details are open.",
-        "One kind at a time, as in A: a server that needs a look hides behind its tab.",
+        'One kind at a time, as in A.',
         'Two tabs make a short column for the room it takes.',
       ],
     },
