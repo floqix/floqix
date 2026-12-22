@@ -7,11 +7,14 @@ import path from 'node:path';
 import type { WebContents } from 'electron';
 import type { ForkPoint, PermissionMode, SendResult } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge.main.ts';
+import type { HostConnection } from '../../lib/hostConnection.main.ts';
+import { HostConnections } from '../../lib/hostConnections.main.ts';
 import { Attachments, type MessageContent } from './attachments.main.ts';
 import { ClaudePermissions } from './claudePermissions.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
+import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
 import { TabClaude } from './lib/tabClaude.main.ts';
@@ -78,6 +81,11 @@ const runs = new Map<string, Run>();
 // its conversation worked in before (formerFolders; see ClaudeSession.forkedFolderNote in
 // claudeSession.main.ts). The prompt goes in on stdin, so no shell or quoting is
 // involved.
+//
+// A chat whose session is on a host has its claude run there, through the app's
+// connection to the host (host; see TabClaude), in its project's folder there, which the
+// host server checks as it starts claude. claude there can't read files on this
+// computer, so only images go with its messages (see Attachments.hostMessageContent).
 async function askClaude(
   sender: WebContents,
   runId: string,
@@ -89,18 +97,20 @@ async function askClaude(
   files: string[] = [],
   cwd: string | undefined = undefined,
   formerFolders: string[] = [],
+  host: HostConnection | undefined = undefined,
 ): Promise<void> {
   const run = ClaudeRuns.newRun(runId, tabId);
   runs.set(runId, run);
   const fail = (error: string) => ClaudeRuns.deliver(sender, runId, run, { error }, true);
   if (!PERMISSION_MODES.includes(permissionMode)) return fail(`The app doesn't know the permission mode "${permissionMode}".`);
   if (!Attachments.filesAreValid(files)) return fail("The app couldn't tell which files were attached.");
+  if (host && cwd === undefined) return fail(`The app couldn't tell which folder on ${host.host.name} the session is in.`);
   // Checked first, as claude given a folder that's gone fails as if it weren't installed.
-  const problem = cwd === undefined ? undefined : await ClaudeSession.folderProblem(cwd);
+  const problem = cwd === undefined || host ? undefined : await ClaudeSession.folderProblem(cwd);
   if (problem) return fail(problem);
   let content: MessageContent;
   try {
-    content = await Attachments.messageContent(prompt, await Attachments.stage(files));
+    content = await messageContent(prompt, files, host !== undefined);
     // A fork's first message tells its Claude where it works now (see
     // ClaudeSession.withForkNote).
     if (forkFrom && !sessionId) content = ClaudeSession.withForkNote(content, prompt, ClaudeSession.forkedFolderNote(cwd, formerFolders));
@@ -114,12 +124,22 @@ async function askClaude(
   if (runs.get(runId) !== run) return undefined;
   if (run.stopping) return ClaudeRuns.deliver(sender, runId, run, { stopped: true }, true);
   let claude = TabClaude.of(tabId);
-  if (claude && !claude.takes(sessionId, cwd)) {
+  if (claude && !claude.takes(sessionId, cwd, host)) {
     claude.end();
     claude = undefined;
   }
-  claude ??= TabClaude.start(tabId, sender, cwd, permissionMode, sessionId, forkFrom, (adoptedId, adopted) => runs.set(adoptedId, adopted));
+  claude ??= TabClaude.start(tabId, sender, cwd, host, permissionMode, sessionId, forkFrom, (adoptedId, adopted) => runs.set(adoptedId, adopted));
   claude.ask(sender, runId, run, content, permissionMode);
+}
+
+// What a message (prompt) with the files attached to it (their paths on disk) says to
+// claude, once the files are copied for it (see Attachments.stage): to the claude on this
+// computer, as Attachments.messageContent puts it, and to one on a host (onHost), as
+// Attachments.hostMessageContent does. Rejects with what went wrong, such as a file that
+// has gone.
+async function messageContent(prompt: string, files: string[], onHost: boolean) {
+  const copies = await Attachments.stage(files);
+  return onHost ? Attachments.hostMessageContent(prompt, copies) : Attachments.messageContent(prompt, copies);
 }
 
 // Steers a message, with any files attached to it, into the run with the ID runId while
@@ -128,12 +148,13 @@ async function askClaude(
 // messageId is the page's ID for the message.
 async function steerClaude(runId: string, messageId: string, prompt: string, files: string[] = []): Promise<SendResult> {
   const finished = "Claude finished before the message could join its turn, so it's sent next instead.";
-  if (!runs.get(runId)?.steer) return { error: finished };
+  const steered = runs.get(runId);
+  if (!steered?.steer) return { error: finished };
   if (typeof messageId !== 'string' || !UUID.test(messageId)) return { error: "The app couldn't tell which message to steer." };
   if (!Attachments.filesAreValid(files)) return { error: "The app couldn't tell which files were attached." };
   let content: MessageContent;
   try {
-    content = await Attachments.messageContent(prompt, await Attachments.stage(files));
+    content = await messageContent(prompt, files, TabClaude.of(steered.tabId)?.onHost() ?? false);
   } catch (error) {
     return { error: (error as Error).message };
   }
@@ -169,9 +190,9 @@ SessionStore.onChatSaved((tabId, chat) => {
 
 // Deleting a tab, or a project with it, ends the tab's claude, and its run if it's still
 // working, rather than leave claude editing files and running commands for no one (see
-// end in TabClaude), and its runs are forgotten, as is what you allowed for its session.
-// Its skills folder goes too, once its claude, which watches it, has ended, though not
-// the skills linked into it.
+// end in TabClaude), and its runs are forgotten, as are what you allowed for its session
+// and what Claude reported it made in it. Its skills folder goes too, once its claude,
+// which watches it, has ended, though not the skills linked into it.
 SessionStore.onChatDeleted((tabId) => {
   const claude = TabClaude.of(tabId);
   claude?.end();
@@ -179,6 +200,7 @@ SessionStore.onChatDeleted((tabId) => {
     if (run.tabId === tabId) runs.delete(runId);
   }
   TabClaude.forgetGrants(tabId);
+  ReportedArtifacts.forget(tabId);
   void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
 });
 
@@ -187,7 +209,9 @@ SessionStore.onChatDeleted((tabId) => {
 // session that isn't in a project: then claude starts where the app did. forkFrom is
 // null, or missing, from a session that isn't a fork waiting for its first message, and
 // formerFolders empty, or missing, from one that isn't a fork in a worktree of its own.
-Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, files, cwd, formerFolders }) => {
+// hostId is the number of the host the session is on, and null, or missing, from one on
+// this computer.
+Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, files, cwd, formerFolders, hostId }) => {
   if (typeof runId !== 'string' || !UUID.test(runId) || runs.has(runId)) return { error: "The app couldn't tell which run this is." };
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab the message is in." };
   if (forkFrom != null && !isForkPoint(forkFrom)) return { error: "The app couldn't tell where the session was forked from." };
@@ -195,7 +219,9 @@ Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom,
   if (!Array.isArray(former) || !former.every((folder) => typeof folder === 'string' && path.isAbsolute(folder))) {
     return { error: "The app couldn't tell which folders the session was forked from." };
   }
-  askClaude(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, files, cwd ?? undefined, former);
+  const host = hostId == null ? undefined : HostConnections.of(hostId);
+  if (hostId != null && !host) return { error: "The app doesn't know the host this session is on." };
+  askClaude(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, files, cwd ?? undefined, former, host);
   return {};
 });
 Bridge.handle('claude:steer', (_event, { runId, messageId, prompt, files }) => steerClaude(runId, messageId, prompt, files));
@@ -322,6 +348,8 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // stopped it, when claude started on what it's answering now, its steps on that so far
 // and what it waits on you to allow or deny; then { type: 'background', call } for each
 // subagent the tab's claude runs in the background of an answer it has given; then
+// { type: 'artifact', artifact } for each thing Claude has reported it made in the chat
+// since the app started (see ReportedArtifacts in lib/reportedArtifacts.main.ts); then
 // { type: 'busy', busy }, whether it has work under way; and then { type: 'replayed' },
 // after the last.
 Bridge.handle('claude:replay-runs', (event, tabId) => {
@@ -331,6 +359,7 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
     ClaudeRuns.tell(event.sender, tabId, { type: 'run', runId, finished, stopping, turnStartedAt, steps, permissions, answers });
   }
   for (const call of TabClaude.of(tabId)?.inBackground() ?? []) ClaudeRuns.tell(event.sender, tabId, { type: 'background', call });
+  for (const artifact of ReportedArtifacts.of(tabId)) ClaudeRuns.tell(event.sender, tabId, { type: 'artifact', artifact });
   ClaudeRuns.tell(event.sender, tabId, { type: 'busy', busy: TabClaude.of(tabId)?.busy() ?? false });
   ClaudeRuns.tell(event.sender, tabId, { type: 'replayed' });
 });

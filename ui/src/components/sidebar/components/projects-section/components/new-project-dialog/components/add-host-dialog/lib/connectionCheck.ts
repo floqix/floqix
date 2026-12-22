@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { HostCheckProblem } from '@/lib/bridge';
-import { HostLine, type HostTarget } from './hostLine';
+import { HostLine, type HostTarget } from '@/lib/hostLine';
 
 // Where a check of a host is (see ConnectionCheck): not started, or stopped (idle); at one
 // of its steps (step, from 0), saying what it does (doing), slow once that step has taken

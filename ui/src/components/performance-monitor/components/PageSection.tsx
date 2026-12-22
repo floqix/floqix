@@ -1,12 +1,9 @@
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
+import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
 import type { Tab } from '@/lib/bridge';
 import type { PageNow } from '@/lib/interfaces/PageNow';
-
-// How many elements make a page heavy to style and lay out: the browser works out each
-// one's style again when something that may affect it changes.
-const MANY_ELEMENTS = 50_000;
 
 // The Page section of the Performance page: how big the page is now (page, see
 // PagePerformance.pageNow): how many elements it has, every chat's included, how many
@@ -24,7 +21,7 @@ export function PageSection({ page, tabs }: PageSectionProps) {
       <MonitorRow
         label="Elements"
         detail="Every chat's, hidden ones too. The more there are, the longer style and layout take."
-        tone={page.elements >= MANY_ELEMENTS ? 'warn' : 'normal'}
+        tone={MonitorTones.elements(page.elements)}
       >
         {PerformanceStats.formatCount(page.elements)}
       </MonitorRow>

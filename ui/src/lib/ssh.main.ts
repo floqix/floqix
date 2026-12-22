@@ -16,6 +16,13 @@ export class Ssh {
   // How long ssh waits for the host to answer before it gives up, in seconds.
   private static readonly CONNECT_TIMEOUT_S = 10;
 
+  // How often ssh checks that the host is still there once it's connected, in seconds,
+  // and how many checks in a row may go unanswered before it gives up: a connection the
+  // app keeps to a host (see HostConnection) can go dead without closing, as when this
+  // computer sleeps, and then it ends within 45 seconds, so the app connects again.
+  private static readonly ALIVE_INTERVAL_S = 15;
+  private static readonly ALIVE_COUNT = 3;
+
   // Signs in to host on port as user with the app's own key, and nothing of the user's,
   // as the security review asked: it reads no ssh config (-F none), offers only the app's
   // key (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local
@@ -59,6 +66,10 @@ export class Ssh {
       'PermitLocalCommand=no',
       '-o',
       `ConnectTimeout=${Ssh.CONNECT_TIMEOUT_S}`,
+      '-o',
+      `ServerAliveInterval=${Ssh.ALIVE_INTERVAL_S}`,
+      '-o',
+      `ServerAliveCountMax=${Ssh.ALIVE_COUNT}`,
       '-p',
       String(port),
       '-l',

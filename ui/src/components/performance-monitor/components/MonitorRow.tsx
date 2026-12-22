@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
+import type { Tone } from '@/components/performance-monitor/lib/monitorTones';
 
-// How a figure on the Performance page reads: as it should be (normal), worth a look
-// (warn) or the likely cause of a slow app (bad). Tailwind only finds class names
-// written out in full, so don't build them.
-export type Tone = 'normal' | 'warn' | 'bad';
+// The colour of a figure on the Performance page by how it reads (see Tone, which
+// MonitorTones works out). Tailwind only finds class names written out in full, so
+// don't build them.
 export const TONE_TEXT: Record<Tone, string> = {
   normal: 'text-foreground',
   warn: 'text-warning',

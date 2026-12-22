@@ -1,4 +1,4 @@
-import type { RunEvent } from '../bridge.ts';
+import type { HostStatus, RunEvent } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 
@@ -9,4 +9,5 @@ export interface Events {
   'notifications:open': [tabId: number];
   'window:maximized': [maximized: boolean];
   'updates:status': [status: UpdateStatus];
+  'hosts:status': [id: number, status: HostStatus];
 }

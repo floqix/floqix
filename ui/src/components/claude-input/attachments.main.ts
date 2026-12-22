@@ -98,6 +98,36 @@ export class Attachments {
   // for it to read (see withAttachments). Resolves with the text alone when no image goes
   // inside, or else with the message's blocks: the images, then the text.
   static async messageContent(prompt: string, copies: string[]): Promise<MessageContent> {
+    const { images, shown, others } = await Attachments.imagesAndOthers(copies);
+    const text = Attachments.withAttachments(prompt, others, shown);
+    return images.length === 0 ? text : [...images, { type: 'text', text }];
+  }
+
+  // What a message to a session on a host says to claude: the prompt, with the images
+  // attached to it (the copies' paths; see stage) inside it, ahead of the text, as
+  // messageContent puts them. claude there can't read a file on this computer, so the
+  // images go without their paths, and a message with any other file, or with more images
+  // than go inside one, is turned down, saying which files can't go.
+  static async hostMessageContent(prompt: string, copies: string[]): Promise<MessageContent> {
+    const { images, others } = await Attachments.imagesAndOthers(copies);
+    if (others.length > 0) {
+      const names = others.map((copy) => path.basename(copy)).join(', ');
+      throw new Error(`Only images can go with a message to a session on a host for now, so ${names} can't.`);
+    }
+    if (images.length === 0) return prompt;
+    return prompt.trim() ? [...images, { type: 'text', text: prompt }] : images;
+  }
+
+  // The files attached to a message, as the page names them (their paths on disk), when
+  // they're a list of absolute paths, which is all the app sends.
+  static filesAreValid(files: unknown): files is string[] {
+    return Array.isArray(files) && files.every((file) => typeof file === 'string' && path.isAbsolute(file));
+  }
+
+  // The files attached to a message (the copies' paths; see stage), sorted: the images that
+  // go inside it (images), up to IMAGES_IN_MESSAGE_BYTES, with their copies' paths (shown),
+  // and the other files (others), images past that among them.
+  private static async imagesAndOthers(copies: string[]) {
     const images: ImageBlock[] = [];
     const shown: string[] = [];
     const others: string[] = [];
@@ -113,14 +143,7 @@ export class Attachments {
       images.push({ type: 'image', source: { type: 'base64', media_type: type, data } });
       shown.push(copy);
     }
-    const text = Attachments.withAttachments(prompt, others, shown);
-    return images.length === 0 ? text : [...images, { type: 'text', text }];
-  }
-
-  // The files attached to a message, as the page names them (their paths on disk), when
-  // they're a list of absolute paths, which is all the app sends.
-  static filesAreValid(files: unknown): files is string[] {
-    return Array.isArray(files) && files.every((file) => typeof file === 'string' && path.isAbsolute(file));
+    return { images, shown, others };
   }
 
   // The type of image the file at path holds, by its first bytes (see IMAGE_KINDS), or

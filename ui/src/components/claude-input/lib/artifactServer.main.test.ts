@@ -69,12 +69,12 @@ const WRONG = [
   [{ kind: 'commit', sha: 'abcdef0', folder: 'project' }, "folder must be the repository's folder as a whole path, such as /home/me/project."],
 ] as const;
 
-test('claude starts with the server declared as one the app runs', () => {
+test('claude starts with the server declared as one the app runs, and its tool allowed', () => {
   // When
   const args = ArtifactServer.args();
 
   // Then
-  assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}']);
+  assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
 });
 
 test("Claude knows the tool by the server's name and its own", () => {
