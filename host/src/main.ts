@@ -17,9 +17,9 @@
 import net from 'node:net';
 import { Pairing } from './pairing.ts';
 import { PipedInput } from './pipedInput.ts';
-import { Processes } from './processes.ts';
-import { Server } from './server.ts';
-import { Setup } from './setup.ts';
+import { Processes } from './processes/processes.ts';
+import { Server } from './server/server.ts';
+import { Setup } from './setup/setup.ts';
 import { SetupProblem } from './setupProblem.ts';
 import { Ssh } from './ssh.ts';
 import { StopSignals } from './stopSignals.ts';

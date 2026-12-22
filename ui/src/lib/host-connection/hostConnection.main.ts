@@ -1,0 +1,179 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: the app's connection to the host server on a host (see HostServerConnection),
+// kept for as long as the app has the host (see HostConnections). When it drops, as
+// whenever this computer sleeps or the network goes, or a try to reach the host fails, it
+// tries again by itself, after a wait that grows while the host doesn't answer (see
+// ReconnectDelay), and at once when you ask (connect), as Retry does.
+//
+// It says whether the app can reach the host (status), and runs the app's processes there
+// (run): each is told of every connection made (HostProcess.connected), to start its
+// process the first time or take it up again after a drop, and handed its events as they
+// come (HostProcess.take). The host server keeps a process running while the app is away,
+// so each time it connects, it ends those of this copy of the app's there that nothing
+// here runs any more, such as one left when the app last quit while the host couldn't be
+// reached (see sweep).
+import type { Host, HostStatus } from '../bridge.ts';
+import type { HostProcessNames } from '../hostProcessNames.main.ts';
+import type { HostServerConnection } from '../hostServerConnection.main.ts';
+import type { HostProcess } from '../interfaces/HostProcess.main.ts';
+import { ReconnectDelay } from './reconnectDelay.main.ts';
+
+export class HostConnection {
+  // The host, as the page keeps it (see Host).
+  readonly host: Host;
+  // Opens a connection to the host's server, or rejects with what kept it from opening.
+  private readonly open: () => Promise<HostServerConnection>;
+  private readonly names: HostProcessNames;
+  private readonly delay = new ReconnectDelay();
+  // The processes the app runs on the host, by their names there.
+  private readonly processes = new Map<string, HostProcess>();
+  private readonly statusListeners = new Set<(status: HostStatus) => void>();
+  // The connection, while the app has one.
+  private server: HostServerConnection | undefined;
+  // Whether a try to reach the host is under way, and whether you asked for it.
+  private trying = false;
+  private asked = false;
+  // The next try, while one waits its time.
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  // Set once the app no longer has the host (see close).
+  private closed = false;
+  // The status last told (see onStatus).
+  private told: HostStatus = 'offline';
+
+  // The connection to host, which open makes, with names for the app's processes there.
+  // It's offline until it has tried (see connect).
+  constructor(host: Host, open: () => Promise<HostServerConnection>, names: HostProcessNames) {
+    this.host = host;
+    this.open = open;
+    this.names = names;
+  }
+
+  // Whether the app can reach the host: connected while it can; connecting while it tries
+  // because you asked; and offline otherwise, while it tries by itself too, so a host that
+  // doesn't answer doesn't keep showing a try.
+  status(): HostStatus {
+    if (this.server) return 'connected';
+    return this.trying && this.asked ? 'connecting' : 'offline';
+  }
+
+  // Calls listener with the status each time it changes.
+  onStatus(listener: (status: HostStatus) => void) {
+    this.statusListeners.add(listener);
+  }
+
+  // Tries to reach the host now, unless the app has a connection to it, or a try is under
+  // way already. One you ask for (asked), as with Retry, shows as connecting until it
+  // ends, and so does one under way when you ask.
+  connect(asked = false) {
+    if (this.closed || this.server) return;
+    if (asked) this.asked = true;
+    if (!this.trying) void this.tryToConnect();
+    this.tellStatus();
+  }
+
+  // A name for a new process of the app's on the host, which says what it's for (see
+  // HostProcessNames.newName).
+  newProcessName(purpose: string) {
+    return this.names.newName(purpose);
+  }
+
+  // Runs process on the host: it's told of the connection now, if the app has one, and of
+  // each made from now on, and handed its events, until it's dropped.
+  run(process: HostProcess) {
+    this.processes.set(process.name, process);
+    if (this.server) process.connected(this.server);
+  }
+
+  // Stops telling process of connections and handing it its events, as once it has ended.
+  drop(process: HostProcess) {
+    if (this.processes.get(process.name) === process) this.processes.delete(process.name);
+  }
+
+  // The app no longer has the host, as when it's removed, or the app quits: the app's
+  // processes there end, and then the connection, and the app tries no more. Resolves
+  // once the host server has answered, or the connection has dropped. A process the server
+  // couldn't be told of, as while the app can't reach the host, is ended by the next copy
+  // of the app that connects there (see sweep).
+  async close() {
+    if (this.closed) return;
+    this.closed = true;
+    clearTimeout(this.retry);
+    const server = this.server;
+    if (server) await Promise.allSettled([...this.processes.keys()].map((name) => server.request('kill', { process: name })));
+    this.processes.clear();
+    this.server = undefined;
+    server?.close();
+  }
+
+  // Tries to reach the host, and takes up the connection made, or else tries again later.
+  // A try you asked for that fails says why in the app's log.
+  private async tryToConnect() {
+    this.trying = true;
+    clearTimeout(this.retry);
+    try {
+      const server = await this.open();
+      if (this.closed) server.close();
+      else this.connected(server);
+    } catch (error) {
+      if (this.asked) console.error(`Couldn't reach ${this.host.name}: ${error instanceof Error ? error.message : String(error)}`);
+      this.retryLater();
+    } finally {
+      this.trying = false;
+      this.asked = false;
+      this.tellStatus();
+    }
+  }
+
+  // Takes up a connection just made (server): each process is told of it, and handed its
+  // events, and the app's processes there that nothing runs any more end (see sweep).
+  private connected(server: HostServerConnection) {
+    this.server = server;
+    this.delay.reset();
+    server.onEvent((event) => this.processes.get(event.process)?.take(event));
+    server.onClose(() => this.dropped(server));
+    for (const process of this.processes.values()) process.connected(server);
+    void this.sweep(server);
+  }
+
+  // The connection (server) has dropped: the app tries again later.
+  private dropped(server: HostServerConnection) {
+    if (this.server !== server) return;
+    this.server = undefined;
+    this.tellStatus();
+    this.retryLater();
+  }
+
+  // Has the app try to reach the host again, after the wait the tries so far call for.
+  private retryLater() {
+    if (this.closed) return;
+    clearTimeout(this.retry);
+    this.retry = setTimeout(() => this.connect(), this.delay.next());
+  }
+
+  // Ends the processes of this copy of the app's on the host (see HostProcessNames) that
+  // nothing here runs any more, such as those left when the app last quit while the host
+  // couldn't be reached, and forgets those that have ended, as the host server keeps every
+  // process's events until it's told to forget it. One that can't be ended or forgotten
+  // now, as when it ends meanwhile, is left for the next connection.
+  private async sweep(server: HostServerConnection) {
+    let listed;
+    try {
+      listed = await server.request('list', {});
+    } catch {
+      return;
+    }
+    for (const each of listed.processes) {
+      if (!this.names.isOwn(each.process) || this.processes.has(each.process)) continue;
+      const request = each.running ? server.request('kill', { process: each.process }) : server.request('forget', { process: each.process });
+      request.catch(() => {});
+    }
+  }
+
+  // Tells those listening the status, when it has changed since they were last told.
+  private tellStatus() {
+    const now = this.status();
+    if (now === this.told) return;
+    this.told = now;
+    for (const listener of this.statusListeners) listener(now);
+  }
+}

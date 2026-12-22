@@ -4,13 +4,13 @@
 // here: it goes in that part's folder, in a file that ends in .main.ts, such as
 // src/components/window-titlebar/WindowTitlebar.main.ts for the title bar's buttons.
 // What it does for several parts goes in the folder of the closest part that holds them
-// all, such as src/components/claude-input/attachments.main.ts, for the text box and the
-// chat's runs, or in src/lib when no part's folder holds them all (see
+// all, such as src/components/claude-input/lib/attachments/attachments.main.ts, for the
+// text box and the chat's runs, or in src/lib when no part's folder holds them all (see
 // src/lib/CLAUDE.md), beside the page's own module for it when there is one, such as
-// src/lib/sessionStore.main.ts beside sessionStore.ts. Such a file runs here, in
-// Node, not in the page: it answers what the page asks through preload.ts once this
-// file imports it below, and the page's own code never imports it. Only what is about
-// the whole app stays in this file: its window, which opens links outside it (see
+// src/lib/sessionStore.main.ts beside sessionStore.ts. Such a file runs here, in Node,
+// not in the page: it answers what the page asks through preload.ts once this file
+// imports it below, and the page's own code never imports it. Only what is about the
+// whole app stays in this file: its window, which opens links outside it (see
 // src/lib/externalLinks.main.ts).
 //
 // Electron runs this file and the files it imports as they are, TypeScript and all:
@@ -33,11 +33,11 @@ import './src/components/sidebar/components/projects-section/components/new-proj
 import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/modelSettings.main.ts';
 import './src/lib/sessionStore.main.ts';
-import './src/lib/hostConnections.main.ts';
-import './src/components/sidebar/forks.main.ts';
+import './src/lib/host-connections/hostConnections.main.ts';
+import './src/components/sidebar/lib/forks/forks.main.ts';
 import './src/components/sidebar/notifications.main.ts';
-import './src/lib/appUpdates.main.ts';
-import './src/lib/earlyDevelopment.main.ts';
+import './src/lib/app-updates/appUpdates.main.ts';
+import './src/lib/early-development/earlyDevelopment.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
 
 // --hidden runs the app without ever showing its window, so Claude can check the UI

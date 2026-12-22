@@ -1,4 +1,4 @@
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import { GraphLine } from './lib/graphLine';
 
 // The colours of a graph's line and the area under it, by whose CPU it shows (tone):

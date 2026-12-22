@@ -21,7 +21,7 @@ type SystemGuide = {
 // How the Add a host popup (AddHostDialog) sets up a new host: the systems a host may
 // run, and for each the snippet to paste on it (snippet). As the user asked, the snippet
 // is short and the same on each system, with the work in the container's image: it runs
-// host-server setup from the image GitHub publishes (see host/src/setup.ts, at the
+// host-server setup from the image GitHub publishes (see host/src/setup/setup.ts, at the
 // repository's root), which starts the app's container there, or makes it again from the
 // newest image, with its volumes, with its SSH server on the port you gave the popup,
 // and lets the app's own key in to that server, to run the app's connect command alone.

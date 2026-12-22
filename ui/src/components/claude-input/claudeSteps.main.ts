@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): turns what claude prints while it
 // works on an answer, one stream-json message per line (see TabClaude in
-// lib/tabClaude.main.ts), into the steps the chat shows. Each step is one of:
+// lib/tab-claude/tabClaude.main.ts), into the steps the chat shows. Each step is one of:
 // - { id, type: 'text', text }: what Claude wrote between its tool calls.
 // - { id, type: 'thinking', text }: the summary of Claude's thinking, when claude sends
 //   one. It sends most thinking with no text at all, and those are left out.
@@ -43,7 +43,7 @@ type ToolResultBlock = Extract<ContentBlock, { type: 'tool_result' }>;
 // out, so the reply doesn't show twice.
 //
 // stop() says you've stopped what Claude is answering (see interrupt in
-// lib/tabClaude.main.ts). claude then fails each call it was running,
+// lib/tab-claude/tabClaude.main.ts). claude then fails each call it was running,
 // with a note for Claude that the call was stopped, and such a call is 'stopped' rather
 // than 'failed', without the note, which says nothing of what the call did. A call that
 // has no result when the steps are taken, such as one of a subagent's, is 'stopped' too.
@@ -62,7 +62,7 @@ type ToolResultBlock = Extract<ContentBlock, { type: 'tool_result' }>;
 // until claude says it has ended, and how, with its exit code. What it prints doesn't
 // come by itself: commandsToRead() names those running, to read the end of their output,
 // and output(taskId, text) keeps the last line of what was read (see readOutputs in
-// lib/tabClaude.main.ts).
+// lib/tab-claude/tabClaude.main.ts).
 export class ClaudeSteps {
   // The tools that change a file. The chat shows each with its diff.
   private static readonly WRITE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);

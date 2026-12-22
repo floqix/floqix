@@ -4,11 +4,11 @@
 // app can reach a host (see HostCheck), and pairing with a new one (see HostPairing), a
 // step at a time.
 import { app } from 'electron';
-import { Bridge } from '../../../../../../../../lib/bridge.main.ts';
+import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { AppKey } from '../../../../../../../../lib/appKey.main.ts';
-import { PretendHosts } from '../../../../../../../../lib/pretendHosts.main.ts';
-import { HostCheck } from './lib/hostCheck.main.ts';
-import { HostPairing } from './lib/hostPairing.main.ts';
+import { PretendHosts } from '../../../../../../../../lib/pretend-hosts/pretendHosts.main.ts';
+import { HostCheck } from './lib/host-check/hostCheck.main.ts';
+import { HostPairing } from './lib/host-pairing/hostPairing.main.ts';
 
 // The app's public key, made the first time it's asked for, or what kept it from being
 // made.

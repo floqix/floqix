@@ -1,13 +1,15 @@
 // Skills: the Skills page, which the sidebar's Skills row opens, with the system skills
 // that come with Floqix folded away under a line, Add skills, which searches a folder for
 // skill folders and adds the ones picked, a skill's details beside the list, the search,
-// and Remove; and the + menu under a chat's text box, which installs a skill from the
-// page in the chat's session (see ui/src/components/skills-page/ and
+// and Remove; its MCP servers tab, which lists the servers Claude Code has, as the
+// stand-in for claude has them, with those that come with Floqix folded away, and a
+// server's details; and the + menu under a chat's text box, which installs a skill from
+// the page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app.ts';
-import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import type { App } from './lib/app/app.ts';
+import { AppFolders } from './lib/app-folders/appFolders.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
@@ -51,6 +53,17 @@ async function addLibrary(app: App) {
   await app.click({ selector: 'button', name: 'Add skills', nth: 0 });
   await app.click({ selector: 'button', name: 'Add 3 skills' });
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
+}
+
+// An app with the stand-in for claude (--mock-claude), which has an MCP server in each
+// state (see ui/src/components/skills-page/lib/mockMcpServers.main.ts), with the Skills
+// page open on its MCP servers tab, once the tab lists them.
+async function mcpServersTab(t: TestContext) {
+  const app = await AppFolders.make(t).startApp({ claude: true });
+  await app.click({ selector: 'button', name: 'Skills' });
+  await app.click({ selector: '[role="tab"]', name: /^MCP servers/ });
+  await app.find({ selector: 'button', name: /^notes-db/ });
+  return app;
 }
 
 // Opens a new chat in app, in a tab of its own, once its text box has taken the focus,
@@ -205,6 +218,57 @@ test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
 
   // Then
   Screenshots.check({ 'skills-removed': await app.screenshot() });
+});
+
+test("the MCP servers tab says it can't ask Claude Code for its servers where it isn't installed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ selector: 'button', name: 'Skills' });
+
+  // When
+  await app.click({ selector: '[role="tab"]', name: /^MCP servers/ });
+  await app.find("Claude Code isn't installed, so Floqix can't ask it for its MCP servers.");
+
+  // Then
+  Screenshots.check({ 'skills-mcp-no-claude': await app.screenshot() });
+});
+
+test('the MCP servers tab lists the servers Claude Code has, each with its tools or what stops it, and marks the tab', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: true });
+  await app.click({ selector: 'button', name: 'Skills' });
+
+  // When
+  await app.click({ selector: '[role="tab"]', name: /^MCP servers/ });
+  await app.find({ selector: 'button', name: /^notes-db/ });
+
+  // Then
+  Screenshots.check({ 'skills-mcp-servers': await app.screenshot() });
+});
+
+test("an MCP server's row opens its details, with Check again while it can't connect", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
+
+  // When
+  await app.click({ selector: 'button', name: /^notes-db/ });
+  await app.find('Check again');
+
+  // Then
+  Screenshots.check({ 'skills-mcp-details': await app.screenshot() });
+});
+
+test("the line under your MCP servers unfolds those that come with Floqix, and floqix's details say what it's for", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
+  await app.click({ selector: 'button', name: /system MCP servers?$/ });
+
+  // When
+  await app.click({ selector: 'button', name: /^floqix/ });
+  await app.find("What it's for");
+
+  // Then
+  Screenshots.check({ 'skills-mcp-system': await app.screenshot() });
 });
 
 test("the + menu's Skills lists the Skills page's skills, to install in the chat's session", { timeout: TIMEOUT }, async (t) => {

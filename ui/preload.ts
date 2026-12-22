@@ -87,6 +87,8 @@ expose('skills', {
   search: invoke('skills:search'),
   showInFolder: invoke('skills:show-in-folder'),
   forSession: invoke('skills:for-session'),
+  checkMcpServers: invoke('skills:check-mcp-servers'),
+  loadSystemMcpServers: invoke('skills:load-system-mcp-servers'),
 });
 expose('forks', {
   makeWorktree: invoke('forks:make-worktree'),

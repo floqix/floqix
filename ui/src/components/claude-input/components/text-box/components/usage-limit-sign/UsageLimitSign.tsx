@@ -1,7 +1,7 @@
 // Adapted from the reference design's usage-limit sign; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limit from claude's own reports (see
-// UsageLimits in src/components/claude-input/lib/usageLimits.main.ts), and leaving out the
-// second slot it keeps for agents that report two windows.
+// UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts), and
+// leaving out the second slot it keeps for agents that report two windows.
 
 import { ClockCircle, DangerTriangle } from '@mynaui/icons-react';
 import { Tooltip } from 'radix-ui';
