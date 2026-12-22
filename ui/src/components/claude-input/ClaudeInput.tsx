@@ -43,6 +43,7 @@ import type {
   ToolStep,
 } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
+import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/lib/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
@@ -82,9 +83,11 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
 // waits on (permissions) takes the text box's place, for you to allow or deny (see
-// PermissionPrompt). onPermission(request) says each as it comes, so the page can tell
-// you when the window isn't focused, and onAskingChange(asking) says whether any waits,
-// so the sidebar can show it meanwhile.
+// PermissionPrompt). Questions Claude asks you are asked in the conversation instead,
+// where Claude asked them (see QuestionStep), and the text box stays: what you send from
+// it answers them in your own words. onPermission(request) says each as it comes, so the
+// page can tell you when the window isn't focused, and onAskingChange(asking) says
+// whether any waits, so the sidebar can show it meanwhile.
 //
 // A message you send while Claude works waits in a queue, and goes once Claude is done,
 // the earliest first. The queue is kept here so that it goes on while the tab is hidden;
@@ -299,6 +302,11 @@ export function ClaudeInput({
   const nextGoes = queue.length > 0 && queue[0].id !== editingId;
   const failed = messages.at(-1)?.role === 'error';
   const asking = permissions.length > 0;
+  // What Claude waits on you for, apart: the questions it asks you, which the
+  // conversation asks where Claude asked them (see QuestionStep), and the rest, to allow
+  // or deny, which take the text box's place (see PermissionPrompt).
+  const questionRequests = useMemo(() => permissions.filter((request) => request.questions), [permissions]);
+  const permissionRequests = useMemo(() => permissions.filter((request) => !request.questions), [permissions]);
   // The subagents the conversation has started, for the pill under the text box and the
   // map of them it opens (see AgentMap), and what the map says of the conversation: its
   // first message, as its title, whether Claude works on it, and its context.
@@ -586,13 +594,34 @@ export function ClaudeInput({
   }
 
   // A message from the text box: sent now, or queued while Claude works or while
-  // messages wait their turn, or while the chat is still taking up its runs.
+  // messages wait their turn, or while the chat is still taking up its runs. While Claude
+  // waits on your answer to the questions it asks you, it answers them in your own words
+  // instead (see answerInOwnWords).
   function send(text: string, permissionMode: PermissionMode, files: SentFile[] = []) {
+    const asked = questionRequests[0];
+    const id = runIdNow.current;
+    if (asked && id) {
+      void answerInOwnWords(id, asked.id, { text, files, permissionMode });
+      return;
+    }
     if (!caughtUp || working || queue.length > 0) {
       setQueue((list) => [...list, { id: crypto.randomUUID(), text, files, permissionMode }]);
       return;
     }
     run(text, permissionMode, files);
+  }
+
+  // Answers the questions Claude asks you in its request with the ID requestId, in the run
+  // with the ID id, with a message from the text box (message) in place of picking: what
+  // you wrote, with the paths of the files you attached, for Claude to read, which claude
+  // gives Claude as your reply (see QuestionsAnswer), and the conversation shows where
+  // Claude asked (see QuestionStep). If claude no longer waits on them, as when you've
+  // just stopped Claude, the message is queued, as any other sent while Claude works.
+  async function answerInOwnWords(id: string, requestId: string, message: Omit<QueuedMessage, 'id'>) {
+    const attached = message.files.map((file) => file.path);
+    const reply = attached.length > 0 ? `${message.text}\n\nAttached files:\n${attached.join('\n')}` : message.text;
+    const result = await BridgeRequest.result(() => window.claude.answerQuestions({ runId: id, requestId, reply }));
+    if (result?.error && alive.current) setQueue((list) => [...list, { id: crypto.randomUUID(), ...message }]);
   }
 
   // A message steered into Claude's turn, from the queue or straight from the text box
@@ -730,6 +759,8 @@ export function ClaudeInput({
                       messages={shown}
                       workingSince={workingSince}
                       steps={steps}
+                      questions={questionRequests}
+                      runId={runId}
                       cwd={cwd}
                       onRollback={askRollback}
                       onFork={fork}
@@ -758,14 +789,16 @@ export function ClaudeInput({
                       tabId={tabId}
                       folder={cwd}
                       skills={skills}
-                      placeholder={started ? 'Message the agent' : 'Explain how this project is structured'}
+                      placeholder={
+                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message the agent' : 'Explain how this project is structured'
+                      }
                       unavailable={hostUnavailable}
                       working={working}
                       stopping={stopping}
                       runId={runId}
                       queue={queue}
                       editing={queue.find((message) => message.id === editingId) ?? null}
-                      permissions={permissions}
+                      permissions={permissionRequests}
                       context={context}
                       agents={agents}
                       onOpenAgentMap={() => setMapOpen(true)}

@@ -62,7 +62,7 @@
 // finds them as they were.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, Project, SavedSessions, SavedTab, Tab } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, Tab } from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
@@ -363,10 +363,11 @@ export class Sessions {
   };
 
   // Tells you, with a notification from the system, that a tab's agent waits on you to
-  // allow or deny something, as its chat reports it, with what it asks (question).
-  readonly notifyTabPermission = (id: number, question: string) => {
+  // allow or deny something, or to answer its questions, as its chat reports it, with what
+  // it asks (request).
+  readonly notifyTabPermission = (id: number, request: PermissionRequest) => {
     const tab = this.now.tabs.find((each) => each.id === id);
-    if (tab) Notifications.notifyPermission(tab, question);
+    if (tab) Notifications.notifyPermission(tab, request);
   };
 
   private readonly subscribe = (listener: () => void) => {

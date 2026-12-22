@@ -4,7 +4,7 @@ The conversation in a chat: each message you send, the steps Claude takes on the
 
 ## WorkedFor: "Worked for 12s" above each reply
 
-Once Claude answers, its steps fold under this line, which opens onto them. Each file Claude changed (see WriteStep), each subagent (see `../agent-step/CLAUDE.md`), each command it ran in the background (see BackgroundCommandStep) and a run with a call that failed stay in view under it.
+Once Claude answers, its steps fold under this line, which opens onto them. Each file Claude changed (see WriteStep), each subagent (see `../agent-step/CLAUDE.md`), each command it ran in the background (see BackgroundCommandStep), the questions Claude asked you (see `components/question-step/CLAUDE.md`) and a run with a call that failed stay in view under it.
 
 ## WriteStep: each file Claude changes
 

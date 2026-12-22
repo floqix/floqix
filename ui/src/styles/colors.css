@@ -162,8 +162,13 @@
   --color-field: oklch(0 0 0 / 2%);
 
   /* The fill of a key's hint on a grey button, 10% of near-black: Esc on a
-     permission prompt's Deny.
-     In this repo: src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx. */
+     permission prompt's Deny, and on the Skip of the card that asks the questions
+     Claude asks you, where it's also the fill of the number key beside each option
+     and of the Recommended tag on the option Claude recommends.
+     In this repo: src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx,
+     and in src/components/claude-input/components/message-list/components/question-step/components/question-card/:
+     QuestionCard.tsx, and components/choice-list/components/ChoiceRow.tsx and
+     OtherRow.tsx. */
   --color-key-hint: color-mix(in oklch, var(--color-foreground) 10%, transparent);
 
   /* The band across the top of a table or a code block in a reply, and of the
@@ -412,10 +417,11 @@
   /* ---- Accent, links and code ---- */
 
   /* The accent blue: the context meter's ring while there's room, the fill of a
-     permission prompt's Allow once, a decision the turn waits on, and the arrow on
-     the banner that says a newer version of the app is out (UpdateBanner.tsx). The
-     minimap's focus ring and the text box's tint under dragged files are mixed from
-     it. */
+     permission prompt's Allow once, a decision the turn waits on, such as the Next and
+     Send answers of the card that asks Claude's questions (QuestionCard.tsx), and the
+     arrow on the banner that says a newer version of the app is out
+     (UpdateBanner.tsx). The minimap's focus ring and the text box's tint under dragged
+     files are mixed from it. */
   --color-accent-blue: #338ad3;
 
   /* A link, and code inside a line of a reply, in the accent's darker blue, and its

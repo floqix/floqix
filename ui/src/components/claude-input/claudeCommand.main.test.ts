@@ -15,7 +15,12 @@ test("claude doesn't get the app's NODE_OPTIONS, in any case, and gets the rest"
   const environment = ClaudeCommand.environment(env);
 
   // Then
-  const expected = { PATH: 'bin', OTHER: 'kept', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true' };
+  const expected = {
+    PATH: 'bin',
+    OTHER: 'kept',
+    CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true',
+    CLAUDE_CODE_QUESTION_PREVIEW_FORMAT: 'markdown',
+  };
   assert.deepEqual(environment, expected);
 });
 
@@ -32,8 +37,22 @@ test('claude keeps file checkpoints, whatever the app was started with, unless i
     enable_sdk: 'x',
     CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING: '1',
     CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true',
+    CLAUDE_CODE_QUESTION_PREVIEW_FORMAT: 'markdown',
   };
   assert.deepEqual(environment, expected);
+});
+
+// The chat shows a preview beside the options of a question Claude asks you, where one
+// helps (see QuestionStep), and only in Markdown, as plain text for a box in mono.
+test("Claude gives its questions' options previews in Markdown, whatever the app was started with", () => {
+  // Given
+  const env = { claude_code_question_preview_format: 'html' };
+
+  // When
+  const environment = ClaudeCommand.environment(env);
+
+  // Then
+  assert.equal(environment.CLAUDE_CODE_QUESTION_PREVIEW_FORMAT, 'markdown');
 });
 
 // Whether claude isn't installed, as the app can't find it to start it, asked only for

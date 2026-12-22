@@ -31,7 +31,7 @@ export class LiveStep {
   // place, which says so. Undefined while there's none, when the row says "Thinking".
   //
   // A subagent's call, and the steps it takes, are never named: the subagent shows in the
-  // conversation as it works (see AgentStep).
+  // conversation as it works (see AgentStep). Nor is a call that asks you questions.
   static useLiveStep(steps: Step[], live: boolean) {
     const [, setNow] = useState(0);
     const row = useRef<LiveStep | null>(null);
@@ -73,8 +73,10 @@ export class LiveStep {
     return Math.max(0, since + LiveStep.MIN_MS - Date.now()) + LiveStep.REDRAW_AFTER_MS;
   }
 
-  // A tool call the row can name: Claude's own, not a subagent's call or a step one takes.
+  // A tool call the row can name: Claude's own, not a subagent's call or a step one takes,
+  // nor a call that asks you questions, which the conversation asks where it is (see
+  // QuestionStep).
   private static isNamed(step: Step): step is ToolStep {
-    return step.type === 'tool' && !step.parent && !Subagents.isAgentCall(step);
+    return step.type === 'tool' && !step.parent && !Subagents.isAgentCall(step) && step.kind !== 'question';
   }
 }

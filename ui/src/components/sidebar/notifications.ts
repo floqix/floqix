@@ -1,6 +1,6 @@
 // The system's own notifications, such as Windows' toasts, about the tabs' agents (see
 // window.notifications in preload.ts, and notifications.main.ts beside this file).
-import type { Tab } from '@/lib/bridge';
+import type { PermissionRequest, Tab } from '@/lib/bridge';
 
 export class Notifications {
   // Tells you that the agent of a tab (tab: { id, title }) is done and waits for you: it
@@ -14,11 +14,14 @@ export class Notifications {
   }
 
   // Tells you that the agent of a tab (tab: { id, title }) waits on you to allow or deny
-  // something before it goes on, as Claude Code tells you when it needs your permission,
-  // with what it asks (question), such as "Do you want to make this edit to CLAUDE.md?".
-  // The system shows it only while the app's window isn't focused.
-  static notifyPermission(tab: Pick<Tab, 'id' | 'title'>, question: string) {
-    window.notifications.show(tab.id, `${tab.title} needs your permission`, question).catch((error) => {
+  // something before it goes on (request), as Claude Code tells you when it needs your
+  // permission, with what it asks, such as "Do you want to make this edit to CLAUDE.md?";
+  // or to answer the questions it asks you, with the first of them, such as "Tab 3 has a
+  // question for you" over "Which layout do you want?". The system shows it only while
+  // the app's window isn't focused.
+  static notifyPermission(tab: Pick<Tab, 'id' | 'title'>, request: PermissionRequest) {
+    const title = request.questions ? `${tab.title} has a question for you` : `${tab.title} needs your permission`;
+    window.notifications.show(tab.id, title, request.question).catch((error) => {
       console.error("Couldn't show a notification:", error);
     });
   }

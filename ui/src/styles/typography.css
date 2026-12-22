@@ -125,7 +125,12 @@
      ("IN" and "OUT" in the box under a step) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (the Esc on a permission prompt's Deny, and how many more wait, with
-     tabular-nums) and on the Skills page, in src/components/skills-page/components/:
+     tabular-nums), and in the card that asks the questions Claude asks you, in
+     src/components/claude-input/components/message-list/components/question-step/components/question-card/:
+     QuestionCard.tsx (the Esc on Skip, and which question shows, "1 of 3", with
+     tabular-nums) and components/choice-list/components/ChoiceRow.tsx and
+     OtherRow.tsx (an option's Recommended tag, and the number key that picks it,
+     with tabular-nums), and on the Skills page, in src/components/skills-page/components/:
      SkillRow.tsx (what a skill is for, under its name) and
      SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
@@ -256,6 +261,11 @@
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (a permission prompt's Deny and Allow once, and why an answer couldn't go,
      in red),
+     src/components/claude-input/components/message-list/components/question-step/components/question-card/QuestionCard.tsx
+     (a question's chip, Skip, Next and Send answers, and why your answers
+     couldn't go, in red),
+     src/components/claude-input/components/message-list/components/question-step/components/AnsweredQuestions.tsx
+     (the line that says how Claude's questions went, and each one's answer),
      src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx
      (a step's title on a subagent's timeline, set as a step's row sets one, and a
      plan's items),
@@ -319,7 +329,10 @@
      src/pages/ReviewPage.tsx
      (each option's for and against) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (why claude asks, under a permission prompt's question) and
+     (why claude asks, under a permission prompt's question) and in
+     src/components/claude-input/components/message-list/components/question-step/components/question-card/:
+     QuestionCard.tsx ("Pick as many as you like.") and
+     components/choice-list/components/ChoiceRow.tsx (what an option means) and
      src/components/skills-page/components/SkillDetails.tsx
      (a skill's instructions, in font-mono, as a code block in a reply). */
   --text-small-relaxed: 12px;
@@ -336,7 +349,9 @@
      (the diff of a file Claude changed, or a subagent changed, or that Claude
      asks to make),
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (the command, path or input a permission request is about) and
+     (the command, path or input a permission request is about),
+     src/components/claude-input/components/message-list/components/question-step/components/question-card/components/choice-list/ChoiceList.tsx
+     (an option's preview, beside the options of a question Claude asks you) and
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (a diff in a reply). */
   --text-small-code: 12px;
@@ -459,7 +474,12 @@
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (a reply's fifth level of heading) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
-     (a permission prompt's question), and on the Performance page, in
+     (a permission prompt's question), and in the card that asks the questions
+     Claude asks you, in
+     src/components/claude-input/components/message-list/components/question-step/components/question-card/:
+     QuestionCard.tsx (the question), and components/choice-list/components/ChoiceRow.tsx
+     and OtherRow.tsx (an option's label, and what you type as Other), and on the
+     Performance page, in
      src/components/performance-monitor/components/: MonitorSection.tsx (a
      section's heading, medium), MonitorRow.tsx (a row's label, and its figure
      in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
@@ -494,7 +514,10 @@
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (Claude's replies) and
      src/components/claude-input/components/message-list/components/user-message/UserMessage.tsx
-     (your message bubbles). */
+     (your message bubbles) and
+     src/components/claude-input/components/message-list/components/question-step/components/AnsweredQuestions.tsx
+     (what you wrote in place of answering Claude's questions, as a message of
+     yours). */
   --text-reply: 14px;
   --text-reply--line-height: 1.58;
 

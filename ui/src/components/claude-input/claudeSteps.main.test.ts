@@ -1700,3 +1700,84 @@ test('stopping Claude leaves a command in the background running, as only a stop
   const expected = [{ ...backgroundCall('bash-9', 'bkeep'), background: { startedAt: backgroundOf(taken)?.startedAt, state: 'running', taskId: 'bkeep' } }];
   assert.deepEqual(taken, expected);
 });
+
+// A question call, as Claude makes it, with a preview on its first option, and its
+// questions as the step keeps them: without the preview, which only asking them needs.
+const ASK = call('ask-1', 'AskUserQuestion', {
+  questions: [
+    {
+      question: 'Which layout do you want?',
+      header: 'Layout',
+      options: [
+        { label: 'Rows', description: 'One under another.', preview: '| item |\n| item |' },
+        { label: 'Grid', description: 'Side by side.' },
+      ],
+      multiSelect: false,
+    },
+  ],
+});
+const ASK_QUESTIONS = [
+  {
+    header: 'Layout',
+    question: 'Which layout do you want?',
+    options: [
+      { label: 'Rows', description: 'One under another.' },
+      { label: 'Grid', description: 'Side by side.' },
+    ],
+    multiSelect: false,
+  },
+];
+
+// The step of ASK's call, once claude has reported its result with these details.
+function answeredAsk(details: ToolUseResult) {
+  const steps = new ClaudeSteps();
+  steps.read(assistant([ASK]));
+  const [step] = steps.read(result('ask-1', 'Your questions have been answered.', { details }));
+  return step?.type === 'tool' ? step : undefined;
+}
+
+test('a question call keeps its questions without their previews', () => {
+  // Given
+  const steps = new ClaudeSteps();
+
+  // When
+  const read = steps.read(assistant([ASK]));
+
+  // Then
+  const expected = [{ id: 'ask-1', type: 'tool', tool: 'AskUserQuestion', kind: 'question', status: 'running', input: { questions: ASK_QUESTIONS } }];
+  assert.deepEqual(read, expected);
+});
+
+test('an answered question call keeps your answers, as claude reports them', () => {
+  // Given
+  const details = { questions: ASK_QUESTIONS, answers: { 'Which layout do you want?': 'Grid' } };
+
+  // When
+  const step = answeredAsk(details);
+
+  // Then
+  assert.deepEqual(step?.answers, { 'Which layout do you want?': 'Grid' });
+});
+
+test('several picks that claude reports as a list are kept as one answer', () => {
+  // Given
+  const details = { answers: { 'Which sizes?': ['Small', 'Large'] } };
+
+  // When
+  const step = answeredAsk(details);
+
+  // Then
+  assert.deepEqual(step?.answers, { 'Which sizes?': 'Small, Large' });
+});
+
+test('a question call you replied to in your own words keeps your reply', () => {
+  // Given
+  const details = { questions: ASK_QUESTIONS, answers: {}, response: 'Neither, I want a list.' };
+
+  // When
+  const step = answeredAsk(details);
+
+  // Then
+  const expected = { answers: undefined, reply: 'Neither, I want a list.' };
+  assert.deepEqual({ answers: step?.answers, reply: step?.reply }, expected);
+});

@@ -99,6 +99,7 @@ import { ForkPoints } from '../forkPoints.main.ts';
 import { ModelSettings } from '../modelSettings.main.ts';
 import { FileLinks } from '../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../components/text-box/components/context-meter/ContextMeter.main.ts';
+import type { QuestionsReply } from './askedQuestions.main.ts';
 import type { ClaudeCli } from './claudeCli.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';
 import { CommandOutput } from './commandOutput.main.ts';
@@ -514,6 +515,7 @@ export class TabClaude {
     run.steer = this.write;
     run.interrupt = this.interrupt;
     run.answerPermission = this.answerPermission;
+    run.answerQuestions = this.answerQuestions;
   }
 
   // Drops a run that waits its turn (entry), as you've stopped it before claude has it: it
@@ -847,9 +849,9 @@ export class TabClaude {
     // claude's request to use a tool, by its subtype: the fields
     // claudePermissions.main.ts reads are each checked there before use.
     const ask = message.request as ToolPermissionAsk;
-    const automatic = ClaudePermissions.automaticAnswer(id, ask) ?? this.tabGrants.grantedAnswer(id, ask);
-    if (automatic) {
-      this.cli.write(automatic);
+    const granted = this.tabGrants.grantedAnswer(id, ask);
+    if (granted) {
+      this.cli.write(granted);
       return;
     }
     this.asked.set(id, { ask, request: ClaudePermissions.requestOf(id, ask) });
@@ -874,6 +876,19 @@ export class TabClaude {
     this.tabGrants.grant(waitingOn.ask, decision);
     this.cli.write(ClaudePermissions.answer(requestId, waitingOn.ask, decision));
     this.answerGranted();
+    this.showPermissions();
+    return true;
+  };
+
+  // Gives claude your answer (reply) to the questions it asks in its request with the ID
+  // requestId, while it waits on it, and says whether it did: what you picked or typed
+  // for each, or a reply of your own in place of them (see AskedQuestions). Skipping them
+  // is denying the request, as answerPermission does.
+  private readonly answerQuestions = (requestId: string, reply: QuestionsReply) => {
+    const waitingOn = this.asked.get(requestId);
+    if (this.ending || !this.current || !waitingOn) return false;
+    this.asked.delete(requestId);
+    this.cli.write(ClaudePermissions.answerQuestions(requestId, waitingOn.ask, reply));
     this.showPermissions();
     return true;
   };

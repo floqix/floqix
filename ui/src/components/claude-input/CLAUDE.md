@@ -48,7 +48,7 @@ A chat in a project on another computer, a host, has a strip across its top whil
 
 ## Asking you before Claude acts
 
-What Claude waits on you to allow or deny is noted with the card that asks you, in `components/text-box/components/permission-prompt/CLAUDE.md`.
+What Claude waits on you to allow or deny is noted with the card that asks you, in `components/text-box/components/permission-prompt/CLAUDE.md`, and the questions Claude asks you with choices with the card that asks them in the conversation, in `components/message-list/components/question-step/CLAUDE.md`.
 
 ## Diff: a change, line by line
 

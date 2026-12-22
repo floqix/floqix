@@ -2,6 +2,7 @@ import type { AskRequest } from './AskRequest.ts';
 import type { SendResult } from './SendResult.ts';
 import type { SteerRequest } from './SteerRequest.ts';
 import type { PermissionAnswer } from './PermissionAnswer.ts';
+import type { QuestionsAnswer } from './QuestionsAnswer.ts';
 import type { StopAgentRequest } from './StopAgentRequest.ts';
 import type { TaskRequest } from './TaskRequest.ts';
 import type { FileCheckpoint } from './FileCheckpoint.ts';
@@ -23,6 +24,9 @@ export interface ClaudeBridge {
   // Answers what Claude waits on you to allow or deny (see PermissionAnswer). Resolves
   // with {} once claude has the answer, or { error } when it no longer waits on it.
   answerPermission(answer: PermissionAnswer): Promise<SendResult>;
+  // Answers the questions Claude asks you (see QuestionsAnswer). Resolves with {} once
+  // claude has the answer, or { error } when it no longer waits on it.
+  answerQuestions(answer: QuestionsAnswer): Promise<SendResult>;
   // Stops a subagent of a run while it works (see StopAgentRequest), as Stop agent does
   // in the Claude Code extension for VS Code. Resolves with {} once claude has been
   // asked, or { error } when the run has ended.

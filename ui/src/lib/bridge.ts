@@ -112,6 +112,13 @@ export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
 
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
+
+// ---- Questions Claude asks you (see askedQuestions.main.ts) ----------------------------
+
+export type { AskedQuestion } from './interfaces/AskedQuestion.ts';
+export type { QuestionOption } from './interfaces/QuestionOption.ts';
+export type { QuestionsAnswer } from './interfaces/QuestionsAnswer.ts';
+
 export type { StopAgentRequest } from './interfaces/StopAgentRequest.ts';
 export type { TaskRequest } from './interfaces/TaskRequest.ts';
 

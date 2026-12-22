@@ -10,6 +10,7 @@ import { Bridge } from '../../lib/bridge.main.ts';
 import { Attachments, type MessageContent } from './attachments.main.ts';
 import { ClaudePermissions } from './claudePermissions.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
+import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
@@ -217,6 +218,19 @@ Bridge.handle('claude:stop', (_event, runId) => {
 Bridge.handle('claude:answer-permission', (_event, { runId, requestId, decision }) => {
   if (!ClaudePermissions.DECISIONS.includes(decision)) return { error: `The app doesn't know the answer "${decision}".` };
   const answered = runs.get(runId)?.answerPermission?.(requestId, decision) ?? false;
+  return answered ? {} : { error: 'Claude no longer waits on this.' };
+});
+
+// Gives claude your answer to the questions it asks in its request with the ID requestId
+// in the run with the ID runId (see answerQuestions in TabClaude): what you picked or
+// typed for each question, or a reply of your own in place of them, checked first, as the
+// page can't be trusted (see AskedQuestions.replyOf). Resolves with {} once it's on its
+// way, or with { error } when claude no longer waits on it. Skipping them is denying
+// the request ('claude:answer-permission').
+Bridge.handle('claude:answer-questions', (_event, { runId, requestId, answers, reply }) => {
+  const checked = AskedQuestions.replyOf(answers, reply);
+  if (!checked) return { error: "The app couldn't read your answer." };
+  const answered = runs.get(runId)?.answerQuestions?.(requestId, checked) ?? false;
   return answered ? {} : { error: 'Claude no longer waits on this.' };
 });
 

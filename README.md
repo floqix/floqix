@@ -31,7 +31,7 @@ Floqix runs Claude Code in chats, as many as you like, side by side. It shows ev
 
 ### Sessions side by side
 
-The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes or needs your permission while the window is in the background, a system notification tells you.
+The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
 
 Each chat keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
@@ -42,6 +42,8 @@ Claude's tool calls show as they happen, and fold under one line, such as "Worke
 ### You decide what runs
 
 In Manual mode, Claude asks before it edits a file or runs a command. The question takes the text box's place, with the diff or the command, and you can deny it, allow it once, allow it for the rest of the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches between Claude Code's permission modes: Manual, Accept Edits, Auto, Bypass Permissions and Don't Ask.
+
+When Claude needs you to choose, such as between two layouts, it asks in the conversation, one question at a time, each with its options and, where Claude gives them, a preview of each. Pick an option, type an answer of your own, or reply in the text box instead.
 
 ![Claude explains the bug it found, then asks: Do you want to make this edit to src\parse.ts? The card shows the diff, with Deny and Allow once.](docs/images/permission-prompt.png)
 

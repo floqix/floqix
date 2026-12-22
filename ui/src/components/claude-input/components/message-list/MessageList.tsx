@@ -14,11 +14,12 @@ import type { Transition } from 'motion/react';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { Rollback } from '@/components/claude-input/lib/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
-import type { ChatMessage, Step, ToolStep } from '@/lib/bridge';
+import type { ChatMessage, PermissionRequest, Step, ToolStep } from '@/lib/bridge';
 import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';
 import { JumpToLatest } from './components/JumpToLatest';
+import { QuestionStep } from './components/question-step/QuestionStep';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { ReplyMarkdown } from './components/reply-markdown/ReplyMarkdown';
@@ -89,17 +90,24 @@ type TextOrThinking = Exclude<Step, ToolStep>;
 type TurnItem =
   | { kind: 'run'; key: string; steps: ToolStep[] }
   | { kind: 'write'; key: string; step: ToolStep }
+  | { kind: 'question'; key: string; step: ToolStep }
   | { kind: 'background-command'; key: string; step: BackgroundCommandCall }
   | { kind: 'text' | 'thinking'; key: string; step: TextOrThinking }
   | AgentItem;
 
+// What Claude waits on you to answer in the run working now (requests: claude's
+// requests for the questions it asks you; see QuestionStep), and the run's ID, for the
+// turn under way to ask them.
+type Asking = { requests: PermissionRequest[]; runId: string | null };
+
 // A turn's steps as the chat draws them, in order: back-to-back tool calls as one run
-// ({ kind: 'run', key, steps }); on its own each file Claude changed ('write'), each
-// command it ran in the background ('background-command'), each stretch of text Claude
-// wrote ('text') and each thinking summary ('thinking'), as { kind, key, step }; and each
-// subagent, its call with the steps it took (those whose parent is the call), as
-// { kind: 'agent', key, step, steps }. A run keeps its first step's ID as its key, so it
-// stays the same element as more steps join it.
+// ({ kind: 'run', key, steps }); on its own each file Claude changed ('write'), each call
+// that asked you questions ('question'), each command it ran in the background
+// ('background-command'), each stretch of text Claude wrote ('text') and each thinking
+// summary ('thinking'), as { kind, key, step }; and each subagent, its call with the
+// steps it took (those whose parent is the call), as { kind: 'agent', key, step, steps }.
+// A run keeps its first step's ID as its key, so it stays the same element as more steps
+// join it.
 function turnItems(steps: Step[]) {
   const items: TurnItem[] = [];
   const agents = new Map<string, AgentItem>();
@@ -112,6 +120,8 @@ function turnItems(steps: Step[]) {
       items.push(item);
     } else if (BackgroundCommands.isBackgroundCommandCall(step)) {
       items.push({ kind: 'background-command', key: step.id, step });
+    } else if (step.type === 'tool' && step.kind === 'question') {
+      items.push({ kind: 'question', key: step.id, step });
     } else if (step.type === 'tool' && step.kind !== 'write') {
       const last = items.at(-1);
       if (last?.kind === 'run') last.steps.push(step);
@@ -128,10 +138,11 @@ function turnItems(steps: Step[]) {
 // Whether an item stays in view once its turn is done, rather than folding under
 // "Worked for": as the Claude Code extension for VS Code shows them, as the user asked,
 // a file Claude changed, with its diff, and a subagent, with its steps; a command it ran
-// in the background, which runs on after the turn as a subagent does; and a run holding
-// a call that failed.
+// in the background, which runs on after the turn as a subagent does; the questions
+// Claude asked you, with your answers, which Claude went on from; and a run holding a
+// call that failed.
 function staysInView(item: TurnItem) {
-  if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'background-command') return true;
+  if (item.kind === 'write' || item.kind === 'agent' || item.kind === 'background-command' || item.kind === 'question') return true;
   return item.kind === 'run' && item.steps.some(StepLabels.isFailedCall);
 }
 
@@ -156,7 +167,9 @@ export function renderStepText(step: TextOrThinking, cwd: string | undefined) {
 // (see renderStepText). enter fades in a run as it forms, while Claude works, and a
 // subagent's steps as they come. The step the live row names (liveRowStep, see
 // LiveStep.useLiveStep) is left out until it moves up from there. A command in the
-// background opens its card through onOpenCommand, given its step's ID.
+// background opens its card through onOpenCommand, given its step's ID. A call that asks
+// you questions asks them while claude waits on your answer (asking, for the turn under
+// way; see QuestionStep).
 function renderItems(
   items: TurnItem[],
   cwd: string | undefined,
@@ -164,6 +177,7 @@ function renderItems(
   renderText: (step: TextOrThinking) => ReactNode,
   onOpenCommand?: (id: string) => void,
   liveRowStep?: ToolStep,
+  asking?: Asking,
 ) {
   return items.map((item) => {
     if (item.kind === 'run') {
@@ -171,6 +185,10 @@ function renderItems(
       return shown.length > 0 && <StepRun key={item.key} steps={shown} enter={enter} />;
     }
     if (item.kind === 'write') return item.step !== liveRowStep && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
+    if (item.kind === 'question') {
+      const request = asking?.requests.find((each) => each.toolUseId === item.step.id);
+      return <QuestionStep key={item.key} step={item.step} request={request} runId={asking?.runId} />;
+    }
     if (item.kind === 'background-command') {
       const { id } = item.step;
       return item.step !== liveRowStep && <BackgroundCommandStep key={item.key} step={item.step} onOpen={onOpenCommand ? () => onOpenCommand(id) : undefined} />;
@@ -284,17 +302,35 @@ const Turn = memo(function Turn({
 // are now: those of a turn before the latest answer, or ones Claude is still changing.
 // A command Claude ran in the background opens its card through onOpenCommand(id), with
 // its step's ID.
+//
+// The questions Claude waits on you to answer in the run working now (questions,
+// claude's requests for them, in the run with the ID runId) are asked where Claude asked
+// them, at the call that asks them, or at the end of the turn under way when its call
+// hasn't come (see QuestionStep). Meanwhile the live row says Claude waits for your
+// answer.
 interface MessageListProps {
   messages: ChatMessage[];
   workingSince: number | null;
   steps?: Step[];
+  questions?: PermissionRequest[];
+  runId?: string | null;
   cwd: string | undefined;
   onRollback?: (index: number) => void;
   onFork?: (index: number) => Promise<ForkResult | undefined>;
   onOpenCommand?: (id: string) => void;
 }
 
-export function MessageList({ messages, workingSince, steps = [], cwd, onRollback, onFork, onOpenCommand }: MessageListProps) {
+export function MessageList({
+  messages,
+  workingSince,
+  steps = [],
+  questions = [],
+  runId = null,
+  cwd,
+  onRollback,
+  onFork,
+  onOpenCommand,
+}: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
@@ -322,6 +358,10 @@ export function MessageList({ messages, workingSince, steps = [], cwd, onRollbac
   // what a turn's buttons call (see TurnHandlers).
   const renderText = useCallback((step: TextOrThinking) => renderStepText(step, cwd), [cwd]);
   const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand);
+  // What Claude waits on you to answer in the turn under way, and those of its questions
+  // whose call hasn't come, which are asked at the turn's end.
+  const asking: Asking = { requests: questions, runId };
+  const callless = questions.filter((request) => !steps.some((step) => step.id === request.toolUseId));
 
   // A key that could take you up the conversation lets the scroll it causes decide
   // whether you stay at the end, as a wheel does (see ScrollKeys).
@@ -394,7 +434,9 @@ export function MessageList({ messages, workingSince, steps = [], cwd, onRollbac
               onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
             />
           ))}
-          {workingSince !== null && renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep)}
+          {workingSince !== null &&
+            renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep, asking)}
+          {workingSince !== null && callless.map((request) => <QuestionStep key={request.id} request={request} runId={runId} />)}
           {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
               Keyed by when the prompt was sent, so each prompt gets a row of its own. A
               file Claude changes is named there by its path, which wraps. */}
@@ -407,9 +449,9 @@ export function MessageList({ messages, workingSince, steps = [], cwd, onRollbac
               >
                 <ThinkingRow
                   startedAt={workingSince}
-                  stepText={liveStep && StepLabels.liveStepText(liveStep, cwd)}
-                  settled={liveStep !== undefined && !StepLabels.stepInProgress(liveStep)}
-                  wraps={liveStep?.kind === 'write'}
+                  stepText={questions.length > 0 ? 'Waiting for your answer' : liveStep && StepLabels.liveStepText(liveStep, cwd)}
+                  settled={questions.length > 0 || (liveStep !== undefined && !StepLabels.stepInProgress(liveStep))}
+                  wraps={questions.length === 0 && liveStep?.kind === 'write'}
                 />
               </motion.div>
             )}

@@ -9,11 +9,13 @@ import type { PermissionUpdate } from './PermissionUpdate.main.ts';
 // in decision_reason_rule_source, or, when claude gives a reason of its own, the rule as
 // matched_ask_rule), what it offers to allow from now on (permission_suggestions),
 // whether it mustn't offer that, nor keep anything from your answer
-// (suppress_always_allow_rule), and whether only you may answer the call, each time,
-// and nothing kept from an earlier answer (requires_user_interaction).
+// (suppress_always_allow_rule), whether only you may answer the call, each time, and
+// nothing kept from an earlier answer (requires_user_interaction), and the ID of the
+// call it asks about (tool_use_id), which its step has too (see claudeSteps.main.ts).
 export interface ToolPermissionAsk {
   subtype: 'can_use_tool';
   tool_name?: string;
+  tool_use_id?: string;
   display_name?: string;
   title?: string;
   description?: string;

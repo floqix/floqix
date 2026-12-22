@@ -39,6 +39,7 @@ expose('claude', {
   steer: invoke('claude:steer'),
   stop: invoke('claude:stop'),
   answerPermission: invoke('claude:answer-permission'),
+  answerQuestions: invoke('claude:answer-questions'),
   stopAgent: invoke('claude:stop-agent'),
   taskOutput: invoke('claude:task-output'),
   stopTask: invoke('claude:stop-task'),

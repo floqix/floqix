@@ -2,6 +2,7 @@ import type { AskRequest } from './AskRequest.ts';
 import type { SendResult } from './SendResult.ts';
 import type { SteerRequest } from './SteerRequest.ts';
 import type { PermissionAnswer } from './PermissionAnswer.ts';
+import type { QuestionsAnswer } from './QuestionsAnswer.ts';
 import type { StopAgentRequest } from './StopAgentRequest.ts';
 import type { TaskRequest } from './TaskRequest.ts';
 import type { FileCheckpoint } from './FileCheckpoint.ts';
@@ -25,6 +26,7 @@ export interface Requests {
   'claude:steer': (request: SteerRequest) => SendResult;
   'claude:stop': (runId: string) => SendResult;
   'claude:answer-permission': (answer: PermissionAnswer) => SendResult;
+  'claude:answer-questions': (answer: QuestionsAnswer) => SendResult;
   'claude:stop-agent': (request: StopAgentRequest) => SendResult;
   'claude:task-output': (request: TaskRequest) => TaskOutput;
   'claude:stop-task': (request: TaskRequest) => SendResult;
