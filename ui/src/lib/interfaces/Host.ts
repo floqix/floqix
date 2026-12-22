@@ -2,9 +2,9 @@
 // host; see Sessions): its name, and its address, its IP address, such as 192.168.1.20,
 // or its name on the network. The Add a host popup (AddHostDialog) names a host by its
 // address, and keeps how the app reaches it (reach): localhost, for the app's container on
-// this computer, or the line the host's snippet printed, with the user to sign in as, the
-// host's addresses and its SSH key (see HostLine). A host added before the app kept it
-// has none.
+// this computer, or a line with the user to sign in as, the host's address and port, and
+// its SSH key (see HostLine), which the app wrote as it paired with the host, or an older
+// host's snippet printed. A host added before the app kept it has none.
 export interface Host {
   id: number;
   name: string;

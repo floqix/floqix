@@ -15,6 +15,12 @@ export class ClaudeCommand {
   // environment).
   private static readonly CHECKPOINTS = 'CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING';
 
+  // The variable that has Claude give the options of the questions it asks you previews
+  // where they help, such as a mockup of a layout, as plain text for a box in mono, as
+  // the Claude Agent SDK asks for them with its toolConfig.askUserQuestion.previewFormat
+  // (see environment).
+  private static readonly QUESTION_PREVIEWS = 'CLAUDE_CODE_QUESTION_PREVIEW_FORMAT';
+
   // The environment claude runs in: the app's (env), without NODE_OPTIONS. The app picks
   // that up from wherever it was started, for Node programs: VS Code's debugger, for one,
   // sets it in VS Code's terminals (Auto Attach). The claude that Claude Code's installer
@@ -29,12 +35,15 @@ export class ClaudeCommand {
   // rewindFiles.main.ts). claude keeps none when it runs for an app (-p) unless asked.
   // Claude Code's own settings still have the last word: one that turns checkpoints off
   // (fileCheckpointingEnabled, or CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING) keeps them off.
+  //
+  // And it has Claude give the options of the questions it asks you previews, in
+  // Markdown, which the chat shows beside them (see QuestionStep).
   static environment(env: NodeJS.ProcessEnv = process.env) {
     const kept = Object.entries(env).filter(([name]) => {
       const upper = name.toUpperCase();
-      return upper !== 'NODE_OPTIONS' && upper !== ClaudeCommand.CHECKPOINTS;
+      return upper !== 'NODE_OPTIONS' && upper !== ClaudeCommand.CHECKPOINTS && upper !== ClaudeCommand.QUESTION_PREVIEWS;
     });
-    return { ...Object.fromEntries(kept), [ClaudeCommand.CHECKPOINTS]: 'true' };
+    return { ...Object.fromEntries(kept), [ClaudeCommand.CHECKPOINTS]: 'true', [ClaudeCommand.QUESTION_PREVIEWS]: 'markdown' };
   }
 
   // Starts claude with args, in its environment (see environment), with any other

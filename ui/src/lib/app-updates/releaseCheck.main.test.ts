@@ -76,6 +76,7 @@ test('a newer release is the update, with its version, page, date and changes', 
     changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '2026-12-18T10:00:00Z',
+    hasUpdateFiles: false,
   };
   assert.deepEqual(update, expected);
 });
@@ -94,6 +95,7 @@ test('an older release is the update too, as it is another version', () => {
     changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '2026-12-18T10:00:00Z',
+    hasUpdateFiles: false,
   };
   assert.deepEqual(update, expected);
 });
@@ -155,8 +157,36 @@ test('a release without notes or a date still is one', () => {
     changes: [],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '',
+    hasUpdateFiles: false,
   };
   assert.deepEqual(update, expected);
+});
+
+test("a release that carries an update file, such as Windows' latest.yml, has update files", () => {
+  // Given
+  const release = { ...RELEASE, assets: [{ name: 'floqix-1.2.0-win-x64.exe' }, { name: 'floqix-1.2.0-win-x64.exe.blockmap' }, { name: 'latest.yml' }] };
+
+  // When
+  const read = ReleaseCheck.release(release);
+
+  // Then
+  assert.equal(read?.hasUpdateFiles, true);
+});
+
+test("a release that carries only installers, or whose files GitHub doesn't list as it should, has no update files", () => {
+  // Given
+  const releases = [
+    { ...RELEASE, assets: [{ name: 'floqix-1.2.0-win-x64.exe' }, { name: 'floqix-1.2.0-linux-amd64.deb' }] },
+    { ...RELEASE, assets: [{ name: 'notes-latest.yml' }, { name: 'latest.yml.txt' }] },
+    { ...RELEASE, assets: [null, 'latest.yml', { name: 7 }] },
+    { ...RELEASE, assets: 'latest.yml' },
+  ];
+
+  // When
+  const read = releases.map((release) => ReleaseCheck.release(release)?.hasUpdateFiles);
+
+  // Then
+  assert.deepEqual(read, [false, false, false, false]);
 });
 
 test('a release reads as its version, without the v, what it changed, its page and its date', () => {
@@ -172,6 +202,7 @@ test('a release reads as its version, without the v, what it changed, its page a
     changes: ['Send the whole queue at once when you stop Claude', "Give each chat's claude the skills installed in its session"],
     url: 'https://github.com/floqix/floqix/releases/tag/v1.2.0',
     publishedAt: '2026-12-18T10:00:00Z',
+    hasUpdateFiles: false,
   };
   assert.deepEqual(read, expected);
 });

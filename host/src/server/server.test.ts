@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol, type Response } from '../protocol.ts';
 import { RecordingConnection } from './recordingConnection.ts';
@@ -8,11 +10,12 @@ import { Server } from './server.ts';
 import { Testing } from '../testing.ts';
 
 // A server for the test t, which runs the stand-in for claude, at a socket of its own
-// (at). It's closed, and its processes ended, when the test ends.
-async function startServer(t: TestContext) {
+// (at), and proves the pairing codes of pairing, if it's given any. It's closed, and its
+// processes ended, when the test ends.
+async function startServer(t: TestContext, pairing?: Pairing) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes);
+  const server = await Server.listen(at, processes, () => {}, pairing);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -400,4 +403,58 @@ test('listens where a server that was killed left its socket file', async (t) =>
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
+});
+
+// An app's key, a pairing code its snippet left for it, the app's nonce, and the SSH
+// server's key, as pairing.test.ts has them.
+const APP_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
+const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
+const NONCE = '00112233445566778899aabbccddeeff';
+const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHostKeyOfTheContainersOwnSshServerForTests';
+
+// A connection to a server of the test t's own that keeps CODE for APP_KEY, as host-server
+// authorize leaves it, which has said hello, as the app does first.
+async function greetedWithCode(t: TestContext) {
+  const data = Testing.tempFolder();
+  fs.mkdirSync(path.join(data, 'ssh'));
+  fs.writeFileSync(path.join(data, 'ssh', 'host_ed25519_key.pub'), `${HOST_KEY} floqix-host\n`);
+  const pairing = new Pairing(data);
+  pairing.offer(APP_KEY, CODE);
+  const app = await connectTo(t, await startServer(t, pairing));
+  await app.request('hello', { protocol: Protocol.VERSION });
+  return app;
+}
+
+test('proves the pairing code an app’s snippet left for its key', async (t) => {
+  // Given
+  const app = await greetedWithCode(t);
+
+  // When
+  const response = await app.request('pair', { key: APP_KEY, nonce: NONCE });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { proof: Pairing.proofOf(CODE, NONCE, HOST_KEY) } });
+});
+
+test('proves a pairing code once', async (t) => {
+  // Given
+  const app = await greetedWithCode(t);
+  await app.request('pair', { key: APP_KEY, nonce: NONCE });
+
+  // When
+  const again = await app.request('pair', { key: APP_KEY, nonce: NONCE });
+
+  // Then
+  assert.ok(turnedDown(again, /No pairing code is kept for this key/), JSON.stringify(again));
+});
+
+test('turns down pair on a server that keeps no pairing codes', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('pair', { key: APP_KEY, nonce: NONCE });
+
+  // Then
+  assert.ok(turnedDown(response, /keeps no pairing codes/), JSON.stringify(response));
 });

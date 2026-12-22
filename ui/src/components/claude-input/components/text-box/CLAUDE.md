@@ -6,8 +6,10 @@ The box you type a message into, with the row of tools under it. It starts one l
 - Queueing and steering messages, with the send button's queue and steer states and editing a queued message in the box, are noted in `components/queued-messages/CLAUDE.md`.
 - The send button's Stop and Stopping states are part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
 - While Claude waits on you to allow or deny something, the box gives its place to the card noted in `components/permission-prompt/CLAUDE.md`, and keeps what you were writing.
+- While Claude waits on your answer to the questions it asks you, which the conversation asks (see `QuestionStep`), the box stays, and what you send from it answers them in your own words.
 - While the chat can't send, as while its session's host is offline, its hint says when you can, and it keeps what you write but sends nothing.
 - The + menu's Skills, which installs skills in the session, and the pill that counts them are noted in `components/add-menu/CLAUDE.md`.
+- The model and effort pickers after the context meter are noted in `components/model-picker/CLAUDE.md`.
 
 ## Attaching files to a message
 
@@ -28,9 +30,3 @@ Once the conversation has started a subagent, a small round button after the con
 Once the conversation has run a command in the background, a pill after the agents pill, in its look, that says how many commands are running, "1 command", after a square that's green while one runs, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the popup of the chat's commands (see `../commands-dialog/CLAUDE.md`).
 
 - As the user asked, the square is the size of the agents pill's dot, so the two pills read apart by shape and alike by colour.
-
-## ModelLabel: the model and effort level after the context meter
-
-It only shows them.
-
-- As the user asked, the effort is drawn as Claude Code's own UI draws it: after the model in a lighter grey, with an amber warning triangle at max.

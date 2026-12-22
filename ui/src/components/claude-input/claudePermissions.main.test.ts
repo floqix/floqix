@@ -61,8 +61,36 @@ const BYPASS: ToolPermissionAsk = { ...MANUAL_EDIT, permission_suggestions: [{ t
 // Another edit to the file that RULED_EDIT changes.
 const RULED_EDIT_AGAIN: ToolPermissionAsk = { ...RULED_EDIT, input: { ...RULED_EDIT.input, old_string: 'probe', new_string: 'probe 2' } };
 
-// A question Claude asks you, as claude asks permission for it.
-const QUESTION: ToolPermissionAsk = { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', input: { questions: [] } };
+// Questions Claude asks you, as claude asks permission for them: one whose options have
+// previews, and one where you may pick more than one.
+const QUESTIONS = [
+  {
+    question: 'Which layout do you want?',
+    header: 'Layout',
+    options: [
+      { label: 'Rows', description: 'Stack items one below another.', preview: '+------+\n| item |\n+------+' },
+      { label: 'Grid', description: 'Arrange items side by side.', preview: '+---+---+\n| 1 | 2 |\n+---+---+' },
+    ],
+    multiSelect: false,
+  },
+  {
+    question: 'Which sizes?',
+    header: 'Sizes',
+    options: [
+      { label: 'Small', description: 'Compact items.' },
+      { label: 'Large', description: 'Bigger items.' },
+    ],
+    multiSelect: true,
+  },
+];
+const QUESTION: ToolPermissionAsk = {
+  subtype: 'can_use_tool',
+  tool_name: 'AskUserQuestion',
+  display_name: 'AskUserQuestion',
+  input: { questions: QUESTIONS },
+  tool_use_id: 'toolu_01Questions',
+  requires_user_interaction: true,
+};
 
 // The answer in a line claude reads (see permissionAnswer), taken apart. That each such
 // line is one line, ended, is the last test's.
@@ -591,39 +619,51 @@ test("Deny tells Claude you don't want to proceed", () => {
   assert.match(answer.message, /doesn't want to proceed/);
 });
 
-test('a question is answered at once, refused', () => {
+test('questions Claude asks you go to the chat, with the first as the question and the call that asks them', () => {
   // Given
   const ask = QUESTION;
 
   // When
-  const answer = parsed(ClaudePermissions.automaticAnswer('q1', ask) ?? '').response.response;
+  const request = ClaudePermissions.requestOf('q1', ask);
 
   // Then
-  // What it tells Claude is the next test's.
-  const expected = { behavior: 'deny', message: answer.message };
+  const expected = { id: 'q1', tool: 'AskUserQuestion', question: 'Which layout do you want?', questions: QUESTIONS, toolUseId: 'toolu_01Questions' };
+  assert.deepEqual(request, expected);
+});
+
+test('a question call with no question that can be asked is asked as any other call', () => {
+  // Given
+  const ask: ToolPermissionAsk = { ...QUESTION, input: { questions: [{ question: 'Which?', options: [] }] } };
+
+  // When
+  const request = ClaudePermissions.requestOf('q2', ask);
+
+  // Then
+  assert.equal(request.questions, undefined);
+});
+
+test('your answers go to claude as what the tool was called with, with the answers beside the questions', () => {
+  // Given
+  const answers = { 'Which layout do you want?': 'Grid', 'Which sizes?': 'Small, Large' };
+
+  // When
+  const answer = parsed(ClaudePermissions.answerQuestions('q1', QUESTION, { answers })).response.response;
+
+  // Then
+  const expected = { behavior: 'allow', updatedInput: { questions: QUESTIONS, answers } };
   assert.deepEqual(answer, expected);
 });
 
-test('a question answered at once tells Claude to ask in its reply', () => {
+test('a reply of your own goes to claude as the response, in place of answers', () => {
   // Given
-  const ask = QUESTION;
+  const reply = 'Neither, I want a list.';
 
   // When
-  const answer = parsed(ClaudePermissions.automaticAnswer('q1', ask) ?? '').response.response;
+  const answer = parsed(ClaudePermissions.answerQuestions('q1', QUESTION, { reply })).response.response;
 
   // Then
-  assert.match(answer.message, /reply/);
-});
-
-test("a call that isn't a question isn't answered at once", () => {
-  // Given
-  const ask = RULED_EDIT;
-
-  // When
-  const line = ClaudePermissions.automaticAnswer('r1', ask);
-
-  // Then
-  assert.equal(line, undefined);
+  const expected = { behavior: 'allow', updatedInput: { questions: QUESTIONS, answers: {}, response: reply } };
+  assert.deepEqual(answer, expected);
 });
 
 test('a request the app does not answer is refused, so claude does not wait on it', () => {
@@ -655,7 +695,7 @@ test('each line the app sends claude is one line, ended', () => {
     ClaudePermissions.answer('r4', COMMAND, 'allow-session'),
     grants.grantedAnswer('r15', RULED_EDIT_AGAIN),
     ClaudePermissions.answer('r1', RULED_EDIT, 'deny'),
-    ClaudePermissions.automaticAnswer('q1', QUESTION),
+    ClaudePermissions.answerQuestions('q1', QUESTION, { answers: { 'Which sizes?': 'Small' } }),
     ClaudePermissions.refusal('d1', 'request_user_dialog'),
   ];
 

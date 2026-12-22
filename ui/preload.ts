@@ -39,6 +39,7 @@ expose('claude', {
   steer: invoke('claude:steer'),
   stop: invoke('claude:stop'),
   answerPermission: invoke('claude:answer-permission'),
+  answerQuestions: invoke('claude:answer-questions'),
   stopAgent: invoke('claude:stop-agent'),
   taskOutput: invoke('claude:task-output'),
   stopTask: invoke('claude:stop-task'),
@@ -71,6 +72,8 @@ expose('projects', {
 expose('hosts', {
   appKey: invoke('hosts:app-key'),
   checkStep: invoke('hosts:check-step'),
+  pairStep: invoke('hosts:pair-step'),
+  pairedLine: invoke('hosts:paired-line'),
   stopCheck: invoke('hosts:stop-check'),
   statuses: invoke('hosts:statuses'),
   connect: invoke('hosts:connect'),
@@ -123,6 +126,9 @@ expose('performanceMonitor', {
 expose('updates', {
   status: invoke('updates:status'),
   check: invoke('updates:check'),
+  install: invoke('updates:install'),
+  restart: invoke('updates:restart'),
+  cancel: invoke('updates:cancel'),
   onStatus: subscribe('updates:status'),
 });
 

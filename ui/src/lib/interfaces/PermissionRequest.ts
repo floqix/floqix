@@ -1,4 +1,5 @@
 import type { PermissionMode } from '../bridge.ts';
+import type { AskedQuestion } from './AskedQuestion.ts';
 
 // Something Claude waits on you to allow or deny before it goes on, as claude asks for
 // it, by claude's ID for the request (id): the tool Claude wants to use, the question to
@@ -12,6 +13,11 @@ import type { PermissionMode } from '../bridge.ts';
 // does, which the text box's picker then shows, so the chat's later messages go in it
 // too. alwaysAllowLabel names what claude offers to allow from now on, beyond the session,
 // such as "Always allow Bash(npm test:*) in this project", when it offers that.
+//
+// When Claude asks you questions rather than to allow something (AskUserQuestion), the
+// request has them (questions), and question is the first of them. The chat asks them in
+// the conversation, at the call that asks them, by its ID (toolUseId), rather than in the
+// text box's place (see QuestionStep).
 export interface PermissionRequest {
   id: string;
   tool: string;
@@ -23,4 +29,6 @@ export interface PermissionRequest {
   sessionAllowLabel?: string;
   sessionMode?: PermissionMode;
   alwaysAllowLabel?: string;
+  questions?: AskedQuestion[];
+  toolUseId?: string;
 }

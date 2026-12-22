@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/ErrorBoundary';
-import { AccountUsage } from '@/services/accountUsage';
+import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claudeModels';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostStatuses } from '@/lib/hostStatuses';
+import { AccountUsage } from '@/services/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
@@ -16,10 +17,12 @@ import './styles/app.css';
 // .claude/skills/ at the repository's root). What the page measures of its own speed, for
 // the Performance page, is made before anything else, so it watches from the moment the
 // page loads. The sessions (Sessions) are made later, once they're
-// read, for the main page alone.
+// read, for the main page alone. The models claude offers (ClaudeModels) are asked for
+// only once a chat's text box shows.
 const pagePerformance = new PagePerformance();
 const hostStatuses = new HostStatuses();
 const accountUsage = new AccountUsage();
+const claudeModels = new ClaudeModels();
 const sessionStore = new SessionStore();
 
 // The element in index.html that the page is drawn in.
@@ -35,9 +38,11 @@ function draw(page: ReactNode) {
     <PagePerformance.Context value={pagePerformance}>
       <HostStatuses.Context value={hostStatuses}>
         <AccountUsage.Context value={accountUsage}>
-          <SessionStore.Context value={sessionStore}>
-            <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
-          </SessionStore.Context>
+          <ClaudeModels.Context value={claudeModels}>
+            <SessionStore.Context value={sessionStore}>
+              <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+            </SessionStore.Context>
+          </ClaudeModels.Context>
         </AccountUsage.Context>
       </HostStatuses.Context>
     </PagePerformance.Context>,

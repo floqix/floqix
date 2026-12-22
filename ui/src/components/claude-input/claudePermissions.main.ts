@@ -13,10 +13,11 @@
 //
 // ClaudePermissions.requestOf turns such a request into what the chat shows
 // (PermissionRequest in src/lib/bridge.ts), and answer turns your answer into claude's
-// line. A question asked through a permission request (AskUserQuestion) is answered at
-// once (automaticAnswer), as the chat can't show one yet. Any other request claude makes
-// of the app is refused (refusal), as the Agent SDK refuses one it doesn't know, so
-// claude doesn't wait on it for ever.
+// line. Questions Claude asks you through such a request (AskUserQuestion) go to the
+// chat with the request, which asks them in the conversation, and answerQuestions gives
+// claude your answers (see askedQuestions.main.ts). Any other request claude makes of
+// the app is refused (refusal), as the Agent SDK refuses one it doesn't know, so claude
+// doesn't wait on it for ever.
 //
 // What you allow for the rest of a chat's session is kept with the chat, in an instance
 // of ClaudePermissions, because the claude the chat works with keeps it only while it
@@ -29,6 +30,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { PermissionDecision, PermissionMode, PermissionRequest } from '../../lib/bridge.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
+import { AskedQuestions, type QuestionsReply } from './lib/askedQuestions.main.ts';
 import type { PermissionUpdate } from './lib/interfaces/PermissionUpdate.main.ts';
 import type { ToolPermissionAsk } from './lib/interfaces/ToolPermissionAsk.main.ts';
 
@@ -48,11 +50,6 @@ export class ClaudePermissions {
   // also uses as it stops Claude there.
   private static readonly DENIED =
     "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.";
-
-  // The tools whose permission request is a question for you, answered with what you pick,
-  // which the chat can't show yet. Claude is told so, and asks in its reply instead.
-  private static readonly QUESTION_TOOLS = new Set(['AskUserQuestion']);
-  private static readonly NO_QUESTIONS = "This app can't show questions yet. Ask them in your reply instead, and end your turn there.";
 
   // Where an ask rule is kept, by claude's name for each place, for the line that says why
   // claude asks.
@@ -100,9 +97,12 @@ export class ClaudePermissions {
   // call its subject. An offer of claude's that lasts only for the session is the
   // session's way to allow it (see sessionOptionOf), or else isn't shown, as the ask rule
   // that holds the call would still ask; one that lasts beyond it is the way to allow it
-  // from now on.
+  // from now on. Questions Claude asks you are the questions, with the first as the
+  // question, and the ID of the call that asks them (see questionsRequestOf).
   static requestOf(id: string, ask: ToolPermissionAsk): PermissionRequest {
     const tool = ClaudePermissions.toolOf(ask);
+    const questions = tool === AskedQuestions.TOOL ? ClaudePermissions.questionsRequestOf(id, ask) : undefined;
+    if (questions) return questions;
     const request: PermissionRequest = { id, tool, question: ClaudePermissions.questionOf(ask, tool) };
     const reason = ClaudePermissions.reasonOf(ask);
     if (reason) request.reason = reason;
@@ -145,12 +145,12 @@ export class ClaudePermissions {
     });
   }
 
-  // claude's line answering its request with the ID id (ask) without asking you, or
-  // undefined when it's for you: a question (see QUESTION_TOOLS) is denied, with a note
-  // that tells Claude to ask in its reply.
-  static automaticAnswer(id: string, ask: ToolPermissionAsk) {
-    if (!ClaudePermissions.QUESTION_TOOLS.has(ask.tool_name ?? '')) return undefined;
-    return ClaudePermissions.answerLine(id, { behavior: 'deny', message: ClaudePermissions.NO_QUESTIONS });
+  // claude's line with your answer (reply) to the questions it asks in its request with
+  // the ID id (ask), which lets the call go ahead: what the tool was called with, with
+  // your answers beside the questions, or your reply in place of them (see
+  // AskedQuestions.withAnswer).
+  static answerQuestions(id: string, ask: ToolPermissionAsk, reply: QuestionsReply) {
+    return ClaudePermissions.answerLine(id, { behavior: 'allow', updatedInput: AskedQuestions.withAnswer(ask.input, reply) });
   }
 
   // claude's line refusing its request with the ID id, of a kind (subtype) the app doesn't
@@ -221,6 +221,18 @@ export class ClaudePermissions {
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')
       .trim();
     return plain || undefined;
+  }
+
+  // What the chat shows of claude's request with the ID id (ask) for the questions Claude
+  // asks you: the questions, with the first as the question, and the ID of the call that
+  // asks them (toolUseId), where the chat asks them; or undefined when the call holds
+  // none that can be asked, which is then asked as any other call is.
+  private static questionsRequestOf(id: string, ask: ToolPermissionAsk): PermissionRequest | undefined {
+    const questions = AskedQuestions.of(ask.input);
+    const first = questions?.[0];
+    if (!questions || !first) return undefined;
+    const toolUseId = ClaudePermissions.plainText(ask.tool_use_id);
+    return { id, tool: AskedQuestions.TOOL, question: first.question, questions, ...(toolUseId && { toolUseId }) };
   }
 
   // The name of the tool claude asks to use (ask).

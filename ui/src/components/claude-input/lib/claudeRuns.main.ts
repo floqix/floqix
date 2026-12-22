@@ -24,6 +24,7 @@ export class ClaudeRuns {
       steer: null,
       interrupt: null,
       answerPermission: null,
+      answerQuestions: null,
     };
   }
 
@@ -42,6 +43,7 @@ export class ClaudeRuns {
       run.steer = null;
       run.interrupt = null;
       run.answerPermission = null;
+      run.answerQuestions = null;
     } else {
       run.turnStartedAt = answer.at;
     }

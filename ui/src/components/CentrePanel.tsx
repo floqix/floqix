@@ -6,7 +6,7 @@ import { PerformanceMonitor } from '@/components/performance-monitor/Performance
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
 import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
-import type { Chat, Host, SavedSessions, Tab } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, SavedSessions, Tab } from '@/lib/bridge';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 
@@ -51,7 +51,7 @@ interface CentrePanelProps {
   onTabWorkingChange: (id: number, working: boolean, at: number) => void;
   onTabFailedChange: (id: number, failed: boolean) => void;
   onTabDone: (id: number, failed: boolean) => void;
-  onTabPermission: (id: number, question: string) => void;
+  onTabPermission: (id: number, request: PermissionRequest) => void;
   onTabAskingChange: (id: number, asking: boolean) => void;
   onForkTab: (id: number, chat: Chat) => Promise<ForkResult>;
   onOpenSkills: () => void;
@@ -108,7 +108,7 @@ export function CentrePanel({
                 onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
                 onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
                 onDone={(failed) => onTabDone(tab.id, failed)}
-                onPermission={(request) => onTabPermission(tab.id, request.question)}
+                onPermission={(request) => onTabPermission(tab.id, request)}
                 onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
                 onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
                 onFork={(chat) => onForkTab(tab.id, chat)}

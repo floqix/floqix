@@ -8,14 +8,16 @@
 //   (tool), with what came of it once it's done. kind says how the chat shows it:
 //   'write' for a tool that changes a file (WRITE_TOOLS), 'command' for one that runs a
 //   shell command (COMMAND_TOOLS), 'agent' for one that starts a subagent (AGENT_TOOLS),
-//   and 'tool' for the rest. status is 'running' until its result comes, then 'done',
-//   or 'failed' when claude says the call failed, or 'stopped' when you stopped Claude
-//   while it ran (see stop). input is what Claude called it with, cut down (see
-//   inputOf). Once it's done:
+//   'question' for the one that asks you questions (see AskedQuestions), and 'tool' for
+//   the rest. status is 'running' until its result comes, then 'done', or 'failed' when
+//   claude says the call failed, or 'stopped' when you stopped Claude while it ran (see
+//   stop). input is what Claude called it with, cut down (see inputOf). Once it's done:
 //   - a command has output, what it printed, and exitCode when it exited non-zero
 //     (see commandResult);
 //   - a write has file: { path, added, additions, deletions, patch, patchCut }, the
 //     change it made (see writeResult), or error when it failed;
+//   - a question has answers, yours to each question, or reply, what you wrote in place
+//     of answering them (see AskedQuestions.answered);
 //   - an agent, and any other tool, has result, its answer (see payload).
 // Their types are Step and the rest in src/lib/bridge.ts.
 //
@@ -29,6 +31,7 @@ import type { AgentDetails, BackgroundCommand, CutPayload, FileChange, Step, Too
 import type { ContentBlock } from './ClaudeInput.main.ts';
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
+import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { CommandOutput } from './lib/commandOutput.main.ts';
 import { ModelName } from './modelName.main.ts';
 
@@ -109,6 +112,7 @@ export class ClaudeSteps {
   static kindOf(tool: string): ToolStep['kind'] {
     if (ClaudeSteps.WRITE_TOOLS.has(tool)) return 'write';
     if (ClaudeSteps.COMMAND_TOOLS.has(tool)) return 'command';
+    if (tool === AskedQuestions.TOOL) return 'question';
     return ClaudeSteps.AGENT_TOOLS.has(tool) ? 'agent' : 'tool';
   }
 
@@ -319,6 +323,8 @@ export class ClaudeSteps {
           : ClaudeSteps.writeResult(details, step.input, this.writes.get(step.id)),
       );
       this.writes.delete(step.id);
+    } else if (step.kind === 'question') {
+      if (step.status === 'done') Object.assign(step, AskedQuestions.answered(details));
     } else step.result = ClaudeSteps.payload(text);
     if (step.agent) step.agent = ClaudeSteps.agentEnd(step, details, this.background.has(step.id));
     return { ...step };
@@ -481,12 +487,14 @@ export class ClaudeSteps {
   // What a tool was called with, as the step keeps it: a command's command and the
   // description Claude gave it, a write's file (its diff comes with the result), an
   // agent's description and the first MAX_PAYLOAD characters of its prompt (promptCut
-  // when that's not all), and any other tool's whole input (see payload).
+  // when that's not all), a question call's questions without their previews (see
+  // AskedQuestions.stepInput), and any other tool's whole input (see payload).
   private static inputOf(kind: ToolStep['kind'], input: Record<string, unknown> = {}): Record<string, unknown> {
     if (kind === 'command') {
       return { command: String(input.command ?? '').slice(0, ClaudeSteps.MAX_PAYLOAD), description: input.description };
     }
     if (kind === 'write') return { file_path: input.file_path ?? input.notebook_path };
+    if (kind === 'question') return AskedQuestions.stepInput(input);
     if (kind === 'agent') {
       const description = ClaudeSteps.textField(input.description);
       const prompt = ClaudeSteps.textField(input.prompt) ?? '';

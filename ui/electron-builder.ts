@@ -39,17 +39,27 @@ export default {
   // Node runs as it is (see "How the TypeScript runs" in the run-floqix skill), and
   // dist/, the page and the preload as Vite builds them, without the page's source map,
   // which is for the e2e tests' coverage (see vite.config.ts). electron-builder adds
-  // package.json itself.
+  // package.json itself, and from node_modules the packages in package.json's
+  // dependencies, with what they pull in: only electron-updater, the one package the main
+  // process loads, as Vite has bundled the page's into dist/.
   files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*', '!dist/**/*.map'],
   // The app's own plugin, which every chat's claude starts with (see plugin/CLAUDE.md),
   // goes beside the app rather than in it, as claude, another program, can't read into the
   // archive the app is packed in, app.asar. Its notes stay behind.
   extraResources: [{ from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] }],
-  // The main process imports no package but Electron, which comes with the app, and Vite
-  // has bundled the page's packages into dist/, so the app needs nothing in node_modules.
-  // Answering false tells electron-builder that node_modules is seen to elsewhere, so it
-  // copies none of it.
-  beforeBuild: async () => false,
+  // No package the app carries is built for a system, so there's nothing to build again
+  // for Electron's version of Node.
+  npmRebuild: false,
+  // Where the app's versions are published, its repository's releases on GitHub. The
+  // release workflow uploads the installers itself, and npm run installers publishes
+  // nothing (--publish never), but knowing where they go, electron-builder also writes
+  // what the app reads to install a version in place of the one running (see
+  // UpdateInstaller, in src/lib/app-updates/update-installer/): beside each system's
+  // installers in release/, the version's update file, such as latest.yml for Windows and
+  // latest-linux.yml for Linux, which the release workflow uploads with them, and in the
+  // app, app-update.yml, which names who must have signed a Windows installer for the app
+  // to run it.
+  publish: { provider: 'github', owner: 'floqix', repo: 'floqix' },
   // Such as floqix-1.2.0-win-x64.exe, after package.json's name.
   artifactName: '${name}-${version}-${os}-${arch}.${ext}',
 

@@ -31,7 +31,7 @@ Floqix runs Claude Code in chats, as many as you like, side by side. It shows ev
 
 ### Sessions side by side
 
-The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes or needs your permission while the window is in the background, a system notification tells you.
+The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
 
 Each chat keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
@@ -42,6 +42,8 @@ Claude's tool calls show as they happen, and fold under one line, such as "Worke
 ### You decide what runs
 
 In Manual mode, Claude asks before it edits a file or runs a command. The question takes the text box's place, with the diff or the command, and you can deny it, allow it once, allow it for the rest of the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches between Claude Code's permission modes: Manual, Accept Edits, Auto, Bypass Permissions and Don't Ask.
+
+When Claude needs you to choose, such as between two layouts, it asks in the conversation, one question at a time, each with its options and, where Claude gives them, a preview of each. Pick an option, type an answer of your own, or reply in the text box instead.
 
 ![Claude explains the bug it found, then asks: Do you want to make this edit to src\parse.ts? The card shows the diff, with Deny and Allow once.](docs/images/permission-prompt.png)
 
@@ -71,17 +73,17 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
 - A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, with a button that copies its hash.
-- Under the text box: how full the context window is, the model and effort level, and a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets.
+- Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
 - The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
-- When a new version is out, a banner over the chat says so, with what's new, and its Update button opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
-- If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
+- When a new version is out, a banner over the chat says so, with what's new. On Windows and Linux, its Update button downloads the version, then Restart to update installs it in place of the one you have and opens Floqix again, or it installs when you quit. Restart asks first while Claude is working in a chat. On a Mac, Update opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
+- If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back installs the earlier version as Update does. On a Mac, and for a version released before in-place updates came in, it opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
 - The Updates tab also says that Floqix is in early development, and its Report a problem opens a new issue on GitHub with the app's version and system filled in. An installed copy also says so in a banner over the chat, with the same link, from the first time it starts until you close it.
 
 ### Sessions on another computer (in progress)
 
-A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer, where one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app checks that it reaches a host before adding it, and keeps a connection to it, which it makes again by itself whenever it drops. A session in a project on a host runs there: Claude works in the project's folder on the host, and when the app reconnects, the chat catches up on what Claude did meanwhile. Claude signs in on a host with a sign-in of its own: run `docker exec -it floqix claude` there once, and follow its sign-in.
+A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer: you give the app its address and port, and one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container there and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app then connects by itself, and checks with a one-time code in the command that it reached the host you set up before it trusts it. It keeps a connection to each host, which it makes again by itself whenever it drops. A session in a project on a host runs there: Claude works in the project's folder on the host, and when the app reconnects, the chat catches up on what Claude did meanwhile. Claude signs in on a host with a sign-in of its own: run `docker exec -it floqix claude` there once, and follow its sign-in.
 
 ## Getting started
 
@@ -151,7 +153,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - Adding, removing and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
-- Installing an update, or an earlier version, from inside the app: for now, Update and Go back open the release on GitHub, to download the installer there.
+- Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
 ## Acknowledgements
 

@@ -83,6 +83,9 @@ export type { ContextReading } from './interfaces/ContextReading.ts';
 export type { PlanLimit } from './interfaces/PlanLimit.ts';
 export type { PlanUsage } from './interfaces/PlanUsage.ts';
 export type { ClaudeSettings } from './interfaces/ClaudeSettings.ts';
+export type { ModelChoice } from './interfaces/ModelChoice.ts';
+export type { ModelOptions } from './interfaces/ModelOptions.ts';
+export type { ModelPick } from './interfaces/ModelPick.ts';
 
 // What claude answered: its reply, what went wrong (error), or that you stopped it before
 // it answered (stopped), with the rest it said.
@@ -114,6 +117,13 @@ export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 export type PermissionDecision = 'allow' | 'allow-session' | 'allow-always' | 'deny';
 
 export type { PermissionAnswer } from './interfaces/PermissionAnswer.ts';
+
+// ---- Questions Claude asks you (see askedQuestions.main.ts) ----------------------------
+
+export type { AskedQuestion } from './interfaces/AskedQuestion.ts';
+export type { QuestionOption } from './interfaces/QuestionOption.ts';
+export type { QuestionsAnswer } from './interfaces/QuestionsAnswer.ts';
+
 export type { StopAgentRequest } from './interfaces/StopAgentRequest.ts';
 export type { TaskRequest } from './interfaces/TaskRequest.ts';
 
@@ -206,6 +216,11 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
+// A new host for Add a host to pair with (see hostPairing.main.ts): the address and port
+// the app reaches its container's SSH server at, as they were given, and the one-time
+// code its snippet piped the host.
+export type PairingRequest = { address: string; port: number; code: string };
+
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and
 // offline otherwise.
@@ -275,6 +290,7 @@ export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { AppRelease } from './interfaces/AppRelease.ts';
 export type { AppUpdate } from './interfaces/AppUpdate.ts';
 export type { UpdateStatus } from './interfaces/UpdateStatus.ts';
+export type { UpdateInstall } from './interfaces/UpdateInstall.ts';
 
 // ---- The channels ---------------------------------------------------------------------
 

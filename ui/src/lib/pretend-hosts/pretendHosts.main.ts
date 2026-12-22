@@ -1,10 +1,11 @@
 // Runs in the main process (see the top of main.ts): stand-ins for hosts, in an app started
 // with --mock-hosts, which reaches no host, as few computers can show what comes once a
 // host is reached, as --mock-claude stands in for claude (see ClaudeInput.main.ts). Add a
-// host's check passes every step after a moment, without running docker or ssh (see
-// HostCheck.pretend), and a host whose line it has checked since the app started connects
-// to a stand-in host server (PretendHostServer) after a moment, as a host that answers
-// would. Any other stays offline, as a host that doesn't answer would.
+// host's check, and its pairing with a new host, pass every step after a moment, without
+// running docker or ssh (see HostCheck.pretend), and a host whose line it has checked or
+// paired since the app started connects to a stand-in host server (PretendHostServer)
+// after a moment, as a host that answers would. Any other stays offline, as a host that
+// doesn't answer would.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
@@ -22,8 +23,8 @@ export class PretendHosts {
   // app started, trimmed, as Add a host keeps them.
   private static readonly reachedLines = new Set<string>();
 
-  // Add a host's check has passed for the host line says how to reach, so it answers from
-  // now on.
+  // Add a host's check, or its pairing, has passed for the host line says how to reach, so
+  // it answers from now on.
   static reached(line: string) {
     PretendHosts.reachedLines.add(line.trim());
   }

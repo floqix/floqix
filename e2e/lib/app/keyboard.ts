@@ -29,9 +29,9 @@ export class Keyboard {
     this.page = page;
   }
 
-  // Presses a key, by its name in KEYS or a letter, with the modifiers held.
+  // Presses a key, by its name in KEYS, or a letter or a digit, with the modifiers held.
   async press(name: string, modifiers: Modifiers = {}) {
-    const key = Keyboard.KEYS[name] ?? Keyboard.letter(name);
+    const key = Keyboard.KEYS[name] ?? Keyboard.character(name);
     const text = Keyboard.typed(key, modifiers);
     const pressed = { key: key.key, code: key.code, windowsVirtualKeyCode: key.keyCode, modifiers: Keyboard.held(modifiers) };
     await this.page.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...pressed, ...(text && { text, unmodifiedText: text }) });
@@ -67,8 +67,10 @@ export class Keyboard {
     return (modifiers.ctrl || modifiers.alt || modifiers.meta) && key.text !== '\r' ? undefined : key.text;
   }
 
-  // A letter's key, such as b for Ctrl+Shift+B, with its text when it types one.
-  private static letter(name: string): Key {
+  // A letter's key, such as b for Ctrl+Shift+B, or a digit's, on the row above the
+  // letters, such as 1, with its text when it types one.
+  private static character(name: string): Key {
+    if (/^\d$/.test(name)) return { key: name, code: `Digit${name}`, keyCode: name.charCodeAt(0), text: name };
     if (!/^[a-z]$/i.test(name)) throw new Error(`There's no key named ${name}.`);
     const upper = name.toUpperCase();
     return { key: name, code: `Key${upper}`, keyCode: upper.charCodeAt(0), text: name };

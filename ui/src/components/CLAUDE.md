@@ -5,7 +5,7 @@
 A component's `CLAUDE.md`, or a folder's, says what the user sees and does with it, at a high level and in a few lines. `TextBox`'s says that it's the box you type a message into, which grows with your text up to ten lines and then scrolls. The lower the component, the shorter its notes.
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
-- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model label or the permission picker, as an agent sees in the code that they're there and reads their own notes for what they do.
+- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission picker, as an agent sees in the code that they're there and reads their own notes for what they do.
 - "What goes in CLAUDE.md" in the repository's `ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder
@@ -48,3 +48,11 @@ components/
 With its top bar. It shows the chat of the session you're in, and while the Skills page, the Performance page or the Settings page is open, that page in the chat's place (see `src/components/skills-page/CLAUDE.md`, `src/components/performance-monitor/CLAUDE.md` and `src/components/settings-page/CLAUDE.md`). Opening a session goes back to its chat. While the latest version of the app isn't the one running, a banner at its top offers it (see `src/components/update-banner/CLAUDE.md`). Above that, an installed copy says Floqix is in early development, until you close that banner (see `src/components/early-development-banner/CLAUDE.md`). Under them, once one of your plan's usage limits is reached, a banner says when it resets (see `src/components/usage-limit-banner/CLAUDE.md`).
 
 - As the user asked, what the panel shows stays put in the window whatever the panels beside it do, the sidebar or a side panel opening, closing or changing width, rather than staying centred in the panel. It sits in `centre-column` (`src/styles/centreColumn.css`), centred on `CENTRE_HOME`, the panel's middle with the sidebar at its starting width and no side panel open, and a panel that reaches into it narrows it from that side rather than moving it. Content added to the panel goes in `centre-column` too, not `mx-auto`, inside an element with `ref={ColumnArea.ref}` (`src/lib/columnArea.ts`).
+
+## UpdateButton: the button that takes the app to another version
+
+Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their popups. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
+
+- It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
+- While Claude works in a chat, Restart to update asks first, as restarting stops it.
+- Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a stand-in that downloads nothing, to try it (see the `run-floqix` skill).

@@ -2,15 +2,16 @@ import type { AskRequest } from './AskRequest.ts';
 import type { SendResult } from './SendResult.ts';
 import type { SteerRequest } from './SteerRequest.ts';
 import type { PermissionAnswer } from './PermissionAnswer.ts';
+import type { QuestionsAnswer } from './QuestionsAnswer.ts';
 import type { StopAgentRequest } from './StopAgentRequest.ts';
 import type { TaskRequest } from './TaskRequest.ts';
 import type { FileCheckpoint } from './FileCheckpoint.ts';
 import type { RollbackRequest } from './RollbackRequest.ts';
-import type { ClaudeSettings } from './ClaudeSettings.ts';
+import type { ModelOptions } from './ModelOptions.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
+import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, PairingRequest, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
@@ -26,6 +27,7 @@ export interface Requests {
   'claude:steer': (request: SteerRequest) => SendResult;
   'claude:stop': (runId: string) => SendResult;
   'claude:answer-permission': (answer: PermissionAnswer) => SendResult;
+  'claude:answer-questions': (answer: QuestionsAnswer) => SendResult;
   'claude:stop-agent': (request: StopAgentRequest) => SendResult;
   'claude:task-output': (request: TaskRequest) => TaskOutput;
   'claude:stop-task': (request: TaskRequest) => SendResult;
@@ -33,7 +35,7 @@ export interface Requests {
   'claude:rollback': (request: RollbackRequest) => SendResult;
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
-  'claude:settings': () => ClaudeSettings | undefined;
+  'claude:settings': () => ModelOptions | undefined;
   'sessions:load': () => SavedSessions | undefined;
   'sessions:save-tabs': (tabs: SavedTabs) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;
@@ -43,6 +45,8 @@ export interface Requests {
   'projects:check-folder': (text: string) => FolderCheck;
   'hosts:app-key': () => AppKeyResult;
   'hosts:check-step': (check: string, line: string, step: number) => HostCheckProblem | null;
+  'hosts:pair-step': (check: string, request: PairingRequest, step: number) => HostCheckProblem | null;
+  'hosts:paired-line': (check: string, request: PairingRequest) => string | null;
   'hosts:stop-check': (check: string) => void;
   'hosts:statuses': () => [id: number, status: HostStatus][];
   'hosts:connect': (id: number) => void;
@@ -68,6 +72,9 @@ export interface Requests {
   'performance:traffic': () => ChannelTraffic[];
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;
+  'updates:install': (version: string) => UpdateStatus;
+  'updates:restart': () => void;
+  'updates:cancel': () => UpdateStatus;
   'early-development:shows-banner': () => boolean;
   'early-development:new-issue-link': () => string;
 }

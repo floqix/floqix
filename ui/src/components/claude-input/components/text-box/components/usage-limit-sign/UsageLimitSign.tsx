@@ -14,9 +14,9 @@ import { UsageWarning } from './lib/usageWarning';
 // while the limit is near or usage credits pay past it, and once it's reached, a red
 // clock (destructive), for the wait until it resets, each 14px on a round 22px spot that
 // pops in from half its size over 280ms. The pie reads apart from the amber triangle that
-// marks max effort beside the model's name. The limits are the plan's (see AccountUsage),
-// so every chat shows the same, and the sign goes once the limit resets. A click opens
-// Settings' Usage tab (onOpenUsage), with every limit.
+// marks max effort in the effort picker beside it. The limits are the plan's (see
+// AccountUsage), so every chat shows the same, and the sign goes once the limit resets.
+// A click opens Settings' Usage tab (onOpenUsage), with every limit.
 //
 // Pointing at it for 400ms, or keyboard focus, shows 6px above it what it means, with
 // no pointed tip: the sign again in 13px and "Approaching your weekly limit" (or "5-hour
