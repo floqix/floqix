@@ -51,20 +51,9 @@ test("a Linux copy that's neither an AppImage nor from the .deb doesn't install 
   assert.equal(kind, null);
 });
 
-test('a copy installed on macOS installs a version through Squirrel.Mac', () => {
+test("a copy on macOS doesn't install a version itself, as it's signed only ad hoc", () => {
   // Given
   const system = 'darwin';
-
-  // When
-  const kind = UpdaterKind.of(system, true, undefined, undefined);
-
-  // Then
-  assert.equal(kind, 'mac');
-});
-
-test("a copy on a system it isn't made for doesn't install a version itself", () => {
-  // Given
-  const system = 'freebsd';
 
   // When
   const kind = UpdaterKind.of(system, true, undefined, undefined);
