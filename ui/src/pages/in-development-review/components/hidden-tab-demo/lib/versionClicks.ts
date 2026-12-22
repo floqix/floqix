@@ -1,4 +1,4 @@
-// The clicks on the version in option D's Updates tab, which show the Experiments tab
+// The clicks on the version in option C's Updates tab, which show the In development tab
 // once there have been seven, as tapping the build number seven times shows Android's
 // Developer options. Each click replaces it with a new one (clicked), so the demo can
 // keep it as React state.
@@ -17,16 +17,18 @@ export class VersionClicks {
     return new VersionClicks(this.count + 1);
   }
 
-  showsExperiments() {
+  showsTab() {
     return this.count >= VersionClicks.NEEDED;
   }
 
   // What the version says under it while the clicks count down, such as "4 more clicks
-  // to show experiments", from the third click on; null before then and once the tab
-  // shows.
+  // to show features in development", from the third click on; null before then and
+  // once the tab shows.
   countdown() {
     const left = VersionClicks.NEEDED - this.count;
     if (this.count < VersionClicks.COUNTDOWN_FROM || left <= 0) return null;
-    return left === 1 ? '1 more click to show experiments.' : `${left} more clicks to show experiments.`;
+    return left === 1
+      ? '1 more click to show features in development.'
+      : `${left} more clicks to show features in development.`;
   }
 }

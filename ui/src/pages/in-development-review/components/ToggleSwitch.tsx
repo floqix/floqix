@@ -1,6 +1,6 @@
 import { Switch } from 'radix-ui';
 
-// A switch that turns something on or off at once (on), such as an experiment, which
+// A switch that turns something on or off at once (on), such as a feature, which
 // screen readers hear as label. Flipping it reports where it went through onSwitch.
 // While disabled, it keeps its place, faded, and takes no clicks.
 //

@@ -1,21 +1,23 @@
+import type { ReactNode } from 'react';
 import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { UpdateRow } from '@/components/settings-page/components/updates-tab/components/UpdateRow';
-import { TabHeading } from '@/pages/experiments-tab-review/components/TabHeading';
-import { DemoStyles } from '@/pages/experiments-tab-review/lib/demoStyles';
+import { TabHeading } from '@/pages/in-development-review/components/TabHeading';
+import { DemoLinks } from '@/pages/in-development-review/lib/demoLinks';
 
 // A still copy of Settings' Updates tab (UpdatesTab), for the demos' Settings page: its
 // heading, then its card, with Floqix 1.4.0 up to date, Early development with Report a
-// problem, and when it last looked, with Check now, which does nothing here. Given
-// onVersionClick, as option D gives it, a click on "Floqix 1.4.0" reports through it,
-// though it looks no different, and what the clicks have come to (countdown) takes the
-// place of the line under it.
+// problem, then the row an option adds there, if any (developerRow), and when the app
+// last looked, with Check now, which does nothing here. Given onVersionClick, as option C
+// gives it, a click on "Floqix 1.4.0" reports through it, though it looks no different,
+// and what the clicks have come to (countdown) takes the place of the line under it.
 interface UpdatesTabCopyProps {
   countdown?: string | null;
+  developerRow?: ReactNode;
   onVersionClick?: () => void;
 }
 
-export function UpdatesTabCopy({ countdown = null, onVersionClick }: UpdatesTabCopyProps) {
+export function UpdatesTabCopy({ countdown = null, developerRow, onVersionClick }: UpdatesTabCopyProps) {
   function handleVersionClick() {
     onVersionClick?.();
   }
@@ -55,11 +57,12 @@ export function UpdatesTabCopy({ countdown = null, onVersionClick }: UpdatesTabC
           label="Early development"
           detail="Floqix is still being built."
           action={
-            <a href={DemoStyles.NEW_ISSUE} className={DIALOG_BUTTONS_SMALL.secondary}>
+            <a href={DemoLinks.NEW_ISSUE} className={DIALOG_BUTTONS_SMALL.secondary}>
               Report a problem
             </a>
           }
         />
+        {developerRow}
         <UpdateRow
           divided
           label="Check for updates"

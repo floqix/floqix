@@ -1,7 +1,7 @@
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 
 // The line over a demo: what to try (hint), in grey, and Start over, which takes the demo
-// back to how it began, with every experiment off, through onStartOver.
+// back to how it began, with every feature off, through onStartOver.
 interface DemoBarProps {
   hint: string;
   onStartOver: () => void;

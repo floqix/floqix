@@ -7,20 +7,15 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { StatusMark } from '@/components/sidebar/components/session-list/components/sidebar-tab/components/status-mark/StatusMark';
 import { SettingsRow } from '@/components/sidebar/components/SettingsRow';
 import { SkillsRow } from '@/components/sidebar/components/SkillsRow';
-import { OutlineBadge } from '@/pages/experiments-tab-review/components/OutlineBadge';
-
-// How the sidebar's Board row shows, while the Board experiment is on: as the rows under
-// it, or with the Experiment tag after its name, as option B has it.
-export type BoardRowLook = 'plain' | 'tagged';
 
 // A small copy of the app's window on Windows, for a demo to show its Settings page in
 // place: the title bar, with the window's buttons drawn but doing nothing; the sidebar,
 // 240px wide as it starts, with the app's own headings and foot rows, a session, and a
 // project with two, Settings selected; and the centre panel, which shows the demo's
-// Settings page (children). While the Board experiment is on (board), a Board row comes
-// in at the sidebar's foot, over Skills.
+// Settings page (children). While the Board feature is on (board), a Board row comes in
+// at the sidebar's foot, over Skills.
 interface MiniWindowProps {
-  board?: BoardRowLook;
+  board: boolean;
   children: ReactNode;
 }
 
@@ -69,7 +64,7 @@ export function MiniWindow({ board, children }: MiniWindowProps) {
               </div>
             </div>
           </div>
-          {board && <BoardRow tagged={board === 'tagged'} />}
+          {board && <BoardRow />}
           <SkillsRow selected={false} onOpen={ignore} />
           <PerformanceRow selected={false} onOpen={ignore} />
           <SettingsRow selected onOpen={ignore} />
@@ -81,23 +76,17 @@ export function MiniWindow({ board, children }: MiniWindowProps) {
   );
 }
 
-// The Board row that the Board experiment brings into the sidebar's foot, drawn as the
+// The Board row that the Board feature brings into the sidebar's foot, drawn as the
 // Skills row under it is (SkillsRow): a 32px row of 14px medium grey text, 10px in, whose
-// text darkens as you point at it, tinted 4% with a mouse or keyboard focus. With tagged,
-// the Experiment tag (OutlineBadge) follows its name, 8px after it. It fades in as it
-// comes, and opens nothing here.
-interface BoardRowProps {
-  tagged: boolean;
-}
-
-function BoardRow({ tagged }: BoardRowProps) {
+// text darkens as you point at it, tinted 4% with a mouse or keyboard focus. It fades in
+// as it comes, and opens nothing here.
+function BoardRow() {
   return (
     <button
       type="button"
-      className="mx-2 mb-0.5 flex h-8 shrink-0 animate-in cursor-pointer items-center gap-2 rounded-lg pr-1 pl-2.5 text-left text-label font-medium text-muted-foreground outline-none duration-200 fade-in-0 hover:text-foreground focus-visible:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
+      className="mx-2 mb-0.5 flex h-8 shrink-0 animate-in cursor-pointer items-center rounded-lg pr-1 pl-2.5 text-left text-label font-medium text-muted-foreground outline-none duration-200 fade-in-0 hover:text-foreground focus-visible:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
     >
       <span className="truncate">Board</span>
-      {tagged && <OutlineBadge label="Experiment" />}
     </button>
   );
 }
