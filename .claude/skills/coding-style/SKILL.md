@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "A class's folder", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
@@ -20,7 +20,7 @@ As the user asked, each TypeScript file is a class with public and private membe
 
 The rest:
 
-- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it.
+- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it, and classes that only its class uses go in a folder with it (see "A class's folder").
 - Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
 - What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
 - A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
@@ -30,6 +30,29 @@ The rest:
   - The app's main process has one of each part for the app's whole run, so its classes keep their state in private static fields, and one that answers the page registers its handlers in a static block, so it answers from the moment `ui/main.ts` imports it.
 - A method handed on to be called later, such as to an observer, to `useSyncExternalStore` or as a prop, is an arrow function in a `readonly` field, so `this` is still the instance when it's called, as `PagePerformance.recordRender` is.
 - No constructor parameter properties (see "TypeScript"): declare the field, then set it in the constructor.
+
+## A class's folder
+
+As the user asked, when a class is the only one that uses some others, it gets a folder of its own, named after it, and they go in it with it. `Png`, in the end-to-end tests, is all that uses `PngChunks` and `PngRows`, so the three are in `e2e/lib/png/`, and the folder's name says which class the others are there for:
+
+```
+e2e/lib/
+  png/
+    png.ts
+    pngChunks.ts
+    pngChunks.test.ts
+    pngRows.ts
+    pngRows.test.ts
+```
+
+- The folder takes the class's name in kebab-case, as every folder's is (see "Naming files and folders"): `png/` for `Png`, `tab-claude/` for `TabClaude`. The files keep their names in it, and in the app, a class with a file for the page and one for the main process, such as `appUpdates.ts` and `appUpdates.main.ts`, has both there.
+- TypeScript has no package-private, so the classes in the folder stay exported, for its class alone: nothing outside the folder imports them, only the class it's named after. When something outside needs one, move that one out, as below, rather than reach into the folder for it.
+- The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `ui/src/components/CLAUDE.md`). So folders nest: `host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
+- A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
+- So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
+- Only a class gets a folder. What only a component uses goes in the component's `lib/` (see "Where files go" in `ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
+- In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), such as `ui/src/components/claude-input/lib/tab-claude/`.
+- When anything outside the folder starts using one of its classes, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
 
 ## Object literals
 
@@ -158,7 +181,7 @@ while (lines.hasNextLine()) ends.push(lines.nextLineEnd());
 The type checks run strict, and take no JavaScript (`allowJs` is off), so write a new file in TypeScript, `.ts` or `.tsx`.
 
 - TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the app's preload (the `run-floqix` skill, in `ui/.claude/skills/`, says how). So use only TypeScript that can simply be removed: no `enum`, no `namespace` and no constructor parameter properties (`erasableSyntaxOnly` reports them). Import a type with `import type`, which `verbatimModuleSyntax` requires. In the files Node runs, import our own files with their `.ts` extension, as Node needs it; the app's page's files import without it, and through `@/`, as Vite finds both.
-- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it. When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `Run.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
+- As the user asked, each interface has a file of its own, named after it, such as `PermissionRequest.ts`: the interface with its comment, and the imports it needs. An interface is a type, so in the app its file goes in the `lib/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), and elsewhere in the folder of what uses it, and when only a class folder's classes use it, in that folder (see "A class's folder"). When a folder holds more than one interface, they go in an `interfaces/` folder inside it, such as `ui/src/lib/interfaces/`. An interface file imports our own files by relative path with their `.ts` extension, as both the page and the files Node runs may import it. An interface that only the app's main process uses ends in `.main.ts`, as the files it serves do, such as `Run.main.ts`, so that only `tsconfig.node.json` checks it: otherwise the page's check takes in what it imports, such as Electron's types, and with them Node's. This is for interfaces only: a component's props stay just above it (see "Props"), and a type alias (`type X = …`) stays in the file it's written in.
 - No `any`, `@ts-ignore` or `@ts-expect-error`. Narrow a value (`if (!element) return;`) rather than assert its type with `as` or `!`. Where nothing else will do, such as where data comes into the app or the host server (JSON from claude, from disk or over a connection, or what the page sends the main process), an assertion is fine, with a comment that says why it holds.
 
 ## Choosing names
@@ -179,9 +202,9 @@ As the user asked, a name says what a thing is to the code that uses it, in word
 
 Files are named as in React's own examples, Vite's React template and Airbnb's JavaScript style guide, and folders, as the user asked, all in lower case:
 
-- A folder's name is in lower case, with hyphens between words (kebab-case), whatever it holds. A component's folder takes the component's name, such as `sidebar-tab/` for `SidebarTab`, and a folder of several things is named for them, such as `common/`.
+- A folder's name is in lower case, with hyphens between words (kebab-case), whatever it holds. A component's folder takes the component's name, such as `sidebar-tab/` for `SidebarTab`, a class's folder the class's, such as `event-log/` for `EventLog` (see "A class's folder"), and a folder of several things is named for them, such as `common/`.
 - A component and the files that are only its own take the component's name in PascalCase (camelCase with a capital first letter), the name you import and write in JSX: `SidebarTab.tsx`, `SidebarTab.css`, `ClaudeInput.main.ts`. shadcn/ui's components keep the names its CLI gives them (see `ui/src/components/ui/CLAUDE.md`).
-- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `ui/CLAUDE.md`), not beside the component.
+- A file that holds a class is named after it in camelCase, such as `menuStyles.ts` for `MenuStyles`, and `followEnd.ts` for `FollowEnd`, whose hook is `FollowEnd.useFollowEnd` (see "Classes"), and an interface's file after the interface, such as `ForkResult.ts` (see "TypeScript"). In the app, either goes in a `lib` or `services` folder (see "Where files go" in `ui/CLAUDE.md`), or in a class's folder inside one, not beside the component.
 - In an import, write each name's case exactly as it is on disk: Windows and macOS find `sidebar/` when an import says `Sidebar/`, and Vite builds it without a warning, so only Linux would catch the mistake.
 - To change only a name's case, use `git mv`, as git on Windows and macOS misses the change otherwise. A folder has to go through another name, as `git mv Foo foo` fails on Windows: `git mv Foo foo-renaming`, then `git mv foo-renaming foo`.
 
