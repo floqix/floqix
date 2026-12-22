@@ -1,20 +1,24 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import type { PermissionMode } from '@/lib/bridge';
+import type { ModelPick, PermissionMode } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { SessionStore } from '@/lib/sessionStore';
 import { startingPermissionMode } from '../components/permission-mode-picker/PermissionModePicker';
+import { LastPick } from './lastPick';
 import { MessageFiles } from './messageFiles';
 
 // What you're writing in the box (text) and the files attached to it.
 type Writing = { text: string; files: AttachedFile[] };
 
 // What's in the text box (see TextBox, and Draft for its form): what you're writing, the
-// files attached to it, and the permission mode picked. A new box starts empty, in the
-// mode last picked in any chat (see startingPermissionMode). They're kept for the chat of
-// its tab as they change (see SessionStore.kept), so a box that starts over with its
-// chat, as when a change to its code is hot-loaded under npm run dev, has them still.
+// files attached to it, the permission mode picked, and the model and effort level picked
+// (pick). A new box starts empty, in the mode last picked in any chat (see
+// startingPermissionMode), with the model and effort level last picked in any chat (see
+// LastPick), as does the box of a chat kept before it could pick them. They're kept for
+// the chat of its tab as they change (see SessionStore.kept), so a box that starts over
+// with its chat, as when a change to its code is hot-loaded under npm run dev, has them
+// still.
 //
 // To edit a queued message, the box takes the message's text and files, and keeps what
 // you were writing aside until the edit ends, when it puts it back. Meanwhile, what's
@@ -31,9 +35,15 @@ export class TextBoxContents {
   private draftBeforeEdit: Writing | null = null;
   private shownEdit: string | null = null;
 
-  // A box with what its chat kept (kept), or empty, in the mode last picked.
+  // A box with what its chat kept (kept), or empty, in the mode, and with the model and
+  // effort level, last picked.
   constructor(kept: Draft | undefined) {
-    this.now = { text: kept?.text ?? '', files: kept?.files ?? [], permissionMode: kept?.permissionMode ?? startingPermissionMode() };
+    this.now = {
+      text: kept?.text ?? '',
+      files: kept?.files ?? [],
+      permissionMode: kept?.permissionMode ?? startingPermissionMode(),
+      pick: kept?.pick ?? LastPick.starting(),
+    };
   }
 
   // What's in the box of the chat of the tab numbered tabId, made once for the text box
@@ -79,6 +89,12 @@ export class TextBoxContents {
     return this.now.permissionMode;
   }
 
+  // The model and effort level picked for the next message, each null while left to
+  // Claude Code's settings.
+  pick(): ModelPick {
+    return this.now.pick;
+  }
+
   // Takes what you've written (text) as you write it.
   write(text: string) {
     if (text !== this.now.text) this.change({ ...this.now, text });
@@ -113,6 +129,17 @@ export class TextBoxContents {
   // for the session switches it.
   readonly setPermissionMode = (mode: PermissionMode) => {
     if (mode !== this.now.permissionMode) this.change({ ...this.now, permissionMode: mode });
+  };
+
+  // Sets the model for the next message, as picked, or null to leave it to Claude Code's
+  // settings.
+  readonly setModel = (model: string | null) => {
+    if (model !== this.now.pick.model) this.change({ ...this.now, pick: { ...this.now.pick, model } });
+  };
+
+  // Sets the effort level for the next message, as picked.
+  readonly setEffort = (effort: string) => {
+    if (effort !== this.now.pick.effort) this.change({ ...this.now, pick: { ...this.now.pick, effort } });
   };
 
   // Swaps what the box holds as an edit begins or ends, when the queued message you're

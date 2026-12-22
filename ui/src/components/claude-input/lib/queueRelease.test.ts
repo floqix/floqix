@@ -2,14 +2,19 @@
 // Claude has released them, together (queueRelease.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { PermissionMode, SentFile } from '../../../lib/bridge.ts';
+import type { ModelPick, PermissionMode, SentFile } from '../../../lib/bridge.ts';
 import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
 import { QueueRelease } from './queueRelease.ts';
 
 // A queued message with the ID id, saying text, released by a stop unless held says it
-// was queued after one, in the permission mode mode, with the files files.
-function queued(id: string, text: string, { held = false, mode = 'auto', files = [] }: { held?: boolean; mode?: PermissionMode; files?: SentFile[] } = {}) {
-  const message: QueuedMessage = { id, text, files, permissionMode: mode };
+// was queued after one, in the permission mode mode, with the files files, and with the
+// model and effort level pick, when it has one.
+function queued(
+  id: string,
+  text: string,
+  { held = false, mode = 'auto', files = [], pick }: { held?: boolean; mode?: PermissionMode; files?: SentFile[]; pick?: ModelPick } = {},
+) {
+  const message: QueuedMessage = { id, text, files, permissionMode: mode, ...(pick ? { pick } : {}) };
   return held ? message : { ...message, released: true };
 }
 
@@ -62,7 +67,12 @@ test('the messages a stop released go as one message with all their files', () =
   const message = QueueRelease.joined(QueueRelease.next(queue, null));
 
   // Then
-  const expected = { text: 'Fix the test\n\nThen the build\n\nAnd the notes', files: [file('error.png'), file('notes.txt')], permissionMode: 'auto' };
+  const expected = {
+    text: 'Fix the test\n\nThen the build\n\nAnd the notes',
+    files: [file('error.png'), file('notes.txt')],
+    permissionMode: 'auto',
+    pick: { model: null, effort: null },
+  };
   assert.deepEqual(message, expected);
 });
 
@@ -74,7 +84,7 @@ test('a message with files and no text adds its files and no empty lines', () =>
   const message = QueueRelease.joined(going);
 
   // Then
-  const expected = { text: 'Look at these\n\nThanks', files: [file('one.png')], permissionMode: 'auto' };
+  const expected = { text: 'Look at these\n\nThanks', files: [file('one.png')], permissionMode: 'auto', pick: { model: null, effort: null } };
   assert.deepEqual(message, expected);
 });
 
@@ -112,6 +122,42 @@ test('a message queued in another permission mode goes together with those after
 
   // Then
   assert.deepEqual(turns, [['a'], ['b', 'c']]);
+});
+
+test('a message queued with another model picked goes together with those after it with that model', () => {
+  // Given
+  const sonnet = { model: 'sonnet', effort: 'high' };
+  const queue = [queued('a', 'Plan it', { pick: { model: 'opus', effort: 'high' } }), queued('b', 'Build it', { pick: sonnet }), queued('c', 'Test it', { pick: sonnet })];
+
+  // When
+  // What goes first, and what goes once that has gone.
+  const turns = [next(queue), next(queue.slice(1))];
+
+  // Then
+  assert.deepEqual(turns, [['a'], ['b', 'c']]);
+});
+
+test('messages going together go with the model and effort level they were queued with', () => {
+  // Given
+  const pick = { model: 'sonnet', effort: 'low' };
+  const queue = [queued('a', 'Fix the test', { pick }), queued('b', 'Then the build', { pick })];
+
+  // When
+  const { pick: joined } = QueueRelease.joined(QueueRelease.next(queue, null));
+
+  // Then
+  assert.deepEqual(joined, pick);
+});
+
+test('a message queued before a model could be picked goes with neither picked', () => {
+  // Given
+  const queue = [queued('a', 'Fix the test')];
+
+  // When
+  const { pick } = QueueRelease.joined(QueueRelease.next(queue, null));
+
+  // Then
+  assert.deepEqual(pick, { model: null, effort: null });
 });
 
 test('the message you are editing holds the queue, and goes with the rest once the edit is done', () => {
