@@ -3,8 +3,8 @@
 // server the app runs. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Artifact } from '../../../../lib/bridge.ts';
-import { ClaudeCommand } from '../../claudeCommand.main.ts';
+import type { Artifact } from './bridge.ts';
+import { ClaudeCommand } from '../components/claude-input/claudeCommand.main.ts';
 import { ArtifactServer } from './artifactServer.main.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
 
