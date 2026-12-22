@@ -13,15 +13,15 @@
 // In an app started with --mock-hosts, the hosts are stand-ins (see PretendHosts).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
-import type { Host, HostStatus } from './bridge.ts';
-import { Bridge } from './bridge/bridge.main.ts';
-import { HostConnection } from './host-connection/hostConnection.main.ts';
-import { HostLine } from './hostLine.ts';
-import { HostProcessNames } from './hostProcessNames.main.ts';
+import type { Host, HostStatus } from '../bridge.ts';
+import { Bridge } from '../bridge/bridge.main.ts';
+import { HostConnection } from '../host-connection/hostConnection.main.ts';
+import { HostLine } from '../hostLine.ts';
+import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostReach } from './hostReach.main.ts';
-import { HostServerConnection } from './hostServerConnection.main.ts';
-import { PretendHosts } from './pretendHosts.main.ts';
-import { SessionStore } from './sessionStore.main.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { PretendHosts } from '../pretendHosts.main.ts';
+import { SessionStore } from '../sessionStore.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.
 type ReachableHost = Host & { reach: string };

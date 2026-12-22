@@ -8,7 +8,7 @@ import type { WebContents } from 'electron';
 import type { ForkPoint, PermissionMode, SendResult } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import type { HostConnection } from '../../lib/host-connection/hostConnection.main.ts';
-import { HostConnections } from '../../lib/hostConnections.main.ts';
+import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
 import { Attachments, type MessageContent } from './lib/attachments/attachments.main.ts';
 import { ClaudePermissions } from './claudePermissions.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
