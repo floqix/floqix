@@ -5,7 +5,7 @@
 A component's `CLAUDE.md`, or a folder's, says what the user sees and does with it, at a high level and in a few lines. `TextBox`'s says that it's the box you type a message into, which grows with your text up to ten lines and then scrolls. The lower the component, the shorter its notes.
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
-- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model label or the permission picker, as an agent sees in the code that they're there and reads their own notes for what they do.
+- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission picker, as an agent sees in the code that they're there and reads their own notes for what they do.
 - "What goes in CLAUDE.md" in the repository's `ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder

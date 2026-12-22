@@ -81,6 +81,9 @@ export type Step = TextStep | ThinkingStep | ToolStep;
 export type { ContextReading } from './interfaces/ContextReading.ts';
 export type { UsageLimit } from './interfaces/UsageLimit.ts';
 export type { ClaudeSettings } from './interfaces/ClaudeSettings.ts';
+export type { ModelChoice } from './interfaces/ModelChoice.ts';
+export type { ModelOptions } from './interfaces/ModelOptions.ts';
+export type { ModelPick } from './interfaces/ModelPick.ts';
 
 // What claude answered: its reply, what went wrong (error), or that you stopped it before
 // it answered (stopped), with the rest it said.
