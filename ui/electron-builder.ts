@@ -26,6 +26,24 @@ const windowsSigning =
       }
     : {};
 
+// Signing the macOS app with the user's Developer ID, and having Apple notarize it, as
+// macOS opens an app downloaded from the internet without asking only once Apple has
+// notarized it, and installs a version in place of the one running only when both are
+// signed with the same Developer ID (see "Signing on macOS" in CLAUDE.md). Only the
+// release workflow signs: it hands over the Developer ID Application certificate, as a
+// .p12 file in base64, and its password, in these variables, from its release
+// environment's secrets, and the App Store Connect API key that Apple's notary service
+// takes in APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER, which electron-builder
+// reads itself. Signing with a Developer ID takes the hardened runtime, which notarizing
+// requires, with electron-builder's own entitlements, which let Electron run its code
+// under it. Anywhere else, such as npm run installers on your own Mac, they're unset, and
+// the app is signed only ad hoc ('-'): macOS then opens it once you allow it under System
+// Settings → Privacy & Security, and it can't install a version in place. Left unsigned,
+// macOS would call the app damaged and offer no way to open it, and signed ad hoc, the
+// hardened runtime would stop it loading Electron's own frameworks.
+const { MAC_CERTIFICATE: cscLink, MAC_CERTIFICATE_PASSWORD: cscKeyPassword } = process.env;
+const macSigning = cscLink ? { cscLink, cscKeyPassword, hardenedRuntime: true } : { identity: '-', hardenedRuntime: false };
+
 export default {
   // The app's id with each system: its bundle's id on macOS, and on Windows what ties the
   // installer's Start menu shortcut to the app. A new id would make it another app to
@@ -55,10 +73,10 @@ export default {
   // nothing (--publish never), but knowing where they go, electron-builder also writes
   // what the app reads to install a version in place of the one running (see
   // UpdateInstaller, in src/lib/app-updates/update-installer/): beside each system's
-  // installers in release/, the version's update file, such as latest.yml for Windows and
-  // latest-linux.yml for Linux, which the release workflow uploads with them, and in the
-  // app, app-update.yml, which names who must have signed a Windows installer for the app
-  // to run it.
+  // installers in release/, the version's update file, latest.yml for Windows,
+  // latest-mac.yml for macOS and latest-linux.yml for Linux, which the release workflow
+  // uploads with them, and in the app, app-update.yml, which names who must have signed a
+  // Windows installer for the app to run it.
   publish: { provider: 'github', owner: 'floqix', repo: 'floqix' },
   // Such as floqix-1.2.0-win-x64.exe, after package.json's name.
   artifactName: '${name}-${version}-${os}-${arch}.${ext}',
@@ -77,17 +95,17 @@ export default {
   // release workflow's is signed, as are the programs and libraries in it (see above).
   win: { target: 'nsis', icon: 'build/icon.ico', ...windowsSigning },
   // macOS: a disk image to drag the app from into Applications, one for Macs with Apple's
-  // processors and one for Intel's. Without an Apple Developer ID, the app is signed only
-  // ad hoc ('-'), which macOS opens once you allow it under System Settings → Privacy &
-  // Security; left unsigned, it would call the app damaged and offer no way to open it.
-  // Signed ad hoc, the hardened runtime would stop the app loading Electron's own
-  // frameworks, and only Apple's notarization, which needs a Developer ID, needs it.
+  // processors and one for Intel's, and a zip of each, which is what Squirrel.Mac takes
+  // to install a version in place of the one running. The release workflow's are signed
+  // with the user's Developer ID and notarized (see above).
   mac: {
-    target: { target: 'dmg', arch: ['arm64', 'x64'] },
+    target: [
+      { target: 'dmg', arch: ['arm64', 'x64'] },
+      { target: 'zip', arch: ['arm64', 'x64'] },
+    ],
     category: 'public.app-category.developer-tools',
     icon: 'build/icon.icns',
-    identity: '-',
-    hardenedRuntime: false,
+    ...macSigning,
   },
   // Linux: a .deb for Debian and Ubuntu, and an AppImage, a single file that runs on most
   // other distributions. A .deb must name who maintains it.
