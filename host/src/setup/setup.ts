@@ -1,22 +1,31 @@
 // host-server setup, which the app's snippet runs on a host (see CLAUDE.md, beside src/):
-// it starts the app's container there, or makes it again from a newer image, lets the
-// app's key in to the container's SSH server (see ssh.ts), and prints the line to paste
-// in the app. It runs in a container of its own, from the image the snippet pulls, as
-// root, with Docker's socket, which it runs Docker through as the docker command does:
+// it starts the app's container there, or makes it again from a newer image, and lets the
+// app's key in to the container's SSH server (see ssh.ts), with the one-time pairing code
+// the snippet pipes it, which the app proves the host with the first time it connects
+// (see pairing.ts). It runs in a container of its own, from the image the snippet pulls,
+// as root, with Docker's socket, which it runs Docker through as the docker command does:
 //
-//   docker run --rm --pull always -u root -v /var/run/docker.sock:/var/run/docker.sock
-//     -e "FLOQIX_NAME=$(hostname)" ghcr.io/floqix/floqix setup "ssh-ed25519 AAAA… floqix-app"
+//   echo <code> | docker run -i --rm --pull always -u root
+//     -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/floqix/floqix
+//     setup "ssh-ed25519 AAAA… floqix-app"
 //
 // So every system takes the same command, needing only Docker, and nothing on the host's
-// own system changes but its containers. FLOQIX_NAME is the host's name, which a container
-// can't see; FLOQIX_CONTAINER and FLOQIX_PORT name the container and its port on the host
-// in place of floqix and 2222, as scripts/check.ts sets them, with 0 for any free port.
+// own system changes but its containers. The code comes in on its input rather than as an
+// argument, which anyone on a Linux host could read as the command runs. FLOQIX_CONTAINER
+// and FLOQIX_PORT name the container and its port on the host in place of floqix and
+// 2222, as the app's snippet sets the port the app was given, and scripts/check.ts both,
+// with 0 for any free port.
+//
+// The snippets of apps from before pairing pipe it no code. For them, setup prints the line
+// they take back, with the host's addresses, as before: FLOQIX_NAME, the host's name, which
+// a container can't see, and the address the internet sees it at.
 import fs from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
 import { Docker } from './docker/docker.ts';
 import type { Container } from './Container.ts';
+import { Pairing } from '../pairing.ts';
 import { SetupProblem } from '../setupProblem.ts';
 import { Ssh } from '../ssh.ts';
 
@@ -180,10 +189,21 @@ export class Setup {
     return new SetupProblem(`Docker couldn't start the ${name} container: ${why}`);
   }
 
+  // The pairing code the snippet piped setup (piped), or null when it piped none, as an app
+  // from before pairing's doesn't.
+  static codeOf(piped: string) {
+    if (piped.trim() === '') return null;
+    const code = Pairing.codeOf(piped);
+    if (!code) throw new SetupProblem("What came in on this command's input isn't the app's pairing code. Copy the snippet from the app again.");
+    return code;
+  }
+
   // Lets key in to the server in the container (id), with host-server authorize, run there
-  // as docker exec would, and gives the server's key, once it's taking connections.
-  private static async authorizeIn(id: string, key: string) {
-    const authorized = await Docker.exec(id, ['host-server', 'authorize', key]);
+  // as docker exec would, with the pairing code (code), if there is one, in its settings,
+  // where no one else on the host can see it, and gives the server's key, once it's taking
+  // connections.
+  private static async authorizeIn(id: string, key: string, code: string | null) {
+    const authorized = await Docker.exec(id, ['host-server', 'authorize', key], code ? [`FLOQIX_PAIRING=${code}`] : []);
     const hostKey = authorized.stdout.trim();
     if (authorized.exitCode !== 0 || !/^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/.test(hostKey)) {
       throw new SetupProblem(`The container couldn't let the app in: ${authorized.why}`);
@@ -215,9 +235,20 @@ export class Setup {
     return Setup.replace(name, self.Config.Image, port, existing);
   }
 
+  // Says that the app's container, named name, is ready, with its server published on
+  // port, for the app, which connects by itself once it reaches it, and what lets the app
+  // reach the port in a cloud.
+  private static printReady(name: string, port: number) {
+    console.log('');
+    console.log(`The ${name} container is ready, with its SSH server on port ${port}. The app connects to it by itself, at the address you gave it.`);
+    console.log('');
+    console.log(`On AWS or another cloud, let TCP port ${port} in, as in its security group.`);
+  }
+
   // Prints the line to paste in the app (see hostLine) for the app's container, named name,
   // whose server is published on port, with ADDRESS in it when no address was found
-  // (addresses), and what lets the app reach the port in a cloud.
+  // (addresses), and what lets the app reach the port in a cloud, for an app from before
+  // pairing.
   private static printHostLine(name: string, addresses: string[], port: number, hostKey: string) {
     console.log('');
     console.log(`The app can sign in to the ${name} container now. Paste this line in its Add a host popup:`);
@@ -228,19 +259,25 @@ export class Setup {
     console.log(`The app reaches it on port ${port}: on AWS or another cloud, let TCP port ${port} in, as in its security group.`);
   }
 
-  // Sets this host up for the app whose public key text is (see the top of this file).
-  static async run(text: string, env: NodeJS.ProcessEnv = process.env) {
+  // Sets this host up for the app whose public key text is, with the pairing code the
+  // snippet piped it (piped), if any (see the top of this file).
+  static async run(text: string, env: NodeJS.ProcessEnv = process.env, piped = '') {
     const key = Ssh.appKey(text);
     if (!key) throw new SetupProblem('Give the app\'s key, as its snippet does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
+    const code = Setup.codeOf(piped);
     const name = Setup.containerNameOf(env.FLOQIX_CONTAINER);
     const port = Setup.portOf(env.FLOQIX_PORT);
     const self = await Setup.ownContainer();
     if (!self) throw new SetupProblem('Run this with docker run, as the app\'s snippet does, so it can find its own image.');
     const id = await Setup.startAppContainer(name, self, port);
-    const hostKey = await Setup.authorizeIn(id, key);
+    const hostKey = await Setup.authorizeIn(id, key, code);
     // One kept as it was may have started while its port was taken.
     const published = Setup.publishedOn(await Docker.inspect(id));
     if (!published) throw Setup.portTaken(port);
+    if (code) {
+      Setup.printReady(name, published);
+      return;
+    }
     const addresses = [Setup.nameOf(env.FLOQIX_NAME), await Setup.publicIp()].filter((each) => each !== null);
     Setup.printHostLine(name, addresses, published, hostKey);
   }

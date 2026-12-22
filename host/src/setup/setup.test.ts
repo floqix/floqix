@@ -1,5 +1,6 @@
 // Tests for host-server setup (setup.ts): how it reads what Docker says of its containers
-// and what it's given, what it makes the container with, and the line it prints.
+// and what it's given, the pairing code piped to it included, what it makes the
+// container with, and the line it prints for an app from before pairing.
 // scripts/check.ts runs it, with Docker, as the app's snippet does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -238,4 +239,26 @@ test('puts an IPv6 address in the line in brackets, before its port', () => {
 
   // Then
   assert.equal(line, `claude@[2001:db8::7]:2223 ${HOST_KEY}`);
+});
+
+test('takes the pairing code the snippet pipes it, its line’s end trimmed, or none when nothing’s piped', () => {
+  // Given
+  const piped = ['3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5\n', '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5\r\n', '', '\n'];
+
+  // When
+  const codes = piped.map(Setup.codeOf);
+
+  // Then
+  assert.deepEqual(codes, ['3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', null, null]);
+});
+
+test('turns down what’s piped to it that isn’t a pairing code', () => {
+  // Given
+  const piped = 'ssh-ed25519 AAAA… floqix-app\n';
+
+  // When
+  const reading = () => Setup.codeOf(piped);
+
+  // Then
+  assert.throws(reading, SetupProblem);
 });

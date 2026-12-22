@@ -103,6 +103,12 @@ export class Ssh {
     fs.chmodSync(file, 0o600);
   }
 
+  // The server's public key, in dataDir's ssh folder, as "ssh-ed25519 AAAA…", without its
+  // comment, once authorize has made it.
+  static publicKey(dataDir: string) {
+    return Ssh.publicKeyOf(Ssh.hostKeyFile(dataDir));
+  }
+
   // The server's public key, from the file beside its key (hostKey) that ssh-keygen made,
   // as "ssh-ed25519 AAAA…", without its comment.
   private static publicKeyOf(hostKey: string) {

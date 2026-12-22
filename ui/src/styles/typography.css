@@ -323,7 +323,10 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the hint or the problem under a field) and, in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
-     HostAddressField.tsx (the hint or the problem under the address) and
+     HostAddressField.tsx and AddressPortFields.tsx (the hint or the problem under
+     the address, or under New host's address and port),
+     new-host-steps/NewHostSteps.tsx (what to do once the snippet has run, and
+     what's wrong with the system picked) and
      new-host-steps/components/SetupSnippet.tsx (the snippet that sets up a new
      host, in font-mono, as a code block in a reply) and
      src/pages/ReviewPage.tsx
@@ -383,7 +386,8 @@
      (the labels over its fields, semibold), and in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/:
      AddHostDialog.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
-     the address, semibold), components/new-host-steps/NewHostSteps.tsx (each
+     the address, semibold), components/AddressPortFields.tsx (the labels over New
+     host's address and port, semibold), components/new-host-steps/NewHostSteps.tsx (each
      step's title, semibold) and
      components/new-host-steps/components/SetupSnippet.tsx (where to paste the
      snippet, and what it does),
@@ -456,7 +460,7 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (what you type in its fields), and in the Add a host popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
-     HostAddressField.tsx (what you type in it) and
+     HostAddressField.tsx and AddressPortFields.tsx (what you type in them) and
      new-host-steps/components/SystemPicker.tsx (a system's name, medium),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
      (the "Thinking" label and its timer),
