@@ -11,7 +11,8 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "build": "node scripts/check-text-styles.ts && node scripts/check-colors.ts && tsc -b && vite build && node scripts/build-preload.ts",
+    "install-packages": "npm install",
+    "build":"node scripts/check-text-styles.ts && node scripts/check-colors.ts && tsc -b && vite build && node scripts/build-preload.ts",
     "start": "npm run build && electron .",
     "dev": "node scripts/dev.ts",
     "canary": "node scripts/dev.ts --instance=canary",
