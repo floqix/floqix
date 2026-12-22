@@ -2,7 +2,7 @@
 // be edited, deleted, moved, or sent all at once when you stop Claude (see
 // ui/src/components/claude-input/components/text-box/components/queued-messages/).
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app.ts';
+import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';

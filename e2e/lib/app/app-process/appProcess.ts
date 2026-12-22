@@ -2,19 +2,19 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppEnvironment } from './appEnvironment.ts';
-import type { AppFolders } from './app-folders/appFolders.ts';
-import { DevTools } from './devTools.ts';
+import type { AppFolders } from '../../app-folders/appFolders.ts';
+import { DevTools } from '../dev-tools/devTools.ts';
 import { ElectronExecutable } from './electronExecutable.ts';
-import type { AppOptions } from './interfaces/AppOptions.ts';
-import { TimeLimit } from './timeLimit.ts';
-import { Wait } from './wait.ts';
+import type { AppOptions } from '../../interfaces/AppOptions.ts';
+import { TimeLimit } from '../timeLimit.ts';
+import { Wait } from '../wait.ts';
 
 // The app's process: Electron, running the app from ui/ on what `npm run build` put in
 // ui/dist/, as `npm start` runs it, but hidden (see ui/main.ts), so it never shows a
 // window, here or on GitHub's machines, in the folders a test starts it in (see
 // AppFolders), with what it prints kept, for when the test fails.
 export class AppProcess {
-  private static readonly UI = path.join(import.meta.dirname, '..', '..', 'ui');
+  private static readonly UI = path.join(import.meta.dirname, '..', '..', '..', '..', 'ui');
   // How long the app may take to quit once its window has closed.
   private static readonly QUIT_MS = 30_000;
 

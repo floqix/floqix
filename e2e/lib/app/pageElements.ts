@@ -1,4 +1,4 @@
-import type { DevTools } from './devTools.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import type { FoundElement } from './interfaces/FoundElement.ts';
 import type { Locator } from './interfaces/Locator.ts';
 import { Stillness } from './stillness.ts';

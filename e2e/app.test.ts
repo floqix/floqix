@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
-// Each step that waits gives up first, with a message that names it (see lib/app.ts), so
-// a test's own time limit is only a backstop.
+// Each step that waits gives up first, with a message that names it (see lib/app/app.ts),
+// so a test's own time limit is only a backstop.
 const TIMEOUT = 300_000;
 
 test('the app starts as on a new computer, looking as it did', { timeout: TIMEOUT }, async (t) => {

@@ -6,7 +6,7 @@
 // ui/src/components/claude-input/components/message-list/ and text-box/).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { App } from './lib/app.ts';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
-import { App } from '../app.ts';
+import { App } from '../app/app.ts';
 import { GitRepository } from './gitRepository.ts';
 import type { AppOptions } from '../interfaces/AppOptions.ts';
 

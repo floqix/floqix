@@ -5,7 +5,7 @@
 // page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app.ts';
+import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 

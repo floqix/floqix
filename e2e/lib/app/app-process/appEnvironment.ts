@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { AppCoverage } from './appCoverage.ts';
-import type { AppFolders } from './app-folders/appFolders.ts';
-import type { AppOptions } from './interfaces/AppOptions.ts';
+import { AppCoverage } from '../appCoverage.ts';
+import type { AppFolders } from '../../app-folders/appFolders.ts';
+import type { AppOptions } from '../../interfaces/AppOptions.ts';
 
 // The environment the app runs in: the tests' own, with its home and temporary folders in
 // the folders it starts in (see AppFolders), claude out of its reach, and the stand-ins
 // for what differs from one computer and one run to the next loaded into its main
 // process (see standIns.cts), its clock among them.
 export class AppEnvironment {
-  private static readonly STAND_INS = path.join(import.meta.dirname, 'standIns.cts');
+  private static readonly STAND_INS = path.join(import.meta.dirname, '..', '..', 'standIns.cts');
   // The files that are claude, as the app finds it on PATH.
   private static readonly CLAUDE = ['claude', 'claude.exe', 'claude.cmd'];
 

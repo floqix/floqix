@@ -1,4 +1,4 @@
-import type { DevTools } from './devTools.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 
 // A key as the DevTools protocol presses it (Input.dispatchKeyEvent): its key and code, as

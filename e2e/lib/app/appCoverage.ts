@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AppProcess } from './appProcess.ts';
-import type { DevTools } from './devTools.ts';
+import type { AppProcess } from './app-process/appProcess.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import { Wait } from './wait.ts';
 
 // The app's coverage, which the tests collect when coverage.ts runs them, with
@@ -11,7 +11,7 @@ import { Wait } from './wait.ts';
 // e2e/CLAUDE.md).
 export class AppCoverage {
   private static readonly FOLDER = process.env.NODE_V8_COVERAGE;
-  private static readonly PAGE_COVERAGE = path.join(import.meta.dirname, 'pageCoverage.cts');
+  private static readonly PAGE_COVERAGE = path.join(import.meta.dirname, '..', 'pageCoverage.cts');
 
   // The files the app's main process loads for it, before main.ts: pageCoverage.cts,
   // while the tests collect coverage, and none otherwise.

@@ -1,4 +1,4 @@
-import type { DevTools } from './devTools.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import { TimeLimit } from './timeLimit.ts';
 
 // The page's file picker, which a test answers with the files it gives, rather than let

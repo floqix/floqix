@@ -1,15 +1,15 @@
 import { AppCoverage } from './appCoverage.ts';
-import type { AppFolders } from './app-folders/appFolders.ts';
-import { AppProcess } from './appProcess.ts';
-import type { DevTools } from './devTools.ts';
+import type { AppFolders } from '../app-folders/appFolders.ts';
+import { AppProcess } from './app-process/appProcess.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import { FilePicker } from './filePicker.ts';
-import type { AppOptions } from './interfaces/AppOptions.ts';
+import type { AppOptions } from '../interfaces/AppOptions.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import { Keyboard } from './keyboard.ts';
 import { Mouse } from './mouse.ts';
 import { PageElements, type Target } from './pageElements.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
-import { Screenshots } from './screenshots/screenshots.ts';
+import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
 
 // The app, as a test uses it: started in folders of its own (see AppFolders) and hidden,

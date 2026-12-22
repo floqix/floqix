@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { DevTools } from './devTools.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import type { Modifiers } from './interfaces/Modifiers.ts';
 import { Keyboard } from './keyboard.ts';
 

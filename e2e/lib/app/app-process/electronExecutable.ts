@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { Wait } from './wait.ts';
+import { Wait } from '../wait.ts';
 
 // Electron's executable for this system, which the electron package in ui/ names, and
 // downloads the first time it's asked for when npm didn't. The tests' files run side by
@@ -10,7 +10,7 @@ import { Wait } from './wait.ts';
 // while the others wait, rather than each unpacking it over the others' as they start it.
 export class ElectronExecutable {
   // The app's package.json, from where the electron package is found.
-  private static readonly APP_PACKAGE = path.join(import.meta.dirname, '..', '..', 'ui', 'package.json');
+  private static readonly APP_PACKAGE = path.join(import.meta.dirname, '..', '..', '..', '..', 'ui', 'package.json');
   // A folder in the system's temporary folder that says a test's process has the turn,
   // as only one can make it at a time.
   private static readonly TURN = path.join(os.tmpdir(), 'floqix-e2e-electron-download');

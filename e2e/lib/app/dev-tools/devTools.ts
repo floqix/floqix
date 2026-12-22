@@ -1,5 +1,5 @@
 import { IdSource } from './idSource.ts';
-import { TimeLimit } from './timeLimit.ts';
+import { TimeLimit } from '../timeLimit.ts';
 
 // A connection to one of the app's pages over Chromium's DevTools protocol
 // (https://chromedevtools.github.io/devtools-protocol/), on the WebSocket that Node has

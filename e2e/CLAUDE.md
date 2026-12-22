@@ -15,7 +15,7 @@ Each test ends with what the user sees: a screenshot of the window, which it che
 - What differs from one computer and one run to the next is stood in for in the app's main process (`lib/standIns.cts`): its clock starts at 1 December 2026, 09:41 UTC (`App.NOW`), in the time zone UTC and in US English, the internet has no answer but GitHub's latest release and its list of releases, which a test may give (`AppOptions.release` and `AppOptions.releases`), and the clipboard is the app's own.
 - The app's own switches for a hidden copy stand in for the rest: `--mock-hosts` passes Add a host's check, `--pick-folder` answers the Skills page's folder picker, `--check-updates` has a copy run from source look for the latest release, `--app-version` has it take itself to run a release's version, to go back from it, and `--early-development-banner` has it show the banner an installed copy shows (see `ui/.claude/skills/run-floqix/SKILL.md`).
 - The tests reach the page over Chromium's DevTools protocol, on Node's own `fetch` and `WebSocket`, as Claude's checks do (see "Checking the app" in `ui/.claude/skills/run-floqix/SKILL.md`), and read and write PNGs with Node's zlib, so they need no packages.
-- A test points at what it uses as a user finds it, by its text or the name it has for a screen reader, and clicks it once it has stopped moving and nothing covers it (`lib/pageElements.ts`).
+- A test points at what it uses as a user finds it, by its text or the name it has for a screen reader, and clicks it once it has stopped moving and nothing covers it (`lib/app/pageElements.ts`).
 
 ## Screenshots that hold still
 
@@ -36,7 +36,7 @@ The tests start the app that's built in `ui/`, so first, in `ui/`, run `npm inst
 
 ## Writing a test
 
-A test makes its folders and starts the app in them (`AppFolders.make(t).startApp(options)`, with `AppOptions` in `lib/interfaces/`), uses it through `App` (`lib/app.ts`), as a user would, and ends with `Screenshots.check`, in given, when and then (see "Tests" in the `coding-style` skill): what it does in When, with a wait for what comes of it, such as `app.find('Worked for 2s')`, and the screenshot in Then.
+A test makes its folders and starts the app in them (`AppFolders.make(t).startApp(options)`, with `AppOptions` in `lib/interfaces/`), uses it through `App` (`lib/app/app.ts`), as a user would, and ends with `Screenshots.check`, in given, when and then (see "Tests" in the `coding-style` skill): what it does in When, with a wait for what comes of it, such as `app.find('Worked for 2s')`, and the screenshot in Then.
 
 - Script claude's turns with `Turn` (`lib/turn.ts`), such as `new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1', '…').reply('…').lines`: each step comes a set time after the one before, so the chat's times, such as "Worked for 2s", are the same in every run.
 - Wait for what the test does before its screenshot, rather than for a time: a screenshot waits only for the page to stop changing, which it also does between two steps of a turn.
@@ -47,11 +47,13 @@ The classes in `lib/` that the tests use have tests of their own beside them, su
 Its files:
 
 - `*.test.ts`: the tests.
-- `lib/app.ts`: the app, as a test uses it, which hands how each thing is done to the classes beside it: `appProcess.ts` starts it and keeps what it prints, `appEnvironment.ts` is the environment it runs in, `electronExecutable.ts` finds Electron, downloading it one test file at a time, `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `stillness.ts` says when the page has stopped changing, `wait.ts` waits, and `appCoverage.ts` saves the page's coverage.
+- `lib/app/`: the app, as a test uses it (`app.ts`), which hands how each thing is done to the classes beside it, which only it uses:
+  - `app-process/`: starts it and keeps what it prints (`appProcess.ts`), with the environment it runs in (`appEnvironment.ts`), and how it finds Electron, downloading it one test file at a time (`electronExecutable.ts`).
+  - `dev-tools/`: the connection to the page (`devTools.ts`), with the ids of its calls (`idSource.ts`).
+  - `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `stillness.ts` says when the page has stopped changing, `wait.ts` waits, `timeLimit.ts` gives up on what should come soon, and `appCoverage.ts` saves the page's coverage.
 - `lib/app-folders/`: the folders a test starts the app in (`appFolders.ts`), with the class only it uses, `gitRepository.ts`, which makes a project's folder a git repository, so a session in it can be forked.
 - `lib/standIns.cts`: the stand-ins in the app's main process.
 - `lib/turn.ts`: a turn for claude's stand-in.
-- `lib/devTools.ts`: the connection to the page.
 - `lib/screenshots/`: compares a screenshot with the kept one (`screenshots.ts`), with the class only it uses, `diffPicture.ts`, which draws where they differ, and counts the pixels that do.
 - `lib/png/`: reads and writes PNG files (`png.ts`), with the classes only it uses: `pngChunks.ts` reads a file's chunks, and `pngRows.ts` undoes its rows' filters.
 - `lib/pieces.ts`: a buffer's pieces of one size, one after another, such as an image's rows or a row's pixels.
@@ -62,7 +64,7 @@ Its files:
 
 `npm run coverage` (`coverage.ts`) runs the tests as `npm test` does, with V8's coverage on, and reports how much of the app's own code they ran: `main.ts`, `preload.ts` and `src/` in `ui/`, not its packages. The report is made by MCR (monocart-coverage-reports), the one package here.
 
-- It sets `NODE_V8_COVERAGE`, which has Node, and Electron's main process with it, write the coverage of what each process ran into that folder as it quits. The page runs in a process of its own, without Node, so when the variable is set, `lib/appEnvironment.ts` puts `lib/pageCoverage.cts` into the app's main process, with `--require` in `NODE_OPTIONS`. It starts V8's coverage in the window's page before the page runs a line, and saves it into the same folder when `App` asks, just before the window closes, as each test's app closes at its end. So the run measures what the tests did, and checks the same things as `npm test`.
+- It sets `NODE_V8_COVERAGE`, which has Node, and Electron's main process with it, write the coverage of what each process ran into that folder as it quits. The page runs in a process of its own, without Node, so when the variable is set, `lib/app/app-process/appEnvironment.ts` puts `lib/pageCoverage.cts` into the app's main process, with `--require` in `NODE_OPTIONS`. It starts V8's coverage in the window's page before the page runs a line, and saves it into the same folder when `App` asks, just before the window closes, as each test's app closes at its end. So the run measures what the tests did, and checks the same things as `npm test`.
 - MCR reads the main process's TypeScript with its types blanked out, as Node runs it (`stripTypeScriptTypes`), which keeps each line where it was, so the report shows those files that way. It maps the page's bundle back to the files it was built from through the source map that `npm run build` puts beside it in `dist/` (see `ui/vite.config.ts`), which the installers leave out.
 - A line counts when it holds code: blank lines and comments don't. A file the app never loads doesn't show in the report at all, rather than at 0%. Today that's only files that hold nothing but types, as the main process imports all of its files as it starts, and the page is a single bundle: a page that loaded a part of itself only when it's needed, with `import()`, would change that.
 - The report goes in `coverage/`, which git ignores: `index.html` shows each file line by line, with what ran and what didn't; `coverage-summary.md` and `coverage-details.md` are its tables of the whole and of each file; and `badge.json` is the README's badge for this system. The console shows the table of the whole.

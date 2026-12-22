@@ -1,7 +1,7 @@
-import type { DevTools } from './devTools.ts';
+import type { DevTools } from './dev-tools/devTools.ts';
 import type { PageElements, Target } from './pageElements.ts';
-import { Png } from './png/png.ts';
-import { Screenshots } from './screenshots/screenshots.ts';
+import { Png } from '../png/png.ts';
+import { Screenshots } from '../screenshots/screenshots.ts';
 import { Stillness } from './stillness.ts';
 import type { Check } from './wait.ts';
 
