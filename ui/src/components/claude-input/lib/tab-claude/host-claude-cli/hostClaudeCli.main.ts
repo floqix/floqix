@@ -12,12 +12,12 @@
 // sends again what it wrote that the host hasn't confirmed (see HostInputs), which the
 // host server writes once. What's written while the app can't reach the host waits for
 // the connection. Once claude has ended, the host server forgets it.
-import type { Exit } from '../../../../../host/src/interfaces/Exit.ts';
-import type { ProcessEvent } from '../../../../../host/src/protocol.ts';
-import type { HostConnection } from '../../../lib/hostConnection.main.ts';
-import type { HostServerConnection } from '../../../lib/hostServerConnection.main.ts';
-import type { HostProcess } from '../../../lib/interfaces/HostProcess.main.ts';
-import { ClaudeCli } from './claudeCli.main.ts';
+import type { Exit } from '../../../../../../../host/src/interfaces/Exit.ts';
+import type { ProcessEvent } from '../../../../../../../host/src/protocol.ts';
+import type { HostConnection } from '../../../../../lib/hostConnection.main.ts';
+import type { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
+import type { HostProcess } from '../../../../../lib/interfaces/HostProcess.main.ts';
+import { ClaudeCli } from '../../claudeCli.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {

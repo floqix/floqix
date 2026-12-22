@@ -117,7 +117,7 @@ import type { ClaudeCli } from '../claudeCli.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
-import { HostClaudeCli } from '../hostClaudeCli.main.ts';
+import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
 import { HostSignIn } from './hostSignIn.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
