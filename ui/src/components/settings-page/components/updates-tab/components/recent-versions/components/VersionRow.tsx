@@ -1,13 +1,17 @@
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { UpdateRow } from '@/components/settings-page/components/updates-tab/components/UpdateRow';
+import { UpdateButton } from '@/components/UpdateButton';
 import type { AppRelease } from '@/lib/bridge';
 
 // A recent version's row in the Updates tab's list (release): "Floqix 1.3.0", with "You
 // have this" after it while the app runs it (mine), or "Skipped" while the update banner
 // stays closed for it (skipped); the day it came out, when GitHub says, and What's new,
 // which shows what it changed (onNotes); and on the right, for a version older than the
-// one running (older), Go back, which asks first (onGoBack), or for a newer one, Update,
-// which opens its release on GitHub, to download the installer there.
+// one running (older), Go back, which asks first (onGoBack), or for a newer one, Update
+// (UpdateButton), which installs it in place of the one running where this copy can, and
+// opens its release on GitHub otherwise. While the version is on its way to being
+// installed (installing), its button says how far that has come, whether it's older or
+// newer, as Update does.
 //
 // Its look is the Updates card's row (UpdateRow): the version in 14px with its mark in
 // 12px grey after it, the day in 13px grey with What's new as a link, and a popup's
@@ -18,11 +22,12 @@ interface VersionRowProps {
   mine: boolean;
   skipped: boolean;
   older: boolean;
+  installing: boolean;
   onNotes: (release: AppRelease) => void;
   onGoBack: (release: AppRelease) => void;
 }
 
-export function VersionRow({ release, divided, mine, skipped, older, onNotes, onGoBack }: VersionRowProps) {
+export function VersionRow({ release, divided, mine, skipped, older, installing, onNotes, onGoBack }: VersionRowProps) {
   function handleNotes() {
     onNotes(release);
   }
@@ -56,14 +61,12 @@ export function VersionRow({ release, divided, mine, skipped, older, onNotes, on
         </span>
       }
       action={
-        mine ? undefined : older ? (
+        mine ? undefined : older && !installing ? (
           <button type="button" onClick={handleGoBack} className={DIALOG_BUTTONS_SMALL.secondary}>
             Go back
           </button>
         ) : (
-          <a href={release.url} className={DIALOG_BUTTONS_SMALL.secondary}>
-            Update
-          </a>
+          <UpdateButton release={release} label={older ? 'Go back' : 'Update'} size="small" emphasis="secondary" />
         )
       }
     />

@@ -10,6 +10,11 @@
 // back to an earlier version (see RecentReleases), and keeps the ones it had when only
 // that fails.
 //
+// The page's Update and Go back install the version they're for in place of the one
+// running (install), through UpdateInstaller, when this copy can and the version's release
+// carries the update files that takes, and the page hears how far that has come with
+// every look. Otherwise they open the release on GitHub, to download it there.
+//
 // Only an installed copy of the app looks by itself (app.isPackaged). A copy run from
 // source runs package.json's version, which no release has, and is updated with git
 // instead, and the e2e tests' screenshots must not show the banner. Started with
@@ -22,12 +27,18 @@ import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { RecentReleases } from './recentReleases.main.ts';
 import { ReleaseCheck } from './releaseCheck.main.ts';
+import { UpdateInstaller } from './update-installer/updateInstaller.main.ts';
+import { VersionNumbers } from '../versionNumbers.ts';
 
 export class AppUpdates {
   // The repository's latest release, and its releases, newest first, as many as GitHub
   // gives in one answer, through GitHub's REST API.
   private static readonly LATEST = 'https://api.github.com/repos/floqix/floqix/releases/latest';
   private static readonly RELEASES = 'https://api.github.com/repos/floqix/floqix/releases?per_page=30';
+
+  // Where each release's files are, its installers and update files, in a folder named
+  // after its tag, such as v1.2.0.
+  private static readonly DOWNLOADS = 'https://github.com/floqix/floqix/releases/download/';
 
   // How long after the app starts it first looks by itself, and how long between looks
   // after that.
@@ -58,6 +69,16 @@ export class AppUpdates {
       await AppUpdates.look();
       return AppUpdates.status();
     });
+    Bridge.handle('updates:install', (_event, version) => {
+      AppUpdates.install(version);
+      return AppUpdates.status();
+    });
+    Bridge.handle('updates:restart', () => UpdateInstaller.restart());
+    Bridge.handle('updates:cancel', () => {
+      UpdateInstaller.cancel();
+      return AppUpdates.status();
+    });
+    UpdateInstaller.onChange(AppUpdates.tellWindows);
     if (AppUpdates.AUTOMATIC) {
       app.whenReady().then(() => {
         setTimeout(AppUpdates.look, AppUpdates.FIRST_MS);
@@ -75,7 +96,15 @@ export class AppUpdates {
       checkedAt: AppUpdates.checkedAt,
       failed: AppUpdates.failed,
       automatic: AppUpdates.AUTOMATIC,
+      installsItself: UpdateInstaller.installsItself(),
+      install: UpdateInstaller.pending(),
     };
+  }
+
+  // Tells every window what the app knows about its updates now.
+  private static tellWindows() {
+    const status = AppUpdates.status();
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'updates:status', status);
   }
 
   // Looks once, or waits for the look under way, and tells every window what it knows
@@ -83,10 +112,18 @@ export class AppUpdates {
   private static look(): Promise<void> {
     AppUpdates.looking ??= AppUpdates.fetchLatest().finally(() => {
       AppUpdates.looking = null;
-      const status = AppUpdates.status();
-      for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'updates:status', status);
+      AppUpdates.tellWindows();
     });
     return AppUpdates.looking;
+  }
+
+  // Has UpdateInstaller install version, which the page asked for, when it's a release
+  // the app knows, the latest or a recent one, that carries the update files installing
+  // in place takes.
+  private static install(version: string) {
+    const known = [...AppUpdates.releases, AppUpdates.found];
+    const release = known.find((candidate) => candidate && VersionNumbers.isSame(candidate.version, version));
+    if (release?.hasUpdateFiles) UpdateInstaller.install(release, `${AppUpdates.DOWNLOADS}v${release.version}`);
   }
 
   // Asks GitHub for the latest release, and keeps it when it isn't the version running,

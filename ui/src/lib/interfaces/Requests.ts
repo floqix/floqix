@@ -72,6 +72,9 @@ export interface Requests {
   'performance:traffic': () => ChannelTraffic[];
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;
+  'updates:install': (version: string) => UpdateStatus;
+  'updates:restart': () => void;
+  'updates:cancel': () => UpdateStatus;
   'early-development:shows-banner': () => boolean;
   'early-development:new-issue-link': () => string;
 }

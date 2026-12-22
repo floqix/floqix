@@ -98,6 +98,7 @@ test('a listed release has its version, what it changed, its page and its date',
       changes: ['Changes in 1.3.0'],
       url: 'https://github.com/floqix/floqix/releases/tag/v1.3.0',
       publishedAt: '2026-12-16T10:00:00Z',
+      hasUpdateFiles: false,
     },
   ];
   assert.deepEqual(listed, expected);

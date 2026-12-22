@@ -289,6 +289,7 @@ export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 export type { AppRelease } from './interfaces/AppRelease.ts';
 export type { AppUpdate } from './interfaces/AppUpdate.ts';
 export type { UpdateStatus } from './interfaces/UpdateStatus.ts';
+export type { UpdateInstall } from './interfaces/UpdateInstall.ts';
 
 // ---- The channels ---------------------------------------------------------------------
 

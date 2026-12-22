@@ -1,14 +1,19 @@
 // Updates: Settings' Updates tab, which the sidebar's Settings row opens, with the version
 // the app runs and Check now, which looks on GitHub for the latest release, and the
-// recent versions, with Go back to an earlier one; and the banner that offers the latest
-// version, with What's new, Update, and its ✕, which hides it for good (see
-// ui/src/components/settings-page/ and ui/src/components/update-banner/). GitHub's latest
-// release and its releases are the stand-ins' (see lib/standIns.cts): RELEASE or the
-// latest of RELEASES, with RELEASES, or none.
+// recent versions, with Go back to an earlier one; the banner that offers the latest
+// version, with What's new, Update, and its ✕, which hides it for good; and installing a
+// version in place of the one running, through a stand-in for electron-updater, as an
+// installed copy does where its release carries the update files that takes (see
+// ui/src/components/settings-page/, ui/src/components/update-banner/ and
+// ui/src/components/UpdateButton.tsx). GitHub's latest release and its releases are the
+// stand-ins' (see lib/standIns.cts): RELEASE or the latest of RELEASES, with RELEASES, or
+// none.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
@@ -48,9 +53,42 @@ const RELEASES = [
   releaseOf('1.1.0', '2026-10-10', ['Show screenshots of changes on screen in a pull request']),
 ];
 
+// RELEASE carrying, beside its installers, the update files that a copy reads to install
+// it in place of the one running, as each release the release workflow makes now does.
+const INSTALLABLE = {
+  ...RELEASE,
+  assets: [{ name: 'floqix-1.2.0-win-x64.exe' }, { name: 'floqix-1.2.0-win-x64.exe.blockmap' }, { name: 'latest.yml' }, { name: 'latest-linux.yml' }],
+};
+
+// RELEASES, each carrying the update files, as INSTALLABLE does.
+const INSTALLABLE_RELEASES = RELEASES.map((release) => ({ ...release, assets: [{ name: 'latest.yml' }, { name: 'latest-linux.yml' }] }));
+
 // A copy run from source looks for the latest release by itself with this, about ten
 // seconds after it starts.
 const CHECK_UPDATES = ['--check-updates'];
+
+// A copy run from source installs a version itself with this, as an installed copy does,
+// through a stand-in for electron-updater that downloads a tenth every 300 ms and
+// installs nothing; with the second, its downloads stop halfway, as when the connection
+// drops (see ui/src/lib/app-updates/update-installer/mockUpdater.main.ts).
+const MOCK_UPDATER = ['--mock-updater'];
+const MOCK_UPDATER_OFFLINE = ['--mock-updater=offline'];
+
+// The row at the end of the conversation while Claude works, which never holds still (see
+// queue.test.ts).
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
+
+// The Updates tab's own buttons, not the banner's, which it shows under once the app has
+// found a version.
+const IN_SETTINGS = { selector: 'section', name: 'Updates' };
+
+// A turn in which Claude runs the tests, which take a minute, long enough for what the
+// test does while Claude works, then answers.
+const RUNNING_TESTS = new Turn()
+  .call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' })
+  .wait(60_000)
+  .result('bash-1', 'All 12 tests passed.')
+  .reply('All 12 tests pass.').lines;
 
 // A copy run from source takes itself to run version with this, so it has earlier
 // versions to go back to, as no release is older than package.json's 0.1.0.
@@ -68,11 +106,22 @@ const TALL = { width: 800, height: 1240 };
 const LAST_CHECKED = { name: /^Last checked/ };
 
 // An app with Settings open, on its Updates tab, with GitHub's latest release release, or
-// none.
-async function settings(t: TestContext, release?: object) {
-  const app = await AppFolders.make(t).startApp({ release });
+// none, started with args, when given.
+async function settings(t: TestContext, release?: object, args: string[] = []) {
+  const app = await AppFolders.make(t).startApp({ release, args });
   await app.click({ selector: 'button', name: 'Settings' });
   await app.find('Check for updates');
+  return app;
+}
+
+// An app run from source that installs a version itself (MOCK_UPDATER), with claude's
+// turns, when given, whose banner offers INSTALLABLE, which it found by itself, and which
+// its Update has downloaded, so the banner offers Restart to update.
+async function readyToInstall(t: TestContext, claude?: TurnLine[][]) {
+  const app = await AppFolders.make(t).startApp({ args: [...CHECK_UPDATES, ...MOCK_UPDATER], release: INSTALLABLE, claude });
+  await app.find('Floqix 1.2.0 is available.');
+  await app.click({ selector: 'button', name: 'Update' });
+  await app.find('Floqix 1.2.0 is ready to install.');
   return app;
 }
 
@@ -84,10 +133,11 @@ async function offered(folders: AppFolders) {
   return app;
 }
 
-// An app run as version, by default 1.4.0, GitHub's latest of RELEASES, in folders, drawn
-// TALL, with Settings open on its Updates tab, before it has looked for updates.
-async function settingsAs(folders: AppFolders, version = '1.4.0', args: string[] = []) {
-  const app = await folders.startApp({ args: [...runningAs(version), ...args], release: RELEASES[0], releases: RELEASES });
+// An app run as version, by default 1.4.0, GitHub's latest of releases, by default
+// RELEASES, in folders, drawn TALL, with Settings open on its Updates tab, before it has
+// looked for updates.
+async function settingsAs(folders: AppFolders, version = '1.4.0', args: string[] = [], releases: object[] = RELEASES) {
+  const app = await folders.startApp({ args: [...runningAs(version), ...args], release: releases[0], releases });
   await app.resize(TALL.width, TALL.height);
   await app.click({ selector: 'button', name: 'Settings' });
   await app.find('Check for updates');
@@ -261,4 +311,90 @@ test("once you've gone back, the banner doesn't offer the version you left, and 
 
   // Then
   Screenshots.check({ 'updates-went-back': await app.screenshot({ mask: [LAST_CHECKED] }) });
+});
+
+test("where the app installs a version itself, the banner's Update downloads it, then offers to restart into it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ args: [...CHECK_UPDATES, ...MOCK_UPDATER], release: INSTALLABLE });
+  await app.find('Floqix 1.2.0 is available.');
+
+  // When
+  await app.click({ selector: 'button', name: 'Update' });
+  await app.find('Floqix 1.2.0 is ready to install.');
+
+  // Then
+  Screenshots.check({ 'updates-banner-ready': await app.screenshot() });
+});
+
+test('Restart to update installs the version it downloaded, from its release on GitHub, and starts the app again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await readyToInstall(t);
+
+  // When
+  await app.click({ selector: 'button', name: 'Restart to update' });
+  // The stand-in for electron-updater says what it would install, rather than quit.
+  const line = await app.waitForPrinted(/Mocked updater, so not restarting/);
+
+  // Then
+  assert.match(line, /to install Floqix 1\.2\.0 from https:\/\/github\.com\/floqix\/floqix\/releases\/download\/v1\.2\.0$/);
+});
+
+test('Restart to update asks first while Claude works in a chat, as restarting stops it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await readyToInstall(t, [RUNNING_TESTS]);
+  // Drawn TALL, so that the popup, centred in the page, sits below the row that thinks,
+  // which the screenshot masks.
+  await app.resize(TALL.width, TALL.height);
+  await app.send('Check the build');
+  await app.find(/^Run the tests/);
+
+  // When
+  await app.click({ selector: 'button', name: 'Restart to update' });
+  await app.find('Restart to update?');
+
+  // Then
+  Screenshots.check({ 'updates-restart-asks': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test("where the app installs a version itself, Settings' Update downloads it, then offers Restart to update", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await settings(t, INSTALLABLE, MOCK_UPDATER);
+  await app.click({ selector: 'button', name: 'Check now' });
+  await app.find('Floqix 1.2.0 is available');
+
+  // When
+  await app.click({ selector: 'button', name: 'Update', within: IN_SETTINGS });
+  await app.find('Floqix 1.2.0 is ready to install');
+
+  // Then
+  Screenshots.check({ 'updates-ready': await app.screenshot({ mask: [LAST_CHECKED] }) });
+});
+
+test('a download that fails says so, with Try again, and in Settings a link to download the version from GitHub', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await settings(t, INSTALLABLE, MOCK_UPDATER_OFFLINE);
+  await app.click({ selector: 'button', name: 'Check now' });
+  await app.find('Floqix 1.2.0 is available');
+
+  // When
+  await app.click({ selector: 'button', name: 'Update', within: IN_SETTINGS });
+  await app.find("Couldn't download Floqix 1.2.0");
+
+  // Then
+  Screenshots.check({ 'updates-download-failed': await app.screenshot({ mask: [LAST_CHECKED] }) });
+});
+
+test('where the app installs a version itself, Go back says it downloads the earlier version, to restart into', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await settingsAs(AppFolders.make(t), '1.4.0', MOCK_UPDATER, INSTALLABLE_RELEASES);
+  await app.click({ selector: 'button', name: 'Check now' });
+  await app.find('Recent versions');
+
+  // When
+  // 1.3.0's, the first of the list's.
+  await app.click({ selector: 'button', name: 'Go back' });
+  await app.find('Go back to Floqix 1.3.0?');
+
+  // Then
+  Screenshots.check({ 'updates-go-back-in-place': await app.screenshot({ mask: [LAST_CHECKED] }) });
 });
