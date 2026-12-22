@@ -22,7 +22,8 @@
   "//": {
     "note": [
       "Every package in devDependencies and dependencies is listed below, grouped by purpose, with why we added it. When you add, remove or replace one, update this list in the same commit.",
-      "Anything else in node_modules is a transitive dependency that these packages pull in (npm explain <name> shows which). Don't add a package to this file just because one of ours needs it."
+      "Anything else in node_modules is a transitive dependency that these packages pull in (npm explain <name> shows which). Don't add a package to this file just because one of ours needs it.",
+      "dependencies holds only what the main process loads as the app runs, as electron-builder packs it into the installed app with what it pulls in. Everything else goes in devDependencies: the tools, and the page's packages, which Vite bundles into dist/, so the installers would otherwise carry them twice."
     ],
     "build and desktop app": {
       "electron": "Runs the app as a desktop window (main.ts).",
@@ -30,7 +31,8 @@
       "@vitejs/plugin-react": "Vite's React plugin, which compiles our JSX, and React Fast Refresh, which redraws a changed component in place under npm run dev.",
       "tailwindcss": "Tailwind CSS, which the UI is styled with.",
       "@tailwindcss/vite": "Runs Tailwind as part of the Vite build.",
-      "electron-builder": "Packs the app into installers for Windows, macOS and Linux (npm run installers, electron-builder.ts), which each version's GitHub release carries."
+      "electron-builder": "Packs the app into installers for Windows, macOS and Linux (npm run installers, electron-builder.ts), which each version's GitHub release carries.",
+      "electron-updater": "electron-builder's own updater, which installs a version of the app in place of the one running: it downloads the version's installer from its GitHub release, checks it, and runs it as the app restarts (src/lib/realUpdater.main.ts). It's the one package the main process loads, so the one in dependencies."
     },
     "TypeScript": {
       "typescript": "TypeScript's compiler, version 7, its native one, which checks the code's types (npm run typecheck, and npm run build before Vite builds the page). It doesn't build anything: Vite and Node remove the types themselves (see \"TypeScript\" in CLAUDE.md).",
@@ -92,18 +94,6 @@
     }
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^24.19.4",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^45.5.0",
-    "electron-builder": "^26.18.0",
-    "tailwindcss": "^4.3.5",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.0"
-  },
-  "dependencies": {
     "@codemirror/lang-markdown": "^6.5.2",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -116,7 +106,12 @@
     "@pierre/trees": "^1.0.0",
     "@pierre/words": "^0.3.0",
     "@react-symbols/icons": "^1.4.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-virtual": "^3.14.28",
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/addon-search": "^0.16.0",
     "@xterm/addon-web-links": "^0.12.0",
@@ -124,6 +119,8 @@
     "@xterm/xterm": "^6.0.0",
     "class-variance-authority": "^0.7.1",
     "codemirror": "^6.0.2",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "github-markdown-css": "^5.9.0",
     "katex": "^0.19.1",
     "lexical": "^0.53.0",
@@ -141,6 +138,12 @@
     "rehype-slug": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "shadcn": "^4.23.1",
-    "tw-animate-css": "^1.4.0"
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
