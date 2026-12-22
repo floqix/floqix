@@ -4,7 +4,7 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/reply-actions/CLAUDE.md`.
-- Every session has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
+- Every session on this computer has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
 ## One claude for the whole chat
 
@@ -40,9 +40,23 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. The file also holds what each command in the background printed, for the app to read as it runs.
 - Only the chat's claude stands in: the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
 
+## Sessions on a host
+
+A chat in a project on another computer, a host, works with a claude there, in the project's folder on the host, which the host server runs through the connection the app keeps to the host (see `lib/hostClaudeCli.main.ts`). It works as a chat on this computer does, and the host server keeps claude going while the connection drops, as when this computer sleeps, so when the app connects again, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on this computer ends with the app, the app's claudes on a host end as it quits.
+
+Claude there can't reach this computer's files, so for now:
+
+- Only images go with a message, inside it: another file is turned down, saying so.
+- It has neither the skills that come with the app nor those installed in the session from the + menu.
+- It isn't asked to link the files it names, which the chat couldn't open.
+- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its popup.
+- The text box names the model and effort level of this computer's settings, which every chat shares.
+
+A host signs Claude in with a sign-in of its own (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Until it has, the chat says to run `docker exec -it floqix claude` on the host, where claude itself would say to run /login, which needs a terminal.
+
 ## While the session's host is offline
 
-A chat in a project on another computer, a host, has a strip across its top while the app can't reach the host, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the host connects. The app can't run sessions on hosts yet, so once Add a host has reached the host, the strip goes, but the text box still won't send, and says so.
+A chat on a host has a strip across its top while the app can't reach the host, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the host connects.
 
 - The strip names the host, as the chat has no top bar to name it.
 

@@ -77,7 +77,7 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 
 ### Sessions on another computer (in progress)
 
-A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer, where one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app checks that it reaches a host before adding it, and you can add projects on it, but it can't run their sessions yet.
+A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer, where one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app checks that it reaches a host before adding it, and keeps a connection to it, which it makes again by itself whenever it drops. A session in a project on a host runs there: Claude works in the project's folder on the host, and when the app reconnects, the chat catches up on what Claude did meanwhile. Claude signs in on a host with a sign-in of its own: run `docker exec -it floqix claude` there once, and follow its sign-in.
 
 ## Getting started
 
@@ -144,7 +144,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- Running sessions on a host: the app adds hosts and reaches them, but can't run sessions there yet.
+- On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - The commits and pull requests Claude makes, listed in the chat's side panel: the list is there, and so is the tool Claude is to report them with, but no session has the tool yet.
 - Installing an update, or an earlier version, from inside the app: for now, Update and Go back open the release on GitHub, to download the installer there.
