@@ -35,7 +35,7 @@ export function QuietDemo() {
       <MiniWindow
         afterModel={<LimitSign limit={UsageStory.warned(limits)} onOpen={openSettings} />}
         overChat={<LimitBanner key={moment} limits={limits} onOpenDetails={openSettings} />}
-        page={settingsOpen ? <SettingsUsagePage limits={limits} /> : undefined}
+        page={settingsOpen ? <SettingsUsagePage limits={limits} outlook={UsageStory.outlook(moment)} /> : undefined}
         settingsSelected={settingsOpen}
         onOpenSettings={openSettings}
         onOpenChat={openChat}
@@ -47,13 +47,15 @@ export function QuietDemo() {
 // Settings, as the Settings row opens it in the chat's place, with a Usage tab under
 // Updates, open: "Settings" in the page's 21px heading; its tabs down the left, drawn as
 // the sidebar's rows are, each after a 14px icon, the open one tinted 7% and near-black;
-// and beside them the Usage tab: what the figures cover, every limit (limits, see
-// UsageList), and when they were read, with the link to claude.ai's own page.
+// and beside them the Usage tab: what the figures cover, how the week is going (outlook),
+// every limit (limits, see UsageList), and when they were read, with the link to
+// claude.ai's own page.
 interface SettingsUsagePageProps {
   limits: PlanLimit[];
+  outlook: string;
 }
 
-function SettingsUsagePage({ limits }: SettingsUsagePageProps) {
+function SettingsUsagePage({ limits, outlook }: SettingsUsagePageProps) {
   return (
     <div className="h-full overflow-y-auto px-6 pt-6 pb-8 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
       <h1 className="px-4 text-heading text-foreground">Settings</h1>
@@ -75,6 +77,7 @@ function SettingsUsagePage({ limits }: SettingsUsagePageProps) {
           <p className="text-small text-muted-foreground">
             Shared with claude.ai and Claude's apps, on every computer signed in to this account.
           </p>
+          <p className="text-body font-medium text-foreground">{outlook}</p>
           <UsageList limits={limits} />
           <p className="text-small text-muted-foreground">
             Updated 2 min ago ·{' '}

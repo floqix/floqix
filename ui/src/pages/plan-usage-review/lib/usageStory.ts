@@ -17,12 +17,20 @@ export class UsageStory {
     { moment: 'reached', label: '5-hour limit reached' },
   ];
 
+  // What the details say first at each moment, as claude.ai's usage page opens: whether
+  // the week's use so far, at its pace, reaches the weekly limit before it resets.
+  private static readonly OUTLOOKS: Record<UsageMoment, string> = {
+    plenty: "On track. You should reach Friday's reset with room to spare.",
+    nearing: "Heads up. At this pace, you'll reach your weekly limit before Friday's reset.",
+    reached: 'Your 5-hour limit is reached until 3:45 PM. Your week is on track.',
+  };
+
   // Each moment's limits: the 5-hour limit and the weekly limit, which every paid plan
   // has, then the weekly limit on Fable, which Max and Ultra plans have too.
   private static readonly LIMITS: Record<UsageMoment, PlanLimit[]> = {
     plenty: [
       { name: '5-hour limit', short: '5h', called: '5-hour limit', used: 35, passed: 57, resets: '3:45 PM', resetsIn: '2h 10m', state: 'normal' },
-      { name: 'Weekly limit', short: 'Week', called: 'weekly limit', used: 17, passed: 18, resets: 'Fri 8:00 AM', resetsIn: '5d 18h', state: 'normal' },
+      { name: 'Weekly limit', short: 'Week', called: 'weekly limit', used: 14, passed: 18, resets: 'Fri 8:00 AM', resetsIn: '5d 18h', state: 'normal' },
       { name: 'Weekly limit · Fable', short: 'Fable', called: 'weekly Fable limit', used: 9, passed: 18, resets: 'Fri 8:00 AM', resetsIn: '5d 18h', state: 'normal' },
     ],
     nearing: [
@@ -32,7 +40,7 @@ export class UsageStory {
     ],
     reached: [
       { name: '5-hour limit', short: '5h', called: '5-hour limit', used: 100, passed: 87, resets: '3:45 PM', resetsIn: '40m', state: 'reached' },
-      { name: 'Weekly limit', short: 'Week', called: 'weekly limit', used: 62, passed: 61, resets: 'Fri 8:00 AM', resetsIn: '2d 17h', state: 'normal' },
+      { name: 'Weekly limit', short: 'Week', called: 'weekly limit', used: 55, passed: 61, resets: 'Fri 8:00 AM', resetsIn: '2d 17h', state: 'normal' },
       { name: 'Weekly limit · Fable', short: 'Fable', called: 'weekly Fable limit', used: 30, passed: 61, resets: 'Fri 8:00 AM', resetsIn: '2d 17h', state: 'normal' },
     ],
   };
@@ -40,6 +48,11 @@ export class UsageStory {
   // Every limit of the account at a moment, as the details list them.
   static limits(moment: UsageMoment) {
     return UsageStory.LIMITS[moment];
+  }
+
+  // What the details say first at a moment: how the week is going.
+  static outlook(moment: UsageMoment) {
+    return UsageStory.OUTLOOKS[moment];
   }
 
   // The 5-hour limit and the weekly limit at a moment, which a display that's always on

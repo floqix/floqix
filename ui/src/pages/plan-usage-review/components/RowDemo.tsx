@@ -34,13 +34,13 @@ export function RowDemo() {
         afterModel={<LimitSign limit={UsageStory.warned(limits)} onOpen={openDetails} />}
         overChat={<LimitBanner key={moment} limits={limits} onOpenDetails={openDetails} />}
       />
-      <UsageDialog open={detailsOpen} onOpenChange={setDetailsOpen} limits={limits} />
+      <UsageDialog open={detailsOpen} onOpenChange={setDetailsOpen} limits={limits} outlook={UsageStory.outlook(moment)} />
     </div>
   );
 }
 
 // The row: "Usage", and at its end each of its limits (limits) as a figure, "5h 35% ·
-// Week 17%", in 11px grey with figures of even width. Once Claude Code warns of a limit,
+// Week 14%", in 11px grey with figures of even width. Once Claude Code warns of a limit,
 // its figure starts with the limit's mark (LimitMark) and turns the darker amber, or
 // once it's reached, the darker red (LimitTones). Pointing at it says when each resets
 // (UsageTooltip), and a click opens the details (onOpen).

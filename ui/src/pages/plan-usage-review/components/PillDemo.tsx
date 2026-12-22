@@ -33,7 +33,7 @@ export function PillDemo() {
         afterModel={<UsagePill limits={UsageStory.mainLimits(moment)} onOpen={openDetails} />}
         overChat={<LimitBanner key={moment} limits={limits} onOpenDetails={openDetails} />}
       />
-      <UsageDialog open={detailsOpen} onOpenChange={setDetailsOpen} limits={limits} />
+      <UsageDialog open={detailsOpen} onOpenChange={setDetailsOpen} limits={limits} outlook={UsageStory.outlook(moment)} />
     </div>
   );
 }

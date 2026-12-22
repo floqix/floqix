@@ -7,17 +7,19 @@ import { UsageList } from './UsageList';
 // (Dialog), open while open is set and closed through onOpenChange. It's titled "Plan
 // usage", with what the figures cover under the title: they're shared with claude.ai and
 // Claude's apps on every computer signed in to the account, so they move even while
-// Floqix is idle. Then every limit (UsageList), what the ticks on the bars mean, and at
-// the foot when the figures were read, with a link to claude.ai's own usage page, where
-// usage credits and resets are, and Refresh, a page's smaller grey button. In the review,
-// Refresh only says the figures were just read.
+// Floqix is idle. Then how the week is going (outlook), in 14px medium near-black, as
+// claude.ai's usage page opens; every limit (UsageList); what the ticks on the bars mean;
+// and at the foot when the figures were read, with a link to claude.ai's own usage page,
+// where usage credits and resets are, and Refresh, a page's smaller grey button. In the
+// review, Refresh only says the figures were just read.
 interface UsageDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   limits: PlanLimit[];
+  outlook: string;
 }
 
-export function UsageDialog({ open, onOpenChange, limits }: UsageDialogProps) {
+export function UsageDialog({ open, onOpenChange, limits, outlook }: UsageDialogProps) {
   const [refreshed, setRefreshed] = useState(false);
 
   function handleRefresh() {
@@ -32,6 +34,7 @@ export function UsageDialog({ open, onOpenChange, limits }: UsageDialogProps) {
       description="Shared with claude.ai and Claude's apps, on every computer signed in to this account."
     >
       <div className="flex flex-col gap-4 px-5 pt-1 pb-3">
+        <p className="text-body font-medium text-foreground">{outlook}</p>
         <UsageList limits={limits} />
         <p className="text-small text-muted-foreground">
           The tick on each bar marks how much of its window has passed, so a bar past its tick is ahead of an even pace.
