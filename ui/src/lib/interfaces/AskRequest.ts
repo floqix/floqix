@@ -7,7 +7,9 @@ import type { PermissionMode } from '../bridge.ts';
 // (see ForkPoint), or else empty. files are the paths on disk of the files attached to
 // it, and cwd the folder of the session's project, or of its own worktree for a fork, or
 // null to start claude where the app started. formerFolders are the folders a fork's
-// conversation worked in before it was forked into cwd, and empty for any other.
+// conversation worked in before it was forked into cwd, and empty for any other. hostId is
+// the number of the host the session's project is on, whose claude answers, with cwd a
+// folder there, or null for a session on this computer.
 export interface AskRequest {
   runId: string;
   tabId: number;
@@ -18,4 +20,5 @@ export interface AskRequest {
   files: string[];
   cwd: string | null;
   formerFolders: string[];
+  hostId: number | null;
 }

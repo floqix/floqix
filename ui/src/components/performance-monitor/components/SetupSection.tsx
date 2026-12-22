@@ -1,5 +1,6 @@
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
+import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
 
@@ -37,17 +38,21 @@ export function SetupSection({ latest }: SetupSectionProps) {
             ? "React runs its development build, which checks and times every render, so it's slower than the built app, which npm start runs."
             : 'React runs its production build.'
         }
-        tone={setup.devServer ? 'warn' : 'normal'}
+        tone={MonitorTones.pageFrom(setup.devServer)}
       >
         {setup.devServer ? "Vite's dev server" : 'The built app'}
       </MonitorRow>
-      <MonitorRow label="DevTools" detail={setup.devTools ? 'They slow the page while they are open.' : undefined} tone={setup.devTools ? 'warn' : 'normal'}>
+      <MonitorRow
+        label="DevTools"
+        detail={setup.devTools ? 'They slow the page while they are open.' : undefined}
+        tone={MonitorTones.devTools(setup.devTools)}
+      >
         {setup.devTools ? 'Open' : 'Closed'}
       </MonitorRow>
       <MonitorRow
         label="Drawing"
         detail={software ? `Drawn in software: ${software.join(', ')}. Without the GPU, the CPU draws every frame.` : undefined}
-        tone={software ? 'bad' : 'normal'}
+        tone={MonitorTones.drawing(software)}
       >
         {software ? 'In software' : 'On the GPU'}
       </MonitorRow>

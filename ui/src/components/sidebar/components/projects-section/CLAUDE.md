@@ -10,5 +10,5 @@ Projects in the sidebar: a project's row, with its chevron, + and ⋯ menu (Rena
 From a design review, the user picked how projects whose sessions run on another computer, a host, show. They come after this computer's projects, with the host's name in a small badge on their row, and while the app can't reach the host, a row over them says so, with Retry. Hosts are added from New project (see `components/new-project-dialog/CLAUDE.md`).
 
 - The ⋯ on the host's row has Remove host, as the app has no settings to remove a host in.
-- The app keeps no connection to hosts yet, so a host shows as offline unless Add a host has reached it since the app started (see `HostStatuses`, in `src/lib/hostStatuses.ts`).
+- The app keeps a connection to each host from the moment it starts, and makes it again by itself whenever it drops, waiting longer between tries while the host doesn't answer (see `HostConnections`, in `src/lib/hostConnections.main.ts`), so a host shows as offline only while the app can't reach it. Retry tries at once, and says Connecting while it does; the tries the app makes by itself don't show.
 - As the user asked, a host just added takes focus, and its row lights up as a renamed session's does. While the app has reached a host that has no projects, its row says New project, which opens New project on it.

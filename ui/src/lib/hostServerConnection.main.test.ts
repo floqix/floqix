@@ -1,0 +1,113 @@
+// HostServerConnection, against a real host server in the test's process, joined through
+// host-server connect, as docker exec and ssh join one on a host (see TestHostServer).
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import { test, type TestContext } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { Testing } from '../../../host/src/testing.ts';
+import type { ProcessEvent } from '../../../host/src/protocol.ts';
+import { HostServerConnection } from './hostServerConnection.main.ts';
+import { TestHostServer } from './testHostServer.main.ts';
+
+// A host server, and a connection to it, both ended once the test is done.
+async function connected(t: TestContext) {
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const connection = await HostServerConnection.open(await server.connectCommand());
+  t.after(() => connection.close());
+  return { server, connection };
+}
+
+test('open resolves once the host server has answered hello, with the connection open', async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const command = await server.connectCommand();
+
+  // When
+  const connection = await HostServerConnection.open(command);
+  t.after(() => connection.close());
+
+  // Then
+  assert.equal(connection.isClosed(), false);
+});
+
+test("open rejects with what the connect command said when it couldn't reach the server", async () => {
+  // Given
+  // host-server connect, as on a host whose server isn't running.
+  const hostServer = fileURLToPath(new URL('../../../host/src/main.ts', import.meta.url));
+  const command = spawn(process.execPath, [hostServer, 'connect'], { env: { ...process.env, HOST_SERVER_SOCKET: Testing.socketPath() } });
+  await once(command, 'spawn');
+
+  // When
+  const opening = HostServerConnection.open(command);
+
+  // Then
+  await assert.rejects(opening, /can't reach the server/);
+});
+
+test("a request resolves with the host server's answer", async (t) => {
+  // Given
+  const { connection } = await connected(t);
+
+  // When
+  const answer = await connection.request('list', {});
+
+  // Then
+  assert.deepEqual(answer, { processes: [] });
+});
+
+test('a request the host server turns down rejects with why', async (t) => {
+  // Given
+  const { connection } = await connected(t);
+
+  // When
+  const attaching = connection.request('attach', { process: 'nobody', after: 0 });
+
+  // Then
+  await assert.rejects(attaching, /There's no process named nobody/);
+});
+
+test('hands on the events of a process the connection starts, as they come', async (t) => {
+  // Given
+  const { server, connection } = await connected(t);
+  const events: ProcessEvent[] = [];
+  connection.onEvent((event) => events.push(event));
+
+  // When
+  await connection.request('start', { process: 'first', args: ['-p'], cwd: server.folder });
+  await Testing.waitFor(() => events.length > 0);
+
+  // Then
+  // The stand-in for claude prints how it was started first (see host/src/fakeClaude.ts).
+  const [started] = Testing.printed(events) as [{ args: string[]; cwd: string }];
+  const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
+  assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
+});
+
+test('a request still waiting as the connection closes rejects with why it ended', async (t) => {
+  // Given
+  const { connection } = await connected(t);
+  const listing = connection.request('list', {});
+
+  // When
+  connection.close();
+
+  // Then
+  await assert.rejects(listing, /The connection to the host server was closed/);
+});
+
+test('says it has closed once its command has ended, as when the network drops', async (t) => {
+  // Given
+  const { server, connection } = await connected(t);
+  const closed = new Promise<void>((resolve) => connection.onClose(resolve));
+
+  // When
+  await server.dropConnections();
+  await closed;
+
+  // Then
+  assert.equal(connection.isClosed(), true);
+});

@@ -190,10 +190,13 @@ export class Sessions {
   // other's files; and its Claude is told the folders the conversation worked in before
   // (formerFolders). Its chat starts from chat, which is saved for it first. Resolves with
   // what kept the fork from opening ({ error }), such as a folder that isn't in a git
-  // repository, or with {}.
+  // repository, or a session on a host, where the app can't make a worktree yet, or with
+  // {}.
   readonly forkTab = async (id: number, chat: Chat): Promise<ForkResult> => {
     const source = this.now.tabs.find((tab) => tab.id === id);
     if (!source) return {};
+    const host = this.hostOf(source);
+    if (host) return { error: `A session on ${host.name} can't be forked yet, as the app can't make a worktree there.` };
     const made = await window.forks.makeWorktree(this.folderOf(source) ?? null);
     if (made.error !== undefined) return { error: made.error };
     // The tab may have been deleted meanwhile, with its project or on its own.
