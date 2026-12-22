@@ -33,6 +33,7 @@ import './src/components/sidebar/components/projects-section/components/new-proj
 import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/modelSettings.main.ts';
 import './src/lib/sessionStore.main.ts';
+import './src/lib/hostConnections.main.ts';
 import './src/components/sidebar/forks.main.ts';
 import './src/components/sidebar/notifications.main.ts';
 import './src/lib/appUpdates.main.ts';

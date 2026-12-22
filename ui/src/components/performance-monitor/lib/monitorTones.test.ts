@@ -1,0 +1,149 @@
+// Tests for how the Performance page rates its figures and its tabs (monitorTones.ts).
+// npm test runs them.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { PageMeasures } from '../../../lib/interfaces/PageMeasures.ts';
+import type { PageNow } from '../../../lib/interfaces/PageNow.ts';
+import type { PerformanceReading } from '../../../lib/interfaces/PerformanceReading.ts';
+import { MonitorTones } from './monitorTones.ts';
+
+// What the page measured since it loaded: keys pressed in all, of which those measured
+// took the times given (ms), and frames over 50ms of the times given, 10 s in all.
+function measures(keys: number, keyTimes: number[], frameTimes: number[] = []): PageMeasures {
+  return {
+    since: 0,
+    sinceDate: 0,
+    keys,
+    clicks: 0,
+    interactions: keyTimes.map((ms, index) => ({ id: index, at: index * 100, kind: 'key', ms, waiting: 0, handling: ms, drawing: 0 })),
+    frames: frameTimes.map((ms, index) => ({ at: index * 1_000, ms, blocking: ms - 50, drawing: 0, scripts: [] })),
+    renders: [],
+    renderTotals: new Map(),
+    interactionsMeasured: true,
+    framesMeasured: true,
+    trafficStart: [],
+  };
+}
+
+// A reading of the main process: running from the dev server or not (devServer), with
+// DevTools open or not (devTools), its page drawn on the GPU unless it's in software
+// (software), and its event loop running late by p99 ms.
+function reading({ devServer = false, devTools = false, software = false, p99 = 2 } = {}): PerformanceReading {
+  return {
+    at: 0,
+    processes: [],
+    page: 1,
+    main: { delay: { mean: 1, p99, max: p99 }, heapUsed: 0, heapTotal: 0, rss: 0 },
+    traffic: [],
+    computer: { cpu: 0, cores: 8, model: '', memory: 0, freeMemory: 0 },
+    setup: {
+      versions: { electron: '', chrome: '', node: '' },
+      devServer,
+      hidden: false,
+      devTools,
+      hardwareAcceleration: true,
+      gpu: software ? { gpu_compositing: 'disabled_software', rasterization: 'disabled_software' } : { gpu_compositing: 'enabled', rasterization: 'enabled' },
+      zoom: 1,
+      switches: [],
+      uptime: 0,
+    },
+  };
+}
+
+// The page, with a thousand elements.
+const PAGE: PageNow = { elements: 1_000, animations: 0, heapUsed: undefined, heapTotal: undefined };
+
+test("a key's time is fine under 50 ms, worth a look under 100 ms, and bad from there", () => {
+  // Given
+  const times = [null, 49, 50, 99, 100];
+
+  // When
+  const tones = times.map(MonitorTones.keyTime);
+
+  // Then
+  assert.deepEqual(tones, ['normal', 'normal', 'warn', 'warn', 'bad']);
+});
+
+test("slow frames' share of the time is worth a look from 10% and bad from 25%", () => {
+  // Given
+  const shares = [9, 10, 24, 25];
+
+  // When
+  const tones = shares.map(MonitorTones.slowFrameShare);
+
+  // Then
+  assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad']);
+});
+
+test("the main process's delay is worth a look from 16 ms and bad from 50 ms", () => {
+  // Given
+  const delays = [15, 16, 49, 50];
+
+  // When
+  const tones = delays.map(MonitorTones.eventLoopDelay);
+
+  // Then
+  assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad']);
+});
+
+test('the worst of some tones is the worst of them, or normal when there are none', () => {
+  // Given
+  const lists: Parameters<typeof MonitorTones.worst>[0][] = [['normal', 'bad', 'warn'], ['warn', 'normal'], []];
+
+  // When
+  const worst = lists.map(MonitorTones.worst);
+
+  // Then
+  assert.deepEqual(worst, ['bad', 'warn', 'normal']);
+});
+
+test('the Responsiveness tab reads as its slowest 1 in 20 keys, when the frames are fine', () => {
+  // Given: 10 keys, the slowest of which took 120 ms, and frames over 50 ms for 1% of the time.
+  const measured = measures(10, [20, 120], [100]);
+
+  // When
+  const tone = MonitorTones.responsiveness(measured, 10_000);
+
+  // Then
+  assert.equal(tone, 'bad');
+});
+
+test('the Responsiveness tab reads as its slow frames, when the keys are fine', () => {
+  // Given: keys too quick to measure, and frames over 50 ms for 12% of the time.
+  const measured = measures(10, [], [600, 600]);
+
+  // When
+  const tone = MonitorTones.responsiveness(measured, 10_000);
+
+  // Then
+  assert.equal(tone, 'warn');
+});
+
+test('the Processes tab reads as the main process, and as fine before its first reading', () => {
+  // Given
+  const readings = [undefined, reading({ p99: 20 }), reading({ p99: 60 })];
+
+  // When
+  const tones = readings.map(MonitorTones.processes);
+
+  // Then
+  assert.deepEqual(tones, ['normal', 'warn', 'bad']);
+});
+
+test("the Setup tab reads as the worst of how the app runs and the page's size", () => {
+  // Given: the built app as it should run, from the dev server, with DevTools open, from
+  // the dev server and drawn in software, and before the first reading, on a large page.
+  const cases: [PerformanceReading | undefined, PageNow][] = [
+    [reading(), PAGE],
+    [reading({ devServer: true }), PAGE],
+    [reading({ devTools: true }), PAGE],
+    [reading({ devServer: true, software: true }), PAGE],
+    [undefined, { ...PAGE, elements: 60_000 }],
+  ];
+
+  // When
+  const tones = cases.map(([latest, page]) => MonitorTones.setup(latest, page));
+
+  // Then
+  assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad', 'warn']);
+});

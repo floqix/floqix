@@ -19,11 +19,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import { AppKey } from '../../../../../../../../../lib/appKey.main.ts';
 import type { HostCheckProblem, PairingRequest } from '../../../../../../../../../lib/bridge.ts';
-import { AppKey } from './appKey.main.ts';
+import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { HostCheck } from './hostCheck.main.ts';
 import { HostCheckStep } from './hostCheckStep.main.ts';
-import { HostLine } from './hostLine.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
 
 export class HostPairing {

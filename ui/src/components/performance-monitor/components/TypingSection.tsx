@@ -1,8 +1,9 @@
 import { METER_FILLS, MeterBar, type MeterTone } from '@/components/performance-monitor/components/MeterBar';
-import { MonitorRow, TONE_TEXT, type Tone } from '@/components/performance-monitor/components/MonitorRow';
+import { MonitorRow, TONE_TEXT } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
 import type { Interaction } from '@/lib/interfaces/Interaction';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
@@ -39,13 +40,6 @@ const PARTS = [
 // A dot before a figure in a legend, 6px across, filled with its part's colour in the
 // bar (see METER_FILLS).
 const DOT = 'size-1.5 shrink-0 rounded-full';
-
-// How a time to show a key or a click reads (see Tone): fine under 50ms, worth a look
-// under 100ms, and the lag you feel from there.
-function toneOf(ms: number | null): Tone {
-  if (ms === null || ms < PerformanceStats.KEY_THRESHOLDS_MS[0]) return 'normal';
-  return ms < PerformanceStats.KEY_THRESHOLDS_MS[1] ? 'warn' : 'bad';
-}
 
 // The Typing section of the Performance page: how long the keys you pressed took to
 // show on the screen, since the page loaded or you last cleared it (measures), as you
@@ -96,7 +90,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
         </>
       ),
     },
-    { header: 'Took', width: 72, cell: (each) => <span className={`font-medium ${TONE_TEXT[toneOf(each.ms)]}`}>{PerformanceStats.formatMs(each.ms)}</span> },
+    { header: 'Took', width: 72, cell: (each) => <span className={`font-medium ${TONE_TEXT[MonitorTones.keyTime(each.ms)]}`}>{PerformanceStats.formatMs(each.ms)}</span> },
     {
       header: 'Waiting, handling, drawing',
       width: 176,
@@ -126,7 +120,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-label text-foreground">{PerformanceStats.formatCount(summary.keys)} keys pressed</span>
               <span className="text-small text-muted-foreground">
-                slowest <span className={TONE_TEXT[toneOf(summary.slowest)]}>{PerformanceStats.formatMs(summary.slowest)}</span>
+                slowest <span className={TONE_TEXT[MonitorTones.keyTime(summary.slowest)]}>{PerformanceStats.formatMs(summary.slowest)}</span>
               </span>
             </div>
             <MeterBar parts={summary.counts.map((count, index) => ({ value: count, tone: RANGE_TONES[index] }))} total={summary.keys} />
@@ -139,10 +133,10 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
               ))}
             </div>
           </div>
-          <MonitorRow label="A typical key" detail="Half of the keys took this long or less." tone={toneOf(summary.median)}>
+          <MonitorRow label="A typical key" detail="Half of the keys took this long or less." tone={MonitorTones.keyTime(summary.median)}>
             {summary.median === null ? 'under 16 ms' : PerformanceStats.formatMs(summary.median)}
           </MonitorRow>
-          <MonitorRow label="The slowest 1 in 20" detail="5% of the keys took this long or longer." tone={toneOf(summary.p95)}>
+          <MonitorRow label="The slowest 1 in 20" detail="5% of the keys took this long or longer." tone={MonitorTones.keyTime(summary.p95)}>
             {summary.p95 === null ? 'under 16 ms' : PerformanceStats.formatMs(summary.p95)}
           </MonitorRow>
           {times.count > 0 && (
@@ -177,7 +171,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
         <MonitorRow
           label="Clicks"
           detail={`${PerformanceStats.formatCount(slowClicks.length)} of ${PerformanceStats.formatCount(measures.clicks)} took ${PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more to show.`}
-          tone={toneOf(slowestClick)}
+          tone={MonitorTones.keyTime(slowestClick)}
         >
           {slowClicks.length ? `slowest ${PerformanceStats.formatMs(slowestClick)}` : 'all quick'}
         </MonitorRow>

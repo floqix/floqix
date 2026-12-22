@@ -12,8 +12,9 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import type { HostCheckProblem, PairingRequest } from '../../../../../../../../../lib/bridge.ts';
+import { HostServerConnection } from '../../../../../../../../../lib/hostServerConnection.main.ts';
+import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 import { HostCheck } from './hostCheck.main.ts';
-import { Ssh } from './ssh.main.ts';
 
 // How a try at pairing ended (see the top of this file).
 export type PairingOutcome = { kind: 'paired'; hostKey: string } | { kind: 'failed'; problem: HostCheckProblem } | { kind: 'old' } | { kind: 'again' };
@@ -21,9 +22,6 @@ export type PairingOutcome = { kind: 'paired'; hostKey: string } | { kind: 'fail
 export class PairingAttempt {
   // The user the app signs in as, in every host's container.
   static readonly USER = 'claude';
-
-  // The version of the host server's protocol the app speaks (see HostCheck).
-  private static readonly PROTOCOL_VERSION = 1;
 
   private readonly request: PairingRequest;
   private readonly knownHosts: string;
@@ -55,7 +53,7 @@ export class PairingAttempt {
     this.child.once('close', () => this.end(this.signInOutcome()));
     // What's written can't arrive when ssh has already ended, which close says.
     this.child.stdin.on('error', () => {});
-    const hello = { id: 1, method: 'hello', params: { protocol: PairingAttempt.PROTOCOL_VERSION } };
+    const hello = { id: 1, method: 'hello', params: { protocol: HostServerConnection.PROTOCOL_VERSION } };
     const pair = { id: 2, method: 'pair', params: { key: appKey, nonce: this.nonce } };
     this.child.stdin.write(`${JSON.stringify(hello)}\n${JSON.stringify(pair)}\n`);
   }

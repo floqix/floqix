@@ -68,16 +68,17 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
+- A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, with a button that copies its hash.
 - Under the text box: how full the context window is, the model and effort level, and a warning as your account nears its usage limit.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
-- A Performance page measures what makes the app slow: how long your keys take to show, slow frames, React renders, the main process and CPU.
+- A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
 - When a new version is out, a banner over the chat says so, with what's new, and its Update button opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
 - If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
 - The Updates tab also says that Floqix is in early development, and its Report a problem opens a new issue on GitHub with the app's version and system filled in. An installed copy also says so in a banner over the chat, with the same link, from the first time it starts until you close it.
 
 ### Sessions on another computer (in progress)
 
-A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer: you give the app its address and port, and one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container there and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app then connects by itself, and checks with a one-time code in the command that it reached the host you set up before it trusts it. You can add projects on a host, but the app can't run their sessions yet.
+A project can live on a host, another computer that runs its sessions in a Docker container, so they keep going while your laptop sleeps or goes offline. The host side is in [`host/`](host/): a Docker image with Claude Code, and a host server that keeps each Claude Code process running, records what it does, and sends you what you missed when you reconnect. In the app, you add a host from New project. It can be a container on this computer, which the app reaches through Docker, or another computer: you give the app its address and port, and one short command the app gives you, the same on Linux, macOS and Windows and needing nothing but Docker, starts the container there and lets the app in over SSH, to the container's own SSH server, with a key the app makes for itself that can do nothing there but connect. The app then connects by itself, and checks with a one-time code in the command that it reached the host you set up before it trusts it. It keeps a connection to each host, which it makes again by itself whenever it drops. A session in a project on a host runs there: Claude works in the project's folder on the host, and when the app reconnects, the chat catches up on what Claude did meanwhile. Claude signs in on a host with a sign-in of its own: run `docker exec -it floqix claude` there once, and follow its sign-in.
 
 ## Getting started
 
@@ -144,9 +145,8 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- Running sessions on a host: the app adds hosts and reaches them, but can't run sessions there yet.
+- On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
-- The commits and pull requests Claude makes, listed in the chat's side panel: the list is there, and so is the tool Claude is to report them with, but no session has the tool yet.
 - Installing an update, or an earlier version, from inside the app: for now, Update and Go back open the release on GitHub, to download the installer there.
 
 ## Acknowledgements

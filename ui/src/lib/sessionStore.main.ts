@@ -16,6 +16,9 @@ export class SessionStore {
   // with the conversation as saved.
   private static readonly savedListeners: ((id: number, chat: Chat) => void)[] = [];
   private static readonly deletedListeners: ((id: number) => void)[] = [];
+  // And what needs to know the tabs, the projects and the hosts each time the page reads
+  // or saves them, such as the connections to the hosts (see HostConnections).
+  private static readonly tabsListeners: ((tabs: unknown) => void)[] = [];
 
   // Answers the page from the moment main.ts imports this file.
   static {
@@ -24,6 +27,7 @@ export class SessionStore {
     // They're as the page saved them, which is all that writes these files.
     Bridge.handle('sessions:load', () => {
       const saved = JsonFile.read(SessionStore.tabsFile()) as Omit<SavedSessions, 'chats'> | undefined;
+      for (const listener of SessionStore.tabsListeners) listener(saved);
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
@@ -33,6 +37,7 @@ export class SessionStore {
     });
     Bridge.handle('sessions:save-tabs', (_event, tabs) => {
       JsonFile.write(SessionStore.tabsFile(), tabs);
+      for (const listener of SessionStore.tabsListeners) listener(tabs);
     });
     Bridge.handle('sessions:save-chat', (_event, id, chat) => {
       if (!SessionStore.isTabId(id)) return;
@@ -60,6 +65,14 @@ export class SessionStore {
   // Calls listener with the tab's number each time a tab's conversation is deleted.
   static onChatDeleted(listener: (id: number) => void) {
     SessionStore.deletedListeners.push(listener);
+  }
+
+  // Calls listener with the tabs, the projects and the hosts each time the page reads them,
+  // as it starts, and each time it saves them, as they change (see SavedTabs in bridge.ts),
+  // or with undefined when none are saved yet. They're as the page saved them, so the
+  // listener checks what it takes from them.
+  static onTabs(listener: (tabs: unknown) => void) {
+    SessionStore.tabsListeners.push(listener);
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app

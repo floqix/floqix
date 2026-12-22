@@ -148,7 +148,8 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 // - 'replayed': all the main process has of the tab's runs has been told.
 // - 'artifact': something Claude made, as it reported it (see ArtifactServer in
 //   claude-input/lib/artifactServer.main.ts), with when, for the chat to keep and its side
-//   panel to show. Nothing sends it yet, as no chat's claude has the tool to report with.
+//   panel to show: as Claude reports it, and again for a chat taking up its runs (see
+//   'claude:replay-runs'), which takes in one it already has in place of the one it has.
 export type RunEvent =
   | { type: 'step'; runId: string; step: Step }
   | { type: 'background'; call: ToolStep }
@@ -206,6 +207,11 @@ export type HostCheckProblem = { what: string; fix: string };
 // the app reaches its container's SSH server at, as they were given, and the one-time
 // code its snippet piped the host.
 export type PairingRequest = { address: string; port: number; code: string };
+
+// Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
+// connected while it can; connecting while it tries because you asked, as with Retry; and
+// offline otherwise.
+export type HostStatus = 'connected' | 'connecting' | 'offline';
 
 // The app's own SSH public key, for the snippets that let it in to a host (see
 // appKey.main.ts), or what kept it from being made.

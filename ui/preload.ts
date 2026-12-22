@@ -74,6 +74,9 @@ expose('hosts', {
   pairStep: invoke('hosts:pair-step'),
   pairedLine: invoke('hosts:paired-line'),
   stopCheck: invoke('hosts:stop-check'),
+  statuses: invoke('hosts:statuses'),
+  connect: invoke('hosts:connect'),
+  onStatus: subscribe('hosts:status'),
 });
 
 expose('skills', {

@@ -8,10 +8,10 @@ import crypto from 'node:crypto';
 import net from 'node:net';
 import os from 'node:os';
 import { test } from 'node:test';
+import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 import { HostCheck } from './hostCheck.main.ts';
 import { HostPairing } from './hostPairing.main.ts';
 import { PairingAttempt } from './pairingAttempt.main.ts';
-import { Ssh } from './ssh.main.ts';
 
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 const NONCE = '00112233445566778899aabbccddeeff';

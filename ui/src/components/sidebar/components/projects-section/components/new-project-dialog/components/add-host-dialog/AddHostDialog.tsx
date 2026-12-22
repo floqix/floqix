@@ -1,21 +1,15 @@
 import { useLayoutEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Tabs } from 'radix-ui';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { TabStyles } from '@/components/common/lib/tabStyles';
 import type { Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
 import { HostAddressField } from './components/HostAddressField';
 import { NewHostSteps, type NewHostProblem } from './components/new-host-steps/NewHostSteps';
 import { AppKey } from './lib/appKey';
 import { ConnectionCheck } from './lib/connectionCheck';
-import { HostLine } from './lib/hostLine';
+import { HostLine } from '@/lib/hostLine';
 import { HostSetup, type HostSystem } from './lib/hostSetup';
-
-// A tab: 28px tall, 13px medium text, grey and darkening as you point at it, until it's
-// the one open, which is white, with a 1px shadow under it and near-black text. Changes
-// ease over 150ms. Keyboard focus shows the app's grey outline 2px out. Kept whole for
-// Tailwind to find.
-const TAB =
-  'h-7 cursor-pointer rounded-md text-control font-medium outline-none transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-elevation-sm data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground';
 
 // What a tab holds: 20px in at the sides and under the tabs, scrolling with a thin
 // scrollbar when it's taller than the popup has room for, while the tabs and the
@@ -221,11 +215,11 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     >
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
         <Tabs.Root value={way} onValueChange={setWay} inert={busy} className="flex min-h-0 flex-col">
-          <Tabs.List aria-label="Which host" className="mx-5 mt-1 grid shrink-0 grid-cols-2 gap-0.5 rounded-lg bg-secondary p-0.5">
-            <Tabs.Trigger value="existing" className={TAB}>
+          <Tabs.List aria-label="Which host" className={`mx-5 mt-1 shrink-0 grid-cols-2 ${TabStyles.LIST}`}>
+            <Tabs.Trigger value="existing" className={TabStyles.TAB}>
               Existing host
             </Tabs.Trigger>
-            <Tabs.Trigger value="new" className={TAB}>
+            <Tabs.Trigger value="new" className={TabStyles.TAB}>
               New host
             </Tabs.Trigger>
           </Tabs.List>
