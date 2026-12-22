@@ -12,7 +12,7 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 ## What Claude made: artifacts
 
-As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: for now, each commit it makes and each pull request it opens. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`).
+As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: for now, each commit it makes and each pull request it opens. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`).
 
 - Claude uses the tool without asking you, as it changes nothing in the repository or on GitHub.
 - As the user asked, the app's own `harness` skill tells Claude to report each commit and pull request right after it makes them (see `plugin/CLAUDE.md` in the app's folder).
@@ -39,11 +39,11 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. The file also holds what each command in the background printed, for the app to read as it runs.
-- Only the chat's claude stands in: the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
+- Only the chat's claude stands in, with the MCP servers the Skills page lists, which are the stand-in's (see `src/components/skills-page/CLAUDE.md`): the model the text box names before the first message, and rollbacks, still ask the claude that's installed.
 
 ## Sessions on a host
 
-A chat in a project on another computer, a host, works with a claude there, in the project's folder on the host, which the host server runs through the connection the app keeps to the host (see `lib/hostClaudeCli.main.ts`). It works as a chat on this computer does, and the host server keeps claude going while the connection drops, as when this computer sleeps, so when the app connects again, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on this computer ends with the app, the app's claudes on a host end as it quits.
+A chat in a project on another computer, a host, works with a claude there, in the project's folder on the host, which the host server runs through the connection the app keeps to the host (see `lib/tab-claude/host-claude-cli/hostClaudeCli.main.ts`). It works as a chat on this computer does, and the host server keeps claude going while the connection drops, as when this computer sleeps, so when the app connects again, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on this computer ends with the app, the app's claudes on a host end as it quits.
 
 Claude there can't reach this computer's files, so for now:
 

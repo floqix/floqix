@@ -3,7 +3,7 @@ import { MonitorSection } from '@/components/performance-monitor/components/Moni
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { ChannelRow } from '@/components/performance-monitor/lib/interfaces/ChannelRow';
 import type { ChannelTraffic, PerformanceReading } from '@/lib/bridge';
 

@@ -1,46 +1,79 @@
 import { useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
+import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
-import type { Skill } from '@/lib/bridge';
+import type { McpServer, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
+import { McpServerDetails } from './components/McpServerDetails';
+import { McpServerList } from './components/McpServerList';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
+import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
 import { ToolbarSearch } from './components/ToolbarSearch';
+import { McpServerLists } from './lib/mcpServerLists';
 import { SkillLists } from './lib/skillLists';
 import { PageButtons } from './pageButtons';
 
+// What each tab has the page say under its title, and what its search says.
+const TABS = {
+  skills: {
+    line: "Skills you've found on this computer, each a folder with a SKILL.md in it.",
+    search: 'Search skills',
+  },
+  servers: {
+    line: 'MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account.',
+    search: 'Search MCP servers',
+  },
+};
+
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
-// place: the skills you've found on this computer, each a folder with a SKILL.md in it,
+// place, with two tabs across the top of its list, as the user picked from a design
+// review (SkillsPageTabs): Skills, which it opens on, and MCP servers. Each tab says what
+// it lists under the page's title, and has its own search (ToolbarSearch), which keeps its
+// words from one tab to the other.
+//
+// Skills: the skills you've found on this computer, each a folder with a SKILL.md in it,
 // kept in the app's data folder (see SkillsPage.main.ts) and read from their folders each
-// time the page opens. They're listed by name (SkillRow), with a search over them
-// (ToolbarSearch); a click on one opens its details beside the list (SkillDetails), whose
-// Remove asks first and then takes it off the list, leaving its folder as it is. Add
-// skills opens the system's folder picker, then the popup that searches the folder picked
-// and lets you choose which of its skills to add (AddSkillsDialog). With no skills yet,
-// the page says how to add some. After yours come the skills that come with the app,
-// its system skills, folded away under a line until you ask for them (SystemSkills); the
-// search finds them too, and their details can't remove them.
+// time the page opens. They're listed by name (SkillRow); a click on one opens its
+// details beside the list (SkillDetails), whose Remove asks first and then takes it off
+// the list, leaving its folder as it is. Add skills opens the system's folder picker,
+// then the popup that searches the folder picked and lets you choose which of its skills
+// to add (AddSkillsDialog). With no skills yet, the page says how to add some. After
+// yours come the skills that come with the app, its system skills, folded away under a
+// line until you ask for them (SystemSkills); the search finds them too, and their
+// details can't remove them.
+//
+// MCP servers: the MCP servers Claude has in every session, which claude says as the page
+// opens, each connected, failed or waiting for you to sign in (McpServerList, see
+// McpServerLists), with those that come with the app, its system MCP servers, folded away
+// as the system skills are. While one of yours needs a look, its tab has a mark. A click
+// on one opens its details beside the list (McpServerDetails).
 //
 // Its look: with no skills yet, a faint icon over a grey line and a grey button, under a
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
 // line in 13px grey under it, and the search and Add skills at the right end, at the
 // title's height, as the user asked, so the line under the title has the room to
-// itself. The list is at most 768px wide, in the middle of what the details leave of the
-// panel.
+// itself. The tabs are 24px under it, and the list 16px under them. The list is at most
+// 768px wide, in the middle of what the details leave of the panel.
 export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
   const lists = SkillLists.useSkillLists();
   const skills = lists.skills();
   const system = lists.system();
-  // Whether the system skills are unfolded: folded each time the page opens, until you
-  // ask for them.
+  // The MCP servers, which claude says as the page opens.
+  const mcp = McpServerLists.useMcpServerLists();
+  const [tab, setTab] = useState<keyof typeof TABS>('skills');
+  // Whether the system skills, and the system MCP servers, are unfolded: folded each time
+  // the page opens, until you ask for them.
   const [systemOpen, setSystemOpen] = useState(false);
+  const [systemServersOpen, setSystemServersOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
   // The folder being searched, numbered so each search starts afresh (searchIdSource), and
   // whether its popup is open.
   const searchIdSource = IdSource.useIdSource();
@@ -53,14 +86,25 @@ export function SkillsPage() {
   const list = skills ?? [];
   const shown = SkillLists.matching(list, query);
   const systemShown = SkillLists.matching(system, query);
-  // A system skill's details stay open only while it shows, unfolded.
-  const selected = [...shown, ...(systemOpen ? systemShown : [])].find((skill) => skill.path === selectedPath);
+  // The details of what's picked stay open only while its tab is, and while it shows: a
+  // system skill or MCP server only while unfolded.
+  const selected = tab === 'skills' ? [...shown, ...(systemOpen ? systemShown : [])].find((skill) => skill.path === selectedPath) : undefined;
+  const serversShown = McpServerLists.matching(mcp.servers() ?? [], query);
+  const systemServersShown = McpServerLists.matching(mcp.system(), query);
+  const selectedServer =
+    tab === 'servers'
+      ? [...serversShown, ...(systemServersOpen ? systemServersShown : [])].find((server) => McpServerLists.keyOf(server) === selectedServerKey)
+      : undefined;
 
   async function chooseFolder() {
     const folder = await window.skills.chooseFolder();
     if (!folder) return;
     setFolderSearch({ folder, id: searchIdSource.newId() });
     setAddDialogOpen(true);
+  }
+
+  function handleTabChange(value: string) {
+    if (value === 'skills' || value === 'servers') setTab(value);
   }
 
   function handleAddClick() {
@@ -82,6 +126,11 @@ export function SkillsPage() {
     setSelectedPath(path === selected?.path ? null : path);
   }
 
+  function handleSelectServer(server: McpServer) {
+    const key = McpServerLists.keyOf(server);
+    setSelectedServerKey(selectedServer && McpServerLists.keyOf(selectedServer) === key ? null : key);
+  }
+
   function handleRemoveClick(skill: Skill) {
     setRemoving(skill);
     setConfirming(true);
@@ -97,7 +146,7 @@ export function SkillsPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0">
+    <Tabs.Root value={tab} onValueChange={handleTabChange} className="flex h-full min-h-0">
       {/* The list sits in a column that stays where it is in the window as the details
           beside it open, close or change width (see ColumnArea.ref). */}
       <div
@@ -108,57 +157,77 @@ export function SkillsPage() {
           <header className="flex items-start justify-between gap-4 px-2">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-heading text-foreground">Skills</h1>
-              <p className="text-control text-pretty text-muted-foreground">
-                Skills you've found on this computer, each a folder with a SKILL.md in it.
-              </p>
+              <p className="text-control text-pretty text-muted-foreground">{TABS[tab].line}</p>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              {(list.length > 0 || system.length > 0) && <ToolbarSearch query={query} onQueryChange={setQuery} />}
-              <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
-                Add skills
-              </button>
+              {(tab === 'servers' || list.length > 0 || system.length > 0) && (
+                <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
+              )}
+              {tab === 'skills' && (
+                <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
+                  Add skills
+                </button>
+              )}
             </div>
           </header>
-          {skills && skills.length === 0 && (
-            <div className="flex flex-col items-center gap-3 border-t border-border pt-12 pb-8 text-center">
-              <BookOpen size={20} aria-hidden="true" className="text-passive" />
-              <p className="max-w-[46ch] text-control text-muted-foreground">
-                No skills yet. Add skills searches a folder you pick for skill folders, and you choose which to add.
-              </p>
-              <button type="button" onClick={handleAddClick} className={PageButtons.SECONDARY_SM}>
-                Add skills
-              </button>
-            </div>
-          )}
-          {shown.length > 0 && (
-            <section aria-label="Your skills" className="flex flex-col gap-0.5">
-              {shown.map((skill) => (
-                <SkillRow
-                  key={skill.path}
-                  skill={skill}
-                  selected={skill.path === selected?.path}
-                  onSelect={() => handleSelect(skill.path)}
+          <div className="flex flex-col gap-4">
+            <SkillsPageTabs attention={mcp.attention()} />
+            <Tabs.Content value="skills" className="flex flex-col gap-6 outline-none">
+              {skills && skills.length === 0 && (
+                <div className="flex flex-col items-center gap-3 border-t border-border pt-12 pb-8 text-center">
+                  <BookOpen size={20} aria-hidden="true" className="text-passive" />
+                  <p className="max-w-[46ch] text-control text-muted-foreground">
+                    No skills yet. Add skills searches a folder you pick for skill folders, and you choose which to add.
+                  </p>
+                  <button type="button" onClick={handleAddClick} className={PageButtons.SECONDARY_SM}>
+                    Add skills
+                  </button>
+                </div>
+              )}
+              {shown.length > 0 && (
+                <section aria-label="Your skills" className="flex flex-col gap-0.5">
+                  {shown.map((skill) => (
+                    <SkillRow
+                      key={skill.path}
+                      skill={skill}
+                      selected={skill.path === selected?.path}
+                      onSelect={() => handleSelect(skill.path)}
+                    />
+                  ))}
+                </section>
+              )}
+              {systemShown.length > 0 && (
+                <SystemSkills
+                  skills={systemShown}
+                  open={systemOpen}
+                  selectedPath={selected?.path}
+                  onOpenChange={setSystemOpen}
+                  onSelect={handleSelect}
                 />
-              ))}
-            </section>
-          )}
-          {systemShown.length > 0 && (
-            <SystemSkills
-              skills={systemShown}
-              open={systemOpen}
-              selectedPath={selected?.path}
-              onOpenChange={setSystemOpen}
-              onSelect={handleSelect}
-            />
-          )}
-          {query.trim() !== '' && shown.length === 0 && systemShown.length === 0 && (
-            <div className="flex flex-col items-center gap-1 py-12 text-center">
-              <p className="text-control font-medium text-foreground">No skills match.</p>
-              <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
-                Clear search
-              </button>
-            </div>
-          )}
+              )}
+              {query.trim() !== '' && shown.length === 0 && systemShown.length === 0 && (
+                <div className="flex flex-col items-center gap-1 py-12 text-center">
+                  <p className="text-control font-medium text-foreground">No skills match.</p>
+                  <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
+                    Clear search
+                  </button>
+                </div>
+              )}
+            </Tabs.Content>
+            <Tabs.Content value="servers" className="flex flex-col gap-6 outline-none">
+              <McpServerList
+                servers={mcp.servers()}
+                system={mcp.system()}
+                problem={mcp.problem()}
+                query={query}
+                selectedKey={selectedServer ? McpServerLists.keyOf(selectedServer) : undefined}
+                systemOpen={systemServersOpen}
+                onSystemOpenChange={setSystemServersOpen}
+                onSelect={handleSelectServer}
+                onClearSearch={handleClearSearch}
+              />
+            </Tabs.Content>
+          </div>
         </div>
       </div>
       {selected && (
@@ -167,6 +236,15 @@ export function SkillsPage() {
           skill={selected}
           onClose={() => setSelectedPath(null)}
           onRemove={() => handleRemoveClick(selected)}
+        />
+      )}
+      {selectedServer && (
+        <McpServerDetails
+          key={McpServerLists.keyOf(selectedServer)}
+          server={selectedServer}
+          checking={mcp.checking()}
+          onCheckAgain={mcp.check}
+          onClose={() => setSelectedServerKey(null)}
         />
       )}
       {folderSearch && (
@@ -188,6 +266,6 @@ export function SkillsPage() {
         confirmLabel="Remove"
         onConfirm={handleConfirmRemove}
       />
-    </div>
+    </Tabs.Root>
   );
 }

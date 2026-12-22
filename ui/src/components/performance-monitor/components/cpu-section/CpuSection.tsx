@@ -1,5 +1,5 @@
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
 import { CpuGraph } from './components/cpu-graph/CpuGraph';
 

@@ -1,11 +1,11 @@
 // What passes between the page and the main process, and what each may ask of the other.
 // The page calls the functions in Bridges, which preload.ts gives it as window.claude,
 // window.sessions and the rest. preload.ts makes each one a request on a channel in
-// Requests, which the main process answers (see handle in bridge.main.ts), or a listener
-// on a channel in Events, which the main process sends on (see send in bridge.main.ts).
-// TypeScript checks the page, preload.ts and the main process against this file, so a
-// misspelled channel, or a call with the wrong arguments, fails the type check (npm run
-// typecheck) rather than in the running app.
+// Requests, which the main process answers (see handle in bridge/bridge.main.ts), or a
+// listener on a channel in Events, which the main process sends on (see send in
+// bridge/bridge.main.ts). TypeScript checks the page, preload.ts and the main process
+// against this file, so a misspelled channel, or a call with the wrong arguments, fails
+// the type check (npm run typecheck) rather than in the running app.
 //
 // It holds only types, so nothing in it runs, and both sides can import it. Each interface
 // is in a file of its own in interfaces/ beside this file (see "TypeScript" in the
@@ -19,6 +19,7 @@ import type { ClaudeMessage } from './interfaces/ClaudeMessage.ts';
 import type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
+import type { McpServer } from './interfaces/McpServer.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
 import type { Tab } from './interfaces/Tab.ts';
@@ -147,9 +148,10 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   it isn't done while anything works on in the background.
 // - 'replayed': all the main process has of the tab's runs has been told.
 // - 'artifact': something Claude made, as it reported it (see ArtifactServer in
-//   claude-input/lib/artifactServer.main.ts), with when, for the chat to keep and its side
-//   panel to show: as Claude reports it, and again for a chat taking up its runs (see
-//   'claude:replay-runs'), which takes in one it already has in place of the one it has.
+//   artifactServer.main.ts, beside this file), with when, for the chat to keep and its
+//   side panel to show: as Claude reports it, and again for a chat taking up its
+//   runs (see 'claude:replay-runs'), which takes in one it already has in place of the
+//   one it has.
 export type RunEvent =
   | { type: 'step'; runId: string; step: Step }
   | { type: 'background'; call: ToolStep }
@@ -169,7 +171,7 @@ export type RunEvent =
   | { type: 'replayed' }
   | { type: 'artifact'; artifact: ReportedArtifact };
 
-// ---- What Claude made in a chat (see artifactServer.main.ts in claude-input/lib/) -------
+// ---- What Claude made in a chat (see ArtifactServer in artifactServer.main.ts) ---------
 
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
@@ -223,6 +225,32 @@ export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
+
+// ---- MCP servers, on the Skills page (see skills-page/lib/mcpServers.main.ts) ----------
+
+// Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
+// for you to sign in; failed; still connecting when the app stopped waiting for it; or
+// turned off in Claude Code's settings.
+export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'off';
+
+// Where an MCP server comes from, which says where Claude has it: your personal Claude
+// Code settings; your claude.ai account, as a connector; a plugin; a project's settings;
+// your organization's; somewhere else; or the app itself, whose servers, its system MCP
+// servers, come with the app and are in every session (see SystemMcpServers in
+// skills-page/lib/systemMcpServers.main.ts).
+export type McpServerScope = 'personal' | 'claude.ai' | 'plugin' | 'project' | 'organization' | 'other' | 'system';
+
+// How Claude Code reaches an MCP server: a program it starts on the computer (stdio), an
+// address on the web (web), a connector on your claude.ai account (claude.ai), or the app
+// itself, which answers claude's messages for it (app).
+export type McpTransport = 'stdio' | 'web' | 'claude.ai' | 'app';
+
+export type { McpServer } from './interfaces/McpServer.ts';
+export type { McpTool } from './interfaces/McpTool.ts';
+
+// What asking claude for its MCP servers found: the servers, or why it couldn't say, in
+// a sentence, such as that Claude Code isn't installed.
+export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem: string; servers?: undefined };
 
 // A git worktree made for a fork (see worktrees.main.ts): the folder the fork works in,
 // its copy of the folder it was forked from (from), or what kept it from being made.

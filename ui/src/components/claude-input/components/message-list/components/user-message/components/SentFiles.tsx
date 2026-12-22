@@ -1,5 +1,5 @@
 import type { SentFile } from '@/lib/bridge';
-import { Attachments } from '@/components/claude-input/attachments';
+import { Attachments } from '@/components/claude-input/lib/attachments/attachments';
 
 // The files you sent with a message, in a row above its bubble, ending where the bubble
 // does: 8px apart, each 64px tall. An image is its picture, between 64px and 128px wide,

@@ -163,9 +163,10 @@ jobs:
   # from what changed since the release before, under a paragraph that says Floqix is in
   # early development (--notes, which gh puts above the notes it has GitHub write). It's
   # a paragraph, not a list item, as the app's What's new lists only the notes' list
-  # items (see ui/src/lib/releaseCheck.main.ts). As the user chose, the release's title
-  # says so too, such as "v1.4.0 (early development)", which the Releases list shows,
-  # while its tag stays the version alone, as the app and the website read the tag.
+  # items (see ui/src/lib/app-updates/releaseCheck.main.ts). As the user chose, the
+  # release's title says so too, such as "v1.4.0 (early development)", which the Releases
+  # list shows, while its tag stays the version alone, as the app and the website read
+  # the tag.
   release:
     needs: [image, installers]
     if: github.ref_type == 'tag'

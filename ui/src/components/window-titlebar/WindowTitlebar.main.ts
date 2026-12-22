@@ -2,7 +2,7 @@
 // (WindowTitlebar.tsx) needs from the window. The page asks through window.appWindow
 // (see preload.ts).
 import { app, BrowserWindow, type BrowserWindowConstructorOptions, type IpcMainInvokeEvent } from 'electron';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 
 // The window options the title bar needs, which main.ts gives the window. On Windows the
 // page draws the title bar itself, in the sidebar's grey, so the window's top blends into

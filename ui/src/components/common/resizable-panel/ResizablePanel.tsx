@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react';
 import { PanelSlide } from './lib/panelSlide';
-import { PanelWidth } from './lib/panelWidth';
+import { PanelWidth } from './lib/panel-width/panelWidth';
 
 // Where the strip you drag and its line sit, by the edge they're on, kept whole for
 // Tailwind to find. The line stops 28px inside the sidebar's top and bottom, and 20px

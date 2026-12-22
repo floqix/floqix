@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
 import type { Chat, SavedChat, SavedSessions } from './bridge.ts';
-import { Bridge } from './bridge.main.ts';
+import { Bridge } from './bridge/bridge.main.ts';
 import { JsonFile } from './jsonFile.main.ts';
 
 export class SessionStore {

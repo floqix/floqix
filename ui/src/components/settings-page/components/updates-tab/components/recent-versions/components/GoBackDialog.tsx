@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Download, EyeOff, Folder } from '@mynaui/icons-react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { AppRelease } from '@/lib/bridge';
-import { EarlyDevelopment } from '@/lib/earlyDevelopment';
+import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 
 // Asks before going back from the version running (running) to an earlier one (release),
 // open while open is set: "Go back to Floqix 1.3.0?", with the version you have and the

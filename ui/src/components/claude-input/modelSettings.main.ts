@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts): the model and effort level claude
 // works with, which the page asks for through window.claude.settings (see preload.ts).
 // ModelLabel shares them with every chat's text box and shows them. Each run says them
-// too (see TabClaude in lib/tabClaude.main.ts). The class is named ModelSettings, as
-// ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
+// too (see TabClaude in lib/tab-claude/tabClaude.main.ts). The class is named
+// ModelSettings, as ClaudeSettings is the type of what it gives (see src/lib/bridge.ts).
 import type { ClaudeSettings } from '../../lib/bridge.ts';
-import { Bridge } from '../../lib/bridge.main.ts';
+import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { ModelName } from './modelName.main.ts';
 import { ControlRequests } from './lib/controlRequests.main.ts';
 import { OneOffClaude } from './lib/oneOffClaude.main.ts';
@@ -40,7 +40,7 @@ export class ModelSettings {
   // The model and effort level claude works with (see of), from a claude given no prompt,
   // so nothing goes to the model (see OneOffClaude); undefined when it doesn't say within
   // ANSWER_MS. The page asks once, to show them before the first message (each run also
-  // says; see TabClaude in lib/tabClaude.main.ts).
+  // says; see TabClaude in lib/tab-claude/tabClaude.main.ts).
   private static async ask() {
     const asked = await OneOffClaude.ask({
       args: ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'],
