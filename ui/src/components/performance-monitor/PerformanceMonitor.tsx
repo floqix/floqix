@@ -17,9 +17,10 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 // The Performance page, which takes the chat's place in the panel beside the sidebar
 // while it's open (see PerformanceRow in the sidebar): what could make the app slow,
 // to find what makes it lag. It reads the figures every two seconds while it's open (see
-// MonitorReadings), what the page measures of itself (see src/lib/pagePerformance.ts)
-// and what the main process measures (see PerformanceMonitor.main.ts), and shows them in
-// sections, the ones about typing first:
+// MonitorReadings), what the page measures of itself (see
+// src/services/page-performance/pagePerformance.ts) and what the main process measures
+// (see PerformanceMonitor.main.ts), and shows them in sections, the ones about typing
+// first:
 // - Typing: how long your keys took to show, and what the time went on.
 // - Slow frames: the frames that kept the page from answering you, and the code in them.
 // - React renders: how often each part of the app rendered, under the dev server.

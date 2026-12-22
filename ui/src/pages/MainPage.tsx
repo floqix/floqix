@@ -7,7 +7,7 @@ import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { UpdateBanner } from '@/components/update-banner/UpdateBanner';
 import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
 import type { SavedSessions } from '@/lib/bridge';
-import { PagePerformance } from '@/lib/pagePerformance';
+import { PagePerformance } from '@/services/page-performance/pagePerformance';
 
 // The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
 // beside it the centre panel (CentrePanel), which shows the chat of the tab you're in,

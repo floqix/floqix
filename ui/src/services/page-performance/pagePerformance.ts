@@ -14,14 +14,14 @@
 // measures each of these anyway, and tells it only of the slow ones.
 import { createContext, useContext, type ProfilerOnRenderCallback } from 'react';
 import type { ChannelTraffic, PerformanceMonitorBridge } from '@/lib/bridge';
-import type { Interaction } from './interfaces/Interaction';
-import type { SlowFrame } from './interfaces/SlowFrame';
-import type { Render } from './interfaces/Render';
-import type { PageMeasures } from './interfaces/PageMeasures';
-import type { PageNow } from './interfaces/PageNow';
+import type { Interaction } from '@/lib/interfaces/Interaction';
+import type { SlowFrame } from '@/lib/interfaces/SlowFrame';
+import type { Render } from '@/lib/interfaces/Render';
+import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
+import type { PageNow } from '@/lib/interfaces/PageNow';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
-import { ListReader } from './listReader';
+import { ListReader } from '@/lib/listReader';
 import { RenderTotal } from './renderTotal';
 
 // An interaction as its slowest event has it, before its time is split into its parts

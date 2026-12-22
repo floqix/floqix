@@ -1,9 +1,10 @@
 // The figures the Performance page shows, worked out from what the page and the main
-// process measured (see src/lib/pagePerformance.ts and PerformanceReading in
-// src/lib/bridge.ts), and how it writes them. Nothing here reads the page, so its test
-// runs it in Node, which doesn't know the @/ alias, so it imports by path, and takes
-// what pagePerformance.ts measures by the fields it reads (see TimedInteraction, Frame
-// and Render below), as that file needs the page's types, which Node's checks don't have.
+// process measured (see src/services/page-performance/pagePerformance.ts and
+// PerformanceReading in src/lib/bridge.ts), and how it writes them. Nothing here reads
+// the page, so its test runs it in Node, which doesn't know the @/ alias, so it imports
+// by path, and takes what pagePerformance.ts measures by the fields it reads (see
+// TimedInteraction, Frame and Render below), as that file needs the page's types, which
+// Node's checks don't have.
 import type { ChannelTraffic, ProcessReading, Tab } from '../../../../lib/bridge.ts';
 import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
 import type { Frame } from './interfaces/Frame.ts';
@@ -18,7 +19,8 @@ export class PerformanceStats {
   static readonly KEY_THRESHOLDS_MS = [50, 100, 200];
 
   // What each part of a chat that React's Profilers time is called (see recordRender in
-  // src/lib/pagePerformance.ts, and its ids in CentrePanel and ClaudeInput).
+  // src/services/page-performance/pagePerformance.ts, and its ids in CentrePanel and
+  // ClaudeInput).
   private static readonly CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
 
   // The longest a tab's name runs in the page's tables, in characters.

@@ -43,7 +43,7 @@ import type {
   ToolStep,
 } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
-import { PagePerformance } from '@/lib/pagePerformance';
+import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 

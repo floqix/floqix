@@ -4,7 +4,7 @@ import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/Err
 import { AccountUsage } from '@/components/claude-input/accountUsage';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostStatuses } from '@/lib/hostStatuses';
-import { PagePerformance } from '@/lib/pagePerformance';
+import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { MainPage } from '@/pages/MainPage';

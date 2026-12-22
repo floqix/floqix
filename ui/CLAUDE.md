@@ -13,11 +13,11 @@ Floqix's desktop app: an Electron app written in TypeScript, with its page in Re
 As the user asked, at every level of this folder, the TypeScript that isn't a component's own file, an entry point such as `main.ts` or `renderer.tsx`, or a test goes in one of two folders, each file a class (see "Classes" in the `coding-style` skill, `.claude/skills/coding-style/SKILL.md` at the repository's root):
 
 - `lib/` holds helpers: functions and constants, with the hooks and types that go with them, for the page or for the main process (`.main.ts`), such as `followEnd.ts` or `claudeCommand.main.ts`.
-- `services/` holds services: an object that keeps state several components share, made once and handed to them through React context rather than imported, as `PagePerformance` is (see the top of `src/lib/pagePerformance.ts`).
+- `services/` holds services: an object that keeps state several components share, made once and handed to them through React context rather than imported, as `PagePerformance` is (see the top of `src/services/page-performance/pagePerformance.ts`).
 
 Each goes in the `lib/` or `services/` of what uses it: a component's own in the component's folder, such as `src/components/claude-input/lib/`; what several components use in the folder of the closest component that holds them all; and what no one component's folder holds in `src/lib/` or `src/services/` (see `src/lib/CLAUDE.md`). Classes that only one class uses go in a folder named after it, with it, in the `lib/` or `services/` it would be in, such as `src/components/claude-input/lib/tab-claude/` (see "A class's folder" in the `coding-style` skill). Only the files named after a component stay beside it: its `.tsx`, `.css` and `.main.ts` (see `src/components/CLAUDE.md`). A test sits beside the file it tests, so a helper's test goes in `lib/` with it. In `scripts/`, the scripts that npm runs stay at the top, and the files they import go in `scripts/lib/`.
 
-Some files from before this rule haven't moved yet, such as the helpers beside `ClaudeInput.tsx` and `src/lib/pagePerformance.ts`. Put new files where this section says, not beside those.
+Some files from before this rule haven't moved yet, such as the helpers beside `ClaudeInput.tsx` and `src/lib/sessionStore.ts`. Put new files where this section says, not beside those.
 
 ## Dependencies
 
