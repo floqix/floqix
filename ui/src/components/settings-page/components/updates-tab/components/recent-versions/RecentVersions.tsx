@@ -16,11 +16,13 @@ type OpenPopup = 'notes' | 'go-back' | null;
 // are more (see RecentReleases). Each row has its version, the day it came out and What's
 // new, which opens what it changed (ReleaseNotesDialog). The one the app runs (running)
 // says so, and the one the update banner stays closed for says Skipped. Each one older
-// than the one running has Go back, which asks first (GoBackDialog), then opens its
-// release on GitHub, to download the installer there, as the app doesn't install it
-// itself yet, and has the banner stay closed for the version you left until a newer one
-// is out (DismissedUpdate). Each one newer has Update, which opens its release, as the
-// card's Update does. Under the list, a link to every release on GitHub.
+// than the one running has Go back, which asks first (GoBackDialog), then installs it in
+// place of the one running where this copy can, or opens its release on GitHub to
+// download the installer there, and has the banner stay closed for the version you left
+// until a newer one is out (DismissedUpdate). Each one newer has Update, as the card's
+// Update does (UpdateButton). The row of the version on its way to being installed
+// (installing), if any, says how far that has come in Go back's place, as the card's
+// Update does. Under the list, a link to every release on GitHub.
 //
 // Its look is the Updates tab's: "Recent versions" in 14px medium with what it's for in
 // 13px grey under it, then white rows on a card with 6px corners and a hairline between
@@ -29,9 +31,10 @@ type OpenPopup = 'notes' | 'go-back' | null;
 interface RecentVersionsProps {
   releases: AppRelease[];
   running: string;
+  installing: string | null;
 }
 
-export function RecentVersions({ releases, running }: RecentVersionsProps) {
+export function RecentVersions({ releases, running, installing }: RecentVersionsProps) {
   const [skipped, setSkipped] = useState(DismissedUpdate.version);
   const [picked, setPicked] = useState<AppRelease | null>(null);
   const [open, setOpen] = useState<OpenPopup>(null);
@@ -76,6 +79,7 @@ export function RecentVersions({ releases, running }: RecentVersionsProps) {
             mine={VersionNumbers.isSame(release.version, running)}
             skipped={skipped !== null && VersionNumbers.isSame(release.version, skipped)}
             older={VersionNumbers.isNewer(running, release.version)}
+            installing={installing !== null && VersionNumbers.isSame(release.version, installing)}
             onNotes={showNotes}
             onGoBack={askToGoBack}
           />
@@ -99,6 +103,7 @@ export function RecentVersions({ releases, running }: RecentVersionsProps) {
             release={picked}
             mine={VersionNumbers.isSame(picked.version, running)}
             older={VersionNumbers.isNewer(running, picked.version)}
+            installing={installing !== null && VersionNumbers.isSame(picked.version, installing)}
             onGoBack={askToGoBackFromNotes}
           />
           <GoBackDialog

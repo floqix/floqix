@@ -1,13 +1,16 @@
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { UpdateButton } from '@/components/UpdateButton';
 import type { AppRelease } from '@/lib/bridge';
 
 // What's in a recent version (release), open while open is set, as the update banner's
 // What's new shows the version it offers (see WhatsNewDialog): "What's in Floqix 1.3.0",
 // with the day it came out under it, when GitHub says, then what its release's notes say
 // changed, and Close. A version older than the one running (older) has Go back too,
-// which asks first (onGoBack), and a newer one Update, which opens its release on GitHub,
-// to download the installer there; the one running (mine) has neither. Notes that list
-// no changes leave the list out.
+// which asks first (onGoBack), and a newer one Update (UpdateButton), which installs it
+// in place of the one running where this copy can, opens its release on GitHub otherwise,
+// and closes it either way; the one running (mine) has neither. While the version is on
+// its way to being installed (installing), that button says how far that has come, as
+// Update does. Notes that list no changes leave the list out.
 //
 // Its look is WhatsNewDialog's: the app's popup at its wider size, "What's new" in 12px
 // medium grey over the changes as a list in the reply's 14px text, and the buttons at its
@@ -18,10 +21,11 @@ interface ReleaseNotesDialogProps {
   release: AppRelease;
   mine: boolean;
   older: boolean;
+  installing: boolean;
   onGoBack: () => void;
 }
 
-export function ReleaseNotesDialog({ open, onOpenChange, release, mine, older, onGoBack }: ReleaseNotesDialogProps) {
+export function ReleaseNotesDialog({ open, onOpenChange, release, mine, older, installing, onGoBack }: ReleaseNotesDialogProps) {
   const published = new Date(release.publishedAt);
   const description = Number.isNaN(published.getTime())
     ? undefined
@@ -54,14 +58,12 @@ export function ReleaseNotesDialog({ open, onOpenChange, release, mine, older, o
           </button>
         </DialogClose>
         {!mine &&
-          (older ? (
+          (older && !installing ? (
             <button type="button" onClick={handleGoBack} className={DIALOG_BUTTONS.primary}>
               Go back
             </button>
           ) : (
-            <a href={release.url} onClick={handleUpdate} className={DIALOG_BUTTONS.primary}>
-              Update
-            </a>
+            <UpdateButton release={release} label={older ? 'Go back' : 'Update'} size="regular" emphasis="primary" onChosen={handleUpdate} />
           ))}
       </div>
     </Dialog>

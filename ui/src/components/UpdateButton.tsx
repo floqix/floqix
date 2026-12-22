@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
+import { DIALOG_BUTTONS, DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
+import { Sessions } from '@/components/sidebar/sessions';
+import { AppUpdates } from '@/lib/appUpdates';
+import type { AppRelease } from '@/lib/bridge';
+
+// The button that takes the app to another version (release), as Update or Go back
+// (label), wherever the app offers one: the update banner and its What's new, and
+// Settings' Updates tab, its recent versions and the popups they open. When this copy
+// installs a version itself and the release carries what that takes (see AppUpdates), it
+// installs the version in place of the one running: the button starts its download, says
+// how much has come while it downloads, then turns into Restart to update, which quits
+// the app, installs the version and starts the app again, or into Try again when the
+// download failed. While Claude works in a chat, Restart to update asks first, as
+// restarting stops it. Otherwise the button opens the release on GitHub, to download it
+// there. Either way, onChosen hears when you choose the version, by starting its download
+// or opening its release.
+//
+// Its look is a popup's button, the smaller one (size) in a banner or a row, the main one
+// or a grey one (emphasis), as the place it's in has it. While the version downloads,
+// it's disabled, faded to half, and its digits are all as wide as each other, so it keeps
+// its width as they change.
+interface UpdateButtonProps {
+  release: AppRelease;
+  label: string;
+  size: 'small' | 'regular';
+  emphasis: 'primary' | 'secondary';
+  onChosen?: () => void;
+}
+
+export function UpdateButton({ release, label, size, emphasis, onChosen }: UpdateButtonProps) {
+  const updates = AppUpdates.useAppUpdates();
+  const sessions = Sessions.useSessions();
+  const [asking, setAsking] = useState(false);
+  const look = (size === 'small' ? DIALOG_BUTTONS_SMALL : DIALOG_BUTTONS)[emphasis];
+  const install = updates.installOf(release);
+  const working = sessions.tabs.filter((tab) => tab.working).length;
+
+  function handleOpen() {
+    onChosen?.();
+  }
+
+  function handleInstall() {
+    void updates.install(release);
+    onChosen?.();
+  }
+
+  function handleRestart() {
+    if (working > 0) setAsking(true);
+    else updates.restart();
+  }
+
+  function handleConfirmRestart() {
+    setAsking(false);
+    updates.restart();
+  }
+
+  if (!updates.installsInPlace(release)) {
+    return (
+      <a href={release.url} onClick={handleOpen} className={look}>
+        {label}
+      </a>
+    );
+  }
+  if (install?.state === 'downloading') {
+    return (
+      <button type="button" disabled className={look}>
+        Downloading <span className="tabular-nums">{install.percent}%</span>
+      </button>
+    );
+  }
+  if (install?.state === 'ready') {
+    return (
+      <>
+        <button type="button" onClick={handleRestart} className={look}>
+          Restart to update
+        </button>
+        <ConfirmDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title="Restart to update?"
+          description={`${working === 1 ? 'Claude is working in a chat, and restarting stops it.' : `Claude is working in ${working} chats, and restarting stops them.`} Floqix then opens again as ${release.version}.`}
+          confirmLabel="Restart"
+          onConfirm={handleConfirmRestart}
+        />
+      </>
+    );
+  }
+  return (
+    <button type="button" onClick={handleInstall} className={look}>
+      {install?.state === 'failed' ? 'Try again' : label}
+    </button>
+  );
+}

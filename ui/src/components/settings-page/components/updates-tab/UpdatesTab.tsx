@@ -1,16 +1,22 @@
 import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
+import { UpdateButton } from '@/components/UpdateButton';
 import { AppUpdates } from '@/lib/appUpdates';
+import type { UpdateInstall } from '@/lib/bridge';
 import { EarlyDevelopment } from '@/lib/earlyDevelopment';
 import { RecentVersions } from './components/recent-versions/RecentVersions';
 import { UpdateRow } from './components/UpdateRow';
 
 // Settings' Updates tab: the version the app runs and whether the latest is another one,
-// newer or older, which the main process looks for on GitHub (see AppUpdates). That
-// version shows here with Update, which opens its release on GitHub to download the
-// installer there, as the app doesn't install it itself yet, and what it changed; as the
-// user asked, it shows here whether or not you closed its banner (see UpdateBanner), so
-// you can still find it.
+// newer or older, which the main process looks for on GitHub (see AppUpdates), or the
+// version on its way to being installed, which you chose with Update or Go back. That
+// version shows here with what it changed, and Update (UpdateButton), which installs it in
+// place of the one running where this copy can: it downloads it, saying how much has
+// come, and once it's ready, the row says so over Restart to update, or when the download
+// failed, says so over Try again, with a link to download it from GitHub instead.
+// Elsewhere Update opens the release on GitHub, to download the installer there. As the
+// user asked, the version shows here whether or not you closed its banner (see
+// UpdateBanner), so you can still find it.
 // Under that, that Floqix is in early development, with Report a problem, which opens a
 // new issue on GitHub with the version and system filled in (see EarlyDevelopment), as
 // the banner that says so in an installed copy has it too, so it's still here once you
@@ -29,7 +35,8 @@ export function UpdatesTab() {
   const checking = updates.isChecking();
   const newIssueLink = EarlyDevelopment.useNewIssueLink();
   if (!status) return null;
-  const { runningVersion, found, releases, checkedAt, failed, automatic } = status;
+  const { runningVersion, found, releases, checkedAt, failed, automatic, install } = status;
+  const offered = install?.release ?? found;
 
   function handleCheck() {
     updates.check();
@@ -53,24 +60,37 @@ export function UpdatesTab() {
         </p>
       </div>
       <div className="flex flex-col overflow-hidden rounded-md bg-card py-1">
-        {found ? (
+        {offered ? (
           <>
             <UpdateRow
-              label={`Floqix ${found.version} is available`}
-              detail={youHave(runningVersion, found.publishedAt)}
-              action={
-                <a href={found.url} className={DIALOG_BUTTONS_SMALL.primary}>
-                  Update
-                </a>
+              label={offeredLabel(offered.version, install)}
+              detail={
+                install?.state === 'ready' ? (
+                  `Restart Floqix to put it in place of ${runningVersion}. Your sessions and projects stay as they are.`
+                ) : install?.state === 'failed' ? (
+                  <>
+                    Try again, or{' '}
+                    <a
+                      href={offered.url}
+                      className="cursor-pointer rounded-sm text-link underline decoration-link-underline underline-offset-2 outline-none hover:text-link-hover hover:decoration-link-hover-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      download it from GitHub
+                    </a>
+                    .
+                  </>
+                ) : (
+                  youHave(runningVersion, offered.publishedAt)
+                )
               }
+              action={<UpdateButton release={offered} label="Update" size="small" emphasis="primary" />}
             />
-            {found.changes.length > 0 && (
+            {offered.changes.length > 0 && (
               <UpdateRow
                 divided
                 label="What's new"
                 detail={
                   <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4">
-                    {found.changes.map((change, index) => (
+                    {offered.changes.map((change, index) => (
                       <li key={`${index}:${change}`}>{change}</li>
                     ))}
                   </ul>
@@ -118,11 +138,20 @@ export function UpdatesTab() {
       </div>
       {releases.length > 0 && (
         <div className="mt-5">
-          <RecentVersions releases={releases} running={runningVersion} />
+          <RecentVersions releases={releases} running={runningVersion} installing={install?.release.version ?? null} />
         </div>
       )}
     </section>
   );
+}
+
+// What the card's first row says of the version it offers (version), with the version on
+// its way to being installed (install), or null for none: that it's available, that it's
+// ready to install, or that it couldn't be downloaded.
+function offeredLabel(version: string, install: UpdateInstall | null) {
+  if (install?.state === 'ready') return `Floqix ${version} is ready to install`;
+  if (install?.state === 'failed') return `Couldn't download Floqix ${version}`;
+  return `Floqix ${version} is available`;
 }
 
 // The line under the version found: the version you have (running), and the day the one

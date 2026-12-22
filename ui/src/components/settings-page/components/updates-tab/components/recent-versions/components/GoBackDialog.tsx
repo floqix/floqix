@@ -1,20 +1,23 @@
 import type { ReactNode } from 'react';
 import { Download, EyeOff, Folder } from '@mynaui/icons-react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { UpdateButton } from '@/components/UpdateButton';
+import { AppUpdates } from '@/lib/appUpdates';
 import type { AppRelease } from '@/lib/bridge';
 import { EarlyDevelopment } from '@/lib/earlyDevelopment';
 
 // Asks before going back from the version running (running) to an earlier one (release),
 // open while open is set: "Go back to Floqix 1.3.0?", with the version you have and the
-// day the earlier one came out under it. Then what going back does: Go back opens the
-// release on GitHub, to download its installer there, as the app doesn't install it
-// itself yet, and installing it puts it in place of the version you have; your sessions
-// and projects stay, as installing leaves the app's data alone; and the update banner
-// won't offer the version you left again, only a newer one. Under that, Report a problem
-// in the version you left, which opens a new issue on GitHub with the version and system
-// filled in, as the Updates tab's Report a problem does (see EarlyDevelopment), once the
-// main process has given the link. Go back also calls onGoBack and closes it; Cancel, the
-// ✕ and Escape close it through onOpenChange(false).
+// day the earlier one came out under it. Then what going back does: Go back (UpdateButton)
+// downloads the earlier version, which Restart to update then puts in place of the one
+// you have, where this copy installs a version itself (see AppUpdates), or else opens its
+// release on GitHub, to download its installer there, which puts it in place as it
+// installs; your sessions and projects stay, as installing leaves the app's data alone;
+// and the update banner won't offer the version you left again, only a newer one. Under
+// that, Report a problem in the version you left, which opens a new issue on GitHub with
+// the version and system filled in, as the Updates tab's Report a problem does (see
+// EarlyDevelopment), once the main process has given the link. Go back also calls
+// onGoBack and closes it; Cancel, the ✕ and Escape close it through onOpenChange(false).
 //
 // Its look is the app's popup (Dialog) at its narrower size, with its buttons at the foot
 // as What's new has them, Go back the main one: what going back does as three lines of
@@ -34,6 +37,7 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
     ? `You have ${running}.`
     : `You have ${running}. ${version} came out on ${published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
   const newIssueLink = EarlyDevelopment.useNewIssueLink();
+  const inPlace = AppUpdates.useAppUpdates().installsInPlace(release);
 
   function handleGoBack() {
     onGoBack();
@@ -45,7 +49,15 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pt-0 pb-3 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         <ul className="flex flex-col gap-2">
           <OutcomeLine icon={<Download size={14} aria-hidden="true" />}>
-            This opens {version} on GitHub, to download its installer. Installing it puts {version} in place of {running}.
+            {inPlace ? (
+              <>
+                This downloads {version}. Restart to update then puts it in place of {running}.
+              </>
+            ) : (
+              <>
+                This opens {version} on GitHub, to download its installer. Installing it puts {version} in place of {running}.
+              </>
+            )}
           </OutcomeLine>
           <OutcomeLine icon={<Folder size={14} aria-hidden="true" />}>Your sessions and projects stay as they are.</OutcomeLine>
           <OutcomeLine icon={<EyeOff size={14} aria-hidden="true" />}>
@@ -67,9 +79,7 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
             Cancel
           </button>
         </DialogClose>
-        <a href={release.url} onClick={handleGoBack} className={DIALOG_BUTTONS.primary}>
-          Go back
-        </a>
+        <UpdateButton release={release} label="Go back" size="regular" emphasis="primary" onChosen={handleGoBack} />
       </div>
     </Dialog>
   );
