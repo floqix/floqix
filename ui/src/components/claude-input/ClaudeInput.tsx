@@ -24,6 +24,7 @@ import { Rollback } from './lib/rollback/rollback';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
+import { SidePanelOpening } from './lib/sidePanelOpening';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
@@ -36,6 +37,7 @@ import type {
   ModelPick,
   PermissionMode,
   PermissionRequest,
+  ReportedArtifact,
   RollbackPreview,
   RunEvent,
   SavedChat,
@@ -77,9 +79,11 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // what it's working on (see stop), and the conversation goes on from there with your next
 // message.
 //
-// At the chat's right is a side panel, empty for now, which the button in the chat's top
-// right corner, or Ctrl+Shift+B anywhere in the chat, opens and closes (ChatSidePanel).
-// Each chat's starts closed, and stays as you leave it until the app closes (see kept).
+// At the chat's right is a side panel, which lists what Claude made in the chat, and which
+// the button in the chat's top right corner, or Ctrl+Shift+B anywhere in the chat, opens
+// and closes (ChatSidePanel). Each chat's starts closed, opens by itself as Claude reports
+// a new commit or pull request in it, until you close it, and stays as you leave it until
+// the app closes (see SidePanelOpening and kept).
 //
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
@@ -128,7 +132,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
-// keeps with the conversation too, and its side panel shows (see ChatSidePanel).
+// keeps with the conversation too, and its side panel shows, opening by itself as a new
+// one arrives (see takeReport and ChatSidePanel).
 //
 // React's Profilers time the conversation and the text box apart, for the Performance
 // page to show which renders as you type (see recordRender).
@@ -246,9 +251,10 @@ export function ClaudeInput({
   // The messages waiting their turn, the next first: each { id, text, files,
   // permissionMode, pick }, as the text box handed it over.
   const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? []);
-  // Whether the side panel at the chat's right is open (see ChatSidePanel): closed until
-  // you open it.
-  const [sidePanelOpen, setSidePanelOpen] = useState(() => sessionStore.kept(tabId, 'sidePanel') ?? false);
+  // Whether the side panel at the chat's right is open (see ChatSidePanel), or closed once
+  // you've closed it, from the first time it opens, and closed until then (see
+  // SidePanelOpening).
+  const [sidePanel, setSidePanel] = useState(() => sessionStore.kept(tabId, 'sidePanel'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
   // The ID of the claude run working now (see ClaudeInput.main.ts), which messages can
@@ -281,12 +287,17 @@ export function ClaudeInput({
   // you closed goes nowhere.
   const [rollback, setRollback] = useState<AskedRollback | null>(null);
   const rollbackAsks = LatestAsk.useLatestAsk();
-  // The run working now and the messages, as of the last change, for the run events.
+  // The run working now, the messages and the artifacts, as of the last change, for the
+  // run events.
   const runIdNow = useRef<string | null>(null);
   const messagesNow = useRef(messages);
   useLayoutEffect(() => {
     messagesNow.current = messages;
   }, [messages]);
+  const artifactsNow = useRef(artifacts);
+  useLayoutEffect(() => {
+    artifactsNow.current = artifacts;
+  }, [artifacts]);
   // False once the chat has gone, so a run it started no longer reports to the page.
   const alive = useRef(true);
   useEffect(() => {
@@ -503,8 +514,17 @@ export function ClaudeInput({
     else if (event.type === 'background') updateBackgroundCall(event.call);
     else if (event.type === 'busy') setClaudeBusy(event.busy);
     else if (event.type === 'replayed') setCaughtUp(true);
-    else if (event.type === 'artifact') setArtifacts((list) => ChatArtifacts.withReport(list, event.artifact));
+    else if (event.type === 'artifact') takeReport(event.artifact);
   });
+
+  // A commit or pull request Claude reported (reported), taken into the chat's artifacts.
+  // A new one opens the side panel, unless you've closed it (see SidePanelOpening), and
+  // lights up in it as it arrives (see ArtifactList).
+  function takeReport(reported: ReportedArtifact) {
+    const earlier = artifactsNow.current;
+    setSidePanel((panel) => SidePanelOpening.withReport(panel, earlier, reported));
+    setArtifacts((list) => ChatArtifacts.withReport(list, reported));
+  }
 
   // claude's session ID is taken from an answer before the answer is added to the
   // messages, so what's handed over has the newest, and a fork's forkFrom goes once it's
@@ -530,13 +550,13 @@ export function ClaudeInput({
     sessionStore.keep(tabId, 'queue', queue);
   }, [queue]);
 
-  // So is whether the side panel is open.
+  // So is whether the side panel is open, from the first time it opens.
   useEffect(() => {
-    sessionStore.keep(tabId, 'sidePanel', sidePanelOpen);
-  }, [sidePanelOpen]);
+    if (sidePanel) sessionStore.keep(tabId, 'sidePanel', sidePanel);
+  }, [sidePanel]);
 
   function toggleSidePanel() {
-    setSidePanelOpen((open) => !open);
+    setSidePanel(SidePanelOpening.toggled);
   }
 
   // Once Claude stops working, the next queued message goes, unless you're editing it:
@@ -824,7 +844,7 @@ export function ClaudeInput({
                 </div>
               </motion.div>
             </div>
-            <ChatSidePanel open={sidePanelOpen} artifacts={artifacts} onToggle={toggleSidePanel} />
+            <ChatSidePanel open={SidePanelOpening.isOpen(sidePanel)} artifacts={artifacts} onToggle={toggleSidePanel} />
           </div>
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't

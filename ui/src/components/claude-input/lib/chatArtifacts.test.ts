@@ -66,6 +66,22 @@ test("a pull request reported again by its address takes the first's place", () 
   assert.deepEqual(artifacts, [FIX, { ...PULL_REQUEST, draft: true }]);
 });
 
+test('a chat has the commits and pull requests reported in it, however they are reported again, and not others', () => {
+  // Given
+  const reports: ReportedArtifact[] = [
+    { kind: 'commit', sha: '3f2a9c1e5b7d', reportedAt: 5_000 },
+    { ...PULL_REQUEST, draft: true },
+    { kind: 'commit', sha: 'b71e04d', reportedAt: 6_000 },
+    { kind: 'pull_request', url: 'https://github.com/owner/repo/pull/129', reportedAt: 7_000 },
+  ];
+
+  // When
+  const held = reports.map((report) => ChatArtifacts.has([FIX, PULL_REQUEST], report));
+
+  // Then
+  assert.deepEqual(held, [true, true, false, false]);
+});
+
 test('every report of an artifact has the same key, a commit by its hash cut short and a pull request by its address', () => {
   // Given
   const reports: ReportedArtifact[] = [FIX, { ...FIX, sha: '3f2a9c1e5b7d', reportedAt: 9_000 }, PULL_REQUEST, { ...PULL_REQUEST, title: 'Fix it' }];
