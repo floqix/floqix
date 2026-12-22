@@ -44,10 +44,10 @@ A test makes its folders and starts the app in them (`AppFolders.make(t).startAp
 
 The classes in `lib/` that the tests use have tests of their own beside them, such as `lib/png/pngRows.test.ts`, for what the app's tests can't show: the screenshot's test decodes the kept screenshot and the new one with the same code, so it can't tell a PNG read wrongly in both. They don't start the app, and `npm test` runs them too.
 
-Its files:
+Its files, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
 - `*.test.ts`: the tests.
-- `lib/app/`: the app, as a test uses it (`app.ts`), which hands how each thing is done to the classes beside it, which only it uses:
+- `lib/app/`: the app, as a test uses it (`app.ts`), which hands how each thing is done to the classes beside it:
   - `app-process/`: starts it and keeps what it prints (`appProcess.ts`), with the environment it runs in (`appEnvironment.ts`), and how it finds Electron, downloading it one test file at a time (`electronExecutable.ts`).
   - `dev-tools/`: the connection to the page (`devTools.ts`), with the ids of its calls (`idSource.ts`).
   - `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `stillness.ts` says when the page has stopped changing, `wait.ts` waits, `timeLimit.ts` gives up on what should come soon, and `appCoverage.ts` saves the page's coverage.
