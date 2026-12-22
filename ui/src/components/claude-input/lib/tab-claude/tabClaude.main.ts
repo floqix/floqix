@@ -112,7 +112,7 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ModelSettings } from '../../modelSettings.main.ts';
 import { FileLinks } from '../../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
-import { ArtifactServer } from '../artifactServer.main.ts';
+import { ArtifactServer } from './artifactServer.main.ts';
 import type { ClaudeCli } from '../claudeCli.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';

@@ -15,7 +15,7 @@
 // mcp__floqix__report_artifact.
 //
 // Every chat's claude starts with the server (see args, among TabClaude's in
-// tab-claude/tabClaude.main.ts, beside this file), and TabClaude hands the server each of
+// tabClaude.main.ts, beside this file), and TabClaude hands the server each of
 // its messages (see handles and answer). Each artifact Claude reports goes to the chat's
 // page as a run event of type artifact, with when (see RunEvent in src/lib/bridge.ts),
 // which the chat keeps with its conversation and its side panel shows, and is kept for a
@@ -23,7 +23,7 @@
 // own skill, harness, tells Claude when to report (see plugin/CLAUDE.md in the app's
 // folder).
 import path from 'node:path';
-import type { Artifact } from '../../../lib/bridge.ts';
+import type { Artifact } from '../../../../lib/bridge.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
 import type { McpMessageRequest } from './interfaces/McpMessageRequest.main.ts';
 

@@ -147,9 +147,10 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   it isn't done while anything works on in the background.
 // - 'replayed': all the main process has of the tab's runs has been told.
 // - 'artifact': something Claude made, as it reported it (see ArtifactServer in
-//   claude-input/lib/artifactServer.main.ts), with when, for the chat to keep and its side
-//   panel to show: as Claude reports it, and again for a chat taking up its runs (see
-//   'claude:replay-runs'), which takes in one it already has in place of the one it has.
+//   claude-input/lib/tab-claude/artifactServer.main.ts), with when, for the chat to keep
+//   and its side panel to show: as Claude reports it, and again for a chat taking up its
+//   runs (see 'claude:replay-runs'), which takes in one it already has in place of the
+//   one it has.
 export type RunEvent =
   | { type: 'step'; runId: string; step: Step }
   | { type: 'background'; call: ToolStep }
@@ -169,7 +170,7 @@ export type RunEvent =
   | { type: 'replayed' }
   | { type: 'artifact'; artifact: ReportedArtifact };
 
-// ---- What Claude made in a chat (see artifactServer.main.ts in claude-input/lib/) -------
+// ---- What Claude made in a chat (see ArtifactServer in claude-input/lib/tab-claude/) ----
 
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
