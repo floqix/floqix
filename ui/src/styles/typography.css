@@ -140,9 +140,9 @@
      components/SetupSnippet.tsx (the shell's name over the snippet), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
-     CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it, with
-     tabular-nums) and PullRequestCard.tsx (the lines under a pull request's title,
-     its branches in font-mono). */
+     commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
+     with tabular-nums) and PullRequestCard.tsx (the lines under a pull request's
+     title, its branches in font-mono). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -157,7 +157,9 @@
      the line under the name of an option in a menu.
      In this repo: the five option files in
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
-     (what each permission mode does, under its name). */
+     (what each permission mode does, under its name), and
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
+     (why a commit's menu can't open it on GitHub yet, under the rows it greys out). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
 
@@ -418,8 +420,8 @@
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/:
      ArtifactList.tsx (what will show there, while there's nothing yet), and
-     components/CommitRow.tsx and components/PullRequestCard.tsx (a commit's title,
-     and a pull request's, font-medium). */
+     components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
+     commit's title, and a pull request's, font-medium). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 

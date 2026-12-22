@@ -1,6 +1,7 @@
 // How the app's menus look, for Radix's ContextMenu and DropdownMenu alike: a tab's
-// right-click menu (TabMenu), a project's "⋯" menu (ProjectMenu) and the menu of more
-// ways to allow under a permission prompt's Allow (PermissionPrompt). Tailwind only
+// right-click menu (TabMenu), a project's "⋯" menu (ProjectMenu), the menu of more ways
+// to allow under a permission prompt's Allow (PermissionPrompt) and a commit's menu in
+// the chat's side panel (CommitRow). Tailwind only
 // finds class names written out in full, so keep them whole. A panel is PANEL, or
 // PANEL_EDGED over the chat. A row takes MENU_ROW and one of its colours, joined with a
 // space; none of them sets what another does.
@@ -32,6 +33,11 @@ export class MenuStyles {
   static readonly ROW_GREY =
     'text-muted-foreground focus:text-foreground [&_svg]:text-muted-foreground focus:[&_svg]:text-foreground';
   static readonly ROW_RED = 'text-destructive focus:text-destructive [&_svg]:text-destructive focus:[&_svg]:text-destructive';
+
+  // Light grey, icon and all, for a row that can't be chosen yet, which the keyboard
+  // passes over, such as a commit's Open on GitHub until it's pushed, with a note under
+  // it that says why.
+  static readonly ROW_UNAVAILABLE = 'text-passive [&_svg]:text-passive';
 
   // The hairline between groups of rows, at 8% black, out to the panel's edges.
   static readonly SEPARATOR = '-mx-1 my-1 h-px bg-border';
