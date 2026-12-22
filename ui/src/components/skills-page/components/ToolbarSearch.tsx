@@ -2,20 +2,22 @@ import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { Search } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 
-// The search over the Skills page's list: a quiet search icon, which opens a field for
-// the words to look for in the skills' names, what they're for and where they are
-// (query, reported through onQueryChange). The field stays while it has words; Escape
-// clears it and goes back to the icon.
+// The search over the Skills page's open tab, which says what it searches (label), such
+// as "Search skills": a quiet search icon, which opens a field for the words to look for
+// in the names in the list, what each is for and where it is (query, reported through
+// onQueryChange). The field stays while it has words; Escape clears it and goes back to
+// the icon.
 //
 // Its look: the quiet icon button, which turns into a 192px field with the icon inside
 // it at the left, in faint grey, 28px tall, with 8px corners and the field's 2% fill,
 // its edge showing while it has focus.
 interface ToolbarSearchProps {
+  label: string;
   query: string;
   onQueryChange: (query: string) => void;
 }
 
-export function ToolbarSearch({ query, onQueryChange }: ToolbarSearchProps) {
+export function ToolbarSearch({ label, query, onQueryChange }: ToolbarSearchProps) {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -41,7 +43,7 @@ export function ToolbarSearch({ query, onQueryChange }: ToolbarSearchProps) {
 
   if (!open && !query) {
     return (
-      <IconButton ref={toggleRef} label="Search skills" tooltip="Search skills" onClick={handleOpen}>
+      <IconButton ref={toggleRef} label={label} tooltip={label} onClick={handleOpen}>
         <Search size={14} aria-hidden="true" />
       </IconButton>
     );
@@ -56,8 +58,8 @@ export function ToolbarSearch({ query, onQueryChange }: ToolbarSearchProps) {
       />
       <input
         type="search"
-        aria-label="Search skills"
-        placeholder="Search skills"
+        aria-label={label}
+        placeholder={label}
         // The field only shows once you've asked to search, so it takes the typing.
         autoFocus
         value={query}
