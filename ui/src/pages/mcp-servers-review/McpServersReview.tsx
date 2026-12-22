@@ -8,8 +8,54 @@ import { TabbedDemo } from './components/TabbedDemo';
 export const review: Review = {
   title: 'MCP servers on the Skills page',
   intro:
-    "Besides skills, Claude Code gives Claude MCP servers: programs and web services that each give Claude tools, such as GitHub's or a browser's. The Skills page lists only skills today. Each option lists MCP servers there too: yours, which Claude Code reads from your settings, a project's .mcp.json and your claude.ai account; and the ones that come with Floqix, its system MCP servers, such as floqix, which gives Claude the tool to show what it made in the chat's side panel. As system skills are, they're folded away under a quiet line until you ask for them. The rows and the details are the same in every option, and only where the servers go differs: a server's row says how many tools it gives Claude, or what stops it, and its details list its tools and say how it runs. Click a row for its details, unfold the system lines and try the search. The servers are made up, and Add, Sign in, Try again and Remove do nothing here.",
-  research: [],
+    "Besides skills, Claude Code gives Claude MCP servers: programs and web services that each give Claude tools, such as GitHub's or a browser's. The Skills page lists only skills today. Each option lists MCP servers there too: yours, which Claude Code reads from your settings, a project's .mcp.json and your claude.ai account; and the ones that come with Floqix, its system MCP servers, such as floqix, which gives Claude the tool to show what it made in the chat's side panel. As system skills are, they're folded away under a quiet line until you ask for them. The rows and the details are the same in every option, and only where the servers go differs: a server's row says how many tools it gives Claude, or what stops it, and its details list its tools and say how it runs. Click a row for its details, unfold the system lines and try the search. The servers are made up, and Add, Sign in, Try again and Remove do nothing here. None of the products below folds away what it comes with, as the Skills page folds its system skills: Codex and JetBrains Air mark theirs System or Bundled, Grok Build lists its own beside yours, and Goose lets you turn its built-in servers off. The closest is Claude Code, which collapses the claude.ai connectors you've never signed in to behind a row. Each option keeps the folded line you picked for system skills. Some products, such as Goose and Codex, also let you turn a server off without removing it. These rows leave that out, as a skill's row has no switch either, and it can come later.",
+  research: [
+    {
+      name: 'Claude',
+      what: 'One Plugins page replaces the separate Skills, Connectors and Plugins tabs. Each card shows which type it is, and quick filters narrow the list to skills or to connectors.',
+      url: 'https://support.claude.com/en/articles/17740565',
+    },
+    {
+      name: 'Claude Code',
+      what: '/mcp lists the MCP servers, each with its state, and the tool count next to each connected one. The claude.ai connectors you never signed in to are collapsed behind a Show unused connectors row.',
+      url: 'https://code.claude.com/docs/en/mcp',
+    },
+    {
+      name: 'VS Code',
+      what: 'Its Agent Customizations editor, Chat: Open Customizations, has a tab for each kind of customization, among them Agent Skills, MCP Servers, Custom Agents, Hooks and Tools.',
+      url: 'https://code.visualstudio.com/docs/agent-customization/overview',
+    },
+    {
+      name: 'Devin Desktop',
+      what: 'The Customize page in its Agents window has tabs for Plugins, Skills, MCPs, Hooks, Rules and Subagents.',
+      url: 'https://docs.devin.ai/desktop/cascade/mcp',
+    },
+    {
+      name: 'Grok Build',
+      what: 'The skills that come with it appear alongside the skills you add yourself, rather than apart.',
+      url: 'https://docs.grok.com/build/agents-window/skills',
+    },
+    {
+      name: 'Codex',
+      what: 'In the ChatGPT desktop app, Skills is a page in the sidebar, where the skills that come with Codex are marked System, beside your Personal ones: bundled with Codex and on by default. MCP servers are elsewhere, under Settings › MCP servers, which shows which are on and which need you to sign in.',
+      url: 'https://learn.chatgpt.com/docs/build-skills',
+    },
+    {
+      name: 'Goose',
+      what: "Its extensions are MCP servers, on one Extensions page, and the built-in ones, such as Developer, Computer Controller and Memory, can be turned on or off there.",
+      url: 'https://goose-docs.ai/docs/getting-started/using-extensions',
+    },
+    {
+      name: 'Zed',
+      what: "MCP servers have a page of their own in its settings, under AI, with a dot by each server that turns green while it's active.",
+      url: 'https://zed.dev/docs/ai/mcp',
+    },
+    {
+      name: 'JetBrains Air',
+      what: 'Skills and MCP servers have separate pages in its settings. Its servers are grouped under Your servers, From plugins and Provisioned by your organization, and the skills that come with it are listed under Bundled skills, each tagged Bundled.',
+      url: 'https://www.jetbrains.com/help/air/air-in-ides-extend-agent-capabilities.html',
+    },
+  ],
   options: [
     {
       letter: 'A',
@@ -27,6 +73,7 @@ export const review: Review = {
         'The search finds only what the open tab lists.',
         'Skills over a Skills tab says the same word twice.',
       ],
+      basis: "VS Code's Agent Customizations editor and Devin Desktop's Customize page, a tab for each kind, with the tabs drawn as the Add a host popup draws its own",
     },
     {
       letter: 'B',
@@ -41,10 +88,12 @@ export const review: Review = {
         'Each section works as the page does today, folded system line and all.',
       ],
       cons: [
-        "With many skills, the servers start far down the page, out of sight until you scroll.",
+        'With many skills, the servers start far down the page, out of sight until you scroll.',
         'Two folded lines, one at the end of each section.',
         'Skills over a Skills section says the same word twice.',
+        'Claude, VS Code and Devin Desktop, which put both kinds on one page, use tabs or one filtered list rather than sections.',
       ],
+      basis: 'JetBrains Air, which heads the groups on its pages, such as Your servers and Bundled skills, and the sections of the Settings and Performance pages',
     },
     {
       letter: 'C',
@@ -62,6 +111,7 @@ export const review: Review = {
         'A skill and a server work differently, one loaded and one connected, and the list blurs that.',
         'Add takes two clicks, through its menu.',
       ],
+      basis: "Claude's Plugins page, one list of skills, connectors and plugins, each card showing its type, with quick filters",
     },
     {
       letter: 'D',
@@ -79,10 +129,11 @@ export const review: Review = {
         'One kind at a time, as in A.',
         'Two tabs make a short column for the room it takes.',
       ],
+      basis: 'The Settings page, and the settings of Zed and JetBrains Air, where MCP servers and skills each have a page of their own',
     },
   ],
   recommendation:
-    "B, a section for each. You asked for MCP servers along with the skills, and B shows both at once: a server that can't connect, or needs you to sign in, is there when you open the page rather than behind a tab, and one search finds either kind. Each section is the page you have today, with its own Add and its folded system line, so nothing about skills changes. If the servers end up far down under many skills, a section's heading could fold its list away, as the sidebar's headings do. And if the page later takes more of what Claude Code has, such as subagents and hooks, D's tabs down the left are the way to grow it.",
+    "A, tabs across the top. It's how VS Code and Devin Desktop put skills and MCP servers on one page, and it keeps each kind's page as you have it today: its own search, its own Add, which works differently for each, and its system line folded away at the end. However many skills you add, the servers are a click away, and the amber dot keeps one that needs a look from hiding behind its tab. If you'd rather see both at once, B does that, at the cost of a longer page. And if the page later takes much more of what Claude Code has, such as subagents, hooks and plugins, D's tabs down the left are the way to grow it, as Settings has them.",
   wide: true,
 };
 
