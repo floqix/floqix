@@ -4,7 +4,7 @@
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app.ts';
 import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 

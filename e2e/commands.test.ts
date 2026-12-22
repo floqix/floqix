@@ -4,7 +4,7 @@
 // ui/src/components/claude-input/ and its components' notes).
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;

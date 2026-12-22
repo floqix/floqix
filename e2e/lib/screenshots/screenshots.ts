@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DiffPicture } from './diffPicture.ts';
-import { Pieces } from './pieces.ts';
-import { Png, type Image } from './png/png.ts';
+import { Pieces } from '../pieces.ts';
+import { Png, type Image } from '../png/png.ts';
 
 // Checks a screenshot against the one kept in screenshots/ for this operating system, as
 // each system draws text, and the app's title bar, in its own way. When there's none to
@@ -10,8 +10,8 @@ import { Png, type Image } from './png/png.ts';
 // where they differ, and the check fails. If the app looks as it should in the new one,
 // it goes into screenshots/ in place of the old (see e2e/CLAUDE.md).
 export class Screenshots {
-  private static readonly KEPT = path.join(import.meta.dirname, '..', 'screenshots');
-  private static readonly RESULTS = path.join(import.meta.dirname, '..', 'results');
+  private static readonly KEPT = path.join(import.meta.dirname, '..', '..', 'screenshots');
+  private static readonly RESULTS = path.join(import.meta.dirname, '..', '..', 'results');
   // How far each of a pixel's channels may be from the kept screenshot's, out of 255,
   // with the pixel still counted as the same, for the slight differences in how the
   // edges of text and shapes are smoothed from one computer to another.

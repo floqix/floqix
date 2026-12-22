@@ -9,7 +9,7 @@ import { Keyboard } from './keyboard.ts';
 import { Mouse } from './mouse.ts';
 import { PageElements, type Target } from './pageElements.ts';
 import { PageScreenshots } from './pageScreenshots.ts';
-import { Screenshots } from './screenshots.ts';
+import { Screenshots } from './screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
 
 // The app, as a test uses it: started in folders of its own (see AppFolders) and hidden,

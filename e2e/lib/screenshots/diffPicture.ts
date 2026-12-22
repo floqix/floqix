@@ -1,5 +1,5 @@
-import { Pieces } from './pieces.ts';
-import type { Image } from './png/png.ts';
+import { Pieces } from '../pieces.ts';
+import type { Image } from '../png/png.ts';
 
 // A picture of where a screenshot differs from the one kept, made a pixel at a time, for
 // results/ when the two differ: the kept one, faded, with each pixel that differs in red.

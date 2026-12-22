@@ -6,7 +6,7 @@
 // docker or ssh.
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/appFolders.ts';
-import { Screenshots } from './lib/screenshots.ts';
+import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
