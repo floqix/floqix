@@ -11,7 +11,7 @@ import { WhereMarkDemo } from './components/WhereMarkDemo';
 export const review: Review = {
   title: 'Opening a commit on GitHub once it’s pushed',
   intro:
-    'The side panel lists each commit Claude makes in a chat, as Claude reports it: its hash, title and branch. You’re to be able to open a commit on GitHub once it’s pushed, and later to view any commit on this computer, pushed or not, so a commit’s line needs room for both. In every option below, a click on the line is for viewing the commit here, as every git tool we looked at keeps that click for its own view of a commit; the demos stand in for that view by listing what the commit changed. The options differ in how a line says whether its commit is on GitHub yet, and where you open it there. Each demo plays the same session at the panel’s starting width: Claude commits a fix and a test, pushes them and opens a pull request, then commits a fix for a failing check and pushes that too. It opens with that last commit not pushed yet, so both kinds show. Next and Back step through it, Start over goes back to the empty panel, and a commit lights up as it arrives and again as it’s pushed. Nothing opens: a line under each demo says what a click would have opened. Claude doesn’t say whether a commit is pushed, so the app would ask git, in the commit’s folder, whether a remote branch holds it (git branch -r --contains), as Claude reports the commit, after each git push Claude runs and when the chat opens. That takes no network, as git moves its copy of a branch as it pushes it, and it names the remote, whose address, with /commit/ and the hash, opens the commit. For a chat on a host, the host server would ask git there.',
+    'The side panel lists each commit Claude makes in a chat, as Claude reports it: its hash, title and branch. You’re to be able to open a commit on GitHub once it’s pushed, and later to view any commit on this computer, pushed or not, so a commit’s line needs room for both. In every option below, a click on the line is for viewing the commit here, as every git tool we looked at keeps that click for its own view of a commit; the demos stand in for that view by listing what the commit changed. The options differ in how a line says whether its commit is on GitHub yet, and where you open it there. Each demo plays the same session at the panel’s starting width: Claude commits a fix and a test, pushes them and opens a pull request, then commits a fix for a failing check and pushes that too. It opens with that last commit not pushed yet, so both kinds show. Next and Back step through it, Start over goes back to the empty panel, and a commit lights up as it arrives and again as it’s pushed. Nothing opens: a line under each demo says what a click would have opened. Claude doesn’t say whether a commit is pushed, so the app would ask git, in the commit’s folder, whether a remote branch holds it (git branch -r --contains), as Claude reports the commit, after each git push Claude runs and when the chat opens. That takes no network, as git moves its copy of a branch as it pushes it, and it names the remote, whose address, with /commit/ and the commit’s full hash, opens the commit. For a chat on a host, the host server would ask git there.',
   research: [
     {
       name: 'GitHub Desktop’s history',
@@ -20,8 +20,13 @@ export const review: Review = {
     },
     {
       name: 'GitHub Desktop’s commit menu',
-      what: 'View on GitHub sits in a commit’s right-click menu, after Copy SHA, greyed out until the commit is pushed: the only tool we found that holds the link back until then.',
+      what: 'View on GitHub sits in a commit’s right-click menu, after Copy SHA, greyed out until the commit is pushed.',
       url: 'https://github.com/desktop/desktop/blob/562197e57fb7aba8451a734a0a11ad19fe5f51f7/app/src/ui/history/commit-list.tsx#L861-L865',
+    },
+    {
+      name: 'Sapling’s Interactive Smartlog',
+      what: 'A commit’s right-click menu has Copy Commit Hash for any commit, View Changes in Commit, which shows it locally, for a draft, one that isn’t public yet, and Browse Repo At This Commit, which opens it on the web, only once it’s public. A commit with a pull request has a badge in the colour of its state, which opens it on GitHub.',
+      url: 'https://github.com/facebook/sapling/blob/main/addons/isl/src/Commit.tsx',
     },
     {
       name: 'GitLens',
@@ -68,6 +73,41 @@ export const review: Review = {
       what: 'Since its Windows 1.86, buttons in a commit’s details open it in the browser.',
       url: 'https://fork.dev/releasenoteswin',
     },
+    {
+      name: 'GitHub’s list of commits',
+      what: 'Each row’s title opens the commit, and at its end are the hash, cut to seven characters, which opens it too, Copy full SHA, and Browse repository at this point.',
+      url: 'https://github.com/react/react/commits/main',
+    },
+    {
+      name: 'GitHub’s page for a commit',
+      what: '/commit/ takes a hash cut short while it’s unambiguous, so a link to keep should have the full one. A commit no branch holds any more still opens, under a yellow warning: “This commit does not belong to any branch on this repository, and may belong to a fork outside of the repository.”',
+      url: 'https://github.com/react/react/commit/6a1d495d7b3471a4c3970540c97d0ed74bc374a3',
+    },
+    {
+      name: 'Sentry’s releases',
+      what: 'Each commit’s row ends in “<author> committed <hash>”, the hash a link to the commit on its host, and plain text where Sentry has no link for the host. View Pull Request sits at the row’s right when there’s one.',
+      url: 'https://github.com/getsentry/sentry/blob/master/static/app/views/explore/releases/detail/commitsAndFiles/releaseCommit.tsx',
+    },
+    {
+      name: 'Slack’s GitHub app',
+      what: 'Its last public source posts “3 new commits pushed to <branch>”, then a line for each commit: its hash in code style, linking to the commit, and the first line of its message.',
+      url: 'https://github.com/integrations/slack/blob/69fc209056b174bc1f96b74f98d4b94fa687a16f/lib/messages/push.js',
+    },
+    {
+      name: 'Netlify',
+      what: 'Each deploy a commit set off shows the commit’s hash, which opens it on GitHub, GitLab or Bitbucket.',
+      url: 'https://www.netlify.com/blog/2021/12/25/seeing-what-triggered-a-build-for-confidence-in-each-commit/',
+    },
+    {
+      name: 'Claude Code’s desktop app and web',
+      what: 'Show a session’s changes as a whole, such as +42 −18, which open its diff, and its pull request once there is one, but list no commits. On the web the card shows once Claude has pushed.',
+      url: 'https://code.claude.com/docs/en/desktop',
+    },
+    {
+      name: 'Conductor',
+      what: 'Tells whether a branch has commits GitHub doesn’t, as ahead, and offers the next step, such as Create PR, but lists no commits and links none. Nor do Codex, Grok Build or VS Code’s Agents window.',
+      url: 'https://www.conductor.build/changelog/0.57.0-sync-agent-configs',
+    },
   ],
   options: [
     {
@@ -76,15 +116,15 @@ export const review: Review = {
       summary:
         'Once a commit is pushed, its hash turns into a link, in the blue and underline of the app’s links, which opens the commit on GitHub. Until then the hash stays grey, as it is today. A click anywhere else on the line opens the commit on this computer, and Copy hash stays at its end.',
       Demo: HashLinkDemo,
-      basis: 'lazygit’s hashes, coloured by where each commit is',
+      basis: 'GitHub’s own list of commits, Sentry, Slack and Netlify, which link a commit by its hash, and Sentry’s plain hash where it has nothing to link to',
       pros: [
         'Adds nothing to the line: the hash it already shows becomes the way to GitHub.',
+        'The web’s way: GitHub’s own list, Sentry, Slack and Netlify open a commit from its hash.',
         'Shows what’s pushed down the whole list without pointing at anything.',
-        'A link reads as one at once, in the blue of the app’s other links.',
       ],
       cons: [
+        'Sits at the start of the line, where you’d click to open the commit here, so a click a little to the left goes to GitHub instead.',
         'Only a colour and an underline tell a pushed commit from one that isn’t, and nothing says why a hash is grey.',
-        'A target seven characters wide, beside a line that does something else when clicked.',
         'A blue hash on most lines, as most sessions end with everything pushed, pulls the eye from the titles.',
       ],
     },
@@ -166,7 +206,7 @@ export const review: Review = {
       summary:
         'The line stays as it is today, with a ⋯ among its buttons; it and a right-click anywhere on the line open the same menu: Open on GitHub and Copy link, greyed out under “Not pushed yet” until the commit is pushed, then Copy hash. A click on the line opens the commit on this computer. It can go with any of the others, which say at a glance what’s pushed.',
       Demo: MenuDemo,
-      basis: 'GitHub Desktop’s View on GitHub, greyed out until a commit is pushed, and the commit menus of VS Code, GitLens, JetBrains IDEs and GitButler',
+      basis: 'GitHub Desktop’s View on GitHub, greyed out until a commit is pushed, Sapling’s Browse Repo, offered once a commit is public, and the commit menus of VS Code, GitLens, JetBrains IDEs and GitButler',
       pros: [
         'Where nearly every desktop git tool puts it, so it’s where people look.',
         'Room for what comes later, such as reverting a commit, without crowding the line.',
@@ -180,6 +220,6 @@ export const review: Review = {
     },
   ],
   recommendation:
-    'B, with F’s menu. Every git tool we looked at keeps a click on a commit for its own view of it and puts GitHub a step aside, and B does that in the fewest steps: GitHub one click away beside Copy hash, as GitLens has it on the line. Its arrow marks only what’s left to push, as GitHub Desktop’s does, which is what you look for once Claude says it’s done, and the list goes quiet once everything is pushed, as most sessions end. F’s menu then gathers Open on GitHub, Copy link and Copy hash under a right-click, where most desktop tools put them, with room for what viewing a commit here brings. If you’d rather see what’s on GitHub without pointing at anything, A shows it with nothing added to the line. Of the tools we looked at, only GitHub Desktop holds the link back until a commit is pushed; VS Code checks only once you click, and the rest offer it for any commit, which for one that isn’t pushed opens a page GitHub doesn’t have. Asking git first avoids that. Whichever you pick, a commit on a remote other than GitHub would say Open in browser, as the pull request’s card does, and a repository with no remote would show no arrow, as there’s nowhere to push.',
+    'B, with F’s menu. The web apps that list commits, GitHub’s own, Sentry, Slack and Netlify, link each by its hash, as A does, but they have no view of a commit to open but GitHub’s. The desktop git tools, which have their own, keep a click on a commit for it and put GitHub a step aside, and so will the panel once commits open here. B does that in the fewest steps: GitHub one click away beside Copy hash, as GitLens has it on the line, at the line’s far end, away from where you click to open the commit. Its arrow marks only what’s left to push, as GitHub Desktop’s does, which is what you look for once Claude says it’s done, and the list goes quiet once everything is pushed, as most sessions end. F’s menu then gathers Open on GitHub, Copy link and Copy hash under a right-click, where most desktop tools put them, with room for what viewing a commit here brings. If you’d rather reach GitHub without pointing at anything, A is the web’s way, and B’s arrow can go with it, to say why a hash is grey. Of the git tools we looked at, only GitHub Desktop holds the link back until a commit is pushed, and Sapling until it’s public; the rest offer it for any commit, which for one that isn’t pushed opens a page GitHub doesn’t have. Asking git first avoids that. None of the agent apps we looked at lists a session’s commits with links at all. Whichever you pick, a commit on a remote other than GitHub would say Open in browser, as the pull request’s card does, and a repository with no remote would show no arrow, as there’s nowhere to push.',
   wide: true,
 };
