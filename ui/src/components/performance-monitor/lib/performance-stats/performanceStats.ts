@@ -4,13 +4,13 @@
 // runs it in Node, which doesn't know the @/ alias, so it imports by path, and takes
 // what pagePerformance.ts measures by the fields it reads (see TimedInteraction, Frame
 // and Render below), as that file needs the page's types, which Node's checks don't have.
-import type { ChannelTraffic, ProcessReading, Tab } from '../../lib/bridge.ts';
-import type { TimedInteraction } from './lib/interfaces/TimedInteraction.ts';
-import type { Frame } from './lib/interfaces/Frame.ts';
-import type { Render } from './lib/interfaces/Render.ts';
-import type { KeySummary } from './lib/interfaces/KeySummary.ts';
-import type { ChannelRow } from './lib/interfaces/ChannelRow.ts';
-import { ScriptTotal } from './lib/scriptTotal.ts';
+import type { ChannelTraffic, ProcessReading, Tab } from '../../../../lib/bridge.ts';
+import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
+import type { Frame } from './interfaces/Frame.ts';
+import type { Render } from './interfaces/Render.ts';
+import type { KeySummary } from './interfaces/KeySummary.ts';
+import type { ChannelRow } from '../interfaces/ChannelRow.ts';
+import { ScriptTotal } from './scriptTotal.ts';
 
 export class PerformanceStats {
   // How long a key takes to show before it feels slow, and slower, in ms: under 50ms

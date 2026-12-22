@@ -2,7 +2,7 @@ import { MonitorRow, type Tone } from '@/components/performance-monitor/componen
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { ChannelRow } from '@/components/performance-monitor/lib/interfaces/ChannelRow';
 import type { ChannelTraffic, PerformanceReading } from '@/lib/bridge';
 

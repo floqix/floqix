@@ -3,7 +3,7 @@ import { MonitorRow, TONE_TEXT, type Tone } from '@/components/performance-monit
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { Interaction } from '@/lib/interfaces/Interaction';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 

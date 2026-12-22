@@ -2,8 +2,8 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ChannelTraffic } from '../../lib/bridge.ts';
-import type { TimedInteraction } from './lib/interfaces/TimedInteraction.ts';
+import type { ChannelTraffic } from '../../../../lib/bridge.ts';
+import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
 import { PerformanceStats } from './performanceStats.ts';
 
 function key(ms: number, waiting = 0, handling = 0) {

@@ -1,6 +1,6 @@
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { Tab } from '@/lib/bridge';
 import type { PageNow } from '@/lib/interfaces/PageNow';
 

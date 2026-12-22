@@ -1,6 +1,6 @@
 import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
-import { PerformanceStats } from '@/components/performance-monitor/performanceStats';
+import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
 
 // What each command-line switch that costs speed does (see COSTLY_SWITCHES in

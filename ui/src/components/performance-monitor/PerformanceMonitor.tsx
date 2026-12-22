@@ -12,7 +12,7 @@ import { RendersSection } from './components/renders-section/RendersSection';
 import { SetupSection } from './components/SetupSection';
 import { TypingSection } from './components/TypingSection';
 import { MonitorReadings } from './lib/monitorReadings';
-import { PerformanceStats } from './performanceStats';
+import { PerformanceStats } from './lib/performance-stats/performanceStats';
 
 // The Performance page, which takes the chat's place in the panel beside the sidebar
 // while it's open (see PerformanceRow in the sidebar): what could make the app slow,
