@@ -1,5 +1,5 @@
 import { DangerTriangle } from '@mynaui/icons-react';
-import { EffortLevels } from '../../../lib/effortLevels';
+import { EffortLevels } from '../lib/effortLevels';
 
 // The amber triangle beside the Max effort level, on the effort button and its row in the
 // menu: caution amber, Myna's triangle at 13px, cropped and thinned as the permission
