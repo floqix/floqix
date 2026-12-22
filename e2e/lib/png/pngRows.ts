@@ -1,4 +1,4 @@
-import { Pieces } from './pieces.ts';
+import { Pieces } from '../pieces.ts';
 
 // The rows of a PNG's image, from its image data once inflated, for Png.decode to copy
 // into the image's pixels one after another. Each row is a byte that names its filter,

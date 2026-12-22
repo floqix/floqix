@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DiffPicture } from './diffPicture.ts';
 import { Pieces } from './pieces.ts';
-import { Png, type Image } from './png.ts';
+import { Png, type Image } from './png/png.ts';
 
 // Checks a screenshot against the one kept in screenshots/ for this operating system, as
 // each system draws text, and the app's title bar, in its own way. When there's none to

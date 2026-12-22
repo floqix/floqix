@@ -1,5 +1,5 @@
 import zlib from 'node:zlib';
-import { Pieces } from './pieces.ts';
+import { Pieces } from '../pieces.ts';
 import { PngChunks } from './pngChunks.ts';
 import { PngRows } from './pngRows.ts';
 
