@@ -1,15 +1,12 @@
 import type { Review } from '@/lib/interfaces/Review';
-import { BothAddressesDemo } from './components/BothAddressesDemo';
-import { InternetAddressDemo } from './components/InternetAddressDemo';
-import { NameDemo } from './components/NameDemo';
+import { HostLineDemo } from './components/host-line-demo/HostLineDemo';
 
 // The design review of how Add a host splits the line a host's snippet printed into its
-// address, its port and its key, and which address the field starts with (see
-// src/pages/CLAUDE.md).
+// address, its port and its key (see src/pages/CLAUDE.md).
 export const review: Review = {
   title: "Splitting a host's line into its address, port and key",
   intro:
-    "As you asked, pasting the line a host's snippet printed into Add a host now splits it in place: the Address field keeps only the address, a Port field comes in beside it, and under them shows the SSH key the app will trust there, with the user it signs in as, for you to check. You can change the address and the port, as a host behind a router, or one you reach some other way, needs, and the app then reaches for the host at just that address, on that port, rather than at every address in the line at once. That popup is the same in every option: what they change is what the snippet prints, and so the address the field starts with. The table over each demo shows what that means wherever the host is, on your network, in a cloud, or behind your router while you're out, and what you'd do before Add host reaches it. Pick a row to see it in the popup, which opens with the line already pasted; change what needs changing, and press Add host, which pretends to reach the host from your laptop, as the app would. Start over empties the field, to copy the line and paste it yourself. The same fields come in New host's third step.",
+    "As you asked, pasting the line a host's snippet printed into Add a host now splits it in place: the Address field keeps only the address, a Port field comes in beside it, and under them shows the SSH key the app will trust there, with the user it signs in as, for you to check. The address and the port are where the app connects to the container's SSH server, and you set them to whatever this computer reaches the host at: behind NAT or a firewall, only you know that, so the snippet doesn't guess. It stops asking the internet for an address, and prints the host's name alone, which the field starts with. The app then connects at just that address, on that port, rather than at every address the line used to hold at once. The demo opens with the line already pasted: change the address or the port, and press Add host, which pretends to reach the host from your laptop, as the app would. Start over empties the field, to copy the line and paste it yourself. The same fields come in New host's third step.",
   research: [
     {
       name: 'Docker Swarm',
@@ -17,9 +14,9 @@ export const review: Review = {
       url: 'https://docs.docker.com/reference/cli/docker/swarm/init/',
     },
     {
-      name: 'kubeadm',
-      what: "kubeadm init ends by printing the command that joins another computer: the control plane's address and port, then a hash of its CA's key, which the joining computer checks the control plane against before it trusts it.",
-      url: 'https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/',
+      name: 'Coolify',
+      what: 'Adds a server from its IP address or domain, the port and user SSH signs in with, and a private key, each a field of its own.',
+      url: 'https://coolify.io/docs/core/infrastructure/servers/add-server',
     },
     {
       name: 'Portainer',
@@ -32,14 +29,9 @@ export const review: Review = {
       url: 'https://code.visualstudio.com/docs/remote/ssh',
     },
     {
-      name: 'Coolify',
-      what: 'Adds a server from its IP address or domain, the port and user SSH signs in with, and a private key, each a field of its own.',
-      url: 'https://coolify.io/docs/core/infrastructure/servers/add-server',
-    },
-    {
-      name: 'Syncthing',
-      what: 'Knows each device by an ID made from its key, apart from where it is, which it works out for you unless you give the addresses yourself.',
-      url: 'https://docs.syncthing.net/dev/device-ids.html',
+      name: 'kubeadm',
+      what: "kubeadm init ends by printing the command that joins another computer: the control plane's address and port, then a hash of its CA's key, which the joining computer checks the control plane against before it trusts it.",
+      url: 'https://kubernetes.io/docs/reference/setup-tools/kubeadm/kubeadm-join/',
     },
     {
       name: 'OpenSSH',
@@ -50,57 +42,22 @@ export const review: Review = {
   options: [
     {
       letter: 'A',
-      name: 'Its name',
+      name: 'An address and a port to confirm',
       summary:
-        "The snippet stops asking the internet for the computer's address, and prints its name alone, as claude@my-pc:2222. The field starts with the name, which reaches the host from its own network. From anywhere else, as for a server in a cloud, you put the address you reach it at.",
-      Demo: NameDemo,
+        'The snippet prints claude@my-pc:2222 and the key. Pasted, the line becomes the Address field, holding my-pc, and the Port field, holding 2222, both yours to change, with the SSH key under them, to check.',
+      Demo: HostLineDemo,
       pros: [
-        "Nothing guessed: the name is the computer's own, and the snippet asks no server for an address.",
-        'The shortest line, holding just what the field shows.',
+        "Nothing guessed: the snippet prints the host's own name, and the app connects where you say.",
+        'One address and one port: what the app does is what the fields say.',
         "Right as it is on the host's own network.",
       ],
       cons: [
-        'A server in a cloud starts with a name only its cloud knows, such as ip-172-31-5-10: you type its public address, which you used to reach it to run the snippet.',
-        "Behind your router while you're out, you need your home's public address, which nothing in the app shows you.",
+        'Behind NAT, or for a server in a cloud, you type the address and the port that reach it yourself.',
+        "A name only the host's own network knows, as a cloud server's is, fails until you change it.",
       ],
-      basis: "Docker Swarm, which won't pick an address for you",
-    },
-    {
-      letter: 'B',
-      name: "The internet's address",
-      summary:
-        "The snippet keeps asking checkip.amazonaws.com for the address the internet sees the computer at, and prints that alone, as claude@203.0.113.7:2222, or the name when it can't find one. The field starts with that address.",
-      Demo: InternetAddressDemo,
-      pros: [
-        "Right as it is for a server in a cloud with a public address, the case the snippet's note on security groups is for.",
-        "Behind your router while you're out, you change only the port it forwards.",
-      ],
-      cons: [
-        "On the host's own network it's your router's address, which is what puzzled you: you type the computer's name instead.",
-        "For a cloud server behind NAT, as in a private subnet, it's the NAT's address, which leads nowhere.",
-        'The snippet still asks a server on the internet for it.',
-      ],
-      basis: "kubeadm's join command, with the control plane's address in it",
-    },
-    {
-      letter: 'C',
-      name: "Its name, with the internet's address a click away",
-      summary:
-        'The snippet prints both, the name first, as it does now. The field starts with the name, and the hint under it says what each address is, with the other a link that puts it in the field.',
-      Demo: BothAddressesDemo,
-      pros: [
-        "Right as it is on the host's own network, and a click from right for a server in a cloud.",
-        "Behind your router while you're out, it has your home's address ready: a click, and the port the router forwards.",
-        'Says what each address is, where the line alone left you to work it out.',
-      ],
-      cons: [
-        "The snippet still asks a server on the internet for the address, and prints a longer line, with an address that's wrong from many places.",
-        'A hint to read and a choice to make, where A and B have one address.',
-      ],
-      basis: "Syncthing, which keeps where a device is apart from its key; VS Code's SSH hosts, whose address you can change",
+      basis: "Coolify's address and port fields; Docker Swarm, which won't pick an address for you",
     },
   ],
-  recommendation:
-    "C. Wherever the host is, the field is right as it is, or a click and a port from right, and the hint says what each address is, which the line alone never did. A is the one if you'd rather the snippet asked no one for an address: it's the simplest, at the cost of typing a cloud server's public address, and your home's when you're out.",
+  recommendation: 'This, as you described it: the address and the port are yours to set, and the snippet only says where it set the SSH server up.',
   wide: true,
 };

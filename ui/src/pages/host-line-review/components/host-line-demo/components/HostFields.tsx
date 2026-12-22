@@ -1,6 +1,5 @@
 import { useId, type ChangeEvent, type ClipboardEvent, type Ref } from 'react';
 import { HostLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostLine';
-import type { AddressKind } from '@/pages/host-line-review/lib/demoHosts';
 import type { FieldProblem, SshLine } from '@/pages/host-line-review/lib/hostParts';
 
 // As the popup's address field (HostAddressField) draws them. Kept whole for Tailwind to
@@ -11,47 +10,21 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// A link in a hint, as the snippet's Docker Desktop is drawn: blue and underlined, darker
-// while pointed at. Keyboard focus shows the app's grey outline 2px out.
-const LINK =
-  'cursor-pointer rounded-sm text-link underline decoration-link-underline underline-offset-2 outline-none hover:text-link-hover hover:decoration-link-hover-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
-
-// What each kind of address in the line is to the host, at the start of a sentence and
-// after a link, and what to do when it isn't how you reach the host.
-const STARTS: Record<AddressKind, string> = {
-  name: 'Its name on its own network.',
-  internet: 'The address the internet sees it at.',
-};
-const ABOUT: Record<AddressKind, string> = {
-  name: 'its name on its own network',
-  internet: 'the address the internet sees it at',
-};
-const ADVICE: Record<AddressKind, string> = {
-  name: 'From anywhere else, put the address you reach it at.',
-  internet: 'On its own network, put its name there instead.',
-};
-
-// An address the line held, with what it is to the host, if that's known.
-export type PrintedAddress = { address: string; kind: AddressKind | undefined };
-
-// The fields of the Add a host popup that say how to reach a host, as a demo draws them.
+// The fields of the Add a host popup that say how to reach a host, as the demo draws them.
 // At first there's the address alone, as the popup has it now: localhost, or the line a
 // host's snippet printed, with hint under it. Pasting a whole line in it splits the line
 // into its parts (onLinePaste), in place of what was in the field: the address goes in
-// the field, and beside it comes the port, both of which you can change; under them, the
-// hint says what the address is, from the addresses the line held (printed), and offers
-// the others as links that put each in the field; and under that shows the SSH key the
-// app will trust there, with the user it signs in as (line), to check. The port and the
-// key stay out of the way while the address is localhost, which needs neither. What's
-// wrong with a field (problem) takes the hint's place, in red, and marks the field.
-// Changes go to onAddressChange and onPortChange, and ref to the address, for the popup
-// to focus.
+// the field, and beside it comes the port, both of which you can change, as they're
+// where the app connects; and under them shows the SSH key the app will trust there,
+// with the user it signs in as (line), to check. The port and the key stay out of the
+// way while the address is localhost, which needs neither. What's wrong with a field
+// (problem) takes the hint's place, in red, and marks the field. Changes go to
+// onAddressChange and onPortChange, and ref to the address, for the popup to focus.
 interface HostFieldsProps {
   ref?: Ref<HTMLInputElement>;
   address: string;
   port: string;
   line: SshLine | undefined;
-  printed: PrintedAddress[];
   hint: string;
   problem: FieldProblem | undefined;
   onAddressChange: (address: string) => void;
@@ -59,10 +32,10 @@ interface HostFieldsProps {
   onLinePaste: (line: SshLine) => void;
 }
 
-export function HostFields({ ref, address, port, line, printed, hint, problem, onAddressChange, onPortChange, onLinePaste }: HostFieldsProps) {
+export function HostFields({ ref, address, port, line, hint, problem, onAddressChange, onPortChange, onLinePaste }: HostFieldsProps) {
   const id = useId();
   const target = HostLine.read(address);
-  const local = 'kind' in target && target.kind === 'local';
+  const parts = line !== undefined && !('kind' in target && target.kind === 'local');
 
   function handleAddressChange(event: ChangeEvent<HTMLInputElement>) {
     onAddressChange(event.target.value);
@@ -81,9 +54,9 @@ export function HostFields({ ref, address, port, line, printed, hint, problem, o
     onLinePaste(pasted);
   }
 
-  let note = <>{hint}</>;
-  if (problem) note = <>{problem.text}</>;
-  else if (line && !local) note = <AddressHint address={address} printed={printed} onUse={onAddressChange} />;
+  let note = hint;
+  if (problem) note = problem.text;
+  else if (parts) note = "Where this computer connects to the container's SSH server.";
 
   return (
     <div className="flex flex-col gap-2">
@@ -106,7 +79,7 @@ export function HostFields({ ref, address, port, line, printed, hint, problem, o
             className={FIELD}
           />
         </div>
-        {line && !local && (
+        {parts && (
           <div className="flex w-24 shrink-0 animate-in flex-col gap-2 fade-in-0 duration-150 motion-reduce:animate-none">
             <label htmlFor={`${id}-port`} className={LABEL}>
               Port
@@ -128,77 +101,8 @@ export function HostFields({ ref, address, port, line, printed, hint, problem, o
       <p id={`${id}-note`} className={problem ? PROBLEM : HINT}>
         {note}
       </p>
-      {line && !local && <KeyBlock user={line.user} hostKey={line.hostKey} />}
+      {parts && line && <KeyBlock user={line.user} hostKey={line.hostKey} />}
     </div>
-  );
-}
-
-// The hint under the address once a line is split: what the address in the field is to
-// the host, by the addresses the line held (printed), then the line's other addresses,
-// each a link that puts it in the field (onUse), or, with none, what to do when it isn't
-// how you reach the host. When the field holds none of the line's addresses, as once
-// you've typed another, it names them all, each a link.
-interface AddressHintProps {
-  address: string;
-  printed: PrintedAddress[];
-  onUse: (address: string) => void;
-}
-
-function AddressHint({ address, printed, onUse }: AddressHintProps) {
-  const current = printed.find((each) => each.address === address.trim());
-  if (!current) {
-    return (
-      <>
-        The snippet printed <AddressLinks addresses={printed} onUse={onUse} />.
-      </>
-    );
-  }
-  const starts = current.kind ? STARTS[current.kind] : 'As the snippet printed it.';
-  const others = printed.filter((each) => each !== current);
-  if (others.length === 0) return <>{current.kind ? `${starts} ${ADVICE[current.kind]}` : starts}</>;
-  return (
-    <>
-      {starts} Or use <AddressLinks addresses={others} onUse={onUse} />.
-    </>
-  );
-}
-
-// Addresses from the line, each a link that puts it in the field (onUse), followed by
-// what it is to the host: "203.0.113.7, the address the internet sees it at".
-interface AddressLinksProps {
-  addresses: PrintedAddress[];
-  onUse: (address: string) => void;
-}
-
-function AddressLinks({ addresses, onUse }: AddressLinksProps) {
-  return (
-    <>
-      {addresses.map((each, index) => (
-        <span key={each.address}>
-          {index > 0 && ', and '}
-          <UseAddress address={each.address} onUse={onUse} />
-          {each.kind && `, ${ABOUT[each.kind]}`}
-        </span>
-      ))}
-    </>
-  );
-}
-
-// An address as a link, which puts it in the field (onUse).
-interface UseAddressProps {
-  address: string;
-  onUse: (address: string) => void;
-}
-
-function UseAddress({ address, onUse }: UseAddressProps) {
-  function handleClick() {
-    onUse(address);
-  }
-
-  return (
-    <button type="button" onClick={handleClick} className={LINK}>
-      {address}
-    </button>
   );
 }
 
