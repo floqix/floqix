@@ -1,7 +1,8 @@
-import { MonitorRow, type Tone } from '@/components/performance-monitor/components/MonitorRow';
+import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 
@@ -22,13 +23,6 @@ const COLUMNS: MonitorColumn<Script>[] = [
   { header: 'Time', width: 72, cell: (script) => <span className="font-medium">{PerformanceStats.formatMs(script.ms)}</span> },
   { header: 'Frames', width: 72, cell: (script) => PerformanceStats.formatCount(script.frames) },
 ];
-
-// How a share of the time in slow frames reads (see Tone): from 10% the page stutters,
-// and from 25% it's busy for much of what you do.
-function toneOf(share: number): Tone {
-  if (share >= 25) return 'bad';
-  return share >= 10 ? 'warn' : 'normal';
-}
 
 // The Slow frames section of the Performance page: the frames of the page's since the
 // page loaded or you last cleared it (measures) that took more than 50ms, during which
@@ -66,7 +60,7 @@ export function FramesSection({ measures, now }: FramesSectionProps) {
           <MonitorRow
             label="Time in slow frames"
             detail={`${PerformanceStats.formatCount(summary.count)} ${summary.count === 1 ? 'frame' : 'frames'} over 50 ms, the longest ${PerformanceStats.formatMs(summary.longest)}.`}
-            tone={toneOf(summary.share)}
+            tone={MonitorTones.slowFrameShare(summary.share)}
           >
             {PerformanceStats.formatPercent(summary.share)} of the time
           </MonitorRow>

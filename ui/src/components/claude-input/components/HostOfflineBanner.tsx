@@ -1,6 +1,5 @@
 import { Refresh, WifiOff } from '@mynaui/icons-react';
-import type { Host } from '@/lib/bridge';
-import type { HostStatus } from '@/lib/hostStatuses';
+import type { Host, HostStatus } from '@/lib/bridge';
 
 // The small grey button: 28px tall, 10px in at the sides, 12px text, with the popup
 // buttons' fill, edge and shading (see Dialog). Kept whole for Tailwind to find.

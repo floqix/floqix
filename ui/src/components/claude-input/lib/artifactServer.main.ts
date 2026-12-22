@@ -14,14 +14,14 @@
 // which tools it has (tools/list); it calls the tool (tools/call) when Claude does, as
 // mcp__floqix__report_artifact.
 //
-// Not hooked up yet: no chat's claude is started with the server. Hooking it up, in
-// TabClaude (tab-claude/tabClaude.main.ts, beside this file), takes three things: start
-// claude with args(), among the arguments its constructor gives it; in its handleRequest,
-// answer a request the server handles (see handles) with answer, whose report tells the
-// chat's page of each artifact, with when, as a run event of type artifact (through
-// ClaudeRuns.tell; see RunEvent in src/lib/bridge.ts), which the chat keeps with its
-// conversation and its side panel shows; and let Claude call the tool without asking you,
-// as it changes nothing, by starting claude with --allowedTools and TOOL_NAME.
+// Every chat's claude starts with the server (see args, among TabClaude's in
+// tab-claude/tabClaude.main.ts, beside this file), and TabClaude hands the server each of
+// its messages (see handles and answer). Each artifact Claude reports goes to the chat's
+// page as a run event of type artifact, with when (see RunEvent in src/lib/bridge.ts),
+// which the chat keeps with its conversation and its side panel shows, and is kept for a
+// chat that starts over (see ReportedArtifacts in reportedArtifacts.main.ts). The app's
+// own skill, harness, tells Claude when to report (see plugin/CLAUDE.md in the app's
+// folder).
 import path from 'node:path';
 import type { Artifact } from '../../../lib/bridge.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
@@ -136,9 +136,16 @@ export class ArtifactServer {
 
   // claude's arguments that start it with the server, declared as the Claude Agent SDK
   // declares one it runs itself, so claude hands the app the server's messages (see
-  // answer).
+  // answer), and with its tool allowed, so Claude calls it without asking you, as it
+  // changes nothing. claude adds the tools a later --allowedTools names to these, as for
+  // the rules you've allowed for a chat's session (see ClaudePermissions.grantArgs).
   static args() {
-    return ['--mcp-config', JSON.stringify({ mcpServers: { [ArtifactServer.NAME]: { type: 'sdk', name: ArtifactServer.NAME } } })];
+    return [
+      '--mcp-config',
+      JSON.stringify({ mcpServers: { [ArtifactServer.NAME]: { type: 'sdk', name: ArtifactServer.NAME } } }),
+      '--allowedTools',
+      ArtifactServer.TOOL_NAME,
+    ];
   }
 
   // Whether request, one that claude made of the app, is an MCP message for a server the

@@ -1,8 +1,7 @@
 import { useRef, useState, type Ref } from 'react';
 import { DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
-import type { Host } from '@/lib/bridge';
-import type { HostStatus } from '@/lib/hostStatuses';
+import type { Host, HostStatus } from '@/lib/bridge';
 import { HostMenu } from './components/HostMenu';
 
 // The row of a host in the Projects section, over its projects. While the app can't reach

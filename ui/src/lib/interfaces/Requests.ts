@@ -10,7 +10,7 @@ import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, FolderCheck, HostCheckProblem, MadeWorktree, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
+import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
@@ -43,6 +43,8 @@ export interface Requests {
   'hosts:app-key': () => AppKeyResult;
   'hosts:check-step': (check: string, line: string, step: number) => HostCheckProblem | null;
   'hosts:stop-check': (check: string) => void;
+  'hosts:statuses': () => [id: number, status: HostStatus][];
+  'hosts:connect': (id: number) => void;
   'skills:load': () => Skill[];
   'skills:load-system-skills': () => Skill[];
   'skills:save': (paths: string[]) => void;

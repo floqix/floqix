@@ -1,0 +1,133 @@
+// Runs in the main process (see the top of main.ts): the app's connection to each host it
+// has (HostConnection), by the host's number, made as the page reads or saves its hosts
+// (see SessionStore.onTabs), and closed once the host goes. It answers what the page asks
+// about them through window.hosts (see preload.ts): whether the app can reach each one
+// (statuses), and trying one now (connect), as Retry does; and it tells the page each time
+// a host's status changes ('hosts:status'), for the sidebar and the chats to show (see
+// HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
+// connection (see HostClaudeCli).
+//
+// As the app quits, its processes on hosts end, as a claude on this computer ends with the
+// app: the quit waits a moment for the hosts to say so (see quit).
+//
+// In an app started with --mock-hosts, the hosts are stand-ins (see PretendHosts).
+import { setTimeout as sleep } from 'node:timers/promises';
+import { app, BrowserWindow } from 'electron';
+import type { Host, HostStatus } from './bridge.ts';
+import { Bridge } from './bridge/bridge.main.ts';
+import { HostConnection } from './hostConnection.main.ts';
+import { HostLine } from './hostLine.ts';
+import { HostProcessNames } from './hostProcessNames.main.ts';
+import { HostReach } from './hostReach.main.ts';
+import { HostServerConnection } from './hostServerConnection.main.ts';
+import { PretendHosts } from './pretendHosts.main.ts';
+import { SessionStore } from './sessionStore.main.ts';
+
+// A host as the page saved it, with the line that says how to reach it.
+type ReachableHost = Host & { reach: string };
+
+export class HostConnections {
+  // How long the app waits, as it quits, for its processes on hosts to end, in ms.
+  private static readonly QUIT_MS = 2000;
+
+  private static readonly connections = new Map<number, HostConnection>();
+  // The names of the app's processes on hosts, made the first time they're needed, once
+  // the app's data folder is known (see names).
+  private static processNames: HostProcessNames | undefined;
+  // Set once the app has ended its processes on hosts as it quits (see quit).
+  private static quitting = false;
+
+  // Answers the page from the moment main.ts imports this file, and keeps a connection to
+  // each host from the moment the page reads its hosts.
+  static {
+    Bridge.handle('hosts:statuses', () =>
+      [...HostConnections.connections].map(([id, connection]): [number, HostStatus] => [id, connection.status()]),
+    );
+    Bridge.handle('hosts:connect', (_event, id) => {
+      HostConnections.connections.get(id)?.connect(true);
+    });
+    SessionStore.onTabs((tabs) => HostConnections.keep(HostConnections.hostsIn(tabs)));
+    app.on('before-quit', (event) => HostConnections.quit(event));
+  }
+
+  // The connection to the host numbered id, while the app has the host, which a chat on it
+  // runs its claude through.
+  static of(id: number) {
+    return HostConnections.connections.get(id);
+  }
+
+  // Keeps a connection to each of hosts that says how it's reached, made the first time
+  // and again when that changes, and closes those to hosts that have gone. A host added
+  // before the app kept how to reach it has none, and stays offline.
+  private static keep(hosts: ReachableHost[]) {
+    const kept = new Set(hosts.map((host) => host.id));
+    for (const [id, connection] of HostConnections.connections) {
+      if (kept.has(id)) continue;
+      HostConnections.connections.delete(id);
+      void connection.close();
+    }
+    for (const host of hosts) {
+      const now = HostConnections.connections.get(host.id);
+      if (now?.host.reach === host.reach) continue;
+      void now?.close();
+      HostConnections.connections.set(host.id, HostConnections.connectionTo(host));
+    }
+  }
+
+  // A connection to host, which tries to reach it at once, and tells the page each time
+  // its status changes.
+  private static connectionTo(host: ReachableHost) {
+    const connection = new HostConnection(host, () => HostConnections.open(host.reach), HostConnections.names());
+    connection.onStatus((status) => HostConnections.tell(host.id, status));
+    connection.connect();
+    return connection;
+  }
+
+  // Opens a connection to the host server on the host line says how to reach, or a
+  // stand-in for it (see PretendHosts).
+  private static async open(line: string) {
+    if (PretendHosts.ON) return PretendHosts.open(line);
+    const target = HostLine.read(line);
+    if ('problem' in target) throw new Error(target.problem);
+    return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')));
+  }
+
+  // The names of the app's processes on hosts.
+  private static names() {
+    HostConnections.processNames ??= HostProcessNames.inFolder(app.getPath('userData'));
+    return HostConnections.processNames;
+  }
+
+  // Tells every window that the host numbered id's status is now status.
+  private static tell(id: number, status: HostStatus) {
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:status', id, status);
+  }
+
+  // The hosts in what the page saved (tabs) that say how they're reached, each checked, as
+  // it comes from the page.
+  private static hostsIn(tabs: unknown): ReachableHost[] {
+    const hosts = typeof tabs === 'object' && tabs !== null && 'hosts' in tabs ? tabs.hosts : undefined;
+    if (!Array.isArray(hosts)) return [];
+    return hosts.filter(
+      (host): host is ReachableHost =>
+        typeof host === 'object' &&
+        host !== null &&
+        Number.isSafeInteger(host.id) &&
+        typeof host.name === 'string' &&
+        typeof host.address === 'string' &&
+        typeof host.reach === 'string',
+    );
+  }
+
+  // Ends the app's processes on its hosts as it quits (see the top of this file): the quit
+  // waits until each host has said so, or QUIT_MS has passed, then goes on, and the
+  // connections close.
+  private static quit(event: { preventDefault(): void }) {
+    if (HostConnections.quitting || HostConnections.connections.size === 0) return;
+    HostConnections.quitting = true;
+    event.preventDefault();
+    const closing = [...HostConnections.connections.values()].map((connection) => connection.close());
+    HostConnections.connections.clear();
+    void Promise.race([Promise.allSettled(closing), sleep(HostConnections.QUIT_MS)]).then(() => app.quit());
+  }
+}

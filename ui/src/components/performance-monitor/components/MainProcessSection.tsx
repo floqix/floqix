@@ -1,7 +1,8 @@
-import { MonitorRow, type Tone } from '@/components/performance-monitor/components/MonitorRow';
+import { MonitorRow } from '@/components/performance-monitor/components/MonitorRow';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { ChannelRow } from '@/components/performance-monitor/lib/interfaces/ChannelRow';
 import type { ChannelTraffic, PerformanceReading } from '@/lib/bridge';
@@ -27,14 +28,6 @@ const COLUMNS: MonitorColumn<ChannelRow>[] = [
   { header: 'Busy', width: 72, cell: (row) => <span className="font-medium">{PerformanceStats.formatMs(row.busyMs)}</span> },
   { header: 'To answer', width: 96, cell: (row) => (row.direction === 'request' ? PerformanceStats.formatMs(row.answerMs) : '—') },
 ];
-
-// How late the event loop runs, for all but its slowest 1%, reads (see Tone): a frame's
-// time, 16ms, is worth a look, and from 50ms a key that waits on the main process shows
-// late.
-function toneOf(ms: number): Tone {
-  if (ms >= 50) return 'bad';
-  return ms >= 16 ? 'warn' : 'normal';
-}
 
 // The Main process section of the Performance page: the process that runs Node, which
 // saves the sessions, runs claude and answers the page. How late its event loop ran its
@@ -66,7 +59,7 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
             ? `How late it ran its work over the last ${Math.round(seconds) || 2} s, for all but the slowest 1%. At worst ${PerformanceStats.formatMs(delay.max)}.`
             : 'How late it ran its work. Measuring…'
         }
-        tone={delay ? toneOf(delay.p99) : 'normal'}
+        tone={delay ? MonitorTones.eventLoopDelay(delay.p99) : 'normal'}
       >
         {delay ? PerformanceStats.formatMs(delay.p99) : '—'}
       </MonitorRow>

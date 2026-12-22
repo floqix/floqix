@@ -14,11 +14,12 @@
 import net from 'node:net';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { HostCheckProblem } from '../../../../../../../../../../lib/bridge.ts';
-import { AppKey } from '../appKey.main.ts';
-import { Docker } from './docker.main.ts';
+import { AppKey } from '../../../../../../../../../../lib/appKey.main.ts';
+import { Docker } from '../../../../../../../../../../lib/docker.main.ts';
 import { HostCheckStep } from './hostCheckStep.main.ts';
-import { HostLine, type HostTarget } from '../hostLine.ts';
-import { Ssh } from '../ssh.main.ts';
+import { HostLine, type HostTarget } from '../../../../../../../../../../lib/hostLine.ts';
+import { HostServerConnection } from '../../../../../../../../../../lib/hostServerConnection.main.ts';
+import { Ssh } from '../../../../../../../../../../lib/ssh.main.ts';
 
 // An address of a host, and its SSH port.
 type Address = { host: string; port: number };
@@ -32,11 +33,6 @@ export class HostCheck {
   // How long a pretend step takes (see pretend), in ms, about as long as a step on a home
   // network.
   private static readonly PRETEND_MS = 500;
-
-  // The version of the host server's protocol, as Protocol.VERSION in host/src/protocol.ts
-  // gives it: the host server answers hello only when the app speaks its own. The app's
-  // installers can't take that file, so it's copied here: change the two together.
-  private static readonly PROTOCOL_VERSION = 1;
 
   // The address each check reached in its first step, for its second.
   private static readonly reachedAt = new Map<string, Address>();
@@ -155,7 +151,7 @@ export class HostCheck {
     );
     // What's written can't arrive when the program has already ended, which close says.
     child.stdin.on('error', () => {});
-    child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: HostCheck.PROTOCOL_VERSION } })}\n`);
+    child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: HostServerConnection.PROTOCOL_VERSION } })}\n`);
     return step.result();
   }
 

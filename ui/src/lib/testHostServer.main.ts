@@ -1,0 +1,70 @@
+// For the tests of the app's connections to hosts (see HostConnection): a host server (see
+// host/CLAUDE.md, at the repository's root), run in the test's own process on a socket of
+// its own, whose processes run the stand-in for claude that the host server's own tests
+// run (see host/src/fakeClaude.ts), and the command that joins the app to it,
+// host-server connect, as docker exec or ssh runs it on a host.
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import type net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Processes } from '../../../host/src/processes/processes.ts';
+import { Server } from '../../../host/src/server/server.ts';
+import { Testing } from '../../../host/src/testing.ts';
+
+export class TestHostServer {
+  // The host-server command, whose connect joins a connection to the server.
+  private static readonly HOST_SERVER = fileURLToPath(new URL('../../../host/src/main.ts', import.meta.url));
+
+  // The server's processes, which a test can start and list as the server does.
+  readonly processes: Processes;
+  // A folder of the test's own, which claude can start in.
+  readonly folder: string;
+  private readonly socketPath: string;
+  private readonly server: net.Server;
+  // The connect commands started, for the test to drop their connections.
+  private readonly commands: ChildProcessWithoutNullStreams[] = [];
+
+  private constructor(folder: string, processes: Processes, socketPath: string, server: net.Server) {
+    this.folder = folder;
+    this.processes = processes;
+    this.socketPath = socketPath;
+    this.server = server;
+  }
+
+  // A host server, listening.
+  static async start() {
+    const folder = Testing.tempFolder();
+    const processes = new Processes({ dataDir: path.join(folder, 'data'), command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
+    const socketPath = Testing.socketPath();
+    return new TestHostServer(folder, processes, socketPath, await Server.listen(socketPath, processes));
+  }
+
+  // host-server connect, started, joined to the server: what docker exec or ssh runs on a
+  // host, for the app to connect through.
+  async connectCommand() {
+    const command = spawn(process.execPath, [TestHostServer.HOST_SERVER, 'connect'], {
+      env: { ...process.env, HOST_SERVER_SOCKET: this.socketPath },
+    });
+    await once(command, 'spawn');
+    this.commands.push(command);
+    return command;
+  }
+
+  // Ends every connect command started, as a network that goes drops a connection, and
+  // resolves once each has ended.
+  async dropConnections() {
+    const running = this.commands.splice(0).filter((command) => command.exitCode === null && command.signalCode === null);
+    for (const command of running) command.kill();
+    await Promise.all(running.map((command) => once(command, 'close')));
+  }
+
+  // Stops the server, its processes and its connect commands, and deletes its folder.
+  async stop() {
+    await this.dropConnections();
+    this.server.close();
+    await this.processes.shutdown(1000);
+    fs.rmSync(this.folder, { recursive: true, force: true });
+  }
+}

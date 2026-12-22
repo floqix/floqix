@@ -139,11 +139,12 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // A chat in a project works in the project's folder (cwd): claude starts there, as if
 // it had been started from that folder. Without one, it starts where the app did.
 //
-// A chat in a project on a host runs there (host). While the app can't reach the host
-// (see HostStatuses), a strip across the top of the chat says so, with Retry
-// (HostOfflineBanner), and the text box keeps what you write but won't send it, saying
-// when you can. The app can't run a session on a host yet, so once Add a host has reached
-// one, the text box still won't send, and says that instead.
+// A chat in a project on a host runs there (host): its claude runs on the host, in the
+// project's folder there (see TabClaude in lib/tab-claude/tabClaude.main.ts). While the
+// app can't reach the host (see HostStatuses), a strip across the top of the chat says
+// so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
+// send it, saying when you can. A rollback there leaves the files as they are, as the app
+// can't put back files on a host yet (see askRollback).
 //
 // The conversation can be forked at a reply of Claude's (see fork below):
 // onFork(conversation) hands over a new conversation, with the messages up to that
@@ -205,11 +206,9 @@ export function ClaudeInput({
   // Whether the app can reach the host the chat's session runs on, if it runs on one.
   const hostStatuses = HostStatuses.useHostStatuses();
   const hostStatus = host ? hostStatuses.statusOf(host.id) : 'connected';
-  // Why the text box won't send, when the chat's session is on a host (see above).
-  let hostUnavailable: string | undefined;
-  if (host) {
-    hostUnavailable = hostStatus === 'connected' ? `The app can't run sessions on ${host.name} yet` : `You can send once ${host.name} connects`;
-  }
+  // Why the text box won't send, while the chat's session is on a host the app can't
+  // reach (see above).
+  const hostUnavailable = host && hostStatus !== 'connected' ? `You can send once ${host.name} connects` : undefined;
   // What times the conversation and the text box for the Performance page (see above).
   const { recordRender } = PagePerformance.usePagePerformance();
   // Where the account's usage limit goes, as each answer reports it (see AccountUsage).
@@ -383,6 +382,7 @@ export function ClaudeInput({
         files: files.map((file) => file.path),
         cwd: cwd ?? null,
         formerFolders: formerFolders ?? [],
+        hostId: host?.id ?? null,
       }),
     );
     // A run that couldn't start ends with what went wrong.
@@ -643,19 +643,22 @@ export function ClaudeInput({
   // Roll back button does (see Rollback.points): the confirmation opens, and asks the main
   // process what the rollback would do to the files, from claude's checkpoints in the
   // conversation's latest session. Not while Claude works, nor before the chat knows
-  // whether it does (caughtUp).
+  // whether it does (caughtUp). On a host, the files are left as they are, as the app
+  // can't put them back there yet, and the confirmation says so.
   async function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || !caughtUp) return;
     const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
     const session = claudeSession.latest();
-    const preview: RollbackPreview = session
-      ? await BridgeRequest.answer(
-          () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),
-          (unavailable): RollbackPreview => ({ unavailable }),
-        )
-      : { unavailable: 'the agent has no session to put them back from' };
+    let preview: RollbackPreview = { unavailable: 'the agent has no session to put them back from' };
+    if (host) preview = { unavailable: `they're on ${host.name}, where the app can't put files back yet` };
+    else if (session) {
+      preview = await BridgeRequest.answer(
+        () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),
+        (unavailable): RollbackPreview => ({ unavailable }),
+      );
+    }
     if (!alive.current || !rollbackAsks.isLatest(asked)) return;
     setRollback((now) => (now?.index === index ? { ...now, preview } : now));
   }

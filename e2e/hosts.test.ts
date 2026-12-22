@@ -1,20 +1,26 @@
 // Hosts, the other computers a project's sessions can run on: Add a host, from New
 // project's Machine menu, with its check before it adds one, New host's steps for setting
-// a computer up, and a project on a host the app can't reach, in the sidebar and in its
-// chat (see ui/src/components/sidebar/components/projects-section/ and the notes in its
-// folders). The app's check of a host passes every step at once (--mock-hosts), without
-// docker or ssh.
+// a computer up, a chat in a project on a host, and a project on a host the app can't
+// reach, in the sidebar and in its chat (see
+// ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
+// The hosts are stand-ins (--mock-hosts): the app's check of a host passes every step at
+// once, without docker or ssh, and a host it has checked connects, while any other stays
+// offline. A chat on a host works with the stand-in for claude, as any chat in the tests
+// does.
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
 const MOCK_HOSTS = ['--mock-hosts'];
 
-// An app with New project's Add a host popup open, on its Existing host tab.
-async function addingHost(t: TestContext) {
-  const app = await AppFolders.make(t).startApp({ args: MOCK_HOSTS });
+// An app with New project's Add a host popup open, on its Existing host tab, started with
+// the stand-in hosts, and with options, such as a stand-in for claude.
+async function addingHost(t: TestContext, options: AppOptions = {}) {
+  const app = await AppFolders.make(t).startApp({ ...options, args: MOCK_HOSTS });
   await app.click('New project');
   await app.click({ selector: 'button', name: /This computer/ });
   await app.click(/^Add a host/);
@@ -113,7 +119,7 @@ test("a project on a host the app can't reach shows the host offline, in the sid
   Screenshots.check({ 'hosts-offline': await app.screenshot() });
 });
 
-test('Retry tries to reach an offline host again, which stays offline, as the app reaches a host only through Add a host for now', { timeout: TIMEOUT }, async (t) => {
+test("Retry tries to reach an offline host again, saying so while it tries, and it stays offline when it doesn't answer", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await offlineHost(t);
 
@@ -127,9 +133,9 @@ test('Retry tries to reach an offline host again, which stays offline, as the ap
   Screenshots.check({ 'hosts-retried': await app.screenshot() });
 });
 
-test("a chat in a project on a host Add a host has reached says it can't send there yet", { timeout: TIMEOUT }, async (t) => {
+test("a message in a chat on a host Add a host has reached gets Claude's reply from there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await addingHost(t);
+  const app = await addingHost(t, { claude: [new Turn().thinking().reply('The site builds with Vite, into dist/.').lines] });
   await app.click('localhost, or the line the snippet printed');
   await app.type('localhost');
   await app.click({ selector: 'button', name: /^Add host/ });
@@ -139,13 +145,14 @@ test("a chat in a project on a host Add a host has reached says it can't send th
   await app.type('Site');
   await app.click('/workspace/my-project');
   await app.type('/home/gardener/site');
+  await app.click({ selector: 'button', name: 'Create project' });
 
   // When
-  await app.click({ selector: 'button', name: 'Create project' });
-  await app.find("The app can't run sessions on localhost yet");
+  await app.send('How does the site build?');
+  await app.find('The site builds with Vite, into dist/.');
 
   // Then
-  Screenshots.check({ 'hosts-reached-chat': await app.screenshot() });
+  Screenshots.check({ 'hosts-chat-reply': await app.screenshot() });
 });
 
 test("a host's menu removes the host, asking first", { timeout: TIMEOUT }, async (t) => {

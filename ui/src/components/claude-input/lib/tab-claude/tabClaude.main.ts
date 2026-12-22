@@ -39,6 +39,10 @@
 //   given, which works on after it, as claude says of it (see ClaudeSteps in
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
 //   each still at work has ended with it, and is told as stopped.
+// - { type: 'artifact', artifact } for each thing Claude reports it made, such as a
+//   commit, through the app's own tool (see ArtifactServer in artifactServer.main.ts),
+//   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
+//   reportedArtifacts.main.ts).
 //
 // Until it answers, more messages can be steered into a run (see steerClaude in
 // ClaudeInput.main.ts). claude takes one in while it works, at its next step, and answers
@@ -84,13 +88,22 @@
 // Asked first for each run (ModelSettings.REQUEST, in modelSettings.main.ts), it says the
 // model and effort level it works with, which go to the page as a 'claude:settings'
 // event, so it shows them as they are.
+//
+// A chat whose session is on a host works with a claude there (HostClaudeCli), through the
+// app's connection to the host (host), which runs as one here does, but for what needs
+// this computer's files: it starts without the app's plugin, the skills installed in the
+// session and the folders of the attached files, and isn't asked to link the files it
+// names, which the chat can't open (see args); and isn't asked for the model it works
+// with, as the text box shows this computer's (see begin). When it says it isn't signed
+// in, the error says how to sign it in on the host (see HostSignIn).
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
-import type { AnswerContent, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
+import type { HostConnection } from '../../../../lib/hostConnection.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -99,13 +112,17 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ModelSettings } from '../../modelSettings.main.ts';
 import { FileLinks } from '../../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
+import { ArtifactServer } from '../artifactServer.main.ts';
 import type { ClaudeCli } from '../claudeCli.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
-import { JsonLines } from '../jsonLines.main.ts';
+import { HostClaudeCli } from '../hostClaudeCli.main.ts';
+import { HostSignIn } from '../hostSignIn.main.ts';
+import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
+import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
@@ -168,9 +185,13 @@ export class TabClaude {
 
   private readonly tabId: number;
   private readonly cwd: string | undefined;
+  // The connection to the host the session is on, for a chat on a host (see the top of
+  // this file).
+  private readonly host: HostConnection | undefined;
   // What you've allowed for the tab's session (see grants above).
   private readonly tabGrants: ClaudePermissions;
-  // The claude that's installed, or the stand-in for it (see MOCK_CLAUDE above).
+  // The claude that's installed, the one on the session's host, or the stand-in for them
+  // (see MOCK_CLAUDE above).
   private readonly cli: ClaudeCli;
   // The control requests the app makes of it, and what's done with claude's answer to
   // each.
@@ -237,6 +258,7 @@ export class TabClaude {
     tabId: number,
     sender: WebContents,
     cwd: string | undefined,
+    host: HostConnection | undefined,
     permissionMode: PermissionMode,
     sessionId: string | null,
     forkFrom: ForkPoint | null,
@@ -244,10 +266,10 @@ export class TabClaude {
   ) {
     this.tabId = tabId;
     this.cwd = cwd;
+    this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = TabClaude.grantsOf(tabId);
-    const args = this.args(permissionMode, sessionId, forkFrom);
-    this.cli = TabClaude.MOCK_CLAUDE ? new MockClaudeCli(args, cwd, TabClaude.MOCK_SCRIPT) : new RealClaudeCli(args, cwd);
+    this.cli = this.startCli(this.args(permissionMode, sessionId, forkFrom));
     this.requests = new ControlRequests(this.cli);
     this.page = sender;
     this.session = sessionId ?? undefined;
@@ -256,19 +278,21 @@ export class TabClaude {
     this.listen();
   }
 
-  // Starts a claude for the chat of the tab numbered tabId (see the top of this file),
+  // Starts a claude for the chat of the tab numbered tabId (see the top of this file), in
+  // the folder cwd, on the host the connection host reaches when the session is on one,
   // which the chat then works with, in place of any it worked with before. keepRun keeps a
   // turn it starts by itself as a run of its own (see adopt).
   static start(
     tabId: number,
     sender: WebContents,
     cwd: string | undefined,
+    host: HostConnection | undefined,
     permissionMode: PermissionMode,
     sessionId: string | null,
     forkFrom: ForkPoint | null,
     keepRun: (runId: string, run: Run) => void,
   ) {
-    const claude = new TabClaude(tabId, sender, cwd, permissionMode, sessionId, forkFrom, keepRun);
+    const claude = new TabClaude(tabId, sender, cwd, host, permissionMode, sessionId, forkFrom, keepRun);
     TabClaude.claudes.set(tabId, claude);
     return claude;
   }
@@ -346,9 +370,15 @@ export class TabClaude {
   }
 
   // Whether it can take the chat's next message, in the session wanted and the folder
-  // folder: it's still there, and works in that session and folder.
-  takes(wanted: string | null, folder: string | undefined) {
-    return !this.ending && folder === this.cwd && wanted !== null && wanted === this.session;
+  // folder, on the host the connection host reaches or on this computer: it's still there,
+  // and works in that session and folder, there.
+  takes(wanted: string | null, folder: string | undefined, host: HostConnection | undefined) {
+    return !this.ending && folder === this.cwd && host === this.host && wanted !== null && wanted === this.session;
+  }
+
+  // Whether it runs on a host, which can't read files on this computer.
+  onHost() {
+    return this.host !== undefined;
   }
 
   // Has claude answer a message (content) in the run with the ID runId (run), in the
@@ -402,9 +432,10 @@ export class TabClaude {
 
   // Has claude, as it runs, load the skills installed in the chat's session again, from
   // their links, and gives it their folders (folders) to read, in place of those it had
-  // (see SessionSkills in sessionSkills.main.ts).
+  // (see SessionSkills in sessionSkills.main.ts). A claude on a host can't read them, as
+  // they're on this computer.
   reloadSkills(folders: string[]) {
-    if (this.ending) return;
+    if (this.ending || this.host) return;
     for (const request of SessionSkills.requests(folders)) this.requests.send(request);
   }
 
@@ -436,13 +467,14 @@ export class TabClaude {
   // above), and claude starts with the rules and folders you've allowed for the tab's
   // session. --allow-dangerously-skip-permissions lets the chat switch it to Bypass
   // Permissions for a later message (see switchMode), which claude allows only when it was
-  // started so; it doesn't start in that mode unless the message's is that. claude also
-  // starts with the chat's skills folder, which it loads the skills installed in the
-  // chat's session from, and those skills' own folders to read (see SessionSkills in
-  // sessionSkills.main.ts); and with the app's own plugin, so every session has the
-  // skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts).
+  // started so; it doesn't start in that mode unless the message's is that. Every claude
+  // starts with the app's own MCP server, whose tool Claude reports what it made with,
+  // such as a commit, for the chat's side panel, allowed without asking you (see
+  // ArtifactServer in artifactServer.main.ts), which the app answers through claude's own
+  // input and output, so a claude on a host has it too. claude on this computer also
+  // starts with the folders it may read without asking and the rest that depends on this
+  // computer's files (see localArgs), and one on a host without it (see hostArgs).
   private args(permissionMode: PermissionMode, sessionId: string | null, forkFrom: ForkPoint | null) {
-    const skills = SessionSkills.prepare(TabClaude.skillsFolderOf(this.tabId));
     return [
       '-p',
       '--input-format', 'stream-json',
@@ -452,13 +484,47 @@ export class TabClaude {
       '--permission-mode', permissionMode,
       '--allow-dangerously-skip-permissions',
       '--permission-prompt-tool', 'stdio',
+      ...ArtifactServer.args(),
+      ...(this.host ? this.hostArgs() : this.localArgs()),
+      ...ClaudeSession.args(sessionId, forkFrom),
+    ];
+  }
+
+  // What claude on this computer starts with, besides what every claude does (see args):
+  // the folders it may read without asking, the folder of the files attached to messages,
+  // the chat's skills folder, which it loads the skills installed in the chat's session
+  // from, and the folders you've allowed for the session; the rules you've allowed; those
+  // skills' own folders to read (see SessionSkills in sessionSkills.main.ts); the app's own
+  // plugin, so every session has the skills that come with the app (see AppPlugin in
+  // src/lib/appPlugin.main.ts); and the ask to write each file or folder it names as a
+  // link the chat opens (see FileLinks.PROMPT).
+  private localArgs() {
+    const skills = SessionSkills.prepare(TabClaude.skillsFolderOf(this.tabId));
+    return [
       '--add-dir', Attachments.FOLDER, skills, ...this.tabGrants.grantedFolders(),
       ...this.tabGrants.grantArgs(),
       ...SessionSkills.settingsArgs(SessionSkills.linked(skills)),
       ...AppPlugin.args(AppPlugin.folder(app.getAppPath())),
       '--append-system-prompt', FileLinks.PROMPT,
-      ...ClaudeSession.args(sessionId, forkFrom),
     ];
+  }
+
+  // What claude on a host starts with, besides what every claude does (see args): the
+  // folders and rules you've allowed for the session, which claude there asked for. What
+  // the rest of localArgs gives is on this computer, where claude can't reach it.
+  private hostArgs() {
+    const folders = this.tabGrants.grantedFolders();
+    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
+  }
+
+  // Starts the claude the chat works with, with args (see args): the stand-in for claude in
+  // an app started with --mock-claude; for a session on a host, claude there, as a process
+  // with a name of the tab's; or else the claude installed here. A session on a host is
+  // always in a project there, whose folder claude starts in (cwd).
+  private startCli(args: string[]): ClaudeCli {
+    if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT);
+    if (this.host) return new HostClaudeCli(this.host, this.host.newProcessName(`tab${this.tabId}`), args, this.cwd ?? '');
+    return new RealClaudeCli(args, this.cwd);
   }
 
   // Follows what claude prints, each message as it comes (see read), and how it ends.
@@ -490,7 +556,9 @@ export class TabClaude {
   // message, stopping the run ends it without sending it, rather than stopping claude,
   // which isn't working on it yet. The message goes with the run's ID as its own, which
   // claude keeps as the message's ID in the session, so the page knows the file
-  // checkpoint it starts (see rewindFiles.main.ts) by the run it sent.
+  // checkpoint it starts (see rewindFiles.main.ts) by the run it sent. A claude on a host
+  // isn't asked for the model it works with, as the text box shows the one claude here
+  // works with, which every chat shares (see ModelLabel).
   private async begin(from: WebContents, runId: string, run: Run, content: MessageContent, wanted: PermissionMode, waited: boolean) {
     this.page = from;
     this.current = { id: runId, run };
@@ -504,7 +572,7 @@ export class TabClaude {
     if (problem) return this.finishRun({ error: problem });
     if (run.stopping) return this.finishRun({ stopped: true });
     this.workOn(run);
-    this.cli.write(ModelSettings.REQUEST);
+    if (!this.host) this.cli.write(ModelSettings.REQUEST);
     this.write(runId, content);
   }
 
@@ -675,7 +743,8 @@ export class TabClaude {
   // more, says why in its errors rather than in its result. A turn that went wrong is
   // forked where it ended, as a stopped one is: the conversation goes on from there, and
   // a rollback of the exchange after it goes back to there (see Rollback.points in
-  // rollback.ts).
+  // rollback.ts). A claude on a host that isn't signed in says how to sign it in there
+  // (see HostSignIn).
   private answerOf(run: Run, result: StreamMessage): AnswerContent {
     const limit = UsageLimits.nearest(this.rateLimit);
     const context = contextOf(result, this.model);
@@ -687,7 +756,16 @@ export class TabClaude {
     }
     if (result.is_error) {
       const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
-      return { error: result.result || errors || result.subtype || '', sessionId: result.session_id, context, limit, title, steps: this.steps.take(), forkPoint };
+      const error = result.result || errors || result.subtype || '';
+      return {
+        error: this.host ? HostSignIn.explained(error, this.host.host.name) : error,
+        sessionId: result.session_id,
+        context,
+        limit,
+        title,
+        steps: this.steps.take(),
+        forkPoint,
+      };
     }
     return { reply: result.result ?? '', sessionId: result.session_id, context, limit, title, steps: this.steps.take(result.result), forkPoint };
   }
@@ -836,10 +914,16 @@ export class TabClaude {
 
   // Handles a request claude makes of the app (see claudePermissions.main.ts): one to use
   // a tool waits on you, unless the app answers it itself, as for a call you've allowed
-  // for the session, and any other kind is refused, as nothing here would answer it.
+  // for the session; an MCP message for the app's own server, which Claude reports what it
+  // made through, the server answers (see ArtifactServer in artifactServer.main.ts); and
+  // any other kind is refused, as nothing here would answer it.
   private handleRequest(message: StreamMessage) {
     const id = message.request_id;
     if (typeof id !== 'string') return;
+    if (ArtifactServer.handles(message.request)) {
+      this.cli.write(ArtifactServer.answer(id, message.request, this.reportArtifact));
+      return;
+    }
     if (message.request?.subtype !== 'can_use_tool') {
       this.cli.write(ClaudePermissions.refusal(id, message.request?.subtype));
       return;
@@ -876,6 +960,13 @@ export class TabClaude {
     this.answerGranted();
     this.showPermissions();
     return true;
+  };
+
+  // Tells the page of something Claude reported it made (artifact; see ArtifactServer in
+  // artifactServer.main.ts), with when, for the chat to keep and its side panel to show,
+  // and keeps it for a chat that starts over (see ReportedArtifacts).
+  private readonly reportArtifact = (artifact: Artifact) => {
+    ClaudeRuns.tell(this.page, this.tabId, { type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });
   };
 
   // Lets each request still waiting on you that what you've allowed for the session now
