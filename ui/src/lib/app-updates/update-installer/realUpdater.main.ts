@@ -5,7 +5,9 @@
 // system with its SHA-512, downloads that installer into the app's cache of updates and
 // checks it against that, and on Windows that it's signed by whoever the app's own
 // app-update.yml names (see electron-builder.ts). Then it runs it as the app restarts, or
-// as it quits.
+// as it quits. On a Mac, the installer is the version's zip, which it hands to Squirrel.Mac
+// as it downloads, which checks that it's signed with the same Developer ID as the app
+// running, and installs it as the app restarts or quits.
 //
 // electron-updater is loaded once the first download starts, so the app starts no slower
 // for it.
@@ -24,6 +26,9 @@ export class RealUpdater implements Updater {
   // for, as electron-updater downloads one version at a time.
   private stop = new AbortController();
   private downloading: Promise<void> = Promise.resolve();
+
+  // What to tell when installing fails (see onError).
+  private readonly errorListeners = new Set<(error: unknown) => void>();
 
   // An Updater with electron-updater's updater named kind.
   constructor(kind: UpdaterName) {
@@ -49,6 +54,10 @@ export class RealUpdater implements Updater {
     this.updater?.quitAndInstall(true, true);
   }
 
+  onError(listener: (error: unknown) => void) {
+    this.errorListeners.add(listener);
+  }
+
   // Downloads version's installer from the release's files at filesUrl, as download says,
   // once the download before it has ended, unless stopped has been, before or during it.
   private async downloadOnce(version: string, filesUrl: string, onProgress: (percent: number) => void, stopped: AbortSignal) {
@@ -69,26 +78,33 @@ export class RealUpdater implements Updater {
       onProgress(progress.percent);
     }
     updater.on('download-progress', handleProgress);
+    // Set before the download ends, as electron-updater looks at it then: on Windows and
+    // Linux, to have the version install as the app quits, and on a Mac, to hand it to
+    // Squirrel.Mac at once, so that Restart to update needn't wait for it.
+    updater.autoInstallOnAppQuit = true;
     try {
       await updater.downloadUpdate(stopping);
     } finally {
       updater.off('download-progress', handleProgress);
     }
     stopped.throwIfAborted();
-    updater.autoInstallOnAppQuit = true;
   }
 
   // electron-updater's updater named kind, made the first time it's needed, which
   // downloads only when asked, installs as the app quits only what a download got ready
-  // (see downloadOnce and cancel), and installs an older version as it does a newer one,
-  // to go back to it.
+  // (see downloadOnce and cancel), installs an older version as it does a newer one, to go
+  // back to it, and tells errorListeners what goes wrong.
   private async loaded(): Promise<AppUpdater> {
     if (this.updater) return this.updater;
-    const { NsisUpdater, AppImageUpdater, DebUpdater } = await RealUpdater.electronUpdater();
-    const updater = this.kind === 'nsis' ? new NsisUpdater() : this.kind === 'app-image' ? new AppImageUpdater() : new DebUpdater();
+    const { NsisUpdater, MacUpdater, AppImageUpdater, DebUpdater } = await RealUpdater.electronUpdater();
+    const updaters = { nsis: NsisUpdater, mac: MacUpdater, 'app-image': AppImageUpdater, deb: DebUpdater };
+    const updater: AppUpdater = new updaters[this.kind]();
     updater.autoDownload = false;
     updater.autoInstallOnAppQuit = false;
     updater.allowDowngrade = true;
+    updater.on('error', (error) => {
+      for (const listener of this.errorListeners) listener(error);
+    });
     this.updater = updater;
     return updater;
   }

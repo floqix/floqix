@@ -6,10 +6,13 @@
 // another, or cancelling, as the update banner's ✕ does, drops the one before.
 //
 // Only a copy that can install a version itself does (see UpdaterKind): one installed on
-// Windows, or on Linux from the AppImage or the .deb. Anywhere else, Update opens the
-// version's release on GitHub, to download it there. Started with --mock-updater, a copy
-// run from source installs through a stand-in that downloads nothing (MockUpdater), so
-// Claude's checks and the e2e tests can show what an installed copy does.
+// Windows or macOS, or on Linux from the AppImage or the .deb. In a copy run from source,
+// Update opens the version's release on GitHub, to download it there. Started with
+// --mock-updater, such a copy installs through a stand-in that downloads nothing
+// (MockUpdater), so Claude's checks and the e2e tests can show what an installed copy does.
+// When installing a version that was ready fails, it's marked failed, so that its banner
+// and Settings offer Try again, and its release on GitHub, rather than a Restart to update
+// that does nothing.
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
@@ -30,6 +33,11 @@ export class UpdateInstaller {
 
   // What to tell each time the version on its way, or how far it has come, changes.
   private static readonly listeners = new Set<() => void>();
+
+  // Hears when installing fails from the moment main.ts imports this file.
+  static {
+    UpdateInstaller.updater?.onError(UpdateInstaller.failReady);
+  }
 
   // Whether this copy installs a version itself.
   static installsItself() {
@@ -77,6 +85,16 @@ export class UpdateInstaller {
   static cancel() {
     UpdateInstaller.updater?.cancel();
     UpdateInstaller.changeTo(null);
+  }
+
+  // Marks the version on its way failed when it was ready to install, as installing it
+  // failed with error (see Updater.onError). A failure while it downloads is the
+  // download's own, which install sees.
+  private static failReady(error: unknown) {
+    const current = UpdateInstaller.current;
+    if (current?.state !== 'ready') return;
+    console.error(`Couldn't install Floqix ${current.release.version}:`, error);
+    UpdateInstaller.advance(current, 'failed', current.percent);
   }
 
   // Has install be in state, with percent of it come, while it's still the version on its
