@@ -72,11 +72,11 @@ export class ClaudeModels {
 
   // The effort levels of the model a chat works with when model is picked, low to high, by
   // the names claude's --effort takes: when it's null, those of the model Claude Code's
-  // settings give, which claude offers under its name, or else as its default; none for a
-  // model claude doesn't describe.
+  // settings give, which claude offers under its name, or else as its default. Undefined
+  // for a model claude doesn't describe, as before it has said what it offers.
   levelsOf(model: string | null) {
     const choice = model === null ? (this.choices.find((each) => each.runs === this.claudeSettings?.model) ?? this.choiceOf(ClaudeModels.CLAUDE_DEFAULT)) : this.choiceOf(model);
-    return choice?.levels ?? [];
+    return choice?.levels;
   }
 
   private choiceOf(model: string | null) {

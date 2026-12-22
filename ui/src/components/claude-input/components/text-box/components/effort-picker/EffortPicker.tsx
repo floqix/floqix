@@ -17,7 +17,8 @@ const PINNED_NOTE =
 // on, effort being the level picked, or null to leave it to Claude Code's settings, for
 // the model picked (model, or null for the one those settings give). Picking a level
 // hands it to onChange, and the text box keeps it; the pick is also saved, for the next
-// chat to start with (see LastPick). A model with no effort levels has no picker.
+// chat to start with (see LastPick). A model with no effort levels has no picker, and one
+// that claude doesn't describe, as before it has said what it offers, offers every level.
 //
 // The button shows three rising bars, then the level the chat works at, such as "High",
 // with the amber triangle at Max (see MaxWarning): the one picked, or, for a model that
@@ -36,8 +37,12 @@ interface EffortPickerProps {
 export function EffortPicker({ model, effort, onChange }: EffortPickerProps) {
   const models = ClaudeModels.useClaudeModels();
   const settings = models.settings();
-  const levels = models.levelsOf(model);
-  if (!settings || levels.length === 0) return null;
+  if (!settings) return null;
+  // A model claude doesn't describe, as when it hasn't said what it offers, has every
+  // level while Claude Code's settings give it one, and claude falls back from any it
+  // hasn't (see EffortLevels.fallback).
+  const levels = models.levelsOf(model) ?? (settings.effort === null ? [] : EffortLevels.ALL.map((level) => level.value));
+  if (levels.length === 0) return null;
   const wanted = settings.effortPinned ? settings.effort : (effort ?? settings.effort);
   const shown = wanted === null ? undefined : settings.effortPinned ? EffortLevels.named(wanted) : EffortLevels.fallback(levels, wanted);
   const name = shown?.name ?? 'Effort';
