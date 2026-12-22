@@ -70,7 +70,7 @@ const CHECK_UPDATES = ['--check-updates'];
 // A copy run from source installs a version itself with this, as an installed copy does,
 // through a stand-in for electron-updater that downloads a tenth every 300 ms and
 // installs nothing; with the second, its downloads stop halfway, as when the connection
-// drops (see ui/src/lib/mockUpdater.main.ts).
+// drops (see ui/src/lib/app-updates/update-installer/mockUpdater.main.ts).
 const MOCK_UPDATER = ['--mock-updater'];
 const MOCK_UPDATER_OFFLINE = ['--mock-updater=offline'];
 

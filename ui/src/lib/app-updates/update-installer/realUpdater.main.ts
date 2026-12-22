@@ -10,9 +10,9 @@
 // electron-updater is loaded once the first download starts, so the app starts no slower
 // for it.
 import type { AppUpdater, ProgressInfo } from 'electron-updater';
-import type { Updater } from './interfaces/Updater.main.ts';
+import { VersionNumbers } from '../../versionNumbers.ts';
+import type { Updater } from './Updater.main.ts';
 import type { UpdaterName } from './updaterKind.main.ts';
-import { VersionNumbers } from './versionNumbers.ts';
 
 export class RealUpdater implements Updater {
   private readonly kind: UpdaterName;

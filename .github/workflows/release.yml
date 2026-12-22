@@ -152,10 +152,11 @@ jobs:
 
       # The installers, and beside them the update files that electron-builder writes (see
       # publish in ui/electron-builder.ts), which an installed copy reads to install the
-      # version in place of its own (see ui/src/lib/updateInstaller.main.ts): each system's
-      # update file, such as latest.yml for Windows and latest-linux.yml for Linux, which
-      # names its installers with their SHA-512, and the block maps, with which a later
-      # update downloads only what changed.
+      # version in place of its own (see UpdateInstaller, in
+      # ui/src/lib/app-updates/update-installer/): each system's update file, such as
+      # latest.yml for Windows and latest-linux.yml for Linux, which names its installers
+      # with their SHA-512, and the block maps, with which a later update downloads only
+      # what changed.
       - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ runner.os }}

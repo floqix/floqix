@@ -54,10 +54,11 @@ export default {
   // release workflow uploads the installers itself, and npm run installers publishes
   // nothing (--publish never), but knowing where they go, electron-builder also writes
   // what the app reads to install a version in place of the one running (see
-  // src/lib/updateInstaller.main.ts): beside each system's installers in release/, the
-  // version's update file, such as latest.yml for Windows and latest-linux.yml for Linux,
-  // which the release workflow uploads with them, and in the app, app-update.yml, which
-  // names who must have signed a Windows installer for the app to run it.
+  // UpdateInstaller, in src/lib/app-updates/update-installer/): beside each system's
+  // installers in release/, the version's update file, such as latest.yml for Windows and
+  // latest-linux.yml for Linux, which the release workflow uploads with them, and in the
+  // app, app-update.yml, which names who must have signed a Windows installer for the app
+  // to run it.
   publish: { provider: 'github', owner: 'floqix', repo: 'floqix' },
   // Such as floqix-1.2.0-win-x64.exe, after package.json's name.
   artifactName: '${name}-${version}-${os}-${arch}.${ext}',

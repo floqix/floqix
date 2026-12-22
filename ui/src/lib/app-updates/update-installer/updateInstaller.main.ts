@@ -13,12 +13,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import type { AppRelease, UpdateInstall } from './bridge.ts';
-import type { Updater } from './interfaces/Updater.main.ts';
+import type { AppRelease, UpdateInstall } from '../../bridge.ts';
+import { VersionNumbers } from '../../versionNumbers.ts';
 import { MockUpdater } from './mockUpdater.main.ts';
 import { RealUpdater } from './realUpdater.main.ts';
+import type { Updater } from './Updater.main.ts';
 import { UpdaterKind } from './updaterKind.main.ts';
-import { VersionNumbers } from './versionNumbers.ts';
 
 export class UpdateInstaller {
   // What installs a version for this copy, or null when it can't (see above).

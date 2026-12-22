@@ -27,7 +27,7 @@ import type { AppRelease, AppUpdate, UpdateStatus } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { RecentReleases } from './recentReleases.main.ts';
 import { ReleaseCheck } from './releaseCheck.main.ts';
-import { UpdateInstaller } from '../updateInstaller.main.ts';
+import { UpdateInstaller } from './update-installer/updateInstaller.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
 
 export class AppUpdates {

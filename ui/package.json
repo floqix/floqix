@@ -32,7 +32,7 @@
       "tailwindcss": "Tailwind CSS, which the UI is styled with.",
       "@tailwindcss/vite": "Runs Tailwind as part of the Vite build.",
       "electron-builder": "Packs the app into installers for Windows, macOS and Linux (npm run installers, electron-builder.ts), which each version's GitHub release carries.",
-      "electron-updater": "electron-builder's own updater, which installs a version of the app in place of the one running: it downloads the version's installer from its GitHub release, checks it, and runs it as the app restarts (src/lib/realUpdater.main.ts). It's the one package the main process loads, so the one in dependencies."
+      "electron-updater": "electron-builder's own updater, which installs a version of the app in place of the one running: it downloads the version's installer from its GitHub release, checks it, and runs it as the app restarts (src/lib/app-updates/update-installer/realUpdater.main.ts). It's the one package the main process loads, so the one in dependencies."
     },
     "TypeScript": {
       "typescript": "TypeScript's compiler, version 7, its native one, which checks the code's types (npm run typecheck, and npm run build before Vite builds the page). It doesn't build anything: Vite and Node remove the types themselves (see \"TypeScript\" in CLAUDE.md).",

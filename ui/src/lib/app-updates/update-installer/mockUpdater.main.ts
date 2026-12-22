@@ -6,7 +6,7 @@
 // halfway, as when the connection drops. Its restart prints what it would install, rather
 // than quit.
 import { setTimeout } from 'node:timers/promises';
-import type { Updater } from './interfaces/Updater.main.ts';
+import type { Updater } from './Updater.main.ts';
 
 export class MockUpdater implements Updater {
   // How much of a download has come after each step, in percent, how long each step
