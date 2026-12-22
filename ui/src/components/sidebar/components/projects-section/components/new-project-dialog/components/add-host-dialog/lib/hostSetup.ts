@@ -35,7 +35,8 @@ type SystemGuide = {
 // key's, and the snippet goes on the clipboard on one line (oneLine).
 export class HostSetup {
   // The container's image, as GitHub publishes it (see "Versions" in host/CLAUDE.md):
-  // the newest version, which --pull always fetches each time the snippet runs.
+  // the newest, from the last merge that changed the host or the last version, which
+  // --pull always fetches each time the snippet runs.
   static readonly IMAGE = 'ghcr.io/floqix/floqix';
 
   // The port the container's SSH server is published on unless the popup is given

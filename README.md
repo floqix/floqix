@@ -119,6 +119,7 @@ The app's commands run in `ui/`:
 
 | Command | What it does |
 | --- | --- |
+| `npm run install-packages` | Installs the packages in `package.json`, as `npm install` does. Run it when `npm start` fails after a pull, which may have added a package. |
 | `npm run dev` | Runs the app with its page served by Vite, so changes to the page show as you save them. |
 | `npm run canary` | Runs a separate copy of the app, with sessions and settings of its own, to try changes in while your usual copy runs undisturbed. |
 | `npm test` | Runs the tests, on Node's own test runner. |

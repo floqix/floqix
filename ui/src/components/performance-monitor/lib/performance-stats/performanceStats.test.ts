@@ -218,6 +218,21 @@ test('a channel with no messages since the start is left out', () => {
   assert.deepEqual(rows, []);
 });
 
+test("the app's CPU adds up its processes', each already a share of the whole computer", () => {
+  // Given
+  const processes = [
+    { pid: 1, type: 'Browser', name: '', cpu: 4.5, memory: 0 },
+    { pid: 2, type: 'GPU', name: '', cpu: 2, memory: 0 },
+    { pid: 3, type: 'Tab', name: '', cpu: 1.5, memory: 0 },
+  ];
+
+  // When
+  const cpu = PerformanceStats.appCpu(processes);
+
+  // Then
+  assert.equal(cpu, 8);
+});
+
 test('a process is named for what it does in the app', () => {
   // Given
   const process = { pid: 7, type: 'Tab', name: '', cpu: 0, memory: 0 };

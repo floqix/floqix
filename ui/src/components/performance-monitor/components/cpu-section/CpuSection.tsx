@@ -19,7 +19,7 @@ export function CpuSection({ readings, slots }: CpuSectionProps) {
   const latest = readings.at(-1);
   if (!latest) return null;
   const computer = readings.map((reading) => reading.computer.cpu ?? 0);
-  const app = readings.map((reading) => PerformanceStats.appCpu(reading.processes, reading.computer.cores));
+  const app = readings.map((reading) => PerformanceStats.appCpu(reading.processes));
 
   return (
     <MonitorSection title={`CPU · ${latest.computer.cores} cores`} description={latest.computer.model || undefined} card={false}>

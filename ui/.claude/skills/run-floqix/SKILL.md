@@ -14,6 +14,7 @@ description: How to set up, run, build, type-check, test and check Floqix, this 
 
 ## Commands
 
+- `npm run install-packages` runs `npm install`, for the user to start from the Debug button that VS Code puts above each script (`.vscode/settings.json` at the repository's root) when `npm start` fails after a pull that added a package. It can't be named `install`: `npm install` runs a script by that name itself, so it would start itself again without end.
 - `npm start` builds the page and the preload into `dist/` and runs the app on them, as it runs for others.
 - `npm run dev` runs it with the page served by Vite's dev server instead (`scripts/dev.ts`), so a change to the page's code reaches the open app as it's saved, without a reload: Vite swaps in the module that changed, and React Fast Refresh redraws it, keeping each component's state unless the change altered the component's hooks. Several copies can run at once, as each server takes Vite's port, 5173, or the next free one. With either command, anything after `--` goes to Electron.
 - `npm run canary` runs a separate copy of the app, called canary, as `npm run dev` does, for the user to try out changes in while the copy they work in runs on undisturbed. It keeps its sessions, settings and window in a data folder of its own (`%APPDATA%\floqix-canary`), and its window's title ends with "(canary)". `--instance=<name>` makes such a copy under any name (see `main.ts`).
