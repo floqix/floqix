@@ -103,10 +103,12 @@ docker exec -it floqix claude
 
 ## Versions
 
-GitHub publishes the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`:
+GitHub publishes the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`. As the user asked, it does so with each merge that changes this folder as well as with each version, and numbers each image so that its first two numbers are always those of the app's version it goes with:
 
-- As the user asked, with each merge that changes this folder, tagged `latest`, the image the app's snippet pulls (see "Setting a host up"), so a host gets the change the next time the snippet runs there, without waiting for a version. A merge that changes only notes (`*.md`) publishes nothing, as they aren't in the image, and a new image has the snippet make a host's container again, which ends the claude processes running in it.
-- With each version, when its tag, such as `v1.0.0`, is pushed (see "Versions" in the repository's `CLAUDE.md`), as `.github/workflows/release.yml` runs it before it makes the version's release. It's tagged with the version, its first two numbers, its first one, and `latest`: `1.0.0`, `1.0`, `1` and `latest` for `v1.0.0`. A host can stay on that one version, or follow the newest `1.0.x`, the newest `1.x.x`, or the newest of all.
+- With each merge that changes this folder, as a release of the container alone, numbered after the newest version with its last number one more each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the numbers already out from the image's tags in the registry. A merge that changes only notes (`*.md`) publishes nothing, as they aren't in the image, and a new image has the snippet make a host's container again, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one.
+- With each version, when its tag, such as `v1.5.0`, is pushed (see "Versions" in the repository's `CLAUDE.md`), numbered as the version, 1.5.0, as `.github/workflows/release.yml` runs it before it makes the version's release. A version adds one to the middle number, so the merges after v1.5.0 publish 1.5.1, 1.5.2 and so on.
+
+Each image is tagged with its number, its first two numbers, its first one, and `latest`: `1.4.1`, `1.4`, `1` and `latest`. A host can stay on that one image, or follow the newest that goes with the app's 1.4, the newest `1.x.x`, or the newest of all. `latest` is what the app's snippet pulls (see "Setting a host up"), so a host gets a change the next time the snippet runs there, without waiting for a version.
 
 Each time:
 
