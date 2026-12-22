@@ -52,6 +52,7 @@ Claude there can't reach this computer's files, so for now:
 - It isn't asked to link the files it names, which the chat couldn't open.
 - Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its popup.
 - The text box names the model and effort level of this computer's settings, which every chat shares.
+- The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as this computer does (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
 A host signs Claude in with a sign-in of its own (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Until it has, the chat says to run `docker exec -it floqix claude` on the host, where claude itself would say to run /login, which needs a terminal.
 
