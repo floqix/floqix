@@ -12,7 +12,7 @@ import { ClaudePermissions } from './claudePermissions.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
-import { SessionSkills } from './lib/sessionSkills.main.ts';
+import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../lib/sessionStore.main.ts';
 import type { Run } from './lib/interfaces/Run.main.ts';
@@ -158,9 +158,9 @@ SessionStore.onChatSaved((tabId, chat) => {
 });
 
 // A chat saved with other skills installed in its session than before has its skills
-// folder's links made to match (see SessionSkills in lib/sessionSkills.main.ts), and its
-// claude, if one is running, loads or drops the skills at once, and is given their folders
-// to read.
+// folder's links made to match (see SessionSkills in
+// lib/session-skills/sessionSkills.main.ts), and its claude, if one is running, loads or
+// drops the skills at once, and is given their folders to read.
 SessionStore.onChatSaved((tabId, chat) => {
   const skills = TabClaude.skillsFolderOf(tabId);
   if (SessionSkills.sync(skills, chat?.skills)) TabClaude.of(tabId)?.reloadSkills(SessionSkills.linked(skills));

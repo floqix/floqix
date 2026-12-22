@@ -4,7 +4,7 @@
 // a control request and gets its answer (ask), and ends it (stop).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../claudeCommand.main.ts';
 
 // What the tests read of a line claude prints.
 type Message = {

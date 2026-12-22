@@ -106,7 +106,7 @@ import { ControlRequests } from '../controlRequests.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
 import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
-import { SessionSkills } from '../sessionSkills.main.ts';
+import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
 import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
