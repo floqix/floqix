@@ -1,7 +1,7 @@
 // The types come by their path rather than through @/, so the tests beside this file,
 // which Node runs, can check them too.
-import type { ChatMessage } from '../../../lib/bridge.ts';
-import type { RollbackPoint } from './interfaces/RollbackPoint.ts';
+import type { ChatMessage } from '../../../../lib/bridge.ts';
+import type { RollbackPoint } from './RollbackPoint.ts';
 import { ExchangeTracker } from './exchangeTracker.ts';
 
 export class Rollback {

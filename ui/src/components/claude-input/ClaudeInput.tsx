@@ -20,7 +20,7 @@ import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
-import { Rollback } from './lib/rollback';
+import { Rollback } from './lib/rollback/rollback';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';

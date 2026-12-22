@@ -1,6 +1,6 @@
 // The types come by their path rather than through @/, so the tests beside this file,
 // which Node runs, can check them too.
-import type { ChatMessage } from '../../../lib/bridge.ts';
+import type { ChatMessage } from '../../../../lib/bridge.ts';
 
 // Keeps track of a conversation's exchanges as its answers are read in order, for
 // Rollback.points (see rollback.ts beside this file): each answer ends an exchange, the

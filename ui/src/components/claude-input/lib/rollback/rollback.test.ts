@@ -2,7 +2,7 @@
 // exchanges (rollback.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ChatMessage, ForkPoint } from '../../../lib/bridge.ts';
+import type { ChatMessage, ForkPoint } from '../../../../lib/bridge.ts';
 import { Rollback } from './rollback.ts';
 
 const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
