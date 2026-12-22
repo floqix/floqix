@@ -39,6 +39,10 @@
 //   given, which works on after it, as claude says of it (see ClaudeSteps in
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
 //   each still at work has ended with it, and is told as stopped.
+// - { type: 'artifact', artifact } for each thing Claude reports it made, such as a
+//   commit, through the app's own tool (see ArtifactServer in artifactServer.main.ts),
+//   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
+//   reportedArtifacts.main.ts).
 //
 // Until it answers, more messages can be steered into a run (see steerClaude in
 // ClaudeInput.main.ts). claude takes one in while it works, at its next step, and answers
@@ -88,7 +92,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
-import type { AnswerContent, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../lib/bridge.ts';
+import type { AnswerContent, Artifact, ForkPoint, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../lib/bridge.ts';
 import { Bridge } from '../../../lib/bridge.main.ts';
 import { AppPlugin } from '../../../lib/appPlugin.main.ts';
 import { Attachments, type MessageContent } from '../attachments.main.ts';
@@ -99,6 +103,7 @@ import { ForkPoints } from '../forkPoints.main.ts';
 import { ModelSettings } from '../modelSettings.main.ts';
 import { FileLinks } from '../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../components/text-box/components/context-meter/ContextMeter.main.ts';
+import { ArtifactServer } from './artifactServer.main.ts';
 import type { ClaudeCli } from './claudeCli.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';
 import { CommandOutput } from './commandOutput.main.ts';
@@ -106,6 +111,7 @@ import { ControlRequests } from './controlRequests.main.ts';
 import { JsonLines } from './jsonLines.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
+import { ReportedArtifacts } from './reportedArtifacts.main.ts';
 import { SessionSkills } from './sessionSkills.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
@@ -439,8 +445,11 @@ export class TabClaude {
   // started so; it doesn't start in that mode unless the message's is that. claude also
   // starts with the chat's skills folder, which it loads the skills installed in the
   // chat's session from, and those skills' own folders to read (see SessionSkills in
-  // sessionSkills.main.ts); and with the app's own plugin, so every session has the
-  // skills that come with the app (see AppPlugin in src/lib/appPlugin.main.ts).
+  // sessionSkills.main.ts); with the app's own plugin, so every session has the skills
+  // that come with the app (see AppPlugin in src/lib/appPlugin.main.ts); and with the
+  // app's own MCP server, whose tool Claude reports what it made with, such as a commit,
+  // for the chat's side panel, allowed without asking you (see ArtifactServer in
+  // artifactServer.main.ts).
   private args(permissionMode: PermissionMode, sessionId: string | null, forkFrom: ForkPoint | null) {
     const skills = SessionSkills.prepare(TabClaude.skillsFolderOf(this.tabId));
     return [
@@ -456,6 +465,7 @@ export class TabClaude {
       ...this.tabGrants.grantArgs(),
       ...SessionSkills.settingsArgs(SessionSkills.linked(skills)),
       ...AppPlugin.args(AppPlugin.folder(app.getAppPath())),
+      ...ArtifactServer.args(),
       '--append-system-prompt', FileLinks.PROMPT,
       ...ClaudeSession.args(sessionId, forkFrom),
     ];
@@ -836,10 +846,16 @@ export class TabClaude {
 
   // Handles a request claude makes of the app (see claudePermissions.main.ts): one to use
   // a tool waits on you, unless the app answers it itself, as for a call you've allowed
-  // for the session, and any other kind is refused, as nothing here would answer it.
+  // for the session; an MCP message for the app's own server, which Claude reports what it
+  // made through, the server answers (see ArtifactServer in artifactServer.main.ts); and
+  // any other kind is refused, as nothing here would answer it.
   private handleRequest(message: StreamMessage) {
     const id = message.request_id;
     if (typeof id !== 'string') return;
+    if (ArtifactServer.handles(message.request)) {
+      this.cli.write(ArtifactServer.answer(id, message.request, this.reportArtifact));
+      return;
+    }
     if (message.request?.subtype !== 'can_use_tool') {
       this.cli.write(ClaudePermissions.refusal(id, message.request?.subtype));
       return;
@@ -876,6 +892,13 @@ export class TabClaude {
     this.answerGranted();
     this.showPermissions();
     return true;
+  };
+
+  // Tells the page of something Claude reported it made (artifact; see ArtifactServer in
+  // artifactServer.main.ts), with when, for the chat to keep and its side panel to show,
+  // and keeps it for a chat that starts over (see ReportedArtifacts).
+  private readonly reportArtifact = (artifact: Artifact) => {
+    ClaudeRuns.tell(this.page, this.tabId, { type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });
   };
 
   // Lets each request still waiting on you that what you've allowed for the session now

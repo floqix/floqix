@@ -11,6 +11,7 @@ import { Attachments, type MessageContent } from './attachments.main.ts';
 import { ClaudePermissions } from './claudePermissions.main.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
+import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/sessionSkills.main.ts';
 import { TabClaude } from './lib/tabClaude.main.ts';
@@ -168,9 +169,9 @@ SessionStore.onChatSaved((tabId, chat) => {
 
 // Deleting a tab, or a project with it, ends the tab's claude, and its run if it's still
 // working, rather than leave claude editing files and running commands for no one (see
-// end in TabClaude), and its runs are forgotten, as is what you allowed for its session.
-// Its skills folder goes too, once its claude, which watches it, has ended, though not
-// the skills linked into it.
+// end in TabClaude), and its runs are forgotten, as are what you allowed for its session
+// and what Claude reported it made in it. Its skills folder goes too, once its claude,
+// which watches it, has ended, though not the skills linked into it.
 SessionStore.onChatDeleted((tabId) => {
   const claude = TabClaude.of(tabId);
   claude?.end();
@@ -178,6 +179,7 @@ SessionStore.onChatDeleted((tabId) => {
     if (run.tabId === tabId) runs.delete(runId);
   }
   TabClaude.forgetGrants(tabId);
+  ReportedArtifacts.forget(tabId);
   void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
 });
 
@@ -308,6 +310,8 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 // stopped it, when claude started on what it's answering now, its steps on that so far
 // and what it waits on you to allow or deny; then { type: 'background', call } for each
 // subagent the tab's claude runs in the background of an answer it has given; then
+// { type: 'artifact', artifact } for each thing Claude has reported it made in the chat
+// since the app started (see ReportedArtifacts in lib/reportedArtifacts.main.ts); then
 // { type: 'busy', busy }, whether it has work under way; and then { type: 'replayed' },
 // after the last.
 Bridge.handle('claude:replay-runs', (event, tabId) => {
@@ -317,6 +321,7 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
     ClaudeRuns.tell(event.sender, tabId, { type: 'run', runId, finished, stopping, turnStartedAt, steps, permissions, answers });
   }
   for (const call of TabClaude.of(tabId)?.inBackground() ?? []) ClaudeRuns.tell(event.sender, tabId, { type: 'background', call });
+  for (const artifact of ReportedArtifacts.of(tabId)) ClaudeRuns.tell(event.sender, tabId, { type: 'artifact', artifact });
   ClaudeRuns.tell(event.sender, tabId, { type: 'busy', busy: TabClaude.of(tabId)?.busy() ?? false });
   ClaudeRuns.tell(event.sender, tabId, { type: 'replayed' });
 });
