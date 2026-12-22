@@ -13,7 +13,83 @@ export const review: Review = {
   title: 'Knowing when Claude has made something',
   intro:
     "Claude reports each commit it makes and each pull request it opens, and the chat's side panel lists them. But nothing tells you: the panel starts closed behind a grey icon in the chat's top right corner, and in the conversation the report is a step called report_artifact, from floqix, that folds away under \"Worked for\" once Claude answers. And as Claude often works while you're in another chat, you're seldom looking when it happens. Each demo plays the same made-up chat, in which Claude commits twice and opens a pull request. Watch it happen plays it as you'd see it live. Come back later shows it as you'd find it after being away, which is how you'll usually meet it. In each, the button in the top right corner opens and closes the panel as in the app, and what you haven't seen lights up in the panel as it opens.",
-  research: [],
+  research: [
+    {
+      name: 'Claude.ai',
+      what: 'An artifact appears in a window beside the conversation as Claude makes it, and stays in its message as a card: reaching the card and pressing Return opens it in the panel again. Every artifact is also kept on an Artifacts page.',
+      url: 'https://support.claude.com/en/articles/17457950-use-artifacts-with-a-keyboard-or-screen-reader',
+    },
+    {
+      name: 'Claude Code on the desktop and the web',
+      what: 'A panel beside the chat holds a Changes card with the session\'s line counts, such as "+42 -18", which open the diff, and Create PR. Once the pull request is open, the card shows it with the status of its checks. On the desktop the panel shows by itself once a session starts, while the window is wide enough, and a notification says when a session you aren\'t looking at finishes.',
+      url: 'https://code.claude.com/docs/en/desktop',
+    },
+    {
+      name: 'Codex',
+      what: 'OpenAI\'s Codex app puts a badge for each task\'s pull request on its row in the list, and on its pull request button: draft, open, merged or closed. A Recents list keeps the pull requests you\'ve opened, and finished tasks can notify you.',
+      url: 'https://learn.chatgpt.com/docs/changelog',
+    },
+    {
+      name: 'Conductor',
+      what: "Its sidebar of workspaces, each an agent at work, groups them into backlog, in progress, in review and done, names each by its pull request's title, and shows its GitHub status at a glance: merged, failing checks, conflicts.",
+      url: 'https://www.conductor.build/changelog/0.44.0-new-sidebar-rebuilt-composer-codex-checkpoints',
+    },
+    {
+      name: 'GitHub Copilot in VS Code',
+      what: 'A pill above the chat box counts the files the agent changed, with their line counts, and opens them side by side. The changes wait there, with Keep and Undo, until you take or drop them.',
+      url: 'https://code.visualstudio.com/docs/agents/run/review-code-edits',
+    },
+    {
+      name: 'Cursor',
+      what: "Sends a notification from the system when an agent finishes or needs you, once it's turned on in Settings. Its cloud agents open a pull request when they finish, and one started from Slack posts there, with links, when it's done.",
+      url: 'https://cursor.com/changelog/1-5',
+    },
+    {
+      name: 'ChatGPT canvas',
+      what: 'At its launch, canvas opened by itself in a window beside the chat whenever ChatGPT judged it would help. OpenAI made it less likely to open for code, so as not to disrupt people who code a lot.',
+      url: 'https://openai.com/index/introducing-canvas/',
+    },
+    {
+      name: 'VS Code',
+      what: "A view can put a count on its icon in the activity bar, as Source Control counts the files you've changed. The count goes once there's nothing left to count.",
+      url: 'https://code.visualstudio.com/updates/v1_72',
+    },
+    {
+      name: 'JetBrains IDEs',
+      what: 'After a push, a balloon in the bottom right says "Pushed 2 commits to main", with Create pull request, or View pull request when there is one, and goes by itself. The Notifications window keeps every balloon until you clear it, with a dot on the new ones.',
+      url: 'https://www.jetbrains.com/help/idea/notifications.html',
+    },
+    {
+      name: 'Chrome',
+      what: "A finished download animates from the middle of the page into the downloads button in the toolbar over half a second, unless the tab is hidden. The button's bubble then opens by itself for five seconds, and the button stays for an hour.",
+      url: 'https://github.com/chromium/chromium/blob/main/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc',
+    },
+    {
+      name: 'Gmail',
+      what: '"Message sent" shows in the bottom left once a message goes, with Undo and View message, for the 5 to 30 seconds you chose to be able to undo in.',
+      url: 'https://support.google.com/mail/answer/2819488',
+    },
+    {
+      name: 'Material Design',
+      what: "A snackbar shows for a while near the foot of the screen and goes without you doing anything. It carries at most one action, and only one shows at a time.",
+      url: 'https://github.com/material-components/material-components-android/blob/master/docs/components/Snackbar.md',
+    },
+    {
+      name: "Apple's guidelines",
+      what: 'Use a badge only for how many unread things there are, keep it up to date, and take it away once they\'re dealt with. Keep badges for what matters, so they don\'t lose their meaning.',
+      url: 'https://developer.apple.com/design/human-interface-guidelines/notifications',
+    },
+    {
+      name: 'Nielsen Norman Group on change blindness',
+      what: "People miss changes in a part of the screen far from where they're looking. Show a change next to where their attention is, or draw the eye to it with motion, used sparingly.",
+      url: 'https://www.nngroup.com/articles/change-blindness-definition/',
+    },
+    {
+      name: 'Nielsen Norman Group on notifications',
+      what: 'A mark about something belongs right beside it, and a notification that asks nothing of you is easily missed.',
+      url: 'https://www.nngroup.com/articles/indicators-validations-notifications/',
+    },
+  ],
   options: [
     {
       letter: 'A',
@@ -30,7 +106,7 @@ export const review: Review = {
       cons: [
         "It's in the corner, away from the conversation and the text box where your eyes are, and people miss changes away from where they're looking.",
         'A number says how many, not what: you open the panel to find out it was a pull request.',
-        'Counting every commit, it may become a badge you learn to ignore.',
+        "Apple keeps badges for what matters, so they don't lose their meaning: counting every commit, it may become one you learn to ignore.",
       ],
       basis: "VS Code's badges on its views' icons, and Apple's guidance on badges",
     },
@@ -45,14 +121,14 @@ export const review: Review = {
         "It says what was made, the hash or the pull request's number and its title, not only that something was.",
         'Clicking it opens the panel, which shows you where they all are.',
         'It replaces a step that means nothing to most people, "report_artifact · floqix".',
-        'As Claude.ai and ChatGPT put a card in the conversation for what they made.',
+        'As Claude.ai keeps each artifact in its message, as a card that opens it again.',
       ],
       cons: [
         "Scroll up past it, or come back to a long chat, and you don't see it.",
         'A turn with many commits adds a line for each.',
         'Nothing says the panel holds them all until you click one.',
       ],
-      basis: "Claude.ai's artifact cards, ChatGPT's canvas card, and the conversation's own lines for changed files",
+      basis: "Claude.ai's artifact cards, and the conversation's own lines for changed files",
     },
     {
       letter: 'C',
@@ -70,7 +146,7 @@ export const review: Review = {
         "It says what the panel's title says, in a second place.",
         'Nothing ties it to when in the conversation each was made.',
       ],
-      basis: "Cursor's and GitHub Copilot's bar of changed files over the chat box, and the app's agents and commands pills",
+      basis: "GitHub Copilot's pill of changed files over the chat box, and the app's agents and commands pills",
     },
     {
       letter: 'D',
@@ -81,14 +157,15 @@ export const review: Review = {
       pros: [
         "Hard to miss, and it shows you the panel itself, which teaches where it is.",
         'Nothing new to draw: only the panel you already have.',
-        'As Claude.ai opens an artifact beside the chat, and ChatGPT its canvas, as soon as they make one.',
+        "As Claude.ai opens an artifact beside the chat as Claude makes it, and Claude Code's desktop app shows its panel of changes once a session starts, when there's room.",
       ],
       cons: [
         "It takes room from the chat unasked, perhaps while you're reading, and in a narrow window narrows the conversation.",
         "Once you've closed it, it tells you nothing more: the next commit could go unseen.",
         "Coming back later, you find it open, but nothing marks what's new in it.",
+        'OpenAI made ChatGPT\'s canvas less likely to open by itself for code, so as not to get in the way of people at work.',
       ],
-      basis: "Claude.ai's artifacts and ChatGPT's canvas",
+      basis: "Claude.ai's artifacts, and Claude Code's panel of changes on the desktop",
     },
     {
       letter: 'E',
@@ -104,7 +181,8 @@ export const review: Review = {
       cons: [
         "Six seconds: if you weren't looking, as when Claude works while you're elsewhere, you never see it. Come back later shows nothing.",
         "It comes up over the chat and pulls your eye from what you're reading.",
-        'Notes that go by themselves are among the most often missed.',
+        'A note that asks nothing of you is easily missed, Nielsen Norman Group finds.',
+        "Nothing keeps it once it's gone, where JetBrains IDEs keep every balloon in a Notifications window.",
       ],
       basis: "Gmail's \"Message sent\", JetBrains IDEs' notifications, and Material Design's snackbar",
     },
@@ -124,7 +202,7 @@ export const review: Review = {
         'Coming back later, it is A: the flight only helps if you happen to watch.',
         "More to build than A, for the same mark that lasts.",
       ],
-      basis: "Safari's and Chrome's downloads, which go into a button in the toolbar",
+      basis: "Chrome's downloads, which animate into the toolbar's downloads button",
     },
     {
       letter: 'G',
@@ -145,6 +223,6 @@ export const review: Review = {
     },
   ],
   recommendation:
-    "G: B's line, with A's count. The line puts what Claude made where you read, at the point it happened, says what it is, and opening the panel from it teaches where they all are; it also replaces the report_artifact step, which means nothing to most people. The count covers what the line can't: when you've scrolled away or come back to a chat, the button says the panel has something new. D teaches the panel best, but takes room from the chat unasked, and E and F help only while you watch, which with Claude working in the background you mostly don't. C says what the line says, in a row that's already full.",
+    "G: B's line, with A's count. The line keeps what Claude made where it happened, in the conversation you're reading, as Claude.ai keeps an artifact in its message. It says what was made, opens the panel, and replaces the report_artifact step, which means nothing to most people. The count marks what you haven't seen from anywhere in the chat, and clears once you look, as Apple asks of a badge. Both last until you look, as Codex, Conductor and Claude Code keep a pull request's state on screen rather than in a note that goes. E and F help only while you watch, and with Claude working in the background you mostly aren't. D teaches the panel best, but takes room from the chat unasked, and C repeats the line in a row that's already full.",
   wide: true,
 };
