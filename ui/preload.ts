@@ -121,6 +121,9 @@ expose('performanceMonitor', {
 expose('updates', {
   status: invoke('updates:status'),
   check: invoke('updates:check'),
+  install: invoke('updates:install'),
+  restart: invoke('updates:restart'),
+  cancel: invoke('updates:cancel'),
   onStatus: subscribe('updates:status'),
 });
 
