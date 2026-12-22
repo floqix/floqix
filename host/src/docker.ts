@@ -76,12 +76,14 @@ export class Docker {
     await Docker.call('POST', `/containers/${id}/rename?name=${encodeURIComponent(name)}`);
   }
 
-  // Runs command in the container (id), as docker exec does, and gives what it printed to
-  // its output, its exit code, and why, for when it went wrong: the last line it printed to
-  // its errors, or else what Docker said, or else how it ended.
-  static async exec(id: string, command: string[]) {
+  // Runs command in the container (id), as docker exec does, with the settings env, each
+  // as NAME=value, which, unlike its arguments, no one else on the host can see, and gives
+  // what it printed to its output, its exit code, and why, for when it went wrong: the
+  // last line it printed to its errors, or else what Docker said, or else how it ended.
+  static async exec(id: string, command: string[], env: string[] = []) {
     const exec = await Docker.call<{ Id: string }>('POST', `/containers/${id}/exec`, {
       Cmd: command,
+      Env: env,
       AttachStdout: true,
       AttachStderr: true,
     });
