@@ -3,9 +3,10 @@
 // SkillsPage.main.ts), so the Skills page's MCP servers can be tried and checked at no
 // cost, as each chat works with a stand-in for claude (see MockClaudeCli in claude-input's
 // lib/mockClaudeCli.main.ts). Its answer is as claude gives one (see McpStatusCheck in
-// mcpStatusCheck.main.ts), with a server in each state: connected, a program and web
-// addresses alike, one waiting for you to sign in, one that failed, and a connector on
-// your claude.ai account.
+// mcpStatusCheck.main.ts), with a server in each state and of each kind: one on the web,
+// connected, one waiting for you to sign in, a program that failed, and a connector on
+// your claude.ai account. They're few enough that the system MCP servers still show
+// under them, unfolded, in an 800 by 600 window, as the e2e tests have it.
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
 export class MockMcpServers {
@@ -19,13 +20,6 @@ export class MockMcpServers {
         scope: 'user',
         config: { type: 'http', url: 'https://api.githubcopilot.com/mcp/' },
         tools: ['create_issue', 'get_issue', 'list_issues', 'create_pull_request', 'get_pull_request', 'list_pull_requests', 'search_code', 'get_file_contents'].map((name) => ({ name })),
-      },
-      {
-        name: 'playwright',
-        status: 'connected',
-        scope: 'user',
-        config: { type: 'stdio', command: 'npx', args: ['@playwright/mcp@latest'] },
-        tools: ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_type', 'browser_take_screenshot', 'browser_close'].map((name) => ({ name })),
       },
       {
         name: 'sentry',
