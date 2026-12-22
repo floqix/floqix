@@ -133,6 +133,9 @@ test('Send answers gives Claude your answers, which stay in the conversation und
   await app.click({ selector: 'button', name: 'Next' });
   await app.click({ selector: '[role="radio"]', name: 'A table' });
   await app.click({ selector: 'button', name: 'Next' });
+  // The card grows for the last question, and the conversation glides to keep its end in
+  // view, which can start a moment late on a slow machine: wait for it to stop.
+  await app.waitUntilStill({ selector: '[role="checkbox"]', name: 'Vegetable beds' });
   await app.click({ selector: '[role="checkbox"]', name: 'Vegetable beds' });
   await app.click({ selector: '[role="checkbox"]', name: 'Herb spiral' });
   await app.click({ selector: 'button', name: 'Send answers' });
