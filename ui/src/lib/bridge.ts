@@ -195,6 +195,18 @@ export type Artifact = CommitArtifact | PullRequestArtifact;
 // reported of it, and when it first did (reportedAt, a Date.now() time).
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
+export type { CommitPageRequest } from './interfaces/CommitPageRequest.ts';
+
+// Where a commit Claude made is on the web, as git in its repository says (see
+// CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch
+// of one of the repository's remotes holds it, the address of the commit's page on that
+// remote's site (url), and whether the site is GitHub (onGitHub); or why there's none
+// (unavailable): no remote's branch holds it yet (not-pushed), the repository has no
+// remote on the web (no-remote), or git couldn't find the commit (not-found).
+export type CommitPage =
+  | { url: string; onGitHub: boolean; unavailable?: undefined }
+  | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
+
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
 export type { SendResult } from './interfaces/SendResult.ts';
@@ -308,6 +320,7 @@ export type { ProjectsBridge } from './interfaces/ProjectsBridge.ts';
 export type { HostsBridge } from './interfaces/HostsBridge.ts';
 export type { SkillsBridge } from './interfaces/SkillsBridge.ts';
 export type { ForksBridge } from './interfaces/ForksBridge.ts';
+export type { ArtifactsBridge } from './interfaces/ArtifactsBridge.ts';
 export type { ClipboardBridge } from './interfaces/ClipboardBridge.ts';
 export type { FilesBridge } from './interfaces/FilesBridge.ts';
 export type { AppWindowBridge } from './interfaces/AppWindowBridge.ts';
