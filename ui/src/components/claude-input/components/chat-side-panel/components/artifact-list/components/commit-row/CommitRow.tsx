@@ -1,7 +1,7 @@
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { CommitArtifact } from '@/lib/bridge';
-import { ArrivalGlow } from './ArrivalGlow';
+import { ArrivalGlow } from '../ArrivalGlow';
 
 // How many characters of a hash the line shows, as git prints one cut short.
 const SHORT_SHA = 7;

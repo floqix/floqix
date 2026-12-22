@@ -1,7 +1,7 @@
 import { GitCommit } from '@mynaui/icons-react';
 import { ChatArtifacts } from '@/components/claude-input/lib/chatArtifacts';
 import type { ReportedArtifact } from '@/lib/bridge';
-import { CommitRow } from './components/CommitRow';
+import { CommitRow } from './components/commit-row/CommitRow';
 import { PullRequestCard } from './components/PullRequestCard';
 import { NewArrivals } from './lib/newArrivals';
 
