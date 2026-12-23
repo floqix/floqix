@@ -13,9 +13,9 @@ import { SplitRow } from './components/SplitRow';
 // list at its left (SplitRow), and beside it the one open, its own page (TaskPage), where
 // you change it as you type, as Linear's inbox and triage show the issue picked beside
 // their list, and as the app's Skills page shows a skill's details beside its list. A
-// task opens there from the list, from its row in the sidebar, or as New task makes it,
-// so a task always opens on the Tasks page; the page opens on the first task. The search
-// keeps the rows its words find.
+// task opens there from the list, or as New task makes it, so you never leave the page to
+// read or change one; the page opens on the first task. The search keeps the rows its
+// words find.
 //
 // Its look: the header across the page's top, as the Skills page's, then the list, 260px
 // wide, with a hairline at its right, and the task's page in the rest, its column in the
@@ -63,7 +63,7 @@ export function SplitDemo() {
   return (
     <div className="flex flex-col gap-3">
       <DemoBar
-        hint="Click Tasks in the sidebar: the page opens with the first task beside the list. Click another to open it there, and change it as you type; a task's row in the sidebar opens it here too."
+        hint="Click Tasks in the sidebar: the dashboard opens with the first task beside the list. Click another to open it there, and change it as you type."
         onStartOver={handleStartOver}
       />
       <DemoWindow demo={demo} tasksPage={tasksPage} />

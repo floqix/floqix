@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronLeft, Minus, Plus, Square, X } from '@mynaui/icons-react';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { IconButton } from '@/components/common/IconButton';
@@ -6,7 +6,6 @@ import { PerformanceRow } from '@/components/sidebar/components/PerformanceRow';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SettingsRow } from '@/components/sidebar/components/SettingsRow';
 import { SkillsRow } from '@/components/sidebar/components/SkillsRow';
-import { TaskRow } from '@/components/sidebar/components/tasks-section/components/TaskRow';
 import { PageButtons } from '@/components/skills-page/pageButtons';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import type { DemoTasks } from '@/pages/tasks-dashboard-review/lib/demoTasks';
@@ -15,43 +14,32 @@ import { PanelCentre } from '@/pages/tasks-dashboard-review/lib/panelCentre';
 import { SampleTasks } from '@/pages/tasks-dashboard-review/lib/sampleTasks';
 import { DemoChat } from './components/DemoChat';
 import { DemoSessionRow } from './components/DemoSessionRow';
-import { TasksHeading } from './components/TasksHeading';
+import { TasksRow } from './components/TasksRow';
 
 // A small copy of the app's window, for a demo to show the Tasks page in place: the title
 // bar as the app draws it on Windows, with the window's buttons drawn but doing nothing;
 // the sidebar, with the app's own Sessions and Projects headings, a session under
 // Sessions, pantry under Projects with its session, and website folded, then the Tasks
-// heading (TasksHeading) and the tasks under it, each the app's own row (TaskRow); and
-// beside it the panel. The panel shows what the demo (demo) has open: a session's chat,
-// the Tasks page (tasksPage), which the option draws, or a task's page, the app's own
-// (TaskPage), with Tasks at its top left, which goes back to the Tasks page.
+// line (TasksRow), with no tasks under it; and beside it the panel. The panel shows what
+// the demo (demo) has open: a session's chat, the Tasks page (tasksPage), which the
+// option draws, or a task's page, the app's own (TaskPage), under a 40px bar with Tasks
+// at its left, a quiet button that goes back to the Tasks page.
 //
-// A click on a session's row opens its chat, on the Tasks heading's word the Tasks page,
-// and on a task's row the task. The headings' +s and the rows at the sidebar's foot
-// answer to the pointer as in the app, but do nothing here.
+// A click on a session's row opens its chat, and on the Tasks line the Tasks page, which
+// keeps the line selected, as does a task opened from it. The headings' +s and the rows
+// at the sidebar's foot answer to the pointer as in the app, but do nothing here.
 interface DemoWindowProps {
   demo: DemoTasks;
   tasksPage: ReactNode;
 }
 
 export function DemoWindow({ demo, tasksPage }: DemoWindowProps) {
-  // Whether the tasks show under their heading.
-  const [tasksOpen, setTasksOpen] = useState(true);
   const page = demo.page();
   const openTask = demo.openTask();
   const session = SampleTasks.SESSIONS.find((each) => each.id === demo.sessionId());
 
   // What the parts that do nothing here call.
   function ignore() {}
-
-  function handleToggleTasks() {
-    setTasksOpen(!tasksOpen);
-  }
-
-  function handleNewTask() {
-    setTasksOpen(true);
-    demo.newTask(null);
-  }
 
   function sessionRow(each: DemoSession) {
     return (
@@ -70,13 +58,15 @@ export function DemoWindow({ demo, tasksPage }: DemoWindowProps) {
   else if (page === 'task' && openTask) {
     panel = (
       <>
-        <span className="absolute top-2 left-2 z-10 flex">
+        <div className="flex h-10 shrink-0 items-center px-2">
           <button type="button" onClick={demo.openTasksPage} className={PageButtons.QUIET_SM}>
             <ChevronLeft size={14} aria-hidden="true" />
             Tasks
           </button>
-        </span>
-        <TaskPage key={openTask.id} task={openTask} projects={SampleTasks.PROJECTS} onChange={(changes) => demo.changeTask(openTask.id, changes)} />
+        </div>
+        <div className="min-h-0 flex-1">
+          <TaskPage key={openTask.id} task={openTask} projects={SampleTasks.PROJECTS} onChange={(changes) => demo.changeTask(openTask.id, changes)} />
+        </div>
       </>
     );
   } else if (session) panel = <DemoChat message={session.message} reply={session.reply} />;
@@ -127,26 +117,7 @@ export function DemoWindow({ demo, tasksPage }: DemoWindowProps) {
                 );
               })}
             </div>
-            <TasksHeading
-              open={tasksOpen}
-              selected={page === 'tasks'}
-              onOpenPage={demo.openTasksPage}
-              onToggle={handleToggleTasks}
-              onNewTask={handleNewTask}
-            />
-            {tasksOpen && (
-              <div className="flex flex-col gap-0.5 px-2 pt-0.5">
-                {demo.tasks().map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    name={task.name}
-                    selected={task.id === demo.openTaskId()}
-                    onOpen={() => demo.selectTask(task.id)}
-                    onDelete={() => demo.deleteTask(task.id)}
-                  />
-                ))}
-              </div>
-            )}
+            <TasksRow selected={page !== 'chat'} onOpen={demo.openTasksPage} />
           </div>
           <SkillsRow selected={false} onOpen={ignore} />
           <PerformanceRow selected={false} onOpen={ignore} />

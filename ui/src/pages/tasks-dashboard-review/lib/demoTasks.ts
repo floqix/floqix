@@ -12,12 +12,12 @@ type DemoPage = 'chat' | 'tasks' | 'task';
 // shows (sessionId). Each change makes a new one, so React tells one from the next.
 type DemoNow = { tasks: Task[]; page: DemoPage; openTaskId: number | null; sessionId: number };
 
-// The tasks of one demo, and where you are in it, played out as the app does: a click on
-// the Tasks heading opens the Tasks page in the chat's place, a click on a task opens its
-// page there, and a click on a session goes back to its chat. A new task, from the
-// sidebar's + or the Tasks page, opens with no name yet, and goes when you leave it with
-// neither a name nor a description, as in the app. Nothing is saved: Start over puts the
-// demo back as it began.
+// The tasks of one demo, and where you are in it: a click on the sidebar's Tasks line
+// opens the Tasks page in the chat's place, a click on a task there opens its page in its
+// place, and a click on a session goes back to its chat. A new task, from the Tasks
+// page, opens with no name yet, and goes when you leave it with neither a name nor a
+// description, as in the app. Nothing is saved: Start over puts the demo back as it
+// began.
 //
 // In the option that opens a task beside the Tasks page's list (opensBeside), a task
 // opens there instead, and the page shows the first task when none is open yet.
@@ -74,7 +74,7 @@ export class DemoTasks {
     this.change({ page: 'chat', sessionId });
   };
 
-  // The task you open, from the sidebar or the Tasks page.
+  // The task you open from the Tasks page.
   readonly selectTask = (id: number) => {
     this.change({ page: this.opensBeside ? 'tasks' : 'task', openTaskId: id });
   };

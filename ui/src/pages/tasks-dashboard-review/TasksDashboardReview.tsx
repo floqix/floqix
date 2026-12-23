@@ -5,11 +5,11 @@ import { OverviewDemo } from './components/overview-demo/OverviewDemo';
 import { SplitDemo } from './components/split-demo/SplitDemo';
 
 // The Tasks page, a dashboard of every task, which a click on Tasks in the sidebar opens
-// in the chat's place: how it lays the tasks out.
+// in the chat's place, in place of the tasks listed under it: how it lays the tasks out.
 export const review: Review = {
   title: 'The Tasks page: a dashboard of every task',
   intro:
-    "Clicking Tasks in the sidebar opens a Tasks page in the chat's place, as Skills opens its page: a dashboard of every task. In every option, the word Tasks opens the page, and the chevron after it still folds the tasks in the sidebar. The page's top is drawn as the Skills page's: Tasks, how many there are, the Skills page's search, which narrows the tasks to its words, and New task. A click on a task opens it, and a task's page gets Tasks at its top left, back to the page. The options differ in how the page lays the tasks out: A lists them under their projects, B puts each project in a column of cards, C opens with a count for each project over a grid of cards, and D keeps a list at its left with the task picked open beside it. In the demos, a task's page is the app's own, nothing is saved, and Start over puts a demo back as it began.",
+    "The sidebar stops listing the tasks under Tasks, as it lists sessions under Sessions and Projects. Tasks becomes a single line under Projects, with no chevron and no +, drawn as the Performance row is, and a click on it replaces the chat with a dashboard of every task. The line stays selected while the dashboard, or a task opened from it, is showing. In every option, the dashboard's top is drawn as the Skills page's: Tasks, how many there are, the Skills page's search, which narrows the tasks to its words, and New task, now the way to make a task. A click on a task opens it, and a task's page gets Tasks at its top left, back to the dashboard. The options differ in how the dashboard lays the tasks out: A lists them under their projects, B puts each project in a column of cards, C opens with a count for each project over a grid of cards, and D keeps a list at its left with the task picked open beside it. In the demos, a task's page is the app's own, nothing is saved, and Start over puts a demo back as it began.",
   research: [
     {
       name: 'Linear',
@@ -103,12 +103,12 @@ export const review: Review = {
       letter: 'D',
       name: 'A list, with the task beside it',
       summary:
-        "The page has the tasks in a list at its left and the one picked beside it, on its own page, where you change it as you type. A task opens there from the list, from its row in the sidebar, or as New task makes it, so tasks are always read and written on this page.",
+        "The page has the tasks in a list at its left and the one picked beside it, on its own page, where you change it as you type. A task opens there from the list, or as New task makes it, so you never leave the dashboard to read or change one.",
       Demo: SplitDemo,
       pros: [
-        'Go through tasks and change them without leaving the page.',
+        'Go through tasks and change them without leaving the dashboard.',
         "Works as the Skills page does, with a skill's details beside its list.",
-        "One place for tasks: the sidebar's rows open them here too.",
+        'The list stays in view, so the next task is one click away.',
       ],
       cons: [
         'The list is narrow, so only the name and the project show.',
