@@ -20,6 +20,12 @@ export class ChatArtifacts {
     return artifacts.with(index, ChatArtifacts.updated(earlier, reported));
   }
 
+  // Whether the chat's artifacts (artifacts) already hold the commit or pull request a
+  // report (reported) is of, as when Claude reports it again.
+  static has(artifacts: Artifact[], reported: Artifact) {
+    return artifacts.some((artifact) => ChatArtifacts.same(artifact, reported));
+  }
+
   // A name for the artifact that stays the same through every report of it, such as for
   // React's key: a commit by its repository's folder and its hash cut short, and a pull
   // request by its address.
