@@ -47,7 +47,7 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 // written can't, the page says over the tabs that the app needs a restart, and shows what
 // the page measures of itself.
 //
-// Its look: the tabs as the Add a host popup's (see MonitorTab), 16px in, under the
+// Its look: the tabs as Add a container's (see MonitorTab), 16px in, under the
 // heading; under them, each tab's sections under 14px headings, each in a white card, in
 // one column that scrolls, no wider than the chat's, with the thin scrollbar of a design
 // review.

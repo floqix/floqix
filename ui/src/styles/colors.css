@@ -138,7 +138,7 @@
 
   /* A quiet grey fill: your message bubble, the jump-to-latest button, a turn's
      preview card, a popup's grey button, such as Cancel, a permission prompt's
-     Deny, and the track behind the Add a host popup's tabs. */
+     Deny, and the track behind Add a container's tabs, in New project. */
   --color-secondary: oklch(0.955 0 0);
 
   /* The same grey, for sub-surfaces: what the bands of a reply's tables and code
@@ -155,9 +155,9 @@
   /* A text field's fill in a popup, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/HostAddressField.tsx
-     (the Add a host popup's address) and AddressPortFields.tsx, beside it (New
-     host's address and port),
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/HostAddressField.tsx
+     (Existing container's address) and AddressPortFields.tsx, beside it (New
+     container's address and port),
      src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
      search) and src/components/common/Checkbox.tsx. */
   --color-field: oklch(0 0 0 / 2%);
@@ -175,7 +175,7 @@
   /* The band across the top of a table or a code block in a reply, and of the
      snippet that sets up a new host.
      In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
-     and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/components/SetupSnippet.tsx. */
+     and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/new-host-steps/components/SetupSnippet.tsx. */
   --color-block-header: color-mix(in oklab, var(--color-muted) 40%, transparent);
 
   /* A command step's card, white with a little of the grey, and the band its
@@ -284,7 +284,7 @@
   /* A thin scrollbar's thumb, 26% of near-black: the text box, the queued messages,
      a design review, the Performance page, the Skills page, a side panel, the agent
      map and its cards, a confirmation's body and the list of files a rollback puts
-     back, and what a tab of the Add a host popup holds, and its snippet. */
+     back, and what a tab of New project's Add a container holds, and its snippet. */
   --color-scrollbar: color-mix(in oklch, var(--color-foreground) 26%, transparent);
 
   /* The line on the edge you drag to resize the sidebar or a side panel, while you
@@ -459,7 +459,7 @@
   --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
 
   /* A 1px line of 6% near-black under a small raised button: jump-to-latest, and the
-     open tab in the Add a host popup. And under the banner that says a newer version
+     open tab in New project's Add a container. And under the banner that says a newer version
      of the app is out (UpdateBanner.tsx), and a switch's knob (Switch.tsx). */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }

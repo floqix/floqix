@@ -37,9 +37,10 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // HostStatuses), a row over its projects says so (HostRow), even when it has none, where
 // a click tries again and its ⋯ removes the host (onRemoveHost(id)). A host the app has
 // reached has that row only while it has no projects, where a click opens the New project
-// popup on it. A host the New project popup adds, once Add a host has reached it, is
-// marked reached, and its row lights up as it comes, with focus on it, as the user asked,
-// the section opening to show it.
+// popup on it. A host the New project popup adds, once Add a container has reached it, is
+// marked reached, the section opening to show it, and the popup goes on to the project
+// in it. Should the popup close without a project, the host's row lights up, with focus
+// on it, as the user asked.
 interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
   projects: Project[];
   hosts: Host[];
@@ -73,8 +74,10 @@ export function ProjectsSection({
   const [creating, setCreating] = useState(false);
   // The host the New project popup opens on, when it opens from a host's row.
   const [newProjectHostId, setNewProjectHostId] = useState<number | undefined>(undefined);
-  // The host just added, whose row lights up, and that row's button, which the popups
-  // that added it give focus to as they close.
+  // The host the New project popup added while it was open, if any.
+  const [addedInPopupId, setAddedInPopupId] = useState<number | null>(null);
+  // The host just added, whose row lights up, and that row's button, which the popup
+  // that added it gives focus to as it closes.
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
   const justAddedRow = useRef<HTMLButtonElement>(null);
   const hostStatuses = HostStatuses.useHostStatuses();
@@ -85,12 +88,20 @@ export function ProjectsSection({
 
   function handleNewProject() {
     setNewProjectHostId(undefined);
+    setAddedInPopupId(null);
     setCreating(true);
   }
 
   function handleNewProjectOn(hostId: number) {
     setNewProjectHostId(hostId);
+    setAddedInPopupId(null);
     setCreating(true);
+  }
+
+  // The popup closing without a project shows where a host it added went.
+  function handleCreatingChange(next: boolean) {
+    setCreating(next);
+    if (!next) setJustAddedId(addedInPopupId);
   }
 
   function handleCreate(project: Pick<Project, 'name' | 'path' | 'hostId'>) {
@@ -99,11 +110,11 @@ export function ProjectsSection({
     onAddProject(project);
   }
 
-  // A host the New project popup adds, which Add a host has just reached.
+  // A host the New project popup adds, which Add a container has just reached.
   function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach'>) {
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
-    setJustAddedId(added.id);
+    setAddedInPopupId(added.id);
     fold.show();
     return added;
   }
@@ -175,7 +186,7 @@ export function ProjectsSection({
         hosts={hosts}
         initialHostId={newProjectHostId}
         focusOnHostAdded={justAddedRow}
-        onOpenChange={setCreating}
+        onOpenChange={handleCreatingChange}
         onCreate={handleCreate}
         onAddHost={handleAddHost}
       />

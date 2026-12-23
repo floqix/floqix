@@ -134,10 +134,14 @@
      SkillRow.tsx (what a skill is for, under its name) and
      SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
-     red), and in the Add a host popup, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/:
-     NewHostSteps.tsx (each step's number, semibold, with tabular-nums) and
-     components/SetupSnippet.tsx (the shell's name over the snippet), and in the side
+     red), and in the New project popup, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
+     MachineList.tsx (the line under each place a project's sessions can run, such as
+     "In development" under Add a container while it's greyed out), and in its Add a
+     container, add-host-step/components/new-host-steps/NewHostSteps.tsx (each step's
+     number, semibold, with tabular-nums) and
+     add-host-step/components/new-host-steps/components/SetupSnippet.tsx (the shell's
+     name over the snippet), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
      commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
@@ -161,9 +165,7 @@
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
      (what each permission mode does, under its name), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/CommitMenuItems.tsx
-     (why a commit's menu can't open it on GitHub yet, under the rows it greys out), and
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/MachineSelect.tsx
-     ("In development", under Add a host… while it's greyed out). */
+     (why a commit's menu can't open it on GitHub yet, under the rows it greys out). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
 
@@ -293,9 +295,12 @@
      in font-medium), and on the Skills page, in src/components/skills-page/:
      pageButtons.ts (its buttons, such as Add skills) and
      components/AddSkillsDialog.tsx (where a skill a search found is, what it's
-     for, and why it starts unchecked), and in the Add a host popup,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/new-host-steps/components/SystemPicker.tsx
-     (what each system needs, under its name), and
+     for, and why it starts unchecked), and in the New project popup, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
+     MachineList.tsx (Offline, at the end of a container's row, while the app can't
+     reach it) and, in its Add a container,
+     add-host-step/components/new-host-steps/components/SystemPicker.tsx (what each
+     system needs, under its name), and
      src/components/update-banner/components/WhatsNewDialog.tsx ("What's new",
      over what a newer version of the app changed), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (what Claude made in a chat, counted, under the side
@@ -330,10 +335,10 @@
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
      (a queued message, on one line),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (the hint or the problem under a field) and, in the Add a host popup, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
+     (the hint or the problem under a field) and, in its Add a container, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
      HostAddressField.tsx and AddressPortFields.tsx (the hint or the problem under
-     the address, or under New host's address and port),
+     the address, or under New container's address and port),
      new-host-steps/NewHostSteps.tsx (what to do once the snippet has run, and
      what's wrong with the system picked) and
      new-host-steps/components/SetupSnippet.tsx (the snippet that sets up a new
@@ -392,12 +397,14 @@
      src/components/common/dialog/Dialog.tsx
      (the line under a popup's title),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (the labels over its fields, semibold), and in the Add a host popup, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/:
-     AddHostDialog.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
+     (the labels over its fields, semibold) and, beside it,
+     components/MachineList.tsx (the name of each place a project's sessions can run,
+     medium), and in its Add a container, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/:
+     AddHostStep.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
      the address, semibold), components/AddressPortFields.tsx (the labels over New
-     host's address and port, semibold), components/new-host-steps/NewHostSteps.tsx (each
-     step's title, semibold) and
+     container's address and port, semibold), components/new-host-steps/NewHostSteps.tsx
+     (each step's title, semibold) and
      components/new-host-steps/components/SetupSnippet.tsx (where to paste the
      snippet, and what it does),
      src/components/claude-input/components/agent-map/AgentMap.tsx
@@ -471,8 +478,8 @@
      src/components/common/dialog/Dialog.tsx
      (a popup's buttons, such as Cancel and Delete),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (what you type in its fields), and in the Add a host popup, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/:
+     (what you type in its fields), and in its Add a container, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
      HostAddressField.tsx and AddressPortFields.tsx (what you type in them) and
      new-host-steps/components/SystemPicker.tsx (a system's name, medium),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx

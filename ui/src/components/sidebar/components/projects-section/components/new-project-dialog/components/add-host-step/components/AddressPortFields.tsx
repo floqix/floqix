@@ -1,6 +1,6 @@
 import { useId, type ChangeEvent, type Ref } from 'react';
 
-// As in the popup's address field (HostAddressField), and the New project popup's
+// As in Existing container's address field (HostAddressField), and New project's
 // (NewProjectDialog). Kept whole for Tailwind to find.
 const FIELD =
   'h-8 w-full min-w-0 rounded-md border border-transparent bg-field px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';
@@ -8,16 +8,16 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// Which of the fields is wrong, and why, once Add host has looked.
+// Which of the fields is wrong, and why, once Add container has looked.
 export type AddressPortProblem = { field: 'address' | 'port'; text: string };
 
-// Where the app reaches a new host, in the Add a host popup's New host, as the user asked:
-// the address this computer reaches it at, an IP address or a name, and beside it, 96px
-// wide, the port its container's SSH server takes connections on, which the snippet
+// Where the app reaches a new host, in Add a container's New container, as the user
+// asked: the address this computer reaches it at, an IP address or a name, and beside it,
+// 96px wide, the port its container's SSH server takes connections on, which the snippet
 // publishes it on. Each has its label over it, and under them the hint, or what's wrong
-// with one (problem) once Add host has checked them, in red, which marks that field.
-// Changes go to onAddressChange and onPortChange, and ref to the address, for the popup
-// to focus.
+// with one (problem) once Add container has checked them, in red, which marks that
+// field. Changes go to onAddressChange and onPortChange, and ref to the address, for the
+// popup to focus.
 interface AddressPortFieldsProps {
   ref?: Ref<HTMLInputElement>;
   address: string;

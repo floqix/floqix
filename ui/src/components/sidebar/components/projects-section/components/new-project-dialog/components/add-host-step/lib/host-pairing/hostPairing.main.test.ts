@@ -1,4 +1,4 @@
-// Tests for how Add a host pairs with a new host (hostPairing.main.ts and
+// Tests for how Add a container pairs with a new host (hostPairing.main.ts and
 // pairingAttempt.main.ts): what it takes from the page, waiting for the host on its port,
 // and checking the proof of the pairing code against the key ssh was shown. npm test runs
 // them. They run no ssh, which would need a host to sign in to: host/scripts/check.ts

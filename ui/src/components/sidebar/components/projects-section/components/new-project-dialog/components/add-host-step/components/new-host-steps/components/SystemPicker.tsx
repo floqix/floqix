@@ -2,7 +2,7 @@ import { RadioGroup } from 'radix-ui';
 import {
   HostSetup,
   type HostSystem,
-} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
+} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/hostSetup';
 
 // A tile: its name over a word on what it needs, in a 1px grey edge with 8px corners,
 // that fills 4% while pointed at; the one picked has a near-black edge and a 7% fill.
