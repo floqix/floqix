@@ -89,9 +89,22 @@ export class Turn {
 
   // How close the account is to its usage limit, as claude reports it during a turn:
   // percent of the five-hour window used, which resets at resetsAt (a Date.now() time).
+  // Claude Code warns of it, until it's reached at 100%.
   usage(percent: number, resetsAt: number) {
     const reading = { status: percent >= 100 ? 'rejected' : 'allowed_warning', utilization: percent / 100, resetsAt: Math.floor(resetsAt / 1000) };
     return this.add({ type: 'rate_limit_event', rate_limit_info: { ...reading, rateLimitType: 'five_hour' } });
+  }
+
+  // How much of each of the plan's limits is used, as claude reports them all during a
+  // turn: each window by claude's name for it, such as 'five_hour' or 'seven_day' (windows),
+  // with how much of it is used (percent) and when it resets (resetsAt, a Date.now() time),
+  // and the status claude gives the one it's about (about): 'allowed', or
+  // 'allowed_warning' as Claude Code warns of it, or 'rejected' once it's reached.
+  limits(windows: Record<string, { percent: number; resetsAt: number }>, about: string, status: string) {
+    const unifiedWindows = Object.fromEntries(
+      Object.entries(windows).map(([window, { percent, resetsAt }]) => [window, { utilization: percent / 100, resetsAt: Math.floor(resetsAt / 1000) }]),
+    );
+    return this.add({ type: 'rate_limit_event', rate_limit_info: { status, rateLimitType: about, unifiedWindows } });
   }
 
   // Claude's answer, text, which ends the turn, with used tokens of the model's 200,000

@@ -3,7 +3,9 @@
 // failed, a summary of Claude's thinking, an edit's diff, a reply drawn from its Markdown
 // with links that open outside the app, a turn that went wrong, a project whose folder
 // has gone, and the context meter and usage limit sign under the text box (see
-// ui/src/components/claude-input/components/message-list/ and text-box/).
+// ui/src/components/claude-input/components/message-list/ and text-box/), with the
+// banner over the chat once a limit is reached and Settings' Usage tab, which show how
+// much of the plan is used.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -13,6 +15,7 @@ import { Turn } from './lib/turn.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 
 const TIMEOUT = 300_000;
+const HOUR = 60 * 60_000;
 
 // What a file of the garden's notes holds, as Claude's Read shows it.
 const NOTES = '1\tThe community garden on Elm Street opened in April.\n2\tEach bed is rented for a season.';
@@ -201,9 +204,9 @@ test("a message in a project whose folder has gone says so, as claude can't star
   Screenshots.check({ 'steps-folder-gone': await app.screenshot() });
 });
 
-test('a sign beside the context meter warns as the account nears its usage limit', { timeout: TIMEOUT }, async (t) => {
+test('a sign beside the context meter warns as Claude Code warns of a usage limit', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const turn = new Turn().usage(91, App.NOW + 2 * 60 * 60_000).reply('Done.').lines;
+  const turn = new Turn().usage(91, App.NOW + 2 * HOUR).reply('Done.').lines;
 
   // When
   const app = await answered(t, turn);
@@ -212,26 +215,57 @@ test('a sign beside the context meter warns as the account nears its usage limit
   Screenshots.check({ 'steps-usage-warning': await app.screenshot() });
 });
 
-test('pointing at the usage limit sign says how near the limit is, and when it resets', { timeout: TIMEOUT }, async (t) => {
+test('pointing at the usage limit sign names the limit, how much of it is used, and when it resets', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await answered(t, new Turn().usage(91, App.NOW + 2 * 60 * 60_000).reply('Done.').lines);
+  const app = await answered(t, new Turn().usage(91, App.NOW + 2 * HOUR).reply('Done.').lines);
 
   // When
-  await app.hover({ selector: 'button', name: /^Approaching limit./ });
+  await app.hover({ selector: 'button', name: /^Approaching your 5-hour limit\./ });
 
   // Then
   Screenshots.check({ 'steps-usage-tooltip': await app.screenshot({ pointing: true }) });
 });
 
-test('the usage limit sign turns into a clock once the limit is reached', { timeout: TIMEOUT }, async (t) => {
+test('once a usage limit is reached, the sign is a clock and a banner over the chat says when it resets', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const turn = new Turn().usage(100, App.NOW + 3 * 60 * 60_000).reply('Done.').lines;
+  const turn = new Turn().usage(100, App.NOW + 3 * HOUR).reply('Done.').lines;
 
   // When
   const app = await answered(t, turn);
 
   // Then
   Screenshots.check({ 'steps-usage-reached': await app.screenshot() });
+});
+
+test("the usage limit sign opens Settings' Usage tab, with each limit claude reported", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // Each limit resets 20 seconds past a whole minute from the clock's start, so the time
+  // left to it reads the same for the test's first 50 seconds.
+  const windows = {
+    five_hour: { percent: 40, resetsAt: App.NOW + 3.5 * HOUR + 20_000 },
+    seven_day: { percent: 84, resetsAt: App.NOW + 46 * HOUR + 20_000 },
+  };
+  const app = await answered(t, new Turn().limits(windows, 'seven_day', 'allowed_warning').reply('Done.').lines);
+
+  // When
+  await app.click({ selector: 'button', name: /^Approaching your weekly limit\./ });
+  await app.find('Weekly limit');
+
+  // Then
+  Screenshots.check({ 'steps-usage-settings': await app.screenshot() });
+});
+
+test("Settings' Usage tab says when no answer has said how much of the plan is used yet", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+
+  // When
+  await app.click({ selector: 'button', name: 'Settings' });
+  await app.click({ selector: 'button', name: 'Usage' });
+  await app.find('No reading yet');
+
+  // Then
+  Screenshots.check({ 'steps-usage-none': await app.screenshot() });
 });
 
 test('pointing at the context meter says how full the context window is', { timeout: TIMEOUT }, async (t) => {

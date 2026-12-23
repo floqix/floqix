@@ -1,4 +1,4 @@
-import { MeterBar } from '@/components/performance-monitor/components/MeterBar';
+import { MeterBar } from '@/components/common/MeterBar';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
