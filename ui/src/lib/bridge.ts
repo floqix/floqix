@@ -23,6 +23,7 @@ import type { McpServer } from './interfaces/McpServer.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
 import type { Tab } from './interfaces/Tab.ts';
+import type { Task } from './interfaces/Task.ts';
 import type { TextStep } from './interfaces/TextStep.ts';
 import type { ThinkingStep } from './interfaces/ThinkingStep.ts';
 import type { ToolStep } from './interfaces/ToolStep.ts';
@@ -39,6 +40,10 @@ export type { Task } from './interfaces/Task.ts';
 // SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you
 // last left it, and the first tab of the app's first start has no projectId.
 export type SavedTab = Omit<Tab, 'working' | 'asking' | 'projectId'> & { projectId?: number | null; seenAt?: number };
+
+// A task as it's saved. One saved before tasks had a status, a priority and a time they
+// were made has none of them.
+export type SavedTask = Omit<Task, 'status' | 'priority' | 'createdAt'> & Partial<Pick<Task, 'status' | 'priority' | 'createdAt'>>;
 
 export type { SavedTabs } from './interfaces/SavedTabs.ts';
 export type { SavedSessions } from './interfaces/SavedSessions.ts';
