@@ -136,7 +136,7 @@ test('turns down an app’s requests until it has said hello', async (t) => {
   assert.ok(turnedDown(response, /Say hello first/), JSON.stringify(response));
 });
 
-test('turns down an app that speaks a newer protocol, saying to update the host’s container', async (t) => {
+test('turns down an app that speaks a newer protocol, saying to update the container', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
 
@@ -144,7 +144,7 @@ test('turns down an app that speaks a newer protocol, saying to update the host�
   const response = await app.request('hello', { protocol: Protocol.VERSION + 1 });
 
   // Then
-  assert.ok(turnedDown(response, /update the host's container/), JSON.stringify(response));
+  assert.ok(turnedDown(response, /update the container\./), JSON.stringify(response));
 });
 
 test('turns down an app that speaks an older protocol, saying to update the app', async (t) => {

@@ -43,12 +43,13 @@ RUN install -d /etc/claude-code \
 
 # claude runs as a user of its own, as it refuses --dangerously-skip-permissions as root,
 # and so does the host server, which starts it. Their folders are made here, owned by it,
-# so the volumes mounted on them are too: ~/.claude, Claude Code's own folder, with the
-# sign-in, the settings and every session's history; /workspace, for the projects'
-# folders; and /var/lib/host-server, the host server's record of each claude it runs.
-# CLAUDE_CONFIG_DIR names ~/.claude, so claude keeps .claude.json in it too, rather than
-# in the home folder, outside the volume. LANG has the commands claude runs read and write
-# UTF-8.
+# so the volumes mounted on them are too: its home folder, with what's kept there, such as
+# git's settings, and in it ~/.claude, Claude Code's own folder, with the sign-in, the
+# settings and every session's history, in a volume of its own, as containers from before
+# had only that one; /workspace, for the projects' folders; and /var/lib/host-server, the
+# host server's record of each claude it runs. A new volume on the home folder starts
+# with what the image has there. CLAUDE_CONFIG_DIR names ~/.claude, so claude keeps
+# .claude.json in it too. LANG has the commands claude runs read and write UTF-8.
 RUN useradd --create-home --shell /bin/bash --uid 1000 claude \
     && install -d -o claude -g claude /home/claude/.claude /workspace /var/lib/host-server
 

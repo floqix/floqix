@@ -176,8 +176,8 @@ class Connection implements Listener {
     if (method === 'hello') {
       const protocol = Connection.count(params, 'protocol', 0);
       if (protocol !== Protocol.VERSION) {
-        const which = protocol < Protocol.VERSION ? 'the app' : "the host's container";
-        throw new Refusal(`The app speaks version ${protocol} of the host server's protocol, and this host speaks ${Protocol.VERSION}: update ${which}.`);
+        const which = protocol < Protocol.VERSION ? 'the app' : 'the container';
+        throw new Refusal(`The app speaks version ${protocol} of the container's protocol, and this container speaks ${Protocol.VERSION}: update ${which}.`);
       }
       this.greeted = true;
       return this.reply({ id, result: { protocol: Protocol.VERSION } });

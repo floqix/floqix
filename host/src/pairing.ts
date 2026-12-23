@@ -65,8 +65,8 @@ export class Pairing {
   prove(key: string, nonce: string, now = Date.now()) {
     if (!Pairing.NONCE.test(nonce)) throw new Refusal('nonce has to be 16 random bytes, in hex.');
     const kept = this.take(key);
-    if (!kept) throw new Refusal('No pairing code is kept for this key: run the snippet in New host again.');
-    if (kept.until <= now) throw new Refusal('The pairing code has lapsed: run the snippet in New host again.');
+    if (!kept) throw new Refusal('No pairing code is kept for this key: run the snippet in New container again.');
+    if (kept.until <= now) throw new Refusal('The pairing code has lapsed: run the snippet in New container again.');
     return Pairing.proofOf(kept.code, nonce, Ssh.publicKey(this.dataDir));
   }
 

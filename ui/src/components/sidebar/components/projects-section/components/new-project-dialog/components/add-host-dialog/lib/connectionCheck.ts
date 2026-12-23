@@ -58,7 +58,7 @@ export class ConnectionCheck {
   static pairingSteps(request: PairingRequest): CheckStep[] {
     return [
       { doing: `Waiting for ${request.address} on port ${request.port}…`, still: "Run the snippet on it, if you haven't." },
-      { doing: "Signing in, and checking it's the host the snippet set up…", still: ConnectionCheck.STILL_TRYING },
+      { doing: "Signing in, and checking it's the container the snippet set up…", still: ConnectionCheck.STILL_TRYING },
     ];
   }
 
@@ -111,7 +111,7 @@ export class ConnectionCheck {
     const reach = await ConnectionCheck.pairedLine(check, request);
     if (this.wasEnded(check)) return;
     if (reach) this.finish({ phase: 'connected', reach });
-    else this.finish({ phase: 'failed', step: 1, problem: { what: "The app couldn't keep the host's key.", fix: 'Try again.' } });
+    else this.finish({ phase: 'failed', step: 1, problem: { what: "The app couldn't keep the container's key.", fix: 'Try again.' } });
   }
 
   // Runs steps of the check named check in turn, each with run, saying each as it's under

@@ -147,7 +147,7 @@ export class Processes {
       throw new Refusal(`"${name}" can't name a process: use letters, digits, dots, dashes and underscores.`);
     }
     if (this.processes.has(name)) throw new Refusal(`There's a process named ${name} already.`);
-    if (!Processes.isFolder(cwd)) throw new Refusal(`There's no folder at ${cwd} on the host.`);
+    if (!Processes.isFolder(cwd)) throw new Refusal(`There's no folder at ${cwd} in the container.`);
     const started = { args, cwd, startedAt: new Date().toISOString() };
     this.writeStarted(name, started);
     const proc = this.newProcess(name, started);

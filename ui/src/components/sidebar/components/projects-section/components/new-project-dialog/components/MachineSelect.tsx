@@ -10,22 +10,22 @@ import { FeaturesInDevelopment } from '@/services/features-in-development/featur
 // with the 7% fill of what's picked on the one picked.
 const PICK_ROW = `${MenuStyles.ROW} ${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
 
-// The New project popup's Machine field: the computer the project's folder is on, This
-// computer (hostId undefined) or one of the hosts (hosts), whose number goes to
-// onChange. A host the app can't reach says Offline after its name, and can still be
-// picked, as the app can't reach any host yet (see HostStatuses). Add a host…, under a
-// line at the end, asks for the Add a host popup through onAddHost. As the user asked,
-// adding hosts is a feature in development (see FeaturesInDevelopment.HOSTS): until it's
-// turned on, Add a host… is greyed out, and the keyboard passes over it, with "In
-// development" under it, as a commit's menu says why a row can't be chosen yet (see
-// CommitMenuItems). id names the button for the field's label.
+// The New project popup's Machine field: where the project is, This computer (hostId
+// undefined) or the app's container on one of the hosts (hosts), whose number goes to
+// onChange. A container the app can't reach says Offline after its name, and can still be
+// picked (see HostStatuses). Add a container…, under a line at the end, asks for the Add a
+// container popup through onAddHost. As the user asked, adding containers is a feature in
+// development (see FeaturesInDevelopment.HOSTS): until it's turned on, Add a container…
+// is greyed out, and the keyboard passes over it, with "In development" under it, as a
+// commit's menu says why a row can't be chosen yet (see CommitMenuItems). id names the
+// button for the field's label.
 //
 // Its look: a raised grey button showing what's picked, with its icon, a monitor or a
 // server, and a 16px chevron at half strength; and the list under it, lined up with its
 // right end, in the app's menu (see menuStyles), at least as wide as the button, a row
 // that can't be chosen in light grey, icon and all, and the note under it in 11px light
 // grey, lined up with its words. It's a menu rather than a select, as it also holds Add a
-// host….
+// container….
 interface MachineSelectProps {
   id: string;
   hosts: Host[];
@@ -88,7 +88,7 @@ export function MachineSelect({ id, hosts, hostId, onChange, onAddHost }: Machin
             className={`${MenuStyles.ROW} ${hostsOn ? MenuStyles.ROW_GREY : MenuStyles.ROW_UNAVAILABLE}`}
           >
             <Plus size={15} aria-hidden="true" />
-            Add a host…
+            Add a container…
           </DropdownMenu.Item>
           {hostsOn ? null : (
             <DropdownMenu.Label className="pr-2 pb-1 pl-[33px] text-caption-snug text-passive">In development</DropdownMenu.Label>
