@@ -3,10 +3,10 @@ import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuStyles } from '@/components/common/menuStyles';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
+import { CommitMenuItems } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/components/CommitMenuItems';
+import { CommitPageCheck } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageCheck';
 import type { CommitArtifact } from '@/lib/bridge';
 import { ArrivalGlow } from '../ArrivalGlow';
-import { CommitMenuItems } from './components/CommitMenuItems';
-import { CommitPageCheck } from './lib/commitPageCheck';
 
 // How many characters of a hash the line shows, as git prints one cut short.
 const SHORT_SHA = 7;
