@@ -1,7 +1,7 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
 // open and close, which opens by itself as Claude reports a new commit until you close
-// it, and whose left edge resizes it (see
-// ui/src/components/claude-input/components/chat-side-panel/).
+// it, whose tabs, beside its button, switch between Artifacts and Performance, and whose
+// left edge resizes it (see ui/src/components/claude-input/components/chat-side-panel/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -27,6 +27,10 @@ const FIX_TEST = committing('b71e04d', 'Test the sign-in redirect');
 // The strip along the side panel's left edge that resizes it, the last on the page,
 // after the sidebar's.
 const EDGE = { selector: '.cursor-col-resize', nth: -1 };
+
+// The side panel's Performance tab, an icon in its top right corner, named for screen
+// readers as the sidebar's Performance row is named by its text.
+const PERFORMANCE_TAB = { name: 'Performance', within: { selector: 'aside[aria-label="Side panel"]' } };
 
 // Waits until app's side panel is open, or closed. Closed, it waits past the chat's
 // right edge, 8px in from the window's, where the chat hides it; open, it has slid in
@@ -96,6 +100,18 @@ test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {
 
   // Then
   Screenshots.check({ 'side-panel-closed': await app.screenshot() });
+});
+
+test("the side panel's Performance tab says what will show there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await opened(t);
+
+  // When
+  await app.click(PERFORMANCE_TAB);
+  await app.find(/what it takes from the computer, will show here/);
+
+  // Then
+  Screenshots.check({ 'side-panel-performance': await app.screenshot() });
 });
 
 test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, async (t) => {

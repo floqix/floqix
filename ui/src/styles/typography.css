@@ -234,6 +234,8 @@
      (its tooltip),
      src/components/sidebar/components/session-list/components/sidebar-tab/components/MarkUnseenButton.tsx
      (its tooltip),
+     src/components/claude-input/components/chat-side-panel/components/SidePanelTabs.tsx
+     (a tab's tooltip),
      src/components/claude-input/components/text-box/components/context-meter/ContextMeter.tsx
      (its tooltip, headed in font-medium, the counts in tabular-nums),
      src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
@@ -303,6 +305,8 @@
      components/commit-view/, CommitView.tsx ("Commit" and its hash, at the top of a
      commit's own view) and components/CommitBody.tsx (the trailers that end a commit's
      message, such as Co-Authored-By), and
+     src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
+     ("Nothing yet", under the Performance tab's title), and
      src/components/settings-page/components/in-development-tab/InDevelopmentTab.tsx
      (which copies show the tab, under its card, with the commands in font-mono). */
   --text-small: 12px;
@@ -432,7 +436,9 @@
      src/components/claude-input/components/chat-side-panel/components/artifact-list/:
      ArtifactList.tsx (what will show there, while there's nothing yet), and
      components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
-     commit's title, and a pull request's, font-medium). */
+     commit's title, and a pull request's, font-medium), and in its Performance tab,
+     src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
+     (what will show there, while there's nothing yet). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -579,8 +585,11 @@
      src/components/common/SidePanel.tsx (a side panel's title, such as the
      name over a skill's details) and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (Artifacts, the
-     title of a chat's side panel) and its components/commit-view/CommitView.tsx (a
-     commit's title, heading its own view in the side panel). */
+     title of a chat's side panel on its Artifacts tab) and its
+     components/commit-view/CommitView.tsx (a commit's title, heading its own view in
+     the side panel), and
+     src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
+     (Performance, the panel's title on its Performance tab). */
   --text-subtitle: 15px;
   --text-subtitle--line-height: 1.42;
   --text-subtitle--font-weight: 600;

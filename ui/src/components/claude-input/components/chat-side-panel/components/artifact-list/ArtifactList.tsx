@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GitCommit } from '@mynaui/icons-react';
+import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { ChatArtifacts } from '@/components/claude-input/lib/chatArtifacts';
 import type { CommitArtifact, Host, ReportedArtifact } from '@/lib/bridge';
 import { CommitRow } from './components/commit-row/CommitRow';
@@ -14,8 +15,9 @@ function counted(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-// What Claude made in the chat and reported, its artifacts (artifacts, the first report
-// first; see ChatArtifacts), by kind, as the user picked from a design review: the pull
+// The side panel's Artifacts tab: what Claude made in the chat and reported, its artifacts
+// (artifacts, the first report first; see ChatArtifacts), by kind, as the user picked from
+// a design review: the pull
 // requests first, the newest at the top, each on a card of its own (see PullRequestCard),
 // then the commits, the newest first, a line each, as git log lists them (see CommitRow).
 // Over them, the panel's title, Artifacts, with how many of each there are; and before
@@ -33,7 +35,8 @@ function counted(count: number, noun: string) {
 // (host) is on a computer whose git the app can't ask yet.
 //
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey
-// line, 16px in and clear of the panel's button in the top right corner; each kind under
+// line, 16px in and clear of the panel's tabs and button in its top right corner (see
+// SidePanelCorner); each kind under
 // a 12px medium grey caption, as a side panel's sections have, the two 20px apart; the
 // list scrolling on its own under the title, with a thin scrollbar. Before there's
 // anything, a 20px light grey commit icon over 13px grey words, in the middle. While a
@@ -80,7 +83,7 @@ export function ArtifactList({ artifacts, cwd, host }: ArtifactListProps) {
   return (
     <div className="relative h-full">
       <div inert={shownCommit !== undefined} className={`flex h-full flex-col ${shownCommit ? 'invisible' : ''}`}>
-        <header className="flex shrink-0 flex-col pt-2.5 pr-12 pb-3 pl-4">
+        <header className={`flex shrink-0 flex-col pt-2.5 pb-3 pl-4 ${SidePanelCorner.CLEAR}`}>
           <h2 className="text-subtitle text-foreground">Artifacts</h2>
           <p className="text-small text-muted-foreground">{made || 'Nothing yet'}</p>
         </header>

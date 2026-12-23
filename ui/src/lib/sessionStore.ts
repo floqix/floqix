@@ -24,7 +24,7 @@ import type { ChatUiState } from './interfaces/ChatUiState';
 export class SessionStore {
   // What each chat keeps besides its conversation (see ChatUiState), by its name in
   // sessionStorage (see storageName).
-  private static readonly KEPT_KEYS: (keyof ChatUiState)[] = ['queue', 'draft', 'sidePanel'];
+  private static readonly KEPT_KEYS: (keyof ChatUiState)[] = ['queue', 'draft', 'sidePanel', 'sidePanelTab'];
 
   // Hands the one SessionStore down from renderer.tsx to every part of the page. It holds
   // null outside it, where there's none.
