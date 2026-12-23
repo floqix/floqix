@@ -1,7 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's own MCP server, which gives Claude a tool to report what it has
-// made in a chat, an artifact, for the chat's side panel to show: a commit it made, or a
-// pull request it opened (see Artifact in src/lib/bridge.ts).
+// made in a chat, an artifact, for the chat's side panel to show: a commit it made, a
+// pull request it opened, or a preview, a page it wrote for you to look at (see Artifact
+// in src/lib/bridge.ts).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent
 // SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
@@ -47,11 +48,11 @@ export class ArtifactServer {
   // app's own MCP servers (see SystemMcpServers in skills-page's
   // lib/systemMcpServers.main.ts).
   static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a chat, each commit it makes and each pull request it opens, in the chat's side panel.";
+    "Lets Claude show you what it made in a chat, in the chat's side panel: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
 
   // What Claude reads of when and how to call the tool, which the Skills page shows too.
   static readonly TOOL_DESCRIPTION =
-    "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, or a pull request you opened. Call it once for each, right after git or gh says it's done, with the hash or the address it printed. Calling it again for the same commit or pull request updates what the panel shows rather than adding another. It changes nothing in the repository or on GitHub.";
+    "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, a pull request you opened, or a preview, a page you wrote as an HTML file for the user to look at, such as a mockup of a design. Call it once for each, right after git or gh says it's done, with the hash or the address it printed, or once you've written the page, with its file. To show the user a page, report it as a preview rather than opening it in a browser or a window yourself: they open it from the panel when they're ready. Calling it again for the same commit, pull request or file updates what the panel shows rather than adding another, and shows the page as the file now is. It changes nothing in the repository, on GitHub or in the file.";
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
@@ -79,8 +80,8 @@ export class ArtifactServer {
       properties: {
         kind: {
           type: 'string',
-          enum: ['commit', 'pull_request'],
-          description: "What you made: 'commit' for a git commit, 'pull_request' for a pull request.",
+          enum: ['commit', 'pull_request', 'preview'],
+          description: "What you made: 'commit' for a git commit, 'pull_request' for a pull request, 'preview' for a page you wrote for the user to look at.",
         },
         sha: {
           type: 'string',
@@ -90,13 +91,18 @@ export class ArtifactServer {
           type: 'string',
           description: 'For a pull request: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.',
         },
+        file: {
+          type: 'string',
+          description:
+            "For a preview: the page's HTML file, as a whole path, such as /home/me/project/mockups/pricing.html. The panel shows that file alone, not the files beside it, so keep its styles, scripts and pictures in it, or take them from the web.",
+        },
         title: {
           type: 'string',
-          description: "The commit message's first line, or the pull request's title.",
+          description: "The commit message's first line, the pull request's title, or what the preview shows, such as 'Pricing page, three layouts'.",
         },
         branch: {
           type: 'string',
-          description: 'The branch the commit is on, or the branch the pull request merges from.',
+          description: 'For a commit or a pull request: the branch the commit is on, or the branch the pull request merges from.',
         },
         base: {
           type: 'string',
@@ -108,7 +114,7 @@ export class ArtifactServer {
         },
         folder: {
           type: 'string',
-          description: "The repository's folder, as a whole path, when it isn't the folder you work in.",
+          description: "For a commit or a pull request: the repository's folder, as a whole path, when it isn't the folder you work in.",
         },
       },
       required: ['kind'],
@@ -120,12 +126,17 @@ export class ArtifactServer {
 
   // What a report that can't be shown is missing, or has wrong, for Claude to fix.
   private static readonly NOT_AN_OBJECT = 'Report what you made as an object, with its kind.';
-  private static readonly NO_KIND = "kind must be 'commit' or 'pull_request'.";
+  private static readonly NO_KIND = "kind must be 'commit', 'pull_request' or 'preview'.";
   private static readonly NO_SHA =
     'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.';
   private static readonly NO_URL =
     'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.';
+  private static readonly NO_FILE =
+    "A preview needs its file: the page's HTML file, ending in .html or .htm, as a whole path, such as /home/me/project/mockups/pricing.html.";
   private static readonly NOT_A_FOLDER = "folder must be the repository's folder as a whole path, such as /home/me/project.";
+
+  // The end of a page's file's name: .html or .htm, in any case.
+  private static readonly PAGE = /\.html?$/i;
 
   // A commit's hash, in full (40 characters, or 64 in a repository that uses SHA-256) or
   // cut short to 7 or more, as git prints it.
@@ -135,12 +146,12 @@ export class ArtifactServer {
   // GitLab, pull-requests/ on Bitbucket and pullrequest/ on Azure DevOps.
   private static readonly NUMBER = /\/(?:pull|merge_requests|pull-requests|pullrequest)\/(\d+)(?:\/|$)/i;
 
-  // The longest a title, a branch's name or a folder may be, in characters. A longer
-  // title is cut short with an ellipsis; a branch's name is never as long, as git takes
-  // at most 255 bytes, nor is a folder, as no system takes a path so long.
+  // The longest a title, a branch's name or a path to a folder or a file may be, in
+  // characters. A longer title is cut short with an ellipsis; a branch's name is never as
+  // long, as git takes at most 255 bytes, nor is a path, as no system takes one so long.
   private static readonly TITLE_MAX = 300;
   private static readonly NAME_MAX = 255;
-  private static readonly FOLDER_MAX = 4096;
+  private static readonly PATH_MAX = 4096;
 
   // The control characters claude may leave in what Claude wrote, which never belong in
   // a line of text.
@@ -215,15 +226,16 @@ export class ArtifactServer {
   }
 
   // The artifact Claude reported (input), checked and tidied: a hash in lower case, a
-  // title on one line, and a pull request's number read from its address. Or what's
-  // wrong with it, in words for Claude. Fields that don't go with its kind are left out.
+  // title on one line, a pull request's number read from its address, and a preview's
+  // file as a whole path to a page. Or what's wrong with it, in words for Claude. Fields
+  // that don't go with its kind are left out.
   private static artifactOf(input: unknown): Artifact | string {
     if (typeof input !== 'object' || input === null || Array.isArray(input)) return ArtifactServer.NOT_AN_OBJECT;
     // The tool's arguments, as Claude wrote them: each field is checked below before use.
     const fields = input as Record<string, unknown>;
     const title = ArtifactServer.line(fields.title, ArtifactServer.TITLE_MAX);
     const branch = ArtifactServer.line(fields.branch, ArtifactServer.NAME_MAX);
-    const folder = ArtifactServer.folderOf(fields.folder);
+    const folder = ArtifactServer.wholePath(fields.folder);
     if (fields.folder !== undefined && folder === undefined) return ArtifactServer.NOT_A_FOLDER;
 
     if (fields.kind === 'commit') {
@@ -247,6 +259,11 @@ export class ArtifactServer {
         ...(folder && { folder }),
       };
     }
+    if (fields.kind === 'preview') {
+      const file = ArtifactServer.pageOf(fields.file);
+      if (!file) return ArtifactServer.NO_FILE;
+      return { kind: 'preview', file, ...(title && { title }) };
+    }
     return ArtifactServer.NO_KIND;
   }
 
@@ -261,15 +278,22 @@ export class ArtifactServer {
     return characters.length > max ? `${characters.slice(0, max - 1).join('').trimEnd()}…` : first;
   }
 
-  // value as a whole path to a folder, or undefined when it isn't one. A path is taken as
-  // Linux, macOS and Windows write one, whatever the system the app runs on, as claude
-  // may work on a host that runs another.
-  private static folderOf(value: unknown) {
+  // value as a whole path to a page, an HTML file, by the end of its name (see PAGE), or
+  // undefined when it isn't one (see wholePath).
+  private static pageOf(value: unknown) {
+    const file = ArtifactServer.wholePath(value);
+    return file && ArtifactServer.PAGE.test(file) ? file : undefined;
+  }
+
+  // value as a whole path, without the spaces around it, or undefined when it isn't one.
+  // A path is taken as Linux, macOS and Windows write one, whatever the system the app
+  // runs on, as claude may work on a host that runs another.
+  private static wholePath(value: unknown) {
     if (typeof value !== 'string') return undefined;
-    const folder = value.trim();
+    const whole = value.trim();
     // replace, unlike test, starts afresh each time with CONTROL, which is global.
-    if (!folder || folder.length > ArtifactServer.FOLDER_MAX || folder.replace(ArtifactServer.CONTROL, '') !== folder) return undefined;
-    return path.posix.isAbsolute(folder) || path.win32.isAbsolute(folder) ? folder : undefined;
+    if (!whole || whole.length > ArtifactServer.PATH_MAX || whole.replace(ArtifactServer.CONTROL, '') !== whole) return undefined;
+    return path.posix.isAbsolute(whole) || path.win32.isAbsolute(whole) ? whole : undefined;
   }
 
   // value as a web address, http or https, or undefined when it isn't one.
