@@ -2,6 +2,7 @@ import { useId, type ChangeEvent } from 'react';
 import type { Project, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { ProjectSelect } from './components/ProjectSelect';
+import { TaskDraft } from './lib/taskDraft';
 
 // The longest name a task takes, in characters, as long as a session's.
 const MAX_NAME = 100;
@@ -9,10 +10,12 @@ const MAX_NAME = 100;
 // A task's page (task), which opens in the chat's place, as the Skills and Settings pages
 // open there: "Task" in small grey, then the task's name as the page's heading, typed
 // straight into, the project it's for under it (ProjectSelect, from projects), and under
-// a line its description, which grows as you write. Each change goes to onChange as you
-// type, with nothing to save, as Linear's and Notion's pages keep theirs. A task with no
-// name yet, as one the sidebar's + has just made, opens with the cursor in its name; the
-// page is made afresh for each task (see CentrePanel), so that happens as each opens.
+// a line its description, which grows as you write. What you type or pick goes to
+// onChange, with nothing to save, as Linear's and Notion's pages keep theirs: a project
+// as you pick it, and the name and description once you stop typing for a moment, as you
+// leave the field, and as the page closes (see TaskDraft), so that a key draws only this
+// page. A task with no name yet, as one the sidebar's + has just made, opens with the
+// cursor in its name. The page is made afresh for each task (see CentrePanel).
 //
 // Its look: the page scrolls on its own, with a thin scrollbar, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref),
@@ -31,17 +34,24 @@ interface TaskPageProps {
 
 export function TaskPage({ task, projects, onChange }: TaskPageProps) {
   const projectFieldId = useId();
+  const draft = TaskDraft.useTaskDraft(task, onChange);
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
-    onChange({ name: event.target.value });
+    draft.type({ name: event.target.value });
+  }
+
+  function handleDescriptionChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    draft.type({ description: event.target.value });
+  }
+
+  // Leaving a field hands on what was typed in it at once, before whatever took the focus
+  // goes on, such as a click on another row of the sidebar.
+  function handleBlur() {
+    draft.save();
   }
 
   function handleProjectChange(projectId: number | null) {
     onChange({ projectId });
-  }
-
-  function handleDescriptionChange(event: ChangeEvent<HTMLTextAreaElement>) {
-    onChange({ description: event.target.value });
   }
 
   return (
@@ -56,8 +66,9 @@ export function TaskPage({ task, projects, onChange }: TaskPageProps) {
             <input
               autoFocus={!task.name}
               aria-label="Name"
-              value={task.name}
+              value={draft.name()}
               onChange={handleNameChange}
+              onBlur={handleBlur}
               maxLength={MAX_NAME}
               autoComplete="off"
               placeholder="Task name"
@@ -73,8 +84,9 @@ export function TaskPage({ task, projects, onChange }: TaskPageProps) {
           <div className="h-px bg-divider" />
           <textarea
             aria-label="Description"
-            value={task.description}
+            value={draft.description()}
             onChange={handleDescriptionChange}
+            onBlur={handleBlur}
             placeholder="Add a description: what Claude should do, and how you'll know it's done."
             className="min-h-[10lh] w-full resize-none appearance-none border-0 bg-transparent p-0 text-body text-foreground outline-none field-sizing-content selection:bg-selection selection:text-foreground placeholder:text-passive"
           />

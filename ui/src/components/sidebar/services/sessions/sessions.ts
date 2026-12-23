@@ -56,13 +56,15 @@
 // or null for none. Its + makes a task with no name and opens the task's page in the
 // panel, in the chat's place, as the rows at the sidebar's foot open theirs (page 'task',
 // openTaskId), and a click on a task's row opens its page again; it stays open through a
-// reload. What you type or pick there changes the task as you type (changeTask), with
-// nothing to save, as the user picked in a design review. Leaving a task's page, for a
-// chat, another page or another task, deletes the task if it has neither a name nor a
-// description, as one the + made and nothing was typed into; so does closing the app on
-// it. Deleting the task whose page is open goes back to the chat you were in. Deleting a
-// project, or the host it's on, leaves its tasks in no project. Claude doesn't work on
-// tasks yet.
+// reload. What you type or pick there changes the task (changeTask), with nothing to
+// save, as the user picked in a design review: a project as you pick it, and the name and
+// description once you stop typing for a moment or leave the field (see TaskDraft, in
+// src/components/task-page/lib/), so a key doesn't draw every chat. Leaving a task's
+// page, for a chat, another page or another task, deletes the task if it has neither a
+// name nor a description, as one the + made and nothing was typed into; so does closing
+// the app on it. Deleting the task whose page is open goes back to the chat you were in.
+// Deleting a project, or the host it's on, leaves its tasks in no project. Claude doesn't
+// work on tasks yet.
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
