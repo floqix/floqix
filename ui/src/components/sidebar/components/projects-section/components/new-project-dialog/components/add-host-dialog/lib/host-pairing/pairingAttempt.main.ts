@@ -113,7 +113,7 @@ export class PairingAttempt {
     const said = JSON.stringify(answer);
     if (said.includes('no request called pair')) return { kind: 'old' };
     if (said.includes('has lapsed')) {
-      return { kind: 'failed', problem: { what: 'The code in the snippet has lapsed.', fix: 'Close Add a host and open it again, then run its new snippet on the host.' } };
+      return { kind: 'failed', problem: { what: 'The code in the snippet has lapsed.', fix: 'Close Add a container and open it again, then run its new snippet on the computer.' } };
     }
     return { kind: 'again' };
   }
