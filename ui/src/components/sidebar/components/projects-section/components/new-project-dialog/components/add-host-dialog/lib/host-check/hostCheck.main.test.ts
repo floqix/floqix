@@ -201,8 +201,8 @@ test("takes the host server's answer to hello", () => {
 test("says which side is older when hello isn't answered as the app speaks", () => {
   // Given
   // Where the container is, its first line, and what the check says.
-  const older = '{"id":1,"error":{"message":"The app speaks version 2 of the host server\'s protocol, and this host speaks 1: update the host\'s container."}}';
-  const newer = '{"id":1,"error":{"message":"The app speaks version 1 of the host server\'s protocol, and this host speaks 2: update the app."}}';
+  const older = '{"id":1,"error":{"message":"The app speaks version 2 of the container\'s protocol, and this container speaks 1: update the container."}}';
+  const newer = '{"id":1,"error":{"message":"The app speaks version 1 of the container\'s protocol, and this container speaks 2: update the app."}}';
   const cases: [string, string, string][] = [
     [ADDRESS, older, 'The container on 192.168.1.20 is from an older version of the app.'],
     [ADDRESS, newer, 'The container on 192.168.1.20 is from a newer version of the app.'],
