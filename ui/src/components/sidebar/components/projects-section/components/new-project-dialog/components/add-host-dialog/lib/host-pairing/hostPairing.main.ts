@@ -155,7 +155,7 @@ export class HostPairing {
     try {
       await AppKey.pin(folder, target);
     } catch (error) {
-      return { what: "The app couldn't keep the host's key.", fix: error instanceof Error ? error.message : 'Try again.' };
+      return { what: "The app couldn't keep the container's key.", fix: error instanceof Error ? error.message : 'Try again.' };
     }
     HostPairing.paired.set(check, HostLine.lineOf(target));
     return null;

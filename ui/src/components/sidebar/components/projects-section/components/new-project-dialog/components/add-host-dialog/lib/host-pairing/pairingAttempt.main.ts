@@ -133,7 +133,7 @@ export class PairingAttempt {
       kind: 'failed',
       problem: {
         what: `What answered at ${this.request.address} on port ${this.request.port} isn't the host the snippet set up.`,
-        fix: 'Check the address and the port, then run the snippet on the host again.',
+        fix: 'Check the address and the port, then run the snippet on that computer again.',
       },
     };
   }
