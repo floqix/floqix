@@ -10,6 +10,10 @@ const ADDRESS = 'https://github.com/owner/repo/pull/128';
 const FIX: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', title: 'Fix the redirect', reportedAt: 1_000 };
 const PULL_REQUEST: ReportedArtifact = { kind: 'pull_request', url: ADDRESS, number: 128, reportedAt: 2_000 };
 
+// A page Claude wrote for you to look at, in its file, which it previewed after both.
+const PAGE = '/home/me/project/mockups/pricing.html';
+const PREVIEW: ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page', reportedAt: 3_000 };
+
 test('a commit reported for the first time goes at the end', () => {
   // Given
   const second: ReportedArtifact = { kind: 'commit', sha: 'b71e04d', reportedAt: 3_000 };
@@ -66,6 +70,28 @@ test("a pull request reported again by its address takes the first's place", () 
   assert.deepEqual(artifacts, [FIX, { ...PULL_REQUEST, draft: true }]);
 });
 
+test("a preview reported again by its file takes the first's place, with what it adds and when it was last reported", () => {
+  // Given
+  const changed: ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page, three layouts', reportedAt: 8_000 };
+
+  // When
+  const artifacts = ChatArtifacts.withReport([FIX, PREVIEW, PULL_REQUEST], changed);
+
+  // Then
+  assert.deepEqual(artifacts, [FIX, changed, PULL_REQUEST]);
+});
+
+test('a preview of another file is another preview, at the end', () => {
+  // Given
+  const other: ReportedArtifact = { kind: 'preview', file: '/home/me/project/mockups/checkout.html', reportedAt: 8_000 };
+
+  // When
+  const artifacts = ChatArtifacts.withReport([FIX, PREVIEW], other);
+
+  // Then
+  assert.deepEqual(artifacts, [FIX, PREVIEW, other]);
+});
+
 test('a chat has the commits and pull requests reported in it, however they are reported again, and not others', () => {
   // Given
   const reports: ReportedArtifact[] = [
@@ -82,13 +108,41 @@ test('a chat has the commits and pull requests reported in it, however they are 
   assert.deepEqual(held, [true, true, false, false]);
 });
 
-test('every report of an artifact has the same key, a commit by its hash cut short and a pull request by its address', () => {
+test('a chat has the previews reported in it by their files, and not others', () => {
   // Given
-  const reports: ReportedArtifact[] = [FIX, { ...FIX, sha: '3f2a9c1e5b7d', reportedAt: 9_000 }, PULL_REQUEST, { ...PULL_REQUEST, title: 'Fix it' }];
+  const reports: ReportedArtifact[] = [
+    { ...PREVIEW, title: 'Pricing page, three layouts', reportedAt: 8_000 },
+    { kind: 'preview', file: '/home/me/project/mockups/checkout.html', reportedAt: 9_000 },
+  ];
+
+  // When
+  const held = reports.map((report) => ChatArtifacts.has([FIX, PREVIEW], report));
+
+  // Then
+  assert.deepEqual(held, [true, false]);
+});
+
+test('every report of an artifact has the same key, a commit by its hash cut short, a pull request by its address and a preview by its file', () => {
+  // Given
+  const reports: ReportedArtifact[] = [
+    FIX,
+    { ...FIX, sha: '3f2a9c1e5b7d', reportedAt: 9_000 },
+    PULL_REQUEST,
+    { ...PULL_REQUEST, title: 'Fix it' },
+    PREVIEW,
+    { ...PREVIEW, title: 'Pricing page, three layouts', reportedAt: 9_000 },
+  ];
 
   // When
   const keys = reports.map((report) => ChatArtifacts.keyOf(report));
 
   // Then
-  assert.deepEqual(keys, ['commit  3f2a9c1', 'commit  3f2a9c1', `pull_request ${ADDRESS}`, `pull_request ${ADDRESS}`]);
+  assert.deepEqual(keys, [
+    'commit  3f2a9c1',
+    'commit  3f2a9c1',
+    `pull_request ${ADDRESS}`,
+    `pull_request ${ADDRESS}`,
+    `preview ${PAGE}`,
+    `preview ${PAGE}`,
+  ]);
 });

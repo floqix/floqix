@@ -102,6 +102,8 @@ expose('forks', {
 expose('artifacts', {
   commitPage: invoke('artifacts:commit-page'),
   commitMessage: invoke('artifacts:commit-message'),
+  previewPage: invoke('artifacts:preview-page'),
+  openPreview: invoke('artifacts:open-preview'),
 });
 
 expose('clipboard', {
