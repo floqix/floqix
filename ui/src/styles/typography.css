@@ -302,9 +302,7 @@
      panel's title, and the caption over each kind, font-medium), and, in its
      components/commit-view/, CommitView.tsx ("Commit" and its hash, at the top of a
      commit's own view) and components/CommitBody.tsx (the trailers that end a commit's
-     message, such as Co-Authored-By), and
-     src/components/settings-page/components/in-development-tab/InDevelopmentTab.tsx
-     (which copies show the tab, under its card, with the commands in font-mono). */
+     message, such as Co-Authored-By). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 

@@ -1,7 +1,5 @@
-// The features merged before they're finished, kept to the people building Floqix, as the
-// user picked in a design review: each stays off until a developer turns it on in
-// Settings' In development tab, which only a developer's copy shows (see
-// featuresInDevelopment.main.ts). In any other copy, every one of them stays off.
+// The features merged before they're finished: each stays off until you turn it on in
+// Settings' In development tab, which every copy of the app has, as the user asked.
 //
 // One FeaturesInDevelopment keeps which are on for the whole page, a service that
 // components are handed rather than import: renderer.tsx makes it as the page loads and
@@ -47,20 +45,10 @@ export class FeaturesInDevelopment {
   // Where localStorage keeps which are switched on.
   private static readonly KEY = 'features-in-development';
 
-  // Whether this copy shows them, as the main process says: false until it has answered.
-  private shown = false;
   private switchedOn = SwitchedOnFeatures.fromSaved(localStorage.getItem(FeaturesInDevelopment.KEY));
   private readonly listeners = new Set<() => void>();
   // Goes up with each change, for React to tell one state from the next.
   private version = 0;
-
-  // Asks the main process, as the page loads, whether this copy shows them.
-  constructor() {
-    void window.featuresInDevelopment.shown().then((shown) => {
-      this.shown = shown;
-      this.changed();
-    });
-  }
 
   // The FeaturesInDevelopment that renderer.tsx made, for a component that shows or asks
   // about the features in development, which draws again each time one is switched.
@@ -73,14 +61,9 @@ export class FeaturesInDevelopment {
     return features;
   }
 
-  // Whether this copy shows the features in development: a developer's does.
-  isShown() {
-    return this.shown;
-  }
-
-  // Whether the feature id is on: only in a copy that shows them, once its switch is on.
+  // Whether the feature id is on, as its switch was last left.
   isOn(id: string) {
-    return this.shown && this.switchedOn.has(id);
+    return this.switchedOn.has(id);
   }
 
   // Turns the feature id on or off (on), as its switch is flipped, and keeps it so.

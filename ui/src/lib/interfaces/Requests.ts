@@ -83,5 +83,4 @@ export interface Requests {
   'updates:cancel': () => UpdateStatus;
   'early-development:shows-banner': () => boolean;
   'early-development:new-issue-link': () => string;
-  'features-in-development:shown': () => boolean;
 }
