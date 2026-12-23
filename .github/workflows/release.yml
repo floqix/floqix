@@ -34,16 +34,11 @@ jobs:
 
   # The app's installers, each made on the system it's for, as electron-builder makes a
   # .dmg only on macOS (see "Installers" in ui/CLAUDE.md). The Windows one is signed with
-  # Microsoft's Artifact Signing, as Windows' Smart App Control runs nothing unsigned, and
-  # the Mac apps with the user's Developer ID, and notarized by Apple, as macOS opens a
-  # downloaded app without asking only then, and installs a version in place only when
-  # both are signed with the same Developer ID.
+  # Microsoft's Artifact Signing, as Windows' Smart App Control runs nothing unsigned.
   installers:
-    # The release environment holds what signing takes: as variables, the Azure app the
-    # job signs in as and the Artifact Signing account it signs with, which Azure lets in
-    # only from a job in this environment of this repository; and as secrets, the Developer
-    # ID certificate and the App Store Connect API key that Apple's notary service takes
-    # (see "Signing on macOS" in ui/CLAUDE.md).
+    # The release environment holds, as variables, what signing takes: the Azure app the
+    # job signs in as, and the Artifact Signing account it signs with. Azure lets that app
+    # sign in only from a job in this environment of this repository.
     environment: release
     # id-token lets the job ask GitHub for the token that proves that to Azure.
     permissions:
@@ -55,8 +50,7 @@ jobs:
       matrix:
         os: [windows-2025, macos-15, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    # Apple's notary service can take several minutes for each of the Mac's two apps.
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -87,19 +81,9 @@ jobs:
         if: runner.os == 'Windows'
         run: az account get-access-token --resource https://codesigning.azure.net --output none
 
-      # Apple's notary service takes the App Store Connect API key as a file, so this writes
-      # the release environment's secret into one, for electron-builder (see below).
-      - name: Write the notary key
-        if: runner.os == 'macOS'
-        env:
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-        run: printf '%s' "$APPLE_API_KEY" > "$RUNNER_TEMP/apple-api-key.p8"
-
       # A version's tag gives the installers its number, 1.1.0 for v1.1.0, in place of
       # package.json's, which a run started by hand keeps. On Windows, electron-builder.ts
-      # signs with the Artifact Signing account these variables name; on macOS, with the
-      # Developer ID certificate, and electron-builder has Apple notarize the apps with the
-      # API key, which only the Mac's build is given.
+      # signs with the Artifact Signing account these variables name.
       - name: Make the installers
         working-directory: ui
         shell: bash
@@ -108,11 +92,6 @@ jobs:
           ARTIFACT_SIGNING_ACCOUNT: ${{ vars.ARTIFACT_SIGNING_ACCOUNT }}
           ARTIFACT_SIGNING_PROFILE: ${{ vars.ARTIFACT_SIGNING_PROFILE }}
           ARTIFACT_SIGNING_PUBLISHER: ${{ vars.ARTIFACT_SIGNING_PUBLISHER }}
-          MAC_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.MAC_CERTIFICATE || '' }}
-          MAC_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERTIFICATE_PASSWORD || '' }}
-          APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY != '' && format('{0}/apple-api-key.p8', runner.temp) || '' }}
-          APPLE_API_KEY_ID: ${{ runner.os == 'macOS' && vars.APPLE_API_KEY_ID || '' }}
-          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && vars.APPLE_API_ISSUER || '' }}
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then set -- --config.extraMetadata.version="${GITHUB_REF_NAME#v}"; fi
           npm run installers -- "$@"
@@ -128,39 +107,19 @@ jobs:
           $unsigned = Get-ChildItem -Recurse -Include *.exe, *.dll | Get-AuthenticodeSignature | Where-Object Status -ne Valid
           if ($unsigned) { $unsigned | Format-List Path, Status, StatusMessage; exit 1 }
 
-      # An app that isn't notarized would make macOS ask before it opens, and one signed
-      # without the Developer ID couldn't install a version in place, so this fails the job
-      # unless each app, Apple's processors' and Intel's, is validly signed, accepted by
-      # macOS's own check, spctl, as notarized and signed with a Developer ID, and carries
-      # Apple's ticket. Without the certificate and the notary key in the release
-      # environment, it fails, and the version gets no release.
-      - name: Check that the apps are signed and notarized
-        if: runner.os == 'macOS'
-        working-directory: ui/release
-        run: |
-          for app in mac*/Floqix.app; do
-            codesign --verify --deep --strict --verbose=2 "$app"
-            if ! spctl --assess --type execute --verbose=2 "$app"; then
-              echo "::error::$app isn't signed with a Developer ID and notarized: see Signing on macOS in ui/CLAUDE.md."
-              exit 1
-            fi
-            xcrun stapler validate "$app"
-          done
-
       # The installers, and beside them the update files that electron-builder writes (see
       # publish in ui/electron-builder.ts), which an installed copy reads to install the
       # version in place of its own (see UpdateInstaller, in
-      # ui/src/lib/app-updates/update-installer/): each system's update file, latest.yml
-      # for Windows, latest-mac.yml for macOS and latest-linux.yml for Linux, which names
-      # its installers with their SHA-512; the Mac apps' zips, which are what a Mac installs
-      # in place; and the block maps, with which a later update downloads only what changed.
+      # ui/src/lib/app-updates/update-installer/): each system's update file, such as
+      # latest.yml for Windows and latest-linux.yml for Linux, which names its installers
+      # with their SHA-512, and the block maps, with which a later update downloads only
+      # what changed.
       - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ runner.os }}
           path: |
             ui/release/*.exe
             ui/release/*.dmg
-            ui/release/*.zip
             ui/release/*.deb
             ui/release/*.AppImage
             ui/release/latest*.yml

@@ -1,10 +1,14 @@
 import type { ProcessReading } from './ProcessReading.ts';
+import type { ClaudeProcessReading } from './ClaudeProcessReading.ts';
 import type { EventLoopDelay } from './EventLoopDelay.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
 
 // What the main process measures for the Performance page, as of a moment (at, a
 // Date.now() time):
 // - processes: each of the app's processes; page is the ID of the page's own process.
+// - claude: each claude the app started, with everything still running under it, or null
+//   when that couldn't be measured: on the reading that first finds a claude running, and
+//   where the computer's processes couldn't be read.
 // - main: the main process, which runs Node: how late its event loop ran (delay, null
 //   on the first reading, which starts measuring), and its memory in bytes (Node's
 //   heap used and set aside, and all it holds, rss).
@@ -22,6 +26,7 @@ import type { ChannelTraffic } from './ChannelTraffic.ts';
 export interface PerformanceReading {
   at: number;
   processes: ProcessReading[];
+  claude: ClaudeProcessReading[] | null;
   page: number;
   main: { delay: EventLoopDelay | null; heapUsed: number; heapTotal: number; rss: number };
   traffic: ChannelTraffic[];

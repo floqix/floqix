@@ -2,41 +2,44 @@ import { MeterBar } from '@/components/common/MeterBar';
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+import type { ProcessRow } from '@/components/performance-monitor/lib/interfaces/ProcessRow';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
-import type { PerformanceReading, ProcessReading } from '@/lib/bridge';
+import type { PerformanceReading } from '@/lib/bridge';
 
 // The Processes section of the Performance page: each of the app's processes in the
 // latest reading (latest), the main process, the page and the GPU first and the rest by
-// the memory they hold, with how busy each was over the last two seconds, as a share of
-// the whole computer, and its memory, in figures and in a bar against the largest. The
-// app's in all is at the end of the heading's line.
+// the memory they hold, then each claude the app started, with everything still running
+// under it, the one that holds the most memory first (see PerformanceStats.processRows),
+// with how busy each was over the last two seconds, as a share of the whole computer,
+// and its memory, in figures and in a bar against the largest. The app's in all is at the
+// end of the heading's line.
 interface ProcessesSectionProps {
   latest: PerformanceReading;
 }
 
 export function ProcessesSection({ latest }: ProcessesSectionProps) {
-  const processes = PerformanceStats.processesInOrder(latest.processes, latest.page);
-  const largest = Math.max(1, ...processes.map((process) => process.memory));
-  const memory = processes.reduce((sum, process) => sum + process.memory, 0);
+  const rows = PerformanceStats.processRows(latest);
+  const largest = Math.max(1, ...rows.map((row) => row.memory));
+  const memory = rows.reduce((sum, row) => sum + row.memory, 0);
 
-  const columns: MonitorColumn<ProcessReading>[] = [
+  const columns: MonitorColumn<ProcessRow>[] = [
     {
       header: 'Process',
-      cell: (process) => (
+      cell: (row) => (
         <>
-          {PerformanceStats.processName(process, latest.page)}
-          <span className="block text-muted-foreground">PID {process.pid}</span>
+          {row.name}
+          <span className="block text-muted-foreground">{row.detail}</span>
         </>
       ),
     },
-    { header: 'CPU', width: 64, cell: (process) => PerformanceStats.formatPercent(process.cpu) },
-    { header: 'Memory', width: 80, cell: (process) => <span className="font-medium">{PerformanceStats.formatBytes(process.memory)}</span> },
+    { header: 'CPU', width: 64, cell: (row) => PerformanceStats.formatPercent(row.cpu) },
+    { header: 'Memory', width: 80, cell: (row) => <span className="font-medium">{PerformanceStats.formatBytes(row.memory)}</span> },
     {
       header: 'Share',
       width: 96,
-      cell: (process) => (
+      cell: (row) => (
         <div className="flex h-4 items-center">
-          <MeterBar parts={[{ value: process.memory, tone: 'passive' }]} total={largest} thin />
+          <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} thin />
         </div>
       ),
     },
@@ -45,14 +48,14 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
   return (
     <MonitorSection
       title="Processes"
-      description="The app's own processes, with how busy each was over the last 2 s as a share of the whole computer, and the memory it holds. claude runs in processes of its own, which aren't here."
+      description="The app's own processes, and each claude it started with everything still running under it: how busy each was over the last 2 s, as a share of the whole computer, and the memory it holds."
       action={
         <span className="text-small tabular-nums text-muted-foreground">
-          {PerformanceStats.formatPercent(PerformanceStats.appCpu(processes))} CPU · {PerformanceStats.formatBytes(memory)}
+          {PerformanceStats.formatPercent(PerformanceStats.appCpu(latest))} CPU · {PerformanceStats.formatBytes(memory)}
         </span>
       }
     >
-      <MonitorTable label="The app's processes" columns={columns} rows={processes} rowKey={(process) => String(process.pid)} />
+      <MonitorTable label="The app's processes" columns={columns} rows={rows} rowKey={(row) => row.key} />
     </MonitorSection>
   );
 }

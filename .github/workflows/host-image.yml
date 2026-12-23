@@ -2,9 +2,10 @@
 # repository, as ghcr.io/floqix/floqix (see "Versions" in host/CLAUDE.md). As the user
 # asked, each merge that changes the host publishes it as a release of the container
 # alone, numbered after the newest version with its last number one more each time: 1.4.1,
-# then 1.4.2, after v1.4.0. Each version's tag has release.yml publish it too, numbered as
-# the version, 1.5.0 for v1.5.0, before it makes the version's release, so an image's
-# first two numbers are always those of the app's version it goes with.
+# then 1.4.2, after v1.4.0, and so does a run started by hand on main, when the user asks
+# for a release of the container. Each version's tag has release.yml publish it too,
+# numbered as the version, 1.5.0 for v1.5.0, before it makes the version's release, so an
+# image's first two numbers are always those of the app's version it goes with.
 name: Host image
 
 on:
@@ -15,6 +16,9 @@ on:
   push:
     branches: [main]
     paths: ['host/**', '!host/**/*.md']
+  # A release of the container alone, started by hand on main, from the workflow's Actions
+  # page or with gh workflow run host-image.yml --ref main, when the user asks for one.
+  workflow_dispatch:
   # A version's, from release.yml.
   workflow_call:
 
@@ -29,9 +33,11 @@ jobs:
   # latest: a host can stay on that one image, or follow the newest that goes with the
   # app's 1.4, the newest 1.x.x, or the newest of all, which the app's snippet pulls.
   image:
+    # Started by hand, it publishes only from main, so no branch's image becomes latest.
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # A newer merge's run stops the one before it, so an older merge's image can't end up
-    # as latest by finishing last. Each version's run is on its own.
+    # A newer run on main, a merge's or one started by hand, stops the one before it, so an
+    # older image can't end up as latest by finishing last. Each version's run is on its own.
     concurrency:
       group: host-image-${{ github.ref }}
       cancel-in-progress: true
@@ -58,12 +64,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # The image's number. A version's tag gives its own, 1.5.0 for v1.5.0. A merge's is
-      # the newest version's first two numbers, then one more than the highest last number
-      # among the images published with them, or than the version's, if there are none.
-      # The numbers already out are the image's tags in the registry, which hands them out
-      # a page at a time, each page's Link header naming the next. The newest version is
-      # the highest of the repository's version tags (see "Versions" in CLAUDE.md).
+      # The image's number. A version's tag gives its own, 1.5.0 for v1.5.0. A merge's, and
+      # a run's started by hand, is the newest version's first two numbers, then one more
+      # than the highest last number among the images published with them, or than the
+      # version's, if there are none. The numbers already out are the image's tags in the
+      # registry, which hands them out a page at a time, each page's Link header naming the
+      # next. The newest version is the highest of the repository's version tags (see
+      # "Versions" in CLAUDE.md).
       - id: version
         name: Number the image
         shell: bash

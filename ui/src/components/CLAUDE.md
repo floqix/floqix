@@ -51,9 +51,8 @@ With its top bar. It shows the chat of the session you're in, and while the Skil
 
 ## UpdateButton: the button that takes the app to another version
 
-Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their popups. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows or macOS, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
+Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their popups. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
 
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
 - While Claude works in a chat, Restart to update asks first, as restarting stops it.
-- When installing a version that was ready fails, such as when a Mac refuses a version not signed with the same Developer ID, it turns into Try again too, and Settings links to the version's release.
-- In a copy run from source, it opens the version's release on GitHub, to download the installer there. Such a copy started with `--mock-updater` installs through a stand-in that downloads nothing, to try it (see the `run-floqix` skill).
+- Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a stand-in that downloads nothing, to try it (see the `run-floqix` skill).
