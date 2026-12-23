@@ -2,28 +2,30 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { EdgeDrag } from './edgeDrag';
 import type { PanelSizing } from './PanelSizing';
 
-// The width set, and whether the edge is being dragged.
-type Drawn = { width: number; resizing: boolean };
+// The widths set in this run, by the key each sizing's width is remembered under (see
+// PanelSizing), and whether the edge is being dragged.
+type Drawn = { widths: ReadonlyMap<string, number>; resizing: boolean };
 
 // The width of a ResizablePanel: the one you set by dragging its edge, or its default,
 // held between its narrowest and widest and remembered between runs in localStorage; and
 // the width it shows at, which the room it leaves beside it may hold under the one set.
-// One PanelWidth keeps one panel's, made for it by usePanelWidth.
+// A panel sized differently at times, as the chat's side panel is while it shows a
+// preview, has a width set for each sizing, remembered under each one's storageKey. One
+// PanelWidth keeps one panel's, made for it by usePanelWidth.
 export class PanelWidth {
   // The panel's element, and how it's sized and how wide its parent is, as it last drew.
   private readonly panel: RefObject<HTMLDivElement | null>;
   private sizing: PanelSizing;
   private room: number | null = null;
-  // The width set and whether the edge is being dragged, the drag under way, and what to
+  // The widths set and whether the edge is being dragged, the drag under way, and what to
   // tell when either changes.
-  private drawn: Drawn;
+  private drawn: Drawn = { widths: new Map(), resizing: false };
   private drag: EdgeDrag | null = null;
   private readonly listeners = new Set<() => void>();
 
   private constructor(panel: RefObject<HTMLDivElement | null>, sizing: PanelSizing) {
     this.panel = panel;
     this.sizing = sizing;
-    this.drawn = { width: this.savedWidth(), resizing: false };
   }
 
   // The width of the panel drawn in panel, sized as sizing says (see PanelSizing), for
@@ -52,7 +54,8 @@ export class PanelWidth {
   // it, as its maxWidth holds it.
   shown() {
     const { roomBeside } = this.sizing;
-    return roomBeside === undefined || this.room === null ? this.drawn.width : this.clamp(this.room - roomBeside, this.drawn.width);
+    const width = this.widthSet();
+    return roomBeside === undefined || this.room === null ? width : this.clamp(this.room - roomBeside, width);
   }
 
   // Whether its edge is being dragged.
@@ -67,7 +70,7 @@ export class PanelWidth {
     const box = this.panel.current;
     if (!box) return;
     event.preventDefault();
-    const { width } = this.drawn;
+    const width = this.widthSet();
     const { edge, maxWidth, roomBeside } = this.sizing;
     const onScreen = box.getBoundingClientRect().width;
     const startWidth = Math.abs(onScreen - width) > 0.5 ? Math.round(onScreen) : width;
@@ -80,7 +83,7 @@ export class PanelWidth {
   // The pointer dragging the edge moved to x.
   dragTo(x: number) {
     const next = this.drag?.widthAt(x);
-    if (next !== undefined) this.change({ width: next });
+    if (next !== undefined) this.setWidth(next);
   }
 
   // The drag of the edge is over. The width it set is remembered, if it moved the edge:
@@ -98,7 +101,7 @@ export class PanelWidth {
   // Back to the default width, kept as the one set.
   reset() {
     const { defaultWidth, storageKey } = this.sizing;
-    this.change({ width: defaultWidth });
+    this.setWidth(defaultWidth);
     PanelWidth.save(storageKey, defaultWidth);
   }
 
@@ -128,8 +131,20 @@ export class PanelWidth {
     this.room = room;
   }
 
-  // The width remembered for the panel, held within its limits, or its default when none
-  // was saved.
+  // The width set for the panel as it's sized now: the one you last set in this run, or
+  // the one remembered.
+  private widthSet() {
+    return this.drawn.widths.get(this.sizing.storageKey) ?? this.savedWidth();
+  }
+
+  // Sets the width for the panel as it's sized now to width.
+  private setWidth(width: number) {
+    if (width === this.widthSet()) return;
+    this.change({ widths: new Map(this.drawn.widths).set(this.sizing.storageKey, width) });
+  }
+
+  // The width remembered for the panel as it's sized now, held within its limits, or its
+  // default when none was saved.
   private savedWidth() {
     const saved = Number(localStorage.getItem(this.sizing.storageKey));
     return saved ? this.clamp(saved) : this.sizing.defaultWidth;
@@ -153,7 +168,7 @@ export class PanelWidth {
   // already holds doesn't.
   private change(what: Partial<Drawn>) {
     const next = { ...this.drawn, ...what };
-    if (next.width === this.drawn.width && next.resizing === this.drawn.resizing) return;
+    if (next.widths === this.drawn.widths && next.resizing === this.drawn.resizing) return;
     this.drawn = next;
     for (const listener of this.listeners) listener();
   }
