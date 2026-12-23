@@ -96,7 +96,7 @@ test('a request still waiting as the connection closes rejects with why it ended
   connection.close();
 
   // Then
-  await assert.rejects(listing, /The connection to the host server was closed/);
+  await assert.rejects(listing, /The connection to the container was closed/);
 });
 
 test('says it has closed once its command has ended, as when the network drops', async (t) => {

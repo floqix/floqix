@@ -113,7 +113,7 @@ export class PairingAttempt {
     const said = JSON.stringify(answer);
     if (said.includes('no request called pair')) return { kind: 'old' };
     if (said.includes('has lapsed')) {
-      return { kind: 'failed', problem: { what: 'The code in the snippet has lapsed.', fix: 'Close Add a host and open it again, then run its new snippet on the host.' } };
+      return { kind: 'failed', problem: { what: 'The code in the snippet has lapsed.', fix: 'Close Add a container and open it again, then run its new snippet on the computer.' } };
     }
     return { kind: 'again' };
   }
@@ -133,7 +133,7 @@ export class PairingAttempt {
       kind: 'failed',
       problem: {
         what: `What answered at ${this.request.address} on port ${this.request.port} isn't the host the snippet set up.`,
-        fix: 'Check the address and the port, then run the snippet on the host again.',
+        fix: 'Check the address and the port, then run the snippet on that computer again.',
       },
     };
   }

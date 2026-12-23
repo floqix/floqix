@@ -226,7 +226,7 @@ Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom,
     return { error: "The app couldn't tell which folders the session was forked from." };
   }
   const host = hostId == null ? undefined : HostConnections.of(hostId);
-  if (hostId != null && !host) return { error: "The app doesn't know the host this session is on." };
+  if (hostId != null && !host) return { error: "The app doesn't know the container this session is in." };
   askClaude(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, picked, files, cwd ?? undefined, former, host);
   return {};
 });

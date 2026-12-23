@@ -18,37 +18,40 @@ import { HostSetup, type HostSystem } from './lib/hostSetup';
 const PANEL =
   'min-h-0 overflow-y-auto px-5 pt-5 pb-2 outline-none [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]';
 
-// The popup that adds a host, while open is set, in one of two ways, as two tabs across
-// its top. Existing host takes localhost, for the app's container on this computer, which
-// the app reaches through docker (see HostAddressField). New host sets up another
-// computer in three steps on one page (NewHostSteps), as the user asked: where the app
-// reaches it, its address and port; its system; and the snippet to run there, which
-// starts the container and lets in the app's own SSH key (appKey, which the main process
-// makes the first time the popup opens), with a one-time pairing code, made afresh each
-// time the popup opens, which the host proves to the app the first time it connects.
+// The Add a container popup, which adds a host, the app's container on a computer, while
+// open is set, as the user asked it be called, in one of two ways, as two tabs across its
+// top. Existing container takes localhost, for the app's container on this computer,
+// which the app reaches through docker (see HostAddressField). New container sets up
+// another computer in three steps on one page (NewHostSteps), as the user asked: where
+// the app reaches it, its address and port; the computer's system; and the snippet to run
+// there, which starts the container and lets in the app's own SSH key (appKey, which the
+// main process makes the first time the popup opens), with a one-time pairing code, made
+// afresh each time the popup opens, which the container proves to the app the first time
+// it connects.
 //
-// Add host, or Enter in a field, checks what the tab open was given, saying under the
-// field what's wrong until it changes, and then checks that the app can reach the host
-// (ConnectionCheck), as the user picked in a design review: the button turns into a
-// spinner and Connecting…, the fields take no input, Cancel turns into Stop, which ends
-// the check, and beside the buttons a line says each step as it comes, and more once one
-// takes long. For a new host, the first step waits for it to answer, as its snippet may
-// not have run yet, and the second pairs with it. Once the host answers, the button says
-// Connected for a moment, then the host goes to onAdd, named after its address, as the
-// popup asks for no name, with what reaches it: localhost, or for a new host, the line
-// with the key the app now trusts there. The popup that opened this one closes them both.
-// When the host doesn't answer, the button says Try again, and the line beside it says
-// what went wrong, in red, and what to do; changing what was given puts the popup back as
-// it was. Cancel, the ✕, Escape or a click outside close it through onOpenChange(false),
-// which ends a check under way. It opens on Existing host, empty, with the address's
-// field focused. When it closes, focus goes to focusOnAdd once it has added the host,
-// such as the host's row in the sidebar, and otherwise to returnFocusTo, such as a field
-// of the popup it opened over, unless the keyboard had it somewhere else.
+// Add container, or Enter in a field, checks what the tab open was given, saying under
+// the field what's wrong until it changes, and then checks that the app can reach the
+// container (ConnectionCheck), as the user picked in a design review: the button turns
+// into a spinner and Connecting…, the fields take no input, Cancel turns into Stop, which
+// ends the check, and beside the buttons a line says each step as it comes, and more once
+// one takes long. For a new container, the first step waits for it to answer, as its
+// snippet may not have run yet, and the second pairs with it. Once the container answers,
+// the button says Connected for a moment, then the host goes to onAdd, named after its
+// address, as the popup asks for no name, with what reaches it: localhost, or for a new
+// container, the line with the key the app now trusts there. The popup that opened this
+// one closes them both. When the container doesn't answer, the button says Try again, and
+// the line beside it says what went wrong, in red, and what to do; changing what was
+// given puts the popup back as it was. Cancel, the ✕, Escape or a click outside close it
+// through onOpenChange(false), which ends a check under way. It opens on Existing
+// container, empty, with the address's field focused. When it closes, focus goes to
+// focusOnAdd once it has added the container, such as its row in the sidebar, and
+// otherwise to returnFocusTo, such as a field of the popup it opened over, unless the
+// keyboard had it somewhere else.
 //
 // It's the app's popup (Dialog), 560px wide, with its tabs in a light grey track under
 // the title, 20px in, then what the tab asks, and at the bottom the line, in 12px grey,
-// 4px in from the buttons' left, and Cancel and the near-black Add host at the right.
-// Signing Claude in on the host comes with the connection to hosts.
+// 4px in from the buttons' left, and Cancel and the near-black Add container at the right.
+// Signing Claude in in the container comes with the connection to it.
 interface AddHostDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -178,7 +181,7 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     const typed = hostAddress.trim();
     if (!host) return { field: 'address', text: typed ? `${typed} isn't an address.` : 'Give the address this computer reaches it at.' };
     if (port === null) return { field: 'port', text: 'Give the port as a number from 1 to 65535.' };
-    if (!system) return { field: 'system', text: 'Pick its system, then run the snippet that shows on it.' };
+    if (!system) return { field: 'system', text: "Pick the computer's system, then run the snippet that shows on it." };
     return undefined;
   }
 
@@ -205,8 +208,8 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add a host"
-      description="A computer that runs the app's container, for your projects' sessions."
+      title="Add a container"
+      description="The app's container, on this computer or another, for your projects' sessions."
       wide
       closeDisabled={state.phase === 'connected'}
       focusOnOpen={addressRef}
@@ -215,19 +218,19 @@ export function AddHostDialog({ open, onOpenChange, onAdd, returnFocusTo, focusO
     >
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
         <Tabs.Root value={way} onValueChange={setWay} inert={busy} className="flex min-h-0 flex-col">
-          <Tabs.List aria-label="Which host" className={`mx-5 mt-1 shrink-0 grid-cols-2 ${TabStyles.LIST}`}>
+          <Tabs.List aria-label="Which container" className={`mx-5 mt-1 shrink-0 grid-cols-2 ${TabStyles.LIST}`}>
             <Tabs.Trigger value="existing" className={TabStyles.TAB}>
-              Existing host
+              Existing container
             </Tabs.Trigger>
             <Tabs.Trigger value="new" className={TabStyles.TAB}>
-              New host
+              New container
             </Tabs.Trigger>
           </Tabs.List>
           <Tabs.Content value="existing" tabIndex={-1} className={PANEL}>
             <HostAddressField
               ref={addressRef}
               value={address}
-              hint="localhost, for the app's container on this computer. For another computer, use New host."
+              hint="localhost, for the app's container on this computer. For another computer, use New container."
               problem={problem}
               onChange={handleAddressChange}
             />

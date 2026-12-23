@@ -16,8 +16,10 @@ function folderName(folder: string) {
 // An example of a folder's full path on this system, to show in the empty field.
 const FOLDER_EXAMPLE = window.appWindow?.platform === 'win32' ? 'C:\\Users\\you\\code\\my-project' : '/Users/you/code/my-project';
 
-// An example of a folder's full path on a host, in its container, which runs Linux.
-const HOST_FOLDER_EXAMPLE = '/workspace/my-project';
+// The folder a project in the app's container works in, which the container keeps in a
+// volume of its own, so its files stay when the container is made again (see "Building
+// and starting it" in host/CLAUDE.md, at the repository's root).
+const CONTAINER_FOLDER = '/workspace';
 
 // The look of the popup's fields: a 32px field with 8px corners, no edge until it's
 // wrong, then red, and a 2% near-black fill, with 14px near-black text and grey
@@ -30,28 +32,29 @@ const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
 // The popup the Projects heading's + opens, while open is set, to add a project: the
-// machine its folder is on (MachineSelect), this computer to start with, or the host
-// numbered initialHostId when it opens from that host's row, or one of the other hosts
-// (hosts), then its name, and the folder it's in.
+// machine it's on (MachineSelect), this computer to start with, or the app's container
+// on a host, numbered initialHostId when it opens from that container's row, or another
+// of the hosts' containers (hosts), then its name, and on this computer the folder it's in.
 //
 // On this computer, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty,
-// names the project after the folder. On a host, the popup is titled New project on the
-// host, and the folder is a full path there, typed in, as the app can't look at the
-// host's disk yet. Picking Add a host… for the machine opens the Add a host popup
-// (AddHostDialog) over this one, which checks that the app can reach the host. Once it
-// has, the host goes to onAddHost, and both popups close, as the user asked, with focus
-// going to focusOnHostAdded, the host's row in the sidebar.
+// names the project after the folder. In a container, the popup is titled New project on
+// the container, and asks for no folder, as the user asked: the project works in
+// /workspace there (CONTAINER_FOLDER). Picking Add a container… for the machine opens the
+// Add a container popup (AddHostDialog) over this one, which checks that the app can
+// reach the container. Once it has, the host goes to onAddHost, and both popups close, as
+// the user asked, with focus going to focusOnHostAdded, the container's row in the
+// sidebar.
 //
-// Create project, or Enter in a field, checks there's a name and that the folder is
-// there, or on a host that it's a full path, and then hands the project to
-// onCreate({ name, path, hostId }), path being the folder's full path and hostId the
-// host's number, or none for this computer; otherwise it says under the field what's
-// wrong, until that field changes. Cancel, the ✕, Escape or a click outside close it
-// through onOpenChange(false). It opens empty, on this computer, with the name's field
-// focused. Once it has handed over a project, which starts with a session of its own
-// (see Sessions), focus goes to that session's text box as it closes, as the user
-// asked, rather than back to the + that opened it.
+// Create project, or Enter in a field, checks there's a name, and on this computer that
+// the folder is there, and then hands the project to onCreate({ name, path, hostId }),
+// path being the folder's full path and hostId the host's number, or none for this
+// computer; otherwise it says under the field what's wrong, until that field changes.
+// Cancel, the ✕, Escape or a click outside close it through onOpenChange(false). It opens
+// empty, on this computer, with the name's field focused. Once it has handed over a
+// project, which starts with a session of its own (see Sessions), focus goes to that
+// session's text box as it closes, as the user asked, rather than back to the + that
+// opened it.
 //
 // It is the app's popup (Dialog), 560px wide, titled New project. Over its fields is the
 // Machine row, the label at the left and the button at the right. The fields are 20px
@@ -79,7 +82,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   // session as it closes (see above).
   const [created, setCreated] = useState(false);
   const [addingHost, setAddingHost] = useState(false);
-  // Whether it closed as Add a host added a host, which sends focus to the host's row.
+  // Whether it closed as Add a container added one, which sends focus to its row.
   const [hostAdded, setHostAdded] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const machineId = useId();
@@ -131,18 +134,16 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
     if (!name.trim()) setName(folderName(chosen));
   }
 
-  // A folder on a host is a full path there, which the app can't check is there yet, so
-  // it's taken as it's written. One on this computer must be there.
+  // A project in a container works in /workspace there, so only a folder on this computer
+  // is asked for, and it must be there.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
     const trimmed = name.trim();
     const next: Problems = {};
     if (!trimmed) next.name = 'Give the project a name.';
-    let path = folder.trim();
-    if (host) {
-      if (!path.startsWith('/')) next.folder = `Write the folder's full path on ${host.name}, starting with /.`;
-    } else {
+    let path = CONTAINER_FOLDER;
+    if (!host) {
       setChecking(true);
       const found = await window.projects.checkFolder(folder);
       setChecking(false);
@@ -155,9 +156,6 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
     onCreate(host ? { name: trimmed, path, hostId: host.id } : { name: trimmed, path });
   }
 
-  let folderNote = 'A folder that is already there, such as a repository you work in.';
-  if (host) folderNote = `Its full path on ${host.name}, in the container.`;
-
   return (
     <>
       <Dialog
@@ -165,7 +163,9 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
         onOpenChange={onOpenChange}
         title={host ? `New project on ${host.name}` : 'New project'}
         description={
-          host ? `Its sessions run on ${host.name}, in its folder there.` : 'Its sessions work in its folder, as if Claude Code were started there.'
+          host
+            ? `Its sessions run in the container on ${host.name}, in ${CONTAINER_FOLDER}.`
+            : 'Its sessions work in its folder, as if Claude Code were started there.'
         }
         wide
         focusOnOpen={nameRef}
@@ -203,32 +203,32 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
                 </p>
               )}
             </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor={folderId} className={LABEL}>
-                Folder
-              </label>
-              <div className="flex gap-2">
-                <input
-                  id={folderId}
-                  value={folder}
-                  onChange={handleFolderChange}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={host ? HOST_FOLDER_EXAMPLE : FOLDER_EXAMPLE}
-                  aria-invalid={problems.folder ? true : undefined}
-                  aria-describedby={`${folderId}-note`}
-                  className={FIELD}
-                />
-                {!host && (
+            {!host && (
+              <div className="flex flex-col gap-2">
+                <label htmlFor={folderId} className={LABEL}>
+                  Folder
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id={folderId}
+                    value={folder}
+                    onChange={handleFolderChange}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder={FOLDER_EXAMPLE}
+                    aria-invalid={problems.folder ? true : undefined}
+                    aria-describedby={`${folderId}-note`}
+                    className={FIELD}
+                  />
                   <button type="button" onClick={handleBrowse} className={DIALOG_BUTTONS.secondary}>
                     Browse…
                   </button>
-                )}
+                </div>
+                <p id={`${folderId}-note`} className={problems.folder ? PROBLEM : HINT}>
+                  {problems.folder ?? 'A folder that is already there, such as a repository you work in.'}
+                </p>
               </div>
-              <p id={`${folderId}-note`} className={problems.folder ? PROBLEM : HINT}>
-                {problems.folder ?? folderNote}
-              </p>
-            </div>
+            )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
             <DialogClose asChild>

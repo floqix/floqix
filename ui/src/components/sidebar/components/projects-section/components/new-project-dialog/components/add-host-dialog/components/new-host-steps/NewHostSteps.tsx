@@ -8,20 +8,21 @@ import type { AppKeyResult } from '@/lib/bridge';
 import { SetupSnippet } from './components/SetupSnippet';
 import { SystemPicker } from './components/SystemPicker';
 
-// What's wrong with what New host was given, once Add host has looked: one of the
-// address and the port (AddressPortProblem), or that no system is picked yet.
+// What's wrong with what New container was given, once Add container has looked: one of
+// the address and the port (AddressPortProblem), or that no system is picked yet.
 export type NewHostProblem = AddressPortProblem | { field: 'system'; text: string };
 
-// Setting up a new host, in the Add a host popup's New host tab, as three numbered steps
-// on one page, as the user asked: where the app reaches it, its address and port
-// (AddressPortFields); its system (SystemPicker); and the snippet to run on it
-// (SetupSnippet), which lets in the app's own key (appKey) with the one-time pairing
-// code (code), and publishes the container's SSH server on the port, or on 2222 while
-// the port isn't one. Until a system is picked, the last step waits, in grey, with
-// nothing under it. Under the snippet, it says to press Add host, which waits for the
-// host and pairs with it. What's typed goes to onAddressChange and onPortChange, the
-// system picked to onSystemChange, and what's wrong (problem) shows under the step it's
-// about, in red. addressRef is the address's field, for the popup to focus.
+// Setting up the app's container on a new computer, in the Add a container popup's New
+// container tab, as three numbered steps on one page, as the user asked: where the app
+// reaches it, its address and port (AddressPortFields); the computer's system
+// (SystemPicker); and the snippet to run on the computer (SetupSnippet), which lets in
+// the app's own key (appKey) with the one-time pairing code (code), and publishes the
+// container's SSH server on the port, or on 2222 while the port isn't one. Until a system
+// is picked, the last step waits, in grey, with nothing under it. Under the snippet, it
+// says to press Add container, which waits for the container and pairs with it. What's
+// typed goes to onAddressChange and onPortChange, the system picked to onSystemChange,
+// and what's wrong (problem) shows under the step it's about, in red. addressRef is the
+// address's field, for the popup to focus.
 interface NewHostStepsProps {
   addressRef?: Ref<HTMLInputElement>;
   address: string;
@@ -61,15 +62,15 @@ export function NewHostSteps({
           onPortChange={onPortChange}
         />
       </Step>
-      <Step number={2} title="Pick its system">
+      <Step number={2} title="Pick the computer's system">
         <SystemPicker value={system} onChange={onSystemChange} />
         {problem?.field === 'system' && <p className="text-small-relaxed text-destructive">{problem.text}</p>}
       </Step>
-      <Step number={3} title="Run this on it" waiting={!system} last>
+      <Step number={3} title="Run this on the computer" waiting={!system} last>
         {system && (
           <>
             <SetupSnippet system={system} appKey={appKey} code={code} port={port} />
-            <p className="text-small-relaxed text-muted-foreground">Then press Add host: the app waits until the host answers, and connects.</p>
+            <p className="text-small-relaxed text-muted-foreground">Then press Add container: the app waits until the container answers, and connects.</p>
           </>
         )}
       </Step>

@@ -11,8 +11,8 @@ import {
 const TILE =
   'flex cursor-pointer flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left outline-none transition-[background-color,border-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none data-[state=unchecked]:border-border data-[state=unchecked]:hover:bg-interactive-hover data-[state=checked]:border-primary data-[state=checked]:bg-interactive-active';
 
-// The system a new host runs, as three tiles in a row, Linux, macOS and Windows, of
-// which one is picked (value), or none yet. The one picked goes to onChange. The arrow
+// The system of the computer a new container goes on, as three tiles in a row, Linux,
+// macOS and Windows, of which one is picked (value), or none yet. The one picked goes to onChange. The arrow
 // keys move between them, as in any group of radio buttons.
 interface SystemPickerProps {
   value: HostSystem | undefined;
@@ -27,7 +27,7 @@ export function SystemPicker({ value, onChange }: SystemPickerProps) {
   }
 
   return (
-    <RadioGroup.Root value={value ?? ''} onValueChange={handleValueChange} aria-label="Its system" className="grid grid-cols-3 gap-2">
+    <RadioGroup.Root value={value ?? ''} onValueChange={handleValueChange} aria-label="The computer's system" className="grid grid-cols-3 gap-2">
       {HostSetup.SYSTEMS.map((system) => (
         <RadioGroup.Item key={system} value={system} className={TILE}>
           <span className="text-label font-medium text-foreground">{HostSetup.GUIDES[system].name}</span>
