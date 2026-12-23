@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: git, run in the repository of a commit Claude made, as the side panel asks it
-// about the commit, such as where it is on the web (see CommitPages in commit-row's
-// lib/commit-pages/).
+// about the commit: where it is on the web (see CommitPages in commit-row's
+// lib/commit-pages/), and its whole message (see CommitMessages in commit-view's lib/).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
