@@ -31,10 +31,11 @@ jobs:
         # these, not when GitHub moves -latest to a newer system.
         os: [windows-2025, macos-15, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    # As the user asked, 25 minutes: the tests take about 11 on each system, but on 22
-    # December 2026 macOS's runners took more than 15 run after run, which stopped them
-    # before they ended, so no run could pass there.
-    timeout-minutes: 25
+    # As the user asked, 30 minutes: over twice what a run takes on macOS, the slowest
+    # system, so a slow run still finishes, and one that hangs stops long before GitHub's
+    # default of six hours. It doesn't count time spent waiting for a runner, and GitHub
+    # gives up by itself after about 15 minutes on a job that no runner takes.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
