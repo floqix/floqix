@@ -1,7 +1,8 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
 // open and close, which opens by itself as Claude reports a new commit until you close
-// it, and whose left edge resizes it (see
-// ui/src/components/claude-input/components/chat-side-panel/).
+// it, whose left edge resizes it, and which shows the pages Claude makes for you to look
+// at, widening for one (see ui/src/components/claude-input/components/chat-side-panel/).
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -44,6 +45,63 @@ async function opened(t: TestContext, wide = false) {
   await panel(app, true);
   return app;
 }
+
+// A page Claude made for you to look at, as a mockup: a pricing page's three plans, its
+// styles in it, as the app's harness skill tells Claude to keep them.
+const PRICING_PAGE = `<!doctype html>
+<html><head><title>Pricing</title><style>
+body { margin: 0; padding: 32px; font-family: sans-serif; background: #f6f6f8; color: #1c1d21; }
+h1 { margin: 0 0 24px; font-size: 28px; text-align: center; }
+.plans { display: flex; gap: 16px; justify-content: center; }
+.plan { width: 180px; padding: 20px; border: 1px solid #dcdce4; border-radius: 12px; background: #fff; }
+.best { border: 2px solid #4f46e5; }
+.price { font-size: 32px; font-weight: 700; }
+</style></head><body>
+<h1>Pick the plan that fits your team</h1>
+<div class="plans">
+<div class="plan"><h2>Starter</h2><p class="price">$0</p></div>
+<div class="plan best"><h2>Team</h2><p class="price">$12</p></div>
+<div class="plan"><h2>Business</h2><p class="price">$29</p></div>
+</div>
+</body></html>
+`;
+
+// What Claude says once it has reported the page.
+const PREVIEWED = 'I drew the pricing page with its three plans. The preview is in the side panel.';
+
+// A turn in which Claude writes the page into its file (page) and reports it as a preview,
+// as the app's harness skill tells it to, rather than opening it in a browser.
+function previewing(page: string) {
+  return new Turn()
+    .call('write-1', 'Write', { file_path: page, content: '<!doctype html>…' })
+    .result('write-1', `File created successfully at: ${page}`)
+    .report('report-1', 'mcp-1', { kind: 'preview', file: page, title: 'Pricing page, three plans' })
+    .reply(PREVIEWED).lines;
+}
+
+// An app, width by 600 (see App.resize), in a project, shop, holding the page, as Claude
+// writes it, whose chat has Claude report the page as a preview once it's sent a message.
+// At 1600, the panel has room to widen for the page, as it leaves the chat no less than
+// 440px while it shows one.
+async function shop(t: TestContext, width = 800) {
+  const folders = AppFolders.make(t);
+  const folder = folders.folder('shop');
+  const page = folders.write(['shop', 'mockups', 'pricing.html'], PRICING_PAGE);
+  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 });
+  const app = await folders.startApp({ claude: [previewing(page)] });
+  await app.resize(width, 600);
+  return app;
+}
+
+// Waits until app's page shows the preview's page, in a frame named for the preview's
+// title, or for its picture on its card.
+function pageShown(app: App, title: string) {
+  return app.until(`the frame of ${title}`, `document.querySelector(${JSON.stringify(`aside iframe[title="${title}"]`)}) !== null`);
+}
+
+// The page's file, as the preview's card names it: from the project's folder, with the
+// separators each system writes.
+const FILE = path.join('mockups', 'pricing.html');
 
 test("the side panel's button opens it, sliding in from the right", { timeout: TIMEOUT }, async (t) => {
   // Given
@@ -119,4 +177,51 @@ test("double-clicking the side panel's edge takes it back to its starting width"
 
   // Then
   Screenshots.check({ 'side-panel-reset': await app.screenshot() });
+});
+
+test('a page Claude reports as a preview shows on a card in the side panel, with a picture of it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await shop(t);
+
+  // When
+  await app.send('Draw the pricing page');
+  await panel(app, true);
+  await app.find(PREVIEWED);
+  await app.find(FILE);
+  await pageShown(app, 'A picture of Pricing page, three plans');
+
+  // Then
+  Screenshots.check({ 'side-panel-preview': await app.screenshot() });
+});
+
+test("Open shows a preview's page in the side panel, which widens for it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await shop(t, 1600);
+  await app.send('Draw the pricing page');
+  await app.find(PREVIEWED);
+
+  // When
+  await app.click('Open');
+  await app.find('Back to the artifacts');
+  await pageShown(app, 'Pricing page, three plans');
+
+  // Then
+  Screenshots.check({ 'side-panel-preview-open': await app.screenshot() });
+});
+
+test("a preview's back arrow goes back to the list, and the panel to its width", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await shop(t, 1600);
+  await app.send('Draw the pricing page');
+  await app.find(PREVIEWED);
+  await app.click('Open');
+  await app.find('Back to the artifacts');
+
+  // When
+  await app.click('Back to the artifacts');
+  await app.find('Open');
+  await pageShown(app, 'A picture of Pricing page, three plans');
+
+  // Then
+  Screenshots.check({ 'side-panel-preview-back': await app.screenshot() });
 });
