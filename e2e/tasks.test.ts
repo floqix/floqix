@@ -1,36 +1,55 @@
-// The sidebar's Tasks section, under Projects, where you write tasks down for Claude: the
-// section, which shows once Tasks is turned on; its +, which makes a task and opens its
-// page in the chat's place; the page, which keeps what you type; a task left blank, which
-// goes when you leave its page; and a task's trash, which deletes it after asking, with its
-// page if it's open (see ui/src/components/sidebar/components/tasks-section/ and
-// ui/src/components/task-page/, and the notes in their folders). Tasks is a feature in
-// development, off until it's turned on in Settings' In development tab, as a developer
-// does, which a copy run as the tests run it shows only when it's started with
-// --in-development (see FeaturesInDevelopment in ui/src/services/features-in-development/).
-// So every other test's sidebar ends with Projects.
+// Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
+// shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task;
+// a row's cells, which change a task's status from a menu; Group by; the bar that comes
+// up for the rows selected, which changes or deletes them; the row that adds tasks by
+// name; New task, which opens a new task's page; and a task's page, which keeps what you
+// type and goes back to the Tasks page, where a task left blank is gone (see
+// ui/src/components/tasks-page/ and ui/src/components/task-page/, and the notes in their
+// folders). Tasks is a feature in development, off until it's turned on in Settings' In
+// development tab, as a developer does, which a copy run as the tests run it shows only
+// when it's started with --in-development (see FeaturesInDevelopment in
+// ui/src/services/features-in-development/). So every other test's sidebar ends with
+// Projects.
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app/app.ts';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
-// The Tasks heading's +, rather than a new task's row, which goes by the same name until
-// it has one of its own.
-const NEW_TASK = { selector: '[data-section-heading] button', name: 'New task' };
+// The sidebar's Tasks row, and the Tasks page it opens.
+const TASKS_ROW = { selector: 'nav button', name: 'Tasks' };
+const TASKS_PAGE = { selector: 'h1', name: 'Tasks' };
+
+// The Tasks page's New task, at its top, and the button over a task's page that goes back.
+const NEW_TASK = { selector: 'header button', name: 'New task' };
+const BACK = { selector: 'main button', name: 'Tasks' };
 
 // A task page's fields.
 const NAME = { selector: 'input', name: 'Name' };
 const DESCRIPTION = { selector: 'textarea', name: 'Description' };
 
-// A task's row under Tasks, by its name.
+// The bar that comes up for the rows selected.
+const SELECTION_BAR = { selector: '[role="toolbar"]', name: 'Selected tasks' };
+
+// A task's row in the table, by its name.
 function taskRow(name: string) {
-  return { selector: '[data-task-row]', name };
+  return { selector: 'tr', name: new RegExp(name) };
+}
+
+// A task's name in its row, which opens its page.
+function taskName(name: string) {
+  return { selector: 'td button', name };
 }
 
 // A session's row in the sidebar, by its title.
 function sessionRow(title: string) {
   return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
+}
+
+// A day before the tests' clock (see App.NOW), as a task saved then has it.
+function daysBefore(days: number) {
+  return App.NOW - days * 86_400_000;
 }
 
 // Starts the app in folders, with Settings' In development tab, turns Tasks on there, as a
@@ -63,20 +82,43 @@ function garden(t: TestContext, tasks: object[] = []) {
   return folders;
 }
 
-// An app with Garden, as above, and two tasks, one for Garden and one in no project, with
-// Tasks turned on.
-function gardenWithTasks(t: TestContext): Promise<App> {
-  return tasksOn(
-    garden(t, [
-      {
-        id: 1,
-        name: 'Water the new beds',
-        description: 'The beds by the shed were planted on Monday. Water each one until the soil is damp all the way down.',
-        projectId: 1,
-      },
-      { id: 2, name: 'Find a compost supplier', description: 'List three suppliers within ten miles, with what each charges.', projectId: null },
-    ]),
-  );
+// Three tasks, two for Garden and one in no project, each at a status and a priority of
+// its own, made a week, four days and two days before the tests' clock.
+const GARDEN_TASKS = [
+  {
+    id: 1,
+    name: 'Water the new beds',
+    description: 'The beds by the shed were planted on Monday. Water each one until the soil is damp all the way down.',
+    projectId: 1,
+    status: 'todo',
+    priority: 'high',
+    createdAt: daysBefore(7),
+  },
+  {
+    id: 2,
+    name: 'Find a compost supplier',
+    description: 'List three suppliers within ten miles, with what each charges.',
+    projectId: null,
+    status: 'doing',
+    priority: 'medium',
+    createdAt: daysBefore(4),
+  },
+  { id: 3, name: "Fix the shed's door", description: '', projectId: 1, status: 'done', priority: 'low', createdAt: daysBefore(2) },
+];
+
+// An app with Garden, as above, and its three tasks, with Tasks turned on and its page
+// open.
+async function gardenTasks(t: TestContext): Promise<App> {
+  const app = await tasksOn(garden(t, GARDEN_TASKS));
+  await app.click(TASKS_ROW);
+  await app.find(TASKS_PAGE);
+  return app;
+}
+
+// Points at the row of the task named name, which shows its checkbox, and selects it.
+async function selectTask(app: App, name: string, key: string) {
+  await app.hover(taskRow(name));
+  await app.click({ selector: '[role="checkbox"]', name: `Select ${key}` });
 }
 
 test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
@@ -87,17 +129,137 @@ test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' 
 
   // When
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
-  await app.find({ selector: 'section', name: 'Tasks' });
+  await app.click(sessionRow('Tab 1'));
+  await app.find(TASKS_ROW);
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
 
   // Then
   Screenshots.check({ 'tasks-turned-on': await app.screenshot() });
 });
 
-test("the Tasks heading's + opens a new task's page, with the cursor in its name", { timeout: TIMEOUT }, async (t) => {
+test('Tasks opens a page with a row to each task, its project, status, priority and day', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t, GARDEN_TASKS));
+  // Wide enough for every column, which a narrower window narrows (see TasksPage).
+  await app.resize(1000, 600);
+
+  // When
+  await app.click(TASKS_ROW);
+  await app.find(taskRow("Fix the shed's door"));
+
+  // Then
+  Screenshots.check({ 'tasks-page': await app.screenshot() });
+});
+
+test("a task's status opens a menu of statuses in its cell", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+
+  // When
+  await app.click({ selector: 'button', name: /^Status of T-1:/ });
+  await app.find({ selector: '[role="menuitemradio"]', name: 'In progress' });
+
+  // Then
+  Screenshots.check({ 'tasks-status-menu': await app.screenshot() });
+});
+
+test("picking a status in a task's menu changes it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click({ selector: 'button', name: /^Status of T-1:/ });
+
+  // When
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Done' });
+  await app.find({ selector: 'button', name: 'Status of T-1: Done' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // Then
+  Screenshots.check({ 'tasks-status-changed': await app.screenshot() });
+});
+
+test('Group by Status puts the rows under their statuses', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click({ selector: 'button', name: 'Group by' });
+
+  // When
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Status' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+  await app.find({ selector: 'td', name: /^In progress/ });
+
+  // Then
+  Screenshots.check({ 'tasks-grouped': await app.screenshot() });
+});
+
+test('selecting rows brings up a bar, whose Priority changes them all', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await selectTask(app, 'Water the new beds', 'T-1');
+  await selectTask(app, 'Find a compost supplier', 'T-2');
+  await app.click({ selector: 'button', name: 'Set the priority of the selected tasks' });
+
+  // When
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Urgent' });
+  await app.find({ selector: 'button', name: 'Priority of T-2: Urgent' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // Then
+  Screenshots.check({ 'tasks-selected': await app.screenshot() });
+});
+
+test("the bar's Delete asks before it deletes the tasks selected", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await selectTask(app, 'Water the new beds', 'T-1');
+  await selectTask(app, "Fix the shed's door", 'T-3');
+
+  // When
+  await app.click({ name: 'Delete', within: SELECTION_BAR });
+  await app.find('Are you sure you want to delete these 2 tasks?');
+
+  // Then
+  Screenshots.check({ 'tasks-delete-asks': await app.screenshot() });
+});
+
+test('Delete in the popup deletes the tasks selected', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await selectTask(app, 'Water the new beds', 'T-1');
+  await selectTask(app, "Fix the shed's door", 'T-3');
+  await app.click({ name: 'Delete', within: SELECTION_BAR });
+
+  // When
+  await app.click({ selector: 'button', name: 'Delete', within: { selector: '[role="dialog"]' } });
+  await app.waitUntilGone(taskRow('Water the new beds'));
+  await app.waitUntilGone(SELECTION_BAR);
+
+  // Then
+  Screenshots.check({ 'tasks-deleted': await app.screenshot() });
+});
+
+test('Create task adds tasks by name, one after another', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click({ selector: 'button', name: 'Create task' });
+  await app.waitForFocus({ selector: 'input', name: "New task's name" });
+
+  // When
+  await app.type('Order seed potatoes');
+  await app.press('Enter');
+  await app.find(taskRow('Order seed potatoes'));
+  await app.type('Label the herb pots');
+  await app.press('Enter');
+  await app.find(taskRow('Label the herb pots'));
+
+  // Then
+  Screenshots.check({ 'tasks-created': await app.screenshot() });
+});
+
+test("New task opens a new task's page, with the cursor in its name", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await tasksOn(AppFolders.make(t));
+  await app.click(TASKS_ROW);
+  await app.find(TASKS_PAGE);
 
   // When
   await app.click(NEW_TASK);
@@ -107,76 +269,51 @@ test("the Tasks heading's + opens a new task's page, with the cursor in its name
   Screenshots.check({ 'tasks-new': await app.screenshot() });
 });
 
-test("a task's page keeps its name, description and project as you type them", { timeout: TIMEOUT }, async (t) => {
+test("a new task's page keeps what you type, which its row on the Tasks page shows", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await tasksOn(garden(t));
+  await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
-
-  // When
   await app.type('Water the new beds');
   await app.click(DESCRIPTION);
   await app.type('The beds by the shed were planted on Monday. Water each one until the soil is damp all the way down.');
   await app.click({ selector: 'button', name: 'No project' });
   await app.click({ selector: '[role="menuitemradio"]', name: 'Garden' });
   await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // When
+  await app.click(BACK);
   await app.find(taskRow('Water the new beds'));
 
   // Then
   Screenshots.check({ 'tasks-written': await app.screenshot() });
 });
 
-test('a task left blank goes when you leave its page', { timeout: TIMEOUT }, async (t) => {
+test("a new task left blank goes when you go back to the Tasks page", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(AppFolders.make(t));
+  const app = await gardenTasks(t);
   await app.click(NEW_TASK);
-  await app.find(taskRow('New task'));
+  await app.waitForFocus(NAME);
 
   // When
-  await app.click(sessionRow('Tab 1'));
-  await app.waitUntilGone(taskRow('New task'));
+  await app.click(BACK);
+  await app.find(TASKS_PAGE);
+  await app.waitForCount({ selector: 'td button', name: /^(Water the new beds|Find a compost supplier|Fix the shed's door|New task)$/ }, 3);
 
   // Then
   Screenshots.check({ 'tasks-blank-gone': await app.screenshot() });
 });
 
-test("a task's row opens its page again, as it was saved", { timeout: TIMEOUT }, async (t) => {
+test("a task's name opens its page, as it was saved, with Tasks over it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await gardenWithTasks(t);
+  const app = await gardenTasks(t);
 
   // When
-  await app.click(taskRow('Water the new beds'));
+  await app.click(taskName('Water the new beds'));
   await app.find(DESCRIPTION);
+  await app.find(BACK);
 
   // Then
   Screenshots.check({ 'tasks-opened': await app.screenshot() });
-});
-
-test("a task's trash asks before it deletes the task", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await gardenWithTasks(t);
-  await app.hover(taskRow('Find a compost supplier'));
-
-  // When
-  await app.click({ name: 'Delete task', within: taskRow('Find a compost supplier') });
-  await app.find('Are you sure you want to delete this task?');
-
-  // Then
-  Screenshots.check({ 'tasks-delete-asks': await app.screenshot() });
-});
-
-test('Delete in the popup deletes the task, and its page goes back to the chat', { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await gardenWithTasks(t);
-  await app.click(taskRow('Water the new beds'));
-  await app.find(DESCRIPTION);
-  await app.hover(taskRow('Water the new beds'));
-  await app.click({ name: 'Delete task', within: taskRow('Water the new beds') });
-
-  // When
-  await app.click({ selector: 'button', name: 'Delete' });
-  await app.waitUntilGone(taskRow('Water the new beds'));
-
-  // Then
-  Screenshots.check({ 'tasks-deleted': await app.screenshot() });
 });
