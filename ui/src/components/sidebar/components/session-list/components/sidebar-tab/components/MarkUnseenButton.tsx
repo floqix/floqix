@@ -5,10 +5,11 @@ import { Tooltip } from 'radix-ui';
 // come back to it later, reported through onMarkUnseen. A tab is marked seen by opening
 // it (see Sessions), so an unseen tab has no button, as the user asked. Its icon
 // (children) is the mark the tab would get, which SidebarTab hands it: the green check
-// of a new answer, or the red alert when the latest answer was an error (StatusMark).
-// SidebarTab hides the status mark while the button is pointed at or has keyboard
-// focus, so the dot seems to turn into that mark. Otherwise the button shows nothing,
-// and the dot under it shows through.
+// of a new answer, or the red alert when the latest answer was an error, which a tab
+// shows whether it's seen or not (StatusMark). SidebarTab hides the status mark while
+// the button is pointed at or has keyboard focus, so the dot seems to turn into the
+// check, and the alert stays as it is. Otherwise the button shows nothing, and the mark
+// under it shows through.
 //
 // Its look is the sidebar's quiet 24px icon button, as DeleteButton's: a fill 4px inside
 // the button that grows to its edge over 150ms and darkens from 4% to 7% while pressed,

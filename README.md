@@ -31,7 +31,7 @@ Floqix runs Claude Code in chats, as many as you like, side by side. It shows ev
 
 ### Sessions side by side
 
-The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
+The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, which stopped on an error, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
 
 Each chat keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
@@ -72,7 +72,7 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
-- A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash.
+- A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. It opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
 - Under the text box: how full the context window is, a warning as your account nears its usage limit, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and each claude it runs, with what runs under it, and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
@@ -127,6 +127,8 @@ The app's commands run in `ui/`:
 | `npm run installers` | Builds the app and packs it into installers for the system it runs on, in `release/`. |
 
 Started with `--mock-claude`, as in `npm start -- --mock-claude`, every chat works with a stand-in for claude that calls no model, to try the chat at no cost.
+
+Features merged before they're finished stay off for everyone but the people building Floqix. A copy run with `npm run dev` or `npm run canary` lists them in Settings' **In development** tab, each with a switch to turn it on, as does any copy started with `--in-development`.
 
 The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a stand-in for claude that calls no model, and compare each screen they reach with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from each merge's run on each system.
 
