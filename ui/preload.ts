@@ -146,7 +146,3 @@ expose('earlyDevelopment', {
   showsBanner: invoke('early-development:shows-banner'),
   newIssueLink: invoke('early-development:new-issue-link'),
 });
-
-expose('featuresInDevelopment', {
-  shown: invoke('features-in-development:shown'),
-});

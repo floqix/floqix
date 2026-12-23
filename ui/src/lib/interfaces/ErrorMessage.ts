@@ -3,7 +3,7 @@ import type { ForkPoint } from './ForkPoint.ts';
 
 // What went wrong in place of a reply, with how long Claude worked first and the steps it
 // took, when it was an answer; or a note from the app, such as that it closed before
-// Claude answered (see SessionStore.restoredMessages), which has neither. One that came
+// Claude answered (see RestoredChats.messagesOf), which has neither. One that came
 // after claude took in the message has where the conversation went on from it
 // (forkPoint), which a rollback of the exchange after it goes back to (see
 // Rollback.points).

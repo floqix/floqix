@@ -59,7 +59,7 @@ export type { StoppedMessage } from './interfaces/StoppedMessage.ts';
 
 // A message in a chat's conversation, by who it's from (role). restored marks one that
 // came with the conversation when the chat opened, which is drawn in place rather than
-// animated in (see SessionStore.restoredMessages).
+// animated in (see RestoredChats.messagesOf).
 export type ChatMessage = UserMessage | ClaudeMessage | ErrorMessage | StoppedMessage;
 
 export type { Chat } from './interfaces/Chat.ts';
@@ -359,7 +359,6 @@ export type { AppWindowBridge } from './interfaces/AppWindowBridge.ts';
 export type { PerformanceMonitorBridge } from './interfaces/PerformanceMonitorBridge.ts';
 export type { UpdatesBridge } from './interfaces/UpdatesBridge.ts';
 export type { EarlyDevelopmentBridge } from './interfaces/EarlyDevelopmentBridge.ts';
-export type { FeaturesInDevelopmentBridge } from './interfaces/FeaturesInDevelopmentBridge.ts';
 export type { Bridges } from './interfaces/Bridges.ts';
 
 declare global {

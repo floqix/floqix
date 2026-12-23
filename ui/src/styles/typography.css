@@ -311,9 +311,7 @@
      commit's own view) and components/CommitBody.tsx (the trailers that end a commit's
      message, such as Co-Authored-By), and
      src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
-     ("Nothing yet", under the Performance tab's title), and
-     src/components/settings-page/components/in-development-tab/InDevelopmentTab.tsx
-     (which copies show the tab, under its card, with the commands in font-mono). */
+     ("Nothing yet", under the Performance tab's title). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 

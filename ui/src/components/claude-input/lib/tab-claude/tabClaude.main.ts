@@ -35,6 +35,8 @@
 //   the turn is a run of its own, which the chat takes up as it does a run replayed to
 //   it (see adopt, and 'claude:replay-runs' in ClaudeInput.main.ts). A message the chat
 //   sends meanwhile waits for it, and the chat takes up its run once claude starts on it.
+//   A run of its own also says when claude ends by itself between runs while work goes on
+//   in the background, which ends with it (see cutOff).
 // - { type: 'background', call } for a subagent in the background of an answer already
 //   given, which works on after it, as claude says of it (see ClaudeSteps in
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
@@ -163,6 +165,10 @@ export class TabClaude {
   // what it runs in the background.
   private static readonly EXIT_MS = 10_000;
 
+  // What the chat is told when claude ends by itself between runs while work goes on in
+  // the background (see cutOff), after why it ended.
+  private static readonly CUT_OFF = 'Claude still had work running in the background, which stopped with it.';
+
   // --mock-claude has each chat work with a stand-in for claude that calls no model
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
   // the chat can be tried and checked at no cost: it answers every message with the same
@@ -180,6 +186,15 @@ export class TabClaude {
 
   // The claude each tab's chat works with, by the tab's number, while it's there.
   private static readonly claudes = new Map<number, TabClaude>();
+
+  // Whether the app is quitting, which ends every chat's claude with it (see gone).
+  private static quitting = false;
+
+  static {
+    app.on('before-quit', () => {
+      TabClaude.quitting = true;
+    });
+  }
 
   // What you've allowed for the rest of each tab's session, by the tab's number (see
   // ClaudePermissions in claudePermissions.main.ts): it holds for the tab's chat until the
@@ -309,6 +324,11 @@ export class TabClaude {
     const claude = new TabClaude(tabId, sender, cwd, host, permissionMode, pick, sessionId, forkFrom, keepRun);
     TabClaude.claudes.set(tabId, claude);
     return claude;
+  }
+
+  // The numbers of the tabs whose chat's claude has work under way (see busy).
+  static busyTabs() {
+    return [...TabClaude.claudes].filter(([, claude]) => claude.busy()).map(([tabId]) => tabId);
   }
 
   // The claude the chat of the tab numbered tabId works with, while it has one.
@@ -557,14 +577,16 @@ export class TabClaude {
       this.stderr = (this.stderr + chunk).slice(-TabClaude.MAX_STDERR);
     });
     this.cli.on('error', (error) => {
-      this.gone(error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : error.message);
+      const why = error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : error.message;
+      this.gone(why, why);
     });
     // Ended without answering, claude says why on stderr, if anything; how it ended says
     // the rest, such as when it exits at once, printing nothing.
     this.cli.on('close', (code, signal) => {
       for (const message of this.printed.end()) this.read(message);
       const how = code === null ? `was ended by ${signal}` : `exited with code ${code}`;
-      this.gone(this.stderr.trim() || `claude ${how} without replying.`);
+      const said = this.stderr.trim();
+      this.gone(said || `claude ${how} without replying.`, said || `claude ${how}.`);
       this.whenClosed.resolve();
     });
   }
@@ -671,7 +693,8 @@ export class TabClaude {
 
   // Takes up a turn claude started by itself as a run of its own, which the page takes
   // up as it does a run replayed to it, so it shows Claude at work, what Claude asks
-  // you, and its answer.
+  // you, and its answer; or the run that says claude ended on work in the background (see
+  // cutOff).
   private adopt() {
     const runId = crypto.randomUUID();
     const run = ClaudeRuns.newRun(runId, this.tabId);
@@ -699,13 +722,15 @@ export class TabClaude {
 
   // claude starts a turn by itself at once when a task in the background ends while it
   // works on none, to tell Claude of it. If it hasn't within STALL_MS, it has nothing left
-  // to tell after all, so that no longer keeps it at work (see busy).
+  // to tell after all, so that no longer keeps it at work (see busy), and it waits for
+  // the chat's next message.
   private awaitTurn() {
     if (this.current || !this.backgroundTasks.pending()) return;
     clearTimeout(this.stall);
     this.stall = setTimeout(() => {
       this.backgroundTasks.clear();
       this.tellBusy();
+      this.rest();
     }, TabClaude.STALL_MS);
   }
 
@@ -753,10 +778,12 @@ export class TabClaude {
   }
 
   // Waits for the chat's next message, and closes claude once it has waited IDLE_MS,
-  // unless it runs something in the background, which it then waits for first.
+  // unless it has work under way (see busy), such as something running in the
+  // background, which it then waits for first: the app's own close must cut nothing off,
+  // as it marks nothing failed (see gone).
   private rest() {
     clearTimeout(this.idle);
-    if (!this.ending && !this.current && !this.backgroundTasks.running()) this.idle = setTimeout(this.close, TabClaude.IDLE_MS);
+    if (!this.ending && !this.busy()) this.idle = setTimeout(this.close, TabClaude.IDLE_MS);
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
@@ -774,25 +801,44 @@ export class TabClaude {
     if (TabClaude.claudes.get(this.tabId) === this) TabClaude.claudes.delete(this.tabId);
   }
 
-  // claude has ended, or never started (error): the run it worked on ends with what went
-  // wrong, unless you'd stopped it, which has stopped all the same, and so do the runs
-  // waiting for it, and the commands and subagents it ran in the background.
-  private gone(error: string) {
+  // claude has ended, or never started: the run it worked on ends with what went wrong
+  // (error), unless you'd stopped it, which has stopped all the same, and so do the runs
+  // waiting for it, and the commands and subagents it ran in the background. When it
+  // ended by itself between runs, rather than as the app closed it, while work went on in
+  // the background (see busy), that work has ended with it, which a run of its own says,
+  // with why claude ended (why; see cutOff): as the user asked, a session cut off for a
+  // reason you didn't mean is marked failed, never done. As the app quits, which ends every
+  // chat's claude, the page is told nothing more, so the chat still has Claude at work
+  // when it was last saved, and reopens saying the app was closed on it (see
+  // SessionStore.load).
+  private gone(error: string, why: string) {
     if (this.exited) return;
+    const cutOff = !this.ending && !this.current && this.busy();
     this.exited = true;
     this.ending = true;
     clearTimeout(this.idle);
     clearInterval(this.outputs);
     this.leaveTab();
     this.requests.end();
+    if (TabClaude.quitting) return;
     const now = this.current;
     if (now) {
       const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
       this.finishRun(now.run.stopping ? { stopped: true, usage, title: this.title, steps: this.steps.take() } : { error, usage, title: this.title, steps: this.steps.take() });
-    } else this.next();
+    } else if (cutOff) this.cutOff(why);
+    else this.next();
     this.steps.end();
     this.backgroundTasks.end();
     this.tellBusy();
+  }
+
+  // Says, in a run of its own, that claude ended by itself (why) while work went on in
+  // the background, which has ended with it, so the chat shows what went wrong as it
+  // shows a turn that did, and its tab is marked failed.
+  private cutOff(why: string) {
+    this.adopt();
+    const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
+    this.finishRun({ error: `${why} ${TabClaude.CUT_OFF}`, usage, title: this.title, steps: this.steps.take() });
   }
 
   // A turn you stopped (see interrupt), or that stopped as you denied what Claude asked

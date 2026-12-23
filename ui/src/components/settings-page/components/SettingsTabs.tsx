@@ -2,17 +2,15 @@ import type { ReactNode } from 'react';
 import { ArrowUpCircle, ChartPie, CodeCircle } from '@mynaui/icons-react';
 import type { SettingsTab } from '../SettingsPage';
 
-// The Settings page's tabs, listed down its left: Updates, Usage, and under them In
-// development in a developer's copy (inDevelopment, see FeaturesInDevelopment), the one
-// open (open) selected. A click on a tab opens it through onOpen. Screen readers hear the
-// open one as the current page.
+// The Settings page's tabs, listed down its left: Updates, Usage and In development, the
+// one open (open) selected. A click on a tab opens it through onOpen. Screen readers hear
+// the open one as the current page.
 interface SettingsTabsProps {
-  inDevelopment: boolean;
   open: SettingsTab;
   onOpen: (tab: SettingsTab) => void;
 }
 
-export function SettingsTabs({ inDevelopment, open, onOpen }: SettingsTabsProps) {
+export function SettingsTabs({ open, onOpen }: SettingsTabsProps) {
   return (
     <nav aria-label="Settings" className="flex flex-col gap-0.5">
       <TabButton
@@ -23,15 +21,13 @@ export function SettingsTabs({ inDevelopment, open, onOpen }: SettingsTabsProps)
         onOpen={onOpen}
       />
       <TabButton tab="usage" label="Usage" icon={<ChartPie size={14} aria-hidden="true" />} open={open === 'usage'} onOpen={onOpen} />
-      {inDevelopment && (
-        <TabButton
-          tab="in-development"
-          label="In development"
-          icon={<CodeCircle size={14} aria-hidden="true" />}
-          open={open === 'in-development'}
-          onOpen={onOpen}
-        />
-      )}
+      <TabButton
+        tab="in-development"
+        label="In development"
+        icon={<CodeCircle size={14} aria-hidden="true" />}
+        open={open === 'in-development'}
+        onOpen={onOpen}
+      />
     </nav>
   );
 }
