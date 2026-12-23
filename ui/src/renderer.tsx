@@ -6,6 +6,7 @@ import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostStatuses } from '@/lib/hostStatuses';
 import { AccountUsage } from '@/services/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
+import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { SessionStore } from '@/lib/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { MainPage } from '@/pages/MainPage';
@@ -18,12 +19,15 @@ import './styles/app.css';
 // the Performance page, is made before anything else, so it watches from the moment the
 // page loads. The sessions (Sessions) are made later, once they're
 // read, for the main page alone. The models claude offers (ClaudeModels) are asked for
-// only once a chat's text box shows.
+// only once a chat's text box shows. Which features in development are on
+// (FeaturesInDevelopment) is known from the start, so a feature that's on shows as the
+// page first draws.
 const pagePerformance = new PagePerformance();
 const hostStatuses = new HostStatuses();
 const accountUsage = new AccountUsage();
 const claudeModels = new ClaudeModels();
 const sessionStore = new SessionStore();
+const featuresInDevelopment = new FeaturesInDevelopment();
 
 // The element in index.html that the page is drawn in.
 const container = document.getElementById('root');
@@ -40,7 +44,9 @@ function draw(page: ReactNode) {
         <AccountUsage.Context value={accountUsage}>
           <ClaudeModels.Context value={claudeModels}>
             <SessionStore.Context value={sessionStore}>
-              <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+              <FeaturesInDevelopment.Context value={featuresInDevelopment}>
+                <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+              </FeaturesInDevelopment.Context>
             </SessionStore.Context>
           </ClaudeModels.Context>
         </AccountUsage.Context>

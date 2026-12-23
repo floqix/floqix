@@ -1,11 +1,11 @@
 import { CheckCircle } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
+import { SettingsCardRow } from '@/components/settings-page/components/SettingsCardRow';
 import { UpdateButton } from '@/components/UpdateButton';
 import { AppUpdates } from '@/lib/app-updates/appUpdates';
 import type { UpdateInstall } from '@/lib/bridge';
 import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 import { RecentVersions } from './components/recent-versions/RecentVersions';
-import { UpdateRow } from './components/UpdateRow';
 
 // Settings' Updates tab: the version the app runs and whether the latest is another one,
 // newer or older, which the main process looks for on GitHub (see AppUpdates), or the
@@ -28,7 +28,7 @@ import { UpdateRow } from './components/UpdateRow';
 // Its look is the Performance page's sections': "Updates" in 14px medium, what the app
 // does in 13px grey under it, then white rows on a card with 6px corners, each with its
 // words on the left, 14px over 13px grey, and its button on the right, a popup's smaller
-// button, and a hairline between rows (UpdateRow). The list starts 32px under the card.
+// button, and a hairline between rows (SettingsCardRow). The list starts 32px under the card.
 export function UpdatesTab() {
   const updates = AppUpdates.useAppUpdates();
   const status = updates.status();
@@ -62,7 +62,7 @@ export function UpdatesTab() {
       <div className="flex flex-col overflow-hidden rounded-md bg-card py-1">
         {offered ? (
           <>
-            <UpdateRow
+            <SettingsCardRow
               label={offeredLabel(offered.version, install)}
               detail={
                 install?.state === 'ready' ? (
@@ -85,7 +85,7 @@ export function UpdatesTab() {
               action={<UpdateButton release={offered} label="Update" size="small" emphasis="primary" />}
             />
             {offered.changes.length > 0 && (
-              <UpdateRow
+              <SettingsCardRow
                 divided
                 label="What's new"
                 detail={
@@ -99,7 +99,7 @@ export function UpdatesTab() {
             )}
           </>
         ) : checkedAt ? (
-          <UpdateRow
+          <SettingsCardRow
             label={
               <span className="flex items-center gap-1.5">
                 <span className="flex text-success">
@@ -111,9 +111,9 @@ export function UpdatesTab() {
             detail="You have the latest version."
           />
         ) : (
-          <UpdateRow label={`Floqix ${runningVersion}`} detail="The version you have." />
+          <SettingsCardRow label={`Floqix ${runningVersion}`} detail="The version you have." />
         )}
-        <UpdateRow
+        <SettingsCardRow
           divided
           label="Early development"
           detail="Floqix is still being built."
@@ -125,7 +125,7 @@ export function UpdatesTab() {
             ) : undefined
           }
         />
-        <UpdateRow
+        <SettingsCardRow
           divided
           label="Check for updates"
           detail={lastLook}

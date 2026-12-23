@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react';
 
-// A row of the Updates tab's cards (see UpdatesTab and RecentVersions): its words (label,
-// and detail in grey under it) on the left and its button (action) on the right, 16px in
-// at the sides and 10px from top and bottom, with the hairline over it when it follows
-// another row (divided).
-interface UpdateRowProps {
+// A row of a card in one of Settings' tabs, such as the Updates tab's (see UpdatesTab and
+// RecentVersions): its words (label, and detail in grey under it) on the left and its
+// button or switch (action) on the right, 16px in at the sides and 10px from top and
+// bottom, with the hairline over it when it follows another row (divided).
+interface SettingsCardRowProps {
   label: ReactNode;
   detail: ReactNode;
   action?: ReactNode;
   divided?: boolean;
 }
 
-export function UpdateRow({ label, detail, action, divided = false }: UpdateRowProps) {
+export function SettingsCardRow({ label, detail, action, divided = false }: SettingsCardRowProps) {
   return (
     <div className={`flex items-center justify-between gap-4 px-4 py-2.5 ${divided ? 'border-t border-border' : ''}`}>
       <div className="min-w-0 flex-1">

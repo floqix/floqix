@@ -1,41 +1,74 @@
 import type { ReactNode } from 'react';
-import { ArrowUpCircle, ChartPie } from '@mynaui/icons-react';
-import { Tabs } from 'radix-ui';
+import { ArrowUpCircle, ChartPie, CodeCircle } from '@mynaui/icons-react';
+import type { SettingsTab } from '../SettingsPage';
 
-// The Settings page's tabs, listed down its left: Updates and Usage, the open one the
-// page's (see SettingsPage). Screen readers hear them as tabs, which the arrow keys move
-// between.
-export function SettingsTabs() {
+// The Settings page's tabs, listed down its left: Updates, Usage, and under them In
+// development in a developer's copy (inDevelopment, see FeaturesInDevelopment), the one
+// open (open) selected. A click on a tab opens it through onOpen. Screen readers hear the
+// open one as the current page.
+interface SettingsTabsProps {
+  inDevelopment: boolean;
+  open: SettingsTab;
+  onOpen: (tab: SettingsTab) => void;
+}
+
+export function SettingsTabs({ inDevelopment, open, onOpen }: SettingsTabsProps) {
   return (
-    <Tabs.List aria-label="Settings" className="flex flex-col gap-0.5">
-      <SettingsTabTrigger value="updates" icon={<ArrowUpCircle size={14} aria-hidden="true" />}>
-        Updates
-      </SettingsTabTrigger>
-      <SettingsTabTrigger value="usage" icon={<ChartPie size={14} aria-hidden="true" />}>
-        Usage
-      </SettingsTabTrigger>
-    </Tabs.List>
+    <nav aria-label="Settings" className="flex flex-col gap-0.5">
+      <TabButton
+        tab="updates"
+        label="Updates"
+        icon={<ArrowUpCircle size={14} aria-hidden="true" />}
+        open={open === 'updates'}
+        onOpen={onOpen}
+      />
+      <TabButton tab="usage" label="Usage" icon={<ChartPie size={14} aria-hidden="true" />} open={open === 'usage'} onOpen={onOpen} />
+      {inDevelopment && (
+        <TabButton
+          tab="in-development"
+          label="In development"
+          icon={<CodeCircle size={14} aria-hidden="true" />}
+          open={open === 'in-development'}
+          onOpen={onOpen}
+        />
+      )}
+    </nav>
   );
 }
 
-// One of the tabs (value), its name (children) after its icon. Its look: drawn as the
-// sidebar's rows are, a 32px row of 14px medium text 10px in, after a 14px icon; grey,
-// darkening as you point at it, tinted 4% with a mouse or keyboard focus, and while open,
-// the 7% tint and near-black text.
-interface SettingsTabTriggerProps {
-  value: string;
+// A tab in the list (tab), with its icon and its name (label): a click opens it through
+// onOpen. While open (open), screen readers hear it as the current page.
+//
+// Its look: drawn as the sidebar's rows are, a 32px row of 14px medium text 10px in,
+// after a 14px icon, grey and darkening as you point at it, tinted 4% with a mouse or
+// keyboard focus, and open, the 7% tint and near-black text.
+interface TabButtonProps {
+  tab: SettingsTab;
+  label: string;
   icon: ReactNode;
-  children: ReactNode;
+  open: boolean;
+  onOpen: (tab: SettingsTab) => void;
 }
 
-function SettingsTabTrigger({ value, icon, children }: SettingsTabTriggerProps) {
+function TabButton({ tab, label, icon, open, onOpen }: TabButtonProps) {
+  function handleClick() {
+    onOpen(tab);
+  }
+
   return (
-    <Tabs.Trigger
-      value={value}
-      className="flex h-8 w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-label font-medium outline-none focus-visible:bg-interactive-hover data-[state=active]:bg-interactive-active data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground [@media(hover:hover)_and_(pointer:fine)]:data-[state=inactive]:hover:bg-interactive-hover"
+    <button
+      type="button"
+      aria-current={open ? 'page' : undefined}
+      onClick={handleClick}
+      className={[
+        'flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-label font-medium outline-none',
+        open
+          ? 'bg-interactive-active text-foreground'
+          : 'text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover',
+      ].join(' ')}
     >
       {icon}
-      {children}
-    </Tabs.Trigger>
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

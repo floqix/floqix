@@ -48,8 +48,8 @@
 // Performance page in the panel, in the chat's place (page), with no tab selected in the
 // sidebar, until you open a tab, start one or fork one, or a notification opens one. The
 // chats stay open behind them. The Settings row opens the Settings page as it does, on
-// the tab it last showed (settingsTab), and the usage-limit sign and banner open it on
-// its Usage tab (openSettings).
+// its Updates tab, the usage-limit sign and banner open it on its Usage tab
+// (openSettings), and the tab it shows (settingsTab) stays through a reload.
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
@@ -239,9 +239,10 @@ export class Sessions {
     this.change({ selectedId: id, page: 'chat', tabs: Sessions.withSeen(this.now.tabs, id) });
   };
 
-  // A page the sidebar opens in the chat's place: the Skills page or the Performance page.
+  // A page the sidebar opens in the chat's place: the Skills page, the Performance page,
+  // or the Settings page, which opens on its Updates tab.
   readonly openPage = (next: Exclude<Page, 'chat'>) => {
-    this.change({ page: next });
+    this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next });
   };
 
   // Opens the Settings page on one of its tabs (tab), as the usage-limit sign opens its
@@ -531,7 +532,8 @@ export class Sessions {
   // The tab the Settings page shows as the page starts: the one it showed before a
   // reload, or Updates.
   private static openingSettingsTab(): SettingsTab {
-    return sessionStorage.getItem(Sessions.SETTINGS_TAB_KEY) === 'usage' ? 'usage' : 'updates';
+    const kept = sessionStorage.getItem(Sessions.SETTINGS_TAB_KEY);
+    return kept === 'usage' || kept === 'in-development' ? kept : 'updates';
   }
 
   // Keeps the tab the Settings page shows (tab), for openingSettingsTab to find after a
