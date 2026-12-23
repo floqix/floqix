@@ -1,4 +1,4 @@
-// The systems a new host may run, as the Add a host popup names them.
+// The systems a new host may run, as Add a container names them.
 export type HostSystem = 'linux' | 'macos' | 'windows';
 
 // What setting up a new host on one system takes (see HostSetup).
@@ -18,7 +18,7 @@ type SystemGuide = {
   does: string;
 };
 
-// How the Add a host popup (AddHostDialog) sets up a new host: the systems a host may
+// How Add a container (AddHostStep) sets up a new host: the systems a host may
 // run, and for each the snippet to paste on it (snippet). As the user asked, the snippet
 // is short and the same on each system, with the work in the container's image: it runs
 // host-server setup from the image GitHub publishes (see host/src/setup/setup.ts, at the
@@ -114,7 +114,7 @@ export class HostSetup {
 
   // Text from a snippet, the whole of one or what's selected in it, on one line, as it
   // goes on the clipboard, since many terminals stop to ask before they paste a line
-  // break, some even one at the end (see the popup's CLAUDE.md). A line that starts with
+  // break, some even one at the end (see AddHostStep's CLAUDE.md). A line that starts with
   // spaces goes on from the one before, so it joins that one after a space, in place of
   // the shell's mark that the command goes on where that one ends in it. A line at the
   // edge is a command of its own, so it follows the one before after a semicolon, which

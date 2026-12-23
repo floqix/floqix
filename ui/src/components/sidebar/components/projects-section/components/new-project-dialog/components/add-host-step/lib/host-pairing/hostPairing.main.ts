@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: pairing with a new host, as the Add a host popup's New host does (see
-// AddHostDialog), which the app reaches at the address and port it was given, with the
+// Electron: pairing with a new host, as Add a container's New container does (see
+// AddHostStep), which the app reaches at the address and port it was given, with the
 // one-time code its snippet piped the host (see HostSetup), in two steps the page runs
 // in turn (see ConnectionCheck), so it can say which is under way:
 // - waiting until something takes connections there, as the host's SSH server does once
@@ -78,7 +78,7 @@ export class HostPairing {
   }
 
   // The line a pretend pairing with the host request names gives, as an app started with
-  // --mock-hosts pretends to pair (see AddHostDialog.main.ts).
+  // --mock-hosts pretends to pair (see AddHostStep.main.ts).
   static pretendLine(request: PairingRequest) {
     return HostLine.lineOf({ kind: 'ssh', user: PairingAttempt.USER, addresses: [{ host: request.address, port: request.port }], hostKey: HostPairing.PRETEND_KEY });
   }

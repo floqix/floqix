@@ -3,7 +3,7 @@ import { CopyButton } from '@/components/common/copy-button/CopyButton';
 import {
   HostSetup,
   type HostSystem,
-} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
+} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/hostSetup';
 import type { AppKeyResult } from '@/lib/bridge';
 
 // Where to paste the snippet that sets up a new host on its system (system), and what it

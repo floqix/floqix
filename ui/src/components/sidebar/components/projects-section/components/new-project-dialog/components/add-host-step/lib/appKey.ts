@@ -5,14 +5,13 @@ import type { AppKeyResult } from '@/lib/bridge';
 // SetupSnippet), as the main process gives it (see AppKey, in src/lib/appKey.main.ts).
 export class AppKey {
   // The app's public key, or what kept it from being made, or undefined until the main
-  // process says, asked for each time open is set, as the Add a host popup opens. The
-  // main process makes the key the first time. An answer that comes once the popup has
-  // closed is passed over.
-  static useAppKey(open: boolean) {
+  // process says, asked for as Add a container opens, each time it does. The main process
+  // makes the key the first time. An answer that comes once the step has gone is passed
+  // over.
+  static useAppKey() {
     const [appKey, setAppKey] = useState<AppKeyResult | undefined>(undefined);
 
     useEffect(() => {
-      if (!open) return undefined;
       let current = true;
       void window.hosts.appKey().then((result) => {
         if (current) setAppKey(result);
@@ -20,7 +19,7 @@ export class AppKey {
       return () => {
         current = false;
       };
-    }, [open]);
+    }, []);
 
     return appKey;
   }

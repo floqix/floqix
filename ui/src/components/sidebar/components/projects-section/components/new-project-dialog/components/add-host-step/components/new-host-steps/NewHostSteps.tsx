@@ -2,8 +2,8 @@ import type { ReactNode, Ref } from 'react';
 import {
   AddressPortFields,
   type AddressPortProblem,
-} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/components/AddressPortFields';
-import type { HostSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-dialog/lib/hostSetup';
+} from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressPortFields';
+import type { HostSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/hostSetup';
 import type { AppKeyResult } from '@/lib/bridge';
 import { SetupSnippet } from './components/SetupSnippet';
 import { SystemPicker } from './components/SystemPicker';
@@ -12,8 +12,8 @@ import { SystemPicker } from './components/SystemPicker';
 // the address and the port (AddressPortProblem), or that no system is picked yet.
 export type NewHostProblem = AddressPortProblem | { field: 'system'; text: string };
 
-// Setting up the app's container on a new computer, in the Add a container popup's New
-// container tab, as three numbered steps on one page, as the user asked: where the app
+// Setting up the app's container on a new computer, in Add a container's New container
+// tab, as three numbered steps on one page, as the user asked: where the app
 // reaches it, its address and port (AddressPortFields); the computer's system
 // (SystemPicker); and the snippet to run on the computer (SetupSnippet), which lets in
 // the app's own key (appKey) with the one-time pairing code (code), and publishes the

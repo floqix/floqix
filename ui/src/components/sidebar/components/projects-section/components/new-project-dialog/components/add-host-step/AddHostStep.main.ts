@@ -1,8 +1,8 @@
-// Runs in the main process (see the top of main.ts): what the Add a host popup beside it
-// (AddHostDialog.tsx) asks for through window.hosts (see preload.ts): the app's own SSH
-// public key, for the snippets that let it in to a host (see AppKey), checking that the
-// app can reach a host (see HostCheck), and pairing with a new one (see HostPairing), a
-// step at a time.
+// Runs in the main process (see the top of main.ts): what Add a container beside it
+// (AddHostStep.tsx), a step of the New project popup, asks for through window.hosts (see
+// preload.ts): the app's own SSH public key, for the snippets that let it in to a host
+// (see AppKey), checking that the app can reach a host (see HostCheck), and pairing with a
+// new one (see HostPairing), a step at a time.
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { AppKey } from '../../../../../../../../lib/appKey.main.ts';

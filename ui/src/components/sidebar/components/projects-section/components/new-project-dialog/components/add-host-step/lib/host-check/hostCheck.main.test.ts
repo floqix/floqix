@@ -1,6 +1,6 @@
-// Tests for how Add a host checks that the app can reach a host (hostCheck.main.ts): what
-// each way a step fails says, and reaching a computer on a port. npm test runs them. They
-// run neither ssh nor docker, which would need a host to reach.
+// Tests for how Add a container checks that the app can reach a host (hostCheck.main.ts):
+// what each way a step fails says, and reaching a computer on a port. npm test runs them.
+// They run neither ssh nor docker, which would need a host to reach.
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import os from 'node:os';
