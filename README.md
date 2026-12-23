@@ -158,7 +158,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - What the side panel's Performance tab shows: how a chat's session is doing, and what it takes from the computer. The tab is there, empty for now.
-- Tasks, tickets you write for Claude to work on: the sidebar has a Tasks heading for them, under Projects, with nothing in it yet.
+- Tasks, tickets you write for Claude to work on. They're still in development: once you turn Tasks on in Settings' In development tab (see [Development](#development)), the sidebar's Tasks section, under Projects, lets you write one down on a page in the chat's place, with its name, its description and the project it's for, or none for a session under Sessions, but Claude doesn't work on them yet.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 

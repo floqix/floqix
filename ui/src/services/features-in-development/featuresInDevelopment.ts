@@ -25,10 +25,19 @@ export class FeaturesInDevelopment {
     what: "Add a host from New project's Machine list, to run a project's sessions on another computer.",
   };
 
+  // Tasks, tickets you write for Claude, as the user asked: until it's on, the sidebar has
+  // no Tasks section under Projects (see TasksSection), where you write tasks down, as
+  // Claude doesn't work on them yet.
+  static readonly TASKS: FeatureInDevelopment = {
+    id: 'tasks',
+    name: 'Tasks',
+    what: 'Show a Tasks section in the sidebar, under Projects, to write down tasks for Claude.',
+  };
+
   // Each feature merged before it's finished, which the In development tab lists. Add one
   // when its code is merged unfinished, with what draws it asking isOn first, and take it
   // out, with those questions, once it's done.
-  static readonly ALL: readonly FeatureInDevelopment[] = [FeaturesInDevelopment.HOSTS];
+  static readonly ALL: readonly FeatureInDevelopment[] = [FeaturesInDevelopment.HOSTS, FeaturesInDevelopment.TASKS];
 
   // Hands the one FeaturesInDevelopment down from renderer.tsx to every part of the page.
   // It holds null outside it, where there's none.

@@ -75,13 +75,15 @@ export class SessionStore {
     }
   }
 
-  // Saves the tabs, the projects and the hosts, as Sessions keeps them, with the number
-  // of the tab selected (selectedId) and the numbers the next new tab, project and host get
-  // (nextId, nextProjectId, nextHostId). Whether a tab's agent is working, or asking you to
-  // allow something, isn't saved: none is when the app opens.
-  saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId }: OpenTabs) {
+  // Saves the tabs, the projects, the hosts and the tasks, as Sessions keeps them, with the
+  // number of the tab selected (selectedId) and the numbers the next new tab, project, host
+  // and task get (nextId, nextProjectId, nextHostId, nextTaskId). Whether a tab's agent is
+  // working, or asking you to allow something, isn't saved: none is when the app opens.
+  saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, ...tab }) => tab);
-    window.sessions.saveTabs({ tabs: kept, selectedId, nextId, projects, nextProjectId, hosts, nextHostId }).catch(SessionStore.reportFailure);
+    window.sessions
+      .saveTabs({ tabs: kept, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId })
+      .catch(SessionStore.reportFailure);
   }
 
   // Saves the conversation of the tab numbered id, as ClaudeInput reports it: { messages,
