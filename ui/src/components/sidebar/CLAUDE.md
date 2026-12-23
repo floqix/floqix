@@ -1,16 +1,15 @@
 # Sidebar
 
-The left sidebar, with its three sections, Sessions, Projects and Tasks, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
+The left sidebar, with its two sections, Sessions and Projects, the Tasks row under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
 
-## TasksSection
+## TasksRow
 
-The Tasks section, under Projects: tasks you write down for Claude, as you'd write a ticket for a teammate. Its + makes a task and opens the task's page in the chat's place, with the cursor in its name (see `src/components/task-page/CLAUDE.md`), and a click on a task's row opens its page again. A task shows under Tasks by its name, with an empty ring where a session has its mark, and pointing at its row shows a trash, as a session's does, which asks before it deletes the task.
+The Tasks row, under Projects: the word alone, which opens the Tasks page in the chat's place, a table of every task you've written down for Claude (see `src/components/tasks-page/CLAUDE.md`). It's selected while that page is open, or a task's page opened from it.
 
-- As the user asked, a task has a name, a description and the project it's for, picked from a dropdown, or none, which leaves it for a session under Sessions. Claude doesn't work on tasks yet: a task is only written down.
-- As the user asked, tasks are a feature in development (see `src/components/settings-page/components/in-development-tab/CLAUDE.md`): the sidebar shows the section only while Tasks is turned on in Settings' In development tab, and otherwise ends with Projects.
-- From a design review, the user picked a page in the chat's place, kept as you type, over a popup like New project's, a popup to make a task with a page to open it, and a card beside the row in the sidebar. The review is in the commit that added it, `6e44ccf0`.
-- A task left with neither a name nor a description goes when you leave its page, as Apple Notes drops a note left empty. Deleting a project leaves its tasks in no project.
-- An earlier design review, of how a task and the sessions Claude works on it in could fit together, came before, with no pick made. It's in the commit that added it, `d8a3ca45`.
+- As the user asked, the tasks don't show under it, as sessions and projects show under theirs: Tasks opens the page that lists them all.
+- As the user asked, tasks are a feature in development (see `src/components/settings-page/components/in-development-tab/CLAUDE.md`): the sidebar shows the row only while Tasks is turned on in Settings' In development tab, and otherwise ends with Projects.
+- It looks like the Performance row, 8px under Projects, as a heading is.
+- Before the Tasks page, a Tasks section here listed each task by its name, under a heading whose + made one, as the user picked from a design review, in the commit that added it, `6e44ccf0`. An earlier review, of how a task and the sessions Claude works on it in could fit together, came before that, with no pick made, in `d8a3ca45`.
 
 ## PerformanceRow
 
