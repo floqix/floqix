@@ -167,7 +167,7 @@ export class HostCheck {
     if (code === 'ECONNREFUSED') {
       return {
         what: `${address} doesn't take the app's connections on port ${port}.`,
-        fix: "Run the snippet in New host on it, which starts the app's container there.",
+        fix: "Run the snippet in New container on it, which starts the app's container there.",
       };
     }
     if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {
@@ -184,7 +184,7 @@ export class HostCheck {
   static startProblem(program: 'docker' | 'ssh', error: NodeJS.ErrnoException): HostCheckProblem {
     if (error.code !== 'ENOENT') return { what: `${program} didn't start.`, fix: error.message };
     if (program === 'ssh') return { what: 'This computer has no ssh.', fix: "Install OpenSSH's client, then try again." };
-    return { what: 'This computer has no docker command.', fix: 'Install Docker Desktop, then start the container with the snippet in New host.' };
+    return { what: 'This computer has no docker command.', fix: 'Install Docker Desktop, then start the container with the snippet in New container.' };
   }
 
   // What went wrong signing in at address on port over SSH, by what ssh printed (stderr).
@@ -197,7 +197,7 @@ export class HostCheck {
       };
     }
     if (said.includes('permission denied')) {
-      return { what: `${address} didn't let the app in.`, fix: 'Run the snippet in New host on it again, which lets the app in.' };
+      return { what: `${address} didn't let the app in.`, fix: 'Run the snippet in New container on it again, which lets the app in.' };
     }
     if (said.includes('connection refused')) return HostCheck.reachProblem(address, 'ECONNREFUSED', port);
     if (said.includes('could not resolve hostname')) return HostCheck.reachProblem(address, 'ENOTFOUND', port);
@@ -208,7 +208,7 @@ export class HostCheck {
   // What went wrong when the app's container at where, this computer or a host's address,
   // didn't answer in time.
   private static unansweredProblem(where: string): HostCheckProblem {
-    return { what: `The app's container ${HostCheck.on(where)} didn't answer.`, fix: 'Start it again with the snippet in New host.' };
+    return { what: `The app's container ${HostCheck.on(where)} didn't answer.`, fix: 'Start it again with the snippet in New container.' };
   }
 
   // What went wrong reaching the app's container at where, this computer or a host's
@@ -217,10 +217,10 @@ export class HostCheck {
   static containerProblem(where: string, stderr: string): HostCheckProblem {
     const on = HostCheck.on(where);
     const said = stderr.toLowerCase();
-    if (said.includes('no such container')) return { what: `The app's container isn't ${on}.`, fix: 'Start it with the snippet in New host.' };
+    if (said.includes('no such container')) return { what: `The app's container isn't ${on}.`, fix: 'Start it with the snippet in New container.' };
     if (said.includes('is not running')) return { what: `The app's container is stopped ${on}.`, fix: 'Start it with docker start floqix.' };
     if (said.includes('executable file not found')) {
-      return { what: `The container ${on} is from an older version of the app.`, fix: 'Start it again with the snippet in New host.' };
+      return { what: `The container ${on} is from an older version of the app.`, fix: 'Start it again with the snippet in New container.' };
     }
     if (said.includes('permission denied') && said.includes('docker')) {
       return { what: `Your login ${on} can't use Docker.`, fix: "Add it to the docker group, as Docker's steps for Linux say, then try again." };
@@ -238,7 +238,7 @@ export class HostCheck {
       return { what: `The app's container ${on} isn't taking connections.`, fix: 'Start it again with docker restart floqix.' };
     }
     if (said.includes('not found') || said.includes('is not recognized')) {
-      return { what: `There's no docker command ${on}.`, fix: 'Install Docker there, then run the snippet in New host again.' };
+      return { what: `There's no docker command ${on}.`, fix: 'Install Docker there, then run the snippet in New container again.' };
     }
     return { what: `The app couldn't reach its container ${on}.`, fix: HostCheck.lastLine(stderr) || 'Try again.' };
   }
@@ -256,7 +256,7 @@ export class HostCheck {
     const on = HostCheck.on(where);
     const newer = answer && typeof answer === 'object' && 'error' in answer && JSON.stringify(answer.error).includes('update the app');
     if (newer) return { what: `The container ${on} is from a newer version of the app.`, fix: 'Update the app here, then try again.' };
-    return { what: `The container ${on} is from an older version of the app.`, fix: 'Start it again with the snippet in New host.' };
+    return { what: `The container ${on} is from an older version of the app.`, fix: 'Start it again with the snippet in New container.' };
   }
 
   // The last line text has that isn't empty, trimmed, as what a program said last.

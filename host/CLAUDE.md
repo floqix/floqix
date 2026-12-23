@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, another computer that a project's sessions run on (see "Projects on another computer" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` makes the container, and `src/` is the host server, its main program. A snippet the app shows runs `host-server setup` on a host, which starts the container there and lets the app in (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the app's own computer. The Dockerfile's comments say why each part is there.
+What runs on a host, another computer that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` makes the container, and `src/` is the host server, its main program. A snippet the app shows runs `host-server setup` on a host, which starts the container there and lets the app in (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the app's own computer. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too.
 
 ## The container
 
@@ -12,7 +12,7 @@ The host server runs claude for the app, each claude a process the app names, an
 
 - The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on another computer, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the app's own computer, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The first time an app connects, it asks the server to prove the one-time pairing code the app's snippet gave setup (`pair`), before it trusts the SSH server's key (see "Setting a host up").
-- The app's Add a host popup checks a host this way before it adds it, and pairs with a new one, and the app keeps a connection to each host it has this way, making it again whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION`, as the app's installers can't take this folder (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. The app's code imports this folder's types alone, which Node removes as it loads it, and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
+- The app's Add a container popup checks a host this way before it adds it, and pairs with a new one, and the app keeps a connection to each host it has this way, making it again whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION`, as the app's installers can't take this folder (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. The app's code imports this folder's types alone, which Node removes as it loads it, and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more, such as those left when it last quit (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other computers that use the host too.
 - Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on this computer (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it.
@@ -45,7 +45,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 ## Setting a host up
 
-As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a host popup shows with the app's own public key and a one-time pairing code in it (see `lib/hostSetup.ts` in the app's `add-host-dialog/`):
+As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container popup shows with the app's own public key and a one-time pairing code in it (see `lib/hostSetup.ts` in the app's `add-host-dialog/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -86,6 +86,7 @@ The image builds from this folder. The app is to send it to a host as a tar arch
 ```sh
 docker build -t floqix .
 docker run -d --name floqix --restart unless-stopped \
+  -v floqix-home:/home/claude \
   -v floqix-claude:/home/claude/.claude \
   -v floqix-workspace:/workspace \
   -v floqix-server:/var/lib/host-server \
@@ -93,8 +94,9 @@ docker run -d --name floqix --restart unless-stopped \
 docker exec -it floqix claude
 ```
 
-- The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is made again, from the same image or a newer one.
-- The volume `floqix-workspace` holds the projects' folders, such as `/workspace/my-project`.
+- The volume `floqix-home` is the `claude` user's home folder, so what's kept there, such as git's settings, keys Claude makes, and tools installed there for that user alone, isn't lost when the container is made again, as the user asked that nothing be. A new one starts with what the image has there. Docker mounts it before `floqix-claude`, the folder in it.
+- The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is made again, from the same image or a newer one. It keeps a volume of its own inside the home folder's, as containers from before had only this one.
+- The volume `floqix-workspace` holds the projects' folders. A project in the container works in `/workspace` itself, as the app's New project asks for no folder there (see `NewProjectDialog` in the app's `src/components/sidebar/components/projects-section/components/new-project-dialog/`).
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is made again.
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
 - What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which makes the container as this `docker run` does, with port 2222 published, so a change here goes in `Setup.settings` in `src/setup/setup.ts` too.
@@ -119,13 +121,13 @@ Each time:
 - A newer run on `main`, a merge's or one started by hand, stops one still going, so the newest one's image is the one left as `latest`.
 - The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
-To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a host popup sets up a new host with `latest`, the newest (see "Setting a host up"), so its snippet needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs an image published after v1.4.0, as v1.4.0's and older ones have no `pair`: with one of those, setup prints the line to paste back, which the app no longer asks for, and the app says the container is from an older version.
+To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a container popup sets up a new host with `latest`, the newest (see "Setting a host up"), so its snippet needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs an image published after v1.4.0, as v1.4.0's and older ones have no `pair`: with one of those, setup prints the line to paste back, which the app no longer asks for, and the app says the container is from an older version.
 
 As a merge publishes `latest`, it reaches every host set up from then on before any version does. So a change that the released app can't work with, such as one to `Protocol.VERSION`, which the app must match exactly (see "The host server"), leaves released apps unable to use those hosts until a version brings them an app that matches. Tell the user when you merge one, as only they can make that version.
 
 ## Signing Claude in
 
-A host signs in once, with a sign-in of its own: this computer's is never copied there. Any one of:
+A host signs in once, with a sign-in of its own: this computer's is never copied there. The user asked whether the app could copy it in, as the container is their own: Anthropic's terms say developers "may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow", whoever's computer it is, so the app doesn't (see "Authentication and credential use" at https://code.claude.com/docs/en/legal-and-compliance). They do let the user sign in to the unmodified `claude` there with their own subscription. Any one of:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any computer, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
@@ -156,6 +158,6 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - setup piped a pairing code, as the app's snippet pipes it, lets a third app's key in and prints no line, and that app, signing in for the first time, gets the proof of the code for the key ssh showed it, once;
 - setup makes a container from before again, keeping its volumes and what it was given with `-e`, and when the port is taken, says so and leaves the one before as it was;
 - `docker stop` takes a moment, as the server ends each claude itself;
-- once the container is made again from the same volumes, Claude's sign-in file and the server's records are still there.
+- once the container is made again from the same volumes, Claude's sign-in file, git's settings in the home folder and the server's records are still there.
 
 It removes its image, containers and volumes when it ends, as it does when it fails or is stopped. If one is killed, `npm run check -- --clean` removes what it left. That also removes whatever a check that's running has made, so run it only when no other check runs. When you're done, if Docker Desktop wasn't running before, stop it with `docker desktop stop`.

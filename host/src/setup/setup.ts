@@ -31,8 +31,12 @@ import { Ssh } from '../ssh.ts';
 
 export class Setup {
   // The container's volumes, after its name, and where each goes in it, as the docker run
-  // in CLAUDE.md has them.
+  // in CLAUDE.md has them: the claude user's home folder, so nothing kept there is lost
+  // when the container is made again, with Claude Code's own folder in it, in a volume of
+  // its own, as containers from before had only that one; the projects' folder; and the
+  // host server's records. Docker mounts the home folder before the folder in it.
   private static readonly VOLUMES = [
+    ['home', '/home/claude'],
     ['claude', '/home/claude/.claude'],
     ['workspace', '/workspace'],
     ['server', '/var/lib/host-server'],

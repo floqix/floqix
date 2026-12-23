@@ -155,7 +155,7 @@ export class HostPairing {
     try {
       await AppKey.pin(folder, target);
     } catch (error) {
-      return { what: "The app couldn't keep the host's key.", fix: error instanceof Error ? error.message : 'Try again.' };
+      return { what: "The app couldn't keep the container's key.", fix: error instanceof Error ? error.message : 'Try again.' };
     }
     HostPairing.paired.set(check, HostLine.lineOf(target));
     return null;
@@ -171,12 +171,12 @@ export class HostPairing {
   // What went wrong when nothing paired at the address and port request names in the
   // 30 minutes a step tries for.
   private static gaveUp({ address, port }: PairingRequest): HostCheckProblem {
-    return { what: `Nothing answered at ${address} on port ${port} for 30 minutes.`, fix: 'Check that the snippet ran on the host, and that this computer can reach that address and port.' };
+    return { what: `Nothing answered at ${address} on port ${port} for 30 minutes.`, fix: 'Check that the snippet ran on the computer, and that this one can reach that address and port.' };
   }
 
   // What went wrong when the host request names kept saying it has no pairing, as a
   // container from before pairing does.
   private static oldContainer({ address }: PairingRequest): HostCheckProblem {
-    return { what: `The container at ${address} can't pair: it's from an older version of the app.`, fix: 'Run the snippet on the host again once a newer image is out.' };
+    return { what: `The container at ${address} can't pair: it's from an older version of the app.`, fix: 'Run the snippet on that computer again once a newer image is out.' };
   }
 }

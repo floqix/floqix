@@ -34,7 +34,7 @@ export class PretendHosts {
   // rejection, as for a host that doesn't answer.
   static async open(line: string): Promise<HostServerConnection> {
     await sleep(PretendHosts.CONNECT_MS);
-    if (!PretendHosts.reachedLines.has(line.trim())) throw new Error("A stand-in host doesn't answer until Add a host has checked it.");
+    if (!PretendHosts.reachedLines.has(line.trim())) throw new Error("A stand-in container doesn't answer until Add a container has checked it.");
     return HostServerConnection.open(new PretendHostServer());
   }
 }

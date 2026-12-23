@@ -39,7 +39,7 @@ export class PretendHostServer {
         ? { id, result: { protocol: HostServerConnection.PROTOCOL_VERSION } }
         : method === 'list'
           ? { id, result: { processes: [] } }
-          : { id, error: { message: 'A stand-in host (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } };
+          : { id, error: { message: 'A stand-in container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } };
     this.stdout.write(`${JSON.stringify(answer)}\n`);
   }
 }
