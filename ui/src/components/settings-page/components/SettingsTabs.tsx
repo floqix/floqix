@@ -1,20 +1,75 @@
-import { ArrowUpCircle } from '@mynaui/icons-react';
+import type { ReactNode } from 'react';
+import { ArrowUpCircle, CodeCircle } from '@mynaui/icons-react';
 
-// The Settings page's tabs, listed down its left, with Updates, the only one so far,
-// open. Screen readers hear it as the current page.
-//
-// Its look: drawn as the sidebar's rows are, a 32px row of 14px medium text 10px in,
-// after a 14px icon, and open, the 7% tint and near-black text.
-export function SettingsTabs() {
+// The Settings page's tabs.
+export type SettingsTab = 'updates' | 'in-development';
+
+// The Settings page's tabs, listed down its left: Updates, and under it In development in
+// a developer's copy (inDevelopment, see FeaturesInDevelopment), the one open (open)
+// selected. A click on a tab opens it through onOpen. Screen readers hear the open one as
+// the current page.
+interface SettingsTabsProps {
+  inDevelopment: boolean;
+  open: SettingsTab;
+  onOpen: (tab: SettingsTab) => void;
+}
+
+export function SettingsTabs({ inDevelopment, open, onOpen }: SettingsTabsProps) {
   return (
     <nav aria-label="Settings" className="flex flex-col gap-0.5">
-      <span
-        aria-current="page"
-        className="flex h-8 items-center gap-2 rounded-lg bg-interactive-active px-2.5 text-label font-medium text-foreground"
-      >
-        <ArrowUpCircle size={14} aria-hidden="true" />
-        Updates
-      </span>
+      <TabButton
+        tab="updates"
+        label="Updates"
+        icon={<ArrowUpCircle size={14} aria-hidden="true" />}
+        open={open === 'updates'}
+        onOpen={onOpen}
+      />
+      {inDevelopment && (
+        <TabButton
+          tab="in-development"
+          label="In development"
+          icon={<CodeCircle size={14} aria-hidden="true" />}
+          open={open === 'in-development'}
+          onOpen={onOpen}
+        />
+      )}
     </nav>
+  );
+}
+
+// A tab in the list (tab), with its icon and its name (label): a click opens it through
+// onOpen. While open (open), screen readers hear it as the current page.
+//
+// Its look: drawn as the sidebar's rows are, a 32px row of 14px medium text 10px in,
+// after a 14px icon, grey and darkening as you point at it, tinted 4% with a mouse or
+// keyboard focus, and open, the 7% tint and near-black text.
+interface TabButtonProps {
+  tab: SettingsTab;
+  label: string;
+  icon: ReactNode;
+  open: boolean;
+  onOpen: (tab: SettingsTab) => void;
+}
+
+function TabButton({ tab, label, icon, open, onOpen }: TabButtonProps) {
+  function handleClick() {
+    onOpen(tab);
+  }
+
+  return (
+    <button
+      type="button"
+      aria-current={open ? 'page' : undefined}
+      onClick={handleClick}
+      className={[
+        'flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-label font-medium outline-none',
+        open
+          ? 'bg-interactive-active text-foreground'
+          : 'text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover',
+      ].join(' ')}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </button>
   );
 }

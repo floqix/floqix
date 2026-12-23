@@ -12,6 +12,7 @@ import type { AppWindowBridge } from './AppWindowBridge.ts';
 import type { PerformanceMonitorBridge } from './PerformanceMonitorBridge.ts';
 import type { UpdatesBridge } from './UpdatesBridge.ts';
 import type { EarlyDevelopmentBridge } from './EarlyDevelopmentBridge.ts';
+import type { FeaturesInDevelopmentBridge } from './FeaturesInDevelopmentBridge.ts';
 
 // Each API preload.ts gives the page, by its name on window.
 export interface Bridges {
@@ -29,4 +30,5 @@ export interface Bridges {
   performanceMonitor: PerformanceMonitorBridge;
   updates: UpdatesBridge;
   earlyDevelopment: EarlyDevelopmentBridge;
+  featuresInDevelopment: FeaturesInDevelopmentBridge;
 }
