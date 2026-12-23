@@ -47,14 +47,16 @@ export class TextBoxContents {
   }
 
   // What's in the box of the chat of the tab numbered tabId, made once for the text box
-  // that calls it, which draws the box again each time it changes. editing is the queued
-  // message you're editing, or null, and onEditChange is called once an edit beginning or
-  // ending has swapped what the box holds.
-  static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void): TextBoxContents {
+  // that calls it, which draws the box again each time it changes: what its chat kept, or
+  // else what it starts with (starting), such as the messages that waited in the queue
+  // when the app was last closed (see QueueRelease.draftOf). editing is the queued message
+  // you're editing, or null, and onEditChange is called once an edit beginning or ending
+  // has swapped what the box holds.
+  static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void, starting?: Draft): TextBoxContents {
     // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();
     const made = useRef<TextBoxContents | null>(null);
-    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'));
+    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft') ?? starting);
     const contents = made.current;
     const now = useSyncExternalStore(contents.subscribe, contents.current);
     const editingId = editing?.id ?? null;

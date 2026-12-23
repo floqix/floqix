@@ -81,6 +81,7 @@ import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, Tab, Task } from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
+import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
@@ -693,8 +694,9 @@ export class Sessions {
   // and no projects, hosts or tasks. nextId, nextProjectId, nextHostId and nextTaskId are
   // the numbers the next new tab, project, host and task get. A tab whose conversation
   // reopens ending in an error starts marked failed, so its alert is there from the start
-  // rather than popping in, and one the app closed on before its answer came (cutShort,
-  // see SessionStore.load) starts unseen, as the note saying so is new. Tabs saved before
+  // rather than popping in, as does one the app was closed on while Claude was at work
+  // (cutShort, see RestoredChats.opened), which also starts unseen, as the note saying so
+  // is new. Tabs saved before
   // tabs kept unseen were unseen while an answer had come since you last left them
   // (seenAt). A project on a host that's gone is gone too, and a tab or a task in a
   // project that's gone is in none. A task left blank, as when the app closed on its page,
@@ -711,7 +713,7 @@ export class Sessions {
       return {
         ...tab,
         projectId: tab.projectId != null && projectIds.has(tab.projectId) ? tab.projectId : null,
-        failed: SessionStore.restoredMessages(chat).at(-1)?.role === 'error',
+        failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
         unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
       };
     });

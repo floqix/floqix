@@ -59,7 +59,7 @@ export type { StoppedMessage } from './interfaces/StoppedMessage.ts';
 
 // A message in a chat's conversation, by who it's from (role). restored marks one that
 // came with the conversation when the chat opened, which is drawn in place rather than
-// animated in (see SessionStore.restoredMessages).
+// animated in (see RestoredChats.messagesOf).
 export type ChatMessage = UserMessage | ClaudeMessage | ErrorMessage | StoppedMessage;
 
 export type { Chat } from './interfaces/Chat.ts';

@@ -48,6 +48,7 @@ import type {
 import { HostStatuses } from '@/lib/hostStatuses';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
+import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 
@@ -120,10 +121,15 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // The chat is the one of the tab numbered tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills,
-// artifacts }), when there is one, and the next message continues its claude session.
-// onConversationChange (conversation) hands over the conversation in that form each time
-// it changes, so it can be saved, from its first message, or from the first skill
-// installed in its session before that. Queued messages aren't part of it.
+// artifacts }; see Chat), when there is one, and the next message continues its claude
+// session. onConversationChange (conversation) hands over the conversation in that form
+// each time it changes, so it can be saved, from its first message, or from the first
+// skill installed in its session before that, with whether the session is at work and
+// the queued messages. As the user asked, a session cut off for a reason you didn't mean
+// says so and is marked failed: a conversation the app was closed on while the session
+// was at work reopens with a note that says so, and with the messages that waited in its
+// queue in its text box (see RestoredChats.opened), and one whose claude ended by itself
+// on work in the background gets an answer that says so (see TabClaude.cutOff).
 //
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
@@ -214,7 +220,12 @@ export function ClaudeInput({
   // The conversation the chat starts from (see above).
   // Where the chat keeps its conversation and its queue (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
-  const [opening] = useState(() => sessionStore.keptChat(tabId) ?? restored);
+  const [opening] = useState<SavedChat | undefined>(() => sessionStore.keptChat(tabId) ?? restored);
+  // The messages that waited in the queue when the app was last closed, back in the text
+  // box as one message for you to send, rather than going by themselves once the chat
+  // opens (see QueueRelease.draftOf): only as the app reopens, as a chat that starts over
+  // still has its queue (see RestoredChats.opened).
+  const [startingDraft] = useState(() => (opening?.queueInTextBox ? QueueRelease.draftOf(opening.queue) : undefined));
   // Whether the app can reach the host the chat's session runs on, if it runs on one.
   const hostStatuses = HostStatuses.useHostStatuses();
   const hostStatus = host ? hostStatuses.statusOf(host.id) : 'connected';
@@ -226,7 +237,7 @@ export function ClaudeInput({
   // Where how much of your plan is used goes, as each answer reports it (see AccountUsage).
   const accountUsage = AccountUsage.useAccountUsage();
   const [messages, setMessages] = useState(() =>
-    BackgroundCommands.withStopped(Subagents.withBackgroundStopped(SessionStore.restoredMessages(opening))),
+    BackgroundCommands.withStopped(Subagents.withBackgroundStopped(RestoredChats.messagesOf(opening))),
   );
   // When Claude started on what it's working on (a Date.now() time), or null while it
   // isn't working.
@@ -372,6 +383,12 @@ export function ClaudeInput({
   // tab's claude has other work under way, such as a command or subagent that works on in
   // the background of an answer, as the user asked (see claudeBusy).
   const busy = working || claudeBusy;
+  // Whether the session is at work, as the conversation is saved with it, so the app knows
+  // it was closed on that work when it reopens, as the user asked of a session cut off
+  // for a reason you didn't mean (see RestoredChats.opened): busy, once the chat has taken
+  // up what Claude does (caughtUp), and until then as it was saved, so a chat that starts
+  // over while Claude works doesn't save itself as idle meanwhile.
+  const atWork = caughtUp ? busy : opening?.atWork === true;
   // Tells the sidebar when the session starts working by itself, when it stops, and when
   // Claude is done: once its answer has come and nothing is at work, unless the next
   // queued message goes now (see below), which keeps the session at work (see WorkReport).
@@ -534,7 +551,9 @@ export function ClaudeInput({
   // messages, so what's handed over has the newest, and a fork's forkFrom goes once it's
   // there. Nothing is handed over until there's a conversation, or a skill installed,
   // and from then on each change is, even a rollback that leaves the conversation empty
-  // (see rollBack), so the empty one is saved in its place.
+  // (see rollBack), so the empty one is saved in its place. It goes with whether the
+  // session is at work (atWork) and the queued messages, as they change, for when the app
+  // reopens (see Chat).
   const handedOver = useRef(false);
   useEffect(() => {
     if (skills.length > 0) hadSkills.current = true;
@@ -546,8 +565,10 @@ export function ClaudeInput({
       context,
       ...(skills.length > 0 ? { skills } : {}),
       ...(artifacts.length > 0 ? { artifacts } : {}),
+      ...(atWork ? { atWork } : {}),
+      ...(queue.length > 0 ? { queue } : {}),
     });
-  }, [messages, context, skills, artifacts]);
+  }, [messages, context, skills, artifacts, atWork, queue]);
 
   // The queue is kept as it changes, so a chat that starts over still has it (see above).
   useEffect(() => {
@@ -816,6 +837,7 @@ export function ClaudeInput({
                   <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
                     <TextBox
                       tabId={tabId}
+                      startingDraft={startingDraft}
                       folder={cwd}
                       skills={skills}
                       placeholder={

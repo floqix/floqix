@@ -1,6 +1,7 @@
 import type { ChatMessage, ReportedArtifact } from '../bridge.ts';
 import type { ForkPoint } from './ForkPoint.ts';
 import type { ContextReading } from './ContextReading.ts';
+import type { QueuedMessage } from './QueuedMessage.ts';
 
 // A chat's conversation, as ClaudeInput hands it over to be saved: its messages;
 // sessionId, claude's ID for the conversation, so the next message continues it, or null
@@ -10,9 +11,13 @@ import type { ContextReading } from './ContextReading.ts';
 // the skills installed in its session from the + menu (see AddMenu), by their folders, in
 // the order they were installed, which Claude gets once the conversation is saved with
 // them (see SessionSkills in
-// src/components/claude-input/lib/session-skills/sessionSkills.main.ts); and artifacts,
-// what Claude made in it and reported, such as its commits, the first report first (see
-// ChatArtifacts in src/components/claude-input/lib/chatArtifacts.ts).
+// src/components/claude-input/lib/session-skills/sessionSkills.main.ts); artifacts, what
+// Claude made in it and reported, such as its commits, the first report first (see
+// ChatArtifacts in src/components/claude-input/lib/chatArtifacts.ts); atWork, whether
+// Claude was at work on it, on a turn or on work in the background, so the app knows it
+// was closed on that work when it reopens (see SessionStore.load); and queue, the
+// messages that waited their turn, which go back in the text box when the app reopens,
+// rather than going by themselves.
 export interface Chat {
   messages: ChatMessage[];
   sessionId: string | null;
@@ -20,4 +25,6 @@ export interface Chat {
   context?: ContextReading;
   skills?: string[];
   artifacts?: ReportedArtifact[];
+  atWork?: boolean;
+  queue?: QueuedMessage[];
 }
