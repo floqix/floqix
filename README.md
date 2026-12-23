@@ -74,7 +74,7 @@ A server's details remove it from Claude Code, for every session, after asking: 
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
-- A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. It opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
+- A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. A click on a commit opens it in the panel with its whole message, which the app reads with git, and arrows step to the next. The panel opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
 - Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
 - The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
@@ -92,7 +92,7 @@ A project can live on a host, another computer that runs its sessions in a Docke
 You need:
 
 - [Claude Code](https://github.com/anthropics/claude-code), installed and signed in. The app runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or else the one on your `PATH`, with your own sign-in and settings.
-- [Git](https://git-scm.com/), to fork sessions, and to tell when a commit is on GitHub.
+- [Git](https://git-scm.com/), to fork sessions, to tell when a commit is on GitHub, and to read a commit's whole message.
 
 Then download Floqix for your system from the [latest release](https://github.com/floqix/floqix/releases/latest):
 

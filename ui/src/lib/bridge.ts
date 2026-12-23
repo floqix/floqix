@@ -196,7 +196,7 @@ export type Artifact = CommitArtifact | PullRequestArtifact;
 // reported of it, and when it first did (reportedAt, a Date.now() time).
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
-export type { CommitPageRequest } from './interfaces/CommitPageRequest.ts';
+export type { CommitRequest } from './interfaces/CommitRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
 // CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch
@@ -207,6 +207,12 @@ export type { CommitPageRequest } from './interfaces/CommitPageRequest.ts';
 export type CommitPage =
   | { url: string; onGitHub: boolean; unavailable?: undefined }
   | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
+
+// A commit Claude made, as git in its repository keeps its message (see CommitMessages in
+// artifact-list's components/commit-view/lib/): its whole message, its title on the first
+// line, then its body; or why it can't be read (unavailable): git couldn't find the
+// commit (not-found).
+export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
