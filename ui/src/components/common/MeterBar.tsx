@@ -13,9 +13,9 @@ export const METER_FILLS = {
 
 export type MeterTone = keyof typeof METER_FILLS;
 
-// A bar on the Performance page, filled from the left by each of parts in turn: its share
-// of total, in its colour (tone, see METER_FILLS). It's a picture of figures written
-// beside it, so screen readers skip it.
+// A bar, such as the Performance page's and Settings' Usage tab's, filled from the left
+// by each of parts in turn: its share of total, in its colour (tone, see METER_FILLS).
+// It's a picture of figures written beside it, so screen readers skip it.
 //
 // Its look: a round-ended bar on a track of 6% near-black, 6px tall, or 4px thin. Each
 // part's width moves over 500ms as it changes.

@@ -1,12 +1,28 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
-// open and close, and whose left edge resizes it (see
+// open and close, which opens by itself as Claude reports a new commit until you close
+// it, and whose left edge resizes it (see
 // ui/src/components/claude-input/components/chat-side-panel/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+// A turn in which Claude commits a change (title) as sha, reports the commit, as the app's
+// harness skill tells it to, and answers "Committed <sha>."
+function committing(sha: string, title: string) {
+  return new Turn()
+    .call('bash-1', 'Bash', { command: `git commit -am "${title}"`, description: 'Commit the change' })
+    .result('bash-1', `[main ${sha}] ${title}\n 1 file changed, 4 insertions(+), 1 deletion(-)`)
+    .report('report-1', 'mcp-1', { kind: 'commit', sha, title, branch: 'main' })
+    .reply(`Committed ${sha}.`).lines;
+}
+
+// Claude's turns: a fix committed, then a test for it.
+const FIX = committing('3f2a9c1', 'Fix the sign-in redirect');
+const FIX_TEST = committing('b71e04d', 'Test the sign-in redirect');
 
 // The strip along the side panel's left edge that resizes it, the last on the page,
 // after the sidebar's.
@@ -39,6 +55,35 @@ test("the side panel's button opens it, sliding in from the right", { timeout: T
 
   // Then
   Screenshots.check({ 'side-panel-open': await app.screenshot() });
+});
+
+test('the side panel opens by itself as Claude reports a commit', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [FIX] });
+
+  // When
+  await app.send('Fix the sign-in redirect, and commit it');
+  await panel(app, true);
+  await app.find('Committed 3f2a9c1.');
+
+  // Then
+  Screenshots.check({ 'side-panel-opens-itself': await app.screenshot() });
+});
+
+test("once you've closed the side panel, the next commit Claude reports leaves it closed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [FIX, FIX_TEST] });
+  await app.send('Fix the sign-in redirect, and commit it');
+  await app.find('Committed 3f2a9c1.');
+  await app.click('Close side panel');
+  await panel(app, false);
+
+  // When
+  await app.send('Add a test for it, and commit that');
+  await app.find('Committed b71e04d.');
+
+  // Then
+  Screenshots.check({ 'side-panel-stays-closed': await app.screenshot() });
 });
 
 test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {

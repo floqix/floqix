@@ -75,11 +75,36 @@ export class Turn {
     return this.add({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', ...request } });
   }
 
+  // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
+  // tells it to: its call to the app's own tool, as the call with the ID id; claude handing
+  // the app the MCP message for it, in a request with the ID request, which the turn waits
+  // on until the app answers (see ArtifactServer in ui/src/lib/artifactServer.main.ts);
+  // and what the tool answered.
+  report(id: string, request: string, artifact: object) {
+    const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'report_artifact', arguments: artifact } };
+    return this.call(id, 'mcp__floqix__report_artifact', artifact)
+      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
+      .result(id, 'Done: it shows in the side panel beside the chat.');
+  }
+
   // How close the account is to its usage limit, as claude reports it during a turn:
   // percent of the five-hour window used, which resets at resetsAt (a Date.now() time).
+  // Claude Code warns of it, until it's reached at 100%.
   usage(percent: number, resetsAt: number) {
     const reading = { status: percent >= 100 ? 'rejected' : 'allowed_warning', utilization: percent / 100, resetsAt: Math.floor(resetsAt / 1000) };
     return this.add({ type: 'rate_limit_event', rate_limit_info: { ...reading, rateLimitType: 'five_hour' } });
+  }
+
+  // How much of each of the plan's limits is used, as claude reports them all during a
+  // turn: each window by claude's name for it, such as 'five_hour' or 'seven_day' (windows),
+  // with how much of it is used (percent) and when it resets (resetsAt, a Date.now() time),
+  // and the status claude gives the one it's about (about): 'allowed', or
+  // 'allowed_warning' as Claude Code warns of it, or 'rejected' once it's reached.
+  limits(windows: Record<string, { percent: number; resetsAt: number }>, about: string, status: string) {
+    const unifiedWindows = Object.fromEntries(
+      Object.entries(windows).map(([window, { percent, resetsAt }]) => [window, { utilization: percent / 100, resetsAt: Math.floor(resetsAt / 1000) }]),
+    );
+    return this.add({ type: 'rate_limit_event', rate_limit_info: { status, rateLimitType: about, unifiedWindows } });
   }
 
   // Claude's answer, text, which ends the turn, with used tokens of the model's 200,000

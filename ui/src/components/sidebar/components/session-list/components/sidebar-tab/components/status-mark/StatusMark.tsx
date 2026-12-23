@@ -12,8 +12,8 @@ const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.2
 function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
   if (asking) return 'asking';
   if (working) return 'working';
-  if (!unread) return 'quiet';
-  return failed ? 'alert' : 'answer';
+  if (failed) return 'alert';
+  return unread ? 'answer' : 'quiet';
 }
 
 // What a tab's agent is doing, at the start of its row. While the agent works (working),
@@ -21,12 +21,14 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // LoopAnimation.useSpin), and holding still under reduced motion. While it waits on you
 // to allow or deny something before it goes on (asking), Myna's question mark in a circle
 // takes the spinner's place, in a darker amber than the light theme's (needs-input); a
-// question isn't an error, so it never takes the red. Once it's done, while an answer you
-// haven't opened waits in the tab (unread), Myna's check in a circle in the light theme's
-// success green (success); or, when that answer was an error (failed), Myna's alert
-// circle in the light theme's red (destructive). Otherwise there's nothing new in the
-// tab, its answer seen or none yet, and the mark is a 6px dot in the sidebar's grey at
-// 60% (status-quiet); once you've opened a tab, its error shows no more.
+// question isn't an error, so it never takes the red. Once it's done, while its latest
+// answer is an error (failed), Myna's alert circle in the light theme's red
+// (destructive), whether you've opened the tab or not: as the user asked, the alert isn't
+// a mark of something unread but of a session that stopped on an error, so it stays
+// until the agent works again. Otherwise, while an answer you haven't opened waits in the
+// tab (unread), Myna's check in a circle in the light theme's success green (success);
+// and when there's nothing new in the tab, its answer seen or none yet, a 6px dot in the
+// sidebar's grey at 60% (status-quiet).
 //
 // The check and the dot are the user's pick in a design review, so that a finished tab
 // isn't taken for a working one: at this size the spinner's eight spokes read as a ring,

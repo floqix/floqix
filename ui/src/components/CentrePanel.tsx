@@ -4,7 +4,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
-import { SettingsPage } from '@/components/settings-page/SettingsPage';
+import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import type { Chat, Host, PermissionRequest, SavedSessions, Tab } from '@/lib/bridge';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
@@ -20,17 +20,18 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), the
-// Performance page (PerformanceMonitor) or the Settings page (SettingsPage). Every tab
-// in tabs has its own chat
-// (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes
-// for it is there when you go back. Each picks up its conversation where it was saved
-// (restored), works in its tab's folder (folderOf) on its host (hostOf), saves its
-// conversation as it changes, and reports on its tab, by the tab's number, through
-// onTabMessage and the props after it. A chat's + menu can open the Skills page
-// (onOpenSkills; see AddMenu). A crash in a chat or a page takes only its own
-// place (see ErrorBoundary), and React's Profilers time each one for the Performance
-// page (see recordRender). Over them all, at the top of the panel, is what the page puts
-// there (banner), such as the banner that says a newer version of the app is out (see
+// Performance page (PerformanceMonitor) or the Settings page (SettingsPage), on its tab
+// (settingsTab), which picking another changes through onOpenSettings. Every tab in tabs
+// has its own chat (ClaudeInput), which stays open, hidden, while another shows, so a
+// reply that comes for it is there when you go back. Each picks up its conversation
+// where it was saved (restored), works in its tab's folder (folderOf) on its host
+// (hostOf), saves its conversation as it changes, and reports on its tab, by the tab's
+// number, through onTabMessage and the props after it. A chat's + menu can open the
+// Skills page (onOpenSkills; see AddMenu), and its usage-limit sign Settings' Usage tab
+// (onOpenUsage; see UsageLimitSign). A crash in a chat or a page takes only its own place
+// (see ErrorBoundary), and React's Profilers time each one for the Performance page (see
+// recordRender). Over them all, at the top of the panel, is what the page puts there
+// (banner), such as the banner that says a newer version of the app is out (see
 // UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
@@ -41,6 +42,7 @@ interface CentrePanelProps {
   tabs: Tab[];
   openTabId: number | null;
   page: Page;
+  settingsTab: SettingsTab;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   hostOf: (tab: Tab) => Host | undefined;
@@ -53,6 +55,8 @@ interface CentrePanelProps {
   onTabAskingChange: (id: number, asking: boolean) => void;
   onForkTab: (id: number, chat: Chat) => Promise<ForkResult>;
   onOpenSkills: () => void;
+  onOpenUsage: () => void;
+  onOpenSettings: (tab: SettingsTab) => void;
   banner?: ReactNode;
 }
 
@@ -60,6 +64,7 @@ export function CentrePanel({
   tabs,
   openTabId,
   page,
+  settingsTab,
   restored,
   folderOf,
   hostOf,
@@ -72,6 +77,8 @@ export function CentrePanel({
   onTabAskingChange,
   onForkTab,
   onOpenSkills,
+  onOpenUsage,
+  onOpenSettings,
   banner,
 }: CentrePanelProps) {
   const { recordRender } = PagePerformance.usePagePerformance();
@@ -106,6 +113,7 @@ export function CentrePanel({
                 onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
                 onFork={(chat) => onForkTab(tab.id, chat)}
                 onOpenSkills={onOpenSkills}
+                onOpenUsage={onOpenUsage}
               />
             </Profiler>
           </ErrorBoundary>
@@ -127,7 +135,7 @@ export function CentrePanel({
         {page === 'settings' && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="settings" onRender={recordRender}>
-              <SettingsPage />
+              <SettingsPage tab={settingsTab} onOpenTab={onOpenSettings} />
             </Profiler>
           </ErrorBoundary>
         )}

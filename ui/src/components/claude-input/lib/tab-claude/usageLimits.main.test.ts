@@ -1,60 +1,92 @@
-// Tests for how close your account is to its usage limit, from claude's reports of it
+// Tests for how much of your plan is used, from claude's reports of it
 // (usageLimits.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { UsageLimits } from './usageLimits.main.ts';
 
-test('the window nearest its limit is the fullest', () => {
+test('each window claude names is a limit, with how much of it is used and when it resets', () => {
   // Given
-  const info = { unifiedWindows: { five_hour: { utilization: 0.2, resetsAt: 100 }, seven_day: { utilization: 0.5, resetsAt: 50 } } };
+  const info = { status: 'allowed', rateLimitType: 'five_hour', unifiedWindows: { five_hour: { utilization: 0.25, resetsAt: 100 }, seven_day: { utilization: 0.5, resetsAt: 900 } } };
 
   // When
-  const limit = UsageLimits.nearest(info);
+  const usage = UsageLimits.reading(info, 5);
 
   // Then
-  assert.deepEqual(limit, { percent: 50, window: 'seven_day', resetsAt: 50_000 });
+  const expected = {
+    limits: [
+      { window: 'five_hour', percent: 25, resetsAt: 100_000, state: 'normal' },
+      { window: 'seven_day', percent: 50, resetsAt: 900_000, state: 'normal' },
+    ],
+    readAt: 5,
+  };
+  assert.deepEqual(usage, expected);
 });
 
-test('of two windows as full, the nearest is the one that starts again later', () => {
+test('the window Claude Code warns of is nearing its limit', () => {
   // Given
-  const info = { unifiedWindows: { five_hour: { utilization: 0.5, resetsAt: 100 }, seven_day: { utilization: 0.5, resetsAt: 900 } } };
+  const info = { status: 'allowed_warning', rateLimitType: 'seven_day', unifiedWindows: { five_hour: { utilization: 0.25 }, seven_day: { utilization: 0.75 } } };
 
   // When
-  const limit = UsageLimits.nearest(info);
+  const states = UsageLimits.reading(info, 0)?.limits.map((limit) => limit.state);
 
   // Then
-  assert.deepEqual(limit, { percent: 50, window: 'seven_day', resetsAt: 900_000 });
+  assert.deepEqual(states, ['normal', 'nearing']);
 });
 
 test('a window claude says is reached is all used', () => {
   // Given
-  const info = { unifiedWindows: { five_hour: { status: 'rejected' }, seven_day: { utilization: 0.9 } } };
+  const info = { status: 'rejected', rateLimitType: 'five_hour', unifiedWindows: { five_hour: { utilization: 0.5, resetsAt: 100 } } };
 
   // When
-  const limit = UsageLimits.nearest(info);
+  const limits = UsageLimits.reading(info, 0)?.limits;
 
   // Then
-  assert.deepEqual(limit, { percent: 100, window: 'five_hour', resetsAt: undefined });
+  assert.deepEqual(limits, [{ window: 'five_hour', percent: 100, resetsAt: 100_000, state: 'reached' }]);
+});
+
+test('a reached window that usage credits pay past says so', () => {
+  // Given
+  const reports = [
+    { status: 'rejected', rateLimitType: 'five_hour', isUsingOverage: true, unifiedWindows: { five_hour: { utilization: 1 } } },
+    { status: 'rejected', rateLimitType: 'five_hour', overageStatus: 'allowed', unifiedWindows: { five_hour: { utilization: 1 } } },
+  ];
+
+  // When
+  const states = reports.map((info) => UsageLimits.reading(info, 0)?.limits[0].state);
+
+  // Then
+  assert.deepEqual(states, ['credits', 'credits']);
 });
 
 test('a report that names no windows is about the window it says', () => {
   // Given
-  const info = { utilization: 0.25, rateLimitType: 'five_hour', resetsAt: 10 };
+  const info = { status: 'allowed_warning', utilization: 0.25, rateLimitType: 'five_hour', resetsAt: 10 };
 
   // When
-  const limit = UsageLimits.nearest(info);
+  const limits = UsageLimits.reading(info, 0)?.limits;
 
   // Then
-  assert.deepEqual(limit, { percent: 25, window: 'five_hour', resetsAt: 10_000 });
+  assert.deepEqual(limits, [{ window: 'five_hour', percent: 25, resetsAt: 10_000, state: 'nearing' }]);
 });
 
-test('without a report, or with no window it can read, there is no limit to show', () => {
+test("the usage credits' own window isn't a limit of the plan", () => {
   // Given
-  const reports = [undefined, { unifiedWindows: { five_hour: { status: 'allowed' } } }];
+  const info = { status: 'allowed', rateLimitType: 'five_hour', unifiedWindows: { five_hour: { utilization: 0.25 }, overage: { utilization: 0.5 } } };
 
   // When
-  const limits = reports.map(UsageLimits.nearest);
+  const windows = UsageLimits.reading(info, 0)?.limits.map((limit) => limit.window);
 
   // Then
-  assert.deepEqual(limits, [undefined, undefined]);
+  assert.deepEqual(windows, ['five_hour']);
+});
+
+test('without a report, or with no limit it can read, there is no reading', () => {
+  // Given
+  const reports = [undefined, { unifiedWindows: { five_hour: { status: 'allowed' } } }, { utilization: 0.5 }];
+
+  // When
+  const readings = reports.map((info) => UsageLimits.reading(info, 0));
+
+  // Then
+  assert.deepEqual(readings, [undefined, undefined, undefined]);
 });

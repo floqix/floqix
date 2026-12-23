@@ -25,8 +25,9 @@ import { TabMenu } from './components/TabMenu';
 // says its worktree goes too.
 // Once the tab is seen, unless its agent is at work, its status mark is also a button
 // (MarkUnseenButton, laid over it) that marks it unseen again through onMarkUnseen;
-// pointing at it turns the dot into the mark the tab would get, the green check or, when
-// its latest answer was an error, the red alert. An unseen tab's mark is only a mark,
+// pointing at it turns the dot into the mark the tab would get, the green check, while
+// the red alert of a tab whose latest answer was an error stays as it is, as it shows
+// whether the tab is seen or not (see StatusMark). An unseen tab's mark is only a mark,
 // so a click on it, as anywhere else on the row, selects the tab.
 // Renaming turns the title into a field to type the new name into (RenameField), once
 // the menu has faded out (TabMenu), and calls onRename(name) once you've given it one.

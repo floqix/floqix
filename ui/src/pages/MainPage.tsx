@@ -5,6 +5,7 @@ import { EarlyDevelopmentBanner } from '@/components/early-development-banner/Ea
 import { Sidebar } from '@/components/sidebar/Sidebar';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { UpdateBanner } from '@/components/update-banner/UpdateBanner';
+import { UsageLimitBanner } from '@/components/usage-limit-banner/UsageLimitBanner';
 import { WindowTitlebar } from '@/components/window-titlebar/WindowTitlebar';
 import type { SavedSessions } from '@/lib/bridge';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
@@ -12,11 +13,12 @@ import { PagePerformance } from '@/services/page-performance/pagePerformance';
 // The app's main page, which only lays out its parts: the sidebar of tabs (Sidebar), and
 // beside it the centre panel (CentrePanel), which shows the chat of the tab you're in,
 // or a page the sidebar opened in its place, under the banner that says when a newer
-// version of the app is out (UpdateBanner). The tabs, and what the panel shows, are
-// kept by Sessions, which says how they behave, and the page hands them to both, with
-// each chat's conversation as the app last closed with it (saved). React's Profiler
-// times the sidebar for the Performance page (see recordRender), as the panel times its
-// chats and pages.
+// version of the app is out (UpdateBanner) and the one that says when your plan's limit
+// is reached (UsageLimitBanner). The tabs, and what the panel shows, are kept by
+// Sessions, which says how they behave, and the page hands them to both, with each
+// chat's conversation as the app last closed with it (saved). The usage-limit sign and
+// banner open Settings' Usage tab. React's Profiler times the sidebar for the
+// Performance page (see recordRender), as the panel times its chats and pages.
 interface MainPageProps {
   saved: SavedSessions | undefined;
 }
@@ -61,6 +63,7 @@ export function MainPage({ saved }: MainPageProps) {
           tabs={sessions.tabs}
           openTabId={sessions.openTabId}
           page={sessions.page}
+          settingsTab={sessions.settingsTab}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           hostOf={sessions.hostOf}
@@ -73,10 +76,13 @@ export function MainPage({ saved }: MainPageProps) {
           onTabAskingChange={sessions.updateAsking}
           onForkTab={sessions.forkTab}
           onOpenSkills={() => sessions.openPage('skills')}
+          onOpenUsage={() => sessions.openSettings('usage')}
+          onOpenSettings={sessions.openSettings}
           banner={
             <>
               <EarlyDevelopmentBanner />
               <UpdateBanner />
+              <UsageLimitBanner onOpenUsage={() => sessions.openSettings('usage')} />
             </>
           }
         />
