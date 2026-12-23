@@ -12,10 +12,11 @@ const LINE = { left: 'inset-y-5', right: 'inset-y-7' };
 // opens and closes, kept whole for Tailwind to find.
 const CONTENT = { left: 'left-0', right: 'right-0' };
 
-// How it opens and closes: over 300ms on a spring curve, kept whole for Tailwind to
+// How it opens and closes, or takes another sizing's width: over 300ms on a spring curve,
+// its widest with it, which the room it leaves beside it sets, kept whole for Tailwind to
 // find. With reduced motion it opens and closes at once.
 const SLIDE =
-  'transition-[width] duration-300 ease-[linear(0,0.333_12.5%,0.642_25%,0.813_37.5%,0.902_50%,0.949_62.5%,0.974_75%,0.986_87.5%,1)] motion-reduce:transition-none';
+  'transition-[width,max-width] duration-300 ease-[linear(0,0.333_12.5%,0.642_25%,0.813_37.5%,0.902_50%,0.949_62.5%,0.974_75%,0.986_87.5%,1)] motion-reduce:transition-none';
 
 // A panel whose edge you drag to resize it: its right edge, such as the sidebar's, or
 // with edge="left" its left edge, such as a side panel's (SidePanel). Its width in px
@@ -31,6 +32,11 @@ const SLIDE =
 // out past its other edge while what's beside it widens into its room, and back as it
 // opens: only then, so a drag of its edge or a window that changes width moves it at
 // once. A parent that doesn't clip it shows it sliding past that edge.
+//
+// A panel can be sized differently at times, as the chat's side panel is while it shows
+// a preview: each sizing has a storageKey of its own, under which its own width is
+// remembered, and the panel slides to the new sizing's width as it takes it, as it does
+// when it opens.
 //
 // The edge is a 12px strip centred on it. At rest it draws nothing; on hover a soft
 // 2px line fades in, from 90% to its full height, over 120ms.
@@ -55,7 +61,7 @@ export function ResizablePanel({
   storageKey,
   children,
 }: ResizablePanelProps) {
-  const sliding = PanelSlide.useSliding(open);
+  const sliding = PanelSlide.useSliding(open, storageKey);
   const panel = useRef<HTMLDivElement>(null);
   const width = PanelWidth.usePanelWidth(panel, { edge, defaultWidth, minWidth, maxWidth, roomBeside, storageKey });
   const shown = width.shown();

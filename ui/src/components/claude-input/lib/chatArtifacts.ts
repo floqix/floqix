@@ -11,8 +11,8 @@ export class ChatArtifacts {
   private static readonly SHORT_SHA = 7;
 
   // The chat's artifacts (artifacts) with a report (reported) taken in: in place of an
-  // earlier report of the same commit or pull request, which keeps its place and when it
-  // was first reported, and takes what the new report says; or else at the end.
+  // earlier report of the same commit, pull request or preview, which keeps its place and
+  // takes what the new report says (see updated); or else at the end.
   static withReport(artifacts: ReportedArtifact[], reported: ReportedArtifact) {
     const index = artifacts.findIndex((artifact) => ChatArtifacts.same(artifact, reported));
     const earlier = artifacts[index];
@@ -20,38 +20,44 @@ export class ChatArtifacts {
     return artifacts.with(index, ChatArtifacts.updated(earlier, reported));
   }
 
-  // Whether the chat's artifacts (artifacts) already hold the commit or pull request a
-  // report (reported) is of, as when Claude reports it again.
+  // Whether the chat's artifacts (artifacts) already hold the commit, pull request or
+  // preview a report (reported) is of, as when Claude reports it again.
   static has(artifacts: Artifact[], reported: Artifact) {
     return artifacts.some((artifact) => ChatArtifacts.same(artifact, reported));
   }
 
   // A name for the artifact that stays the same through every report of it, such as for
-  // React's key: a commit by its repository's folder and its hash cut short, and a pull
-  // request by its address.
+  // React's key: a commit by its repository's folder and its hash cut short, a pull
+  // request by its address, and a preview by its file.
   static keyOf(artifact: Artifact) {
     if (artifact.kind === 'commit') return `commit ${artifact.folder ?? ''} ${artifact.sha.slice(0, ChatArtifacts.SHORT_SHA)}`;
-    return `pull_request ${artifact.url}`;
+    if (artifact.kind === 'pull_request') return `pull_request ${artifact.url}`;
+    return `preview ${artifact.file}`;
   }
 
   // Whether two reports are of the same thing: the same commit, in the same repository, by
-  // its hash, which either may give cut short; or the same pull request, by its address.
+  // its hash, which either may give cut short; the same pull request, by its address; or
+  // the same preview, by its file.
   private static same(a: Artifact, b: Artifact) {
     if (a.kind === 'commit' && b.kind === 'commit') {
       return a.folder === b.folder && (a.sha.startsWith(b.sha) || b.sha.startsWith(a.sha));
     }
     if (a.kind === 'pull_request' && b.kind === 'pull_request') return a.url === b.url;
+    if (a.kind === 'preview' && b.kind === 'preview') return a.file === b.file;
     return false;
   }
 
   // An earlier report (earlier) with what a later one of the same thing says (later): the
-  // later's fields where it has them, the longer of the two hashes, and the earlier's time.
+  // later's fields where it has them, the longer of the two hashes, and the earlier's time;
+  // but a preview takes the later's time, as Claude reports a page again once it has
+  // changed it, so the time says when the page last changed, and the chat shows it anew.
   private static updated(earlier: ReportedArtifact, later: ReportedArtifact): ReportedArtifact {
     if (earlier.kind === 'commit' && later.kind === 'commit') {
       const sha = later.sha.length > earlier.sha.length ? later.sha : earlier.sha;
       return { ...earlier, ...later, sha, reportedAt: earlier.reportedAt };
     }
     if (earlier.kind === 'pull_request' && later.kind === 'pull_request') return { ...earlier, ...later, reportedAt: earlier.reportedAt };
+    if (earlier.kind === 'preview' && later.kind === 'preview') return { ...earlier, ...later };
     return earlier;
   }
 }

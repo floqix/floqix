@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Tabs } from 'radix-ui';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import type { Host, ReportedArtifact } from '@/lib/bridge';
@@ -7,15 +8,14 @@ import { ChatPerformance } from './components/ChatPerformance';
 import { SidePanelTabs } from './components/SidePanelTabs';
 import { SidePanelToggle } from './components/SidePanelToggle';
 
-// The panel's widths in px: 500 to start with, at least 340, at most 900, and never
-// leaving the chat beside it under 560.
-const DEFAULT_WIDTH = 500;
-const MIN_WIDTH = 340;
-const MAX_WIDTH = 900;
-const ROOM_BESIDE = 560;
+// How the panel is sized, in px (see PanelSizing): 500 to start with, at least 340, at
+// most 900, and never leaving the chat beside it under 560, its width kept between runs
+// under its storageKey, the same for every chat's panel.
+const LIST = { defaultWidth: 500, minWidth: 340, maxWidth: 900, roomBeside: 560, storageKey: 'chat-side-panel-width' };
 
-// Where its width is kept between runs, the same for every chat's panel.
-const WIDTH_KEY = 'chat-side-panel-width';
+// And while it shows a preview, as wide as it can be, but no wider than 1600 and leaving
+// the chat a column of 440 beside it, its width kept under a key of its own.
+const PREVIEW = { defaultWidth: 1600, minWidth: 340, maxWidth: 1600, roomBeside: 440, storageKey: 'chat-side-panel-preview-width' };
 
 // A tab's view: the whole panel, under the tabs in its corner. Both views stay in place as
 // you switch, the closed one unseen and out of reach, so a tab comes back as you left it,
@@ -27,22 +27,30 @@ const VIEW =
 // The chat's side panel, at its right, with two tabs, as the user picked from a design
 // review: Artifacts, what Claude made in the chat, its artifacts (artifacts; see
 // ArtifactList), with where the chat works, its folder (cwd), and the host it runs on, if
-// any (host), for what git says of its commits; and Performance, how the chat's session is
-// doing, empty for now (see ChatPerformance). The tabs are icons in the panel's top right
-// corner, beside its button (see SidePanelTabs), and the open one (tab) names itself in
-// the panel's title; a tab picked goes to onTabChange. The button that opens and closes
-// the panel (SidePanelToggle) sits in the chat's top right corner, 8px in. While open
-// (open), the panel takes its room from the chat rather than covering it, so the chat's
-// column stays where it is unless the panel reaches into it (see centre-column); it
-// slides in from the right edge as it opens and back out as it closes, and its left edge
-// resizes it (see ResizablePanel). A click on the button hands over to onToggle. The
-// parent it sits in is a relative row, with the chat before it, that clips what slides
-// past it.
+// any (host), for what git says of its commits and for its previews' files; and
+// Performance, how the chat's session is doing, empty for now (see ChatPerformance). The
+// tabs are icons in the panel's top right corner, beside its button (see SidePanelTabs),
+// and the open one (tab) names itself in the panel's title; a tab picked goes to
+// onTabChange. The button that opens and closes the panel (SidePanelToggle) sits in the
+// chat's top right corner, 8px in. While open (open), the panel takes its room from the
+// chat rather than covering it, so the chat's column stays where it is unless the panel
+// reaches into it (see centre-column); it slides in from the right edge as it opens and
+// back out as it closes, and its left edge resizes it (see ResizablePanel). A click on the
+// button hands over to onToggle. The parent it sits in is a relative row, with the chat
+// before it, that clips what slides past it.
+//
+// A preview opens in the Artifacts tab, in the list's place, as the user picked from a
+// design review, and the panel widens for it, leaving the chat a column beside it, and
+// slides back to its width as you go back to the list, or open Performance (see
+// PREVIEW). Each chat's panel keeps its preview open while you're in another chat, though
+// it draws pages only while the chat is the one shown (active), the panel is open and the
+// preview's tab is the one open, as each is a page of its own to keep.
 //
 // Its look: in the panel's colour, with a hairline at its left; the tabs 8px from its top,
 // as the button is, and 12px before it.
 interface ChatSidePanelProps {
   open: boolean;
+  active: boolean;
   tab: ChatUiState['sidePanelTab'];
   artifacts: ReportedArtifact[];
   cwd: string | undefined;
@@ -51,7 +59,12 @@ interface ChatSidePanelProps {
   onTabChange: (tab: ChatUiState['sidePanelTab']) => void;
 }
 
-export function ChatSidePanel({ open, tab, artifacts, cwd, host, onToggle, onTabChange }: ChatSidePanelProps) {
+export function ChatSidePanel({ open, active, tab, artifacts, cwd, host, onToggle, onTabChange }: ChatSidePanelProps) {
+  // The key of the preview open in the panel (see ChatArtifacts.keyOf), or undefined while
+  // it shows the list.
+  const [previewing, setPreviewing] = useState<string>();
+  const onArtifacts = tab === 'artifacts';
+
   // Radix hands back the value of the tab picked, which is one of the two.
   function handleValueChange(value: string) {
     onTabChange(value === 'performance' ? 'performance' : 'artifacts');
@@ -59,22 +72,21 @@ export function ChatSidePanel({ open, tab, artifacts, cwd, host, onToggle, onTab
 
   return (
     <>
-      <ResizablePanel
-        edge="left"
-        open={open}
-        defaultWidth={DEFAULT_WIDTH}
-        minWidth={MIN_WIDTH}
-        maxWidth={MAX_WIDTH}
-        roomBeside={ROOM_BESIDE}
-        storageKey={WIDTH_KEY}
-      >
+      <ResizablePanel edge="left" open={open} {...(previewing && onArtifacts ? PREVIEW : LIST)}>
         <aside aria-label="Side panel" className="relative h-full border-l border-border bg-background">
           <Tabs.Root value={tab} onValueChange={handleValueChange} className="h-full">
             <div className="absolute top-2 right-12 z-20">
               <SidePanelTabs />
             </div>
-            <Tabs.Content value="artifacts" forceMount inert={tab !== 'artifacts'} className={VIEW}>
-              <ArtifactList artifacts={artifacts} cwd={cwd} host={host} />
+            <Tabs.Content value="artifacts" forceMount inert={!onArtifacts} className={VIEW}>
+              <ArtifactList
+                artifacts={artifacts}
+                cwd={cwd}
+                host={host}
+                shown={open && active && onArtifacts}
+                previewing={previewing}
+                onPreview={setPreviewing}
+              />
             </Tabs.Content>
             <Tabs.Content value="performance" forceMount inert={tab !== 'performance'} className={VIEW}>
               <ChatPerformance />

@@ -1,8 +1,23 @@
 # ArtifactList
 
-What Claude made in the chat, its artifacts, in the side panel's Artifacts tab, under the title Artifacts: for now, the commits it made and the pull requests it opened, as Claude reports them (see "What Claude made: artifacts" in `src/components/claude-input/CLAUDE.md`). The chat keeps them with its conversation, so they're there when it opens again. Before there are any, the panel says what will show there.
+What Claude made in the chat, its artifacts, in the side panel's Artifacts tab, under the title Artifacts: the previews it made for you to look at, the commits it made and the pull requests it opened, as Claude reports them (see "What Claude made: artifacts" in `src/components/claude-input/CLAUDE.md`). The chat keeps them with its conversation, so they're there when it opens again. Before there are any, the panel says what will show there.
 
-- As the user picked from a design review, they're listed by kind: the pull requests first, each on a card with its number, whether it's open or a draft, its branches, how many of the chat's commits are on its branch, Open on GitHub and a button that copies its link; then the commits, the newest first, a line each, as git log lists them, each with a menu that opens it on GitHub once it's pushed (see `components/commit-row/CLAUDE.md`). A click on a commit's line opens it in a view of its own, in the list's place, with its whole message (see `components/commit-view/CLAUDE.md`).
-- A second report of the same commit or pull request updates it rather than adding another.
+- As the user picked from design reviews, they're listed by kind: the previews first, each on a card (see "PreviewCard" below); then the pull requests, each on a card with its number, whether it's open or a draft, its branches, how many of the chat's commits are on its branch, Open on GitHub and a button that copies its link; then the commits, the newest first, a line each, as git log lists them, each with a menu that opens it on GitHub once it's pushed (see `components/commit-row/CLAUDE.md`). A click on a commit's line opens it in a view of its own, in the list's place, with its whole message (see `components/commit-view/CLAUDE.md`), and Open on a preview's card opens it the same way (see "PreviewView" below).
+- A second report of the same commit, pull request or preview updates it rather than adding another.
 - What arrives while the chat is open lights up in the blue a renamed tab lights up in.
 - The review also showed each pull request's checks, whether it's merged or closed, and each commit's line counts and files. Claude doesn't report those: the app is to look them up with git and GitHub's `gh`, as it already asks git whether a commit is pushed, and for its whole message.
+
+## PreviewCard
+
+A preview Claude made in the chat, a page it wrote as an HTML file for you to look at, such as a mockup, on a card: a small live picture of the page, its title, when Claude made or last changed it, its file, from the chat's folder when it's in it, and Open. A click on the picture opens it too.
+
+- As the user asked, Claude reports a page it wants you to see as a preview rather than opening a window or a browser itself, so a preview can't open in the wrong session's window, and you open it when you're ready.
+- When Claude reports the same file again, once it has changed the page, the card and the open preview show the page as it now is.
+
+## PreviewView
+
+A preview's page, in the side panel, in the list's place, as the user picked from a design review: the panel widens for it, leaving the chat a column beside it, and goes back to its width with the back arrow or Escape. Reload reads the file again, and Open in browser opens it in the app your system opens pages with.
+
+- The page shows in a frame of its own that's sandboxed: its scripts and forms work, but it can't reach the app or your files. It loads what it takes from the web, such as a script or a font from a CDN, but not the files beside it, so Claude keeps a preview's styles, scripts and pictures in its file.
+- Each chat's panel keeps its preview open while you're in another chat, and draws the page again when you come back, as it draws pages only for the chat you're in, with its panel open.
+- In a chat on a host, the view says it can't show pages there yet, as the app can't read the host's files.
