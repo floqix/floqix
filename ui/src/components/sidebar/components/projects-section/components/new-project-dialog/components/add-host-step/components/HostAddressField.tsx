@@ -7,12 +7,12 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// How the app reaches a host that runs its container already, in the Add a host popup's
-// Existing host: localhost, for the container on this computer, with its label, the
-// field, and under it hint, or what's wrong with it (problem) once Add host has checked
-// it. It takes a line an older host's snippet printed too (see HostLine), but doesn't
-// ask for one, as a host's snippet now lets the app in by itself (see New host). Each
-// change goes to onChange, and ref to the field, for the popup to focus.
+// How the app reaches a host that runs its container already, in Add a container's
+// Existing container: localhost, for the container on this computer, with its label, the
+// field, and under it hint, or what's wrong with it (problem) once Add container has
+// checked it. It takes a line an older host's snippet printed too (see HostLine), but
+// doesn't ask for one, as a host's snippet now lets the app in by itself (see New
+// container). Each change goes to onChange, and ref to the field, for the popup to focus.
 interface HostAddressFieldProps {
   ref?: Ref<HTMLInputElement>;
   value: string;

@@ -1,7 +1,8 @@
 // Containers, the app's container on this computer or another, which a project's sessions
-// can run in: Add a container, from New project's Machine menu, with its check before it
-// adds one, New container's steps for setting a computer up and pairing with it, a chat in
-// a project in a container, and a project in a container the app can't reach, in the
+// can run in: New project's first step, where they run, and Add a container, from there,
+// with its check before it adds one, and the project in it that New project goes on to,
+// New container's steps for setting a computer up and pairing with it, a chat in a
+// project in a container, and a project in a container the app can't reach, in the
 // sidebar and in its chat (see ui/src/components/sidebar/components/projects-section/ and
 // the notes in its folders). The containers are stand-ins (--mock-hosts): the app's check
 // of a container, and its pairing with a new one, pass every step at once, without docker
@@ -11,6 +12,7 @@
 // Settings' In development tab, which the tests that add one turn it on in, as a developer
 // does (see FeaturesInDevelopment in ui/src/services/features-in-development/).
 import { test, type TestContext } from 'node:test';
+import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
@@ -41,16 +43,25 @@ async function hostsOn(t: TestContext, options: AppOptions = {}) {
   return app;
 }
 
-// An app with New project's Add a container popup open, on its Existing container tab,
-// started with the stand-in containers, and with options, such as a stand-in for claude,
-// with Containers turned on.
+// An app with New project open on Add a container, on its Existing container tab, started
+// with the stand-in containers, and with options, such as a stand-in for claude, with
+// Containers turned on.
 async function addingHost(t: TestContext, options: AppOptions = {}) {
   const app = await hostsOn(t, options);
   await app.click('New project');
-  await app.click({ selector: 'button', name: /This computer/ });
-  await app.click(/^Add a container/);
+  await app.click({ selector: 'button', name: /^Add a container/ });
   await app.find(EXISTING_HOST_FIELD);
   return app;
+}
+
+// Adds the app's container on this computer, localhost, from Add a container, open on
+// app's New project, which then goes on to the project in it.
+async function addLocalhost(app: App) {
+  await app.click(EXISTING_HOST_FIELD);
+  await app.type('localhost');
+  // The button holds its other states' words too, such as Connecting…, which don't show.
+  await app.click({ selector: 'button', name: /^Add container/ });
+  await app.find('Its sessions run in the container on localhost, in /workspace.');
 }
 
 // The sessions of an app with a project, Site, in a container, build-box, which the app
@@ -74,34 +85,45 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-test("Add a container…, at the end of New project's Machine menu, is greyed out, as Containers is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
+test("New project's Add a container is greyed out, as Containers is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ args: MOCK_HOSTS });
-  await app.click('New project');
+  // New project asks where a project runs while there's a container to pick.
+  const app = await offlineHost(t);
 
   // When
-  await app.click({ selector: 'button', name: /This computer/ });
+  await app.click('New project');
   await app.find('In development');
 
   // Then
   Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
 });
 
-test("Add a container…, at the end of New project's Machine menu, opens Add a container once Containers is turned on", { timeout: TIMEOUT }, async (t) => {
+test('New project asks first where the project runs: this computer, a container, or Add a container, once Containers is turned on', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await hostsOn(t);
+
+  // When
+  await app.click('New project');
+  await app.find({ selector: 'button', name: /^Add a container/ });
+
+  // Then
+  Screenshots.check({ 'hosts-where': await app.screenshot() });
+});
+
+test("Add a container, on New project's first step, goes on to its tabs, on Existing container", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await hostsOn(t);
   await app.click('New project');
-  await app.click({ selector: 'button', name: /This computer/ });
 
   // When
-  await app.click(/^Add a container/);
+  await app.click({ selector: 'button', name: /^Add a container/ });
   await app.find(EXISTING_HOST_FIELD);
 
   // Then
   Screenshots.check({ 'hosts-add': await app.screenshot() });
 });
 
-test('Add container checks that the app reaches the container, then adds it, and its row in the sidebar takes the focus', { timeout: TIMEOUT }, async (t) => {
+test('Add container checks that the app reaches the container, adds it, and goes on to the project in it, which asks only for its name', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await addingHost(t);
   await app.click(EXISTING_HOST_FIELD);
@@ -110,23 +132,33 @@ test('Add container checks that the app reaches the container, then adds it, and
   // When
   // The button holds its other states' words too, such as Connecting…, which don't show.
   await app.click({ selector: 'button', name: /^Add container/ });
-  await app.waitUntilGone('Add a container');
-  await app.find({ selector: '[data-host-row] button', name: /localhost/ });
+  await app.find('Its sessions run in the container on localhost, in /workspace.');
 
   // Then
   Screenshots.check({ 'hosts-added': await app.screenshot() });
 });
 
-test('New project in a container asks only for its name, as its sessions start in /workspace', { timeout: TIMEOUT }, async (t) => {
+test("Cancel, once Add a container has added a container, leaves the focus on the container's row in the sidebar", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await addingHost(t);
-  await app.click(EXISTING_HOST_FIELD);
-  await app.type('localhost');
-  await app.click({ selector: 'button', name: /^Add container/ });
+  await addLocalhost(app);
 
   // When
-  // The container's row, which takes the focus, says New project once the app has reached
-  // it.
+  await app.click({ selector: 'button', name: 'Cancel' });
+  // The container's row says New project once the app has reached it.
+  await app.waitForFocus({ selector: '[data-host-row] button', name: /localhost/ });
+
+  // Then
+  Screenshots.check({ 'hosts-added-row': await app.screenshot() });
+});
+
+test("A container's row opens New project in it, with the way back to where the project runs", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await addingHost(t);
+  await addLocalhost(app);
+  await app.click({ selector: 'button', name: 'Cancel' });
+
+  // When
   await app.click({ selector: '[data-host-row] button', name: /localhost/ });
   await app.find('Its sessions run in the container on localhost, in /workspace.');
 
@@ -147,7 +179,7 @@ test('New container walks through setting a computer up, starting with where the
   Screenshots.check({ 'hosts-new': await app.screenshot() });
 });
 
-test('Add container waits for the new container its snippet set up, pairs with it, and adds it', { timeout: TIMEOUT }, async (t) => {
+test('Add container waits for the new container its snippet set up, pairs with it, adds it, and goes on to the project in it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await addingHost(t);
   await app.click({ selector: '[role="tab"]', name: 'New container' });
@@ -159,8 +191,7 @@ test('Add container waits for the new container its snippet set up, pairs with i
   // When
   // The button holds its other states' words too, such as Connecting…, which don't show.
   await app.click({ selector: 'button', name: /^Add container/ });
-  await app.waitUntilGone('Add a container');
-  await app.find({ selector: '[data-host-row] button', name: /build-box/ });
+  await app.find('Its sessions run in the container on build-box, in /workspace.');
 
   // Then
   Screenshots.check({ 'hosts-paired': await app.screenshot() });
@@ -210,12 +241,9 @@ test("Retry tries to reach an offline container again, saying so while it tries,
 test("a message in a chat in a container Add a container has reached gets Claude's reply from there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await addingHost(t, { claude: [new Turn().thinking().reply('The site builds with Vite, into dist/.').lines] });
-  await app.click(EXISTING_HOST_FIELD);
-  await app.type('localhost');
-  await app.click({ selector: 'button', name: /^Add container/ });
-  // The container's row, which takes the focus, says New project once the app has reached
-  // it. New project asks for no folder there, as the project works in /workspace.
-  await app.click({ selector: '[data-host-row] button', name: /localhost/ });
+  // New project goes on to the project in the container, which asks for no folder there,
+  // as it works in /workspace.
+  await addLocalhost(app);
   await app.click('My project');
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });

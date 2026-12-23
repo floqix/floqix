@@ -7,7 +7,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `ReorderList`, in `reorder-list/`, a list whose items you drag into another order.
 - `CollapseChevron`, the arrow on something that folds away, such as the queued messages and the sidebar's headings.
 - `RenameField`, a name in the sidebar edited in place. From a design review, the user picked a light selection blue for the selected name, as a Mac shows it, rather than Windows' solid blue, and a long name that stays at its start rather than jumping to its end.
-- `menuStyles`, how the app's menus look, and in `lib/`, `tabStyles`, how its tabs across the top look, such as the Add a container popup's and the Performance page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's.
+- `menuStyles`, how the app's menus look, and in `lib/`, `tabStyles`, how its tabs across the top look, such as Add a container's, in New project, and the Performance page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's.
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.

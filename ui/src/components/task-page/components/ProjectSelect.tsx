@@ -5,7 +5,7 @@ import { MenuStyles } from '@/components/common/menuStyles';
 import type { Project } from '@/lib/bridge';
 
 // A row of the menu that's a project to pick: the app's menu row (MenuStyles.ROW), with
-// the 7% fill of what's picked on the one picked, as New project's Machine has it.
+// the 7% fill of what's picked on the one picked.
 const PICK_ROW = `${MenuStyles.ROW} ${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
 
 // The project a task is for, picked from a dropdown: No project (projectId null), which
@@ -13,11 +13,12 @@ const PICK_ROW = `${MenuStyles.ROW} ${MenuStyles.ROW_GREY} data-[state=checked]:
 // number goes to onChange. A task whose project has gone shows No project. id names the
 // button for the field's label.
 //
-// Its look is New project's Machine (MachineSelect), at a page's size: a raised grey
-// button 28px tall showing what's picked, with its 14px icon, a folder, or a folder
-// struck through for No project, and a chevron at half strength; and under it, lined up
-// with its left end, the app's menu (see menuStyles), at least as wide as the button,
-// with No project, then a line, then the projects in the sidebar's order.
+// Its look, as New project's Machine had it before New project asked first where a
+// project runs, at a page's size: a raised grey button 28px tall showing what's picked,
+// with its 14px icon, a folder, or a folder struck through for No project, and a chevron
+// at half strength; and under it, lined up with its left end, the app's menu (see
+// menuStyles), at least as wide as the button, with No project, then a line, then the
+// projects in the sidebar's order.
 interface ProjectSelectProps {
   id: string;
   projects: Project[];

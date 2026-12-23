@@ -1,9 +1,9 @@
 import type { AppKeyResult, HostCheckProblem, HostStatus, PairingRequest, Unsubscribe } from '../bridge.ts';
 
-// What the page asks of the main process about hosts: what the Add a host popup asks (see
-// AddHostDialog.main.ts), the app's own SSH public key, for the snippets that let it in to
-// a host, and checking that the app can reach a host, and pairing with a new one, a step
-// at a time, so the popup can say which is under way; and whether the app can reach each
+// What the page asks of the main process about hosts: what New project's Add a container
+// asks (see AddHostStep.main.ts), the app's own SSH public key, for the snippets that let
+// it in to a host, and checking that the app can reach a host, and pairing with a new one,
+// a step at a time, so it can say which is under way; and whether the app can reach each
 // host it has, which the sidebar and the chats show (see HostConnections in
 // hostConnections.main.ts).
 export interface HostsBridge {

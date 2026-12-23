@@ -397,8 +397,8 @@ export class Sessions {
     });
   };
 
-  // A host from the Add a host popup ({ name, address, reach }), given back with its
-  // number, for the popup that asked to pick it.
+  // A host from New project's Add a container ({ name, address, reach }), given back with
+  // its number, for New project to pick it.
   readonly addHost = ({ name, address, reach }: Pick<Host, 'name' | 'address' | 'reach'>): Host => {
     const host: Host = { id: this.hostIdSource.newId(), name: Sessions.titleFrom(name), address: address.trim(), ...(reach && { reach }) };
     this.change({ hosts: [...this.now.hosts, host] });
