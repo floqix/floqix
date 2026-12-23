@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): whether the app can reach a host, for
-// the Add a host popup (AddHostDialog), checked a step at a time, as the app will reach
-// it (see host/CLAUDE.md, at the repository's root), by what the popup was given (see
+// Add a container (AddHostStep), checked a step at a time, as the app will reach it (see
+// host/CLAUDE.md, at the repository's root), by what Existing container was given (see
 // HostLine):
 // - the app's container on this computer, in one step: docker exec -i floqix host-server
 //   connect, here (Docker), and the host server answering hello;
@@ -58,7 +58,7 @@ export class HostCheck {
   }
 
   // A step of the check named check that passes after PRETEND_MS, as on a host that
-  // answers, for an app started with --mock-hosts (see AddHostDialog.main.ts).
+  // answers, for an app started with --mock-hosts (see AddHostStep.main.ts).
   static pretend(check: string): Promise<HostCheckProblem | null> {
     return new HostCheckStep(check, HostCheck.PRETEND_MS, null, () => {}).result();
   }
