@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 import { PriorityMenu } from '@/pages/tasks-dashboard-review/components/PriorityMenu';
 import { ProjectMenu } from '@/pages/tasks-dashboard-review/components/ProjectMenu';
 import { StatusMenu } from '@/pages/tasks-dashboard-review/components/StatusMenu';

@@ -1,5 +1,5 @@
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
-import { ToolbarSearch } from '@/components/skills-page/components/ToolbarSearch';
+import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 
 // The top of the Tasks page, drawn as the Skills page's is: "Tasks" in the pages' 21px
 // heading, with how many tasks there are under it in 13px grey (count), and at its right,

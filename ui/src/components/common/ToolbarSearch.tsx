@@ -2,11 +2,11 @@ import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { Search } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 
-// The search over the Skills page's open tab, which says what it searches (label), such
-// as "Search skills": a quiet search icon, which opens a field for the words to look for
-// in the names in the list, what each is for and where it is (query, reported through
-// onQueryChange). The field stays while it has words; Escape clears it and goes back to
-// the icon.
+// The search over a page's list, such as the Skills page's open tab or the Tasks page,
+// which says what it searches (label), such as "Search skills": a quiet search icon,
+// which opens a field for the words to look for (query, reported through onQueryChange),
+// which the page finds in its list. The field stays while it has words; Escape clears it
+// and goes back to the icon.
 //
 // Its look: the quiet icon button, which turns into a 192px field with the icon inside
 // it at the left, in faint grey, 28px tall, with 8px corners and the field's 2% fill,

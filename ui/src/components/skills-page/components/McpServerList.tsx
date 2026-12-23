@@ -4,7 +4,7 @@ import { McpServerFold } from '@/components/skills-page/components/McpServerFold
 import { McpServerRow } from '@/components/skills-page/components/McpServerRow';
 import { McpServerLists } from '@/components/skills-page/lib/mcpServerLists';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // What the tab says while it has no list of yours: while claude is first asked, which
 // takes a few seconds, and when it has none.

@@ -6,7 +6,7 @@ import { PerformanceRow } from '@/components/sidebar/components/PerformanceRow';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SettingsRow } from '@/components/sidebar/components/SettingsRow';
 import { SkillsRow } from '@/components/sidebar/components/SkillsRow';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import type { DemoTasks } from '@/pages/tasks-dashboard-review/lib/demoTasks';
 import type { DemoSession } from '@/pages/tasks-dashboard-review/lib/interfaces/DemoSession';

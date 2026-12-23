@@ -13,10 +13,10 @@ import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
-import { ToolbarSearch } from './components/ToolbarSearch';
+import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import { McpServerLists } from './lib/mcpServerLists';
 import { SkillLists } from './lib/skillLists';
-import { PageButtons } from './pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // What each tab has the page say under its title, and what its search says.
 const TABS = {
