@@ -104,8 +104,10 @@ export class AppProcess {
   // The app's command line: hidden, with its data in folders, its DevTools on a port that
   // Chromium picks and prints as it starts (port 0), its page's console printed, and
   // drawing on the processor, as on GitHub's machines, which have no graphics card, as a
-  // graphics card smooths the edges of icons a little differently; then claude's
-  // stand-in and the rest of what options ask for.
+  // graphics card smooths the edges of icons a little differently; with Chromium's own
+  // stand-in for a microphone, which beeps twice a second, as GitHub's machines have none,
+  // and yours would hear the room; then claude's stand-in and the rest of what options ask
+  // for.
   private static commandLine(folders: AppFolders, options: AppOptions) {
     return [
       AppProcess.UI,
@@ -114,6 +116,7 @@ export class AppProcess {
       '--remote-debugging-port=0',
       '--enable-logging',
       '--disable-gpu',
+      '--use-fake-device-for-media-stream',
       ...AppProcess.claudeStandIn(folders, options),
       ...(options.args ?? []),
     ];
