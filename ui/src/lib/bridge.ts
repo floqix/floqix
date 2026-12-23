@@ -292,6 +292,7 @@ export type SavedPaste = { path: string; name: string; error?: undefined } | { e
 // ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------
 
 export type { ProcessReading } from './interfaces/ProcessReading.ts';
+export type { ClaudeProcessReading } from './interfaces/ClaudeProcessReading.ts';
 export type { ChannelTraffic } from './interfaces/ChannelTraffic.ts';
 export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
