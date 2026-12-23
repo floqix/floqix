@@ -218,6 +218,14 @@ export type CommitPage =
 // commit (not-found).
 export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
+// A page Claude made for you to look at, a preview, as its file holds it now (see
+// PreviewPages in artifact-list's lib/): the page's HTML (html); or why it can't be shown
+// (unavailable): there's no such file (not-found), the file isn't a page, one whose name
+// ends in .html or .htm (not-a-page), or it's bigger than the panel shows (too-big).
+export type PreviewPage =
+  | { html: string; unavailable?: undefined }
+  | { unavailable: 'not-found' | 'not-a-page' | 'too-big'; html?: undefined };
+
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
 export type { SendResult } from './interfaces/SendResult.ts';
