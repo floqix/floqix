@@ -13,4 +13,7 @@ export interface ArtifactsBridge {
   // A page Claude made for you to look at, as its file (file, a whole path) holds it now
   // (see PreviewPage).
   previewPage(file: string): Promise<PreviewPage>;
+  // Opens such a page, by its file, in the app the system opens pages with, such as the
+  // browser.
+  openPreview(file: string): Promise<void>;
 }

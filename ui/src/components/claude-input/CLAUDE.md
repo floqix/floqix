@@ -12,10 +12,11 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 ## What Claude made: artifacts
 
-As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: for now, each commit it makes and each pull request it opens. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
+As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
 
-- Claude uses the tool without asking you, as it changes nothing in the repository or on GitHub.
-- As the user asked, the app's own `harness` skill tells Claude to report each commit and pull request right after it makes them (see `plugin/CLAUDE.md` in the app's folder).
+- Claude uses the tool without asking you, as it changes nothing in the repository, on GitHub or in the file.
+- As the user asked, Claude shows you a page by reporting it as a preview, which you open from the side panel, rather than opening a window or a browser itself, which with several sessions at once left you to tell whose window was whose. The tool's own description tells Claude so.
+- As the user asked, the app's own `harness` skill tells Claude to report each commit and pull request right after it makes them, and each page it wants you to see (see `plugin/CLAUDE.md` in the app's folder).
 
 ## Commands in the background
 
@@ -53,6 +54,8 @@ Claude there can't reach this computer's files, so for now:
 - Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its popup.
 - The model and effort pickers offer what claude on this computer offers, and Default names the model this computer's Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as this computer does (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
+
+Nor can the app read the host's files yet, so the side panel lists the pages Claude previews there, but can't show them.
 
 A host signs Claude in with a sign-in of its own (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Until it has, the chat says to run `docker exec -it floqix claude` on the host, where claude itself would say to run /login, which needs a terminal.
 

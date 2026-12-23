@@ -68,6 +68,7 @@ export interface Requests {
   'artifacts:commit-page': (request: CommitRequest) => CommitPage;
   'artifacts:commit-message': (request: CommitRequest) => CommitMessageResult;
   'artifacts:preview-page': (file: string) => PreviewPage;
+  'artifacts:open-preview': (file: string) => void;
   'clipboard:write-text': (text: string) => void;
   'files:save-pasted': (type: string, bytes: Uint8Array) => SavedPaste;
   'files:open': (link: string, folder: string | null) => void;
