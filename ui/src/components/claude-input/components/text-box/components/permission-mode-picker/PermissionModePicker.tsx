@@ -34,7 +34,7 @@ export function startingPermissionMode(): PermissionMode {
 // button and grows to its edge over 150ms; the fill goes at once when the pointer
 // leaves. Pressing, or the open menu, deepens it to 7%, and hover or the open menu
 // darkens the name. The chevron turns over while the menu is open. There is no
-// focus ring.
+// focus ring. In a box too narrow for the buttons beside it, its name is cut short.
 //
 // The menu opens 6px above the button, lined up with its right edge: a white panel
 // 320px wide with 10px corners, a faint edge and a soft shadow. It fades in from 98%
@@ -69,7 +69,7 @@ export function PermissionModePicker({ mode, onChange }: PermissionModePickerPro
           type="button"
           aria-label={`Permission mode: ${current.label}`}
           title="Permission mode for the next message"
-          className="group relative isolate inline-flex h-7 min-w-0 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 text-control text-muted-foreground outline-none select-none before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:text-foreground data-[state=open]:before:inset-0 data-[state=open]:before:bg-interactive-active data-[state=open]:before:opacity-100 motion-reduce:before:inset-0 motion-reduce:before:transition-none!"
+          className="group relative isolate inline-flex h-7 min-w-0 cursor-pointer items-center gap-1 rounded-lg px-2 text-control text-muted-foreground outline-none select-none before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:text-foreground data-[state=open]:before:inset-0 data-[state=open]:before:bg-interactive-active data-[state=open]:before:opacity-100 motion-reduce:before:inset-0 motion-reduce:before:transition-none!"
         >
           <CurrentIcon
             size={14}
