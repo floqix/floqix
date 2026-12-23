@@ -74,12 +74,12 @@ A server's details remove it from Claude Code, for every session, after asking: 
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
-- A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, with a button that copies its hash.
+- A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash.
 - Under the text box: how full the context window is, a warning as your account nears its usage limit, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
-- A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
-- When a new version is out, a banner over the chat says so, with what's new. Its Update button downloads the version, then Restart to update installs it in place of the one you have and opens Floqix again, or it installs when you quit. Restart asks first while Claude is working in a chat. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
-- If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back installs the earlier version as Update does. For a version released before in-place updates came in, it opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
+- A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and each claude it runs, with what runs under it, and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
+- When a new version is out, a banner over the chat says so, with what's new. On Windows and Linux, its Update button downloads the version, then Restart to update installs it in place of the one you have and opens Floqix again, or it installs when you quit. Restart asks first while Claude is working in a chat. On a Mac, Update opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
+- If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back installs the earlier version as Update does. On a Mac, and for a version released before in-place updates came in, it opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
 - The Updates tab also says that Floqix is in early development, and its Report a problem opens a new issue on GitHub with the app's version and system filled in. An installed copy also says so in a banner over the chat, with the same link, from the first time it starts until you close it.
 
 ### Sessions on another computer (in progress)
@@ -91,7 +91,7 @@ A project can live on a host, another computer that runs its sessions in a Docke
 You need:
 
 - [Claude Code](https://github.com/anthropics/claude-code), installed and signed in. The app runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or else the one on your `PATH`, with your own sign-in and settings.
-- [Git](https://git-scm.com/), to fork sessions.
+- [Git](https://git-scm.com/), to fork sessions, and to tell when a commit is on GitHub.
 
 Then download Floqix for your system from the [latest release](https://github.com/floqix/floqix/releases/latest):
 
@@ -130,6 +130,8 @@ The app's commands run in `ui/`:
 
 Started with `--mock-claude`, as in `npm start -- --mock-claude`, every chat works with a stand-in for claude that calls no model, to try the chat at no cost.
 
+Features merged before they're finished stay off for everyone but the people building Floqix. A copy run with `npm run dev` or `npm run canary` lists them in Settings' **In development** tab, each with a switch to turn it on, as does any copy started with `--in-development`.
+
 The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a stand-in for claude that calls no model, and compare each screen they reach with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from each merge's run on each system.
 
 The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way from any computer with Docker:
@@ -154,7 +156,9 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
+- Tasks, tickets you write for Claude to work on: the sidebar has a Tasks heading for them, under Projects, with nothing in it yet.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
+- Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
 ## Acknowledgements
 

@@ -5,13 +5,16 @@ import { ProjectsSection } from './components/projects-section/ProjectsSection';
 import { SessionsSection } from './components/sessions-section/SessionsSection';
 import { SettingsRow } from './components/SettingsRow';
 import { SkillsRow } from './components/SkillsRow';
+import { TasksSection } from './components/TasksSection';
 
 // What the panel beside the sidebar shows: the chat of the session you're in, or a page
 // that one of the rows at the sidebar's foot opened in its place.
 export type Page = 'chat' | 'skills' | 'performance' | 'settings';
 
-// The sidebar: its two sections, Sessions above Projects. Sessions (SessionsSection)
-// holds the sessions in no project, and its + asks for a new one through onAddTab(null).
+// The sidebar: its three sections, Sessions, then Projects, then Tasks (TasksSection),
+// which is only its heading for now, a place kept for tasks, tickets you write for
+// Claude, which come later. Sessions (SessionsSection) holds the sessions in no project,
+// and its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them through onAddProject, onToggleProject,
 // onRenameProject and onDeleteProject; a project's + asks for a session in it through
@@ -98,6 +101,7 @@ export function Sidebar({
             onRemoveHost={onRemoveHost}
             {...listProps}
           />
+          <TasksSection />
         </div>
         <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
         <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />

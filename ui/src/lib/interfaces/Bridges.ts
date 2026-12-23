@@ -5,12 +5,14 @@ import type { ProjectsBridge } from './ProjectsBridge.ts';
 import type { HostsBridge } from './HostsBridge.ts';
 import type { SkillsBridge } from './SkillsBridge.ts';
 import type { ForksBridge } from './ForksBridge.ts';
+import type { ArtifactsBridge } from './ArtifactsBridge.ts';
 import type { ClipboardBridge } from './ClipboardBridge.ts';
 import type { FilesBridge } from './FilesBridge.ts';
 import type { AppWindowBridge } from './AppWindowBridge.ts';
 import type { PerformanceMonitorBridge } from './PerformanceMonitorBridge.ts';
 import type { UpdatesBridge } from './UpdatesBridge.ts';
 import type { EarlyDevelopmentBridge } from './EarlyDevelopmentBridge.ts';
+import type { FeaturesInDevelopmentBridge } from './FeaturesInDevelopmentBridge.ts';
 
 // Each API preload.ts gives the page, by its name on window.
 export interface Bridges {
@@ -21,10 +23,12 @@ export interface Bridges {
   hosts: HostsBridge;
   skills: SkillsBridge;
   forks: ForksBridge;
+  artifacts: ArtifactsBridge;
   clipboard: ClipboardBridge;
   files: FilesBridge;
   appWindow: AppWindowBridge;
   performanceMonitor: PerformanceMonitorBridge;
   updates: UpdatesBridge;
   earlyDevelopment: EarlyDevelopmentBridge;
+  featuresInDevelopment: FeaturesInDevelopmentBridge;
 }

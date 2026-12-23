@@ -5,12 +5,13 @@
 // by path, and takes what pagePerformance.ts measures by the fields it reads (see
 // TimedInteraction, Frame and Render below), as that file needs the page's types, which
 // Node's checks don't have.
-import type { ChannelTraffic, ProcessReading, Tab } from '../../../../lib/bridge.ts';
+import type { ChannelTraffic, ClaudeProcessReading, PerformanceReading, ProcessReading, Tab } from '../../../../lib/bridge.ts';
 import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
 import type { Frame } from './interfaces/Frame.ts';
 import type { Render } from './interfaces/Render.ts';
 import type { KeySummary } from './interfaces/KeySummary.ts';
 import type { ChannelRow } from '../interfaces/ChannelRow.ts';
+import type { ProcessRow } from '../interfaces/ProcessRow.ts';
 import { ScriptTotal } from './scriptTotal.ts';
 
 export class PerformanceStats {
@@ -137,10 +138,33 @@ export class PerformanceStats {
       .sort((a, b) => b.perSecond - a.perSecond || b.count - a.count);
   }
 
-  // How busy the app's processes were in all, as a share of the whole computer, in
-  // percent: what each used of it (see ProcessReading), added up.
-  static appCpu(processes: ProcessReading[]) {
-    return processes.reduce((sum, process) => sum + process.cpu, 0);
+  // How busy the app was in all, as of a reading, as a share of the whole computer, in
+  // percent: what its own processes and each claude it started, with what runs under it,
+  // used of it (see PerformanceReading), added up, as Task Manager counts the processes
+  // under an app. Where the claude processes couldn't be measured, its own alone.
+  static appCpu(reading: PerformanceReading) {
+    return [...reading.processes, ...(reading.claude ?? [])].reduce((sum, process) => sum + process.cpu, 0);
+  }
+
+  // The rows of the Performance page's table of processes, as of a reading (see
+  // ProcessRow): the app's own processes, in order (see processesInOrder), then each
+  // claude it started, with what runs under it, the one that holds the most memory first.
+  static processRows(reading: PerformanceReading): ProcessRow[] {
+    const own = PerformanceStats.processesInOrder(reading.processes, reading.page).map((process) => ({
+      key: String(process.pid),
+      name: PerformanceStats.processName(process, reading.page),
+      detail: `PID ${process.pid}`,
+      cpu: process.cpu,
+      memory: process.memory,
+    }));
+    const claudes = (reading.claude ?? []).toSorted((a, b) => b.memory - a.memory).map((claude) => ({
+      key: String(claude.pid),
+      name: 'claude',
+      detail: PerformanceStats.claudeDetail(claude),
+      cpu: claude.cpu,
+      memory: claude.memory,
+    }));
+    return [...own, ...claudes];
   }
 
   // What a process is, as the Performance page names it: the main process, the page, or
@@ -233,6 +257,14 @@ export class PerformanceStats {
     if (seconds < 60) return `${seconds} s ago`;
     if (seconds < 3_600) return `${Math.floor(seconds / 60)} min ago`;
     return `${Math.floor(seconds / 3_600)} h ago`;
+  }
+
+  // What the table of processes writes under a claude's name: its process ID, and how many
+  // processes run under it, when any do.
+  private static claudeDetail({ pid, processes }: ClaudeProcessReading) {
+    const under = processes - 1;
+    if (under === 0) return `PID ${pid}`;
+    return `PID ${pid}, with ${under} ${under === 1 ? 'process' : 'processes'} under it`;
   }
 
   // A key at a percentile (0.5 for the middle) of keys in all, from the slow ones' times

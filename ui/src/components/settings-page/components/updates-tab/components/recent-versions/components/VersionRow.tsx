@@ -1,5 +1,5 @@
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
-import { UpdateRow } from '@/components/settings-page/components/updates-tab/components/UpdateRow';
+import { SettingsCardRow } from '@/components/settings-page/components/SettingsCardRow';
 import { UpdateButton } from '@/components/UpdateButton';
 import type { AppRelease } from '@/lib/bridge';
 
@@ -13,7 +13,7 @@ import type { AppRelease } from '@/lib/bridge';
 // installed (installing), its button says how far that has come, whether it's older or
 // newer, as Update does.
 //
-// Its look is the Updates card's row (UpdateRow): the version in 14px with its mark in
+// Its look is the Updates card's row (SettingsCardRow): the version in 14px with its mark in
 // 12px grey after it, the day in 13px grey with What's new as a link, and a popup's
 // smaller grey button.
 interface VersionRowProps {
@@ -40,7 +40,7 @@ export function VersionRow({ release, divided, mine, skipped, older, installing,
   const day = cameOut(release.publishedAt);
 
   return (
-    <UpdateRow
+    <SettingsCardRow
       divided={divided}
       label={
         <span className="flex flex-wrap items-baseline gap-x-2">

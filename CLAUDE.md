@@ -54,6 +54,8 @@ As the user asked, people who download Floqix are told it's in early development
 
 Make a version only when the user says to: never on your own, not after a merge, and not because one seems due. A version is a git tag on `main`, `v` and three numbers, as in `v1.0.0`. If the user doesn't say which number, add one to the middle number of the newest version and make the last 0, as they asked: `v1.1.0` after `v1.0.0`, then `v1.2.0`. The newest is the first that `git tag -l 'v*' --sort=-v:refname` lists after `git fetch --tags`, as sorted as plain text, `v1.9.0` would seem newer than `v1.10.0`. Never move or delete a version's tag unless they say to. Pushing one to `origin` has GitHub publish the version, through `.github/workflows/release.yml`: the host's container image (see "Versions" in `host/CLAUDE.md`), then a release on the repository's Releases page that carries the app's installers for Windows, macOS and Linux (see "Installers" in `ui/CLAUDE.md`). If any of it fails, the version gets no release.
 
+A release of the container image, the host's, is not a version: it publishes the image alone, with no tag and no release of the app. When the user asks for one, start it as "Versions" in `host/CLAUDE.md` says.
+
 ## Scope
 
 Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.

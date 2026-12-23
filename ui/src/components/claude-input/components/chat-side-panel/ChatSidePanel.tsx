@@ -1,5 +1,5 @@
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
-import type { ReportedArtifact } from '@/lib/bridge';
+import type { Host, ReportedArtifact } from '@/lib/bridge';
 import { ArtifactList } from './components/artifact-list/ArtifactList';
 import { SidePanelToggle } from './components/SidePanelToggle';
 
@@ -14,8 +14,10 @@ const ROOM_BESIDE = 560;
 const WIDTH_KEY = 'chat-side-panel-width';
 
 // The chat's side panel, at its right, which lists what Claude made in the chat, its
-// artifacts (artifacts; see ArtifactList), and the button that opens and closes it
-// (SidePanelToggle), in the chat's top right corner, 8px in. While open (open), the panel
+// artifacts (artifacts; see ArtifactList), with where the chat works, its folder (cwd)
+// and the host it runs on, if any (host), for what git says of its commits; and the
+// button that opens and closes it (SidePanelToggle), in the chat's top right corner, 8px
+// in. While open (open), the panel
 // takes its room from the chat rather than covering it, so the chat's column stays where
 // it is unless the panel reaches into it (see centre-column); it slides in from the right
 // edge as it opens and back out as it closes, and its left edge resizes it (see
@@ -26,10 +28,12 @@ const WIDTH_KEY = 'chat-side-panel-width';
 interface ChatSidePanelProps {
   open: boolean;
   artifacts: ReportedArtifact[];
+  cwd: string | undefined;
+  host?: Host;
   onToggle: () => void;
 }
 
-export function ChatSidePanel({ open, artifacts, onToggle }: ChatSidePanelProps) {
+export function ChatSidePanel({ open, artifacts, cwd, host, onToggle }: ChatSidePanelProps) {
   return (
     <>
       <ResizablePanel
@@ -42,7 +46,7 @@ export function ChatSidePanel({ open, artifacts, onToggle }: ChatSidePanelProps)
         storageKey={WIDTH_KEY}
       >
         <aside aria-label="Side panel" className="h-full border-l border-border bg-background">
-          <ArtifactList artifacts={artifacts} />
+          <ArtifactList artifacts={artifacts} cwd={cwd} host={host} />
         </aside>
       </ResizablePanel>
       <div className="absolute top-2 right-2 z-30">

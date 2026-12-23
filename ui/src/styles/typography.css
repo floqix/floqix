@@ -140,9 +140,9 @@
      components/SetupSnippet.tsx (the shell's name over the snippet), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
-     CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it, with
-     tabular-nums) and PullRequestCard.tsx (the lines under a pull request's title,
-     its branches in font-mono). */
+     commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
+     with tabular-nums) and PullRequestCard.tsx (the lines under a pull request's
+     title, its branches in font-mono). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -157,7 +157,9 @@
      the line under the name of an option in a menu.
      In this repo: the five option files in
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
-     (what each permission mode does, under its name). */
+     (what each permission mode does, under its name), and
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
+     (why a commit's menu can't open it on GitHub yet, under the rows it greys out). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
 
@@ -293,7 +295,9 @@
      src/components/update-banner/components/WhatsNewDialog.tsx ("What's new",
      over what a newer version of the app changed), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (what Claude made in a chat, counted, under the side
-     panel's title, and the caption over each kind, font-medium). */
+     panel's title, and the caption over each kind, font-medium), and
+     src/components/settings-page/components/in-development-tab/InDevelopmentTab.tsx
+     (which copies show the tab, under its card, with the commands in font-mono). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -413,13 +417,15 @@
      popup says while it searches, and when it found nothing), and
      src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
      says when a newer version of the app is out, and its What's new), and
-     src/components/settings-page/components/UpdatesTab.tsx (what the app does
-     about updates, and the grey line under each row's words), and in the side
+     src/components/settings-page/components/: updates-tab/UpdatesTab.tsx (what
+     the app does about updates), in-development-tab/InDevelopmentTab.tsx (what
+     the features in it are) and SettingsCardRow.tsx (the grey line under a row's
+     words), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/:
      ArtifactList.tsx (what will show there, while there's nothing yet), and
-     components/CommitRow.tsx and components/PullRequestCard.tsx (a commit's title,
-     and a pull request's, font-medium). */
+     components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
+     commit's title, and a pull request's, font-medium). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -447,6 +453,8 @@
      semibold while unread),
      src/components/sidebar/components/SectionHeading.tsx (the "Sessions" and "Projects" headings,
      medium, or semibold while a session under them is unread),
+     src/components/sidebar/components/TasksSection.tsx (the "Tasks" heading
+     under them, medium),
      src/components/sidebar/components/PerformanceRow.tsx (the Performance
      row at the sidebar's foot, medium),
      src/components/sidebar/components/SkillsRow.tsx (the Skills row over it,
@@ -489,8 +497,9 @@
      in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
      the Skills page, in src/components/skills-page/components/AddSkillsDialog.tsx
      (the name of a skill a search found, medium), and on the Settings page, in
-     src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium)
-     and UpdatesTab.tsx (its heading, medium, and a row's words), and the
+     src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium),
+     SettingsCardRow.tsx (a row's words), and updates-tab/UpdatesTab.tsx and
+     in-development-tab/InDevelopmentTab.tsx (a tab's heading, medium), and the
      sidebar's Settings row,
      src/components/sidebar/components/SettingsRow.tsx (medium). */
   --text-label: 14px;

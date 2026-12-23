@@ -9,9 +9,9 @@ import type { UpdateInstall } from './UpdateInstall.ts';
 // RecentReleases); when it last looked there and heard back, in ms since 1970, or null
 // before the first look; whether its last look failed, such as while offline; whether it
 // looks by itself, as an installed copy does, or only when asked to, as a copy run from
-// source does; whether it installs a version itself, in place of the one running, as an
-// installed copy does (see UpdateInstaller), rather than open its release on GitHub; and
-// the version on its way to being installed, or null for none.
+// source does; whether it installs a version itself, in place of the one running, as a
+// copy installed on Windows or Linux does (see UpdateInstaller), rather than open its
+// release on GitHub; and the version on its way to being installed, or null for none.
 export interface UpdateStatus {
   runningVersion: string;
   found: AppUpdate | null;
