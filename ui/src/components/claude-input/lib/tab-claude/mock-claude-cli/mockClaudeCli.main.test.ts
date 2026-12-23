@@ -459,6 +459,42 @@ test('given turns, it answers each message with the next, and every message afte
   assert.deepEqual(replies(cli.printed), ['One', 'Two', 'Two']);
 });
 
+// A turn that answers at 2000, then has the stand-in exit with code 1 at 3000, as claude
+// does when it fails, before a reply at 4000 that never comes.
+const FAILING: MockMessage[] = [
+  ...saying('Started the dev server.', 2000),
+  { at: 3000, line: JSON.stringify({ type: 'exit', code: 1 }) },
+  ...saying('Never said.', 4000),
+];
+
+// A mock claude answering with FAILING, whose clock has moved past the whole turn, the
+// exit and all. Its clock moves only when the test t moves it.
+async function failed(t: TestContext) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const cli = new RecordingMockClaudeCli([], { turns: [FAILING], outputs: {} });
+  cli.write(messageLine(FIRST, 'Start the dev server'));
+  t.mock.timers.tick(3000);
+  t.mock.timers.tick(1000);
+  await settle();
+  return cli;
+}
+
+test("a turn's exit line has it exit there with its code, as claude does when it fails", async (t) => {
+  // When
+  const cli = await failed(t);
+
+  // Then
+  assert.deepEqual(cli.ended, [{ code: 1, signal: null }]);
+});
+
+test("nothing of a turn comes after its exit line, which isn't printed itself", async (t) => {
+  // When
+  const cli = await failed(t);
+
+  // Then
+  assert.deepEqual(replies(cli.printed), ['Started the dev server.']);
+});
+
 // A turn in which Claude asks the app before it edits a file, then answers once allowed.
 const ASKING: MockMessage[] = [
   {

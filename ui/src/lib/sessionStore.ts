@@ -6,8 +6,9 @@
 // Each tab's conversation is also kept here, as it is now, for a chat that starts over
 // while the app runs, such as when a change to its code is hot-loaded under npm run dev
 // (see scripts/dev.ts): it takes up its conversation where it was (see keptChat), rather
-// than as the app opened. So is what each chat has that isn't saved, its queued messages
-// and what's in its text box (see kept and keep). The tabs need no such keeping, as the
+// than as the app opened. So is what else each chat has, its queued messages, which are
+// saved with its conversation too, and what's in its text box (see kept and keep). The
+// tabs need no such keeping, as the
 // page keeps them in one Sessions all along (see
 // src/components/sidebar/services/sessions/sessions.ts).
 //
@@ -17,9 +18,10 @@
 // SessionStore.useSessionStore. It's named for what it is, as SavedSessions is the type
 // of what it reads.
 import { createContext, useContext } from 'react';
-import type { Chat, ChatMessage, SavedChat, SavedSessions } from '@/lib/bridge';
+import type { Chat, SavedSessions } from '@/lib/bridge';
 import type { OpenTabs } from './interfaces/OpenTabs';
 import type { ChatUiState } from './interfaces/ChatUiState';
+import { RestoredChats } from './restoredChats';
 
 export class SessionStore {
   // What each chat keeps besides its conversation (see ChatUiState), by its name in
@@ -43,31 +45,20 @@ export class SessionStore {
     return store;
   }
 
-  // A saved conversation's messages (chat, as saveChat kept it; none when undefined), as
-  // its chat opens with them: marked restored, so they're drawn in place rather than
-  // animated in. A conversation that was cut short (see load) gets a note under its last
-  // message that says so.
-  static restoredMessages(chat: SavedChat | undefined): ChatMessage[] {
-    const messages = (chat?.messages ?? []).map((message) => ({ ...message, restored: true }));
-    if (chat?.cutShort) {
-      messages.push({ role: 'error', text: 'The app was closed before Claude answered.', restored: true });
-    }
-    return messages;
-  }
-
   // The sessions as they were last saved: { tabs, selectedId, nextId, projects,
   // nextProjectId, hosts, nextHostId, chats }, chats being each tab's conversation by the
-  // tab's number; undefined when none are saved yet or they can't be read. A conversation
-  // that ends with a message you sent is marked cutShort when no claude run is working on
-  // it, as when the app closed before the answer came, which stopped claude. When the
-  // page reloads while the app runs, a run may still be working on it (see
-  // window.claude.runningTabs), and the chat takes it up. A main process that can't say
-  // which, such as one started before this page's code was written, runs none.
+  // tab's number, each as its chat opens with it, marked when the app was closed on
+  // Claude's work in it (see RestoredChats.opened); undefined when none are saved yet or
+  // they can't be read. When the page reloads while the app runs, Claude may still be at
+  // work on a chat, which the main process says (see window.claude.runningTabs), and the
+  // chat takes it up. A main process that can't say which, such as one started before this
+  // page's code was written, runs none.
   async load(): Promise<SavedSessions | undefined> {
     try {
       const [saved, running] = await Promise.all([window.sessions.load(), window.claude.runningTabs().catch((): number[] => [])]);
-      for (const [id, chat] of Object.entries(saved?.chats ?? {})) {
-        if (chat) chat.cutShort = chat.messages?.at(-1)?.role === 'user' && !running.includes(Number(id));
+      const chats = saved?.chats ?? {};
+      for (const [id, chat] of Object.entries(chats)) {
+        if (chat) chats[Number(id)] = RestoredChats.opened(chat, running.includes(Number(id)));
       }
       return saved;
     } catch {
@@ -86,15 +77,16 @@ export class SessionStore {
       .catch(SessionStore.reportFailure);
   }
 
-  // Saves the conversation of the tab numbered id, as ClaudeInput reports it: { messages,
-  // sessionId, context }. An image's picture isn't saved, as it lasts only as long as the
-  // page; the image shows as a file instead.
+  // Saves the conversation of the tab numbered id, as ClaudeInput reports it (see Chat). An
+  // image's picture isn't saved, in a message or a queued one, as it lasts only as long as
+  // the page; the image shows as a file instead.
   saveChat(id: number, chat: Chat) {
     this.chatsNow.set(id, chat);
     const messages = chat.messages.map((message) =>
       message.files ? { ...message, files: message.files.map(({ preview: _, ...file }) => file) } : message,
     );
-    window.sessions.saveChat(id, { ...chat, messages }).catch(SessionStore.reportFailure);
+    const queue = chat.queue?.map((message) => ({ ...message, files: message.files.map(({ preview: _, ...file }) => file) }));
+    window.sessions.saveChat(id, { ...chat, messages, ...(queue ? { queue } : {}) }).catch(SessionStore.reportFailure);
   }
 
   // The conversation of the tab numbered id as its chat last saved it while the page has

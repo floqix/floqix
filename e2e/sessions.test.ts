@@ -1,7 +1,8 @@
 // The sessions in the sidebar: a new one, renamed or deleted from its menu or its trash,
 // what each one's agent is doing, unread and seen, the notification when one is done,
 // dragging one into another place, folding the list, and the sessions coming back when
-// the app starts again (see ui/src/components/sidebar/ and the notes in its folders).
+// the app starts again, with one it closed on while Claude worked (see
+// ui/src/components/sidebar/ and the notes in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -215,6 +216,25 @@ test('the sessions and their conversations come back when the app starts again',
 
   // Then
   Screenshots.check({ 'sessions-restored': await again.screenshot() });
+});
+
+test('a session the app closed on while Claude worked comes back marked failed, saying so, with its queued message waiting', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const testing = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').reply('All 12 tests pass.').lines;
+  const first = await folders.startApp({ claude: [testing] });
+  await sendAndSettle(first, 'Check the build');
+  await first.find(/^Run the tests/);
+  await first.send('Then build it');
+  await first.waitUntilStill('Then build it');
+  await first.close();
+
+  // When
+  const again = await folders.startApp();
+  await again.find(/The messages you'd queued will go once Claude has answered your next message\.$/);
+
+  // Then
+  Screenshots.check({ 'sessions-cut-off': await again.screenshot() });
 });
 
 test("what's in the text box comes through a reload of the page", { timeout: TIMEOUT }, async (t) => {
