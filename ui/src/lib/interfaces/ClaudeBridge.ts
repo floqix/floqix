@@ -53,7 +53,8 @@ export interface ClaudeBridge {
   // Asks for all the main process has of the tab's runs, which comes as run events, for a
   // chat that's starting over to take them up.
   replayRuns(tabId: number): Promise<void>;
-  // The numbers of the tabs whose runs the main process still has.
+  // The numbers of the tabs whose runs the main process still has, or whose claude still
+  // has work under way, such as a command in the background.
   runningTabs(): Promise<number[]>;
   // The model and effort level Claude Code's settings give, and the models claude offers
   // (see ModelOptions), or undefined when it doesn't say.
