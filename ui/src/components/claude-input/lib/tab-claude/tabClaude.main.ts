@@ -722,13 +722,15 @@ export class TabClaude {
 
   // claude starts a turn by itself at once when a task in the background ends while it
   // works on none, to tell Claude of it. If it hasn't within STALL_MS, it has nothing left
-  // to tell after all, so that no longer keeps it at work (see busy).
+  // to tell after all, so that no longer keeps it at work (see busy), and it waits for
+  // the chat's next message.
   private awaitTurn() {
     if (this.current || !this.backgroundTasks.pending()) return;
     clearTimeout(this.stall);
     this.stall = setTimeout(() => {
       this.backgroundTasks.clear();
       this.tellBusy();
+      this.rest();
     }, TabClaude.STALL_MS);
   }
 
@@ -776,10 +778,12 @@ export class TabClaude {
   }
 
   // Waits for the chat's next message, and closes claude once it has waited IDLE_MS,
-  // unless it runs something in the background, which it then waits for first.
+  // unless it has work under way (see busy), such as something running in the
+  // background, which it then waits for first: the app's own close must cut nothing off,
+  // as it marks nothing failed (see gone).
   private rest() {
     clearTimeout(this.idle);
-    if (!this.ending && !this.current && !this.backgroundTasks.running()) this.idle = setTimeout(this.close, TabClaude.IDLE_MS);
+    if (!this.ending && !this.busy()) this.idle = setTimeout(this.close, TabClaude.IDLE_MS);
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
