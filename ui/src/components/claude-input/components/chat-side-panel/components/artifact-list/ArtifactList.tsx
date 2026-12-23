@@ -5,7 +5,7 @@ import type { CommitArtifact, Host, ReportedArtifact } from '@/lib/bridge';
 import { CommitRow } from './components/commit-row/CommitRow';
 import { CommitView } from './components/commit-view/CommitView';
 import { PullRequestCard } from './components/PullRequestCard';
-import { CommitViewFocus } from './lib/commitViewFocus';
+import { ArtifactViewFocus } from './lib/artifactViewFocus';
 import { NewArrivals } from './lib/newArrivals';
 
 // count things of a kind (noun), as "1 commit" or "3 commits", or nothing for none.
@@ -25,7 +25,7 @@ function counted(count: number, noun: string) {
 // A click on a commit's line opens the commit's own view in the list's place, as the user
 // picked from a design review (see CommitView), whose arrows step to the newer and older
 // commits, and whose back arrow goes back to the list, as it was left, with the focus on
-// the commit's line (see CommitViewFocus).
+// the commit's line (see ArtifactViewFocus).
 //
 // What git says of a commit, such as whether it's pushed and its whole message, it's
 // asked in the commit's repository: the folder Claude gave with it, when it gave one, else
@@ -46,7 +46,7 @@ interface ArtifactListProps {
 
 export function ArtifactList({ artifacts, cwd, host }: ArtifactListProps) {
   const arrivals = NewArrivals.useNewArrivals(artifacts.map((artifact) => ChatArtifacts.keyOf(artifact)));
-  const focus = CommitViewFocus.useCommitViewFocus();
+  const focus = ArtifactViewFocus.useArtifactViewFocus();
   // The key of the commit whose own view is open (see ChatArtifacts.keyOf), or undefined
   // while the list shows.
   const [shown, setShown] = useState<string>();
@@ -73,7 +73,7 @@ export function ArtifactList({ artifacts, cwd, host }: ArtifactListProps) {
   }
 
   function back() {
-    if (shown) focus.toLine(shown);
+    if (shown) focus.toOpener(shown);
     setShown(undefined);
   }
 
@@ -124,7 +124,7 @@ export function ArtifactList({ artifacts, cwd, host }: ArtifactListProps) {
                           folders={foldersOf(commit)}
                           host={host?.name}
                           arrived={arrivals.arrived(key)}
-                          lineRef={focus.lineRef(key)}
+                          lineRef={focus.openerRef(key)}
                           onOpen={() => open(commit)}
                         />
                       </li>
