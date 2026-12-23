@@ -3,6 +3,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Task } from '@/lib/bridge';
+import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { TaskRow } from './components/TaskRow';
 
 // The sidebar's Tasks section, under Projects: the tasks (tasks), each written down for
@@ -16,6 +17,10 @@ import { TaskRow } from './components/TaskRow';
 // Each task is a row (TaskRow), which opens the task's page through onOpenTask(id), and
 // whose trash deletes the task, after asking, through onDeleteTask(id). The row of the
 // task whose page is open (openTaskId) is selected.
+//
+// As the user asked, tasks are a feature in development (see FeaturesInDevelopment.TASKS):
+// until Tasks is turned on in Settings' In development tab, the sidebar has no Tasks
+// section at all, and it comes and goes at once as its switch is flipped.
 interface TasksSectionProps {
   tasks: Task[];
   openTaskId: number | null;
@@ -25,6 +30,7 @@ interface TasksSectionProps {
 }
 
 export function TasksSection({ tasks, openTaskId, onAddTask, onOpenTask, onDeleteTask }: TasksSectionProps) {
+  const features = FeaturesInDevelopment.useFeaturesInDevelopment();
   const fold = SectionFold.useSectionFold('tasks', tasks, openTaskId);
   const open = fold.isOpen();
 
@@ -35,6 +41,8 @@ export function TasksSection({ tasks, openTaskId, onAddTask, onOpenTask, onDelet
   function handleAdd() {
     onAddTask();
   }
+
+  if (!features.isOn(FeaturesInDevelopment.TASKS.id)) return null;
 
   return (
     <section aria-label="Tasks" className="flex shrink-0 flex-col">

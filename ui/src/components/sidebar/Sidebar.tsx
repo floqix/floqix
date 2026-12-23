@@ -14,8 +14,9 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'task';
 // The sidebar: its three sections, Sessions, then Projects, then Tasks (TasksSection),
 // which holds the tasks, each written down for Claude, opens a task's page through
 // onOpenTask(id), the one whose page is open being openTaskId, and adds and deletes them
-// through onAddTask and onDeleteTask. Sessions (SessionsSection) holds the sessions in no
-// project, and its + asks for a new one through onAddTab(null).
+// through onAddTask and onDeleteTask. It shows only while Tasks, a feature in
+// development, is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
+// the sessions in no project, and its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them through onAddProject, onToggleProject,
 // onRenameProject and onDeleteProject; a project's + asks for a session in it through
