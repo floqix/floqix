@@ -5,6 +5,7 @@ import type { ProjectsBridge } from './ProjectsBridge.ts';
 import type { HostsBridge } from './HostsBridge.ts';
 import type { SkillsBridge } from './SkillsBridge.ts';
 import type { ForksBridge } from './ForksBridge.ts';
+import type { ArtifactsBridge } from './ArtifactsBridge.ts';
 import type { ClipboardBridge } from './ClipboardBridge.ts';
 import type { FilesBridge } from './FilesBridge.ts';
 import type { AppWindowBridge } from './AppWindowBridge.ts';
@@ -22,6 +23,7 @@ export interface Bridges {
   hosts: HostsBridge;
   skills: SkillsBridge;
   forks: ForksBridge;
+  artifacts: ArtifactsBridge;
   clipboard: ClipboardBridge;
   files: FilesBridge;
   appWindow: AppWindowBridge;

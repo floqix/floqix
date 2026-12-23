@@ -11,7 +11,8 @@ import type { ModelOptions } from './ModelOptions.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, PairingRequest, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
+import type { AppKeyResult, CommitPage, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, PairingRequest, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
+import type { CommitPageRequest } from './CommitPageRequest.ts';
 import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
@@ -61,6 +62,7 @@ export interface Requests {
   'skills:load-system-mcp-servers': () => McpServer[];
   'forks:make-worktree': (folder: string | null) => MadeWorktree;
   'forks:remove-worktree': (folder: string) => void;
+  'artifacts:commit-page': (request: CommitPageRequest) => CommitPage;
   'clipboard:write-text': (text: string) => void;
   'files:save-pasted': (type: string, bytes: Uint8Array) => SavedPaste;
   'files:open': (link: string, folder: string | null) => void;

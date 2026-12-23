@@ -96,6 +96,10 @@ expose('forks', {
   removeWorktree: invoke('forks:remove-worktree'),
 });
 
+expose('artifacts', {
+  commitPage: invoke('artifacts:commit-page'),
+});
+
 expose('clipboard', {
   writeText: invoke('clipboard:write-text'),
 });

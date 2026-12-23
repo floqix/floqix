@@ -26,6 +26,7 @@ import { ExternalLinks } from './src/lib/externalLinks.main.ts';
 import './src/components/claude-input/ClaudeInput.main.ts';
 import './src/components/claude-input/components/text-box/TextBox.main.ts';
 import './src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.main.ts';
+import './src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/CommitRow.main.ts';
 import './src/components/common/copy-button/CopyButton.main.ts';
 import './src/components/performance-monitor/PerformanceMonitor.main.ts';
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.main.ts';
