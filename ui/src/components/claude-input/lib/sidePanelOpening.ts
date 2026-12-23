@@ -11,8 +11,9 @@ type SidePanelState = ChatUiState['sidePanel'] | undefined;
 
 // How a chat's side panel opens and closes (see ChatSidePanel): as you open and close it,
 // with its button or Ctrl+Shift+B, and, as the user picked from a design review, by itself
-// as a new commit or pull request Claude reports in the chat arrives, until you close it.
-// Once you have, it stays as you left it, and what Claude makes after that waits in it.
+// as a new commit, pull request or preview Claude reports in the chat arrives, until you
+// close it. Once you have, it stays as you left it, and what Claude makes after that waits
+// in it.
 export class SidePanelOpening {
   // Whether the panel (panel) is open.
   static isOpen(panel: SidePanelState) {
@@ -26,8 +27,8 @@ export class SidePanelOpening {
   }
 
   // The panel (panel) once Claude reports something (reported) in a chat whose artifacts
-  // were artifacts: open, when it's a commit or pull request the chat didn't have and you
-  // haven't closed the panel, and as it was otherwise.
+  // were artifacts: open, when it's a commit, pull request or preview the chat didn't have
+  // and you haven't closed the panel, and as it was otherwise.
   static withReport(panel: SidePanelState, artifacts: Artifact[], reported: Artifact): SidePanelState {
     if (panel === 'closed' || ChatArtifacts.has(artifacts, reported)) return panel;
     return 'open';

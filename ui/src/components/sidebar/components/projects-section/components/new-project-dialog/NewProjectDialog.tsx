@@ -1,8 +1,9 @@
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
-import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { Host, Project } from '@/lib/bridge';
-import { AddHostDialog } from './components/add-host-dialog/AddHostDialog';
-import { MachineSelect } from './components/MachineSelect';
+import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
+import { AddHostStep } from './components/add-host-step/AddHostStep';
+import { MachineList } from './components/MachineList';
 import type { Problems } from './lib/Problems';
 
 // The longest name a project takes, in characters, as long as a tab's (see RenameField).
@@ -31,35 +32,52 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// The popup the Projects heading's + opens, while open is set, to add a project: the
-// machine it's on (MachineSelect), this computer to start with, or the app's container
-// on a host, numbered initialHostId when it opens from that container's row, or another
-// of the hosts' containers (hosts), then its name, and on this computer the folder it's in.
+// What a step holds, under the title: a column that keeps to the popup's height, fading
+// in over 150ms when the popup goes on to it, as it doesn't when it opens on it. Kept
+// whole for Tailwind to find.
+const STEP = 'flex min-h-0 flex-col';
+const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 motion-reduce:animate-none';
+
+// Where the popup is: where the project's sessions run (machine), adding a container for
+// them (container), or the project's name and, on this computer, its folder (project).
+type Step = 'machine' | 'container' | 'project';
+
+// The popup the Projects heading's + opens, while open is set, to add a project, in steps,
+// as the user picked in a design review. It starts with where the project's sessions run
+// (MachineList): This computer, the app's container on one of the hosts (hosts), or Add a
+// container, which goes on to adding one (AddHostStep), and once that has reached the
+// container, on to the project in it, as if it had been picked. Picking a machine goes on
+// to the project's name, and on this computer the folder it's in. While there's nowhere to
+// run it but this computer, as no container has been added and Containers is off (see
+// FeaturesInDevelopment.HOSTS), it opens straight on the name and folder, as it asks
+// nothing of the machine. It opens on the name in the container on the host numbered
+// initialHostId when it opens from that container's row.
 //
 // On this computer, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty,
 // names the project after the folder. In a container, the popup is titled New project on
 // the container, and asks for no folder, as the user asked: the project works in
-// /workspace there (CONTAINER_FOLDER). Picking Add a container… for the machine opens the
-// Add a container popup (AddHostDialog) over this one, which checks that the app can
-// reach the container. Once it has, the host goes to onAddHost, and both popups close, as
-// the user asked, with focus going to focusOnHostAdded, the container's row in the
-// sidebar.
+// /workspace there (CONTAINER_FOLDER). A container Add a container reaches goes to
+// onAddHost at once, as the step says, and is picked.
 //
 // Create project, or Enter in a field, checks there's a name, and on this computer that
 // the folder is there, and then hands the project to onCreate({ name, path, hostId }),
 // path being the folder's full path and hostId the host's number, or none for this
-// computer; otherwise it says under the field what's wrong, until that field changes.
-// Cancel, the ✕, Escape or a click outside close it through onOpenChange(false). It opens
-// empty, on this computer, with the name's field focused. Once it has handed over a
-// project, which starts with a session of its own (see Sessions), focus goes to that
-// session's text box as it closes, as the user asked, rather than back to the + that
-// opened it.
+// computer; otherwise it says under the field what's wrong, until that field changes. A
+// step after where it runs has a back arrow before its title, as a popup over another has
+// (see Dialog), which goes back there, keeping the name, as Escape and a click outside do,
+// and Back in Add a container. Cancel, the ✕, and Escape or a click outside where it runs
+// close it through onOpenChange(false). The keyboard goes to the first row or field of
+// each step as it shows. Once it has handed over a project, which starts with a session of
+// its own (see Sessions), focus goes to that session's text box as it closes, as the user
+// asked, rather than back to the + that opened it; when it closes without one after Add a
+// container has added a container, focus goes to focusOnHostAdded, that container's row in
+// the sidebar.
 //
-// It is the app's popup (Dialog), 560px wide, titled New project. Over its fields is the
-// Machine row, the label at the left and the button at the right. The fields are 20px
-// apart, 20px in from the panel's sides; Cancel and the near-black Create project sit at
-// the bottom right, 8px apart.
+// It is the app's popup (Dialog), 560px wide, titled New project, or for the container
+// step, Add a container. The fields are 20px apart, 20px in from the panel's sides; Cancel
+// and the near-black Create project sit at the bottom right, 8px apart, and where its
+// sessions run has Cancel alone.
 interface NewProjectDialogProps {
   open: boolean;
   hosts: Host[];
@@ -71,7 +89,16 @@ interface NewProjectDialogProps {
 }
 
 export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
-  // The host the project's folder is on, by its number, or undefined for this computer.
+  const features = FeaturesInDevelopment.useFeaturesInDevelopment();
+  const canAddHost = features.isOn(FeaturesInDevelopment.HOSTS.id);
+  // Whether it asks where the project's sessions run: while there's anywhere to run them
+  // but this computer.
+  const asksWhere = hosts.length > 0 || canAddHost;
+  const [step, setStep] = useState<Step>('project');
+  // Whether it has gone on from the step it opened on, which then fades in.
+  const [stepped, setStepped] = useState(false);
+  // The host whose container the project is in, by its number, or undefined for this
+  // computer.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const [name, setName] = useState('');
   const [folder, setFolder] = useState('');
@@ -81,11 +108,12 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   // Whether it has handed over a project, which sends focus to the project's first
   // session as it closes (see above).
   const [created, setCreated] = useState(false);
-  const [addingHost, setAddingHost] = useState(false);
-  // Whether it closed as Add a container added one, which sends focus to its row.
-  const [hostAdded, setHostAdded] = useState(false);
+  // The host whose container Add a container added while it was open, if any, which
+  // focus goes to should it close without a project.
+  const [addedHostId, setAddedHostId] = useState<number | undefined>(undefined);
+  const firstMachineRef = useRef<HTMLButtonElement>(null);
+  const addressRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const machineId = useId();
   const nameId = useId();
   const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
@@ -93,27 +121,77 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
+    setStep(initialHostId === undefined && asksWhere ? 'machine' : 'project');
+    setStepped(false);
     setHostId(initialHostId);
     setName('');
     setFolder('');
     setProblems({});
     setChecking(false);
     setCreated(false);
-    setHostAdded(false);
+    setAddedHostId(undefined);
   }, [open]);
 
+  // As it goes on to another step, the keyboard goes to that step's first row or field.
+  useEffect(() => {
+    if (open) firstOfStep().current?.focus();
+  }, [step]);
+
+  // The first row or field of the step it's on: This computer, Existing container's
+  // address, or the name.
+  function firstOfStep(): RefObject<HTMLElement | null> {
+    if (step === 'machine') return firstMachineRef;
+    if (step === 'container') return addressRef;
+    return nameRef;
+  }
+
+  function goTo(next: Step) {
+    setStep(next);
+    setStepped(true);
+  }
+
+  function close() {
+    onOpenChange(false);
+  }
+
+  // Escape, a click outside and the back arrow go back to where the project's sessions
+  // run, from a step after it, and otherwise close the popup.
+  function handleOpenChange(next: boolean) {
+    if (!next && asksWhere && step !== 'machine') goTo('machine');
+    else onOpenChange(next);
+  }
+
   // A folder on one machine means nothing on another, so it goes with the machine.
-  function handleMachineChange(next: number | undefined) {
+  function pickMachine(next: number | undefined) {
+    if (next === hostId) return;
     setHostId(next);
     setFolder('');
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
-  function handleAddHost(added: Pick<Host, 'name' | 'address' | 'reach'>) {
-    setHostAdded(true);
-    setAddingHost(false);
-    onAddHost(added);
-    onOpenChange(false);
+  function handlePick(next: number | undefined) {
+    pickMachine(next);
+    goTo('project');
+  }
+
+  function handleAddContainer() {
+    goTo('container');
+  }
+
+  function handleBack() {
+    goTo('machine');
+  }
+
+  // A container Add a container has reached is added at once, and picked, so it stays
+  // added however the popup goes on.
+  function handleHostAdded(reached: Pick<Host, 'name' | 'address' | 'reach'>) {
+    const added = onAddHost(reached);
+    setAddedHostId(added.id);
+    pickMachine(added.id);
+  }
+
+  function handleHostContinue() {
+    goTo('project');
   }
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
@@ -156,30 +234,50 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
     onCreate(host ? { name: trimmed, path, hostId: host.id } : { name: trimmed, path });
   }
 
+  let title = host ? `New project on ${host.name}` : 'New project';
+  let description = host
+    ? `Its sessions run in the container on ${host.name}, in ${CONTAINER_FOLDER}.`
+    : 'Its sessions work in its folder, as if Claude Code were started there.';
+  if (step === 'machine') {
+    title = 'New project';
+    description = "Its sessions run on this computer, or in the app's container, on this computer or another.";
+  } else if (step === 'container') {
+    title = 'Add a container';
+    description = "The app's container, on this computer or another, for your projects' sessions.";
+  }
+  const stepLook = stepped ? STEP_FADING_IN : STEP;
+
   return (
-    <>
-      <Dialog
-        open={open}
-        onOpenChange={onOpenChange}
-        title={host ? `New project on ${host.name}` : 'New project'}
-        description={
-          host
-            ? `Its sessions run in the container on ${host.name}, in ${CONTAINER_FOLDER}.`
-            : 'Its sessions work in its folder, as if Claude Code were started there.'
-        }
-        wide
-        focusOnOpen={nameRef}
-        focusPromptOnClose={created}
-        focusOnClose={hostAdded ? focusOnHostAdded : undefined}
-      >
-        <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
+    <Dialog
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={title}
+      description={description}
+      wide
+      back={asksWhere && step !== 'machine'}
+      onCloseBoth={close}
+      focusOnOpen={firstOfStep()}
+      focusPromptOnClose={created}
+      focusOnClose={addedHostId !== undefined && !created ? focusOnHostAdded : undefined}
+    >
+      {step === 'machine' && (
+        <div key="machine" className={stepLook}>
+          <MachineList hosts={hosts} canAddHost={canAddHost} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddContainer} />
+          <div className="flex shrink-0 items-center justify-end gap-2 p-4 pt-3">
+            <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {step === 'container' && (
+        <div key="container" className={stepLook}>
+          <AddHostStep addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
+        </div>
+      )}
+      {step === 'project' && (
+        <form key="project" onSubmit={handleSubmit} noValidate className={stepLook}>
           <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-2">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor={machineId} className={LABEL}>
-                Machine
-              </label>
-              <MachineSelect id={machineId} hosts={hosts} hostId={hostId} onChange={handleMachineChange} onAddHost={() => setAddingHost(true)} />
-            </div>
             <div className="flex flex-col gap-2">
               <label htmlFor={nameId} className={LABEL}>
                 Name
@@ -231,18 +329,15 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
             )}
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
-            <DialogClose asChild>
-              <button type="button" className={DIALOG_BUTTONS.secondary}>
-                Cancel
-              </button>
-            </DialogClose>
+            <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>
+              Cancel
+            </button>
             <button type="submit" disabled={checking} className={DIALOG_BUTTONS.primary}>
               Create project
             </button>
           </div>
         </form>
-      </Dialog>
-      <AddHostDialog open={addingHost} onOpenChange={setAddingHost} onAdd={handleAddHost} returnFocusTo={nameRef} focusOnAdd={focusOnHostAdded} />
-    </>
+      )}
+    </Dialog>
   );
 }

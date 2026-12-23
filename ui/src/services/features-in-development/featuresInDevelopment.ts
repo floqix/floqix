@@ -17,13 +17,14 @@ import { SwitchedOnFeatures } from './switchedOnFeatures';
 
 export class FeaturesInDevelopment {
   // Containers, the app's container on this computer or another, which a project's
-  // sessions run in, as the user asked: until it's on, New project's Add a container… is
-  // greyed out (see MachineSelect). Containers already added work either way. Its id
+  // sessions run in, as the user asked: until it's on, New project's Add a container, on
+  // its first step, is greyed out, and New project skips that step while no container has
+  // been added (see NewProjectDialog). Containers already added work either way. Its id
   // keeps the name the code gives them, hosts, so a switch turned on before stays on.
   static readonly HOSTS: FeatureInDevelopment = {
     id: 'hosts',
     name: 'Containers',
-    what: "Add a container from New project's Machine list, to run a project's sessions in the app's container, on this computer or another.",
+    what: "Add a container from New project, to run a project's sessions in the app's container, on this computer or another.",
   };
 
   // Tasks, tickets you write for Claude, as the user asked: until it's on, the sidebar has
