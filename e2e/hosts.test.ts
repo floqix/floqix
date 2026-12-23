@@ -6,7 +6,10 @@
 // The hosts are stand-ins (--mock-hosts): the app's check of a host, and its pairing with
 // a new one, pass every step at once, without docker or ssh, and a host it has checked or
 // paired with connects, while any other stays offline. A chat on a host works with the
-// stand-in for claude, as any chat in the tests does.
+// stand-in for claude, as any chat in the tests does. Adding hosts is a feature in
+// development, off until it's turned on in Settings' In development tab, which the tests
+// that add one turn it on in, as a developer does (see FeaturesInDevelopment in
+// ui/src/services/features-in-development/).
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
@@ -17,13 +20,30 @@ const TIMEOUT = 300_000;
 
 const MOCK_HOSTS = ['--mock-hosts'];
 
+// The stand-in hosts, and Settings' In development tab, which a copy run as the tests run
+// it shows only when it's asked to.
+const MOCK_HOSTS_IN_DEVELOPMENT = [...MOCK_HOSTS, '--in-development'];
+
 // Existing host's field, which takes localhost.
 const EXISTING_HOST_FIELD = { selector: 'input', name: 'localhost' };
 
+// An app started with the stand-in hosts, and with options, such as a stand-in for claude,
+// with Hosts turned on in Settings' In development tab, then back on the chat it opened on.
+async function hostsOn(t: TestContext, options: AppOptions = {}) {
+  const app = await AppFolders.make(t).startApp({ ...options, args: MOCK_HOSTS_IN_DEVELOPMENT });
+  await app.click({ selector: 'button', name: 'Settings' });
+  await app.click({ selector: 'button', name: 'In development' });
+  await app.click({ selector: '[role="switch"]', name: 'Hosts' });
+  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Hosts' });
+  await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
+  await app.waitUntilGone({ selector: 'button', name: 'In development' });
+  return app;
+}
+
 // An app with New project's Add a host popup open, on its Existing host tab, started with
-// the stand-in hosts, and with options, such as a stand-in for claude.
+// the stand-in hosts, and with options, such as a stand-in for claude, with Hosts turned on.
 async function addingHost(t: TestContext, options: AppOptions = {}) {
-  const app = await AppFolders.make(t).startApp({ ...options, args: MOCK_HOSTS });
+  const app = await hostsOn(t, options);
   await app.click('New project');
   await app.click({ selector: 'button', name: /This computer/ });
   await app.click(/^Add a host/);
@@ -52,9 +72,22 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-test("Add a host…, at the end of New project's Machine menu, opens Add a host", { timeout: TIMEOUT }, async (t) => {
+test("Add a host…, at the end of New project's Machine menu, is greyed out, as Hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ args: MOCK_HOSTS });
+  await app.click('New project');
+
+  // When
+  await app.click({ selector: 'button', name: /This computer/ });
+  await app.find('In development');
+
+  // Then
+  Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
+});
+
+test("Add a host…, at the end of New project's Machine menu, opens Add a host once Hosts is turned on", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await hostsOn(t);
   await app.click('New project');
   await app.click({ selector: 'button', name: /This computer/ });
 
