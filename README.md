@@ -67,6 +67,8 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or can't connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits and pull requests through.
 
+A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings comes out of them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
+
 ![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with what it's for, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 
 ### And more
@@ -152,7 +154,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
-- Adding, removing and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
+- Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
 
 ## Acknowledgements
 
