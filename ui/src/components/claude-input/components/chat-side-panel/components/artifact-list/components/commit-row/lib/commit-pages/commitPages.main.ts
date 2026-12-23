@@ -5,9 +5,8 @@
 // page on that remote's site (see CommitWebAddress). git moves its copy of a remote's
 // branch as it pushes to it, so this needs no network, and a commit shows as pushed from
 // the moment git push is done.
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import type { CommitPage } from '../../../../../../../../../../lib/bridge.ts';
+import { RepositoryGit } from '../../../../lib/repositoryGit.main.ts';
 import { CommitWebAddress } from './commitWebAddress.main.ts';
 
 export class CommitPages {
@@ -15,25 +14,16 @@ export class CommitPages {
   // repository it was cloned from.
   private static readonly ORIGIN = 'origin';
 
-  // How long git may take to answer, in ms, before the commit counts as not found: far
-  // longer than looking through a repository's remote branches takes, and short enough
-  // that a stuck git never leaves a menu waiting for good.
-  private static readonly TIME_LIMIT_MS = 10_000;
-
-  // The variables that would point git at another repository or index than the folder it
-  // runs in, as a git hook, or a terminal the app was started from, can set.
-  private static readonly REPOSITORY_VARIABLES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR', 'GIT_PREFIX'];
-
   // Where the commit whose hash is sha, in full or cut short, is on the web, as git says in
   // the first of folders that's there (see CommitPage): on the site of a remote whose
   // branch holds it, origin's when several do; not found when no folder is there, or when
-  // git can't find the commit or isn't installed.
+  // git can't find the commit, isn't installed or takes too long (see RepositoryGit).
   static async find(sha: string, folders: string[]): Promise<CommitPage> {
-    const folder = folders.find((each) => fs.existsSync(each));
+    const folder = RepositoryGit.firstFolderThere(folders);
     if (!folder) return { unavailable: 'not-found' };
     try {
       const [hash, remotes] = await Promise.all([
-        CommitPages.git(folder, ['rev-parse', '--verify', '--quiet', `${sha}^{commit}`]),
+        RepositoryGit.run(folder, ['rev-parse', '--verify', '--quiet', `${sha}^{commit}`]),
         CommitPages.remoteAddresses(folder),
       ]);
       const pages = CommitPages.pagesOn(remotes, hash);
@@ -51,7 +41,7 @@ export class CommitPages {
   // "origin	https://github.com/acme/webapp.git (fetch)".
   private static async remoteAddresses(folder: string) {
     const addresses = new Map<string, string>();
-    for (const line of (await CommitPages.git(folder, ['remote', '-v'])).split(/\r?\n/)) {
+    for (const line of (await RepositoryGit.run(folder, ['remote', '-v'])).split(/\r?\n/)) {
       const fetched = /^(\S+)\t(.+) \(fetch\)$/.exec(line);
       if (fetched?.[1] && fetched[2]) addresses.set(fetched[1], fetched[2]);
     }
@@ -73,22 +63,7 @@ export class CommitPages {
   // Which of the remotes named names have a branch, as git last saw it, that holds the
   // commit with the full hash hash.
   private static async remotesHolding(folder: string, hash: string, names: string[]) {
-    const branches = (await CommitPages.git(folder, ['for-each-ref', '--contains', hash, '--format=%(refname)', 'refs/remotes/'])).split(/\r?\n/);
+    const branches = (await RepositoryGit.run(folder, ['for-each-ref', '--contains', hash, '--format=%(refname)', 'refs/remotes/'])).split(/\r?\n/);
     return names.filter((name) => branches.some((branch) => branch.startsWith(`refs/remotes/${name}/`)));
-  }
-
-  // Runs git with args in folder, without the variables that would point it elsewhere,
-  // and resolves with what it printed, trimmed; or rejects when it fails, doesn't start,
-  // or takes longer than its time limit, when it's stopped.
-  private static git(folder: string, args: string[]) {
-    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !CommitPages.REPOSITORY_VARIABLES.includes(name.toUpperCase())));
-    return new Promise<string>((resolve, reject) => {
-      const child = spawn('git', args, { cwd: folder, env, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout: CommitPages.TIME_LIMIT_MS });
-      let output = '';
-      child.stdout.setEncoding('utf8');
-      child.stdout.on('data', (chunk: string) => (output += chunk));
-      child.on('error', reject);
-      child.on('close', (code) => (code === 0 ? resolve(output.trim()) : reject(new Error(`git ${args[0]} exited with code ${code}`))));
-    });
   }
 }
