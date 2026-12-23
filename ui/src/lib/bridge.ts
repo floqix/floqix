@@ -33,6 +33,7 @@ import type { UserMessage } from './interfaces/UserMessage.ts';
 export type { Project } from './interfaces/Project.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
+export type { Task } from './interfaces/Task.ts';
 
 // A tab as it's saved, without whether its agent is working or asking (see
 // SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you

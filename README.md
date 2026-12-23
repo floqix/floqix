@@ -73,6 +73,7 @@ A server's details remove it from Claude Code, for every session, after asking: 
 
 ### And more
 
+- Write tasks down for Claude under the sidebar's Tasks heading. Its + opens a new task's page in the chat's place, with its name, its description and the project it's for, or none for a session under Sessions, all kept as you type. Claude doesn't work on tasks yet.
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
 - A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. A click on a commit opens it in the panel with its whole message, which the app reads with git, and arrows step to the next. The panel opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
 - Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
@@ -157,7 +158,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
-- Tasks, tickets you write for Claude to work on: the sidebar has a Tasks heading for them, under Projects, with nothing in it yet.
+- Claude working on tasks: for now, a task under the sidebar's Tasks heading is only written down, with its name, description and project.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
