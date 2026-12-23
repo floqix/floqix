@@ -82,7 +82,7 @@ A server's details remove it from Claude Code, for every session, after asking: 
 - When a new version is out, a banner over the chat says so, with what's new. On Windows and Linux, its Update button downloads the version, then Restart to update installs it in place of the one you have and opens Floqix again, or it installs when you quit. Restart asks first while Claude is working in a chat. On a Mac, Update opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
 - If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back installs the earlier version as Update does. On a Mac, and for a version released before in-place updates came in, it opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
 - The Updates tab also says that Floqix is in early development, and its Report a problem opens a new issue on GitHub with the app's version and system filled in. An installed copy also says so in a banner over the chat, with the same link, from the first time it starts until you close it.
-- The Settings page's In development tab lists the features still being built, now containers and tasks. They may not fully work yet, so each stays off until you turn it on.
+- The Settings page's In development tab lists the features still being built. They may not fully work yet, so each stays off until you turn it on.
 
 ### Sessions in a container (in progress)
 
