@@ -16,10 +16,19 @@ import type { FeatureInDevelopment } from '@/lib/interfaces/FeatureInDevelopment
 import { SwitchedOnFeatures } from './switchedOnFeatures';
 
 export class FeaturesInDevelopment {
+  // Hosts, other computers a project's sessions run on, as the user asked: until it's on,
+  // New project's Add a host… is greyed out (see MachineSelect). Hosts already added work
+  // either way.
+  static readonly HOSTS: FeatureInDevelopment = {
+    id: 'hosts',
+    name: 'Hosts',
+    what: "Add a host from New project's Machine list, to run a project's sessions on another computer.",
+  };
+
   // Each feature merged before it's finished, which the In development tab lists. Add one
   // when its code is merged unfinished, with what draws it asking isOn first, and take it
   // out, with those questions, once it's done.
-  static readonly ALL: readonly FeatureInDevelopment[] = [];
+  static readonly ALL: readonly FeatureInDevelopment[] = [FeaturesInDevelopment.HOSTS];
 
   // Hands the one FeaturesInDevelopment down from renderer.tsx to every part of the page.
   // It holds null outside it, where there's none.
