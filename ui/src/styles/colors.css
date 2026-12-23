@@ -213,8 +213,9 @@
      card. */
   --color-border-overlay: color-mix(in oklch, var(--color-foreground) 2%, transparent);
 
-  /* The hairline between the parts of one box: a command and what it printed, and
-     the rows of a table in a reply. The border at 60%. */
+  /* The hairline between the parts of one box: a command and what it printed, the
+     rows of a table in a reply, and a commit's title and its message in its own view
+     in the side panel. The border at 60%. */
   --color-divider: color-mix(in oklab, var(--color-border) 60%, transparent);
 
   /* The line down a subagent's timeline that joins its steps' dots, 10% of black.

@@ -2,10 +2,11 @@ import { useRef, useSyncExternalStore } from 'react';
 import type { CommitPage, CommitRequest } from '@/lib/bridge';
 
 // Where a commit in the chat's side panel is on the web (see CommitPage), as the main
-// process last found it with git: one for each commit's line, made by useCommitPageCheck,
-// which draws the line again each time something new is found. The line asks again
-// whenever its menu may open (see refresh), and shows what was last found meanwhile, so a
-// commit pushed since shows as pushed as soon as git says so.
+// process last found it with git: one for each commit's line, and for the commit a
+// commit's own view shows, made by useCommitPageCheck, which draws the line or the view's
+// menu again each time something new is found. Each asks again whenever its menu may open
+// (see refresh), and shows what was last found meanwhile, so a commit pushed since shows
+// as pushed as soon as git says so.
 export class CommitPageCheck {
   // How long what was found stays fresh, in ms: a second look within it, as when you
   // point at a commit's line and then open its menu, asks git nothing more.

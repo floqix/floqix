@@ -1,3 +1,4 @@
+import { ChevronRight } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
@@ -13,8 +14,10 @@ const SHORT_SHA = 7;
 
 // A commit Claude made in the chat (commit, as it reported it, with when), on a line of
 // its own, as git log lists one: its hash cut short, the first line of its message, cut
-// short to the line, and when Claude made it, as the chat writes a time (see ChatTime).
-// It lights up as it arrives (arrived; see ArrivalGlow).
+// short to the line, and when Claude made it, as the chat writes a time (see ChatTime),
+// then an arrow that says the line opens. It lights up as it arrives (arrived; see
+// ArrivalGlow). The line is a button, which lineRef gets, and a click on it, or Enter,
+// opens the commit's own view (onOpen), as the user picked from a design review.
 //
 // Its menu, as the user picked from a design review, opens from the ⋯ at the line's end,
 // which shows while you point at the line or reach it with the keyboard, and from a
@@ -27,18 +30,20 @@ const SHORT_SHA = 7;
 //
 // Its look: a 32px line with 8px corners and the 4% tint while pointed at, or while its
 // right-click menu is open, as a sidebar row has; the hash in the 11px mono font in grey,
-// the title in 13px, and the time in 11px light grey; the ⋯ the quiet 24px icon button
-// of a project's row, fading in over 150ms and staying while its menu is open; and the
-// menus with the hairline edge of a menu over the chat, the ⋯'s under it, lined up with
-// its right edge, and the right-click's where the pointer is.
+// the title in 13px, the time in 11px light grey, and the arrow 12px in light grey; the ⋯
+// the quiet 24px icon button of a project's row, fading in over 150ms and staying while
+// its menu is open; and the menus with the hairline edge of a menu over the chat, the
+// ⋯'s under it, lined up with its right edge, and the right-click's where the pointer is.
 interface CommitRowProps {
   commit: CommitArtifact & { reportedAt: number };
   folders: string[];
   host?: string;
   arrived: boolean;
+  lineRef: (line: HTMLButtonElement | null) => void;
+  onOpen: () => void;
 }
 
-export function CommitRow({ commit, folders, host, arrived }: CommitRowProps) {
+export function CommitRow({ commit, folders, host, arrived, lineRef, onOpen }: CommitRowProps) {
   const check = CommitPageCheck.useCommitPageCheck();
   const short = commit.sha.slice(0, SHORT_SHA);
 
@@ -59,18 +64,30 @@ export function CommitRow({ commit, folders, host, arrived }: CommitRowProps) {
     if (open) lookUp();
   }
 
+  function handleClick() {
+    onOpen();
+  }
+
   return (
     <ContextMenu.Root onOpenChange={handleMenuOpenChange}>
       <ContextMenu.Trigger asChild>
         <div
           onPointerEnter={handlePointerEnter}
           onFocus={handleFocus}
-          className="group/commit relative flex h-8 items-center gap-2.5 rounded-lg pr-1 pl-2 data-[state=open]:bg-interactive-hover has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
+          className="group/commit relative flex h-8 items-center gap-2.5 rounded-lg pr-1 data-[state=open]:bg-interactive-hover has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
         >
           {arrived ? <ArrivalGlow /> : null}
-          <span className="shrink-0 font-mono text-caption text-muted-foreground">{short}</span>
-          <span className="min-w-0 flex-1 truncate text-control text-foreground">{commit.title}</span>
-          <span className="shrink-0 text-caption text-passive tabular-nums">{ChatTime.format(commit.reportedAt)}</span>
+          <button
+            ref={lineRef}
+            type="button"
+            onClick={handleClick}
+            className="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 pl-2 text-left outline-none"
+          >
+            <span className="shrink-0 font-mono text-caption text-muted-foreground">{short}</span>
+            <span className="min-w-0 flex-1 truncate text-control text-foreground">{commit.title}</span>
+            <span className="shrink-0 text-caption text-passive tabular-nums">{ChatTime.format(commit.reportedAt)}</span>
+            <ChevronRight size={12} stroke={2} aria-hidden="true" className="shrink-0 text-passive" />
+          </button>
           <span className="flex shrink-0 opacity-0 transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/commit:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 motion-reduce:transition-none">
             <DropdownMenu.Root onOpenChange={handleMenuOpenChange}>
               <DropdownMenu.Trigger asChild>
