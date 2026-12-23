@@ -6,4 +6,4 @@ Settings' In development tab, for the people building Floqix: the features merge
 - As the user asked, these are features still being built, not experiments for people to try, so the tab is called In development. It says they're in early development and may not fully work yet, with no link to report a problem.
 - A copy started with `npm start` runs the page as it's built, as the e2e tests do, so it doesn't show the tab, and the e2e tests' screenshots of Settings never do.
 - While nothing is in development, the card says so. A feature goes behind the tab when it's added to `FeaturesInDevelopment.ALL`, and what draws it asks `isOn` first.
-- In development now: Containers, which turns on New project's Add a container…, as the user asked (see `src/components/sidebar/components/projects-section/components/new-project-dialog/CLAUDE.md`).
+- In development now, as the user asked: Containers, which turns on New project's Add a container… (see `src/components/sidebar/components/projects-section/components/new-project-dialog/CLAUDE.md`), and Tasks, which shows the sidebar's Tasks section (see `src/components/sidebar/CLAUDE.md`).
