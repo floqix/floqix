@@ -54,6 +54,11 @@ export function MainPage({ saved }: MainPageProps) {
               onDeleteProject={sessions.deleteProject}
               onAddHost={sessions.addHost}
               onRemoveHost={sessions.removeHost}
+              tasks={sessions.tasks}
+              openTaskId={sessions.openTaskId}
+              onAddTask={sessions.addTask}
+              onOpenTask={sessions.selectTask}
+              onDeleteTask={sessions.deleteTask}
               page={sessions.page}
               onOpenPage={sessions.openPage}
             />
@@ -64,6 +69,9 @@ export function MainPage({ saved }: MainPageProps) {
           openTabId={sessions.openTabId}
           page={sessions.page}
           settingsTab={sessions.settingsTab}
+          openTask={sessions.openTask}
+          projects={sessions.projects}
+          onChangeTask={sessions.changeTask}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           hostOf={sessions.hostOf}
