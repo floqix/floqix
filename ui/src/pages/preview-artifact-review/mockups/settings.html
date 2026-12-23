@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- A mockup as a session might make one for a project of yours: a settings page in a
+     dark theme, whose switches work. The design review shows it in a preview (see
+     PreviewArtifactReview.tsx). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Settings in dark mode</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #e6e6eb; background: #141418; }
+      .shell { display: flex; min-height: 100vh; }
+      nav { width: 200px; padding: 24px 12px; border-right: 1px solid #26262d; }
+      nav p { margin: 0 10px 14px; color: #8b8b96; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+      nav a { display: block; padding: 8px 10px; border-radius: 8px; color: #b9b9c3; text-decoration: none; font-size: 14px; }
+      nav a.on { background: #23232b; color: #fff; }
+      main { flex: 1; max-width: 640px; padding: 28px 36px; }
+      h1 { margin: 0 0 22px; font-size: 22px; }
+      h2 { margin: 26px 0 10px; color: #8b8b96; font-size: 13px; font-weight: 600; }
+      .group { border: 1px solid #2a2a32; border-radius: 12px; background: #1b1b21; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-top: 1px solid #2a2a32; }
+      .row:first-child { border-top: 0; }
+      .row strong { display: block; font-size: 14px; font-weight: 600; }
+      .row small { color: #8b8b96; font-size: 13px; }
+      .switch { position: relative; flex: none; width: 38px; height: 22px; border: 0; border-radius: 999px; background: #3a3a44; cursor: pointer; transition: background 0.2s ease; }
+      .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.2s ease; }
+      .switch.on { background: #7c6cf2; }
+      .switch.on::after { transform: translateX(16px); }
+      select { padding: 7px 10px; border: 1px solid #3a3a44; border-radius: 8px; background: #23232b; color: #e6e6eb; font: inherit; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <nav>
+        <p>Settings</p>
+        <a href="#">Account</a><a class="on" href="#">Appearance</a><a href="#">Notifications</a><a href="#">Privacy</a>
+      </nav>
+      <main>
+        <h1>Appearance</h1>
+        <h2>Theme</h2>
+        <div class="group">
+          <div class="row"><span><strong>Dark mode</strong><small>Easier on the eyes at night.</small></span><button class="switch on" aria-label="Dark mode"></button></div>
+          <div class="row"><span><strong>Follow the system</strong><small>Switch with your computer's setting.</small></span><button class="switch" aria-label="Follow the system"></button></div>
+          <div class="row"><span><strong>Accent</strong><small>Buttons, links and selections.</small></span><select><option>Violet</option><option>Teal</option><option>Amber</option></select></div>
+        </div>
+        <h2>Reading</h2>
+        <div class="group">
+          <div class="row"><span><strong>Larger text</strong><small>Makes the text one step bigger everywhere.</small></span><button class="switch" aria-label="Larger text"></button></div>
+          <div class="row"><span><strong>Reduce motion</strong><small>Fewer animations as you move around.</small></span><button class="switch on" aria-label="Reduce motion"></button></div>
+        </div>
+      </main>
+    </div>
+    <script>
+      for (const toggle of document.querySelectorAll('.switch')) toggle.addEventListener('click', () => toggle.classList.toggle('on'));
+    </script>
+  </body>
+</html>

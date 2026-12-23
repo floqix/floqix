@@ -1,0 +1,136 @@
+<!doctype html>
+<!-- A mockup as a session might make one for a project of yours: three layouts of a
+     pricing page, with a switch between them and between monthly and yearly prices. The
+     design review shows it in a preview (see PreviewArtifactReview.tsx). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pricing page, three layouts</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #1c1d21; background: #f7f7f9; }
+      header { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; background: #fff; border-bottom: 1px solid #e7e7ec; }
+      .brand { font-weight: 700; letter-spacing: -0.01em; }
+      nav a { margin-left: 18px; color: #5b5d66; text-decoration: none; font-size: 14px; }
+      main { max-width: 980px; margin: 0 auto; padding: 36px 28px 48px; }
+      h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; text-align: center; }
+      .lede { margin: 0 0 22px; color: #5b5d66; text-align: center; }
+      .switches { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 26px; }
+      .segmented { display: inline-flex; padding: 3px; border-radius: 999px; background: #ececf1; }
+      .segmented button { border: 0; padding: 6px 14px; border-radius: 999px; background: transparent; font: inherit; font-size: 13px; color: #5b5d66; cursor: pointer; }
+      .segmented button.on { background: #fff; color: #1c1d21; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+      .save { margin-left: 4px; color: #1a7f4b; font-weight: 600; }
+      .layout { display: none; }
+      .layout.on { display: block; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+      .card { padding: 22px; border: 1px solid #e3e3ea; border-radius: 14px; background: #fff; }
+      .card.best { border: 2px solid #4f46e5; box-shadow: 0 8px 24px rgba(79, 70, 229, 0.14); }
+      .tag { display: inline-block; margin-bottom: 8px; padding: 2px 8px; border-radius: 999px; background: #eef0ff; color: #4f46e5; font-size: 12px; font-weight: 600; }
+      .card h2 { margin: 0; font-size: 17px; }
+      .price { margin: 10px 0 2px; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; }
+      .per { color: #6b6d76; font-size: 13px; }
+      .card ul { margin: 16px 0 20px; padding: 0; list-style: none; font-size: 14px; line-height: 1.9; color: #3b3d45; }
+      .card li::before { content: "✓"; margin-right: 8px; color: #1a7f4b; }
+      .cta { width: 100%; padding: 10px; border: 1px solid #d5d5de; border-radius: 9px; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+      .best .cta { border-color: #4f46e5; background: #4f46e5; color: #fff; }
+      table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e3e3ea; border-radius: 14px; overflow: hidden; font-size: 14px; }
+      th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #efeff3; }
+      th { background: #fafafc; font-size: 13px; color: #5b5d66; }
+      td.yes { color: #1a7f4b; font-weight: 600; }
+      .single { max-width: 460px; margin: 0 auto; text-align: center; }
+      .single .card { padding: 30px; }
+      .others { margin-top: 14px; color: #5b5d66; font-size: 14px; }
+      .others a { color: #4f46e5; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="brand">Northwind</span>
+      <nav><a href="#">Product</a><a href="#">Pricing</a><a href="#">Docs</a></nav>
+    </header>
+    <main>
+      <h1>Pick the plan that fits your team</h1>
+      <p class="lede">Every plan starts with a 14-day trial. No card needed.</p>
+      <div class="switches">
+        <div class="segmented" id="layouts">
+          <button class="on" data-layout="cards">Cards</button>
+          <button data-layout="table">Table</button>
+          <button data-layout="single">One plan</button>
+        </div>
+        <div class="segmented" id="billing">
+          <button class="on" data-billing="monthly">Monthly</button>
+          <button data-billing="yearly">Yearly <span class="save">−20%</span></button>
+        </div>
+      </div>
+
+      <section class="layout on" id="cards">
+        <div class="cards">
+          <div class="card">
+            <h2>Starter</h2>
+            <p class="price" data-monthly="$0" data-yearly="$0">$0</p>
+            <span class="per">for one person</span>
+            <ul><li>3 projects</li><li>Basic reports</li><li>Community help</li></ul>
+            <button class="cta">Start free</button>
+          </div>
+          <div class="card best">
+            <span class="tag">Most popular</span>
+            <h2>Team</h2>
+            <p class="price" data-monthly="$12" data-yearly="$9.60">$12</p>
+            <span class="per">per person, per month</span>
+            <ul><li>Unlimited projects</li><li>Shared dashboards</li><li>Email help</li></ul>
+            <button class="cta">Try Team</button>
+          </div>
+          <div class="card">
+            <h2>Business</h2>
+            <p class="price" data-monthly="$29" data-yearly="$23.20">$29</p>
+            <span class="per">per person, per month</span>
+            <ul><li>Single sign-on</li><li>Audit log</li><li>A named contact</li></ul>
+            <button class="cta">Talk to us</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="layout" id="table">
+        <table>
+          <tr><th></th><th>Starter</th><th>Team</th><th>Business</th></tr>
+          <tr><td>Price</td><td data-monthly="$0" data-yearly="$0">$0</td><td data-monthly="$12" data-yearly="$9.60">$12</td><td data-monthly="$29" data-yearly="$23.20">$29</td></tr>
+          <tr><td>Projects</td><td>3</td><td>Unlimited</td><td>Unlimited</td></tr>
+          <tr><td>Shared dashboards</td><td>—</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+          <tr><td>Single sign-on</td><td>—</td><td>—</td><td class="yes">✓</td></tr>
+          <tr><td>Help</td><td>Community</td><td>Email</td><td>Named contact</td></tr>
+        </table>
+      </section>
+
+      <section class="layout" id="single">
+        <div class="single">
+          <div class="card best">
+            <span class="tag">For most teams</span>
+            <h2>Team</h2>
+            <p class="price" data-monthly="$12" data-yearly="$9.60">$12</p>
+            <span class="per">per person, per month</span>
+            <ul><li>Unlimited projects</li><li>Shared dashboards</li><li>Email help</li></ul>
+            <button class="cta">Try Team</button>
+          </div>
+          <p class="others">Just you? <a href="#">Starter is free</a>. Need single sign-on? <a href="#">See Business</a>.</p>
+        </div>
+      </section>
+    </main>
+    <script>
+      function pick(group, button) {
+        for (const other of group.querySelectorAll('button')) other.classList.toggle('on', other === button);
+      }
+      document.getElementById('layouts').addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        pick(event.currentTarget, button);
+        for (const layout of document.querySelectorAll('.layout')) layout.classList.toggle('on', layout.id === button.dataset.layout);
+      });
+      document.getElementById('billing').addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button) return;
+        pick(event.currentTarget, button);
+        for (const price of document.querySelectorAll('[data-monthly]')) price.textContent = price.dataset[button.dataset.billing];
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- A mockup as a session might make one for a project of yours: a checklist that walks
+     a new user through setting up, as a card on the home page. A click on a step ticks it.
+     The design review shows it in a preview (see PreviewArtifactReview.tsx). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Onboarding checklist</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #17201b; background: #f3f6f4; }
+      .shell { display: flex; min-height: 100vh; }
+      aside { width: 190px; padding: 22px 16px; background: #0f3d2e; color: #d5eadf; }
+      aside b { display: block; margin-bottom: 22px; color: #fff; font-size: 17px; }
+      aside a { display: block; padding: 7px 10px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 14px; }
+      aside a.on { background: rgba(255, 255, 255, 0.12); color: #fff; }
+      main { flex: 1; padding: 30px 34px; }
+      h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.01em; }
+      .hello { margin: 0 0 22px; color: #5a6b62; }
+      .checklist { max-width: 560px; padding: 22px; border: 1px solid #dbe5df; border-radius: 16px; background: #fff; }
+      .top { display: flex; align-items: baseline; justify-content: space-between; }
+      .top h2 { margin: 0; font-size: 17px; }
+      .count { color: #5a6b62; font-size: 13px; }
+      .bar { height: 6px; margin: 12px 0 16px; border-radius: 999px; background: #e7eee9; overflow: hidden; }
+      .bar span { display: block; height: 100%; border-radius: inherit; background: #1f9d68; transition: width 0.3s ease; }
+      .step { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 12px 10px; border: 0; border-radius: 10px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+      .step:hover { background: #f4f8f5; }
+      .tick { display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin-top: 1px; border: 2px solid #b9cbc1; border-radius: 50%; color: transparent; font-size: 13px; }
+      .done .tick { border-color: #1f9d68; background: #1f9d68; color: #fff; }
+      .step strong { display: block; font-size: 15px; }
+      .done strong { color: #6f8077; text-decoration: line-through; }
+      .step small { color: #5a6b62; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <aside>
+        <b>Fieldnote</b>
+        <a class="on" href="#">Home</a><a href="#">Notes</a><a href="#">Team</a><a href="#">Settings</a>
+      </aside>
+      <main>
+        <h1>Welcome, Sam</h1>
+        <p class="hello">A few steps and your team is ready to go.</p>
+        <section class="checklist">
+          <div class="top"><h2>Get set up</h2><span class="count" id="count"></span></div>
+          <div class="bar"><span id="bar"></span></div>
+          <button class="step done"><span class="tick">✓</span><span><strong>Create your workspace</strong><small>Name it and pick a colour.</small></span></button>
+          <button class="step done"><span class="tick">✓</span><span><strong>Write your first note</strong><small>Anything works, even a to-do.</small></span></button>
+          <button class="step"><span class="tick">✓</span><span><strong>Invite your team</strong><small>They'll see the notes you share.</small></span></button>
+          <button class="step"><span class="tick">✓</span><span><strong>Connect your calendar</strong><small>Notes for each meeting, made for you.</small></span></button>
+          <button class="step"><span class="tick">✓</span><span><strong>Install the mobile app</strong><small>Take notes on the go.</small></span></button>
+        </section>
+      </main>
+    </div>
+    <script>
+      const steps = [...document.querySelectorAll('.step')];
+      function update() {
+        const done = steps.filter((step) => step.classList.contains('done')).length;
+        document.getElementById('count').textContent = `${done} of ${steps.length} done`;
+        document.getElementById('bar').style.width = `${(done / steps.length) * 100}%`;
+      }
+      for (const step of steps) step.addEventListener('click', () => { step.classList.toggle('done'); update(); });
+      update();
+    </script>
+  </body>
+</html>
