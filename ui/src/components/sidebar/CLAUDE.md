@@ -7,6 +7,7 @@ The left sidebar, with its three sections, Sessions, Projects and Tasks, and the
 The Tasks section, under Projects, a place kept for tasks: tickets you write for Claude, as a Jira issue is for a teammate, which come later.
 
 - As the user asked, for now it's an empty placeholder: the Tasks heading alone, with no + and nothing under it. It has no chevron either, as nothing folds under it, as the Performance row has none, and pointing at it changes nothing.
+- As the user asked, tasks are a feature in development (see `src/components/settings-page/components/in-development-tab/CLAUDE.md`): the sidebar shows the section only while Tasks is turned on in Settings' In development tab, and otherwise ends with Projects.
 - A design review of how a task and the sessions Claude works on it in could fit together came before the user asked for the placeholder, with no pick made. It's in the commit that added it, `d8a3ca45`.
 
 ## PerformanceRow
