@@ -31,7 +31,7 @@ Floqix runs Claude Code in chats, as many as you like, side by side. It shows ev
 
 ### Sessions side by side
 
-The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
+The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, which stopped on an error, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
 
 Each chat keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
@@ -73,7 +73,8 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
 - A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. A click on a commit opens it in the panel with its whole message, which the app reads with git, and arrows step to the next. The panel opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
-- Under the text box: how full the context window is, a warning as your account nears its usage limit, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
+- Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
+- The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
 - A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, slow frames and React renders; Processes, the CPU, each of the app's processes and each claude it runs, with what runs under it, and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
 - When a new version is out, a banner over the chat says so, with what's new. On Windows and Linux, its Update button downloads the version, then Restart to update installs it in place of the one you have and opens Floqix again, or it installs when you quit. Restart asks first while Claude is working in a chat. On a Mac, Update opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.

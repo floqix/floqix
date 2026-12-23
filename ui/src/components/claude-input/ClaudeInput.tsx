@@ -29,7 +29,7 @@ import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
 import { Subagents } from './subagents';
-import { AccountUsage } from './accountUsage';
+import { AccountUsage } from '@/services/accountUsage';
 import type {
   Answer,
   Chat,
@@ -128,7 +128,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
-// SessionSkills in lib/session-skills/sessionSkills.main.ts).
+// SessionSkills in lib/session-skills/sessionSkills.main.ts). The usage-limit sign under
+// the text box opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
@@ -188,6 +189,7 @@ interface ClaudeInputProps {
   onConversationChange?: (conversation: Chat) => void;
   onFork?: (conversation: Chat) => Promise<ForkResult | undefined>;
   onOpenSkills?: () => void;
+  onOpenUsage?: () => void;
 }
 
 export function ClaudeInput({
@@ -207,6 +209,7 @@ export function ClaudeInput({
   onConversationChange,
   onFork,
   onOpenSkills,
+  onOpenUsage,
 }: ClaudeInputProps) {
   // The conversation the chat starts from (see above).
   // Where the chat keeps its conversation and its queue (see SessionStore).
@@ -220,7 +223,7 @@ export function ClaudeInput({
   const hostUnavailable = host && hostStatus !== 'connected' ? `You can send once ${host.name} connects` : undefined;
   // What times the conversation and the text box for the Performance page (see above).
   const { recordRender } = PagePerformance.usePagePerformance();
-  // Where the account's usage limit goes, as each answer reports it (see AccountUsage).
+  // Where how much of your plan is used goes, as each answer reports it (see AccountUsage).
   const accountUsage = AccountUsage.useAccountUsage();
   const [messages, setMessages] = useState(() =>
     BackgroundCommands.withStopped(Subagents.withBackgroundStopped(SessionStore.restoredMessages(opening))),
@@ -428,8 +431,8 @@ export function ClaudeInput({
     // An answer that doesn't say, such as one that never reached Claude, leaves the
     // last reading as it was.
     if (answer.context) setContext(answer.context);
-    // How close the account is to its usage limit, for every chat's text box.
-    accountUsage.report(answer.limit);
+    // How much of your plan is used, for every chat's text box, the banner and Settings.
+    accountUsage.report(answer.usage);
     const current = id === runIdNow.current;
     if (current) {
       setSteps([]);
@@ -839,6 +842,7 @@ export function ClaudeInput({
                       onCancelEdit={() => setEditingId(null)}
                       onSkillsChange={setSkills}
                       onOpenSkills={() => onOpenSkills?.()}
+                      onOpenUsage={() => onOpenUsage?.()}
                     />
                   </Profiler>
                 </div>

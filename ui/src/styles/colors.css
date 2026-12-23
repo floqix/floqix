@@ -400,8 +400,9 @@
   /* ---- Meters and graphs ---- */
 
   /* The track under a meter's bar, and the lines across a graph, 6% of near-black:
-     the bars and graphs of the Performance page. Also a switch's track while it's off.
-     In this repo: src/components/performance-monitor/components/MeterBar.tsx,
+     the bars and graphs of the Performance page, and the bars of Settings' Usage tab.
+     Also a switch's track while it's off.
+     In this repo: src/components/common/MeterBar.tsx,
      src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
      and src/components/common/Switch.tsx. */
   --color-meter-track: color-mix(in oklch, var(--color-foreground) 6%, transparent);
