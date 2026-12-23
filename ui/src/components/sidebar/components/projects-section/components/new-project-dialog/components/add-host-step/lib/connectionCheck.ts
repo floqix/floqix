@@ -13,22 +13,22 @@ export type CheckState =
   | { phase: 'connected'; reach?: string }
   | { phase: 'failed'; step: number; problem: HostCheckProblem };
 
-// A step of a check, as the popup says it: what it does, and what it adds once it has
-// taken longer than a moment.
+// A step of a check, as Add a container says it: what it does, and what it adds once it
+// has taken longer than a moment.
 type CheckStep = { doing: string; still: string };
 
-// The Add a host popup's check that the app can reach a host, run from here a step at a
-// time, each by the main process (see hostCheck.main.ts), so the popup can say which step
-// is under way: the app's container on this computer, in one; a host on another, in two,
-// reaching it, then signing in over SSH to its container; or a new host, which the app
-// pairs with (see hostPairing.main.ts), in two, waiting for it, then signing in and
-// checking it's the host the snippet set up. One ConnectionCheck runs one popup's checks,
-// one at a time, made for it by useConnectionCheck.
+// Add a container's check that the app can reach a host, run from here a step at a time,
+// each by the main process (see hostCheck.main.ts), so the step can say which is under
+// way: the app's container on this computer, in one; a host on another, in two, reaching
+// it, then signing in over SSH to its container; or a new host, which the app pairs with
+// (see hostPairing.main.ts), in two, waiting for it, then signing in and checking it's the
+// host the snippet set up. One ConnectionCheck runs one Add a container's checks, one at
+// a time, made for it by useConnectionCheck.
 export class ConnectionCheck {
-  // How long a step runs before the popup says it's still trying, in ms.
+  // How long a step runs before Add a container says it's still trying, in ms.
   private static readonly SLOW_MS = 2000;
 
-  // How long Add host says Connected before the host is added, in ms.
+  // How long Add container says Connected before New project goes on, in ms.
   private static readonly HOLD_MS = 650;
 
   // Where the check is, and what to tell when that changes.
@@ -62,8 +62,8 @@ export class ConnectionCheck {
     ];
   }
 
-  // The check for the popup that calls it, made once for it, which draws the popup again
-  // each time where the check is changes. A check under way ends when the popup goes.
+  // The check for the Add a container that calls it, made once for it, which draws it
+  // again each time where the check is changes. A check under way ends when it goes.
   static useConnectionCheck() {
     const made = useRef<ConnectionCheck | null>(null);
     made.current ??= new ConnectionCheck();
@@ -73,14 +73,14 @@ export class ConnectionCheck {
     return check;
   }
 
-  // Calls add once the popup's check has connected (state) and Add host has said so for a
-  // moment, unless the popup closes (open) first.
-  static useAfterConnected(state: CheckState, open: boolean, add: () => void) {
+  // Calls then once the check has connected (state) and Add container has said so for a
+  // moment, unless Add a container goes first.
+  static useAfterConnected(state: CheckState, then: () => void) {
     useEffect(() => {
-      if (state.phase !== 'connected' || !open) return undefined;
-      const timer = window.setTimeout(add, ConnectionCheck.HOLD_MS);
+      if (state.phase !== 'connected') return undefined;
+      const timer = window.setTimeout(then, ConnectionCheck.HOLD_MS);
       return () => window.clearTimeout(timer);
-    }, [state.phase, open]);
+    }, [state.phase]);
   }
 
   // Where the check is.
@@ -136,8 +136,8 @@ export class ConnectionCheck {
     this.change({ phase: 'idle' });
   }
 
-  // Ends the check under way, and leaves where it was as it is, as when the popup closes,
-  // so what it shows stays as it fades.
+  // Ends the check under way, and leaves where it was as it is, as when Add a container
+  // goes, so what it shows stays as it fades.
   end() {
     window.clearTimeout(this.slowTimer);
     const check = this.underWay;

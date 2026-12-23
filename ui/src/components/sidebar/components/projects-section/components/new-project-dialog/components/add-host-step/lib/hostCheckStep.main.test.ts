@@ -1,6 +1,7 @@
-// Tests for a step of Add a host's check while it's under way (hostCheckStep.main.ts):
-// that it ends once, and lets go of what it started as it ends. How a check's steps end
-// when they pass, fail or are stopped is in hostCheck.main.test.ts. npm test runs them.
+// Tests for a step of Add a container's check while it's under way
+// (hostCheckStep.main.ts): that it ends once, and lets go of what it started as it ends.
+// How a check's steps end when they pass, fail or are stopped is in
+// hostCheck.main.test.ts. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostCheckStep } from './hostCheckStep.main.ts';

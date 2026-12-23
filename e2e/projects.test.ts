@@ -31,7 +31,7 @@ async function openGardenMenu(app: App) {
   await app.click('Project actions for Garden');
 }
 
-test("the Projects heading's + opens New project, for the project's machine, name and folder", { timeout: TIMEOUT }, async (t) => {
+test("the Projects heading's + opens New project on the project's name and folder, while there's nowhere to run it but this computer", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
 

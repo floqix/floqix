@@ -1,4 +1,4 @@
-// Tests for how the Add a host popup sets up a new host (hostSetup.ts): the snippets that
+// Tests for how Add a container sets up a new host (hostSetup.ts): the snippets that
 // run host-server setup from the container's image, with the app's key and a pairing
 // code, and their one-line copies. npm test runs them. host/scripts/check.ts runs setup
 // itself, as the snippets do.
