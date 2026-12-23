@@ -21,7 +21,8 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // whether it waits on you to allow or deny something (asking), whether its latest answer
 // was an error (failed), when you last sent it a message (lastMessageAt), and whether an
 // answer has come that you haven't opened (unseen).
-// Only an unseen session shows its error (see StatusMark). A fork's tab has the folder of
+// A session shows its error whether it's seen or not, until its agent works again (see
+// StatusMark). A fork's tab has the folder of
 // its own worktree, which deleting it removes, as its row says before it goes.
 interface SessionListProps {
   tabs: Tab[];

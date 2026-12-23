@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 // Which mark a tab shows (see StatusMark): the question mark while its agent waits on you,
-// the spinner while it works, then, while there's an answer you haven't opened, the alert
-// if it was an error or the check if it wasn't, and otherwise the dot.
+// the spinner while it works, then the alert while its latest answer is an error, seen or
+// not, the check while an answer you haven't opened waits, and otherwise the dot.
 export type Mark = 'asking' | 'working' | 'quiet' | 'alert' | 'answer';
 
 // Whether a tab's status mark pops in (see StatusMark): a question mark that comes as the
 // agent asks, or a check or an alert that comes as a run ends, pops in once. One the row
-// appears with doesn't, nor a check or an alert that comes as you mark the tab unseen,
-// from the dot, as the button that does showed it already (MarkUnseenButton).
+// appears with doesn't, nor a check that comes as you mark the tab unseen, from the dot,
+// as the button that does showed it already (MarkUnseenButton).
 //
 // One MarkPopIn watches one tab's mark, made by useMarkPopIn for the StatusMark that calls
 // it.
@@ -65,8 +65,10 @@ export class MarkPopIn {
   }
 
   // Whether mark, in the place of the one shown before it (shown), has come as the agent
-  // asks or as a run ends, rather than as you marked the tab unseen, from the dot.
+  // asks or as a run ends, rather than as you marked the tab unseen, from the dot. Only
+  // the check comes that way, as a tab whose answer was an error has the alert whether
+  // it's seen or not.
   private static cameNow(shown: Mark, mark: Mark) {
-    return mark !== shown && (mark === 'asking' || ((mark === 'alert' || mark === 'answer') && shown !== 'quiet'));
+    return mark !== shown && (mark === 'asking' || mark === 'alert' || (mark === 'answer' && shown !== 'quiet'));
   }
 }
