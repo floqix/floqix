@@ -18,6 +18,7 @@ import type { Bridges } from './interfaces/Bridges.ts';
 import type { ClaudeMessage } from './interfaces/ClaudeMessage.ts';
 import type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
+import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
 import type { McpServer } from './interfaces/McpServer.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
@@ -186,14 +187,17 @@ export type RunEvent =
 
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
+export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 
 // Something Claude made in a chat, an artifact, which it reports for the chat's side panel
-// to show: a commit, or a pull request. Each is told apart from the rest by its hash or
-// its address, so a second report of the same one updates it.
-export type Artifact = CommitArtifact | PullRequestArtifact;
+// to show: a commit, a pull request, or a preview, a page it made for you to look at.
+// Each is told apart from the rest by its hash, its address or its file, so a second
+// report of the same one updates it.
+export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 
 // An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
-// reported of it, and when it first did (reportedAt, a Date.now() time).
+// reported of it, and when it first did (reportedAt, a Date.now() time), or for a
+// preview, when it last did, as that's when its page last changed.
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
