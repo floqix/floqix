@@ -195,7 +195,7 @@ export type Artifact = CommitArtifact | PullRequestArtifact;
 // reported of it, and when it first did (reportedAt, a Date.now() time).
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
-export type { CommitPageRequest } from './interfaces/CommitPageRequest.ts';
+export type { CommitRequest } from './interfaces/CommitRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
 // CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch

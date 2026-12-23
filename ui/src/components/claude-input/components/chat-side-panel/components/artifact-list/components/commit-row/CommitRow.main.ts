@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { CommitPages } from './lib/commit-pages/commitPages.main.ts';
 
-// Where the commit is on the web (see CommitPageRequest). The request comes from the page,
+// Where the commit is on the web (see CommitRequest). The request comes from the page,
 // so it's checked first: a hash that isn't one, which git could take for something else,
 // such as an option, or a folder that isn't a whole path, finds nothing. With no folder,
 // git looks where the app started, where a chat in no project works.

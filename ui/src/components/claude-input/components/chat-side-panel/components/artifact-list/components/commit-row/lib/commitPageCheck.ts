@@ -1,5 +1,5 @@
 import { useRef, useSyncExternalStore } from 'react';
-import type { CommitPage, CommitPageRequest } from '@/lib/bridge';
+import type { CommitPage, CommitRequest } from '@/lib/bridge';
 
 // Where a commit in the chat's side panel is on the web (see CommitPage), as the main
 // process last found it with git: one for each commit's line, made by useCommitPageCheck,
@@ -34,7 +34,7 @@ export class CommitPageCheck {
   // Asks the main process where the commit (request) is, unless it's being asked already
   // or what was found is still fresh. A request that fails leaves what was found as it
   // was, to be asked again next time.
-  refresh(request: CommitPageRequest) {
+  refresh(request: CommitRequest) {
     if (this.asking || Date.now() - this.foundAt < CommitPageCheck.FRESH_MS) return;
     this.asking = true;
     window.artifacts.commitPage(request).then(
