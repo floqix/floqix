@@ -2,7 +2,8 @@
 // change" in CLAUDE.md, beside scripts/): Claude Code and the host server run in it, the
 // server runs claude for a connection, keeps it running through a dropped connection and
 // catches the next one up, ends each claude when the container stops, and keeps its
-// records, and Claude's sign-in, when the container is made again. host-server setup sets
+// records, Claude's sign-in and the claude user's home folder, when the container is made
+// again. host-server setup sets
 // a host up as the app's snippet runs it, the app's key signs in to the container's SSH
 // server, to the host server alone, and the host proves the one-time pairing code the
 // snippet piped setup, once.
@@ -28,6 +29,7 @@ const HOST_FOLDER = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const LABEL = 'floqix.check';
 const NAME = `floqix-check-${randomBytes(3).toString('hex')}`;
 const VOLUMES = [
+  [`${NAME}-home`, '/home/claude'],
   [`${NAME}-claude`, '/home/claude/.claude'],
   [`${NAME}-workspace`, '/workspace'],
   [`${NAME}-server`, '/var/lib/host-server'],
@@ -217,6 +219,8 @@ async function main() {
     await startContainer();
     assert.equal(docker(['exec', NAME, 'cat', '/proc/1/cmdline']).split('\0').join(' ').trim(), 'tini -- host-server');
     assert.match(docker(['exec', NAME, 'grep', '^Uid:', '/proc/1/status']), /^Uid:\s+1000\s/);
+    // A setting kept in the claude user's home folder, which the last check finds again.
+    docker(['exec', NAME, 'git', 'config', '--global', 'user.name', 'Check']);
   });
 
   await check('has Claude Code, which says it isn’t signed in', () => {
@@ -361,10 +365,11 @@ async function main() {
     assert.match(log, /waiting ended/);
   });
 
-  await check('keeps its records, and Claude’s sign-in, when the container is made again', async () => {
+  await check('keeps its records, Claude’s sign-in and the home folder, when the container is made again', async () => {
     docker(['rm', NAME]);
     await startContainer();
     docker(['exec', NAME, 'test', '-f', '/home/claude/.claude/.claude.json']);
+    assert.equal(docker(['exec', NAME, 'git', 'config', '--global', 'user.name']).trim(), 'Check');
     const app = await connect();
     const { processes } = await app.request('list', {});
     assert.deepEqual(processes.map((each) => each.process).sort(), ['chat', 'once', 'waiting']);

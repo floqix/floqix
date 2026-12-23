@@ -138,7 +138,7 @@ test('makes the container with its volumes, restarting unless stopped, with the 
     Env: [],
     ExposedPorts: { '2222/tcp': {} },
     HostConfig: {
-      Binds: ['floqix-claude:/home/claude/.claude', 'floqix-workspace:/workspace', 'floqix-server:/var/lib/host-server'],
+      Binds: ['floqix-home:/home/claude', 'floqix-claude:/home/claude/.claude', 'floqix-workspace:/workspace', 'floqix-server:/var/lib/host-server'],
       Mounts: [],
       RestartPolicy: { Name: 'unless-stopped' },
       PortBindings: { '2222/tcp': [{ HostPort: '2222' }] },
@@ -176,7 +176,7 @@ test('made again, it keeps the volumes and the settings the container before was
     Env: ['CLAUDE_CODE_OAUTH_TOKEN=token'],
     ExposedPorts: { '2222/tcp': {} },
     HostConfig: {
-      Binds: ['my-claude:/home/claude/.claude', 'C:\\Users\\me\\code:/workspace:rw'],
+      Binds: ['my-claude:/home/claude/.claude', 'C:\\Users\\me\\code:/workspace:rw', 'floqix-home:/home/claude'],
       Mounts: [{ Target: '/var/lib/host-server' }],
       RestartPolicy: { Name: 'unless-stopped' },
       PortBindings: { '2222/tcp': [{ HostPort: '2222' }] },
@@ -194,7 +194,12 @@ test('made again, it adds the volumes the container before didn’t have', () =>
   const made = Setup.settings('floqix', 'floqix', 2222, { container: old, imageEnv: [] });
 
   // Then
-  assert.deepEqual(made.HostConfig.Binds, ['floqix-claude:/home/claude/.claude', 'floqix-workspace:/workspace', 'floqix-server:/var/lib/host-server']);
+  assert.deepEqual(made.HostConfig.Binds, [
+    'floqix-claude:/home/claude/.claude',
+    'floqix-home:/home/claude',
+    'floqix-workspace:/workspace',
+    'floqix-server:/var/lib/host-server',
+  ]);
 });
 
 test('takes the host’s name as an address when the app would', () => {
