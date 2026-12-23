@@ -77,8 +77,8 @@ import { TextBoxContents } from './lib/textBoxContents';
 // command in the background, the button that opens the popup of those, with how many run
 // and their state (commands), through onOpenCommands (see CommandsPill), then the pickers
 // of the model Claude works with and its effort level (see ModelPicker and
-// EffortPicker), and then a warning once your account nears its usage limit (see
-// UsageLimitSign).
+// EffortPicker), and then a warning while Claude Code warns of one of your plan's
+// limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
 //
 // What you're writing, its files, the mode picked, and the model and effort level picked
 // are kept for the chat of the tab numbered tabId as they change (see TextBoxContents),
@@ -124,6 +124,7 @@ interface TextBoxProps {
   onCancelEdit: () => void;
   onSkillsChange: (skills: string[]) => void;
   onOpenSkills: () => void;
+  onOpenUsage: () => void;
 }
 
 export function TextBox({
@@ -153,6 +154,7 @@ export function TextBox({
   onCancelEdit,
   onSkillsChange,
   onOpenSkills,
+  onOpenUsage,
 }: TextBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const asking = permissions.length > 0;
@@ -391,7 +393,7 @@ export function TextBox({
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
             <ModelPicker model={pick.model} onChange={contents.setModel} />
             <EffortPicker model={pick.model} effort={pick.effort} onChange={contents.setEffort} />
-            <UsageLimitSign />
+            <UsageLimitSign onOpenUsage={onOpenUsage} />
           </div>
           <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
           <SendButton

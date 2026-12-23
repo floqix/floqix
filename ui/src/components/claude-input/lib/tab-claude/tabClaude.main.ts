@@ -24,9 +24,9 @@
 // - { type: 'answer', runId, answer } for each answer: { reply, ... } or { error, ... },
 //   or { stopped: true, ... } when you stopped Claude before it answered (see interrupt
 //   below), with sessionId, context, how full the conversation is (see contextOf in
-//   ContextMeter.main.ts), limit, how close your account is to its usage limit (see
-//   UsageLimits.nearest), title, the session's name when claude gave one, steps, what
-//   Claude did on the way (see claudeSteps.main.ts), and forkPoint, where the
+//   ContextMeter.main.ts), usage, how much of your plan is used, as claude last reported
+//   it (see UsageLimits.reading), title, the session's name when claude gave one, steps,
+//   what Claude did on the way (see claudeSteps.main.ts), and forkPoint, where the
 //   conversation can be forked at it, when there is one (see ForkPoints in
 //   forkPoints.main.ts); and id, the answer's ID, startedAt and at, when claude
 //   started on it and when it came, and final, whether the run ends with it.
@@ -214,7 +214,10 @@ export class TabClaude {
   // null while it's left to Claude Code's settings (see switchPick).
   private pick: ModelPick;
   private model: string | undefined;
+  // claude's last report of how much of your plan is used, and when it came (a
+  // Date.now() time).
   private rateLimit: RateLimitInfo | undefined;
+  private rateLimitAt = 0;
   private title: string | undefined;
   private readonly steps = new ClaudeSteps((call) => ClaudeRuns.tell(this.page, this.tabId, { type: 'background', call }));
   private readonly forkPoints = new ForkPoints();
@@ -784,8 +787,8 @@ export class TabClaude {
     this.requests.end();
     const now = this.current;
     if (now) {
-      const limit = UsageLimits.nearest(this.rateLimit);
-      this.finishRun(now.run.stopping ? { stopped: true, limit, title: this.title, steps: this.steps.take() } : { error, limit, title: this.title, steps: this.steps.take() });
+      const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
+      this.finishRun(now.run.stopping ? { stopped: true, usage, title: this.title, steps: this.steps.take() } : { error, usage, title: this.title, steps: this.steps.take() });
     } else this.next();
     this.steps.end();
     this.backgroundTasks.end();
@@ -801,13 +804,13 @@ export class TabClaude {
   // rollback.ts). A claude on a host that isn't signed in says how to sign it in there
   // (see HostSignIn).
   private answerOf(run: Run, result: StreamMessage): AnswerContent {
-    const limit = UsageLimits.nearest(this.rateLimit);
+    const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
     const context = contextOf(result, this.model);
     const stopped = Boolean(result.is_error && run.stopping);
     const forkPoint = this.forkPoints.take(result.session_id, Boolean(result.is_error));
     const { title } = this;
     if (stopped) {
-      return { stopped: true, sessionId: result.session_id, context, limit, title, steps: this.steps.take(), forkPoint };
+      return { stopped: true, sessionId: result.session_id, context, usage, title, steps: this.steps.take(), forkPoint };
     }
     if (result.is_error) {
       const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
@@ -816,13 +819,20 @@ export class TabClaude {
         error: this.host ? HostSignIn.explained(error, this.host.host.name) : error,
         sessionId: result.session_id,
         context,
-        limit,
+        usage,
         title,
         steps: this.steps.take(),
         forkPoint,
       };
     }
-    return { reply: result.result ?? '', sessionId: result.session_id, context, limit, title, steps: this.steps.take(result.result), forkPoint };
+    return { reply: result.result ?? '', sessionId: result.session_id, context, usage, title, steps: this.steps.take(result.result), forkPoint };
+  }
+
+  // Keeps claude's latest report of how much of your plan is used (info), with when it
+  // came, for the answers after it to carry (see answerOf).
+  private keepUsageReport(info: RateLimitInfo | undefined) {
+    this.rateLimit = info;
+    this.rateLimitAt = Date.now();
   }
 
   // Tells the page of the steps Claude took or that changed (changed) in the run claude
@@ -871,7 +881,7 @@ export class TabClaude {
       // backgroundTasks has read which tasks run in the background now.
       if (!this.current) this.rest();
     } else if (message.type === 'system' && message.subtype === 'session_title_changed') this.title = message.title;
-    else if (message.type === 'rate_limit_event') this.rateLimit = message.rate_limit_info;
+    else if (message.type === 'rate_limit_event') this.keepUsageReport(message.rate_limit_info);
     else if (message.type === 'control_response') this.answered(message.response);
     else if (message.type === 'control_request') this.handleRequest(message);
     else if (message.type === 'control_cancel_request' && this.asked.delete(message.request_id ?? '')) this.showPermissions();
