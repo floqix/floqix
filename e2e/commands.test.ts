@@ -1,6 +1,7 @@
 // A command Claude leaves running in the background: the line under its step with the
 // last line it printed, then how it ended, the commands pill under the text box, and the
-// popup of the chat's commands it opens, with each command's card (see
+// popup of the chat's commands it opens, with each command's card; and one cut off as
+// claude ends or the app closes, which marks the session failed (see
 // ui/src/components/claude-input/ and its components' notes).
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -13,15 +14,18 @@ const TIMEOUT = 300_000;
 const OUTPUT = { b1: '> garden@1.0.0 dev\n> vite\n\n  VITE v7.1.4  ready in 812 ms\n\n  ➜  Local:   http://localhost:5173/\n' };
 
 // A turn in which Claude starts the dev server in the background and answers, after
-// which the server runs on, or, when ending asks, exits 5.5 seconds after it started.
-function devServer(ending: boolean) {
-  const turn = new Turn()
+// which the server runs on, unless what a test adds to the turn ends it.
+function devServer() {
+  return new Turn()
     .call('bash-1', 'Bash', { command: 'npm run dev', description: 'Start the dev server', run_in_background: true })
     .system('task_started', { task_id: 'b1', tool_use_id: 'bash-1', description: 'Start the dev server', task_type: 'local_bash', is_backgrounded: true })
     .result('bash-1', 'Command running in background with ID: b1. Output is being written to: /tmp/claude/tasks/b1.output', { details: { backgroundTaskId: 'b1' } })
     .reply('The dev server is starting in the background.');
-  if (ending) turn.wait(5_000).system('task_notification', { task_id: 'b1', status: 'completed', summary: 'Background command "Start the dev server" completed (exit code 0)' });
-  return turn.lines;
+}
+
+// That turn, with the server exiting 5.5 seconds after it started, as claude tells Claude.
+function devServerExiting() {
+  return devServer().wait(5_000).system('task_notification', { task_id: 'b1', status: 'completed', summary: 'Background command "Start the dev server" completed (exit code 0)' }).lines;
 }
 
 // What changes each second while the command runs: how long it has run, as its card says
@@ -32,7 +36,7 @@ const RUN_TIME = { name: /^Running · (\d+m )?\d+s$/, within: { selector: '[role
 // An app in which Claude has started the dev server, which still runs and has printed
 // that it's ready, as the line under its step says.
 async function running(t: TestContext) {
-  const app = await AppFolders.make(t).startApp({ claude: [devServer(false)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServer().lines], outputs: OUTPUT });
   await app.send('Start the dev server');
   await app.find(/Local:\s+http:\/\/localhost:5173\//);
   return app;
@@ -40,7 +44,7 @@ async function running(t: TestContext) {
 
 test('a command running in the background shows the last line it printed, and the commands pill counts it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [devServer(false)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServer().lines], outputs: OUTPUT });
 
   // When
   await app.send('Start the dev server');
@@ -54,7 +58,7 @@ test('the commands pill opens the popup of the commands Claude ran in the backgr
   // Given
   // One that has ended, as how long a running one has run, counting up, moves its row's
   // end each second.
-  const app = await AppFolders.make(t).startApp({ claude: [devServer(true)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServerExiting()], outputs: OUTPUT });
   await app.send('Start the dev server');
   await app.find(/^Exited 0 after \d+s/);
 
@@ -81,7 +85,7 @@ test("a command's row opens its card, with what it has printed", { timeout: TIME
 
 test('a command that has ended says how, and after how long', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [devServer(true)], outputs: OUTPUT });
+  const app = await AppFolders.make(t).startApp({ claude: [devServerExiting()], outputs: OUTPUT });
 
   // When
   await app.send('Start the dev server');
@@ -89,4 +93,34 @@ test('a command that has ended says how, and after how long', { timeout: TIMEOUT
 
   // Then
   Screenshots.check({ 'commands-ended': await app.screenshot() });
+});
+
+test('claude ending while a command runs in the background says the command stopped with it, and marks the session failed', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  // claude exits five seconds after Claude's answer, once the app has read what the
+  // server printed, for the line under its step.
+  const app = await AppFolders.make(t).startApp({ claude: [devServer().wait(5_000).exit(1).lines], outputs: OUTPUT });
+
+  // When
+  await app.send('Start the dev server');
+  await app.find(/Claude still had work running in the background, which stopped with it\.$/);
+
+  // Then
+  Screenshots.check({ 'commands-cut-off': await app.screenshot() });
+});
+
+test('a chat the app closed on while a command ran in the background reopens saying Claude had not finished', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const first = await folders.startApp({ claude: [devServer().lines], outputs: OUTPUT });
+  await first.send('Start the dev server');
+  await first.find(/Local:\s+http:\/\/localhost:5173\//);
+  await first.close();
+
+  // When
+  const again = await folders.startApp();
+  await again.find(/The app was closed before Claude had finished\.$/);
+
+  // Then
+  Screenshots.check({ 'commands-app-closed': await again.screenshot() });
 });

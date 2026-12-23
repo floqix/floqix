@@ -120,6 +120,13 @@ export class Turn {
     return this.end({ subtype: 'error_during_execution', is_error: true, result: message }, used);
   }
 
+  // claude exiting with code, as when it fails, rather than printing the rest of the turn,
+  // whether its answer has come or not: the stand-in's own line, which it prints nothing
+  // for (see MockClaudeCli.play).
+  exit(code: number) {
+    return this.add({ type: 'exit', code });
+  }
+
   // A message of Claude's with content, from the subagent started by the call parent
   // when there is one.
   private assistant(content: object[], parent: string | null = null) {
