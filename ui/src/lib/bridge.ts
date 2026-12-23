@@ -334,6 +334,7 @@ export type { AppWindowBridge } from './interfaces/AppWindowBridge.ts';
 export type { PerformanceMonitorBridge } from './interfaces/PerformanceMonitorBridge.ts';
 export type { UpdatesBridge } from './interfaces/UpdatesBridge.ts';
 export type { EarlyDevelopmentBridge } from './interfaces/EarlyDevelopmentBridge.ts';
+export type { FeaturesInDevelopmentBridge } from './interfaces/FeaturesInDevelopmentBridge.ts';
 export type { Bridges } from './interfaces/Bridges.ts';
 
 declare global {

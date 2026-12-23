@@ -300,7 +300,9 @@
      panel's title, and the caption over each kind, font-medium), and, in its
      components/commit-view/, CommitView.tsx ("Commit" and its hash, at the top of a
      commit's own view) and components/CommitBody.tsx (the trailers that end a commit's
-     message, such as Co-Authored-By). */
+     message, such as Co-Authored-By), and
+     src/components/settings-page/components/in-development-tab/InDevelopmentTab.tsx
+     (which copies show the tab, under its card, with the commands in font-mono). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -420,8 +422,10 @@
      popup says while it searches, and when it found nothing), and
      src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
      says when a newer version of the app is out, and its What's new), and
-     src/components/settings-page/components/UpdatesTab.tsx (what the app does
-     about updates, and the grey line under each row's words), and in the side
+     src/components/settings-page/components/: updates-tab/UpdatesTab.tsx (what
+     the app does about updates), in-development-tab/InDevelopmentTab.tsx (what
+     the features in it are) and SettingsCardRow.tsx (the grey line under a row's
+     words), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/:
      ArtifactList.tsx (what will show there, while there's nothing yet), and
@@ -498,8 +502,9 @@
      in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
      the Skills page, in src/components/skills-page/components/AddSkillsDialog.tsx
      (the name of a skill a search found, medium), and on the Settings page, in
-     src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium)
-     and UpdatesTab.tsx (its heading, medium, and a row's words), and the
+     src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium),
+     SettingsCardRow.tsx (a row's words), and updates-tab/UpdatesTab.tsx and
+     in-development-tab/InDevelopmentTab.tsx (a tab's heading, medium), and the
      sidebar's Settings row,
      src/components/sidebar/components/SettingsRow.tsx (medium). */
   --text-label: 14px;
