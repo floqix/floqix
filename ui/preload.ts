@@ -90,6 +90,9 @@ expose('skills', {
   forSession: invoke('skills:for-session'),
   checkMcpServers: invoke('skills:check-mcp-servers'),
   loadSystemMcpServers: invoke('skills:load-system-mcp-servers'),
+  loadRemovedMcpServers: invoke('skills:load-removed-mcp-servers'),
+  removeMcpServer: invoke('skills:remove-mcp-server'),
+  putBackMcpServer: invoke('skills:put-back-mcp-server'),
 });
 expose('forks', {
   makeWorktree: invoke('forks:make-worktree'),
@@ -98,6 +101,7 @@ expose('forks', {
 
 expose('artifacts', {
   commitPage: invoke('artifacts:commit-page'),
+  commitMessage: invoke('artifacts:commit-message'),
 });
 
 expose('clipboard', {

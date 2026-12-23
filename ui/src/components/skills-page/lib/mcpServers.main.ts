@@ -3,10 +3,14 @@
 // (see McpServer in src/lib/bridge.ts), from what claude reported when the app asked it
 // (see McpStatusCheck in mcpStatusCheck.main.ts): each server's name, whether Claude Code
 // connects to it, where it comes from, what it runs and its tools, in the page's words,
-// A to Z; or, when claude couldn't say, why not.
-import type { McpCheck, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../lib/bridge.ts';
+// A to Z; or, when claude couldn't say, why not. And the servers removed on the page that
+// Claude Code's settings now block, which claude doesn't report, by their names.
+import type { McpCheck, McpConfigScope, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
+
+// Where a server comes from, in the page's words (see McpServers.SCOPES).
+type Source = { scope: McpServerScope; place: string; configScope?: McpConfigScope };
 
 export class McpServers {
   // Claude Code's states for a server, by what the page calls each: connected; waiting
@@ -23,11 +27,12 @@ export class McpServers {
   // each and where it says the server is. A server in your settings, for every folder
   // (user) or for the folder claude works in (local), is yours; one in that folder's
   // .mcp.json (project) is that folder's, and claude works in your home folder (see
-  // SkillsPage.main.ts).
-  private static readonly SCOPES: Record<string, { scope: McpServerScope; place: string }> = {
-    user: { scope: 'personal', place: 'Personal' },
-    local: { scope: 'personal', place: 'Personal' },
-    project: { scope: 'project', place: 'Your home folder' },
+  // SkillsPage.main.ts). Each of those three is in Claude Code's settings, under the same
+  // name as claude mcp remove takes (configScope).
+  private static readonly SCOPES: Record<string, Source> = {
+    user: { scope: 'personal', place: 'Personal', configScope: 'user' },
+    local: { scope: 'personal', place: 'Personal', configScope: 'local' },
+    project: { scope: 'project', place: 'Your home folder', configScope: 'project' },
     claudeai: { scope: 'claude.ai', place: 'claude.ai' },
     plugin: { scope: 'plugin', place: 'A plugin' },
     enterprise: { scope: 'organization', place: 'Your organization' },
@@ -35,7 +40,10 @@ export class McpServers {
   };
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.
-  private static readonly OTHER = { scope: 'other' as const, place: 'Claude Code' };
+  private static readonly OTHER: Source = { scope: 'other', place: 'Claude Code' };
+
+  // How a claude.ai connector's name starts, as Claude Code names each.
+  private static readonly CONNECTOR = 'claude.ai ';
 
   // Claude Code's kinds of server, by how the page says claude reaches each: a program it
   // starts; an address on the web, over HTTP, server-sent events or a WebSocket; a
@@ -76,6 +84,27 @@ export class McpServers {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  // The servers removed on the page that Claude Code's settings now block, by their names
+  // (names), A to Z, as the page lists them under your servers: removed, and, as claude
+  // doesn't report them, with nothing known of them but whether each is a claude.ai
+  // connector, by its name. How one runs isn't known, and the page doesn't say.
+  static removed(names: string[]): McpServer[] {
+    return [...names]
+      .sort((a, b) => a.localeCompare(b))
+      .map((name): McpServer => {
+        const connector = name.startsWith(McpServers.CONNECTOR);
+        return {
+          name,
+          status: 'removed',
+          scope: connector ? 'claude.ai' : 'other',
+          place: connector ? 'claude.ai' : McpServers.OTHER.place,
+          transport: connector ? 'claude.ai' : 'web',
+          runs: '',
+          tools: [],
+        };
+      });
+  }
+
   // A server as claude reported it (report), as the page lists it, or undefined when it
   // has no name. A state the page doesn't know is taken as failed, saying what claude
   // called it.
@@ -86,13 +115,14 @@ export class McpServers {
     if (typeof server.name !== 'string' || !server.name) return undefined;
     const known = typeof server.status === 'string' ? McpServers.STATUSES[server.status] : undefined;
     const problem = McpServers.problemOf(server, known);
-    const { scope, place } = (typeof server.scope === 'string' && McpServers.SCOPES[server.scope]) || McpServers.OTHER;
+    const { scope, place, configScope } = (typeof server.scope === 'string' && McpServers.SCOPES[server.scope]) || McpServers.OTHER;
     return {
       name: server.name,
       status: known ?? 'failed',
       ...(problem && { problem }),
       scope,
       place,
+      ...(configScope && { configScope }),
       transport: McpServers.transportOf(server.config),
       runs: McpServers.runsOf(server.config),
       tools: McpServers.toolsOf(server.tools),

@@ -1,4 +1,4 @@
-import type { McpCheck } from '../bridge.ts';
+import type { McpCheck, McpServerChange } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
@@ -30,4 +30,12 @@ export interface SkillsBridge {
   checkMcpServers(): Promise<McpCheck>;
   // The MCP servers that come with the app, its system MCP servers, A to Z.
   loadSystemMcpServers(): Promise<McpServer[]>;
+  // The MCP servers removed on the page that Claude Code's settings now block, such as
+  // claude.ai connectors, A to Z.
+  loadRemovedMcpServers(): Promise<McpServer[]>;
+  // Removes server from Claude Code, for every session: out of its settings, for one in
+  // them, or else blocked in them (see McpServerChange).
+  removeMcpServer(server: McpServer): Promise<McpServerChange>;
+  // Has Claude Code load a removed server again, by its name.
+  putBackMcpServer(name: string): Promise<McpServerChange>;
 }

@@ -67,12 +67,14 @@ Under the text box, the + menu's Skills installs any of them in that chat's sess
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or can't connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits and pull requests through.
 
+A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings comes out of them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
+
 ![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with what it's for, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
-- A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. It opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
+- A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. A click on a commit opens it in the panel with its whole message, which the app reads with git, and arrows step to the next. The panel opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
 - Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
 - The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
@@ -90,7 +92,7 @@ A project can live on a host, another computer that runs its sessions in a Docke
 You need:
 
 - [Claude Code](https://github.com/anthropics/claude-code), installed and signed in. The app runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or else the one on your `PATH`, with your own sign-in and settings.
-- [Git](https://git-scm.com/), to fork sessions, and to tell when a commit is on GitHub.
+- [Git](https://git-scm.com/), to fork sessions, to tell when a commit is on GitHub, and to read a commit's whole message.
 
 Then download Floqix for your system from the [latest release](https://github.com/floqix/floqix/releases/latest):
 
@@ -156,7 +158,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - On a host: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - Tasks, tickets you write for Claude to work on: the sidebar has a Tasks heading for them, under Projects, with nothing in it yet.
-- Adding, removing and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
+- Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
 ## Acknowledgements

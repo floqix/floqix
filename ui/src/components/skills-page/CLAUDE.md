@@ -27,5 +27,13 @@ The MCP servers Claude has in every session: yours, from your Claude Code settin
 
 - As with skills, a row doesn't say where its server comes from: only the details do.
 - claude is asked in your home folder, so a project's own servers, in its `.mcp.json`, don't show.
-- The page doesn't add or remove servers yet, nor sign you in to one: Claude Code's `claude mcp` and `/mcp` do, and claude.ai's connectors on claude.ai.
-- With `--mock-claude`, the tab lists the stand-in's servers, one in each state, rather than asking claude (see `lib/mockMcpServers.main.ts`).
+- The page doesn't add servers yet, nor sign you in to one: Claude Code's `claude mcp` and `/mcp` do, and claude.ai's connectors on claude.ai.
+- With `--mock-claude`, the tab lists the stand-in's servers, one in each state, rather than asking claude, and removes and puts them back in the stand-in alone, touching no settings (see `lib/mockMcpServers.main.ts`).
+
+### Removing an MCP server
+
+A server's details have Remove, as a skill's do, which asks first, saying what removing it does, and then removes it from Claude Code (see `lib/mcp-server-removal/`). One in your Claude Code settings, or in your home folder's `.mcp.json`, comes out of them, as `claude mcp remove` takes it out. A claude.ai connector, or a server a plugin or your organization gives, which Floqix can't take out of where it comes from, is blocked by its name in your own Claude Code settings instead (`deniedMcpServers`, in `~/.claude/settings.json`), and stays where it comes from, such as on your claude.ai account. Those blocked fold away after your servers, under a quiet line such as "1 removed MCP server", as the system ones do, and a removed one's details have Put back, which stops blocking it. The system MCP servers can't be removed: their Remove is greyed out, and pointing at it says why, as a system skill's does.
+
+- The user picked Remove in the details, asking first, from a design review, as a skill's is, over a trash on each row that removes at once with Undo, a switch on each row that turns a server off, and a ⋯ menu on each row.
+- As the user agreed, removing holds for every Claude Code session on this computer, in Floqix and in a terminal, as the page lists what Claude has in every session. In a terminal, claude may say that a blocked server is blocked by enterprise policy, its words for any blocked server.
+- The removed list is every server your own settings block by name, whether the page blocked it or you did by hand.

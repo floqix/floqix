@@ -196,7 +196,7 @@ export type Artifact = CommitArtifact | PullRequestArtifact;
 // reported of it, and when it first did (reportedAt, a Date.now() time).
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
-export type { CommitPageRequest } from './interfaces/CommitPageRequest.ts';
+export type { CommitRequest } from './interfaces/CommitRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
 // CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch
@@ -207,6 +207,12 @@ export type { CommitPageRequest } from './interfaces/CommitPageRequest.ts';
 export type CommitPage =
   | { url: string; onGitHub: boolean; unavailable?: undefined }
   | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
+
+// A commit Claude made, as git in its repository keeps its message (see CommitMessages in
+// artifact-list's components/commit-view/lib/): its whole message, its title on the first
+// line, then its body; or why it can't be read (unavailable): git couldn't find the
+// commit (not-found).
+export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
@@ -258,8 +264,15 @@ export type { SessionSkill } from './interfaces/SessionSkill.ts';
 
 // Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
 // for you to sign in; failed; still connecting when the app stopped waiting for it; or
-// turned off in Claude Code's settings.
-export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'off';
+// turned off in Claude Code's settings. Or, for one removed on the Skills page that
+// Claude Code's settings now block, such as a claude.ai connector, removed (see
+// McpServerRemoval in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
+export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'off' | 'removed';
+
+// Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes
+// it (its --scope): your own, for every folder (user); yours for one folder (local); or
+// that folder's .mcp.json (project).
+export type McpConfigScope = 'user' | 'local' | 'project';
 
 // Where an MCP server comes from, which says where Claude has it: your personal Claude
 // Code settings; your claude.ai account, as a connector; a plugin; a project's settings;
@@ -279,6 +292,10 @@ export type { McpTool } from './interfaces/McpTool.ts';
 // What asking claude for its MCP servers found: the servers, or why it couldn't say, in
 // a sentence, such as that Claude Code isn't installed.
 export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem: string; servers?: undefined };
+
+// What came of removing an MCP server, or of putting a removed one back: nothing, once
+// it's done, or why it couldn't be, in a sentence.
+export type McpServerChange = { problem?: string };
 
 // A git worktree made for a fork (see worktrees.main.ts): the folder the fork works in,
 // its copy of the folder it was forked from (from), or what kept it from being made.

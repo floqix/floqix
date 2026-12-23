@@ -8,6 +8,7 @@ import { IdSource } from '@/lib/idSource';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { McpServerDetails } from './components/McpServerDetails';
 import { McpServerList } from './components/McpServerList';
+import { RemoveMcpServerDialog } from './components/RemoveMcpServerDialog';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
@@ -48,9 +49,13 @@ const TABS = {
 //
 // MCP servers: the MCP servers Claude has in every session, which claude says as the page
 // opens, each connected, failed or waiting for you to sign in (McpServerList, see
-// McpServerLists), with those that come with the app, its system MCP servers, folded away
-// as the system skills are. While one of yours needs a look, its tab has a mark. A click
-// on one opens its details beside the list (McpServerDetails).
+// McpServerLists), with those removed, which Claude Code's settings now block, and those
+// that come with the app, its system MCP servers, each folded away as the system skills
+// are. While one of yours needs a look, its tab has a mark. A click on one opens its
+// details beside the list (McpServerDetails), whose Remove asks first, saying what
+// removing it does (RemoveMcpServerDialog), and then removes it from Claude Code, for
+// every session; a removed one's Put back has Claude Code load it again. Those that come
+// with the app can't be removed.
 //
 // Its look: with no skills yet, a faint icon over a grey line and a grey button, under a
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
@@ -67,9 +72,10 @@ export function SkillsPage() {
   // The MCP servers, which claude says as the page opens.
   const mcp = McpServerLists.useMcpServerLists();
   const [tab, setTab] = useState<keyof typeof TABS>('skills');
-  // Whether the system skills, and the system MCP servers, are unfolded: folded each time
-  // the page opens, until you ask for them.
+  // Whether the system skills, the removed MCP servers and the system MCP servers are
+  // unfolded: folded each time the page opens, until you ask for them.
   const [systemOpen, setSystemOpen] = useState(false);
+  const [removedServersOpen, setRemovedServersOpen] = useState(false);
   const [systemServersOpen, setSystemServersOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -79,21 +85,27 @@ export function SkillsPage() {
   const searchIdSource = IdSource.useIdSource();
   const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  // The skill whose Remove was clicked, and whether the popup asking about it is open.
+  // The skill whose Remove was clicked, and whether the popup asking about it is open; and
+  // the same for an MCP server.
   const [removing, setRemoving] = useState<Skill | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
+  const [confirmingServer, setConfirmingServer] = useState(false);
 
   const list = skills ?? [];
   const shown = SkillLists.matching(list, query);
   const systemShown = SkillLists.matching(system, query);
   // The details of what's picked stay open only while its tab is, and while it shows: a
-  // system skill or MCP server only while unfolded.
+  // system skill, or a removed or system MCP server, only while unfolded.
   const selected = tab === 'skills' ? [...shown, ...(systemOpen ? systemShown : [])].find((skill) => skill.path === selectedPath) : undefined;
   const serversShown = McpServerLists.matching(mcp.servers() ?? [], query);
+  const removedServersShown = McpServerLists.matching(mcp.removed(), query);
   const systemServersShown = McpServerLists.matching(mcp.system(), query);
   const selectedServer =
     tab === 'servers'
-      ? [...serversShown, ...(systemServersOpen ? systemServersShown : [])].find((server) => McpServerLists.keyOf(server) === selectedServerKey)
+      ? [...serversShown, ...(removedServersOpen ? removedServersShown : []), ...(systemServersOpen ? systemServersShown : [])].find(
+          (server) => McpServerLists.keyOf(server) === selectedServerKey,
+        )
       : undefined;
 
   async function chooseFolder() {
@@ -139,6 +151,22 @@ export function SkillsPage() {
   function handleConfirmRemove() {
     if (removing) lists.remove(removing);
     setConfirming(false);
+  }
+
+  function handleRemoveServerClick(server: McpServer) {
+    setRemovingServer(server);
+    setConfirmingServer(true);
+  }
+
+  // Removes server, once the popup's Remove is clicked, closing its details once it's done.
+  async function handleRemoveServer(server: McpServer) {
+    const change = await mcp.remove(server);
+    if (!change.problem) setSelectedServerKey(null);
+    return change;
+  }
+
+  function handlePutBackServer(server: McpServer) {
+    return mcp.putBack(server);
   }
 
   function handleClearSearch() {
@@ -217,11 +245,14 @@ export function SkillsPage() {
             <Tabs.Content value="servers" className="flex flex-col gap-6 outline-none">
               <McpServerList
                 servers={mcp.servers()}
+                removed={mcp.removed()}
                 system={mcp.system()}
                 problem={mcp.problem()}
                 query={query}
                 selectedKey={selectedServer ? McpServerLists.keyOf(selectedServer) : undefined}
+                removedOpen={removedServersOpen}
                 systemOpen={systemServersOpen}
+                onRemovedOpenChange={setRemovedServersOpen}
                 onSystemOpenChange={setSystemServersOpen}
                 onSelect={handleSelectServer}
                 onClearSearch={handleClearSearch}
@@ -244,6 +275,8 @@ export function SkillsPage() {
           server={selectedServer}
           checking={mcp.checking()}
           onCheckAgain={mcp.check}
+          onRemove={() => handleRemoveServerClick(selectedServer)}
+          onPutBack={() => handlePutBackServer(selectedServer)}
           onClose={() => setSelectedServerKey(null)}
         />
       )}
@@ -266,6 +299,7 @@ export function SkillsPage() {
         confirmLabel="Remove"
         onConfirm={handleConfirmRemove}
       />
+      <RemoveMcpServerDialog server={removingServer} open={confirmingServer} onOpenChange={setConfirmingServer} onRemove={handleRemoveServer} />
     </Tabs.Root>
   );
 }

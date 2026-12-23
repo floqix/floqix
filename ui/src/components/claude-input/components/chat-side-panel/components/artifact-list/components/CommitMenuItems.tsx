@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, Github, Link } from '@mynaui/icons-react';
+import { Copy, ExternalLink, Github, Link, TextAlignLeft } from '@mynaui/icons-react';
 import type { ContextMenu, DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/menuStyles';
 import type { CommitPage } from '@/lib/bridge';
@@ -18,7 +18,9 @@ const UNAVAILABLE = {
 // copies the commit's hash (sha), as Claude gave it. Until the page is found, the first
 // two are greyed out, as the user picked from a design review, with why under them: that
 // the app is still checking, before its first answer, that the commit isn't pushed yet,
-// and the rest. A chat on a host (host, its name) says the app can't check there yet.
+// and the rest. A chat on a host (host, its name) says the app can't check there yet. In
+// the commit's own view (see CommitView), Copy message comes first, above a line, which
+// copies its message (message).
 //
 // Its look, as the app's other menus (see menuStyles): Myna's 15px icons 10px before
 // 13px words, the greyed-out rows in light grey, and the note in 11px light grey on snug
@@ -26,16 +28,21 @@ const UNAVAILABLE = {
 interface CommitMenuItemsProps {
   menu: typeof ContextMenu | typeof DropdownMenu;
   sha: string;
+  message?: string;
   page: CommitPage | undefined;
   host?: string;
 }
 
-export function CommitMenuItems({ menu, sha, page, host }: CommitMenuItemsProps) {
+export function CommitMenuItems({ menu, sha, message, page, host }: CommitMenuItemsProps) {
   const { Item, Label, Separator } = menu;
   const url = host ? undefined : page?.url;
   const elsewhere = url !== undefined && !page?.onGitHub;
   const colour = url === undefined ? MenuStyles.ROW_UNAVAILABLE : MenuStyles.ROW_GREY;
   const note = host ? `Can't check commits on ${host} yet` : !page ? 'Checking…' : page.unavailable ? UNAVAILABLE[page.unavailable] : undefined;
+
+  function handleCopyMessage() {
+    if (message !== undefined) window.clipboard.writeText(message).catch(() => {});
+  }
 
   function handleOpen() {
     if (url) window.open(url);
@@ -51,6 +58,15 @@ export function CommitMenuItems({ menu, sha, page, host }: CommitMenuItemsProps)
 
   return (
     <>
+      {message !== undefined ? (
+        <>
+          <Item onSelect={handleCopyMessage} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+            <TextAlignLeft size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
+            <span className="min-w-0 truncate">Copy message</span>
+          </Item>
+          <Separator className={MenuStyles.SEPARATOR} />
+        </>
+      ) : null}
       <Item disabled={url === undefined} onSelect={handleOpen} className={`${MenuStyles.ROW} ${colour}`}>
         {elsewhere ? (
           <ExternalLink size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />

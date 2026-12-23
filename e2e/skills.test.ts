@@ -2,9 +2,9 @@
 // that come with Floqix folded away under a line, Add skills, which searches a folder for
 // skill folders and adds the ones picked, a skill's details beside the list, the search,
 // and Remove; its MCP servers tab, which lists the servers Claude Code has, as the
-// stand-in for claude has them, with those that come with Floqix folded away, and a
-// server's details; and the + menu under a chat's text box, which installs a skill from
-// the page in the chat's session (see ui/src/components/skills-page/ and
+// stand-in for claude has them, with those that come with Floqix folded away, a server's
+// details, and removing a server; and the + menu under a chat's text box, which installs
+// a skill from the page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -256,6 +256,36 @@ test("an MCP server's row opens its details, with Check again while it can't con
 
   // Then
   Screenshots.check({ 'skills-mcp-details': await app.screenshot() });
+});
+
+test("an MCP server's Remove asks first, saying what removing a claude.ai connector does", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
+  await app.click({ selector: 'button', name: /^claude\.ai Linear/ });
+
+  // When
+  await app.click({ selector: 'button', name: 'Remove' });
+  await app.find('Remove claude.ai Linear from Claude Code?');
+
+  // Then
+  Screenshots.check({ 'skills-mcp-remove-asks': await app.screenshot() });
+});
+
+test('a claude.ai connector removed folds away under a line after your MCP servers, where its details have Put back', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await mcpServersTab(t);
+  await app.click({ selector: 'button', name: /^claude\.ai Linear/ });
+  await app.click({ selector: 'button', name: 'Remove' });
+  await app.click({ selector: 'button', name: 'Remove', within: { selector: '[role="alertdialog"], [role="dialog"]' } });
+  await app.waitUntilGone({ selector: 'button', name: /^claude\.ai Linear/ });
+
+  // When
+  await app.click({ selector: 'button', name: /removed MCP servers?$/ });
+  await app.click({ selector: 'button', name: /^claude\.ai Linear/ });
+  await app.find('Put back');
+
+  // Then
+  Screenshots.check({ 'skills-mcp-removed': await app.screenshot() });
 });
 
 test("the line under your MCP servers unfolds those that come with Floqix, and floqix's details say what it's for", { timeout: TIMEOUT }, async (t) => {

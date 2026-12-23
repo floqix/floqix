@@ -1,11 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { McpServer } from '@/lib/bridge';
+import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
 
 // What the page knows of the MCP servers: yours, as claude last said them, or undefined
 // until it has; why claude couldn't say, when it couldn't; whether it's being asked now;
-// and the system MCP servers, none until they're read.
-type Lists = { yours: McpServer[] | undefined; problem: string | undefined; checking: boolean; system: McpServer[] };
+// those removed, which Claude Code's settings now block; and the system MCP servers. The
+// removed and the system ones are none until they're read.
+type Lists = { yours: McpServer[] | undefined; problem: string | undefined; checking: boolean; removed: McpServer[]; system: McpServer[] };
 
 // How much a server of yours needs a look, for the mark on the page's MCP servers tab
 // (see SkillsPageTabs): one can't connect, or one waits for you to sign in.
@@ -13,11 +14,13 @@ export type McpAttention = 'failed' | 'needs-sign-in';
 
 // The Skills page's MCP servers: yours, which claude says it has, each connected, failed
 // or waiting for you to sign in, asked as the page opens and whenever you ask again (see
-// SkillsPage.main.ts), which takes a few seconds, as claude connects to each; and the
-// system MCP servers, which come with the app. One McpServerLists keeps them for the page,
-// made for it by useMcpServerLists.
+// SkillsPage.main.ts), which takes a few seconds, as claude connects to each; those
+// removed, which your Claude Code settings now block, read as the page opens and as one is
+// removed; and the system MCP servers, which come with the app. It removes a server of
+// yours, and puts a removed one back. One McpServerLists keeps them for the page, made
+// for it by useMcpServerLists.
 export class McpServerLists {
-  private lists: Lists = { yours: undefined, problem: undefined, checking: true, system: [] };
+  private lists: Lists = { yours: undefined, problem: undefined, checking: true, removed: [], system: [] };
   private readonly listeners = new Set<() => void>();
   // Numbers each check, so that only the latest one's answer is taken (see check).
   private readonly checks = new IdSource();
@@ -66,9 +69,54 @@ export class McpServerLists {
     return this.lists.checking;
   }
 
+  // The servers removed, which Claude Code's settings now block, A to Z, none until
+  // they're read.
+  removed() {
+    return this.lists.removed;
+  }
+
   // The system MCP servers, none until they're read.
   system() {
     return this.lists.system;
+  }
+
+  // Removes server from Claude Code, for every session (see McpServerRemoval in
+  // lib/mcp-server-removal/mcpServerRemoval.main.ts), and once it's done, takes it out of
+  // your servers and reads the removed ones again, as a server that comes out of no
+  // settings is now blocked in them, and among them. Resolves with what came of it.
+  async remove(server: McpServer): Promise<McpServerChange> {
+    const change = await McpServerLists.asked(() => window.skills.removeMcpServer(server), "Floqix couldn't remove it.");
+    if (change.problem || !this.open) return change;
+    const key = McpServerLists.keyOf(server);
+    this.change({ yours: this.lists.yours?.filter((each) => McpServerLists.keyOf(each) !== key) });
+    this.readRemoved();
+    return change;
+  }
+
+  // Has Claude Code load a removed server again, and once it's done, lists it among
+  // yours as connecting, and asks claude again for every server, which says how it is.
+  // Resolves with what came of it.
+  async putBack(server: McpServer): Promise<McpServerChange> {
+    const change = await McpServerLists.asked(() => window.skills.putBackMcpServer(server.name), "Floqix couldn't put it back.");
+    if (change.problem || !this.open) return change;
+    const connecting: McpServer = { ...server, status: 'connecting' };
+    this.change({
+      removed: this.lists.removed.filter((each) => each.name !== server.name),
+      yours: [...(this.lists.yours ?? []), connecting].sort((a, b) => a.name.localeCompare(b.name)),
+    });
+    this.check();
+    return change;
+  }
+
+  // What came of a change asked of the main process (asking): what it answered, or, when
+  // the asking itself failed, why it couldn't be done (failed).
+  private static async asked(asking: () => Promise<McpServerChange>, failed: string): Promise<McpServerChange> {
+    try {
+      return await asking();
+    } catch (error: unknown) {
+      console.error(failed, error);
+      return { problem: failed };
+    }
   }
 
   // How much a server of yours needs a look, the worst first, or undefined when none does.
@@ -97,8 +145,9 @@ export class McpServerLists {
       });
   };
 
-  // Reads the system MCP servers and asks claude for yours, until the function this gives
-  // is called, as the page closes, after which an answer that comes is passed over.
+  // Reads the system MCP servers and the removed ones, and asks claude for yours, until the
+  // function this gives is called, as the page closes, after which an answer that comes is
+  // passed over.
   private read() {
     this.open = true;
     window.skills
@@ -107,10 +156,21 @@ export class McpServerLists {
         if (this.open) this.change({ system });
       })
       .catch((error: unknown) => console.error("Couldn't read the system MCP servers:", error));
+    this.readRemoved();
     this.check();
     return () => {
       this.open = false;
     };
+  }
+
+  // Reads the servers removed, which Claude Code's settings now block.
+  private readRemoved() {
+    window.skills
+      .loadRemovedMcpServers()
+      .then((removed) => {
+        if (this.open) this.change({ removed });
+      })
+      .catch((error: unknown) => console.error("Couldn't read the removed MCP servers:", error));
   }
 
   private readonly subscribe = (listener: () => void) => {
