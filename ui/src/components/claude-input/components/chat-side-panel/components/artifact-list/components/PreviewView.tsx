@@ -1,0 +1,95 @@
+import type { KeyboardEvent, RefObject } from 'react';
+import { ArrowLeft, ExternalLink, Refresh } from '@mynaui/icons-react';
+import { IconButton } from '@/components/common/IconButton';
+import type { PreviewArtifact, PreviewPage } from '@/lib/bridge';
+import { PreviewFiles } from '../lib/previewFiles';
+import { PreviewPageReader } from '../lib/previewPageReader';
+import { PreviewFrame } from './PreviewFrame';
+
+// What the view says in place of a page it can't show (page), of the file it reads
+// (shown, as the view names it).
+function unshownNote(page: PreviewPage | undefined, shown: string) {
+  if (page?.unavailable === 'not-found') return `Can't find ${shown}: Claude may have moved or deleted it.`;
+  if (page?.unavailable === 'too-big') return `${shown} is over 20 MB, too big to show here. Open it in your browser instead.`;
+  if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
+  return undefined;
+}
+
+// A preview Claude made in the chat (preview, as it reported it, with when it last did),
+// in a view of its own in the side panel, in the list's place, as the user picked from a
+// design review, the panel widening for it (see ChatSidePanel): a back arrow, which
+// backArrow gets, or Escape, back to the list (onBack); its title, or its file's name when
+// Claude gave none, and its file, from the chat's folder (folder) when it's in it (see
+// PreviewFiles); Reload, which reads the file again and draws the page afresh, and Open
+// in browser; and under them the page, filling the panel while it shows (shown; see
+// PreviewFrame), drawn again as Claude reports it anew, once it has changed it. When the
+// page can't show, the view says why, as for a chat on a host (host, its name), whose
+// files the app can't read yet.
+//
+// Its look: a commit's view's header, the title in 12px medium near-black over the file
+// in 11px grey mono, then the page under a hairline, or what it says in 14px grey, 16px
+// in. It slides in from the right over 200ms, as a commit's view does, and not under
+// reduced motion.
+interface PreviewViewProps {
+  preview: PreviewArtifact & { reportedAt: number };
+  folder: string | undefined;
+  host?: string;
+  shown: boolean;
+  backArrow: RefObject<HTMLButtonElement | null>;
+  onBack: () => void;
+}
+
+export function PreviewView({ preview, folder, host, shown, backArrow, onBack }: PreviewViewProps) {
+  const reader = PreviewPageReader.usePreviewPageReader(preview.file, preview.reportedAt, shown && !host);
+  const page = reader.page();
+  const title = preview.title ?? PreviewFiles.nameOf(preview.file);
+  const file = PreviewFiles.fromFolder(preview.file, folder);
+  const note = host ? `Can't show pages on ${host} yet, as the app can't read its files.` : unshownNote(page, file);
+
+  function handleBack() {
+    onBack();
+  }
+
+  function handleReload() {
+    reader.read(preview.file);
+  }
+
+  function handleOpenInBrowser() {
+    void window.artifacts.openPreview(preview.file);
+  }
+
+  // Escape goes back to the list, unless something in the view took it first; and the
+  // chat, seeing it taken, doesn't stop Claude with it.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    onBack();
+  }
+
+  return (
+    <div onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
+      <header className="flex shrink-0 items-center gap-1 pt-2.5 pr-12 pb-2 pl-2">
+        <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
+          <ArrowLeft size={14} aria-hidden="true" />
+        </IconButton>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="truncate text-small font-medium text-foreground">{title}</p>
+          <p className="truncate font-mono text-caption text-muted-foreground">{file}</p>
+        </div>
+        <IconButton label="Reload" tooltip="Reload" disabled={host !== undefined} onClick={handleReload}>
+          <Refresh size={14} aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Open in browser" tooltip="Open in browser" disabled={host !== undefined} onClick={handleOpenInBrowser}>
+          <ExternalLink size={14} aria-hidden="true" />
+        </IconButton>
+      </header>
+      <div className="min-h-0 flex-1 border-t border-border">
+        {note ? (
+          <p className="px-4 pt-3 text-body text-muted-foreground">{note}</p>
+        ) : shown && page?.html !== undefined ? (
+          <PreviewFrame key={reader.readings()} html={page.html} title={title} />
+        ) : null}
+      </div>
+    </div>
+  );
+}

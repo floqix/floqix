@@ -1,6 +1,6 @@
-// Tests for the app's own MCP server, whose tool Claude calls to report a commit it made
-// or a pull request it opened (artifactServer.main.ts), and for claude taking it as a
-// server the app runs. npm test runs them.
+// Tests for the app's own MCP server, whose tool Claude calls to report a commit it made,
+// a pull request it opened or a page it made for you to look at (artifactServer.main.ts),
+// and for claude taking it as a server the app runs. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Artifact } from './bridge.ts';
@@ -55,10 +55,14 @@ function report(args: unknown) {
   return send({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: ArtifactServer.TOOL, arguments: args } });
 }
 
+// What Claude is told of a preview without a page's file as a whole path.
+const NO_FILE =
+  "A preview needs its file: the page's HTML file, ending in .html or .htm, as a whole path, such as /home/me/project/mockups/pricing.html.";
+
 // The reports Claude could get wrong, each with what it's told back.
 const WRONG = [
-  [{ sha: 'abcdef0' }, "kind must be 'commit' or 'pull_request'."],
-  [{ kind: 'file', sha: 'abcdef0' }, "kind must be 'commit' or 'pull_request'."],
+  [{ sha: 'abcdef0' }, "kind must be 'commit', 'pull_request' or 'preview'."],
+  [{ kind: 'file', sha: 'abcdef0' }, "kind must be 'commit', 'pull_request' or 'preview'."],
   ['commit abcdef0', 'Report what you made as an object, with its kind.'],
   [{ kind: 'commit', title: 'Fix it' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
   [{ kind: 'commit', sha: 'abc12' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
@@ -67,6 +71,10 @@ const WRONG = [
   [{ kind: 'pull_request', url: 'file:///etc/passwd' }, 'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
   [{ kind: 'pull_request', url: '128' }, 'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
   [{ kind: 'commit', sha: 'abcdef0', folder: 'project' }, "folder must be the repository's folder as a whole path, such as /home/me/project."],
+  [{ kind: 'preview', title: 'Pricing page' }, NO_FILE],
+  [{ kind: 'preview', file: 'mockups/pricing.html' }, NO_FILE],
+  [{ kind: 'preview', file: '/home/me/project/mockups/pricing.md' }, NO_FILE],
+  [{ kind: 'preview', file: '/home/me/project/mock\u0007ups/pricing.html' }, NO_FILE],
 ] as const;
 
 test('claude starts with the server declared as one the app runs, and its tool allowed', () => {
@@ -229,10 +237,43 @@ test("a folder is kept when it's a whole path, as Linux, macOS or Windows writes
   const folders = ['/workspace/project', 'C:\\Users\\me\\project', '\\\\server\\share\\project'];
 
   // When
-  const kept = folders.map((folder) => report({ kind: 'commit', sha: 'abcdef0', folder }).reported[0]?.folder);
+  const kept = folders.map((folder) => {
+    const [artifact] = report({ kind: 'commit', sha: 'abcdef0', folder }).reported;
+    return artifact?.kind === 'commit' ? artifact.folder : undefined;
+  });
 
   // Then
   assert.deepEqual(kept, folders);
+});
+
+test('a preview Claude reports is handed on, with its file and its title on one line, and nothing that goes with other kinds', () => {
+  // When
+  const { reported } = report({
+    kind: 'preview',
+    file: ' /home/me/project/mockups/pricing.html ',
+    title: 'Pricing page, three layouts\n\nCards, a table and one plan.',
+    sha: '3f2a9c1',
+    branch: 'pricing',
+    folder: '/home/me/project',
+  });
+
+  // Then
+  const expected = [{ kind: 'preview', file: '/home/me/project/mockups/pricing.html', title: 'Pricing page, three layouts' }];
+  assert.deepEqual(reported, expected);
+});
+
+test("a preview's file is kept when it's a whole path to a page, as Linux, macOS or Windows writes one, ending in .html or .htm in any case", () => {
+  // Given
+  const files = ['/workspace/project/mockup.html', 'C:\\Users\\me\\project\\mockup.HTM', '\\\\server\\share\\project\\mockup.Html'];
+
+  // When
+  const kept = files.map((file) => {
+    const [artifact] = report({ kind: 'preview', file }).reported;
+    return artifact?.kind === 'preview' ? artifact.file : undefined;
+  });
+
+  // Then
+  assert.deepEqual(kept, files);
 });
 
 test("what's wrong with a report is what Claude is told, to fix it", () => {
