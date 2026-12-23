@@ -31,7 +31,7 @@ Floqix runs Claude Code in chats, as many as you like, side by side. It shows ev
 
 ### Sessions side by side
 
-The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
+The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, which stopped on an error, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you.
 
 Each chat keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
