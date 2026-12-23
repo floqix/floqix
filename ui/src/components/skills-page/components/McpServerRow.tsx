@@ -3,15 +3,16 @@ import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 
 // The colour of what a row says at its right, by the server's state: light grey for how
 // many tools it gives Claude, as the time at the end of a sidebar row, or that it's still
-// connecting or off; and, in medium, the orange of what needs a look while it waits for
-// you to sign in, or the red of what failed while it can't connect. Kept whole for
-// Tailwind to find.
+// connecting, off or removed; and, in medium, the orange of what needs a look while it
+// waits for you to sign in, or the red of what failed while it can't connect. Kept whole
+// for Tailwind to find.
 const STATUS_TONES: Record<McpServerStatus, string> = {
   connected: 'text-passive',
   'needs-sign-in': 'font-medium text-warning',
   failed: 'font-medium text-destructive',
   connecting: 'text-passive',
   off: 'text-passive',
+  removed: 'text-passive',
 };
 
 // An MCP server in the Skills page's list, drawn as a skill's row (SkillRow): its name,
@@ -22,8 +23,9 @@ const STATUS_TONES: Record<McpServerStatus, string> = {
 // onSelect.
 //
 // Its look is SkillRow's: 8px in and 10px above and below, 8px corners, the name in 13px
-// medium near-black and the line under it in 11px grey, the 4% fill while pointed at,
-// focused or open; and what it says at its right in 11px, 12px from the words.
+// medium near-black, grey for a removed server, and the line under it in 11px grey, the
+// 4% fill while pointed at, focused or open; and what it says at its right in 11px, 12px
+// from the words.
 interface McpServerRowProps {
   server: McpServer;
   selected: boolean;
@@ -46,7 +48,7 @@ export function McpServerRow({ server, selected, onSelect }: McpServerRowProps) 
       ].join(' ')}
     >
       <div className="min-w-0 flex-1">
-        <p className="truncate text-control font-medium text-foreground">{server.name}</p>
+        <p className={`truncate text-control font-medium ${server.status === 'removed' ? 'text-muted-foreground' : 'text-foreground'}`}>{server.name}</p>
         <p className="truncate text-caption text-muted-foreground">{McpServerWords.line(server)}</p>
       </div>
       <span className={`shrink-0 text-caption tabular-nums ${STATUS_TONES[server.status]}`}>{McpServerWords.status(server)}</span>

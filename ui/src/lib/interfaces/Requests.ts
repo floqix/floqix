@@ -11,7 +11,7 @@ import type { ModelOptions } from './ModelOptions.ts';
 import type { SavedSessions } from './SavedSessions.ts';
 import type { SavedTabs } from './SavedTabs.ts';
 import type { Chat } from './Chat.ts';
-import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, PairingRequest, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
+import type { AppKeyResult, FolderCheck, HostCheckProblem, HostStatus, MadeWorktree, McpCheck, McpServerChange, PairingRequest, RollbackPreview, SavedPaste, TaskOutput } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
@@ -59,6 +59,9 @@ export interface Requests {
   'skills:for-session': (folder: string | undefined) => SessionSkill[];
   'skills:check-mcp-servers': () => McpCheck;
   'skills:load-system-mcp-servers': () => McpServer[];
+  'skills:load-removed-mcp-servers': () => McpServer[];
+  'skills:remove-mcp-server': (server: McpServer) => McpServerChange;
+  'skills:put-back-mcp-server': (name: string) => McpServerChange;
   'forks:make-worktree': (folder: string | null) => MadeWorktree;
   'forks:remove-worktree': (folder: string) => void;
   'clipboard:write-text': (text: string) => void;

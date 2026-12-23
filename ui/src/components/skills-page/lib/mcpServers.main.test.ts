@@ -26,6 +26,7 @@ test('a server claude starts shows its command, an argument with a space in quot
       status: 'connected',
       scope: 'personal',
       place: 'Personal',
+      configScope: 'user',
       transport: 'stdio',
       runs: 'node "my tools/notes.js" --fast',
       tools: [{ name: 'read_note' }, { name: 'write_note' }],
@@ -113,6 +114,40 @@ test("where a server comes from is Claude Code's when the page doesn't know its 
 
   // Then
   assert.deepEqual({ scope: server?.scope, place: server?.place }, { scope: 'other', place: 'Claude Code' });
+});
+
+test("each server in Claude Code's settings says which of them it's in, and a connector says none", () => {
+  // Given
+  const report = [
+    { name: 'a-everywhere', status: 'connected', scope: 'user', config: { type: 'stdio', command: 'a' } },
+    { name: 'b-here', status: 'connected', scope: 'local', config: { type: 'stdio', command: 'b' } },
+    { name: 'c-shared', status: 'connected', scope: 'project', config: { type: 'stdio', command: 'c' } },
+    { name: 'claude.ai Linear', status: 'connected', scope: 'claudeai', config: { type: 'claudeai-proxy', url: 'https://mcp.linear.app/mcp' } },
+  ];
+
+  // When
+  const servers = McpServers.fromReport(report);
+
+  // Then
+  assert.deepEqual(
+    servers.map((server) => server.configScope),
+    ['user', 'local', 'project', undefined],
+  );
+});
+
+test("the servers Claude Code's settings block are listed as removed, A to Z, a claude.ai connector's at claude.ai", () => {
+  // Given
+  const names = ['notes-db', 'claude.ai Gmail'];
+
+  // When
+  const servers = McpServers.removed(names);
+
+  // Then
+  const expected = [
+    { name: 'claude.ai Gmail', status: 'removed', scope: 'claude.ai', place: 'claude.ai', transport: 'claude.ai', runs: '', tools: [] },
+    { name: 'notes-db', status: 'removed', scope: 'other', place: 'Claude Code', transport: 'web', runs: '', tools: [] },
+  ];
+  assert.deepEqual(servers, expected);
 });
 
 test('the servers are listed A to Z, and a report with no name is left out', () => {

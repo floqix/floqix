@@ -4,9 +4,10 @@
 // the app, its system skills; the system's folder picker; searching a folder for skills
 // (see src/lib/skill-folders/skillFolders.main.ts); showing a skill in the system's file
 // manager; and, for its MCP servers tab, the MCP servers Claude has, which claude says,
-// and those that come with the app, its system MCP servers. The + menu under a chat's text
-// box asks for the list of skills too, to install skills from it in the chat's session
-// (see SkillList).
+// those that come with the app, its system MCP servers, and those removed there that
+// Claude Code's settings now block, with removing one and putting one back (see
+// McpServerRemoval). The + menu under a chat's text box asks for the list of skills too,
+// to install skills from it in the chat's session (see SkillList).
 import os from 'node:os';
 import path from 'node:path';
 import { app, shell } from 'electron';
@@ -16,6 +17,7 @@ import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
+import { McpServerRemoval } from './lib/mcp-server-removal/mcpServerRemoval.main.ts';
 import { McpServers } from './lib/mcpServers.main.ts';
 import { McpStatusCheck } from './lib/mcpStatusCheck.main.ts';
 import { MockMcpServers } from './lib/mockMcpServers.main.ts';
@@ -34,8 +36,9 @@ const PICKED = app.commandLine.getSwitchValue('pick-folder');
 // --mock-claude has the app work with a stand-in for claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
 // servers of its own (see MockMcpServers), so the MCP servers tab can be tried and checked
-// at no cost.
-const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
+// at no cost, and its servers removed and put back without touching Claude Code's
+// settings.
+const MOCK_SERVERS = app.commandLine.hasSwitch('mock-claude') ? new MockMcpServers() : undefined;
 
 // How long the app waits for claude to say which MCP servers it has, as it connects to
 // each: a server on the web can take a while to answer, and one that never does shows as
@@ -132,13 +135,31 @@ Bridge.handle('skills:check-mcp-servers', () => {
 });
 
 async function checkMcpServers() {
-  const answer = MOCK_CLAUDE ? MockMcpServers.ANSWER : await McpStatusCheck.run({ args: [], cwd: os.homedir(), ms: MCP_CHECK_MS });
+  const answer = MOCK_SERVERS ? MOCK_SERVERS.answer() : await McpStatusCheck.run({ args: [], cwd: os.homedir(), ms: MCP_CHECK_MS });
   return McpServers.checked(answer);
 }
 
 // The MCP servers that come with the app, its system MCP servers, which every chat's
 // claude starts with (see SystemMcpServers).
 Bridge.handle('skills:load-system-mcp-servers', () => SystemMcpServers.list());
+
+// The MCP servers removed on the page that your Claude Code settings now block, which
+// claude no longer says it has, A to Z.
+Bridge.handle('skills:load-removed-mcp-servers', () => McpServers.removed(MOCK_SERVERS ? MOCK_SERVERS.removed() : McpServerRemoval.removed()));
+
+// Removes the MCP server the page sends from Claude Code, for every session (see
+// McpServerRemoval). It's one the page was given; its name is still checked, as it goes
+// to claude or into your settings.
+Bridge.handle('skills:remove-mcp-server', (_event, server) => {
+  if (typeof server?.name !== 'string' || server.name === '') return { problem: "Floqix couldn't tell which MCP server to remove." };
+  return MOCK_SERVERS ? MOCK_SERVERS.remove(server) : McpServerRemoval.remove(server);
+});
+
+// Has Claude Code load the removed MCP server the page names again.
+Bridge.handle('skills:put-back-mcp-server', (_event, name) => {
+  if (typeof name !== 'string' || name === '') return { problem: "Floqix couldn't tell which MCP server to put back." };
+  return MOCK_SERVERS ? MOCK_SERVERS.putBack(name) : McpServerRemoval.putBack(name);
+});
 
 // Shows the skill's SKILL.md picked out in its folder, which is the system's file
 // manager's way to show a file.
