@@ -1,6 +1,5 @@
 // Its imports come by their path rather than through @/, and with their extension, so
 // the tests beside this file, which Node runs, can load it.
-import type { Draft } from '../../../lib/interfaces/Draft.ts';
 import type { ModelPick } from '../../../lib/interfaces/ModelPick.ts';
 import type { QueuedMessage } from '../../../lib/interfaces/QueuedMessage.ts';
 import { SlashCommand } from './slashCommand.ts';
@@ -18,9 +17,6 @@ import { SlashCommand } from './slashCommand.ts';
 // message, and a message queued in another permission mode, or with another model or
 // effort level picked, or one you're editing, ends the batch before it: the messages
 // released after it go at once in a batch of their own.
-//
-// Messages that waited when the app was closed go back in the text box, joined the same
-// way, rather than going by themselves once it reopens (see draftOf).
 export class QueueRelease {
   // What a message queued before the app could pick a model goes with: neither picked, so
   // Claude Code's settings choose, as they did then.
@@ -57,17 +53,6 @@ export class QueueRelease {
       permissionMode: going[0].permissionMode,
       pick: QueueRelease.pickOf(going[0]),
     };
-  }
-
-  // What the text box holds once the messages that waited in the queue (queue) go back in
-  // it, as when the app reopens on a chat it was closed on, rather than going by
-  // themselves: one message, joined as released ones are (see joined), each file with an
-  // ID of the box's own (see AttachedFile), in the first one's permission mode and with
-  // its pick; or undefined when none waited.
-  static draftOf(queue: QueuedMessage[] | undefined): Draft | undefined {
-    if (!queue?.length) return undefined;
-    const { text, files, permissionMode, pick } = QueueRelease.joined(queue);
-    return { text, files: files.map((file) => ({ ...file, id: crypto.randomUUID() })), permissionMode, pick };
   }
 
   // Whether two queued messages (one and other) go in the same permission mode, with the

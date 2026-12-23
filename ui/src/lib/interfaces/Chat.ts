@@ -16,8 +16,8 @@ import type { QueuedMessage } from './QueuedMessage.ts';
 // ChatArtifacts in src/components/claude-input/lib/chatArtifacts.ts); atWork, whether
 // Claude was at work on it, on a turn or on work in the background, so the app knows it
 // was closed on that work when it reopens (see SessionStore.load); and queue, the
-// messages that waited their turn, which go back in the text box when the app reopens,
-// rather than going by themselves.
+// messages that waited their turn, which wait again when the app reopens (see nextGoes
+// in src/components/claude-input/ClaudeInput.tsx).
 export interface Chat {
   messages: ChatMessage[];
   sessionId: string | null;

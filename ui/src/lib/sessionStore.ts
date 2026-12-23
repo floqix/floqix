@@ -6,8 +6,9 @@
 // Each tab's conversation is also kept here, as it is now, for a chat that starts over
 // while the app runs, such as when a change to its code is hot-loaded under npm run dev
 // (see scripts/dev.ts): it takes up its conversation where it was (see keptChat), rather
-// than as the app opened. So is what each chat has that isn't saved, its queued messages
-// and what's in its text box (see kept and keep). The tabs need no such keeping, as the
+// than as the app opened. So is what else each chat has, its queued messages, which are
+// saved with its conversation too, and what's in its text box (see kept and keep). The
+// tabs need no such keeping, as the
 // page keeps them in one Sessions all along (see
 // src/components/sidebar/services/sessions/sessions.ts).
 //
@@ -57,7 +58,7 @@ export class SessionStore {
       const [saved, running] = await Promise.all([window.sessions.load(), window.claude.runningTabs().catch((): number[] => [])]);
       const chats = saved?.chats ?? {};
       for (const [id, chat] of Object.entries(chats)) {
-        if (chat) chats[Number(id)] = RestoredChats.opened(chat, running.includes(Number(id)), this.kept(Number(id), 'queue') !== undefined);
+        if (chat) chats[Number(id)] = RestoredChats.opened(chat, running.includes(Number(id)));
       }
       return saved;
     } catch {

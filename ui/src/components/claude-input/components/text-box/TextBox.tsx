@@ -3,7 +3,6 @@ import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/C
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 import type { ContextReading, ModelPick, PermissionMode, PermissionRequest, SentFile } from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
-import type { Draft } from '@/lib/interfaces/Draft';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
 import { AgentsPill } from './components/AgentsPill';
@@ -85,8 +84,7 @@ import { TextBoxContents } from './lib/textBoxContents';
 // are kept for the chat of the tab numbered tabId as they change (see TextBoxContents),
 // so a box that starts over with its chat, as when a change to its code is hot-loaded
 // under npm run dev, has them still. An edit of a queued message ends then, and leaves
-// the message as it was. A box with nothing kept starts with startingDraft, when there's
-// one, such as the messages that waited in the queue when the app was last closed.
+// the message as it was.
 //
 // While the chat can't send (unavailable, saying why, such as while its session's host
 // is offline), the box says why in place of its hint, and keeps what you write, but
@@ -101,7 +99,6 @@ import { TextBoxContents } from './lib/textBoxContents';
 // the next chat.
 interface TextBoxProps {
   tabId: number;
-  startingDraft?: Draft;
   folder: string | undefined;
   skills: string[];
   placeholder: string;
@@ -132,7 +129,6 @@ interface TextBoxProps {
 
 export function TextBox({
   tabId,
-  startingDraft,
   folder,
   skills,
   placeholder,
@@ -168,7 +164,7 @@ export function TextBox({
   // What's in the box, as its chat last kept it, and the text and files of a queued
   // message while you edit it (see TextBoxContents). An edit beginning or ending puts
   // the cursor in the box.
-  const contents = TextBoxContents.useTextBoxContents(tabId, editing, () => textareaRef.current?.focus(), startingDraft);
+  const contents = TextBoxContents.useTextBoxContents(tabId, editing, () => textareaRef.current?.focus());
   const draft = contents.draft();
   const files = contents.files();
   const permissionMode = contents.permissionMode();
