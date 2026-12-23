@@ -34,9 +34,9 @@ export function startingPermissionMode(): PermissionMode {
 // button and grows to its edge over 150ms; the fill goes at once when the pointer
 // leaves. Pressing, or the open menu, deepens it to 7%, and hover or the open menu
 // darkens the name. The chevron turns over while the menu is open. There is no
-// focus ring. In a narrow box, it has no chevron and less room at its sides, as the
-// pickers beside it do (see PickerButton), and in one too narrow for them all, its name
-// is cut short.
+// focus ring. In a narrow box, it has no chevron and less room at its sides, just when
+// the pickers beside it do (see PickerButton), and in one too narrow for them all, its
+// name is cut short.
 //
 // The menu opens 6px above the button, lined up with its right edge: a white panel
 // 320px wide with 10px corners, a faint edge and a soft shadow. It fades in from 98%
@@ -79,7 +79,7 @@ export function PermissionModePicker({ mode, onChange }: PermissionModePickerPro
             className={current.warning ? 'shrink-0 text-warning' : 'shrink-0'}
           />
           <span className="max-w-[16ch] min-w-0 truncate">{current.label}</span>
-          <ChevronDown size={13} aria-hidden="true" className="shrink-0 group-data-[state=open]:rotate-180 @max-md:hidden" />
+          <ChevronDown size={13} aria-hidden="true" className="shrink-0 group-data-[state=open]:rotate-180 @max-md:hidden in-data-crowded:@max-2xl:hidden" />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

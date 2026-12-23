@@ -212,6 +212,9 @@ export function TextBox({
   });
   const speaking = dictation.isOn();
   const dictationNote = dictation.note();
+  // Whether something in the row under the text takes some of its pickers' room: a pill, or
+  // the longest of the permission modes' names.
+  const crowded = skills.length > 0 || agents !== undefined || commands !== undefined || permissionMode === 'bypassPermissions';
   const text = draft.trim();
   const sendable = text !== '' || files.length > 0;
   const stops = working && !sendable && !editing;
@@ -436,12 +439,13 @@ export function TextBox({
             usage-limit sign, then the permission mode picker, the microphone and the
             send button, 6px apart. It's a container, so the pickers take less room in a
             narrow one (see PickerButton), as beside an open preview, where their names
-            fit only that way. The send button stays disabled while there's nothing to
-            send, or while a steer is on its way; as Stop, while Claude is stopping.
-            While you speak, it's hidden rather than left out, so its pickers keep all
-            they hold, but the microphone goes, and the focus with it (see RecordingBar). */}
+            fit only that way, and it says when something takes some of their room
+            (data-crowded). The send button stays disabled while there's nothing to send,
+            or while a steer is on its way; as Stop, while Claude is stopping. While you
+            speak, it's hidden rather than left out, so its pickers keep all they hold,
+            but the microphone goes, and the focus with it (see RecordingBar). */}
         {speaking && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
-        <div hidden={speaking} className="@container flex items-center gap-1.5 px-3 pb-3">
+        <div hidden={speaking} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
           <div role="group" aria-label="Message tools" className="flex min-w-0 flex-1 items-center gap-0.5">
             <AddMenu folder={folder} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
             <ContextMeter context={context} />
