@@ -112,7 +112,7 @@ export class Attachments {
     const { images, others } = await Attachments.imagesAndOthers(copies);
     if (others.length > 0) {
       const names = others.map((copy) => path.basename(copy)).join(', ');
-      throw new Error(`Only images can go with a message to a session on a host for now, so ${names} can't.`);
+      throw new Error(`Only images can go with a message to a session in a container for now, so ${names} can't.`);
     }
     if (images.length === 0) return prompt;
     return prompt.trim() ? [...images, { type: 'text', text: prompt }] : images;
