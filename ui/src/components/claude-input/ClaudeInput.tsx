@@ -18,6 +18,7 @@ import { BackgroundCommands, type BackgroundCommandCall } from './lib/background
 import { BridgeRequest } from './lib/bridgeRequest';
 import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
+import { Dictation } from './lib/dictation/dictation';
 import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
@@ -260,6 +261,9 @@ export function ClaudeInput({
   const [sidePanel, setSidePanel] = useState(() => sessionStore.kept(tabId, 'sidePanel'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
+  // What you're saying into the text box instead of typing it, which the chat keeps for its
+  // Escape (see handleKeyDown).
+  const dictation = Dictation.useDictation();
   // The ID of the claude run working now (see ClaudeInput.main.ts), which messages can
   // be steered into (see QueuedMessages), or null.
   const [runId, setRunId] = useState<string | null>(null);
@@ -604,13 +608,20 @@ export function ClaudeInput({
   // StopKeys.isStopKey). Not a key that something in the chat has taken for itself
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
-  // denies what Claude asks for (see PermissionPrompt). Ctrl+Shift+B, or Cmd+Shift+B,
-  // opens and closes the side panel from anywhere in the chat (see SidePanelShortcut).
+  // denies what Claude asks for (see PermissionPrompt). While you speak into the text box,
+  // Escape throws away what you're saying instead, so it takes another to stop Claude.
+  // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
+  // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
       toggleSidePanel();
+      return;
+    }
+    if (event.key === 'Escape' && dictation.isOn()) {
+      event.preventDefault();
+      dictation.cancel();
       return;
     }
     if (!working || !StopKeys.isStopKey(event)) return;
@@ -827,6 +838,7 @@ export function ClaudeInput({
                       queue={queue}
                       editing={queue.find((message) => message.id === editingId) ?? null}
                       permissions={permissionRequests}
+                      dictation={dictation}
                       context={context}
                       agents={agents}
                       onOpenAgentMap={() => setMapOpen(true)}
