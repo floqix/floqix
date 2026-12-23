@@ -4,10 +4,9 @@
 // goes when you leave its page; and a task's trash, which deletes it after asking, with its
 // page if it's open (see ui/src/components/sidebar/components/tasks-section/ and
 // ui/src/components/task-page/, and the notes in their folders). Tasks is a feature in
-// development, off until it's turned on in Settings' In development tab, as a developer
-// does, which a copy run as the tests run it shows only when it's started with
-// --in-development (see FeaturesInDevelopment in ui/src/services/features-in-development/).
-// So every other test's sidebar ends with Projects.
+// development, off until it's turned on in Settings' In development tab, as a user does
+// (see FeaturesInDevelopment in ui/src/services/features-in-development/). So every other
+// test's sidebar ends with Projects.
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -33,10 +32,10 @@ function sessionRow(title: string) {
   return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
 }
 
-// Starts the app in folders, with Settings' In development tab, turns Tasks on there, as a
-// developer does, and goes back to the chat of Tab 1, the session it opened on.
+// Starts the app in folders, turns Tasks on in Settings' In development tab, as a user
+// does, and goes back to the chat of Tab 1, the session it opened on.
 async function tasksOn(folders: AppFolders) {
-  const app = await folders.startApp({ args: ['--in-development'] });
+  const app = await folders.startApp();
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
@@ -81,7 +80,7 @@ function gardenWithTasks(t: TestContext): Promise<App> {
 
 test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ args: ['--in-development'] });
+  const app = await AppFolders.make(t).startApp();
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
 
