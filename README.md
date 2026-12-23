@@ -72,7 +72,7 @@ The page's MCP servers tab lists the MCP servers Claude has in every session, fr
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
-- A side panel beside the chat, which its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens, lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash.
+- A side panel beside the chat lists the commits Claude made in it and the pull requests it opened, as Claude reports them: each pull request on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. It opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
 - Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each chat from the models Claude Code offers. A new chat starts on your last pick.
 - The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
 - Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
