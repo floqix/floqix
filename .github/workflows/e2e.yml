@@ -1,17 +1,22 @@
 # Starts the app on Windows, macOS and Linux, uses it as a user would, and checks that
 # each screen it reaches looks as it does in the reference screenshots in e2e/screenshots/
 # (see e2e/CLAUDE.md). Each run also measures how much of the app's code the tests ran,
-# and each merge's run updates the README's coverage badge for each system (see "Coverage"
-# in e2e/CLAUDE.md).
+# and each run on main updates the README's coverage badge for each system it ran on (see
+# "Coverage" in e2e/CLAUDE.md).
 #
-# As the user asked, macOS runs only once Windows and Linux have, and on a branch only if
-# the screenshots change, as GitHub is often short of macOS runners.
+# As the user asked, each merge runs them on Windows and Linux, and macOS runs once a day,
+# as GitHub is often short of macOS runners. A branch's run has macOS too, once Windows and
+# Linux have run, if the screenshots change.
 name: e2e
 
 on:
-  # Each merge.
+  # Each merge, on Windows and Linux.
   push:
     branches: [main]
+  # Once a day, on macOS alone, on main, where GitHub runs what's scheduled. Not on the
+  # hour, when GitHub is at its busiest and starts what's scheduled late.
+  schedule:
+    - cron: '17 10 * * *'
   # And on any branch, from its Actions page or with gh workflow run e2e.yml --ref <branch>.
   workflow_dispatch:
     inputs:
@@ -20,9 +25,10 @@ on:
         type: boolean
         default: false
 
-# A newer run on the same branch cancels the one before it.
+# A newer run on the same branch cancels the one before it, but a merge doesn't cancel the
+# daily run.
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.ref }}${{ github.event_name == 'schedule' && '-daily' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -30,6 +36,7 @@ permissions:
 
 jobs:
   e2e:
+    if: github.event_name != 'schedule'
     strategy:
       # Each system's result counts on its own, so one failing doesn't stop the others.
       fail-fast: false
@@ -118,15 +125,15 @@ jobs:
           name: coverage-${{ runner.os }}
           path: e2e/coverage/
 
-  # Whether to run on macOS: always on main, so each merge is tested on all three systems,
-  # and on a branch, if the run was started with macos, or if the screenshots change. They
+  # Whether to run on macOS: always in the daily run, never in a merge's, and in a run
+  # started by hand, if it was started with macos, or if the screenshots change. They
   # do if a test on Windows or Linux found one that differs from its reference screenshot,
   # or that has none, as macOS then needs a new one too, or if the branch changes macOS's
   # reference screenshots, which only macOS can check.
   macos-needed:
     needs: e2e
     # Also when tests failed, as they do when a screenshot changes.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -155,8 +162,8 @@ jobs:
           new=$(find "$RESULTS" -name '*-win32.png' -o -name '*-linux.png')
           changed=$(git diff --name-only origin/main...HEAD -- 'e2e/screenshots/*-darwin.png')
           needed=true
-          if [ "$GITHUB_REF" = refs/heads/main ]; then
-            reason='Runs on macOS, as each merge does.'
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            reason='Runs on macOS, as the daily run does.'
           elif [ "$ASKED" = true ]; then
             reason='Runs on macOS, as the run was started with macos.'
           elif [ -n "$new" ]; then
@@ -165,7 +172,7 @@ jobs:
             reason="Runs on macOS, as the branch changes macOS's reference screenshots."
           else
             needed=false
-            reason='Skips macOS, as no screenshot changes. The run on main tests it there.'
+            reason='Skips macOS, as no screenshot changes. The daily run on main tests it there.'
           fi
           echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "needed=$needed" >> "$GITHUB_OUTPUT"
@@ -180,13 +187,64 @@ jobs:
     timeout-minutes: 30
     steps: *steps
 
-  # The README's badges, after each merge whose tests pass everywhere: the share of the
-  # app's lines that the tests ran on each system. They go in the badges branch, which
-  # holds nothing else, as e2e-coverage-windows.json, e2e-coverage-macos.json and
+  # Opens an issue when the tests fail on macOS on main, as the user asked, with the tests
+  # that failed and a link to the run, or comments on the one that's still open. Not when
+  # GitHub had no macOS runner, which mac-shortage-retry.yml sees to.
+  macos-issue:
+    needs: macos
+    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.macos.result == 'failure' || needs.macos.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Enough to read the macOS job's log, and to open an issue.
+    permissions:
+      actions: read
+      checks: read
+      issues: write
+    steps:
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The end-to-end tests fail on macOS
+        run: |
+          job=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.labels | any(startswith("macos"))) | .id')
+          reason=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
+          if [[ "$reason" == *"not acquired by Runner"* ]]; then
+            echo 'GitHub had no macOS runner, so no test ran.'
+            exit
+          fi
+
+          # Node lists the tests that failed at the end of its output, each after a ✖.
+          failed=$(gh api "repos/$GH_REPO/actions/jobs/$job/logs" \
+            | sed -n '/✖ failing tests:/,$p' | sed -n 's/^[^ ]* *✖ \(.*\) ([0-9.]*ms)$/- `\1`/p')
+          {
+            echo "The end-to-end tests failed on macOS, at $GITHUB_SHA: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "${failed:-No test is listed as failed, so see the log of the macOS job.}"
+            echo
+            echo "If a screenshot differs, the new one is in the run's \`e2e-macOS\` artifact, with a diff image."
+          } > report.md
+
+          open=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file report.md
+          else
+            gh issue create --title "$TITLE" --body-file report.md
+          fi
+
+  # The README's badges, after each run on main whose tests pass on every system it ran on:
+  # the share of the app's lines that the tests ran on each. They go in the badges branch,
+  # which holds nothing else, as e2e-coverage-windows.json, e2e-coverage-macos.json and
   # e2e-coverage-linux.json, which shields.io draws the badges from.
   badge:
     needs: [e2e, macos]
-    if: github.ref == 'refs/heads/main'
+    # A merge's run skips macOS, and the daily one the others, so neither has to have run.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # One at a time, as each keeps the badges it finds of the systems it didn't run on.
+    concurrency:
+      group: e2e-badges
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Enough to push the badges branch, with the token GitHub gives each run.
@@ -200,18 +258,23 @@ jobs:
           path: coverage
 
       # The branch is made afresh each time, one commit with the three files, so it never
-      # grows.
+      # grows. A system that this run skipped keeps the badge it has there.
       - name: Publish the badges
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir badges
+          remote="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          git clone --quiet --depth 1 --branch badges "$remote" badges
+          rm -rf badges/.git
           for system in Windows macOS Linux; do
-            cp "coverage/coverage-$system/badge.json" "badges/e2e-coverage-$(echo "$system" | tr '[:upper:]' '[:lower:]').json"
+            badge="coverage/coverage-$system/badge.json"
+            if [ -f "$badge" ]; then
+              cp "$badge" "badges/e2e-coverage-$(echo "$system" | tr '[:upper:]' '[:lower:]').json"
+            fi
           done
           cd badges
           git init --quiet --initial-branch badges
           git add e2e-coverage-windows.json e2e-coverage-macos.json e2e-coverage-linux.json
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit --quiet --message "Show the e2e tests' coverage of $GITHUB_SHA on each system"
-          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" badges
+            commit --quiet --message "Show the e2e tests' coverage on each system, as of $GITHUB_SHA"
+          git push --force "$remote" badges
