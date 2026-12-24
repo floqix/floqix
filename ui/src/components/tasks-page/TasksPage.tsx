@@ -8,7 +8,7 @@ import { CreateTaskRow } from './components/CreateTaskRow';
 import { FieldMenu } from './components/FieldMenu';
 import { GroupHeadingRow } from './components/GroupHeadingRow';
 import { SelectionBar } from './components/SelectionBar';
-import { TaskRow } from './components/TaskRow';
+import { TaskRow } from './components/task-row/TaskRow';
 import { TasksHeader } from './components/TasksHeader';
 import { TaskColumns } from './lib/taskColumns';
 import { TaskRows, type Grouping, type SortColumn, type TaskSort } from './lib/taskRows';
@@ -24,14 +24,17 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), and the day it was
-// made. A click on a column header sorts the rows by it, and dragging the edge between two
+// status and its priority, each changed in its cell (onChangeTasks), the day it was made,
+// and a ⋮ whose menu opens its page too, marks it as done or deletes it (onDeleteTasks).
+// A click on a column header sorts the rows by it, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or
 // their project (GroupHeadingRow). Selecting rows brings up a bar that changes them all at
-// once or deletes them (SelectionBar, onDeleteTasks), and the last row adds tasks by name,
-// one after another (CreateTaskRow, onCreateTask). New task opens a page to write
-// one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
-// the rows are sorted and grouped lasts while the page is open.
+// once or deletes them (SelectionBar), and the last row adds tasks by name, one after
+// another (CreateTaskRow, onCreateTask). New task opens a page to write one on
+// (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
+// rows are sorted, grouped and searched, which are selected and how far the table is
+// scrolled last while the page is open, and while a page opened from it is, so going back
+// from one finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
@@ -88,13 +91,20 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
     setQuery('');
   }
 
+  // The search goes as you start a new task: it might not find what you name it, and the
+  // task you had just written would be missing from the table when you go back.
+  function handleNewTask() {
+    setQuery('');
+    onNewTask();
+  }
+
   return (
     <div ref={ColumnArea.ref} className="relative flex h-full min-h-0 flex-col">
       {/* Keeps room for a scrollbar at its right, as the table under it does, so both end at
           the same place in a window too narrow for the whole column. */}
       <div className="shrink-0 overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column px-4 pt-6 pb-3">
-          <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={onNewTask} />
+          <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={handleNewTask} />
         </div>
         <div className="centre-column flex items-center gap-2 px-6 pb-2">
           <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
@@ -102,7 +112,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
             {GROUPINGS.find((each) => each.value === grouping)?.label}
             <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
           </FieldMenu>
-          <span className="ml-auto truncate text-caption text-passive">Click a project, status or priority to change it.</span>
+          <span className="ml-auto truncate text-caption text-passive">Click a task to edit it, or its project, status or priority to change it here.</span>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
@@ -122,6 +132,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                       onSelect={(on) => handleSelect(task.id, on)}
                       onOpen={() => onOpenTask(task.id)}
                       onChange={(changes) => onChangeTasks([task.id], changes)}
+                      onDelete={() => onDeleteTasks([task.id])}
                     />
                   ))}
                 </Fragment>

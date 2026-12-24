@@ -8,7 +8,8 @@ import type { Project, TaskDraft } from '@/lib/bridge';
 // the user picked from a design review: laid out as a task's page is (TaskEditor), headed
 // "New task", and ending in Cancel and Create task. What you write (draft) is no task yet:
 // it goes to onChange as a task's page hands on what you type (see TaskText), and is there
-// when you come back, however you leave, such as with Tasks, over the page (onBack).
+// when you come back, however you leave, such as with Tasks, over the page (onBack), with
+// the cursor at the end of the description, or of the name until there is one.
 // Create task, or Ctrl+Enter or Cmd+Enter anywhere on the page, creates the task
 // (onCreate), once it has a name, which the editor asks for. Cancel discards what you
 // wrote (onCancel). Both go back to the Tasks page.
@@ -56,7 +57,7 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCancel, onB
         text={text}
         projects={projects}
         projectId={draft.projectId}
-        focusName
+        cursorIn={draft.description ? 'description' : 'name'}
         foot={
           <>
             <button type="button" onClick={handleCancel} className={PageButtons.SECONDARY_SM}>

@@ -1,9 +1,10 @@
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronLeft } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { ProjectSelect } from './components/ProjectSelect';
+import { DescriptionCursor } from './lib/descriptionCursor';
 import type { TaskText } from './lib/taskText';
 
 // The longest name a task takes, in characters, as long as a session's.
@@ -18,9 +19,10 @@ const NOT_BLANK = '.*\\S.*';
 // the project it's for under it (ProjectSelect: the one of projects whose ID is projectId,
 // or none for null), and under a line its description, which grows as you write. Enter in
 // the name goes on to the description. The name and the description are kept as text says
-// (see TaskText), and the project goes to onProjectChange as you pick it. With focusName,
-// it opens with the cursor in the name. Tasks, over it, goes back to the Tasks page
-// (onBack), and foot holds the buttons the page ends in, if it has any.
+// (see TaskText), and the project goes to onProjectChange as you pick it. It opens with
+// the cursor at the end of the name or the description (cursorIn), ready to type on, which
+// also shows that the fields, which have no box, can be typed in. Tasks, over it, goes back
+// to the Tasks page (onBack), and foot holds the buttons the page ends in, if it has any.
 //
 // A task needs a name. In a form, as on the page New task opens, submitting it without one
 // asks for it instead, in red under the name, with the cursor there, until you type one.
@@ -43,16 +45,16 @@ interface TaskEditorProps {
   text: TaskText;
   projects: Project[];
   projectId: number | null;
-  focusName: boolean;
+  cursorIn: 'name' | 'description';
   foot?: ReactNode;
   onProjectChange: (projectId: number | null) => void;
   onBack: () => void;
 }
 
-export function TaskEditor({ label, text, projects, projectId, focusName, foot, onProjectChange, onBack }: TaskEditorProps) {
+export function TaskEditor({ label, text, projects, projectId, cursorIn, foot, onProjectChange, onBack }: TaskEditorProps) {
   const projectFieldId = useId();
   const problemId = useId();
-  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const descriptionCursor = DescriptionCursor.useDescriptionCursor(cursorIn === 'description');
   const [nameMissing, setNameMissing] = useState(false);
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
@@ -65,7 +67,7 @@ export function TaskEditor({ label, text, projects, projectId, focusName, foot, 
   function handleNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
-    descriptionRef.current?.focus();
+    descriptionCursor.toEnd();
   }
 
   // The form was submitted without a name. The browser would say so in a bubble of its own.
@@ -106,7 +108,7 @@ export function TaskEditor({ label, text, projects, projectId, focusName, foot, 
             <div className="flex flex-col gap-1.5">
               <p className="text-small font-medium text-muted-foreground">{label}</p>
               <input
-                autoFocus={focusName}
+                autoFocus={cursorIn === 'name'}
                 required
                 pattern={NOT_BLANK}
                 aria-label="Name"
@@ -136,7 +138,7 @@ export function TaskEditor({ label, text, projects, projectId, focusName, foot, 
             </div>
             <div className="h-px bg-divider" />
             <textarea
-              ref={descriptionRef}
+              ref={descriptionCursor.ref}
               aria-label="Description"
               value={text.description()}
               onChange={handleDescriptionChange}

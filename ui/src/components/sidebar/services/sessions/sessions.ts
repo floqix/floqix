@@ -62,8 +62,8 @@
 // the tasks (changeTasks), with nothing to save, as the user picked in design reviews: a
 // field as you pick it, and the name and description once you stop typing for a moment or
 // leave the field (see TaskText, in src/components/task-editor/lib/), so a key doesn't draw
-// every chat. The bar deletes the rows selected (deleteTasks). Deleting a project, or the
-// host it's on, leaves its tasks in no project.
+// every chat. The bar deletes the rows selected, and a row's menu its own (deleteTasks).
+// Deleting a project, or the host it's on, leaves its tasks in no project.
 //
 // New task, on the Tasks page, opens a page to write a task on in its place (page
 // 'new-task'), which ends in Create task, as the user picked in a design review. What you

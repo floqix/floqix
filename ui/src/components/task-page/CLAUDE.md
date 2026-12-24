@@ -1,5 +1,5 @@
 # TaskPage
 
-A task's page, which opens in the Tasks page's place when you click a task's name there (see `src/components/tasks-page/CLAUDE.md`): the task in its editor (see `src/components/task-editor/CLAUDE.md`). What you type or pick is kept as you type, with nothing to save.
+A task's page, which opens in the Tasks page's place when you click a task's name there, or pick Edit in its row's menu (see `src/components/tasks-page/CLAUDE.md`): the task in its editor (see `src/components/task-editor/CLAUDE.md`). What you type or pick is kept as you type, with nothing to save. The page opens with the cursor at the end of the description, so you can type on at once.
 
 - From a design review, the user picked this page, kept as you type, over a dialog like New project's.

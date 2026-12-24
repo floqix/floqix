@@ -7,17 +7,20 @@ import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
 import type { Project, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
+import { TaskMenu } from './components/TaskMenu';
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
 // them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
 // while it has none, which opens its page (onOpen), its project (from projects), its
 // status and its priority, each a cell you click to change it from a menu (onChange), as
-// Jira edits a field in its cell, and the day it was made.
+// Jira edits a field in its cell, the day it was made, and a ⋮ whose menu edits the task,
+// marks it as done or deletes it (TaskMenu, onDelete).
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
-// the name in 13px medium near-black, underlined while you point at it, and the cells in
-// 12px with their icons. A selected row keeps a 7% tint; pointing at another tints it 4%.
+// the name in 13px medium near-black, underlined while you point at it, the cells in 12px
+// with their icons, and the ⋮ always showing. Each starts where its column header does
+// (see TaskColumns). A selected row keeps a 7% tint; pointing at another tints it 4%.
 // Where the table is narrower than 42rem, the ID and the day hide, their columns
 // narrowed to nothing (see ColumnLayout), and the status and the priority each show their
 // icon alone while their column is narrower than 72px, too narrow for a word beside it.
@@ -28,9 +31,10 @@ interface TaskRowProps {
   onSelect: (selected: boolean) => void;
   onOpen: () => void;
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
+  onDelete: () => void;
 }
 
-export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }: TaskRowProps) {
+export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, onDelete }: TaskRowProps) {
   const displayId = TaskFields.displayId(task);
   const projectName = TaskFields.projectName(task.projectId, projects);
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
@@ -57,6 +61,10 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
     onChange({ priority });
   }
 
+  function handleDelete() {
+    onDelete();
+  }
+
   return (
     <tr className={`group/row h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
       <td>
@@ -64,7 +72,12 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
+      {/* A span in the cell clips the text, here and under Created, rather than the cell:
+          Chromium draws the line under a cell that clips its own text lighter than under
+          the rest of the row. */}
+      <td className="pl-1.5 @max-2xl:invisible">
+        <span className="block truncate text-small text-muted-foreground tabular-nums">{displayId}</span>
+      </td>
       <td className="pr-3 pl-1.5">
         <button
           type="button"
@@ -96,7 +109,14 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
           </PriorityMenu>
         </div>
       </td>
-      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
+      <td className="pl-1.5 @max-2xl:invisible">
+        <span className="block truncate text-small text-muted-foreground tabular-nums">{TaskFields.createdLabel(task)}</span>
+      </td>
+      <td>
+        <span className="flex justify-center">
+          <TaskMenu task={task} onEdit={handleOpen} onStatusChange={handleStatusChange} onDelete={handleDelete} />
+        </span>
+      </td>
     </tr>
   );
 }
