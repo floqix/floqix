@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { Check, Minus } from '@mynaui/icons-react';
 import { Checkbox as RadixCheckbox } from 'radix-ui';
 
-// A checkbox, such as each skill's in the Add skills popup. It takes what Radix's
+// A checkbox, such as each skill's in the Add skills dialog. It takes what Radix's
 // Checkbox takes, such as checked, disabled, onCheckedChange and aria-label; wrapped in a
 // label, a click anywhere on the label checks it. It can be partly checked (checked
 // 'indeterminate'), as the Tasks page's box that selects every row is while only some are.

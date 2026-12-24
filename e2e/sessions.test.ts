@@ -105,7 +105,7 @@ test("a session's trash asks first before it deletes the session", { timeout: TI
   Screenshots.check({ 'sessions-delete-asks': await app.screenshot() });
 });
 
-test('Delete in the popup deletes the session', { timeout: TIMEOUT }, async (t) => {
+test('Delete in the dialog deletes the session', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await sessions(t, ['Tab 2']);
   await app.hover(sessionRow('Tab 1'));

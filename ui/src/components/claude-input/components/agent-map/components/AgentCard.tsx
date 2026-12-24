@@ -1,6 +1,6 @@
 // A subagent's card, over the chat's map of its subagents (see AgentMap), as the Claude
 // Code extension for VS Code draws one, as the user asked. Our own code, written to work
-// as the extension's card does, in the app's popup, with its colours and text styles.
+// as the extension's card does, in the app's dialog, with its colours and text styles.
 
 import { useState, type ReactNode, type RefObject } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
@@ -21,9 +21,9 @@ function toolCalls(steps: Step[]) {
   return steps.filter((step): step is ToolStep => step.type === 'tool' && !HIDDEN_TOOLS.has(step.tool));
 }
 
-// A subagent (subagent, see Subagent) and what it's done, in a popup over the map, titled
-// with its dot and name. Under the title, in the grey: its state, its type, its model and
-// whether it works in the foreground or the background, such as "Working ·
+// A subagent (subagent, see Subagent) and what it's done, in a dialog over the map,
+// titled with its dot and name. Under the title, in the grey: its state, its type, its
+// model and whether it works in the foreground or the background, such as "Working ·
 // general-purpose · Opus 5.5 · foreground" (see MapText.agentFacts); who started it,
 // "Spawned by the main agent" or by the subagent that did (parent); and its figures (see
 // MapText.agentFigures), counting up each second while it works (now).
@@ -37,7 +37,7 @@ function toolCalls(steps: Step[]) {
 // (onClose).
 //
 // "Open transcript" turns the card into the subagent's transcript, its prompt and steps
-// as the conversation shows them (see AgentStep), in the wider popup, under the same
+// as the conversation shows them (see AgentStep), in the wider dialog, under the same
 // title and lines; the back arrow, Escape or a click outside then goes back to the card.
 interface AgentCardProps {
   open: boolean;
@@ -195,10 +195,10 @@ function Section({ title, defaultOpen, children }: SectionProps) {
 
 // The card's buttons, side by side and as wide as each other, 16px under the rest, where
 // the card's parts are 12px apart, as the extension spaces them: "Open transcript"
-// (onOpenTranscript), in the popup's grey, and, for a subagent at work in the run working
-// now (runId) that claude has named (taskId), "Stop agent", in its red, which asks claude
-// to stop it, as the extension's does, and says "Stopping…" until claude answers. When
-// it couldn't, a line in red under them says so.
+// (onOpenTranscript), in the dialog's grey, and, for a subagent at work in the run
+// working now (runId) that claude has named (taskId), "Stop agent", in its red, which
+// asks claude to stop it, as the extension's does, and says "Stopping…" until claude
+// answers. When it couldn't, a line in red under them says so.
 interface ActionsProps {
   taskId: string | undefined;
   runId: string | null;

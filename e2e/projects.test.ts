@@ -120,7 +120,7 @@ test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {
   Screenshots.check({ 'projects-delete-asks': await app.screenshot() });
 });
 
-test('Delete in the popup deletes the project, and the sessions in it', { timeout: TIMEOUT }, async (t) => {
+test('Delete in the dialog deletes the project, and the sessions in it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
   await openGardenMenu(app);

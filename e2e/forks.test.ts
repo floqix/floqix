@@ -108,7 +108,7 @@ test('deleting a fork removes its worktree', { timeout: TIMEOUT }, async (t) => 
   assert.equal(fs.existsSync(worktree), false);
 });
 
-test('Roll back asks first, in a popup that says what goes back as it was', { timeout: TIMEOUT }, async (t) => {
+test('Roll back asks first, in a dialog that says what goes back as it was', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await answered(t);
 
@@ -120,7 +120,7 @@ test('Roll back asks first, in a popup that says what goes back as it was', { ti
   Screenshots.check({ 'forks-rollback-asks': await app.screenshot() });
 });
 
-test("Roll back in the popup takes the conversation back to before the reply's message", { timeout: TIMEOUT }, async (t) => {
+test("Roll back in the dialog takes the conversation back to before the reply's message", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await answered(t);
   await app.click(ROLL_BACK);

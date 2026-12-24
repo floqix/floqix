@@ -40,7 +40,7 @@ export function TabMenu({ title, onRename, onDelete, children }: TabMenuProps) {
 
   // Once the menu has gone, Radix puts focus back where it was before, a moment later.
   // After Rename, it's the field's to take instead, so the renaming starts here. A choice
-  // may have moved focus on by then, to the delete popup, so it stays there (MenuFocus).
+  // may have moved focus on by then, to the delete dialog, so it stays there (MenuFocus).
   function handleCloseAutoFocus(event: Event) {
     if (renameChosen.current) {
       renameChosen.current = false;

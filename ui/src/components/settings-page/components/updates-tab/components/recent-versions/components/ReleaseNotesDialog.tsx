@@ -12,7 +12,7 @@ import type { AppRelease } from '@/lib/bridge';
 // its way to being installed (installing), that button says how far that has come, as
 // Update does. Notes that list no changes leave the list out.
 //
-// Its look is WhatsNewDialog's: the app's popup at its wider size, "What's new" in 12px
+// Its look is WhatsNewDialog's: the app's dialog at its wider size, "What's new" in 12px
 // medium grey over the changes as a list in the reply's 14px text, and the buttons at its
 // foot, Go back or Update the main one.
 interface ReleaseNotesDialogProps {

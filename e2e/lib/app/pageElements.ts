@@ -130,7 +130,7 @@ export class PageElements {
 
   // A check for a wait (see Wait.until), which finds what target points at once a hand
   // could click it: brought into view, it has stopped moving, and nothing covers its
-  // middle. It throws while something does, such as a popup's backdrop, to say what.
+  // middle. It throws while something does, such as a dialog's backdrop, to say what.
   inReach(target: Target): Check<FoundElement> {
     const stillness = new Stillness(2, PageElements.samePlace);
     return async () => {

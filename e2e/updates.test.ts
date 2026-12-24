@@ -97,7 +97,7 @@ function runningAs(version: string) {
 }
 
 // How tall the page draws for the recent versions to show under the Updates tab's card,
-// rather than 600, and for the popup that asks before going back, centred in the page,
+// rather than 600, and for the dialog that asks before going back, centred in the page,
 // to sit under the time the app last looked, which the screenshot masks.
 const TALL = { width: 800, height: 1240 };
 
@@ -342,7 +342,7 @@ test('Restart to update installs the version it downloaded, from its release on 
 test('Restart to update asks first while Claude works in a chat, as restarting stops it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await readyToInstall(t, [RUNNING_TESTS]);
-  // Drawn TALL, so that the popup, centred in the page, sits below the row that thinks,
+  // Drawn TALL, so that the dialog, centred in the page, sits below the row that thinks,
   // which the screenshot masks.
   await app.resize(TALL.width, TALL.height);
   await app.send('Check the build');

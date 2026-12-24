@@ -245,7 +245,7 @@ export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
 // when only the conversation would be rolled back.
 export type RollbackPreview = { files: string[]; unavailable?: undefined } | { unavailable: string; files?: undefined };
 
-// Whether text names a folder that's there: its full path, or what to say in the popup.
+// Whether text names a folder that's there: its full path, or what to say in the dialog.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
 // What kept a step of Add a host's check from reaching a host (see hostCheck.main.ts):

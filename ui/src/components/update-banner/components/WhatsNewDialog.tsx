@@ -10,7 +10,7 @@ import type { AppRelease } from '@/lib/bridge';
 // it either way. While the version downloads, or once it's ready, Update says so, as the
 // banner's does. Notes that list no changes leave the list out.
 //
-// Its look is the app's popup (Dialog) at its wider size: "What's new" in 12px medium
+// Its look is the app's dialog (Dialog) at its wider size: "What's new" in 12px medium
 // grey over the changes as a list in the reply's 14px text, and the buttons at its foot
 // as ConfirmDialog has them, Update the main one.
 interface WhatsNewDialogProps {

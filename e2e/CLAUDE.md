@@ -21,7 +21,7 @@ Each test ends with what the user sees: a screenshot of the window, which it che
 
 ## Screenshots that hold still
 
-A screenshot is taken once the page has stopped changing: three in a row, half a second apart, look the same. As Playwright's do, it leaves out the caret, which blinks, and stills what moves: an animation that ends, such as a popup opening, is taken at its end, and one that goes round for as long as something works, such as a spinner, is stopped.
+A screenshot is taken once the page has stopped changing: three in a row, half a second apart, look the same. As Playwright's do, it leaves out the caret, which blinks, and stills what moves: an animation that ends, such as a dialog opening, is taken at its end, and one that goes round for as long as something works, such as a spinner, is stopped.
 
 - A pixel counts as the same when each of its channels is within 8 of the other's, out of 255 (`TOLERANCE` in `lib/screenshots/screenshots.ts`), and up to 16 pixels may differ by more (`STRAY`), for the few on the rim of a round or shadowed shape that Chromium smooths a little differently from one run to the next. Anything the app draws differently, even a letter, changes many more.
 - What changes from one run to the next is painted over in magenta, which the app never draws, through the screenshot's `mask`: a timer, such as "Worked for 4s" while Claude works or the row that thinks, a figure that's measured, and anything that shows a full path, as it holds the test's temporary folder, with what spills past its box, as a long path can.
@@ -74,7 +74,7 @@ Its files, where a class's folder holds the classes only it uses (see "A class's
 
 ## When what the app shows changes
 
-A change to what the app shows, such as in the sidebar, a chat or a popup, fails each test whose screenshot shows it, until the kept screenshots show it too.
+A change to what the app shows, such as in the sidebar, a chat or a dialog, fails each test whose screenshot shows it, until the kept screenshots show it too.
 
 When a screenshot's check fails, it puts the new screenshot in `results/`, which git ignores, and when it differs from the kept one, a picture of the difference beside it (`-diff.png`), with the pixels that differ in red. If the app looks as it should in the new screenshot, copy it into `screenshots/` in place of the old one, and commit it with the change. A test that checks several screenshots checks them all before it fails, so one run puts every new one in `results/`.
 

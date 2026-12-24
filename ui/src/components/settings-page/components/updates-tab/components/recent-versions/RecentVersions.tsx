@@ -6,9 +6,9 @@ import { GoBackDialog } from './components/GoBackDialog';
 import { ReleaseNotesDialog } from './components/ReleaseNotesDialog';
 import { VersionRow } from './components/VersionRow';
 
-// The popup open over the list: what's in a release, or the question before going back
+// The dialog open over the list: what's in a release, or the question before going back
 // to one.
-type OpenPopup = 'notes' | 'go-back' | null;
+type OpenDialog = 'notes' | 'go-back' | null;
 
 // The Updates tab's list of recent versions (releases), newest first, to go back to an
 // earlier one when a newer one has a problem: as the user asked, GitHub's latest release
@@ -37,7 +37,7 @@ interface RecentVersionsProps {
 export function RecentVersions({ releases, running, installing }: RecentVersionsProps) {
   const [skipped, setSkipped] = useState(DismissedUpdate.version);
   const [picked, setPicked] = useState<AppRelease | null>(null);
-  const [open, setOpen] = useState<OpenPopup>(null);
+  const [open, setOpen] = useState<OpenDialog>(null);
 
   function showNotes(release: AppRelease) {
     setPicked(release);

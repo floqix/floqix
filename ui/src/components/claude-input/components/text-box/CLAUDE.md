@@ -39,8 +39,8 @@ Once the conversation has started a subagent, a small round button after the con
 - As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look), and it counts as the extension does: only the subagents at work, so it says "0 agents" once they've all ended. One in the background counts until claude says it has ended, after its turn too.
 - Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the count, and the model's name is cut short instead.
 
-## CommandsPill: the button that opens the popup of commands in the background
+## CommandsPill: the button that opens the dialog of commands in the background
 
-Once the conversation has run a command in the background, a pill after the agents pill, in its look, that says how many commands are running, "1 command", after a square that's green while one runs, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the popup of the chat's commands (see `../commands-dialog/CLAUDE.md`).
+Once the conversation has run a command in the background, a pill after the agents pill, in its look, that says how many commands are running, "1 command", after a square that's green while one runs, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the chat's commands dialog (see `../commands-dialog/CLAUDE.md`).
 
 - As the user asked, the square is the size of the agents pill's dot, so the two pills read apart by shape and alike by colour.

@@ -27,7 +27,7 @@ import { RecentVersions } from './components/recent-versions/RecentVersions';
 //
 // Its look is the Performance page's sections': "Updates" in 14px medium, what the app
 // does in 13px grey under it, then white rows on a card with 6px corners, each with its
-// words on the left, 14px over 13px grey, and its button on the right, a popup's smaller
+// words on the left, 14px over 13px grey, and its button on the right, a dialog's smaller
 // button, and a hairline between rows (SettingsCardRow). The list starts 32px under the card.
 export function UpdatesTab() {
   const updates = AppUpdates.useAppUpdates();

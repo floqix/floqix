@@ -382,7 +382,7 @@ export class Sessions {
     this.change({ tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
   };
 
-  // A project from the New project popup ({ name, path, hostId }), on the local machine,
+  // A project from the New project dialog ({ name, path, hostId }), on the local machine,
   // or on the host numbered hostId, open, with one new tab in it, selected, as the user
   // asked, so its chat is there to type into right away.
   readonly addProject = ({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>) => {

@@ -1,5 +1,5 @@
 // The commands a chat has run in the background, for the pill under its text box (see
-// CommandsPill), the popup it opens (see CommandsDialog) and the line under each in the
+// CommandsPill), the dialog it opens (see CommandsDialog) and the line under each in the
 // conversation (see BackgroundCommandStep). The types come by their path rather than
 // through @/, so the test beside this file, which Node runs, can check them too.
 import type { BackgroundCommand, ChatMessage, Step, ToolStep } from '../../../lib/bridge.ts';
@@ -36,9 +36,9 @@ export class BackgroundCommands {
     return { running, state: running > 0 ? 'running' : failed ? 'failed' : 'idle' };
   }
 
-  // A chat's commands (see ofChat) in the order a list of them shows them, as the popup
-  // of them does (see CommandsDialog): those running first, the first started first, then
-  // those that failed, then the rest, each the last to end first.
+  // A chat's commands (see ofChat) in the order a list of them shows them, as the dialog
+  // that lists them does (see CommandsDialog): those running first, the first started
+  // first, then those that failed, then the rest, each the last to end first.
   static inListOrder(commands: BackgroundCommandCall[]): BackgroundCommandCall[] {
     return [...commands].sort(
       (a, b) => BackgroundCommands.LIST_PLACE[a.background.state] - BackgroundCommands.LIST_PLACE[b.background.state] || BackgroundCommands.byTime(a, b),

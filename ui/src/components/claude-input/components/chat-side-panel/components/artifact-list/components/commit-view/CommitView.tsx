@@ -34,7 +34,7 @@ const SHORT_SHA = 7;
 // Its look: it slides in from the right over 200ms as it opens, but not under reduced
 // motion. Its top is as the panel's, clear of the panel's tabs and button (see
 // SidePanelCorner), with the quiet 24px icon buttons, named by the system's own tooltip,
-// as a popup's back arrow is, so Escape goes back at once rather than first closing a
+// as a dialog's back arrow is, so Escape goes back at once rather than first closing a
 // tooltip, and "Commit" in 12px grey, the hash in the mono font. Under it, 16px in and
 // scrolling on its own with a thin scrollbar, the title in 15px semibold, wrapping, the
 // line under it in 11px grey, the hash and branch in the mono font, the row of what you

@@ -220,7 +220,7 @@ test("the bar's Delete asks before it deletes the tasks selected", { timeout: TI
   Screenshots.check({ 'tasks-delete-asks': await app.screenshot() });
 });
 
-test('Delete in the popup deletes the tasks selected', { timeout: TIMEOUT }, async (t) => {
+test('Delete in the dialog deletes the tasks selected', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await selectTask(app, 'Water the new beds', 'T-1');

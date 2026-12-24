@@ -5,7 +5,7 @@ import { LoopAnimation } from '@/lib/loopAnimation';
 // an edge 13% darker, a faint light line along the top inside and a dark one along
 // the bottom (shadow-control), and a white 14px up arrow. Hover darkens the fill
 // 7% and pressing 14%, without moving it: the palette's filled-button shades, as a
-// popup's buttons have them. While disabled it fades to half strength and takes no
+// dialog's buttons have them. While disabled it fades to half strength and takes no
 // clicks. Changes ease over 200ms.
 //
 // With steer, while Ctrl/Cmd is held to steer a message into Claude's turn, the

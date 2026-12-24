@@ -352,9 +352,9 @@ export function ClaudeInput({
   const firstMessage = messages.find((message) => message.role === 'user')?.text.trim();
   const mapSession = { title: firstMessage || 'This session', working, context };
   // The commands the conversation has run in the background, for the pill after the
-  // agents pill and the popup of them it opens (see CommandsDialog), and the command whose
-  // card its line in the conversation has opened (see CommandCard), which stays while the
-  // card closes, so it fades out whole, and whether it's open.
+  // agents pill and the dialog it opens, which lists them (see CommandsDialog), and the
+  // command whose card its line in the conversation has opened (see CommandCard), which
+  // stays while the card closes, so it fades out whole, and whether it's open.
   const commands = useMemo(() => BackgroundCommands.ofChat(shown, working ? steps : null), [shown, steps, working]);
   const commandsSummary = useMemo(() => BackgroundCommands.summary(commands), [commands]);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -518,7 +518,7 @@ export function ClaudeInput({
 
   // A subagent or command of an earlier answer that works on in the background, as claude
   // says of it now (call). While it works, it's kept apart (background), so the
-  // conversation, the map and the popup of commands show how it's doing without the
+  // conversation, the map and the commands dialog show how it's doing without the
   // conversation being saved each time; once it has ended, it goes into the answer that
   // took it, which keeps how it ended.
   function updateBackgroundCall(call: ToolStep) {
@@ -907,7 +907,7 @@ export function ClaudeInput({
           </div>
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't
-            stop Claude too. A hidden chat hides its map, its popup of commands and a
+            stop Claude too. A hidden chat hides its map, its commands dialog and a
             command's card, and a rollback's confirmation. */}
         <AgentMap
           open={mapOpen && active}

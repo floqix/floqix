@@ -9,7 +9,7 @@ The app's planned layout: a left sidebar of sessions, projects and tasks, a tab 
 - Build only the piece that was asked for.
 - Write the component in our stack: TypeScript, our shadcn/ui setup, and `@mynaui/icons-react` for icons. Don't edit a shadcn/ui component to restyle it: `src/components/ui/CLAUDE.md` says what you can change.
 - How a component's code is written, from its props and event handlers to its classes and who may style its elements, is in "Components" in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`, at the repository's root).
-- As the user asked, every popup has an ✕ in its top right corner that closes it, even one that opens over another with a back arrow, where the ✕ closes both. Build a popup on `Dialog` (`components/common/dialog/`), which draws the ✕; a popup a design review draws in place has one too.
+- As the user asked, every dialog has an ✕ in its top right corner that closes it, even one that opens over another with a back arrow, where the ✕ closes both. Build a dialog on `Dialog` (`components/common/dialog/`), which draws the ✕; a dialog a design review draws in place has one too.
 
 ## Typography
 

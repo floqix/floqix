@@ -26,7 +26,7 @@ Add one only when no style fits, and prefer an existing style when the differenc
 - Before you colour something, find the colour whose notes say what it's for, and use it as it is. Don't write a colour any other way, in a class, a CSS file or an inline style: no raw values such as `text-[oklch(0.48_0_0)]`, `#9d0006` or `rgb()`, no opacity on a colour such as `bg-destructive/12`, no `color-mix()`, and none of Tailwind's own colours such as `bg-white` or `bg-neutral-50`. `transparent` and `currentColor` are fine, and so is black in a mask, which only uses its opacity. `npm run build` checks this (`scripts/check-colors.ts`) and fails if it finds one.
 - In the chat, the conversation and the text box, muted text and icons are `chat-muted`, and outside it `muted-foreground`.
 - In a CSS file, read a colour as `var(--color-<name>)` and a shadow as `var(--shadow-<name>)`, or `@apply` its class.
-- A filled button sets `--button-color` to its fill, such as `[--button-color:var(--color-primary)]`, and takes `bg-button`, `border-button-edge`, `hover:bg-button-hover` and `active:bg-button-active`, as the send button and a popup's buttons do.
+- A filled button sets `--button-color` to its fill, such as `[--button-color:var(--color-primary)]`, and takes `bg-button`, `border-button-edge`, `hover:bg-button-hover` and `active:bg-button-active`, as the send button and a dialog's buttons do.
 - A colour that one component uses names its files in an "In this repo" line; when you use it somewhere new, add the file. The common ones, used all over, don't list theirs.
 
 ## Animations that go round

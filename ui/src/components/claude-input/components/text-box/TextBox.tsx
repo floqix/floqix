@@ -89,9 +89,9 @@ const SPEAKING_HINTS = {
 // Claude's last answer; see ContextMeter), then, once the conversation has started a
 // subagent, the button that opens the chat's map of them, with how many are at work and
 // their state (agents), through onOpenAgentMap (see AgentsPill), and once it has run a
-// command in the background, the button that opens the popup of those, with how many run
-// and their state (commands), through onOpenCommands (see CommandsPill), then the pickers
-// of the model Claude works with and its effort level (see ModelPicker and
+// command in the background, the button that opens the dialog that lists those, with how
+// many run and their state (commands), through onOpenCommands (see CommandsPill), then
+// the pickers of the model Claude works with and its effort level (see ModelPicker and
 // EffortPicker), and then a warning while Claude Code warns of one of your plan's
 // limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
 //

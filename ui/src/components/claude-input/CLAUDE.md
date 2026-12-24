@@ -31,7 +31,7 @@ As the user asked, Claude is to say when it has made something, an artifact, for
 
 ## Commands in the background
 
-A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the popup of them it opens, with each command's card (see `components/commands-dialog/CLAUDE.md`).
+A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the dialog it opens, which lists them, with each command's card (see `components/commands-dialog/CLAUDE.md`).
 
 - As the user asked, a command's mark is a square the size of a subagent's dot (`CommandMark`), in the same colours: green while it runs, red once it failed, grey once it's done. The colour says the state, and the shape says it's a command.
 - The app reads the end of each running command's output every two seconds, through the chat's claude, which costs no tokens, for the line under its step. A chat that opens on a command that was running when the app closed shows it stopped, as it ended with the app, and says the app was closed before Claude had finished (see "When a session is cut off").
@@ -62,7 +62,7 @@ Claude there can't reach the local machine's files, so for now:
 - Only images go with a message, inside it: another file is turned down, saying so.
 - It has neither the skills that come with the app nor those installed in the session from the + menu.
 - It isn't asked to link the files it names, which the chat couldn't open.
-- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its popup.
+- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its dialog.
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model the local machine's Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
@@ -86,6 +86,6 @@ The diff under each file Claude changes and under each edit a subagent makes, dr
 
 ## RollbackDialog: "Roll back to this point?"
 
-The popup a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that the agent will forget the exchange and everything after it, then the files that will go back as they were, listed once the app has checked, or why none can and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the popup stays, its buttons disabled; when it can't happen, the popup says why and nothing is rolled back.
+The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that the agent will forget the exchange and everything after it, then the files that will go back as they were, listed once the app has checked, or why none can and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.

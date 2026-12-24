@@ -7,18 +7,18 @@ import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
 import { OutputTail } from './components/OutputTail';
 
-// A command Claude ran in the background (command), in a popup, as a subagent's card is
+// A command Claude ran in the background (command), in a dialog, as a subagent's card is
 // drawn over the agent map (see AgentCard): titled with its mark (see CommandMark) and
 // the description Claude gave it; under the title, in the grey, its state and how long it
 // has run, counting up each second while it runs, such as "Running · 1m 12s" or "Exited
 // 1 · 13s", and who started it, "Started by the main agent" or by the subagent that did
 // (startedBy). Under them, the end of what it has printed, following as it prints (see
 // OutputTail), from the tab's claude (tabId); and at the bottom, side by side and as wide
-// as each other, "Copy command", in the popup's grey, and while it runs, "Stop command",
+// as each other, "Copy command", in the dialog's grey, and while it runs, "Stop command",
 // in its red, which asks claude to stop it, as "Stop agent" does, and says "Stopping…"
 // until it has stopped. When it couldn't, a line in red under them says so.
 //
-// Opened from the popup of the chat's commands (back), it goes back there with its back
+// Opened from the chat's commands dialog (back), it goes back there with its back
 // arrow, Escape or a click outside (onBack), and focus to its row (returnFocusTo), and
 // its ✕ closes both (onClose). Opened from the conversation, Escape, a click outside or
 // the ✕ closes it (onBack).

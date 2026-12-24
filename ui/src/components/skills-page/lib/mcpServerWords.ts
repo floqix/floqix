@@ -2,7 +2,7 @@ import type { McpServer } from '@/lib/bridge';
 
 // What the Skills page says of an MCP server, in words: on its row, what it runs or is
 // for, and its tools or what stops it; in its details, what its state means, where
-// Claude has it and how it runs; in the popup that asks before it's removed, what
+// Claude has it and how it runs; in the dialog that asks before it's removed, what
 // removing it does, by where it comes from (see McpServerRemoval in
 // lib/mcp-server-removal/mcpServerRemoval.main.ts); and on the lines that fold away the
 // removed and the system MCP servers, how many there are.
@@ -54,7 +54,7 @@ export class McpServerWords {
     return `Connected, with ${McpServerWords.toolCount(server.tools.length)}.`;
   }
 
-  // What the popup asks before server is removed: from Claude Code, for one that stays
+  // What the dialog asks before server is removed: from Claude Code, for one that stays
   // where it comes from, such as a connector on your claude.ai account.
   static removalQuestion(server: McpServer) {
     return server.configScope ? `Remove ${server.name}?` : `Remove ${server.name} from Claude Code?`;

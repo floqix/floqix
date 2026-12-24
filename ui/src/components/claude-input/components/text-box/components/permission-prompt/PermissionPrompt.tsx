@@ -16,7 +16,7 @@ import { ContentWidth } from './lib/contentWidth';
 const BUTTON =
   'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 border border-button-edge bg-button bg-clip-padding text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
-// Deny: the grey of a popup's Cancel with black text.
+// Deny: the grey of a dialog's Cancel with black text.
 const DENY = `${BUTTON} rounded-full px-2.5 [--button-color:var(--color-secondary)] text-on-light`;
 
 // Allow: the accent blue, with white text. With a menu of more ways to allow, it's the

@@ -42,12 +42,12 @@
 
   /* Near-black: the text you read and act on, and an icon you point at. A title,
      a name, a reply, what you type, a quiet button's icon while pointed at, and
-     the text of a popup or menu. Text with no colour of its own takes it (body, in
+     the text of a dialog or menu. Text with no colour of its own takes it (body, in
      index.css). */
   --color-foreground: oklch(0.18 0 0);
 
   /* Grey: secondary text and icons outside the chat. A sidebar row or heading at
-     rest, a hint, a menu row at rest, the line under a popup's title, a field's
+     rest, a hint, a menu row at rest, the line under a dialog's title, a field's
      placeholder, the model under the text box, a bullet in a reply, and a comment
      in a reply's code. */
   --color-muted-foreground: oklch(0.48 0 0);
@@ -99,16 +99,16 @@
      In this repo: src/pages/ReviewPage.tsx. */
   --color-review-text: color-mix(in oklch, var(--color-foreground) 72%, transparent);
 
-  /* White, for text and icons on a dark fill: the send button's arrow, a popup's
+  /* White, for text and icons on a dark fill: the send button's arrow, a dialog's
      red button, a permission prompt's Allow once and its chevron, and the window's
      close button while pointed at. */
   --color-on-dark: oklch(1 0 0);
 
-  /* Black, for text on a light fill (see on-dark): a popup's grey button, such as
+  /* Black, for text on a light fill (see on-dark): a dialog's grey button, such as
      Cancel, and a permission prompt's Deny. */
   --color-on-light: oklch(0 0 0);
 
-  /* Near-white, for text on primary: a popup's main button, such as Create
+  /* Near-white, for text on primary: a dialog's main button, such as Create
      project. */
   --color-primary-foreground: oklch(0.97 0 0);
 
@@ -132,12 +132,12 @@
      jump-to-latest button while pointed at. */
   --color-card: oklch(1 0 0);
 
-  /* White, floating over everything: a tooltip and its arrow, a menu, a popup. Edged
+  /* White, floating over everything: a tooltip and its arrow, a menu, a dialog. Edged
      with border-overlay and lifted with shadow-popover. */
   --color-popover: oklch(1 0 0);
 
   /* A quiet grey fill: your message bubble, the jump-to-latest button, a turn's
-     preview card, a popup's grey button, such as Cancel, a permission prompt's
+     preview card, a dialog's grey button, such as Cancel, a permission prompt's
      Deny, and the track behind Add a container's tabs, in New project. */
   --color-secondary: oklch(0.955 0 0);
 
@@ -148,11 +148,11 @@
   /* The checkbox of a task in a reply (accent-color). */
   --color-accent: oklch(0.945 0 0);
 
-  /* Near-black, the fill of the one main action: the send button, and a popup's
+  /* Near-black, the fill of the one main action: the send button, and a dialog's
      main button, such as Create project. */
   --color-primary: oklch(0.24 0 0);
 
-  /* A text field's fill in a popup, 2% of black, and a search field's and a
+  /* A text field's fill in a dialog, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/HostAddressField.tsx
@@ -213,7 +213,7 @@
      Claude's thinking, and a quote's bar in a reply. */
   --color-border-strong: oklch(0 0 0 / 4%);
 
-  /* The faint edge of what floats: a tooltip, a menu, a popup, a turn's preview
+  /* The faint edge of what floats: a tooltip, a menu, a dialog, a turn's preview
      card. */
   --color-border-overlay: color-mix(in oklch, var(--color-foreground) 2%, transparent);
 
@@ -282,7 +282,7 @@
      In this repo: src/components/common/RenameField.tsx. */
   --color-selection: color-mix(in oklab, var(--color-working) 25%, transparent);
 
-  /* Over the app behind a popup, 45% of near-black. */
+  /* Over the app behind a dialog, 45% of near-black. */
   --color-scrim: color-mix(in oklch, var(--color-foreground) 45%, transparent);
 
   /* A thin scrollbar's thumb, 26% of near-black: the text box, the queued messages,
@@ -300,7 +300,7 @@
 
   /* The red: what failed or went wrong, and deleting. The alert on a tab whose run
      failed, "The agent ran into a problem", a failed step or subagent, lines a change took away,
-     a field that's wrong, Delete in a menu, a popup's red button, and the context
+     a field that's wrong, Delete in a menu, a dialog's red button, and the context
      meter and usage-limit sign once full. */
   --color-destructive: #9d0006;
 
@@ -459,12 +459,12 @@
 
   /* ---- Shadows ---- */
 
-  /* The barely-there lift under what floats: a tooltip, a menu, a popup, a turn's
+  /* The barely-there lift under what floats: a tooltip, a menu, a dialog, a turn's
      preview card. */
   --shadow-popover: 0 4px 12px -4px oklch(0.18 0 0 / 5%);
 
   /* A filled button's bevel: a faint light line along the top inside, a dark one
-     along the bottom, and a 1% shadow under it. The send button and a popup's
+     along the bottom, and a 1% shadow under it. The send button and a dialog's
      buttons (see button below). */
   --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
 
@@ -478,7 +478,7 @@
    as [--button-color:var(--color-primary)], and takes bg-button, border-button-edge,
    hover:bg-button-hover and active:bg-button-active for its edge 13% darker than the
    fill, and the fill 7% darker while pointed at and 14% while pressed. Inline, so
-   each is mixed where the button sets its fill. The send button and a popup's
+   each is mixed where the button sets its fill. The send button and a dialog's
    buttons. */
 @theme inline {
   --color-button: var(--button-color);

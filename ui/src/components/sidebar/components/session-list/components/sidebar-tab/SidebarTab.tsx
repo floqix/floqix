@@ -21,7 +21,7 @@ import { TabMenu } from './components/TabMenu';
 // (DeleteButton, SidebarTab.css), and a right-click opens a menu with Rename and Delete
 // session (TabMenu). The right-click also selects the tab, as a click does, so the
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
-// first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the popup
+// first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
 // says its worktree goes too.
 // Once the tab is seen, unless its agent is at work, its status mark is also a button
 // (MarkUnseenButton, laid over it) that marks it unseen again through onMarkUnseen;
@@ -103,7 +103,8 @@ export function SidebarTab({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const selectRef = useRef<HTMLButtonElement>(null);
   const { ref: dragRef, ...dragProps } = dragHandle;
-  // The row's button is both where the delete popup returns focus and where a drag starts.
+  // The row's button is both where the delete dialog returns focus and where a drag
+  // starts.
   const setSelectRef = useCallback(
     (node: HTMLButtonElement | null) => {
       selectRef.current = node;

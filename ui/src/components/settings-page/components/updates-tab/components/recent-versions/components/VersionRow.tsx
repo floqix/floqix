@@ -14,7 +14,7 @@ import type { AppRelease } from '@/lib/bridge';
 // newer, as Update does.
 //
 // Its look is the Updates card's row (SettingsCardRow): the version in 14px with its mark in
-// 12px grey after it, the day in 13px grey with What's new as a link, and a popup's
+// 12px grey after it, the day in 13px grey with What's new as a link, and a dialog's
 // smaller grey button.
 interface VersionRowProps {
   release: AppRelease;

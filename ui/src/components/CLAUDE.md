@@ -40,7 +40,7 @@ components/
 - Pages in `src/pages` don't count as parents. A component that a page uses stays at the top of `components/`: as a single file, or as a folder named after it when it has children, a style file, a `.main.ts` file, helpers or services. A design review's demos are the exception: they stay in the review's own folder in `src/pages` (see `pages/CLAUDE.md`).
 - When a second component starts using a child, move the child up to the `components` folder of the closest component whose folder holds both, or to the top of `components/` when none does.
 - `common/` holds general-purpose pieces that aren't about any one part of the app, such as buttons that any part of the app could use (`common/CLAUDE.md` lists them). Put such a piece there even while only one component uses it, laid out by the same rules as above. A button that only makes sense in one place, such as a queued message's Steer, stays with its component.
-- `common/dialog/` holds the dialogs that any part of the app could use, including `Dialog`, the popup every dialog is drawn in. A new general-purpose dialog goes there too, laid out by the same rules as above. A dialog that only makes sense in one place, such as the New project popup (`NewProjectDialog`), stays with its component and is built on `Dialog`.
+- `common/dialog/` holds the dialogs that any part of the app could use, including `Dialog`, which every dialog is built on. A new general-purpose dialog goes there too, laid out by the same rules as above. A dialog that only makes sense in one place, such as the New project dialog (`NewProjectDialog`), stays with its component and is built on `Dialog`.
 - `ui/` belongs to the shadcn/ui CLI (see `ui/CLAUDE.md`), so its components stay where the CLI puts them, with the names it gives them.
 
 ## CentrePanel: the centre panel beside the sidebar
@@ -51,7 +51,7 @@ With its top bar. It shows the chat of the session you're in, and while the Skil
 
 ## UpdateButton: the button that takes the app to another version
 
-Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their popups. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
+Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their dialogs. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
 
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
 - While Claude works in a chat, Restart to update asks first, as restarting stops it.

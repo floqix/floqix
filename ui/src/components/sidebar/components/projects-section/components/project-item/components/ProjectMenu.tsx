@@ -31,7 +31,7 @@ export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
   }
 
   // Once the menu has gone, Radix puts focus back on the ⋯ a moment later. A choice may
-  // have moved it on by then, to the field to rename the project in or the popup that
+  // have moved it on by then, to the field to rename the project in or the dialog that
   // asks before deleting it, so it stays there.
   function handleCloseAutoFocus(event: Event) {
     MenuFocus.keepWhereChoiceMovedIt(event);

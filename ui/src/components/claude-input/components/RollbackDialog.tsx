@@ -7,7 +7,7 @@
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { RollbackPreview } from '@/lib/bridge';
 
-// What the popup says while it waits to hear which files would go back, and to screen
+// What the dialog says while it waits to hear which files would go back, and to screen
 // readers while the rollback is under way.
 const CHECKING = 'Checking which files this would restore…';
 const ROLLING_BACK = 'Rolling back…';
@@ -18,14 +18,14 @@ const ROLLING_BACK = 'Rolling back…';
 // files (preview, undefined until then, while the Roll back button is disabled), it lists
 // the files that would go back as they were, or says why none can, and that they're left
 // as they are, so only the conversation goes back. Roll back calls onConfirm; while it's
-// under way (busy), the popup stays, its buttons disabled, and when it couldn't happen,
+// under way (busy), the dialog stays, its buttons disabled, and when it couldn't happen,
 // it says why (error). Cancel, the ✕ or Escape close it through onOpenChange(false).
 //
-// Its look (see ConfirmDialog for the popup): "Roll back to this point?", a first line in
-// 12px near-black, medium, and under it, 4px down, the rest in 12px grey. The files are
-// listed under that, each on a line of its own, 12px, in monospace at 80% of near-black,
-// cut short with an ellipsis when too long, with its whole path when you point at it,
-// the list scrolling once it's taller than 160px.
+// Its look (see ConfirmDialog for the dialog): "Roll back to this point?", a first line
+// in 12px near-black, medium, and under it, 4px down, the rest in 12px grey. The files
+// are listed under that, each on a line of its own, 12px, in monospace at 80% of
+// near-black, cut short with an ellipsis when too long, with its whole path when you
+// point at it, the list scrolling once it's taller than 160px.
 interface RollbackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

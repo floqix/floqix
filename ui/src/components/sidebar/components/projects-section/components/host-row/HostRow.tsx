@@ -16,7 +16,7 @@ import { HostMenu } from './components/HostMenu';
 // it's renamed (renamed-glow, see SidebarTab.css): at full strength for 150ms, then
 // fading out over a second, easing in and out, as the user picked in a design review,
 // and then onGlowEnd. Under reduced motion it doesn't light up. ref is its button, which
-// the popups that added the host give focus to as they close.
+// the dialogs that added the host give focus to as they close.
 //
 // Its ⋯ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
 // go too when it has any (hasProjects), then calls onRemove. Nothing on the host changes.
@@ -45,7 +45,7 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
   const offline = status === 'offline';
   const reached = status === 'connected';
 
-  // The button is both this row's own, for the popup that asks before removing the host
+  // The button is both this row's own, for the dialog that asks before removing the host
   // to hand focus back to, and ref's.
   function setButton(button: HTMLButtonElement | null) {
     rowRef.current = button;

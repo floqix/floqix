@@ -134,7 +134,7 @@
      SkillRow.tsx (what a skill is for, under its name) and
      SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
-     red), and in the New project popup, in
+     red), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
      "In development" under Add a container or host while it's greyed out),
@@ -311,7 +311,7 @@
      in font-medium), and on the Skills page, in src/components/skills-page/:
      pageButtons.ts (its buttons, such as Add skills) and
      components/AddSkillsDialog.tsx (where a skill a search found is, what it's
-     for, and why it starts unchecked), and in the New project popup, in
+     for, and why it starts unchecked), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
      reach it) and, in its Add a container,
@@ -411,55 +411,50 @@
      - the empty message inside a panel
      - the name on a card (font-medium)
      - rows in a right-click or ⋯ menu, such as a session's
-     - the line under a confirmation popup's title (muted)
-     Regular; medium for the name of a row or card.
-     In this repo:
+     - the line under a confirmation dialog's title (muted) Regular; medium for the name
+     of a row or card. In this repo:
      src/components/claude-input/components/text-box/components/permission-mode-picker/PermissionModePicker.tsx
      (the permission mode picker beside the send button),
-     src/components/claude-input/components/text-box/components/ModelLabel.tsx
-     (the model and effort level after the context meter),
+     src/components/claude-input/components/text-box/components/ModelLabel.tsx (the model
+     and effort level after the context meter),
      src/components/claude-input/components/text-box/components/add-menu/components/FilesItem.tsx
      (the add menu's Files row),
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
      (your last message, in the strip over the conversation),
-     src/components/common/menuStyles.ts
-     (the rows of a tab's right-click menu and of a project's ⋯ menu),
-     src/components/common/dialog/Dialog.tsx
-     (the line under a popup's title),
+     src/components/common/menuStyles.ts (the rows of a tab's right-click menu and of a
+     project's ⋯ menu), src/components/common/dialog/Dialog.tsx (the line under a dialog's
+     title),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (the labels over its fields, semibold) and, beside it,
-     components/MachineList.tsx (the name of each place a project's sessions can run,
-     medium) and components/HostKindList.tsx (the name of each kind of host, medium),
-     and in its Add a container, in
+     (the labels over its fields, semibold) and, beside it, components/MachineList.tsx
+     (the name of each place a project's sessions can run, medium) and
+     components/HostKindList.tsx (the name of each kind of host, medium), and in its Add a
+     container, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/:
      AddHostStep.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
      the address, semibold), components/AddressPortFields.tsx (the labels over New
      container's address and port, semibold), components/new-host-steps/NewHostSteps.tsx
      (each step's title, semibold) and
-     components/new-host-steps/components/SetupSnippet.tsx (where to paste the
-     snippet, and what it does),
-     src/components/claude-input/components/agent-map/AgentMap.tsx
-     (a row's name, medium, or the conversation's, semibold),
-     src/components/claude-input/components/agent-map/components/AgentCard.tsx
-     (what a subagent is doing now, why it failed, the headings it folds under,
-     and its tool calls, each tool's name in medium),
-     src/components/claude-input/components/agent-map/components/SessionCard.tsx
-     (how many subagents the conversation has started),
-     src/components/claude-input/components/commands-dialog/CommandsDialog.tsx
-     (a command's name on its row, medium), and on the Performance
-     page, in muted grey, in src/components/performance-monitor/:
-     PerformanceMonitor.tsx (the line under its title),
-     components/MonitorSection.tsx (the line under a section's heading),
-     components/MonitorRow.tsx (the line under a row's label),
-     components/MonitorTable.tsx (what an empty table says) and
-     components/TypingSection.tsx (what most of a slow key's time went on), and
-     on the Skills page, in src/components/skills-page/: SkillsPage.tsx (the line
-     under its title, and what it says with no skills, or none that match),
-     components/SkillRow.tsx (a skill's name, medium), components/ToolbarSearch.tsx
-     (what you type into its search) and components/AddSkillsDialog.tsx (what the
-     popup says while it searches, and when it found nothing), and
-     src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
-     says when a newer version of the app is out, and its What's new), and
+     components/new-host-steps/components/SetupSnippet.tsx (where to paste the snippet,
+     and what it does), src/components/claude-input/components/agent-map/AgentMap.tsx (a
+     row's name, medium, or the conversation's, semibold),
+     src/components/claude-input/components/agent-map/components/AgentCard.tsx (what a
+     subagent is doing now, why it failed, the headings it folds under, and its tool
+     calls, each tool's name in medium),
+     src/components/claude-input/components/agent-map/components/SessionCard.tsx (how many
+     subagents the conversation has started),
+     src/components/claude-input/components/commands-dialog/CommandsDialog.tsx (a
+     command's name on its row, medium), and on the Performance page, in muted grey, in
+     src/components/performance-monitor/: PerformanceMonitor.tsx (the line under its
+     title), components/MonitorSection.tsx (the line under a section's heading),
+     components/MonitorRow.tsx (the line under a row's label), components/MonitorTable.tsx
+     (what an empty table says) and components/TypingSection.tsx (what most of a slow
+     key's time went on), and on the Skills page, in src/components/skills-page/:
+     SkillsPage.tsx (the line under its title, and what it says with no skills, or none
+     that match), components/SkillRow.tsx (a skill's name, medium),
+     components/ToolbarSearch.tsx (what you type into its search) and
+     components/AddSkillsDialog.tsx (what the dialog says while it searches, and when it
+     found nothing), and src/components/update-banner/UpdateBanner.tsx (what the banner
+     over the chat says when a newer version of the app is out, and its What's new), and
      src/components/settings-page/components/: updates-tab/UpdatesTab.tsx (what
      the app does about updates), in-development-tab/InDevelopmentTab.tsx (what
      the features in it are) and SettingsCardRow.tsx (the grey line under a row's
@@ -515,7 +510,7 @@
      src/components/common/RenameField.tsx
      (a tab's or project's name as you rename it),
      src/components/common/dialog/Dialog.tsx
-     (a popup's buttons, such as Cancel and Delete),
+     (a dialog's buttons, such as Cancel and Delete),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (what you type in its fields), and in its Add a container, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
@@ -562,10 +557,8 @@
      has no style of its own (see body at the end of this file):
      - body copy in settings, dialogs and pages, and errors that fill a page or
        panel
-     - a popup's title (semibold)
-     In this repo: all text with no style of its own,
-     src/components/common/dialog/Dialog.tsx
-     (a popup's title, semibold),
+     - a dialog's title (semibold) In this repo: all text with no style of its own,
+     src/components/common/dialog/Dialog.tsx (a dialog's title, semibold),
      src/pages/ReviewPage.tsx (a design review's text),
      src/components/skills-page/components/SkillDetails.tsx (what a skill's
      details say, such as what it's for) and

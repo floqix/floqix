@@ -41,7 +41,7 @@ const TABS = {
 // each time the page opens. They're listed by name (SkillRow); a click on one opens its
 // details beside the list (SkillDetails), whose Remove asks first and then takes it off
 // the list, leaving its folder as it is. Add skills opens the system's folder picker,
-// then the popup that searches the folder picked and lets you choose which of its skills
+// then the dialog that searches the folder picked and lets you choose which of its skills
 // to add (AddSkillsDialog). With no skills yet, the page says how to add some. After
 // yours come the skills that come with the app, its system skills, folded away under a
 // line until you ask for them (SystemSkills); the search finds them too, and their
@@ -81,12 +81,12 @@ export function SkillsPage() {
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
   // The folder being searched, numbered so each search starts afresh (searchIdSource), and
-  // whether its popup is open.
+  // whether its dialog is open.
   const searchIdSource = IdSource.useIdSource();
   const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  // The skill whose Remove was clicked, and whether the popup asking about it is open; and
-  // the same for an MCP server.
+  // The skill whose Remove was clicked, and whether the dialog asking about it is open;
+  // and the same for an MCP server.
   const [removing, setRemoving] = useState<Skill | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
@@ -158,7 +158,8 @@ export function SkillsPage() {
     setConfirmingServer(true);
   }
 
-  // Removes server, once the popup's Remove is clicked, closing its details once it's done.
+  // Removes server, once the dialog's Remove is clicked, closing its details once it's
+  // done.
   async function handleRemoveServer(server: McpServer) {
     const change = await mcp.remove(server);
     if (!change.problem) setSelectedServerKey(null);

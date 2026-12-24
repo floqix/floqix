@@ -19,9 +19,9 @@ import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 // EarlyDevelopment), once the main process has given the link. Go back also calls
 // onGoBack and closes it; Cancel, the ✕ and Escape close it through onOpenChange(false).
 //
-// Its look is the app's popup (Dialog) at its narrower size, with its buttons at the foot
-// as What's new has them, Go back the main one: what going back does as three lines of
-// 13px near-black, each after a 14px grey icon, and the link in 13px.
+// Its look is the app's dialog (Dialog) at its narrower size, with its buttons at the
+// foot as What's new has them, Go back the main one: what going back does as three lines
+// of 13px near-black, each after a 14px grey icon, and the link in 13px.
 interface GoBackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

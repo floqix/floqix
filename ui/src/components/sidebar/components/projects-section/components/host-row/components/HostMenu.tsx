@@ -21,7 +21,7 @@ export function HostMenu({ name, kind, onRemove }: HostMenuProps) {
   }
 
   // Once the menu has gone, Radix puts focus back on the ⋯ a moment later. The choice
-  // may have moved it on by then, to the popup that asks before removing the host, so it
+  // may have moved it on by then, to the dialog that asks before removing the host, so it
   // stays there.
   function handleCloseAutoFocus(event: Event) {
     MenuFocus.keepWhereChoiceMovedIt(event);

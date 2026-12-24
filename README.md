@@ -53,7 +53,7 @@ When Claude needs you to choose, such as between two layouts, it asks in the con
 
 Fork turns any reply into a new session that carries on from there in a git worktree of its own, so the two never change each other's files. Roll back takes the conversation back to before a message: Claude forgets that exchange and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
 
-![The "Roll back to this point?" popup, listing the three files that will go back to how they were before the message.](docs/images/roll-back.png)
+![The "Roll back to this point?" dialog, listing the three files that will go back to how they were before the message.](docs/images/roll-back.png)
 
 ### Agent map
 

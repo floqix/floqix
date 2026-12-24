@@ -7,7 +7,7 @@ import { BackgroundCommands, type BackgroundCommandCall } from '@/components/cla
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { Dialog } from '@/components/common/dialog/Dialog';
 
-// The commands the chat has run in the background (commands), in a popup titled
+// The commands the chat has run in the background (commands), in a dialog titled
 // "Background commands", which the commands pill under the text box opens (see
 // CommandsPill), as the agents pill opens the agent map: how many there are and "click
 // one for its output" under the title, then a row for each, those running first, then
@@ -15,7 +15,7 @@ import { Dialog } from '@/components/common/dialog/Dialog';
 // (see CommandMark) and the description Claude gave it, with its state and how long it
 // has run at its right, counting up each second while it runs, and under them its
 // command line, with who started it when a subagent did (startedBy), and while it runs,
-// the last line it printed. Clicking a row opens its card over the popup (see
+// the last line it printed. Clicking a row opens its card over the dialog (see
 // CommandCard), with its output and Stop command, from the tab's claude (tabId); the
 // card's back arrow, Escape or a click outside goes back to the list, and its ✕ closes
 // both.
@@ -45,7 +45,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
     setCardOpen(true);
   }
 
-  // Closing the popup closes its card too, so it opens on the list next time.
+  // Closing the dialog closes its card too, so it opens on the list next time.
   function handleOpenChange(next: boolean) {
     if (!next) setCardOpen(false);
     onOpenChange(next);
@@ -89,7 +89,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
 // subagent did (startedBy), and while it runs, the last line it printed in mono, in the
 // chat's lighter grey. Each is a box with a hairline edge and 6px corners, 10px in at the
 // sides and 6px at the top and bottom, as the agent map's rows are, but as wide as the
-// popup; words too long for it end in an ellipsis. While pointed at, a soft grey fills
+// dialog; words too long for it end in an ellipsis. While pointed at, a soft grey fills
 // it; keyboard focus shows a 2px grey outline 2px out.
 interface CommandRowProps {
   command: BackgroundCommandCall;

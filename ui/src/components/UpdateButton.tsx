@@ -7,7 +7,7 @@ import type { AppRelease } from '@/lib/bridge';
 
 // The button that takes the app to another version (release), as Update or Go back
 // (label), wherever the app offers one: the update banner and its What's new, and
-// Settings' Updates tab, its recent versions and the popups they open. When this copy
+// Settings' Updates tab, its recent versions and the dialogs they open. When this copy
 // installs a version itself and the release carries what that takes (see AppUpdates), it
 // installs the version in place of the one running: the button starts its download, says
 // how much has come while it downloads, then turns into Restart to update, which quits
@@ -17,8 +17,8 @@ import type { AppRelease } from '@/lib/bridge';
 // there. Either way, onChosen hears when you choose the version, by starting its download
 // or opening its release.
 //
-// Its look is a popup's button, the smaller one (size) in a banner or a row, the main one
-// or a grey one (emphasis), as the place it's in has it. While the version downloads,
+// Its look is a dialog's button, the smaller one (size) in a banner or a row, the main
+// one or a grey one (emphasis), as the place it's in has it. While the version downloads,
 // it's disabled, faded to half, and its digits are all as wide as each other, so it keeps
 // its width as they change.
 interface UpdateButtonProps {

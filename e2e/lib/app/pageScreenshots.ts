@@ -9,7 +9,7 @@ import type { Check } from './wait.ts';
 // screen's scaling: as it shows now, or for a test to check, once it has stopped changing,
 // with what changes from one run to the next painted over. As Playwright's screenshots
 // do, those leave out the caret, which blinks once the page has the focus, and still what
-// moves: an animation that ends, such as a popup opening, is taken at its end, and one
+// moves: an animation that ends, such as a dialog opening, is taken at its end, and one
 // that goes round for as long as something works, such as a spinner, is stopped, so its
 // element shows as it stands, as under reduced motion.
 export class PageScreenshots {
