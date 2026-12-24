@@ -127,6 +127,12 @@ app.whenReady().then(() => {
     show: !HIDDEN,
     width: 800,
     height: 600,
+    // The narrowest it gets: the sidebar at its narrowest, 200, and 440 for the panel
+    // beside it, its margin and all, which has room for everything it shows (see "Narrow
+    // windows" in src/CLAUDE.md). And the lowest, which a dialog fits in, with its title,
+    // its buttons, and what's between them scrolling.
+    minWidth: 640,
+    minHeight: 400,
     // On Windows the page draws the title bar itself (see WindowTitlebar.main.ts).
     ...titlebar.windowOptions,
     // The sidebar's grey, which shows wherever the page hasn't drawn yet, such as while
