@@ -76,7 +76,7 @@ test('says so when the process waits there no more, without what the browser bro
   const visit = links.visit('http://localhost:1/callback?code=one-time');
 
   // Then
-  await assert.rejects(visit, new Refusal('Nothing answers at localhost:1 in the container.'));
+  await assert.rejects(visit, new Refusal('Nothing answers at localhost:1 there.'));
 });
 
 test('takes only pages on the web', () => {

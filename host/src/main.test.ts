@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { HostServerCommand } from './hostServerCommand.ts';
 import { Protocol } from './protocol.ts';
@@ -16,10 +18,10 @@ function place() {
   return { socket: Testing.socketPath(), data: Testing.tempFolder() };
 }
 
-// Runs host-server, to serve at where, and resolves once it says it's listening. It's
-// ended when the test t ends.
-async function serving(t: TestContext, where: { socket: string; data: string }) {
-  const server = new HostServerCommand([], where);
+// Runs host-server, to serve at where, with whatever else its environment is to have
+// (more), and resolves once it says it's listening. It's ended when the test t ends.
+async function serving(t: TestContext, where: { socket: string; data: string }, more: Record<string, string> = {}) {
+  const server = new HostServerCommand([], where, more);
   t.after(() => server.child.kill());
   await new Promise<void>((resolve, reject) => {
     server.child.stderr.on('data', () => {
@@ -121,6 +123,25 @@ test('host-server connect says so when there’s no server to reach', async () =
 
   // Then
   assert.match(app.errors(), /can't reach the server/);
+});
+
+// The mock of claude is a script, which Windows doesn't run as a program.
+test('host-server gives a claude whose links the app opens the browser it was told of', { skip: process.platform === 'win32' }, async (t) => {
+  // Given
+  const where = place();
+  const programs = Testing.tempFolder();
+  fs.writeFileSync(path.join(programs, 'claude'), '#!/bin/sh\necho "its browser is $BROWSER"\n', { mode: 0o700 });
+  await serving(t, where, { HOST_SERVER_BROWSER: '/the/browser', PATH: `${programs}:${process.env.PATH}` });
+  const app = new HostServerCommand(['connect'], where);
+  t.after(() => app.child.kill());
+
+  // When
+  app.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n`);
+  app.child.stdin.write(`${JSON.stringify({ id: 2, method: 'start', params: { process: 'signing-in', args: [], links: true } })}\n`);
+  await Testing.waitFor(() => app.output().includes('its browser is'));
+
+  // Then
+  assert.match(app.output(), /its browser is \/the\/browser\\n/);
 });
 
 test('host-server open-link says why the server turned a link down', async (t) => {

@@ -19,12 +19,13 @@
 //                               the environment a terminal of the user's has
 //
 // On a Linux host, which runs the server itself rather than in the container, the command is
-// linux/floqix, which serves, connects and runs programs as above.
+// linux/floqix, which serves, connects, hands over a page and runs programs as above.
 //
-// The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
-// they're set, as the tests and linux/floqix set them. The container leaves them to the
-// defaults below. HOST_SERVER_LOGIN, which linux/floqix sets too, has the server, and what it
-// runs, take on the environment of a terminal of the user's (see LoginEnvironment).
+// The server listens at HOST_SERVER_SOCKET, keeps its records in HOST_SERVER_DATA, and gives
+// claude the program HOST_SERVER_BROWSER as its browser, when they're set, as the tests and
+// linux/floqix set them. The container leaves them to the defaults, below and in Processes.
+// HOST_SERVER_LOGIN, which linux/floqix sets too, has the server, and what it runs, take on
+// the environment of a terminal of the user's (see LoginEnvironment).
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { LoginEnvironment } from './loginEnvironment.ts';
@@ -40,6 +41,7 @@ import { StopSignals } from './stopSignals.ts';
 
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
+const BROWSER = process.env.HOST_SERVER_BROWSER || undefined;
 const LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
 // What the server does goes to its errors, which docker logs shows.
@@ -53,7 +55,7 @@ function log(message: string) {
 // that apps' commands left.
 async function serve() {
   if (LOGIN) await LoginEnvironment.enter();
-  const processes = new Processes({ dataDir: DATA, log });
+  const processes = new Processes({ dataDir: DATA, browser: BROWSER, log });
   const server = await Server.listen(SOCKET, processes, log, new Pairing(DATA));
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
   const ssh = Ssh.start(DATA, log);

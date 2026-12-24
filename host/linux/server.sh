@@ -1,6 +1,6 @@
-# Installs the host server in ~/.floqix/server, and the command that runs it in
-# ~/.floqix/bin, unless the same version of it (build) is there already. The app sends its
-# files on standard input, as JSON: each file's text, by its path.
+# Installs the host server in ~/.floqix/server, and in ~/.floqix/bin the command that runs it
+# and claude's browser, unless the same version of them (build) is there already. The app
+# sends the files on standard input, as JSON: each file's text, by its path.
 umask 077
 cd ~/.floqix
 
@@ -34,8 +34,9 @@ node/bin/node -e '
   }
 '
 printf '%s' "$build" >server.new/build
+mkdir -p bin
+install -m 700 server.new/linux/floqix server.new/linux/floqix-browser bin
+# Last, as the build in it says that all of this is there.
 rm -rf server
 mv server.new server
-mkdir -p bin
-install -m 700 server/linux/floqix bin/floqix
 tell_outdated

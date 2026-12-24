@@ -16,7 +16,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more, such as those left when it last quit (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other machines that use the host too.
 - Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it. Given no folder, it runs claude in the home folder.
-- When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as the container has none, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
+- When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as you're at the local machine, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
@@ -80,7 +80,7 @@ New project's Add a host sets up an SSH host: a Linux host where Claude runs dir
 
 What's on the host, all of it the user's:
 
-- `~/.floqix` holds what the app installs: `bin/floqix`, the command that runs the rest (`linux/floqix`); `server/`, which has this folder's `package.json`, `src/` and `linux/`, and in `build` a hash of them all; `node/`, the Node it runs on; `data/`, the server's records; and `pairing`, the pairing code from the last command that ran.
+- `~/.floqix` holds what the app installs: `bin/floqix`, the command that runs the rest (`linux/floqix`), and beside it `floqix-browser`, which claude runs as its browser as the app signs it in (`linux/floqix-browser`); `server/`, which has this folder's `package.json`, `src/` and `linux/`, and in `build` a hash of them all; `node/`, the Node it runs on; `data/`, the server's records; and `pairing`, the pairing code from the last command that ran.
 - `~/.config/systemd/user/floqix.service` (`linux/floqix.service`) runs the server as a systemd service of the user's, from boot, as the command turned lingering on for them. So it runs whether they're logged in or not, and systemd starts it again if it stops.
 - Claude Code is the user's own, in `~/.local/bin` when the app installed it, with Anthropic's installer, which has it update itself.
 
@@ -193,15 +193,15 @@ As a merge publishes `latest`, it reaches every host set up from then on before 
 
 Claude signs in once on each host, with a sign-in of its own: the local machine's is never copied there. The user asked whether the app could copy it in, as the container is their own: Anthropic's terms say developers "may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow", whoever's machine it is, so the app doesn't (see "Authentication and credential use" at https://code.claude.com/docs/en/legal-and-compliance). They do let the user sign in to the unmodified `claude` there with their own subscription.
 
-As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay in the container. It passes on one thing, the one-time code that the page sends the browser back with, straight to claude, and neither keeps it nor logs it:
+As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay there. It passes on one thing, the one-time code that the page sends the browser back with, straight to claude, and neither keeps it nor logs it:
 
-- claude opens its page in the browser that `BROWSER` names, which the host server sets to `host-server-browser` (see `Dockerfile`) for a process started with `links`. That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
-- The page then sends the browser back to claude, at a port of `localhost` that claude picked and waits at in the container. The app listens on that port on the local machine, and has the server go there for the browser (`visit`), which goes only to an address that a page of that process named. It's what forwarding the port over SSH would do, which the container's SSH server doesn't allow.
+- claude opens its page in the browser that `BROWSER` names, which for a process started with `links` the host server sets to `host-server-browser` (see `Dockerfile`), or on a Linux host, to `linux/floqix-browser`, as `linux/floqix` tells it to (`HOST_SERVER_BROWSER`). That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
+- The page then sends the browser back to claude, at a port of `localhost` that claude picked and waits at there. The app listens on that port on the local machine, and has the server go there for the browser (`visit`), which goes only to an address that a page of that process named. It's what forwarding the port over SSH would do, which neither the container's SSH server nor the app's key on a Linux host allows.
 - Where the browser can't come back, as with a container from before `links`, or when the port is already in use on the local machine, the page shows a code instead, which you paste into the app, and it writes that to claude.
 
 The terms don't say whether an app may pass that code on, so ask Anthropic before a version that signs Claude in this way goes out.
 
-Any one of these signs it in without the app:
+Any one of these signs it in without the app, in the container:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any machine, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
