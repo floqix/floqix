@@ -4,4 +4,5 @@ A task's page, which opens in the Tasks page's place when you click a task's nam
 
 - From a design review, the user picked this page, kept as you type, over a dialog like New project's.
 - As the user picked from the design review of New task's page, the page says Saved at its top right once it has kept a change, as it has no button to press that would say so (see `NewTaskPage` in `src/components/CLAUDE.md`).
+- As the user picked from a design review, Start is at the page's top right while the task has no status, as in its row on the Tasks page, and once it has one, Open session is there in its place, which opens the chat of the session that works on the task, if one does. The review is in the commit that added it, `2338db8d`.
 - A task keeps a name: one you empty comes back as you leave the field, as a session's does when you rename it to nothing. New task used to create a task with none, which the page deleted when you left it blank.

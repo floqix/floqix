@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
+import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Tab } from '@/lib/bridge';
 import { NewSessionButton } from './components/NewSessionButton';
@@ -11,7 +12,8 @@ import { NewSessionButton } from './components/NewSessionButton';
 // remembers between runs whether it's folded. When one of its sessions is selected while
 // it's folded (selectedId), such as a new one from the +, it opens again to show its row,
 // which isn't remembered (see SectionFold). While any of its sessions are unread, or wait
-// on you to allow something (asking), the heading is semibold and says how many.
+// on you to allow something (asking), the heading is semibold and says how many. While it's
+// folded, it lights up as Claude starts on a task in one of them (see LatestTaskStart).
 //
 // Its sessions are a SessionList, which selectedId and what else it's given (listProps:
 // positionInLineOf, onSelectTab, onRenameTab, onDeleteTab, onTabReadChange and
@@ -40,6 +42,7 @@ export function SessionsSection({ tabs, selectedId, onAddTab, ...listProps }: Se
         label="Sessions"
         open={open}
         unread={tabs.filter((tab) => tab.unseen || tab.asking).length}
+        taskStartedAt={LatestTaskStart.among(tabs)}
         onToggle={handleToggle}
       >
         <NewSessionButton onAdd={handleAdd} />
