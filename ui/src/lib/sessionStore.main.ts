@@ -19,6 +19,9 @@ export class SessionStore {
   // And what needs to know the tabs, the projects and the hosts each time the page reads
   // or saves them, such as the connections to the hosts (see HostConnections).
   private static readonly tabsListeners: ((tabs: unknown) => void)[] = [];
+  // And what goes by the saved sessions only as the page opens with them, such as the images
+  // of tasks deleted since (see TaskEditor.main.ts).
+  private static readonly loadListeners: ((saved: SavedTabs | undefined) => void)[] = [];
 
   // Answers the page from the moment main.ts imports this file.
   static {
@@ -27,6 +30,7 @@ export class SessionStore {
     Bridge.handle('sessions:load', () => {
       const saved = SessionStore.savedTabs();
       for (const listener of SessionStore.tabsListeners) listener(saved);
+      for (const listener of SessionStore.loadListeners) listener(saved);
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
       for (const tab of saved.tabs) {
@@ -90,6 +94,12 @@ export class SessionStore {
   // listener checks what it takes from them.
   static onTabs(listener: (tabs: unknown) => void) {
     SessionStore.tabsListeners.push(listener);
+  }
+
+  // Calls listener with the saved sessions each time the page reads them, as it opens, or
+  // with undefined when none are saved yet.
+  static onLoad(listener: (saved: SavedTabs | undefined) => void) {
+    SessionStore.loadListeners.push(listener);
   }
 
   // The page's sessions, kept in the app's data folder so they're there again when the app

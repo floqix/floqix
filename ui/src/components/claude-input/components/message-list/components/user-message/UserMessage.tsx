@@ -3,7 +3,7 @@ import type { SentFile } from '@/lib/bridge';
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import { MessageFold } from './components/message-fold/MessageFold';
-import { SentFiles } from './components/SentFiles';
+import { SentFiles } from './components/sent-files/SentFiles';
 
 // The bubble and any files above it fade in while rising 16px, and not at all under
 // reduced motion, nor when the message was saved when the app last closed (restored):

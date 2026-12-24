@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react';
 import { X } from '@mynaui/icons-react';
 
-// The round button in an attached file's top-right corner that takes it off the message
-// (onRemove): 20px across, half over the tile's edge, with a 12px cross. Its grey fill
+// The round button in the top-right corner of an attached file's tile, in the chat's text
+// box or on a task's page, that takes the file (name) off the message or the task (onRemove): 20px across, half over the tile's edge, with a 12px cross. Its grey fill
 // (18% of near-black on white) darkens to 26% and the cross to near-black on hover, over
 // 150ms, and a 2px ring of the box's white keeps it clear of any image under it.
 // Keyboard focus shows a 2px grey outline 2px out.
@@ -13,7 +13,7 @@ interface RemoveButtonProps {
 }
 
 export function RemoveButton({ name, onRemove }: RemoveButtonProps) {
-  // Keeps the cursor in the text box: taking a file off shouldn't move it.
+  // Keeps the cursor in the text: taking a file off shouldn't move it.
   function handleMouseDown(event: MouseEvent<HTMLButtonElement>) {
     if (event.button === 0) event.preventDefault();
   }

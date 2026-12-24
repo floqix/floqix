@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { ImageKinds } from '../../../../lib/imageKinds.main.ts';
 import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
 import { ImageRoom } from './imageRoom.main.ts';
 import type { ImageBlock } from './ImageBlock.main.ts';
@@ -30,17 +31,6 @@ export class Attachments {
   // in it per image, so two pastes don't share a name.
   static readonly PASTED = path.join(os.tmpdir(), 'floqix', 'pasted');
 
-  // The kinds of image Claude can see in a message: each one's type, the extension a pasted
-  // one is saved with, and whether a file's first 12 bytes (head, as latin1 text) start a
-  // file of the kind, as its name may not say. A screenshot comes from the clipboard as a
-  // PNG.
-  private static readonly IMAGE_KINDS: { type: string; ext: string; starts: (head: string) => boolean }[] = [
-    { type: 'image/png', ext: '.png', starts: (head) => head.startsWith('\x89PNG\r\n\x1a\n') },
-    { type: 'image/jpeg', ext: '.jpg', starts: (head) => head.startsWith('\xff\xd8\xff') },
-    { type: 'image/gif', ext: '.gif', starts: (head) => head.startsWith('GIF87a') || head.startsWith('GIF89a') },
-    { type: 'image/webp', ext: '.webp', starts: (head) => head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP' },
-  ];
-
   // How many bytes of images a message carries inside it (see messageContent): as much as
   // claude was seen to take in one message, a 17 MB image, in a test on 2026-11-29.
   // claude shrinks each image to what the model reads before sending it on, so a big
@@ -53,7 +43,7 @@ export class Attachments {
   // PASTED, and resolves with its path, for the message to carry as it would a file dropped
   // on the box. Rejects with what went wrong, such as a kind of file Claude can't read.
   static async savePastedImage(type: string, bytes: Uint8Array) {
-    const ext = Attachments.IMAGE_KINDS.find((kind) => kind.type === type)?.ext;
+    const ext = ImageKinds.ofType(type)?.ext;
     if (!ext) throw new Error(`Only a PNG, JPEG, GIF or WebP image can be pasted, not ${type || 'this file'}.`);
     if (!ArrayBuffer.isView(bytes)) throw new Error("The app couldn't read the pasted image.");
     const folder = path.join(Attachments.PASTED, crypto.randomUUID());
@@ -146,14 +136,13 @@ export class Attachments {
     return { images, shown, others };
   }
 
-  // The type of image the file at path holds, by its first bytes (see IMAGE_KINDS), or
+  // The type of image the file at path holds, by its first bytes (see ImageKinds), or
   // undefined for any other file.
   private static async imageType(file: string) {
     const handle = await fs.promises.open(file);
     try {
-      const { buffer, bytesRead } = await handle.read(Buffer.alloc(12), 0, 12, 0);
-      const head = buffer.subarray(0, bytesRead).toString('latin1');
-      return Attachments.IMAGE_KINDS.find((kind) => kind.starts(head))?.type;
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(ImageKinds.HEAD_BYTES));
+      return ImageKinds.ofBytes(buffer.subarray(0, bytesRead))?.type;
     } finally {
       await handle.close();
     }

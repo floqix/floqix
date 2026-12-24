@@ -135,8 +135,8 @@ export class AppMcpServer {
     if (method === 'tools/call') {
       const tool = this.tools.find((each) => each.name === params?.name);
       if (!tool) return AppMcpServer.error(id, -32602, `The server has no tool named ${String(params?.name)}.`);
-      const { text, isError } = tool.call(params?.arguments);
-      return AppMcpServer.result(id, { content: [{ type: 'text', text }], ...(isError && { isError }) });
+      const { text, images = [], isError } = tool.call(params?.arguments);
+      return AppMcpServer.result(id, { content: [{ type: 'text', text }, ...images.map((image) => ({ type: 'image', ...image }))], ...(isError && { isError }) });
     }
     if (method === 'ping') return AppMcpServer.result(id, {});
     if (id === undefined || id === null) return { jsonrpc: '2.0', result: {} };

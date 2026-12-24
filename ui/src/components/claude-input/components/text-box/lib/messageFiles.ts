@@ -8,20 +8,6 @@ import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 // it's saved to disk; handed over as a message carries them; and let go of as they're
 // taken off. Only files on disk attach, each once.
 export class MessageFiles {
-  // Whether a drag carries files, the only drag the box takes: text dragged into it goes
-  // into it as usual.
-  static isFileDrag(data: DataTransfer): boolean {
-    return data.types.includes('Files');
-  }
-
-  // The files in a drop. A folder in it is left out: only files attach.
-  static dropped(data: DataTransfer): File[] {
-    return Array.from(data.items)
-      .filter((item) => item.kind === 'file' && !item.webkitGetAsEntry()?.isDirectory)
-      .map((item) => item.getAsFile())
-      .filter((file) => file !== null);
-  }
-
   // The files picked or dropped (picked, File objects) as the box attaches them, beside
   // those it has already (attached): leaving out any already attached and any that
   // aren't on disk, such as text dragged from a web page.

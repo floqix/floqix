@@ -59,7 +59,7 @@
 //
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
-// teammate: { id, name, description, projectId, status, priority, createdAt }, projectId
+// teammate: { id, name, description, images, projectId, status, priority, createdAt }, projectId
 // being the project it's for, or null for none, status where it stands (see Task), none
 // for a new one, priority how much it matters, and createdAt when it was created. A click
 // on a task's name opens the task's page in the page's place (page 'task', openTaskId),
@@ -75,7 +75,7 @@
 //
 // New task, on the Tasks page, opens a page to write a task on in its place (page
 // 'new-task'), which ends in Create task, as the user picked in a design review. What you
-// write there is a draft (taskDraft: { name, description, projectId }), and no task until
+// write there is a draft (taskDraft: { name, description, images, projectId }), and no task until
 // Create task makes it one and goes back to the Tasks page (createTask), as does Create and
 // start, which also has Claude pick it up (createAndStartTask). Leave the page any other
 // way, and the draft is there when New task opens it again, even once the app has
@@ -106,7 +106,7 @@
 // dev, finds them as they were.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
 import { IdSource } from '@/lib/idSource';
 import { RestoredChats } from '@/lib/restoredChats';
@@ -314,6 +314,11 @@ export class Sessions {
   readonly taskPromptOf = (tab: Tab) => {
     const task = this.now.tasks.find((each) => each.id === tab.taskId);
     return task?.status === 'todo' ? TaskPrompt.of(task, tab.lastMessageAt !== undefined) : undefined;
+  };
+
+  // The images that go with that message: those of the task the tab works on, if it has any.
+  readonly taskImagesOf = (tab: Tab) => {
+    return this.now.tasks.find((each) => each.id === tab.taskId)?.images;
   };
 
   // A fork of the tab with the ID id, as its chat hands it over (chat, see fork in
@@ -944,13 +949,19 @@ export class Sessions {
   }
 
   // Whether something saved as the task you're writing is one: { name, description,
-  // projectId }.
+  // projectId }, with images when any were added.
   private static isTaskDraft(draft: TaskDraft | undefined): draft is TaskDraft {
     return (
       typeof draft?.name === 'string' &&
       typeof draft.description === 'string' &&
+      (draft.images === undefined || (Array.isArray(draft.images) && draft.images.every(Sessions.isTaskImage))) &&
       (draft.projectId === null || Number.isSafeInteger(draft.projectId))
     );
+  }
+
+  // Whether something saved as a task's image is one: { name, size, path }.
+  private static isTaskImage(image: TaskImage | undefined) {
+    return typeof image?.name === 'string' && typeof image.size === 'number' && typeof image.path === 'string';
   }
 
   // The tabs, projects, hosts and tasks the app opens with: the ones it had when it last

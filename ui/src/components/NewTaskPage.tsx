@@ -1,6 +1,7 @@
 import type { FormEvent, KeyboardEvent } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TaskEditor } from '@/components/task-editor/TaskEditor';
+import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
 import type { Project, TaskDraft } from '@/lib/bridge';
 
@@ -30,6 +31,7 @@ interface NewTaskPageProps {
 
 export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndStart, onCancel, onBack }: NewTaskPageProps) {
   const text = TaskText.useTaskText(draft, onChange);
+  const images = TaskImages.useTaskImages(draft.images, (added) => onChange({ images: added }));
 
   function handleProjectChange(projectId: number | null) {
     onChange({ projectId });
@@ -48,17 +50,21 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
 
   // What's typed is handed on first, here and in Cancel, so that none of it is left to be
   // handed on as the page closes, which would bring back the draft that has just gone. The
-  // keys submit the form with no button, and so only create the task.
+  // keys submit the form with no button, and so only create the task. Images on their way are
+  // waited for, so the task is created with all of them.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    text.save();
     const { nativeEvent } = event;
     const starts = nativeEvent instanceof SubmitEvent && nativeEvent.submitter?.getAttribute('name') === 'start';
-    if (starts) onCreateAndStart();
-    else onCreate();
+    images.whenAdded(() => {
+      text.save();
+      if (starts) onCreateAndStart();
+      else onCreate();
+    });
   }
 
   function handleCancel() {
+    images.discard();
     text.save();
     onCancel();
   }
@@ -68,6 +74,7 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndSt
       <TaskEditor
         label="New task"
         text={text}
+        images={images}
         projects={projects}
         projectId={draft.projectId}
         cursorIn={draft.description ? 'description' : 'name'}

@@ -12,6 +12,7 @@ import type {
   SendResult,
   SentFile,
 } from '@/lib/bridge';
+import { FileDrop } from '@/components/common/lib/fileDrop';
 import { IdSource } from '@/lib/idSource';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
@@ -383,9 +384,9 @@ export function TextBox({
     textareaRef.current?.focus();
   }
 
-  // Only a drag that carries files can be dropped here (see MessageFiles.isFileDrag).
+  // Only a drag that carries files can be dropped here (see FileDrop.hasFiles).
   function handleDragOver(event: DragEvent<HTMLFormElement>) {
-    if (!MessageFiles.isFileDrag(event.dataTransfer)) return;
+    if (!FileDrop.hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     setDragging(true);
   }
@@ -396,9 +397,9 @@ export function TextBox({
 
   function handleDrop(event: DragEvent<HTMLFormElement>) {
     setDragging(false);
-    if (!MessageFiles.isFileDrag(event.dataTransfer)) return;
+    if (!FileDrop.hasFiles(event.dataTransfer)) return;
     event.preventDefault();
-    attach(MessageFiles.dropped(event.dataTransfer));
+    attach(FileDrop.files(event.dataTransfer));
   }
 
   return (

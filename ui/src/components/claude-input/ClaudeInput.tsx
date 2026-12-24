@@ -137,7 +137,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // In a session that works on a task, the chat asks Claude to pick the task up while it's
 // at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
-// while there's none to send; see Sessions.taskPromptOf): once Claude isn't working and no
+// while there's none to send; see Sessions.taskPromptOf), and the task's images with it
+// (taskImages): once Claude isn't working and no
 // queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
 // it has gone.
 //
@@ -232,6 +233,7 @@ interface ClaudeInputProps {
   onStoppedWaiting?: () => void;
   onSaveProjectSettings?: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
   taskPrompt?: string;
+  taskImages?: SentFile[];
   onTaskPromptSent?: () => void;
   onMessage?: (text: string) => void;
   onRename?: (title: string) => void;
@@ -260,6 +262,7 @@ export function ClaudeInput({
   onStoppedWaiting,
   onSaveProjectSettings,
   taskPrompt,
+  taskImages,
   onTaskPromptSent,
   onMessage,
   onRename,
@@ -426,10 +429,10 @@ export function ClaudeInput({
       return Conversation.withWaiting(conversation, { text, files, at: sentAt }, openedAt);
     }
     if (taskWaits && taskPrompt !== undefined) {
-      return Conversation.withWaiting(conversation, { text: taskPrompt, at: waitingSince ?? openedAt }, openedAt);
+      return Conversation.withWaiting(conversation, { text: taskPrompt, files: taskImages, at: waitingSince ?? openedAt }, openedAt);
     }
     return conversation;
-  }, [conversation, resend, heldMessage, taskWaits, taskPrompt, waitingSince]);
+  }, [conversation, resend, heldMessage, taskWaits, taskPrompt, taskImages, waitingSince]);
   const queued = useMemo(() => (heldMessage ? queue.slice(1) : queue), [queue, heldMessage]);
   const started = shown.length > 0;
   // The chat's host, while the conversation ends with Claude not being signed in there, for
@@ -829,7 +832,7 @@ export function ClaudeInput({
     if (taskPrompt === undefined) return;
     const { permissionMode, pick } = NextMessagePicks.of(sessionStore.kept(tabId, 'draft'));
     onTaskPromptSent?.();
-    run(taskPrompt, permissionMode, [], pick, waitingSince);
+    run(taskPrompt, permissionMode, taskImages ?? [], pick, waitingSince);
   }
 
   // Sends your answers that wait for the session's turn, which no longer waits then.

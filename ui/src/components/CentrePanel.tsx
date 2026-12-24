@@ -9,7 +9,7 @@ import { SettingsPage, type SettingsTab } from '@/components/settings-page/Setti
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft, TaskImage } from '@/lib/bridge';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
@@ -37,7 +37,7 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // while another shows, so a reply that comes for it is there when you go back. Each picks
 // up its conversation where it was saved (restored), works in its tab's folder (folderOf)
 // on its host (hostOf), asks Claude to pick up its tab's task when it's at To do
-// (taskPromptOf), saves its conversation as it changes, and reports on its tab, by the
+// (taskPromptOf, with taskImagesOf), saves its conversation as it changes, and reports on its tab, by the
 // tab's ID, through onTabTaskPromptSent and the props after it. In a project (projectOf)
 // with a limit on its concurrent sessions, it asks whether its session may run before
 // Claude works on anything (onTabRunOrWait), says where the session is in line while it
@@ -87,6 +87,7 @@ interface CentrePanelProps {
   onTabStoppedWaiting: (id: number) => void;
   onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
   taskPromptOf: (tab: Tab) => string | undefined;
+  taskImagesOf: (tab: Tab) => TaskImage[] | undefined;
   onTabTaskPromptSent: (id: number) => void;
   onTabMessage: (id: number, text: string) => void;
   onRenameTab: (id: number, name: string) => void;
@@ -134,6 +135,7 @@ export function CentrePanel({
   onTabStoppedWaiting,
   onSaveProjectSettings,
   taskPromptOf,
+  taskImagesOf,
   onTabTaskPromptSent,
   onTabMessage,
   onRenameTab,
@@ -183,6 +185,7 @@ export function CentrePanel({
                   onStoppedWaiting={() => onTabStoppedWaiting(tab.id)}
                   onSaveProjectSettings={(settings) => project && onSaveProjectSettings(project.id, settings)}
                   taskPrompt={taskPromptOf(tab)}
+                  taskImages={taskImagesOf(tab)}
                   onTaskPromptSent={() => onTabTaskPromptSent(tab.id)}
                   onMessage={(text) => onTabMessage(tab.id, text)}
                   onRename={(name) => onRenameTab(tab.id, name)}

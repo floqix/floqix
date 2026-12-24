@@ -37,6 +37,7 @@ import './src/components/sidebar/components/projects-section/components/new-proj
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/AddLinuxHostStep.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/modelSettings.main.ts';
+import './src/components/task-editor/TaskEditor.main.ts';
 import './src/lib/sessionStore.main.ts';
 import './src/lib/host-connections/hostConnections.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';

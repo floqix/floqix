@@ -8,6 +8,12 @@ export interface FilesBridge {
   pathOf(file: File): string;
   // Saves an image pasted into the text box to disk (see TextBox.main.ts).
   savePasted(file: File): Promise<SavedPaste>;
+  // Keeps a copy of an image you add to a task in the app's data folder (see
+  // TaskEditor.main.ts).
+  saveTaskImage(file: File): Promise<SavedPaste>;
+  // The bytes of an image kept that way, by its path, or undefined when it's gone, or for
+  // any other file.
+  readTaskImage(path: string): Promise<Uint8Array | undefined>;
   // Opens the file or folder that a link in one of Claude's replies points to, from
   // folder, the folder Claude works in, or null for a chat in no project (see
   // ReplyMarkdown.main.ts).

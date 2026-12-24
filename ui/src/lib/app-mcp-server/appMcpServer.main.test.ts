@@ -1,6 +1,9 @@
 // Tests for the app's own MCP server (appMcpServer.main.ts), and for claude taking it as a
 // server the app runs. npm test runs them.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import type { Artifact } from '../bridge.ts';
 import { ClaudeCommand } from '../../components/claude-input/claudeCommand.main.ts';
@@ -182,6 +185,24 @@ test('a call of a tool goes to the tool, and Claude is told what it says', () =>
     reported: [{ kind: 'commit', sha: '3f2a9c1' }],
   };
   assert.deepEqual({ reply, reported }, expected);
+});
+
+test("a tool's images follow its text, as MCP has them", (t) => {
+  // Given
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'app-mcp-server-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const file = path.join(folder, 'image.png');
+  const png = Buffer.from('\x89PNG\r\n\x1a\nbeds', 'latin1');
+  fs.writeFileSync(file, png);
+  const server = new AppMcpServer(() => {}, new MockSavedTabs({ images: [{ name: 'beds.png', size: png.length, path: file }] }).sessionTask());
+  const message = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_task', arguments: {} } };
+
+  // When
+  const answer = JSON.parse(server.answer('request-1', { subtype: 'mcp_message', server_name: AppMcpServer.NAME, message }));
+
+  // Then
+  const [, image] = answer.response.response.mcp_response.result.content;
+  assert.deepEqual(image, { type: 'image', data: png.toString('base64'), mimeType: 'image/png' });
 });
 
 test("what a tool can't do is an error to Claude, with what the tool says of it", () => {

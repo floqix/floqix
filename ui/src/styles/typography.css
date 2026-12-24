@@ -53,7 +53,7 @@
      src/components/sidebar/components/session-list/components/sidebar-tab/components/MessageAge.tsx
      (how long since you last sent a message in a tab, in the sans font
      with tabular-nums) and
-     src/components/claude-input/components/message-list/components/user-message/components/SentFiles.tsx
+     src/components/claude-input/components/message-list/components/user-message/components/sent-files/components/SentFileCard.tsx
      (a sent file's type tag, and its size with tabular-nums),
      src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx
      ("exit 1", "failed" and "stopped" after a command, font-mono, with
@@ -165,7 +165,7 @@
 
   /* 11px on tight lines (1.25), for a name over two lines in a small tile.
      In this repo:
-     src/components/claude-input/components/message-list/components/user-message/components/SentFiles.tsx
+     src/components/claude-input/components/message-list/components/user-message/components/sent-files/components/SentFileCard.tsx
      (a sent file's tile, for its name). */
   --text-caption-tight: 11px;
   --text-caption-tight--line-height: 1.25;

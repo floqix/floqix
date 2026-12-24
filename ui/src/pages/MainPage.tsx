@@ -93,6 +93,7 @@ export function MainPage({ saved }: MainPageProps) {
           onTabStoppedWaiting={sessions.updateStoppedWaiting}
           onSaveProjectSettings={sessions.saveProjectSettings}
           taskPromptOf={sessions.taskPromptOf}
+          taskImagesOf={sessions.taskImagesOf}
           onTabTaskPromptSent={sessions.updatePickedUp}
           onTabMessage={sessions.updateAfterMessage}
           onRenameTab={sessions.renameTab}

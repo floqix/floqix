@@ -1,7 +1,7 @@
+import { RemoveButton } from '@/components/common/RemoveButton';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import { FileCard } from './components/FileCard';
 import { ImageTile } from './components/ImageTile';
-import { RemoveButton } from './components/RemoveButton';
 import { FileRowScroll } from './lib/fileRowScroll';
 
 // The files attached to the message you're writing, in a row above the text: an image

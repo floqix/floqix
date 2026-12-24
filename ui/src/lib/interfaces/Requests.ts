@@ -80,6 +80,8 @@ export interface Requests {
   'artifacts:open-preview': (request: PreviewRequest) => void;
   'clipboard:write-text': (text: string) => void;
   'files:save-pasted': (type: string, bytes: Uint8Array) => SavedPaste;
+  'files:save-task-image': (bytes: Uint8Array) => SavedPaste;
+  'files:read-task-image': (file: string) => Uint8Array | undefined;
   'files:open': (link: string, folder: string | null) => void;
   'speech:model-status': () => SpeechModelStatus;
   'speech:download-model': () => void;

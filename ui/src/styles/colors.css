@@ -198,7 +198,7 @@
 
   /* The round button that takes an attached file off the text box: its fill, 18% of
      near-black over the box's white, 26% while pointed at, and its ✕.
-     In this repo: src/components/claude-input/components/text-box/components/attached-files/components/RemoveButton.tsx. */
+     In this repo: src/components/common/RemoveButton.tsx. */
   --color-tile-remove: color-mix(in oklch, var(--color-foreground) 18%, var(--color-card));
   --color-tile-remove-hover: color-mix(in oklch, var(--color-foreground) 26%, var(--color-card));
   --color-tile-remove-foreground: color-mix(in oklch, var(--color-foreground) 88%, transparent);

@@ -11,6 +11,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
+- `RemoveButton`, the ✕ over the corner of an image or a file you've attached, and in `lib/`, `fileDrop`, the files a drag carries, such as over the text box and a task's page.
 - `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋮.
 - `ArrivalGlow`, the blue that lights up something that has just arrived in a list, such as a commit in a chat's side panel or a task just created on the Tasks page, and a task there that Claude has just started on, together with its session in the sidebar.

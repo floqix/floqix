@@ -123,10 +123,12 @@ expose('clipboard', {
 
 // pathOf is answered here rather than by the main process: a File can't be sent to it,
 // and Electron tells where one is on disk only here, in the page's process. For the
-// same reason, savePasted sends the main process the image's type and bytes.
+// same reason, savePasted and saveTaskImage send the main process an image's bytes.
 expose('files', {
   pathOf: (file) => webUtils.getPathForFile(file),
   savePasted: async (file) => invoke('files:save-pasted')(file.type, new Uint8Array(await file.arrayBuffer())),
+  saveTaskImage: async (file) => invoke('files:save-task-image')(new Uint8Array(await file.arrayBuffer())),
+  readTaskImage: invoke('files:read-task-image'),
   open: invoke('files:open'),
 });
 

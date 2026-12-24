@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Message, Play } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TaskEditor } from '@/components/task-editor/TaskEditor';
+import { TaskImages } from '@/components/task-editor/lib/taskImages';
 import { TaskText } from '@/components/task-editor/lib/taskText';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import { ToDoNote } from '@/lib/toDoNote';
@@ -38,6 +39,7 @@ interface TaskPageProps {
 export function TaskPage({ task, session, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
   const [saved, setSaved] = useState(false);
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
+  const images = TaskImages.useTaskImages(task.images, (added) => handleChange({ images: added }));
 
   function handleChange(changes: Partial<Omit<Task, 'id'>>) {
     onChange(changes);
@@ -48,10 +50,13 @@ export function TaskPage({ task, session, projects, onChange, onOpenSession, onB
     handleChange({ projectId });
   }
 
-  // What's typed is handed on first, so Claude is asked with all of it.
+  // What's typed is handed on first, and images on their way are waited for, so Claude is
+  // asked with all of it.
   function handleStart() {
-    text.leave();
-    onChange({ status: 'todo' });
+    images.whenAdded(() => {
+      text.leave();
+      onChange({ status: 'todo' });
+    });
   }
 
   function handleOpenSession() {
@@ -62,6 +67,7 @@ export function TaskPage({ task, session, projects, onChange, onOpenSession, onB
     <TaskEditor
       label="Task"
       text={text}
+      images={images}
       projects={projects}
       projectId={task.projectId}
       cursorIn={task.name ? 'description' : 'name'}
