@@ -82,7 +82,7 @@ Claude there can't reach the local machine's files, so for now:
 
 Nor can the app read the files there yet, so the side panel lists the pages Claude previews there, but can't show them.
 
-Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, Add a host and the same card make one when there's none.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, Add a host and the same card make one when there's none.
 
 ## While the session's container is offline
 

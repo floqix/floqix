@@ -44,7 +44,7 @@ export class MockRemoteHost {
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
     const { address, port } = this.request;
     const reach = HostLine.lineOf({ kind: 'ssh', user: PairingAttempt.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
-    MockHosts.reached(reach);
+    MockHosts.reachedContainer(reach);
     return { kind: 'paired', reach };
   }
 }

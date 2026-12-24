@@ -57,6 +57,7 @@ export interface Requests {
   'hosts:connect': (id: number) => void;
   'hosts:sign-ins': () => [id: number, state: SignInState][];
   'hosts:check-sign-in': (id: number) => void;
+  'hosts:install-claude': (id: number) => void;
   'hosts:sign-in': (id: number, way: SignInWay) => void;
   'hosts:give-sign-in-code': (id: number, code: string) => void;
   'skills:load': () => Skill[];

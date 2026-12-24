@@ -1,9 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of the host server on a host, joined to the app as docker exec or ssh
 // would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts),
-// and for the tests of signing Claude in on a host. It answers hello, and runs a claude
-// that's asked about its sign-in (see MockClaudeAuth), and refuses to run any other: a chat
-// on a mock host works with the mock claude (--mock-claude), which needs no host.
+// and for the tests of signing Claude in on a host. It answers hello, installs Claude Code
+// where the host has none yet (see MockClaudeInstaller), and runs a claude that's asked
+// about its sign-in (see MockClaudeAuth). It refuses to run any other: a chat on a mock host
+// works with the mock claude (--mock-claude), which needs no host.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -12,6 +13,7 @@ import { JsonLines } from '../jsonLines.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockClaudeAuth } from './mockClaudeAuth.main.ts';
+import { MockClaudeInstaller } from './mockClaudeInstaller.main.ts';
 
 export class MockHostServer {
   // Where the app writes its requests, where the answers come back, and the errors, as a
@@ -22,8 +24,9 @@ export class MockHostServer {
   // The requests that come in, a line each, as the app writes them.
   private readonly requests = new JsonLines<MockRequest>();
   private readonly host: MockHost;
-  // The claudes running, by the names the app gave them.
+  // The claudes and the installers running, by the names the app gave them.
   private readonly claudes = new Map<string, MockClaudeAuth>();
+  private readonly installers = new Map<string, MockClaudeInstaller>();
 
   // The host server on host.
   constructor(host: MockHost) {
@@ -51,16 +54,19 @@ export class MockHostServer {
   // Answers a request as the host server would, with what the claude it's for does after it.
   private answer({ id, method, params }: MockRequest) {
     const claude = this.claudes.get(params.process ?? '');
+    const running = claude ?? this.installers.get(params.process ?? '');
     if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION } });
     else if (method === 'list') this.send({ id, result: { processes: [] } });
+    else if (method === 'install') this.install(id, params);
+    else if (method === 'start' && this.host.install) this.failToStart(id, params);
     else if (method === 'start' && MockClaudeAuth.takes(params.args ?? [])) this.start(id, params);
     else if (method === 'visit' && claude) this.send({ id, result: claude.visit(params.url ?? '') });
     else if (method === 'write' && claude) {
       this.send({ id, result: {} });
       claude.write(params.data ?? '');
-    } else if (method === 'kill' && claude) {
+    } else if (method === 'kill' && running) {
       this.send({ id, result: {} });
-      claude.kill();
+      running.kill();
     } else if (method === 'forget') this.send({ id, result: {} });
     else {
       this.send({ id, error: { message: 'A mock container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } });
@@ -78,9 +84,28 @@ export class MockHostServer {
     claude.start(args, handsLinksOn);
   }
 
-  // Sends the app what a claude did.
+  // Runs Claude Code's installer, as the app asked (params), which takes no input.
+  private install(id: MockRequest['id'], { process = '' }: MockRequest['params']) {
+    const installer = new MockClaudeInstaller(process, this.host, (event) => this.tell(event));
+    this.installers.set(process, installer);
+    this.send({ id, result: { seq: 0, input: 1, running: true } });
+    void installer.run();
+  }
+
+  // Says that the claude the app asked for (params) couldn't start, as Claude Code isn't
+  // installed.
+  private failToStart(id: MockRequest['id'], { process = '' }: MockRequest['params']) {
+    this.send({ id, result: { seq: 0, input: 0, running: true } });
+    this.tell({ process, seq: 1, type: 'error', message: 'spawn claude ENOENT', code: 'ENOENT' });
+    this.tell({ process, seq: 2, type: 'exit', code: null, signal: null });
+  }
+
+  // Sends the app what a claude, or an installer, did.
   private tell(event: ProcessEvent) {
-    if (event.type === 'exit') this.claudes.delete(event.process);
+    if (event.type === 'exit') {
+      this.claudes.delete(event.process);
+      this.installers.delete(event.process);
+    }
     this.send({ method: 'event', params: event });
   }
 

@@ -29,6 +29,7 @@ On its own rather than in a run, its row as a command's row is drawn, and under 
 
 In place of the error, a card that signs Claude in there, in your browser (see "ClaudeSignInPanel" in `src/components/CLAUDE.md`). Once you have, your message goes again by itself, and the card gives way to a line under it that says which account Claude is signed in as (`SignedInLine`). As the user picked in a design review, that takes no terminal, where the chat used to give a command to run in one. That review is in the commit that added it, `90d8213f`.
 
+- Where Claude Code isn't installed there, as in a container you chose to sign in to later before the install was done, or one recreated from an image that had it, the card installs it first, under the title Install Claude Code on the host, and then signs Claude in. When Claude's sign-in was kept, your message goes again as soon as it's installed.
 - Signing in from one chat goes on in every chat that waits for it on the same host.
 - A chat that you reopen, or where Claude turns out to be signed in already, sends nothing by itself: the card has Send your message again.
 - Until then it counts as a turn that ended in an error: the session has its red alert, and its queue waits (see "When a session is cut off" in `src/components/claude-input/CLAUDE.md`).
