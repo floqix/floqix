@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 
-// Where the strip you drag and its line sit, by the edge the handle is on, kept whole for
-// Tailwind to find. The line stops 28px inside the sidebar's top and bottom, and 20px
-// inside a side panel's, or 16% of the way in on something as short as a column header.
-const STRIP = { left: '-left-1.5', right: '-right-1.5' };
+// Where the handle's hit target and its line sit, by the edge the handle is on, kept
+// whole for Tailwind to find. The line stops 28px inside the sidebar's top and bottom, and
+// 20px inside a side panel's, or 16% of the way in on something as short as a column
+// header.
+const HIT_TARGET = { left: '-left-1.5', right: '-right-1.5' };
 const LINE = { left: 'inset-y-[min(1.25rem,16%)]', right: 'inset-y-[min(1.75rem,16%)]' };
 
 // The resize handle of the element it's put in, such as a panel (ResizablePanel), which
@@ -15,10 +16,11 @@ const LINE = { left: 'inset-y-[min(1.25rem,16%)]', right: 'inset-y-[min(1.75rem,
 // drag ends (onEnd) once you let go. A double-click asks for the size it started at
 // (onReset). resizing says that the handle is being dragged.
 //
-// Its look: a 12px strip centred on the edge. At rest it draws nothing; on hover, and
-// while you drag it, a soft 2px line fades in, from 90% to its full height, over 120ms.
+// Its look: a 12px wide hit target centred on the edge. At rest it draws nothing; on
+// hover, and while you drag it, a soft 2px line fades in, from 90% to its full height,
+// over 120ms.
 interface ResizeHandleProps {
-  edge: keyof typeof STRIP;
+  edge: keyof typeof HIT_TARGET;
   resizing: boolean;
   onStart: (event: PointerEvent<HTMLElement>) => void;
   onMove: (x: number) => void;
@@ -69,7 +71,7 @@ export function ResizeHandle({ edge, resizing, onStart, onMove, onEnd, onReset }
         onPointerCancel={handleResizeEnd}
         onLostPointerCapture={handleResizeEnd}
         onDoubleClick={handleDoubleClick}
-        className={`group/resize absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none ${STRIP[edge]}`}
+        className={`group/resize absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none ${HIT_TARGET[edge]}`}
       >
         <div
           className={[
