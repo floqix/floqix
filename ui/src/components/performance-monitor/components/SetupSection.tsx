@@ -3,6 +3,7 @@ import { MonitorSection } from '@/components/performance-monitor/components/Moni
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
+import { FigureFormat } from '@/lib/figureFormat';
 
 // What each command-line switch that costs speed does (see COSTLY_SWITCHES in
 // PerformanceMonitor.main.ts).
@@ -28,7 +29,7 @@ interface SetupSectionProps {
 export function SetupSection({ latest }: SetupSectionProps) {
   const { setup, computer } = latest;
   const software = PerformanceStats.softwareDrawing(setup.gpu, setup.hardwareAcceleration);
-  const scale = PerformanceStats.formatPercent(100 * window.devicePixelRatio);
+  const scale = FigureFormat.percent(100 * window.devicePixelRatio);
   return (
     <MonitorSection title="Setup" description="How the app runs, and what of that costs it speed.">
       <MonitorRow
@@ -71,11 +72,11 @@ export function SetupSection({ latest }: SetupSectionProps) {
           Yes
         </MonitorRow>
       )}
-      <MonitorRow label="Window" detail={setup.zoom !== 1 ? `Zoomed to ${PerformanceStats.formatPercent(100 * setup.zoom)}.` : undefined}>
+      <MonitorRow label="Window" detail={setup.zoom !== 1 ? `Zoomed to ${FigureFormat.percent(100 * setup.zoom)}.` : undefined}>
         {window.innerWidth} × {window.innerHeight} at {scale}
       </MonitorRow>
       <MonitorRow label="This computer" detail={computer.model || undefined}>
-        {computer.cores} cores, {PerformanceStats.formatBytes(computer.memory)}, {PerformanceStats.formatBytes(computer.freeMemory)} free
+        {computer.cores} cores, {FigureFormat.bytes(computer.memory)}, {FigureFormat.bytes(computer.freeMemory)} free
       </MonitorRow>
       <MonitorRow label="Versions">
         Electron {setup.versions.electron} · Chromium {setup.versions.chrome.split('.')[0]} · Node {setup.versions.node}

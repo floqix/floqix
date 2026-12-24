@@ -3,6 +3,7 @@ import { MonitorSection } from '@/components/performance-monitor/components/Moni
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { Tab } from '@/lib/bridge';
+import { FigureFormat } from '@/lib/figureFormat';
 import type { PageNow } from '@/lib/interfaces/PageNow';
 
 // The Page section of the Performance page: how big the page is now (page, see
@@ -34,7 +35,7 @@ export function PageSection({ page, tabs }: PageSectionProps) {
       </MonitorRow>
       {page.heapUsed !== undefined && page.heapTotal !== undefined && (
         <MonitorRow label="Memory" detail="The page's JavaScript heap in use, of what it has set aside.">
-          {PerformanceStats.formatBytes(page.heapUsed)} of {PerformanceStats.formatBytes(page.heapTotal)}
+          {FigureFormat.bytes(page.heapUsed)} of {FigureFormat.bytes(page.heapTotal)}
         </MonitorRow>
       )}
     </MonitorSection>
