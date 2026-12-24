@@ -24,7 +24,7 @@ export type TaskGroup = { key: string; tasks: Task[] } & (
 export class TaskRows {
   // The tasks whose name or description has the words typed into the search (query), in
   // any case; all of them while it's empty.
-  static found(tasks: Task[], query: string) {
+  static found<T extends Pick<Task, 'name' | 'description'>>(tasks: T[], query: string) {
     const words = query.trim().toLowerCase();
     if (!words) return tasks;
     return tasks.filter((task) => `${task.name} ${task.description}`.toLowerCase().includes(words));

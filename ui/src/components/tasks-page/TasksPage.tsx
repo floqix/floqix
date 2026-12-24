@@ -29,7 +29,7 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // A click on a column header sorts the rows by it, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or
 // their project (GroupHeadingRow). Selecting rows brings up a bar that changes them all at
-// once or deletes them (SelectionBar), and the last row adds tasks by name, one after
+// once or deletes them (SelectionBar), and the last row creates tasks by name, one after
 // another (CreateTaskRow, onCreateTask). New task opens a page to write one on
 // (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
 // rows are sorted, grouped and searched, which are selected and how far the table is
@@ -41,7 +41,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // the table scrolls on its own, with a thin scrollbar, its column headers staying put as
 // it does. All that's in the table lines up on its columns (see TaskColumns), and its
 // edges with the header's: "Tasks" at its left and New task at its right. The bar floats
-// over the page's foot, so the table leaves 80px under its last row.
+// over the page's foot, so the table leaves 80px under its last row, and a row that
+// scrolls into view stops clear of it, as of the column headers.
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
@@ -98,6 +99,12 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
     onNewTask();
   }
 
+  // A search that wouldn't find a task just added by name goes too.
+  function handleCreateTask(name: string) {
+    if (TaskRows.found([{ name, description: '' }], query).length === 0) setQuery('');
+    onCreateTask(name);
+  }
+
   return (
     <div ref={ColumnArea.ref} className="relative flex h-full min-h-0 flex-col">
       {/* Keeps room for a scrollbar at its right, as the table under it does, so both end at
@@ -115,7 +122,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
           <span className="ml-auto truncate text-caption text-passive">Click a task to edit it, or its project, status or priority to change it here.</span>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
@@ -149,7 +156,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                   </td>
                 </tr>
               )}
-              <CreateTaskRow onCreate={onCreateTask} />
+              <CreateTaskRow onCreate={handleCreateTask} />
             </tbody>
           </table>
         </div>
