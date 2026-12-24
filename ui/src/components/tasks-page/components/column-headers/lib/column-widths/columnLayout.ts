@@ -90,14 +90,15 @@ export class ColumnLayout {
   }
 
   // How wide each column starts in a table this wide, the names' yet to be worked out.
-  // Where the table is narrower than 42rem, ID and Created step aside, as their cells do
+  // Each leaves the same gap, about 19px, between its longest text, such as In progress,
+  // and the next column's, and Created holds a date with its year. Where the table is narrower than 42rem, ID and Created step aside, as their cells do
   // (see TaskRow), and narrower than 36rem, Status and Priority keep room for their icons
   // alone, so the names have room to be read. Priority is the last column there, with no
   // column header after it to keep clear of, so it starts under its narrowest.
   private static starting(table: number): Widths {
     const shows = table >= 672;
     const words = table >= 576;
-    return { id: shows ? 56 : 0, name: 0, project: 96, status: words ? 112 : 56, priority: words ? 96 : 56, created: shows ? 64 : 0 };
+    return { id: shows ? 48 : 0, name: 0, project: 96, status: words ? 100 : 56, priority: words ? 96 : 56, created: shows ? 84 : 0 };
   }
 
   // This layout with column widened to the width to, as far as the others (from) can make

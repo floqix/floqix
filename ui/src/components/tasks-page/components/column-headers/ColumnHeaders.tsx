@@ -45,8 +45,8 @@ export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: Co
       </colgroup>
       <thead ref={header} className="sticky top-0 z-10 bg-background">
         <tr className="h-9 border-b border-border">
-          <th className="pl-2 font-normal">
-            <span className="flex">
+          <th className="font-normal">
+            <span className="flex justify-center">
               <Checkbox
                 checked={allSelected ? true : selected > 0 ? 'indeterminate' : false}
                 disabled={shown === 0}

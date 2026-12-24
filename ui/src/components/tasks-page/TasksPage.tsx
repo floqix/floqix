@@ -36,8 +36,9 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
 // the table scrolls on its own, with a thin scrollbar, its column headers staying put as
-// it does. The bar floats over the page's foot, so the table leaves 80px under its last
-// row.
+// it does. All that's in the table lines up on its columns (see TaskColumns), and its
+// edges with the header's: "Tasks" at its left and New task at its right. The bar floats
+// over the page's foot, so the table leaves 80px under its last row.
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
@@ -89,25 +90,29 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
 
   return (
     <div ref={ColumnArea.ref} className="relative flex h-full min-h-0 flex-col">
-      <div className="centre-column shrink-0 px-4 pt-6 pb-3">
-        <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={onNewTask} />
+      {/* Keeps room for a scrollbar at its right, as the table under it does, so both end at
+          the same place in a window too narrow for the whole column. */}
+      <div className="shrink-0 overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]">
+        <div className="centre-column px-4 pt-6 pb-3">
+          <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={onNewTask} />
+        </div>
+        <div className="centre-column flex items-center gap-2 px-6 pb-2">
+          <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
+            <span className="text-muted-foreground">Group by</span>
+            {GROUPINGS.find((each) => each.value === grouping)?.label}
+            <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
+          </FieldMenu>
+          <span className="ml-auto truncate text-caption text-passive">Click a project, status or priority to change it.</span>
+        </div>
       </div>
-      <div className="centre-column flex shrink-0 items-center gap-2 px-6 pb-2">
-        <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
-          <span className="text-muted-foreground">Group by</span>
-          {GROUPINGS.find((each) => each.value === grouping)?.label}
-          <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
-        </FieldMenu>
-        <span className="ml-auto truncate text-caption text-passive">Click a project, status or priority to change it.</span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
             <tbody>
               {TaskRows.grouped(shown, grouping, projects).map((group) => (
                 <Fragment key={group.key}>
-                  {group.by !== 'none' && <GroupHeadingRow group={group} projects={projects} columns={TaskColumns.SPAN} />}
+                  {group.by !== 'none' && <GroupHeadingRow group={group} projects={projects} />}
                   {group.tasks.map((task) => (
                     <TaskRow
                       key={task.id}
@@ -133,7 +138,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                   </td>
                 </tr>
               )}
-              <CreateTaskRow columns={TaskColumns.SPAN} onCreate={onCreateTask} />
+              <CreateTaskRow onCreate={onCreateTask} />
             </tbody>
           </table>
         </div>

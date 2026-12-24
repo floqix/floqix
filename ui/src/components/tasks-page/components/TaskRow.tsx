@@ -59,13 +59,13 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
 
   return (
     <tr className={`group/row h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
-      <td className="pl-2">
-        <span className={`flex ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
+      <td>
+        <span className={`flex justify-center ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
-      <td className="pr-3">
+      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
+      <td className="pr-3 pl-1.5">
         <button
           type="button"
           onClick={handleOpen}
@@ -96,7 +96,7 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
           </PriorityMenu>
         </div>
       </td>
-      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
+      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
     </tr>
   );
 }
