@@ -83,6 +83,13 @@ h1 { margin: 0 0 24px; font-size: 28px; text-align: center; }
 </body></html>
 `;
 
+// A page Claude made that's all one link, so a click anywhere in its frame follows it.
+const LINK_PAGE = `<!doctype html>
+<html><head><title>Pricing</title></head><body style="margin: 0">
+<a href="https://example.com/pricing" style="display: block; height: 100vh">See the prices we have today</a>
+</body></html>
+`;
+
 // What Claude says once it has reported the page.
 const PREVIEWED = 'I drew the pricing page with its three plans. The preview is in the side panel.';
 
@@ -99,11 +106,11 @@ function previewing(page: string) {
 // An app, width by 600 (see App.resize), in a project, shop, holding the page, as Claude
 // writes it, whose chat has Claude report the page as a preview once it's sent a message.
 // At 1600, the panel has room to widen for the page, as it leaves the chat no less than
-// 440px while it shows one.
-async function shop(t: TestContext, width = 800) {
+// 440px while it shows one. The page is the pricing page, unless html is another.
+async function shop(t: TestContext, width = 800, html = PRICING_PAGE) {
   const folders = AppFolders.make(t);
   const folder = folders.folder('shop');
-  const page = folders.write(['shop', 'mockups', 'pricing.html'], PRICING_PAGE);
+  const page = folders.write(['shop', 'mockups', 'pricing.html'], html);
   folders.sessions(shopSessions(folder));
   const app = await folders.startApp({ claude: [previewing(page)] });
   await app.resize(width, 600);
@@ -260,6 +267,22 @@ test("Open shows a preview's page in the side panel, which widens for it", { tim
 
   // Then
   Screenshots.check({ 'side-panel-preview-open': await app.screenshot() });
+});
+
+test("a link you click in a preview's page opens in the browser, not in the page's place", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await shop(t, 1600, LINK_PAGE);
+  await app.send('Draw the pricing page');
+  await app.find(PREVIEWED);
+  await app.click('Open');
+  await pageShown(app, 'Pricing page, three plans');
+
+  // When
+  await app.clickInFrame(100, 100);
+  const line = await app.waitForPrinted(/Hidden, so not opening/);
+
+  // Then
+  assert.match(line, /Hidden, so not opening https:\/\/example\.com\/pricing$/);
 });
 
 test("a preview's back arrow goes back to the list, and the panel to its width", { timeout: TIMEOUT }, async (t) => {
