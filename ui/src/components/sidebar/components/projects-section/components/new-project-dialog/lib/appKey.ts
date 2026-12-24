@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { AppKeyResult } from '@/lib/bridge';
 
-// The app's own public SSH key, for what New project has you run to authorize it: a new
-// container's snippet (see SetupSnippet) and a Linux host's command (see
-// AddLinuxHostStep), as the main process gives it (see AppKey, in
-// src/lib/appKey.main.ts).
+// The app's own public SSH key, for what New project has you run to authorize it: a
+// container's command (see CommandBox) and a Linux host's (see AddLinuxHostStep), as the
+// main process gives it (see AppKey, in src/lib/appKey.main.ts).
 export class AppKey {
   // The app's public key, or what kept it from being made, or undefined until the main
   // process says, asked for as the step that shows it opens, each time it does. The main

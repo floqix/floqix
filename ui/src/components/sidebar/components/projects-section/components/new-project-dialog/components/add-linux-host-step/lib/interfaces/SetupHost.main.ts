@@ -3,7 +3,7 @@ import type { ProbeResult } from '../sshHost.main.ts';
 import type { SetupScript } from './SetupScript.main.ts';
 
 // The Linux host that LinuxSetup sets up: one the app connects to over SSH (SshHost), or a
-// mock of one, in an app started with --mock-hosts (MockHost) or in the tests
+// mock of one, in an app started with --mock-hosts (MockSshHost) or in the tests
 // (ScriptedHost). A method that takes a signal ends when it's aborted, as when you stop the
 // setup.
 export interface SetupHost {

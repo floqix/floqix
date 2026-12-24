@@ -1,0 +1,235 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: a claude on a host, as a ClaudeCli (claudeCli.main.ts): a process that the host
+// server there runs (see host/CLAUDE.md, at the repository's root), through the app's
+// connection to the host (HostConnection). A chat whose session is on a host works with one
+// (see TabClaude in tabClaude.main.ts), and another signs Claude in there (see
+// ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
+// folder there when there's none, as the process named name, writes it what it's given, and
+// tells what claude prints and how it ends, as RealClaudeCli does for the claude on the
+// local machine.
+//
+// With links, the app also opens the pages claude opens in a browser, as a container has
+// none: each comes as an event (link), and the page can send that browser back to claude,
+// which waits for it on the host, as claude's sign-in does (visit).
+//
+// The connection drops whenever the local machine sleeps or the network goes, and the host
+// server keeps claude running meanwhile. So each time the app connects again, it takes
+// claude up where it left it: it asks for the events after the last it has (attach), and
+// sends again what it wrote that the host hasn't confirmed (see HostInputs), which the host
+// server writes once. What's written while the app can't reach the host waits for the
+// connection. Once claude has ended, the host server forgets it.
+import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
+import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
+import type { ProcessEvent } from '../../../../host/src/protocol.ts';
+import type { Host } from '../bridge.ts';
+import { ClaudeCli } from '../claudeCli.main.ts';
+import type { HostConnection } from '../host-connection/hostConnection.main.ts';
+import type { HostServerConnection } from '../hostServerConnection.main.ts';
+import type { HostProcess } from '../interfaces/HostProcess.main.ts';
+import { HostInputs } from './hostInputs.main.ts';
+
+export class HostClaudeCli extends ClaudeCli implements HostProcess {
+  // The folder the projects in the app's container work in, which every container has.
+  static readonly WORKSPACE = '/workspace';
+
+  readonly name: string;
+  private readonly connection: HostConnection;
+  private readonly args: string[];
+  private readonly cwd: string | undefined;
+  private readonly links: boolean;
+  private readonly inputs = new HostInputs();
+  // The connection the app has to the host, which claude was last started or taken up on.
+  private server: HostServerConnection | undefined;
+  // Whether the app has asked the host server to start claude, and whether the server has
+  // said it has.
+  private startAsked = false;
+  private started = false;
+  // Set once the app has asked for claude to stop.
+  private stopping = false;
+  // The number of the last of claude's events the app has.
+  private lastSeq = 0;
+  // Set once claude has ended, or couldn't start, after which nothing is written to it.
+  private over = false;
+
+  // Starts claude with args, in the folder cwd on the host connection reaches, or in the
+  // home folder there, as the process named name, as soon as the app can reach the host;
+  // with links, for the app to open the pages it opens in a browser (see above).
+  constructor(connection: HostConnection, name: string, args: string[], cwd: string | undefined, { links = false }: { links?: boolean } = {}) {
+    super();
+    this.connection = connection;
+    this.name = name;
+    this.args = args;
+    this.cwd = cwd;
+    this.links = links;
+    connection.run(this);
+  }
+
+  // The folder for a claude on host that isn't at work in a project, such as one that signs
+  // Claude in: the projects' own in a container, or, as undefined, the home folder on a
+  // host that Claude runs on directly.
+  static folderOn(host: Host) {
+    return host.linux ? undefined : HostClaudeCli.WORKSPACE;
+  }
+
+  write(text: string) {
+    if (this.over) return;
+    this.inputs.addData(text);
+    this.sendInputs();
+  }
+
+  // Ends claude's input, which lets it end once it has done what it was told. Before the
+  // app has asked the host to start claude, nothing has been written that claude would
+  // answer, so it ends without starting.
+  end() {
+    if (this.over) return;
+    if (!this.startAsked) {
+      this.endUnstarted();
+      return;
+    }
+    this.inputs.addEnd();
+    this.sendInputs();
+  }
+
+  // Stops claude, whatever it's doing. While the app can't reach the host, it's stopped as
+  // soon as the app connects again.
+  stop() {
+    if (this.over) return;
+    if (!this.startAsked) {
+      this.endUnstarted();
+      return;
+    }
+    this.stopping = true;
+    this.kill();
+  }
+
+  // Goes to url on the host for the browser on the local machine, which a page that claude
+  // opened sent back there, and resolves with what claude answered it, or rejects with why
+  // it couldn't, such as when the app can't reach the host.
+  visit(url: string): Promise<PageAnswer> {
+    if (!this.server || this.server.isClosed()) return Promise.reject(new Error(`${this.connection.host.name} is offline.`));
+    return this.server.request('visit', { process: this.name, url });
+  }
+
+  // The app has connected to the host (server): the first time, claude starts there, and
+  // after a drop, it's taken up where it was.
+  connected(server: HostServerConnection) {
+    this.server = server;
+    this.inputs.newConnection();
+    if (this.startAsked) void this.takeUp(server);
+    else void this.start(server);
+  }
+
+  // One of claude's events, which each connection hands on as it comes. One the app has
+  // already, as after a reconnect, is passed over.
+  take(event: ProcessEvent) {
+    if (event.seq <= this.lastSeq) return;
+    this.lastSeq = event.seq;
+    if (event.type === 'exit') this.ended(event);
+    else if (event.type === 'error') this.emit('error', Object.assign(new Error(event.message), event.code === undefined ? {} : { code: event.code }));
+    else if (event.type === 'link') this.emit('link', event.url);
+    else this.emit(event.type, event.data);
+  }
+
+  // Asks the host server to start claude, and sends it what's been written to it once it
+  // has. When the connection drops before the server answers, the next takes it up. A
+  // server from before links leaves them out of its answer, so none will come.
+  private async start(server: HostServerConnection) {
+    this.startAsked = true;
+    let started;
+    try {
+      const { name, args, cwd, links } = this;
+      started = await server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}) });
+    } catch (error) {
+      if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
+      return;
+    }
+    this.started = true;
+    if (this.links && !started.links) this.emit('noLinks');
+    this.sendInputs();
+  }
+
+  // Takes claude up on a new connection (server): the events after the last the app has
+  // come, and what's been written that the host hasn't taken is sent again. When the host
+  // server has no claude by its name, the start asked for never reached it, so it's asked
+  // again, unless the server has said it started it.
+  private async takeUp(server: HostServerConnection) {
+    let state;
+    try {
+      state = await server.request('attach', { process: this.name, after: this.lastSeq });
+    } catch (error) {
+      if (server.isClosed()) return;
+      if (this.started) this.fail(`claude is no longer on ${this.connection.host.name}: ${HostClaudeCli.messageOf(error)}`);
+      else void this.start(server);
+      return;
+    }
+    this.started = true;
+    if (this.stopping) this.kill();
+    this.inputs.confirm(state.input);
+    this.sendInputs();
+  }
+
+  // Has the host server stop claude, on the connection the app has now. Its end comes as
+  // any other does.
+  private kill() {
+    this.server?.request('kill', { process: this.name }).catch(() => {});
+  }
+
+  // Sends the host server what's been written to claude that it hasn't confirmed and that
+  // hasn't gone on this connection yet, once claude has started there. One the host turns
+  // down, as claude has ended, which its end says, is let go; one a dropped connection
+  // leaves unanswered is sent again on the next.
+  private sendInputs() {
+    const server = this.server;
+    if (!server || !this.started || server.isClosed()) return;
+    for (const each of this.inputs.takeUnsent()) {
+      const sent =
+        'end' in each
+          ? server.request('end', { process: this.name, input: each.input })
+          : server.request('write', { process: this.name, input: each.input, data: each.data });
+      sent.then(
+        () => this.inputs.confirm(each.input),
+        () => {
+          if (!server.isClosed()) this.inputs.confirm(each.input);
+        },
+      );
+    }
+  }
+
+  // claude has ended (exit): the chat is told how, and the host server forgets it. A claude
+  // whose end the host server didn't see, as its container was killed, or on a Linux host,
+  // the server itself, ended with it.
+  private ended(exit: Exit) {
+    this.over = true;
+    this.connection.drop(this);
+    if (exit.lost) this.emit('error', new Error(`claude ended as ${this.whatRanIt()} on ${this.connection.host.name} stopped.`));
+    // The host server names the signal as Node names it there.
+    this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
+    void this.server?.request('forget', { process: this.name }).catch(() => {});
+  }
+
+  // What ran claude on the host, by the kind of host it is (see Host).
+  private whatRanIt() {
+    return this.connection.host.linux ? "Floqix's host server" : "the app's container";
+  }
+
+  // claude couldn't start, or the host has no record of it any more (why): the chat is told
+  // why, and that it has ended.
+  private fail(why: string) {
+    this.over = true;
+    this.connection.drop(this);
+    this.emit('error', new Error(why));
+    this.emit('close', null, null);
+  }
+
+  // Ends it before claude has started, without starting it. Its end comes after what ended
+  // it, as a process's does.
+  private endUnstarted() {
+    this.over = true;
+    this.connection.drop(this);
+    setImmediate(() => this.emit('close', null, null));
+  }
+
+  private static messageOf(error: unknown) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}

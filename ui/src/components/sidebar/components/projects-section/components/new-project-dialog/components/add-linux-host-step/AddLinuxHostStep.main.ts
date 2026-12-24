@@ -2,14 +2,14 @@
 // (AddLinuxHostStep.tsx), a step of the New project dialog, asks for through window.hosts (see
 // preload.ts): setting up a Linux host (LinuxSetup), which goes on by itself here, over SSH,
 // telling the page where it has got to; running the step that failed again; and stopping. In
-// an app started with --mock-hosts, which runs no ssh (see PretendHosts), it sets up a mock
+// an app started with --mock-hosts, which runs no ssh (see MockHosts), it sets up a mock
 // host.
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
-import { PretendHosts } from '../../../../../../../../lib/pretend-hosts/pretendHosts.main.ts';
+import { MockHosts } from '../../../../../../../../lib/mockHosts.main.ts';
 import { HostFiles } from './lib/hostFiles.main.ts';
 import { LinuxSetup } from './lib/linux-setup/linuxSetup.main.ts';
-import { MockHost } from './lib/mockHost.main.ts';
+import { MockSshHost } from './lib/mockSshHost.main.ts';
 import { SshHost } from './lib/sshHost.main.ts';
 
 // The setup under way, by the ID the page gave it. There's one at a time, as one dialog asks
@@ -26,7 +26,7 @@ function stopWithPage({ isMainFrame, isSameDocument }: { isMainFrame: boolean; i
 Bridge.handle('hosts:start-linux-setup', (event, setupId, sent) => {
   const request = LinuxSetup.requestOf(sent);
   if (typeof setupId !== 'string' || !request) return;
-  const host = PretendHosts.ON ? new MockHost(request) : new SshHost(request, app.getPath('userData'));
+  const host = MockHosts.ON ? new MockSshHost(request) : new SshHost(request, app.getPath('userData'));
   const files = new HostFiles(HostFiles.folderOf(app.getAppPath()));
   const setup = new LinuxSetup(request, host, files, (state) => Bridge.send(event.sender, 'hosts:linux-setup', setupId, state));
   underWay?.setup.stop();

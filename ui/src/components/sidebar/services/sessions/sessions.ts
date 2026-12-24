@@ -83,6 +83,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task } from '@/lib/bridge';
+import { HostLine } from '@/lib/hostLine';
 import { IdSource } from '@/lib/idSource';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
@@ -400,11 +401,12 @@ export class Sessions {
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
   // from its Add a host ({ name, address, reach, linux }), given back with its ID, for New
-  // project to pick it. A Linux host the app has already, as when Add a host sets it up
-  // again, stays the one it was, with its projects, and takes how the app reaches it now.
+  // project to pick it. One the app has already stays the one it was, with its projects, and
+  // takes how the app reaches it now: a container, such as the local machine's when Add a
+  // container starts it again, or a Linux host, as when Add a host sets it up again.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
     const { hosts } = this.now;
-    const known = linux && hosts.find((each) => Sessions.isLinuxHostAt(each, address, linux.port));
+    const known = hosts.find((each) => (linux ? Sessions.isLinuxHostAt(each, address, linux.port) : Sessions.isContainerAt(each, reach)));
     const host: Host = {
       id: known?.id ?? this.hostIdSource.newId(),
       name: Sessions.titleFrom(name),
@@ -696,6 +698,12 @@ export class Sessions {
       typeof project.path === 'string' &&
       (project.hostId === undefined || Number.isSafeInteger(project.hostId))
     );
+  }
+
+  // Whether host is a container that the app reaches where the line reach does (see
+  // HostLine).
+  private static isContainerAt(host: Host, reach: string | undefined) {
+    return !host.linux && host.reach !== undefined && reach !== undefined && HostLine.reachSame(host.reach, reach);
   }
 
   // Whether host is a Linux host whose SSH server is at address, on port.

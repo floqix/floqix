@@ -15,7 +15,7 @@ import { Ssh } from './ssh.main.ts';
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 const OTHER = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB5Zp0bW3dq1T8yH2nG4kV7rX9mQ6sLcJfE0aR1uYtNo';
 
-// The host over SSH that line, as a host's snippet prints it, says to reach. The tests
+// The host over SSH that line, as the app keeps it (see HostLine), says to reach. The tests
 // give it only such lines, so it throws on any other, rather than hand on what isn't one.
 function target(line: string): Extract<HostTarget, { kind: 'ssh' }> {
   const read = HostLine.read(line);

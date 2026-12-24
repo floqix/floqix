@@ -35,8 +35,10 @@ export class Conversation {
   private static message(answer: Answer): ChatMessage {
     const workedMs = answer.at - answer.startedAt;
     let message: ClaudeMessage | ErrorMessage | StoppedMessage;
-    if (answer.error) message = { role: 'error', text: answer.error, workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
-    else if (answer.stopped) message = { role: 'stopped', workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
+    if (answer.error) {
+      const signIn = answer.signIn ? { signIn: answer.signIn } : {};
+      message = { role: 'error', text: answer.error, ...signIn, workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
+    } else if (answer.stopped) message = { role: 'stopped', workedMs, answerId: answer.id, forkPoint: answer.forkPoint };
     else message = { role: 'claude', text: answer.reply ?? '', workedMs, at: answer.at, answerId: answer.id, forkPoint: answer.forkPoint };
     return answer.steps?.length ? { ...message, steps: answer.steps } : message;
   }

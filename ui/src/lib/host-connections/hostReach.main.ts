@@ -1,14 +1,13 @@
 // Runs in the main process (see the top of main.ts): how the app joins the host server on a
 // host (see host/CLAUDE.md, at the repository's root), by what HostLine read from the line
-// Add a host was given (target), as Add a host's check reached it (see HostCheck): docker
-// exec for the app's container on this computer (Docker), or for a host on another
-// computer, ssh with the app's own key (Ssh), at the first of its addresses that answers,
-// trusting only the host's SSH key that the line gives (AppKey.pin).
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+// the app keeps for the host (target), as Add a container first reached it: docker exec for
+// the app's container on the local machine (Docker), or for a remote host, ssh with the
+// app's own key (Ssh), at the first of its addresses that answers, trusting only the host's
+// SSH key that the line gives (AppKey.pin).
 import { once } from 'node:events';
 import net from 'node:net';
 import { AppKey } from '../appKey.main.ts';
-import { Docker } from '../docker.main.ts';
+import { Docker } from '../docker/docker.main.ts';
 import { HostLine, type HostTarget } from '../hostLine.ts';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import { Ssh } from '../ssh.main.ts';
@@ -21,23 +20,18 @@ export class HostReach {
   // ssh itself then waits 10s for the one that did.
   private static readonly ANSWER_MS = 8000;
 
-  // Starts the command that joins the app to the host server target says how to reach,
-  // with the app's files in its data folder (folder), and resolves with it once it has
-  // started, or rejects with what kept it from starting: none of the host's addresses
-  // answering, or no docker or ssh on this computer.
+  // Starts the command that joins the app to the host server target says how to reach, with
+  // the app's files in its data folder (folder), and resolves with it once it has started,
+  // or rejects with what kept it from starting: none of the host's addresses answering, or
+  // no docker or ssh on the local machine.
   static async command(target: HostTarget, folder: string): Promise<ConnectCommand> {
-    if (target.kind === 'local') return HostReach.started(Docker.connect());
+    if (target.kind === 'local') return new Docker().connect();
     const at = await HostReach.firstAnswering(target.addresses);
     if (!at) throw new Error(`Nothing answered at ${HostLine.addressesOf(target)}.`);
     await AppKey.pin(folder, target);
-    return HostReach.started(Ssh.connect(folder, target.user, at.host, at.port));
-  }
-
-  // child, once it has started, or a rejection with why it couldn't, such as ENOENT when
-  // the program isn't installed.
-  private static async started(child: ChildProcessWithoutNullStreams) {
-    await once(child, 'spawn');
-    return child;
+    const ssh = Ssh.connect(folder, target.user, at.host, at.port);
+    await once(ssh, 'spawn');
+    return ssh;
   }
 
   // The first of addresses that takes a connection on its port, all tried at once, or

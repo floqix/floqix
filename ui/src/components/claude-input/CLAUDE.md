@@ -18,7 +18,7 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 - It ends by itself between turns while a command or subagent works on in the background, which ends with it: an answer of its own says why claude ended, and that the work in the background stopped with it.
 - Messages waiting for a claude that ends say "Claude ended before it could start on this message."
 - The app closes, restarts, updates or crashes while the session is at work, on a turn you sent, a turn Claude started by itself, or work in the background: the chat reopens saying "The app was closed before Claude answered." or "The app was closed before Claude had finished." Its queued messages come back with it, waiting as above, and the note says when they go.
-- While the session's container is offline, the container's row in the sidebar warns of it and the chat's strip says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
+- While the session's container is offline, the container's row in the sidebar warns of it and a banner in the chat says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
 - A page that reloads while Claude works takes up what Claude does, and the app's own close of a claude idle for half an hour waits until nothing runs in the background, so it cuts nothing off: neither marks anything.
 
 ## What Claude made: artifacts
@@ -55,28 +55,28 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 
 ## Sessions on a host
 
-A chat in a project in the app's container, on a host, works with a claude there, in `/workspace` in the container, which the host server runs through the connection the app keeps to the container (see `lib/tab-claude/host-claude-cli/hostClaudeCli.main.ts`). As the user asked, what the chat shows calls it the container, never a host (see "Projects in a container" in `src/components/sidebar/components/projects-section/CLAUDE.md`). It works as a chat on this computer does, and the host server keeps claude going while the connection drops, as when this computer sleeps, so when the app connects again, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on this computer ends with the app, the app's claudes in a container end as it quits.
+A chat in a project in the app's container, on a host, works with a claude there, in `/workspace` in the container, which the host server runs through the connection the app keeps to the container (see `src/lib/host-claude-cli/hostClaudeCli.main.ts`). As the user asked, what the chat shows calls it the container, never a host (see "Projects in a container" in `src/components/sidebar/components/projects-section/CLAUDE.md`). It works as a chat on the local machine does, and the host server keeps claude going while the connection drops, as when the local machine sleeps, so when the app reconnects, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on the local machine ends with the app, the app's claudes in a container end as it quits.
 
 A chat in a project on an SSH host, where Claude runs directly rather than in a container, works the same way, in the project's folder there. Claude there runs as the user, with their own settings, skills and MCP servers on that host, and what the chat shows calls it a host. Where that's root, a message in Bypass Permissions fails, saying so, as Claude Code doesn't allow it as root, and every other permission mode works.
 
-Claude there can't reach this computer's files, so for now:
+Claude there can't reach the local machine's files, so for now:
 
-- Only images go with a message, inside it: another file is turned down, saying so.
+- Only images go with a message, inside it: another file is rejected, saying so.
 - It has neither the skills that come with the app nor those installed in the session from the + menu.
 - It isn't asked to link the files it names, which the chat couldn't open.
-- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its popup.
-- The model and effort pickers offer what claude on this computer offers, and Default names the model this computer's Claude Code settings give. A pick goes to claude on the host.
-- The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as this computer does (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
+- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its dialog.
+- The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.
+- The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
 Nor can the app read the files there yet, so the side panel lists the pages Claude previews there, but can't show them.
 
-A container signs Claude in with a sign-in of its own, as Anthropic's terms keep the app from copying this computer's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Until it has, the chat says to run `docker exec -it floqix claude` on the computer the container is on, where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, it says to run `claude auth login` there.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, the same card makes one when there's none.
 
 ## While the session's container is offline
 
-A chat in a container has a strip across its top while the app can't reach the container, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the container connects.
+A chat in a container has a banner across its top while the app can't reach the container, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the container connects.
 
-- The strip names the container, as the chat has no top bar to name it.
+- The banner names the container, as the chat has no top bar to name it.
 - A chat on an SSH host has it too. On one that was never set up, as New project could add a host before the app could set one up, it says so, with no Retry, which would do nothing, but that adding the host again, at the same address, sets it up, which keeps its projects.
 
 ## Asking you before Claude acts

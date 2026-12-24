@@ -5,12 +5,16 @@
 //   host-server connect         joins its own input and output to the server, for the app,
 //                               which runs it through ssh and docker exec -i
 //   host-server setup <key>     starts the container on a host and lets the app's key in,
-//                               from the app's snippet (see setup.ts), which pipes it the
+//                               from the app's command (see setup.ts), which pipes it the
 //                               app's pairing code
 //   host-server authorize <key> lets an app's key in to the SSH server, which setup runs
 //                               in the container, keeps the pairing code setup hands it in
 //                               FLOQIX_PAIRING, if any (see pairing.ts), and prints the
 //                               server's key
+//   host-server open-link <url> hands the server a page that claude opens in a browser,
+//                               for the app to open: claude runs it as its browser, with
+//                               its process's name in HOST_SERVER_PROCESS (see
+//                               openedLink.ts)
 //   host-server run <program>   runs a program, with its arguments, in this one's place, with
 //                               the environment a terminal of the user's has
 //
@@ -24,6 +28,7 @@
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { LoginEnvironment } from './loginEnvironment.ts';
+import { OpenedLink } from './openedLink.ts';
 import { Pairing } from './pairing.ts';
 import { PipedInput } from './pipedInput.ts';
 import { Processes } from './processes/processes.ts';
@@ -45,7 +50,7 @@ function log(message: string) {
 // Runs the server until it's told to stop, as docker stop does, with SIGTERM. Then it ends
 // every process it runs, which records how each ended, before it goes. In the container,
 // it runs the SSH server too, once a key has been let in, and proves the pairing codes
-// that apps' snippets left.
+// that apps' commands left.
 async function serve() {
   if (LOGIN) await LoginEnvironment.enter();
   const processes = new Processes({ dataDir: DATA, log });
@@ -125,6 +130,7 @@ try {
   else if (command === 'connect' && rest.length === 0) connect();
   else if (command === 'setup') await Setup.run(rest.join(' '), process.env, await PipedInput.read(process.stdin));
   else if (command === 'authorize') await authorizeKey(rest.join(' '), process.env.FLOQIX_PAIRING);
+  else if (command === 'open-link') await OpenedLink.handOver(SOCKET, process.env.HOST_SERVER_PROCESS ?? '', rest.join(' '));
   else if (command === 'run' && program) await run(program, programArgs);
   else {
     log('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');

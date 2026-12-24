@@ -6,10 +6,12 @@ import type { ForkPoint } from './ForkPoint.ts';
 // Claude answered (see RestoredChats.messagesOf), which has neither. One that came
 // after claude took in the message has where the conversation went on from it
 // (forkPoint), which a rollback of the exchange after it goes back to (see
-// Rollback.points).
+// Rollback.points). One with signIn says that Claude isn't signed in on the chat's host,
+// where the chat offers to sign it in while it's the last message (see SignInCard).
 export interface ErrorMessage {
   role: 'error';
   text: string;
+  signIn?: true;
   workedMs?: number;
   answerId?: string;
   steps?: Step[];

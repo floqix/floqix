@@ -11,9 +11,9 @@ name: Host image
 on:
   # Each merge that changes the host, but not one that changes only notes (*.md), or what
   # the app installs on a Linux host (linux/), which aren't in the image: a new image has the
-  # snippet make a host's container again the next time it runs there, which ends the claude
-  # processes running in it. Nor one that changes only this workflow, so that changing how
-  # images are published doesn't publish one.
+  # app's command make a host's container again the next time it runs there, which ends the
+  # claude processes running in it. Nor one that changes only this workflow, so that changing
+  # how images are published doesn't publish one.
   push:
     branches: [main]
     paths: ['host/**', '!host/**/*.md', '!host/linux/**']
@@ -32,7 +32,7 @@ jobs:
   # processor a host may have, x86 (amd64) and ARM (arm64), and pushes it, tagged with its
   # number, its first two numbers, its first one, and latest, such as 1.4.1, 1.4, 1 and
   # latest: a host can stay on that one image, or follow the newest that goes with the
-  # app's 1.4, the newest 1.x.x, or the newest of all, which the app's snippet pulls.
+  # app's 1.4, the newest 1.x.x, or the newest of all, which the app and its command pull.
   image:
     # Started by hand, it publishes only from main, so no branch's image becomes latest.
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
