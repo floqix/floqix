@@ -75,6 +75,7 @@ export function MainPage({ saved }: MainPageProps) {
           onCreateTaskNamed={sessions.createTaskNamed}
           onOpenTask={sessions.selectTask}
           onChangeTasks={sessions.changeTasks}
+          onMoveTask={sessions.moveTask}
           onDeleteTasks={sessions.deleteTasks}
           onOpenTasks={() => sessions.openPage('tasks')}
           restored={saved?.chats}

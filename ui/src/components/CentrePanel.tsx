@@ -63,6 +63,7 @@ interface CentrePanelProps {
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
   restored: SavedSessions['chats'] | undefined;
@@ -100,6 +101,7 @@ export function CentrePanel({
   onCreateTaskNamed,
   onOpenTask,
   onChangeTasks,
+  onMoveTask,
   onDeleteTasks,
   onOpenTasks,
   restored,
@@ -194,6 +196,7 @@ export function CentrePanel({
                   onCreateTask={onCreateTaskNamed}
                   onOpenTask={onOpenTask}
                   onChangeTasks={onChangeTasks}
+                  onMoveTask={onMoveTask}
                   onDeleteTasks={onDeleteTasks}
                 />
               </Profiler>

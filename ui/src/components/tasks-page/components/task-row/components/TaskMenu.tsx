@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { CheckCircle, CircleDashed, Pencil, Trash } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
@@ -10,8 +10,8 @@ import type { Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 
 // The ⋮ at the end of a task's row and the menu it opens, as the user picked from a design
-// review: Edit, which opens the task's page (onEdit); Mark as done, or Mark as not done
-// once it's done (onStatusChange); then, below a line, Delete task, which asks first
+// review: Edit, which opens the task's page (onOpen); Mark as done, or Mark as not done
+// once it's done (onChange); then, below a line, Delete task, which asks first
 // (onDelete). A task marked as not done goes to No status rather than To do, which would
 // have Claude pick it up again.
 //
@@ -22,14 +22,17 @@ import { TaskFields } from '@/lib/taskFields';
 // Its look: the quiet 24px button (IconButton) with lucide's vertical ellipsis, as a
 // project's in the sidebar, and the menu 4px under it, its right edge on the button's,
 // drawn as the app's menus are (see menuStyles).
+//
+// Drawn again only when the task changes, rather than at each step of a drag, as the row's
+// menus are (see FieldCells).
 interface TaskMenuProps {
   task: Task;
-  onEdit: () => void;
-  onStatusChange: (status: Task['status']) => void;
-  onDelete: () => void;
+  onOpen: (id: number) => void;
+  onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onDelete: (ids: number[]) => void;
 }
 
-export function TaskMenu({ task, onEdit, onStatusChange, onDelete }: TaskMenuProps) {
+export const TaskMenu = memo(function TaskMenu({ task, onOpen, onChange, onDelete }: TaskMenuProps) {
   const [confirming, setConfirming] = useState(false);
   // Whether Edit was chosen, for when the menu has gone.
   const editChosen = useRef(false);
@@ -40,7 +43,7 @@ export function TaskMenu({ task, onEdit, onStatusChange, onDelete }: TaskMenuPro
   }
 
   function handleToggleDone() {
-    onStatusChange(done ? 'none' : 'done');
+    onChange([task.id], { status: done ? 'none' : 'done' });
   }
 
   function handleDeleteRequest() {
@@ -49,7 +52,7 @@ export function TaskMenu({ task, onEdit, onStatusChange, onDelete }: TaskMenuPro
 
   function handleConfirm() {
     setConfirming(false);
-    onDelete();
+    onDelete([task.id]);
   }
 
   // Once the menu has gone, Radix puts focus back on the ⋮. After Edit, it's the page's to
@@ -58,7 +61,7 @@ export function TaskMenu({ task, onEdit, onStatusChange, onDelete }: TaskMenuPro
     if (editChosen.current) {
       editChosen.current = false;
       event.preventDefault();
-      onEdit();
+      onOpen(task.id);
       return;
     }
     MenuFocus.keepWhereChoiceMovedIt(event);
@@ -106,4 +109,4 @@ export function TaskMenu({ task, onEdit, onStatusChange, onDelete }: TaskMenuPro
       />
     </>
   );
-}
+});

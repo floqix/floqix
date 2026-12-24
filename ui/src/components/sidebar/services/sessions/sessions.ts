@@ -61,7 +61,9 @@
 // field as you pick it, and the name and description once you stop typing for a moment or
 // leave the field (see TaskText, in src/components/task-editor/lib/), so a key doesn't draw
 // every chat. The bar deletes the rows selected, and a row's menu its own (deleteTasks).
-// Deleting a project, or the host it's on, leaves its tasks in no project.
+// Dragging a row moves its task to another position (moveTask), and the tasks are kept in
+// the order you put them in, a new one after the others. Deleting a project, or the host
+// it's on, leaves its tasks in no project.
 //
 // New task, on the Tasks page, opens a page to write a task on in its place (page
 // 'new-task'), which ends in Create task, as the user picked in a design review. What you
@@ -100,6 +102,7 @@ import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { Notifications } from './notifications';
+import { TaskOrder } from './taskOrder';
 import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
 import type { Page } from '../../Sidebar';
@@ -367,6 +370,12 @@ export class Sessions {
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
     const tasks = this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
     this.change({ tasks, tabs: this.withTabsOn(tasks.filter((task) => ids.includes(task.id) && task.status === 'todo')) });
+  };
+
+  // The task you dragged, the one with the ID id, to the position of the one with the ID
+  // overId (see TaskOrder).
+  readonly moveTask = (id: number, overId: number) => {
+    this.change({ tasks: TaskOrder.withMoved(this.now.tasks, id, overId) });
   };
 
   // The task of the tab whose ID is id is picked up, as the tab's chat has just asked Claude
