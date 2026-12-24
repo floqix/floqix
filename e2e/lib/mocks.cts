@@ -1,5 +1,5 @@
 // Loaded into the app's main process, ahead of main.ts, by every test (see AppEnvironment,
-// which gives it to the app with --require in NODE_OPTIONS): stand-ins for what differs
+// which gives it to the app with --require in NODE_OPTIONS): mocks of what differs
 // from one machine and one run to the next, which the tests' screenshots would otherwise
 // catch.
 //
@@ -66,21 +66,21 @@ function clockOffset() {
 
 // Keeps what the app copies here, and gives it back when the app pastes, rather than put
 // it on the system's clipboard.
-function standInForClipboard(clipboard: Clipboard) {
+function mockClipboard(clipboard: Clipboard) {
   let copied = '';
   const writeText = (text: string) => {
     copied = String(text);
   };
   clipboard.writeText = writeText;
   clipboard.readText = () => copied;
-  if (clipboard.writeText !== writeText) console.error("Couldn't stand in for the clipboard, so what the app copies goes on the system's.");
+  if (clipboard.writeText !== writeText) console.error("Couldn't mock the clipboard, so what the app copies goes on the system's.");
 }
 
 // Answers whatever the app fetches from the internet: the repository's latest release
 // with release, and its releases with releases, when there are any, and anything else as
 // not there. It comes through here once Electron is ready, as protocol needs it to be,
 // which is before the app's first look for a release.
-function standInForInternet(app: ElectronApp, protocol: Protocol, release: string | undefined, releases: string | undefined) {
+function mockInternet(app: ElectronApp, protocol: Protocol, release: string | undefined, releases: string | undefined) {
   const answers = new Map([
     [LATEST_RELEASE, release],
     [RELEASES, releases],
@@ -119,7 +119,7 @@ function pinPageClockAndPlace(app: ElectronApp, offset: number) {
       ['Emulation.setLocaleOverride', { locale: LOCALE }],
     ];
     Promise.all(commands.map(([method, params]) => page.sendCommand(method, params))).catch((error) =>
-      console.error(`Couldn't set up the page's stand-ins: ${error}`),
+      console.error(`Couldn't set the page's time zone and language: ${error}`),
     );
   });
 }
@@ -132,8 +132,8 @@ if ('type' in process && process.type === 'browser') {
   process.nextTick(() => {
     // As the electron module is, for the parts used here (see above).
     const { app, protocol, clipboard } = require('electron') as Electron;
-    standInForClipboard(clipboard);
-    standInForInternet(app, protocol, process.env.E2E_LATEST_RELEASE, process.env.E2E_RELEASES);
+    mockClipboard(clipboard);
+    mockInternet(app, protocol, process.env.E2E_LATEST_RELEASE, process.env.E2E_RELEASES);
     pinPageClockAndPlace(app, offset);
   });
 }

@@ -133,9 +133,9 @@ The app's commands run in `ui/`:
 | `npm run build` | Checks the text styles, the colours and the types, then builds the app into `dist/`. |
 | `npm run installers` | Builds the app and packs it into installers for the system it runs on, in `release/`. |
 
-Started with `--mock-claude`, as in `npm start -- --mock-claude`, every chat works with a stand-in for claude that calls no model, to try the chat at no cost.
+Started with `--mock-claude`, as in `npm start -- --mock-claude`, every chat works with a mock claude that calls no model, to try the chat at no cost.
 
-The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a stand-in for claude that calls no model, and compare each screen they reach with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from each merge's run on each system.
+The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from each merge's run on each system.
 
 The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way on any machine with Docker:
 

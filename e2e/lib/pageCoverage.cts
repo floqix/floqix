@@ -34,7 +34,7 @@ if ('type' in process && process.type === 'browser') {
       // The window's page, which is offscreen in an app run hidden, as the tests run it.
       if (!['window', 'offscreen'].includes(contents.getType())) return;
       const page = contents.debugger;
-      // standIns.cts, loaded first, has attached it already (see AppEnvironment).
+      // mocks.cts, loaded first, has attached it already (see AppEnvironment).
       if (!page.isAttached()) page.attach();
       // Sent before main.ts loads the page into the window, so that V8 counts each block
       // of code the page runs from its first line, as it does for the main process.

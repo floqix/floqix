@@ -1,7 +1,7 @@
 // For the tests of the app's connections to hosts (see HostConnection): a host server (see
 // host/CLAUDE.md, at the repository's root), run in the test's own process on a socket of
-// its own, whose processes run the stand-in for claude that the host server's own tests
-// run (see host/src/fakeClaude.ts), and the command that joins the app to it,
+// its own, whose processes run the mock claude that the host server's own tests
+// run (see host/src/mockClaude.ts), and the command that joins the app to it,
 // host-server connect, as docker exec or ssh runs it on a host.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
@@ -36,7 +36,7 @@ export class TestHostServer {
   // A host server, listening.
   static async start() {
     const folder = Testing.tempFolder();
-    const processes = new Processes({ dataDir: path.join(folder, 'data'), command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
+    const processes = new Processes({ dataDir: path.join(folder, 'data'), command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
     const socketPath = Testing.socketPath();
     return new TestHostServer(folder, processes, socketPath, await Server.listen(socketPath, processes));
   }

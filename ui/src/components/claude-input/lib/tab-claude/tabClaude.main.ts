@@ -169,15 +169,15 @@ export class TabClaude {
   // the background (see cutOff), after why it ended.
   private static readonly CUT_OFF = 'Claude still had work running in the background, which stopped with it.';
 
-  // --mock-claude has each chat work with a stand-in for claude that calls no model
+  // --mock-claude has each chat work with a mock claude that calls no model
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
   // the chat can be tried and checked at no cost: it answers every message with the same
-  // fixed messages, at the pace claude printed them. Only the chat's claude stands in: the
-  // models the text box offers to pick from, and a rollback, still ask the claude that's
-  // installed (see modelSettings.main.ts and rewindFiles.main.ts).
+  // fixed messages, at the pace claude printed them. Only the chat's claude is mocked:
+  // the models the text box offers to pick from, and a rollback, still ask the claude
+  // that's installed (see modelSettings.main.ts and rewindFiles.main.ts).
   private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
 
-  // --mock-claude=<file> has the stand-in answer with the turns in file instead, a turn for
+  // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for
   // each message, and give what the commands in them printed (see
   // MockClaudeCli.scriptFrom), as the e2e tests give it, to have Claude ask before an
   // edit, start subagents or run a command in the background. A file it can't read leaves
@@ -209,8 +209,8 @@ export class TabClaude {
   private readonly host: HostConnection | undefined;
   // What you've allowed for the tab's session (see grants above).
   private readonly tabGrants: ClaudePermissions;
-  // The claude that's installed, the one on the session's host, or the stand-in for them
-  // (see MOCK_CLAUDE above).
+  // The claude that's installed, the one on the session's host, or the mock (see
+  // MOCK_CLAUDE above).
   private readonly cli: ClaudeCli;
   // The control requests the app makes of it, and what's done with claude's answer to
   // each.
@@ -359,7 +359,7 @@ export class TabClaude {
     return tabGrants;
   }
 
-  // The turns that the stand-in for claude answers with, from the file --mock-claude names
+  // The turns that the mock claude answers with, from the file --mock-claude names
   // (see MOCK_SCRIPT), or undefined when it names none or the file can't be read.
   private static mockScript() {
     const file = app.commandLine.getSwitchValue('mock-claude');
@@ -556,7 +556,7 @@ export class TabClaude {
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
   }
 
-  // Starts the claude the chat works with, with args (see args): the stand-in for claude in
+  // Starts the claude the chat works with, with args (see args): the mock claude in
   // an app started with --mock-claude; for a session on a host, claude there, as a process
   // with a name of the tab's; or else the claude installed here. A session on a host is
   // always in a project there, whose folder claude starts in (cwd).

@@ -41,6 +41,7 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 
 - **Dialog.** "A dialog is a window overlaid on either the primary window or another dialog window" ([Dialog (modal)](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)), while "A tooltip is a popup that displays information related to an element" ([ARIA's patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)). Primer has Dialog and ConfirmationDialog ([Primer's components](https://primer.style/product/components/)), and shadcn/ui Dialog and Alert Dialog ([its components](https://ui.shadcn.com/docs/components)).
 - **Banner.** "Banner is used to highlight important information" ([Primer's components](https://primer.style/product/components/)).
+- **Hit target.** To WCAG, a target is the "region of the display that will accept a pointer action" ([Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). A target is also what a link opens, so say "hit target", as [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) does.
 - **Switch.** "A switch is an input widget that allows users to choose one of two values: on or off" ([ARIA's patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)).
 
 ## Dictation

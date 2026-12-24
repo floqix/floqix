@@ -117,9 +117,9 @@ test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) =>
   Screenshots.check({ 'text-box-removed': await app.screenshot() });
 });
 
-// An app with a stand-in for the speech model, which hears "and the pots" in whatever its
+// An app with a mock speech model, which hears "and the pots" in whatever its
 // microphone picks up (see MockSpeech in the text box's lib/), and with the turns of
-// claude's stand-in when the test sends a message.
+// the mock claude when the test sends a message.
 async function withMicrophone(t: TestContext, claude?: TurnLine[][]) {
   return AppFolders.make(t).startApp({ args: ['--mock-speech=and the pots'], claude });
 }

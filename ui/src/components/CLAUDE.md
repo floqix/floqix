@@ -55,4 +55,4 @@ Update, or Go back, wherever the app offers another version: the update banner a
 
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
 - While Claude works in a chat, Restart to update asks first, as restarting stops it.
-- Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a stand-in that downloads nothing, to try it (see the `run-floqix` skill).
+- Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a mock that downloads nothing, to try it (see the `run-floqix` skill).

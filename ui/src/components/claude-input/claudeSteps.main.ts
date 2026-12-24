@@ -274,7 +274,7 @@ export class ClaudeSteps {
   // The call that started a subagent (the one with the ID parent), as it is now, when the
   // model that wrote the subagent's message (model) is new to it, or else undefined. The
   // model a subagent works with is the one that writes its messages, rather than a
-  // stand-in such as <synthetic> for a message no model wrote.
+  // placeholder such as <synthetic> for a message no model wrote.
   private agentModel(parent: string | undefined, model: string | undefined): ToolStep | undefined {
     const agent = parent === undefined ? undefined : this.calls.get(parent);
     if (!agent?.agent || typeof model !== 'string' || model.startsWith('<') || agent.agent.model === ModelName.of(model)) return undefined;
@@ -464,9 +464,9 @@ export class ClaudeSteps {
   }
 
   // A tool's input or answer as it's kept: itself while it's small enough, or else a
-  // stand-in that says it wasn't kept and how big it was ({ cut: true, size }). An input's
-  // stand-in keeps its short text fields, such as a file's path or a search's pattern, so
-  // the chat can still name the step.
+  // placeholder that says it wasn't kept and how big it was ({ cut: true, size }). An
+  // input's placeholder keeps its short text fields, such as a file's path or a search's
+  // pattern, so the chat can still name the step.
   private static payload<T>(value: T): T | CutPayload {
     const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
     if (size <= ClaudeSteps.MAX_PAYLOAD) return value;

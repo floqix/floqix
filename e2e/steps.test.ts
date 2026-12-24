@@ -1,5 +1,5 @@
 // What a chat shows of Claude's work and of how a turn ended, with turns scripted for
-// claude's stand-in (see lib/turn.ts): a run of calls folded into one line, a call that
+// the mock claude (see lib/turn.ts): a run of calls folded into one line, a call that
 // failed, a summary of Claude's thinking, an edit's diff, a reply drawn from its Markdown
 // with links that open outside the app, a turn that went wrong, a project whose folder
 // has gone, and the context meter and usage limit sign under the text box (see

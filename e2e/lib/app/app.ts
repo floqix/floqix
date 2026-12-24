@@ -19,7 +19,7 @@ import { Wait, type Check } from './wait.ts';
 // its waits gives up after a minute, saying what it waited for, and leaves what the page
 // showed then in results/.
 export class App {
-  // When the app's clock says it is as it starts, in every run, in UTC (see standIns.cts).
+  // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
   static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
 
   // The size the page draws at, and where the mouse rests when it's out of the way (see

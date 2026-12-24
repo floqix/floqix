@@ -1,7 +1,7 @@
 // Tests for telling whether claude runs a task in the background, and when it has yet to
 // tell Claude that one ended (BackgroundTaskTracker in backgroundTaskTracker.main.ts). The
-// messages are written as claude 2.1.332 printed them in stream-json, run against a
-// stand-in for the model's API. npm test runs them.
+// messages are written as claude 2.1.332 printed them in stream-json, run against a mock
+// of the model's API. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StreamMessage } from '../interfaces/StreamMessage.main.ts';

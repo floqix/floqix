@@ -1,4 +1,4 @@
-// A chat with Claude, with a stand-in for claude that calls no model (see AppOptions in
+// A chat with Claude, with a mock claude that calls no model (see AppOptions in
 // lib/interfaces/): a message and its reply, the steps Claude took, stopping Claude,
 // steering a message into its turn, a long message folded, the conversation's scrollbar,
 // and the bar over it that keeps your last message in view (see
@@ -14,8 +14,8 @@ const TIMEOUT = 300_000;
 // The line over each of Claude's answers, a fold when it took steps on the way.
 const WORKED_FOR = { name: /^Worked for \d+s$/ };
 
-// How long Claude worked, which, for claude's own stand-in, is its own, and for a turn
-// you stopped, takes in how long the test took to stop it.
+// How long Claude worked, which, in the mock claude's own turn, is the mock's, and in a
+// turn you stopped, takes in how long the test took to stop it.
 const WORKED_TIME = { name: /^\d+s$/, within: WORKED_FOR };
 
 // A turn in which Claude answers text at once.
@@ -76,7 +76,7 @@ test("a message gets Claude's reply, under how long Claude worked, and the sessi
   await app.find(/^The Elm Street community garden/);
 
   // Then
-  // How long the stand-in took is its own, five seconds or six.
+  // How long the mock took is its own, five seconds or six.
   Screenshots.check({ 'chat-reply': await app.screenshot({ mask: [WORKED_TIME] }) });
 });
 

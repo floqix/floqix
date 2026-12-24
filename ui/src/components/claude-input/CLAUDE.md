@@ -45,13 +45,13 @@ While Claude works and the text box is empty, the send button is Stop, and Escap
 - As the user asked, Escape releases the queue: once Claude has stopped, the messages waiting in it all go at once, as one message, their texts one after another with a blank line between, and all their files, rather than one at a time, each after Claude's answer to the one before. Stop, Ctrl+C and denying what Claude asks for do the same, as they stop Claude as Escape does. A slash command still goes on its own, and a message queued in another permission mode, or one you're editing, waits for the ones before it to be answered, then goes together with the released ones after it. Messages you queue once Claude has stopped go as usual.
 - As the user asked, Ctrl+C stops Claude as Escape does. It's the Ctrl key on a Mac too, as in its terminal, where Cmd+C only copies.
 
-## A stand-in for claude
+## The mock claude
 
-Started with `--mock-claude`, every chat works with a stand-in for claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
+Started with `--mock-claude`, every chat works with a mock claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. A line of its own, `{ "type": "exit", "code": 1 }`, has it exit there with that code, as claude does when it fails. The file also holds what each command in the background printed, for the app to read as it runs.
-- Only the chat's claude stands in, with the MCP servers the Skills page lists, which are the stand-in's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
+- Only the chat's claude is mocked, with the MCP servers the Skills page lists, which are the mock's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
 
 ## Sessions on a host
 

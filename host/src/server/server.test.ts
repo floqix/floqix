@@ -9,11 +9,11 @@ import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
 import { Testing } from '../testing.ts';
 
-// A server for the test t, which runs the stand-in for claude, at a socket of its own
+// A server for the test t, which runs the mock claude, at a socket of its own
 // (at), and proves the pairing codes of pairing, if it's given any. It's closed, and its
 // processes ended, when the test ends.
 async function startServer(t: TestContext, pairing?: Pairing) {
-  const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
+  const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
   const at = Testing.socketPath();
   const server = await Server.listen(at, processes, () => {}, pairing);
   t.after(async () => {

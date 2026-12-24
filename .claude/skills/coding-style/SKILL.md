@@ -14,7 +14,7 @@ The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are
 As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`), and each file that belongs there but hasn't moved yet. These files aren't classes:
 
 - A component's own files, which take its name: its `.tsx`, and its `.main.ts`, the part of it that runs in the app's main process (see "Naming files and folders").
-- An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts` and `ui/src/renderer.tsx`; the host server's command, `host/src/main.ts`; `host/src/fakeClaude.ts`, the stand-in for claude that the host server's tests run; a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
+- An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts` and `ui/src/renderer.tsx`; the host server's command, `host/src/main.ts`; `host/src/mockClaude.ts`, the mock claude that the host server's tests run; a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
 - A test, an interface's file (see "TypeScript"), and `ui/src/lib/bridge.ts`, which holds only types.
 - What shadcn/ui's CLI wrote: `ui/src/lib/utils.ts`, whose `cn` its components import, and the components in `ui/src/components/ui/` (see `ui/src/CLAUDE.md`).
 

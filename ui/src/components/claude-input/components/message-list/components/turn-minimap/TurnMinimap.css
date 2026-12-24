@@ -12,8 +12,7 @@
  * and opacity over 140ms; nothing moves under reduced motion.
  */
 
-/* Each tick's hit area is 8px tall. Where the ticks crowd closer than that, their hit
-   areas overlap, and a press goes to the tick nearest the pointer (TurnMinimap.tsx). */
+/* Each tick's hit target is 8px tall. Where the ticks crowd closer than that, their hit targets overlap, and a press goes to the tick nearest the pointer (TurnMinimap.tsx). */
 .turn-minimap-hit {
   position: absolute;
   left: 0;

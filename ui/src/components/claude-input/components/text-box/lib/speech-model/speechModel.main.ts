@@ -9,7 +9,7 @@
 // license, Apache-2.0. They hold its weights as whole numbers from 0 to 255, which makes
 // them a quarter of the size.
 //
-// In a copy of the app with a stand-in for it (see MockSpeech), it's always there.
+// In a copy of the app with a mock of it (see MockSpeech), it's always there.
 import path from 'node:path';
 import { app, BrowserWindow, net } from 'electron';
 import type { SpeechModelStatus } from '../../../../../../lib/bridge.ts';

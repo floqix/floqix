@@ -2,12 +2,11 @@
 // the app runs and Check now, which looks on GitHub for the latest release, and the
 // recent versions, with Go back to an earlier one; the banner that offers the latest
 // version, with What's new, Update, and its ✕, which hides it for good; and installing a
-// version in place of the one running, through a stand-in for electron-updater, as an
+// version in place of the one running, through a mock of electron-updater, as an
 // installed copy does where its release carries the update files that takes (see
 // ui/src/components/settings-page/, ui/src/components/update-banner/ and
 // ui/src/components/UpdateButton.tsx). GitHub's latest release and its releases are the
-// stand-ins' (see lib/standIns.cts): RELEASE or the latest of RELEASES, with RELEASES, or
-// none.
+// mocks' (see lib/mocks.cts): RELEASE or the latest of RELEASES, with RELEASES, or none.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -68,7 +67,7 @@ const INSTALLABLE_RELEASES = RELEASES.map((release) => ({ ...release, assets: [{
 const CHECK_UPDATES = ['--check-updates'];
 
 // A copy run from source installs a version itself with this, as an installed copy does,
-// through a stand-in for electron-updater that downloads a tenth every 300 ms and
+// through a mock of electron-updater that downloads a tenth every 300 ms and
 // installs nothing; with the second, its downloads stop halfway, as when the connection
 // drops (see ui/src/lib/app-updates/update-installer/mockUpdater.main.ts).
 const MOCK_UPDATER = ['--mock-updater'];
@@ -190,7 +189,7 @@ test("Check now finds the latest version, with what it changed, when it isn't th
 
 test("Check now says it couldn't reach GitHub when GitHub has no latest release to give", { timeout: TIMEOUT }, async (t) => {
   // Given
-  // Without a release, GitHub answers that there's none (404), as the stand-ins have it.
+  // Without a release, GitHub answers that there's none (404), as the mocks have it.
   const app = await settings(t);
 
   // When
@@ -332,7 +331,7 @@ test('Restart to update installs the version it downloaded, from its release on 
 
   // When
   await app.click({ selector: 'button', name: 'Restart to update' });
-  // The stand-in for electron-updater says what it would install, rather than quit.
+  // The mock of electron-updater says what it would install, rather than quit.
   const line = await app.waitForPrinted(/Mocked updater, so not restarting/);
 
   // Then

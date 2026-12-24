@@ -1,4 +1,4 @@
-// Runs in the main process (see updateInstaller.main.ts): a stand-in for electron-updater,
+// Runs in the main process (see updateInstaller.main.ts): a mock of electron-updater,
 // for a copy of the app started with --mock-updater, as Claude's checks and the e2e tests
 // start it, so that a copy run from source shows what an installed copy shows as it
 // installs a version, without downloading or installing anything. Its download comes a
@@ -23,7 +23,7 @@ export class MockUpdater implements Updater {
   private stop = new AbortController();
   private ready: string | null = null;
 
-  // A stand-in whose downloads stop halfway when offline.
+  // A mock whose downloads stop halfway when offline.
   constructor(offline: boolean) {
     this.offline = offline;
   }

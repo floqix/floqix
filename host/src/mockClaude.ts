@@ -1,4 +1,4 @@
-// A stand-in for claude in the tests, which the processes there run with Node. It prints
+// A mock claude in the tests, which the processes there run with Node. It prints
 // how it was started as a line of JSON, and then answers each line it reads: "exit N"
 // ends it with code N, "stderr TEXT" writes TEXT to its errors, and any other line comes
 // back as {"echo": line}. When its input ends, it prints {"bye": true} and ends.

@@ -1,10 +1,10 @@
 // Skills: the Skills page, which the sidebar's Skills row opens, with the system skills
 // that come with Floqix folded away under a line, Add skills, which searches a folder for
 // skill folders and adds the ones picked, a skill's details beside the list, the search,
-// and Remove; its MCP servers tab, which lists the servers Claude Code has, as the
-// stand-in for claude has them, with those that come with Floqix folded away, a server's
-// details, and removing a server; and the + menu under a chat's text box, which installs
-// a skill from the page in the chat's session (see ui/src/components/skills-page/ and
+// and Remove; its MCP servers tab, which lists the servers Claude Code has, as the mock
+// claude has them, with those that come with Floqix folded away, a server's details, and
+// removing a server; and the + menu under a chat's text box, which installs a skill from
+// the page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -55,7 +55,7 @@ async function addLibrary(app: App) {
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 }
 
-// An app with the stand-in for claude (--mock-claude), which has an MCP server in each
+// An app with the mock claude (--mock-claude), which has an MCP server in each
 // state (see ui/src/components/skills-page/lib/mockMcpServers.main.ts), with the Skills
 // page open on its MCP servers tab, once the tab lists them.
 async function mcpServersTab(t: TestContext) {

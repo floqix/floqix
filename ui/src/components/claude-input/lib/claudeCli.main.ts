@@ -2,7 +2,7 @@
 // TabClaude (tabClaude.main.ts) talks to it. The app writes stream-json to its
 // stdin, and it tells the app, as events, what it prints on stdout and stderr and how it
 // ends, as a process does. RealClaudeCli (realClaudeCli.main.ts) runs the claude that's
-// installed; MockClaudeCli (mockClaudeCli.main.ts) stands in for it, calling no model, in
+// installed; MockClaudeCli (mockClaudeCli.main.ts) mocks it, calling no model, in
 // an app started with --mock-claude. It needs nothing of Electron's, so the tests beside
 // it can load it.
 import { EventEmitter } from 'node:events';

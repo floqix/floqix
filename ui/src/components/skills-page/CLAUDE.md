@@ -28,7 +28,7 @@ The MCP servers Claude has in every session: yours, from your Claude Code settin
 - As with skills, a row doesn't say where its server comes from: only the details do.
 - claude is asked in your home folder, so a project's own servers, in its `.mcp.json`, don't show.
 - The page doesn't add servers yet, nor sign you in to one: Claude Code's `claude mcp` and `/mcp` do, and claude.ai's connectors on claude.ai.
-- With `--mock-claude`, the tab lists the stand-in's servers, one in each state, rather than asking claude, and removes and puts them back in the stand-in alone, touching no settings (see `lib/mockMcpServers.main.ts`).
+- With `--mock-claude`, the tab lists the mock's servers, one in each state, rather than asking claude, and removes and puts them back in the mock alone, touching no settings (see `lib/mockMcpServers.main.ts`).
 
 ### Removing an MCP server
 

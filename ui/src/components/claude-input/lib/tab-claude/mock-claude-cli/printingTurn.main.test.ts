@@ -1,4 +1,4 @@
-// Tests for a turn that the stand-in for claude prints (printingTurn.main.ts), on a clock
+// Tests for a turn that the mock claude prints (printingTurn.main.ts), on a clock
 // the test moves by hand (t.mock.timers). npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';

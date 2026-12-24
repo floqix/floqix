@@ -33,7 +33,7 @@ const SYSTEM_PLACE = 'Comes with Floqix';
 const HIDDEN = app.commandLine.hasSwitch('hidden');
 const PICKED = app.commandLine.getSwitchValue('pick-folder');
 
-// --mock-claude has the app work with a stand-in for claude, which calls no model (see
+// --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
 // servers of its own (see MockMcpServers), so the MCP servers tab can be tried and checked
 // at no cost, and its servers removed and put back without touching Claude Code's
