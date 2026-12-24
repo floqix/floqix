@@ -41,7 +41,8 @@ export function HostOfflineBanner({ host, status, saved, onRetry }: HostOfflineB
         title={`The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. You can read this chat, and send once ${host.name} connects.`}
       >
         <WifiOff size={13} aria-hidden="true" className="shrink-0" />
-        {notSetUp ? `${host.name} hasn't been set up` : `${host.name} is offline`}
+        {host.name}
+        {notSetUp ? " hasn't been set up" : ' is offline'}
       </span>
       {note !== undefined && <span className="min-w-0 truncate text-muted-foreground">· {note}</span>}
       {!notSetUp && (
