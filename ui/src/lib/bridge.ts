@@ -95,11 +95,12 @@ export type { ModelOptions } from './interfaces/ModelOptions.ts';
 export type { ModelPick } from './interfaces/ModelPick.ts';
 
 // What claude answered: its reply, what went wrong (error), or that you stopped it before
-// it answered (stopped), with the rest it said.
+// it answered (stopped), with the rest it said. An error with signIn says that Claude isn't
+// signed in on the chat's host, for the chat to sign it in there (see SignInCard).
 export type AnswerContent = AnswerDetails &
   (
     | { reply: string; error?: undefined; stopped?: undefined }
-    | { error: string; reply?: undefined; stopped?: undefined }
+    | { error: string; signIn?: true; reply?: undefined; stopped?: undefined }
     | { stopped: true; reply?: undefined; error?: undefined }
   );
 
