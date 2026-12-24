@@ -1,8 +1,8 @@
 import { CheckCircle, Circle, DangerCircle, DangerTriangle, Hand, Spinner } from '@mynaui/icons-react';
-import type { SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
+import type { SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
-// The mark beside a step or a chapter of a host's setup, for where it has got to: an
+// The mark beside a step of a setup, or a chapter of one, for where it has got to: an
 // empty grey circle before it starts; the spinner, turning (LoopAnimation.useSpin), while
 // it runs; a green check once it's done, which pops in from 60% of its size over 200ms,
 // as the sidebar's marks do (StatusMark), or is there at once when the step found what it
