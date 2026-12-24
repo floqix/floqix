@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from 'react';
-import { EdgeDrag } from './edgeDrag';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from 'react';
+import { EdgeDrag } from '@/components/common/lib/edgeDrag';
 import type { PanelSizing } from './PanelSizing';
 
 // The widths set in this run, by the key each sizing's width is remembered under (see
@@ -37,16 +37,6 @@ export class PanelWidth {
     const width = made.current;
     useSyncExternalStore(width.subscribe, width.snapshot);
     width.drawWith(sizing, PanelWidth.useRoom(panel, sizing.roomBeside));
-    const resizing = width.resizing();
-
-    // A drag also ends if the window loses focus mid-drag, such as on Alt+Tab, when the
-    // button's release may never reach us.
-    useEffect(() => {
-      if (!resizing) return;
-      window.addEventListener('blur', width.endDrag);
-      return () => window.removeEventListener('blur', width.endDrag);
-    }, [resizing]);
-
     return width;
   }
 
@@ -87,16 +77,15 @@ export class PanelWidth {
   }
 
   // The drag of the edge is over. The width it set is remembered, if it moved the edge:
-  // a press that doesn't saves nothing. It's an arrow function, so the window's blur can
-  // end a drag too.
-  readonly endDrag = () => {
+  // a press that doesn't saves nothing.
+  endDrag() {
     const ended = this.drag;
     if (!ended) return;
     this.drag = null;
     const set = ended.end();
     if (set !== undefined) PanelWidth.save(this.sizing.storageKey, set);
     this.change({ resizing: false });
-  };
+  }
 
   // Back to the default width, kept as the one set.
   reset() {
