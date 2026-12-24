@@ -5,6 +5,7 @@ import type { MonitorColumn } from '@/components/performance-monitor/lib/interfa
 import type { ProcessRow } from '@/components/performance-monitor/lib/interfaces/ProcessRow';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { PerformanceReading } from '@/lib/bridge';
+import { FigureFormat } from '@/lib/figureFormat';
 
 // The Processes section of the Performance page: each of the app's processes in the
 // latest reading (latest), the main process, the page and the GPU first and the rest by
@@ -32,14 +33,14 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
         </>
       ),
     },
-    { header: 'CPU', width: 64, cell: (row) => PerformanceStats.formatPercent(row.cpu) },
-    { header: 'Memory', width: 80, cell: (row) => <span className="font-medium">{PerformanceStats.formatBytes(row.memory)}</span> },
+    { header: 'CPU', width: 64, cell: (row) => FigureFormat.percent(row.cpu) },
+    { header: 'Memory', width: 80, cell: (row) => <span className="font-medium">{FigureFormat.bytes(row.memory)}</span> },
     {
       header: 'Share',
       width: 96,
       cell: (row) => (
         <div className="flex h-4 items-center">
-          <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} thin />
+          <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} size="small" />
         </div>
       ),
     },
@@ -51,7 +52,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
       description="The app's own processes, and each claude it started with all of its child processes: how busy each was over the last 2 s, as a share of the whole system, and the memory it holds."
       action={
         <span className="text-small tabular-nums text-muted-foreground">
-          {PerformanceStats.formatPercent(PerformanceStats.appCpu(latest))} CPU · {PerformanceStats.formatBytes(memory)}
+          {FigureFormat.percent(PerformanceStats.appCpu(latest))} CPU · {FigureFormat.bytes(memory)}
         </span>
       }
     >

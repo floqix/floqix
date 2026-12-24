@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: every process running on Windows (see SystemProcess). Windows has no ps, so
 // PowerShell asks Windows for them, through WMI (Get-CimInstance Win32_Process), and is
-// kept running while the Performance page reads (see AnsweringProcess), as it takes about
-// half a second to start.
+// kept running while something reads them (see BusyMeasures and AnsweringProcess), as it
+// takes about half a second to start.
 import path from 'node:path';
 import type { SystemProcess } from '../../SystemProcess.main.ts';
 import { AnsweringProcess } from './answeringProcess.main.ts';

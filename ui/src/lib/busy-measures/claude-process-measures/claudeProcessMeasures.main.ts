@@ -5,7 +5,7 @@
 // asked, what runs apart from a claude isn't counted: a process whose parent has ended,
 // such as a server left running by a command that has ended, and one another program
 // runs for it, such as a page opened in the browser or a Docker container.
-import type { ClaudeProcessReading } from '../../../../../lib/bridge.ts';
+import type { ClaudeProcessReading } from '../../bridge.ts';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 import { ProcessTree } from './processTree.main.ts';
 
@@ -29,6 +29,12 @@ export class ClaudeProcessMeasures {
       .map((pid) => tree.under(pid))
       .filter((under) => under.length > 0)
       .map((under) => ClaudeProcessMeasures.reading(under, last.cpuSeconds, seconds * Math.max(1, cores)));
+  }
+
+  // Whether it has a reading from since or later (a Date.now() time), which the next
+  // measures from.
+  hasReadingSince(since: number) {
+    return this.last !== undefined && this.last.at >= since;
   }
 
   // Forgets the last reading, so that the next one starts measuring again.

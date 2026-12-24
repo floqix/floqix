@@ -86,6 +86,21 @@ test('a claude that has ended is left out', () => {
   );
 });
 
+test('it has a reading since a time that was taken then or later, until that is forgotten', () => {
+  // Given
+  const measures = new ClaudeProcessMeasures();
+
+  // When
+  const found = [measures.hasReadingSince(0)];
+  measures.measure([listed(10, 1, 5)], 1_000, [10], CORES);
+  found.push(measures.hasReadingSince(1_000), measures.hasReadingSince(1_001));
+  measures.forget();
+  found.push(measures.hasReadingSince(0));
+
+  // Then
+  assert.deepEqual(found, [false, true, false, false]);
+});
+
 test('once forgotten, the next reading starts measuring again', () => {
   // Given
   const measures = measuring();

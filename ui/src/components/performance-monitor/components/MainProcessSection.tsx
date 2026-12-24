@@ -6,6 +6,7 @@ import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones'
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import type { ChannelRow } from '@/components/performance-monitor/lib/interfaces/ChannelRow';
 import type { ChannelTraffic, PerformanceReading } from '@/lib/bridge';
+import { FigureFormat } from '@/lib/figureFormat';
 
 // A rate of messages a second: '0', '0.5', '12'.
 function formatRate(perSecond: number) {
@@ -63,8 +64,8 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
       >
         {delay ? PerformanceStats.formatMs(delay.p99) : '—'}
       </MonitorRow>
-      <MonitorRow label="Memory" detail={`Node's heap in use, of what it has allocated. ${PerformanceStats.formatBytes(latest.main.rss)} in all.`}>
-        {PerformanceStats.formatBytes(latest.main.heapUsed)} of {PerformanceStats.formatBytes(latest.main.heapTotal)}
+      <MonitorRow label="Memory" detail={`Node's heap in use, of what it has allocated. ${FigureFormat.bytes(latest.main.rss)} in all.`}>
+        {FigureFormat.bytes(latest.main.heapUsed)} of {FigureFormat.bytes(latest.main.heapTotal)}
       </MonitorRow>
       <MonitorTable
         label="IPC messages between the page and the main process"

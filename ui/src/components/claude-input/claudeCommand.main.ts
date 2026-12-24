@@ -1,7 +1,8 @@
 // Runs in the main process (see the top of main.ts): how the app starts claude, for the
 // files that run it, in lib/: RealClaudeCli, the claude a chat works with, and
 // OneOffClaude, one started for a single request. It keeps track of the claude processes
-// it started that still run, for the Performance page to measure (see BusyMeasures).
+// it started that still run, for the Performance page to measure (see
+// PerformanceMonitor.main.ts).
 import { spawn as spawnProcess, type ChildProcess, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

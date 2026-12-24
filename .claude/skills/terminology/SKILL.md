@@ -193,6 +193,7 @@ After Electron, Chromium and web.dev.
 | hardware acceleration, software rendering | drawing on the GPU, drawing in software | Whether the GPU renders the page, or the CPU does. |
 | DOM elements | elements | How big the page is. |
 | heap used, heap allocated | set aside | A process's JavaScript memory. |
+| resource usage: CPU usage, memory usage | hardware usage | How much of the system's CPU and memory a session, a process or the app uses. |
 | system | computer | The whole machine, in a measurement: how busy the system is, beside how busy the app is. |
 
 ### Code and tests
