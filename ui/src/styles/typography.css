@@ -147,8 +147,10 @@
      commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
      with tabular-nums), commit-view/CommitView.tsx (the line under a commit's title in
      its own view, its hash and branch in font-mono, and when Claude made it, with
-     tabular-nums) and PullRequestCard.tsx (the lines under a pull request's title, its
-     branches in font-mono). */
+     tabular-nums), commit-view/components/commit-actions/CommitActions.tsx (why the
+     commit can't be opened on GitHub yet, after what you can do with it) and
+     PullRequestCard.tsx (the lines under a pull request's title, its branches in
+     font-mono). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -164,7 +166,7 @@
      In this repo: the five option files in
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
      (what each permission mode does, under its name), and
-     src/components/claude-input/components/chat-side-panel/components/artifact-list/components/CommitMenuItems.tsx
+     src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
      (why a commit's menu can't open it on GitHub yet, under the rows it greys out). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
