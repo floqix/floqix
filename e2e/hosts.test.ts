@@ -5,9 +5,10 @@
 // host's address, the local machine's or a remote host's, gets the container running there,
 // connects to it and signs Claude in; the project in it that New project goes on to; a chat
 // in a container, which signs Claude in when it isn't; a project in a container the app
-// can't reach, in the sidebar and in its chat; and Add a host, from the SSH host tile, which
-// sets a Linux host up, signs Claude in there and goes on to a project there (see
-// ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
+// can't reach, in the sidebar and in its chat; Add a host, from the SSH host tile, which
+// sets a Linux host up, signs Claude in there and goes on to a project there; and what each
+// says when that fails (see ui/src/components/sidebar/components/projects-section/ and the
+// notes in its folders).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a time.
@@ -40,6 +41,10 @@ const COMMAND = { selector: 'code' };
 // The buttons that sign Claude in, once they can be pressed.
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
+
+// The address of a mock host that can't be set up (see MockHosts.fails in
+// ui/src/lib/mockHosts.main.ts).
+const FAILING_HOST = '198.51.100.10';
 
 // Add a host's button once build-box is ready, which goes on to a project there. The host's
 // row in the sidebar, under the dialog, says the same.
@@ -113,16 +118,21 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   return { app, events };
 }
 
-// Sets up the mock Linux host build-box from New project's Add a host, in app, with
-// Containers and hosts turned on, up to where it waits for Claude to be signed in there. The
-// mock is a new host, whose setup takes about 10 seconds.
-async function setUpLinuxHost(app: App) {
+// Has New project's Add a host, in app, with Containers and hosts turned on, start setting
+// up the mock Linux host at address.
+async function connectLinuxHost(app: App, address: string) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
   await app.click(ADDRESS_FIELD);
-  await app.type('build-box');
+  await app.type(address);
   await app.click({ selector: 'button', name: 'Connect' });
+}
+
+// Sets up the mock Linux host build-box, up to where it waits for Claude to be signed in
+// there. The mock is a new host, whose setup takes about 10 seconds.
+async function setUpLinuxHost(app: App) {
+  await connectLinuxHost(app, 'build-box');
   await app.find(SIGN_IN_BUTTON);
 }
 
@@ -404,6 +414,18 @@ test('Add a container connects to the container on a remote host by itself, once
   Screenshots.check({ 'hosts-remote-connected': await app.screenshot({ mask: [COMMAND] }) });
 });
 
+test("Add a container says why it can't connect to the container on a remote host, with Try again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t);
+
+  // When
+  await enterAddress(app, FAILING_HOST);
+  await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
+
+  // Then
+  Screenshots.check({ 'hosts-remote-failed': await app.screenshot({ mask: [COMMAND] }) });
+});
+
 test('SSH host, in Add a container or host, goes on to Add a host once Containers and hosts is turned on, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t, { args: [] });
@@ -427,6 +449,18 @@ test('Add a host sets the Linux host up by itself, and goes on to signing Claude
 
   // Then
   Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [SETUP_TIME] }) });
+});
+
+test('a step of Add a host that failed says why, and shows what it ran there, with Try again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+
+  // When
+  await connectLinuxHost(app, FAILING_HOST);
+  await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-failed': await app.screenshot({ mask: [SETUP_TIME] }) });
 });
 
 test("Add a host says what each part of the setup achieved, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {

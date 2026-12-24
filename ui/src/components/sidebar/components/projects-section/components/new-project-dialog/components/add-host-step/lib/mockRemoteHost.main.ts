@@ -5,12 +5,14 @@
 // happened, when a test holds that back (see MockEvents): the container then pairs. An
 // address that never answers, and a hostname that never resolves, do here what they do
 // outside: 192.0.2.1 to 192.0.2.254, which RFC 5737 keeps for examples, and what ends in
-// .invalid, which RFC 2606 keeps for this.
+// .invalid, which RFC 2606 keeps for this. Where setting a host up fails (see
+// MockHosts.fails), its container is from a newer version of the app.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../../../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
+import { ContainerProblems } from './containerProblems.main.ts';
 import { PairingAttempt } from './remote-setup/pairingAttempt.main.ts';
 import type { PortAnswer, RemotePairing } from './remote-setup/remoteHost.main.ts';
 
@@ -43,6 +45,7 @@ export class MockRemoteHost {
   async pair(signal: AbortSignal): Promise<RemotePairing> {
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
     const { address, port } = this.request;
+    if (MockHosts.fails(address)) return { kind: 'failed', problem: ContainerProblems.newer(address) };
     const reach = HostLine.lineOf({ kind: 'ssh', user: PairingAttempt.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
     MockHosts.reached(reach);
     return { kind: 'paired', reach };

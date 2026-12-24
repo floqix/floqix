@@ -4,7 +4,9 @@
 // A host that Add a container or Add a host has set up since the app started (reached)
 // connects to a mock of its host server (MockHostServer) after a moment, as a host that
 // answers would, where Claude isn't signed in yet, as on a new one. Any other stays
-// offline, as a host that doesn't answer would.
+// offline, as a host that doesn't answer would. One at an address from 198.51.100.1 to
+// 198.51.100.254, which RFC 5737 keeps for examples, can't be set up (fails), to see what
+// Add a container and Add a host say then.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
@@ -37,6 +39,11 @@ export class MockHosts {
     const key = line.trim();
     if (MockHosts.has(key)) return;
     MockHosts.hosts.set(key, { account: new MockAccount(), paceMs: MockHosts.PACE_MS });
+  }
+
+  // Whether setting up the host at address fails.
+  static fails(address: string) {
+    return address.startsWith('198.51.100.');
   }
 
   // Whether Claude is signed in on the host line says how to reach.
