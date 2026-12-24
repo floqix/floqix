@@ -94,6 +94,16 @@ export class HostLine {
     return `${target.user}@${where.join(',')} ${target.hostKey}`;
   }
 
+  // Whether two lines reach the same container: this computer's, or one on another at an
+  // address and port they share, whatever key each has, as one made anew has a new key.
+  static reachSame(line: string, other: string) {
+    const one = HostLine.read(line);
+    const two = HostLine.read(other);
+    if ('problem' in one || 'problem' in two) return false;
+    if (one.kind === 'local' || two.kind === 'local') return one.kind === two.kind;
+    return one.addresses.some((each) => two.addresses.some((its) => its.host.toLowerCase() === each.host.toLowerCase() && its.port === each.port));
+  }
+
   // The name of where target is, for the popup and the sidebar: this computer's
   // localhost, or a host's first address.
   static nameOf(target: HostTarget) {

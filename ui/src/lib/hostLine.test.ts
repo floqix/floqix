@@ -187,6 +187,25 @@ test("gives a host's addresses, for saying where something went wrong", () => {
   assert.equal(addresses, '192.168.1.20 or 203.0.113.7');
 });
 
+test('takes two lines to reach the same container when they share an address and its port, or are both of this computer', () => {
+  // Given
+  const newKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEcVwJ4o0o1kGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0c';
+  const lines: [string, string][] = [
+    ['localhost', '127.0.0.1'],
+    [`claude@my-pc:2222 ${KEY}`, `claude@MY-PC:2222 ${newKey}`],
+    [`claude@my-pc:2222,203.0.113.7:2222 ${KEY}`, `claude@203.0.113.7:2222 ${KEY}`],
+    [`claude@my-pc:2222 ${KEY}`, `claude@my-pc:2223 ${KEY}`],
+    [`claude@my-pc:2222 ${KEY}`, 'localhost'],
+    ['', ''],
+  ];
+
+  // When
+  const same = lines.map(([line, other]) => HostLine.reachSame(line, other));
+
+  // Then
+  assert.deepEqual(same, [true, true, true, false, false, false]);
+});
+
 test("takes a new host's address alone: a name, an IPv4 address, or an IPv6 one, bare or in brackets", () => {
   // Given
   const typed = [' my-pc ', '203.0.113.7', 'build.example.com', '2001:db8::7', '[2001:db8::7]', 'fe80::1%eth0'];
