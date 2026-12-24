@@ -39,6 +39,8 @@ Each chat keeps one Claude Code process running from one message to the next, so
 
 Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. A command Claude leaves running in the background, such as a dev server or a test run, stays in view too, with the last line it printed and then how it ended, and a pill under the text box opens a list of them, each with its output as it prints and a button to stop it. Messages you send while Claude works wait their turn, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude, then sends it the messages still waiting, all together as one.
 
+Your last message stays in view as well. Once it has scrolled away, a line over the conversation shows it: click it to go back to it, and the line shows the message before, so you can walk back through what you asked. The arrows beside it go to the message before and the next one.
+
 ### You decide what runs
 
 In Manual mode, Claude asks before it edits a file or runs a command. The question takes the text box's place, with the diff or the command, and you can deny it, allow it once, allow it for the rest of the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches between Claude Code's permission modes: Manual, Accept Edits, Auto, Bypass Permissions and Don't Ask.

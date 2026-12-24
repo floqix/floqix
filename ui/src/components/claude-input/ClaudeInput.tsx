@@ -813,24 +813,21 @@ export function ClaudeInput({
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <div ref={ColumnArea.ref} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
-                  top right corner. */}
+                  top right corner, and a strip that keeps your last message in view. */}
               {started && (
-                <>
-                  <div aria-hidden="true" className="h-11 shrink-0" />
-                  <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
-                    <MessageList
-                      messages={shown}
-                      workingSince={workingSince}
-                      steps={steps}
-                      questions={questionRequests}
-                      runId={runId}
-                      cwd={cwd}
-                      onRollback={askRollback}
-                      onFork={fork}
-                      onOpenCommand={openCommand}
-                    />
-                  </Profiler>
-                </>
+                <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
+                  <MessageList
+                    messages={shown}
+                    workingSince={workingSince}
+                    steps={steps}
+                    questions={questionRequests}
+                    runId={runId}
+                    cwd={cwd}
+                    onRollback={askRollback}
+                    onFork={fork}
+                    onOpenCommand={openCommand}
+                  />
+                </Profiler>
               )}
               {/* Centred until the first message, then docked at the bottom, 12px above the
                   panel's edge, in the panel's column (centre-column), which stays put as the

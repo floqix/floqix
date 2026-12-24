@@ -1,5 +1,5 @@
 import { useRef, type RefObject } from 'react';
-import type { TurnPlace } from './interfaces/TurnPlace.ts';
+import type { TurnPlace } from './interfaces/TurnPlace';
 
 // Where the messages you sent are in the conversation's list, in order. Each starts a
 // turn: it carries data-turn-start, and it and the elements after it, up to the next one,

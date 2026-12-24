@@ -252,6 +252,9 @@
      (its tooltip, headed in font-medium),
      src/components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.tsx
      ("Show more" and "Show less"),
+     src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
+     (which of your messages the strip over the conversation shows, such as
+     "5 of 6", with tabular-nums),
      src/components/claude-input/components/text-box/components/queued-messages/QueuedMessages.tsx
      (the count of queued messages, in font-medium),
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
@@ -414,6 +417,8 @@
      (the model and effort level after the context meter),
      src/components/claude-input/components/text-box/components/add-menu/components/FilesItem.tsx
      (the add menu's Files row),
+     src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
+     (your last message, in the strip over the conversation),
      src/components/common/menuStyles.ts
      (the rows of a tab's right-click menu and of a project's ⋯ menu),
      src/components/common/dialog/Dialog.tsx

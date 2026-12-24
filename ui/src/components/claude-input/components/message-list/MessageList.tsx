@@ -19,6 +19,7 @@ import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';
 import { JumpToLatest } from './components/JumpToLatest';
+import { LastPromptBar } from './components/last-prompt-bar/LastPromptBar';
 import { QuestionStep } from './components/question-step/QuestionStep';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
@@ -37,6 +38,7 @@ import { FollowEnd } from './followEnd';
 import { LiveStep } from './liveStep';
 import { Minimap } from './minimap';
 import type { AgentItem } from './lib/interfaces/AgentItem';
+import { PromptNavigation } from './lib/prompt-navigation/promptNavigation';
 import { ScrollKeys } from './lib/scrollKeys';
 import { TurnHandlers } from './lib/turnHandlers';
 import { TurnPlaces } from './lib/turnPlaces';
@@ -45,7 +47,8 @@ import { TurnPlaces } from './lib/turnPlaces';
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
 // went wrong when Claude couldn't answer (see TurnError), and where you stopped Claude
 // before it answered (see TurnStopped). Its scrollbar is the turn minimap at its right
-// edge (see TurnMinimap).
+// edge (see TurnMinimap), and a strip over it keeps your last message in view once it has
+// scrolled away (see LastPromptBar).
 //
 // Between your message and the answer come the steps Claude took on the way (see
 // turnItems): its tool calls, back-to-back ones folded into one line (StepRun), each
@@ -343,6 +346,8 @@ export function MessageList({
   const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
   // Where the minimap's ticks go and which turn you're reading.
   const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns);
+  // Which of your messages the strip over the list shows, and what takes you to one.
+  const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);
   // The step the live row names while Claude works on it, if any (see LiveStep).
@@ -381,99 +386,101 @@ export function MessageList({
   }
 
   return (
-    // The conversation reaches out over ClaudeInput's side padding, 16px on the left and
-    // 44px on the right, to the chat's edges, so the minimap sits 4px in from the edge;
-    // the list puts the padding back for the messages, which keeps the minimap's room at
-    // the right clear of them. Nothing paints outside it.
-    <div className="relative -mr-11 -ml-4 flex min-h-0 flex-1 flex-col [contain:layout_paint]">
-      <div
-        ref={listRef}
-        // The conversation, for screen readers: a log, whose new messages they announce.
-        // Focusable from a click, so the keyboard can scroll it.
-        role="log"
-        aria-live="polite"
-        aria-label="Conversation"
-        tabIndex={-1}
-        onScroll={() => {
-          follow.scrolled();
-          minimap.measure();
-          fade.sync();
-        }}
-        onScrollEnd={follow.scrollEnded}
-        // A wheel or swipe that could take you up lets the scroll it causes decide
-        // whether you stay at the end.
-        onWheel={(event) => {
-          if (event.deltaY < 0) follow.pause();
-        }}
-        onTouchMove={follow.pause}
-        onKeyDown={handleKeyDown}
-        onPointerDown={handlePointerDown}
-        // It never scrolls sideways: wide tables and code scroll in their own frames.
-        // Its own scrollbar is hidden: the minimap takes its place. The browser's
-        // scroll anchoring is off, so only FollowEnd moves the list when its content
-        // changes. It's positioned, so the minimap can measure the messages' places
-        // in it. Its edges fade (conversation-list, in MessageList.css).
-        className="conversation-list relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-11 pl-4 outline-none [overflow-anchor:none] [scrollbar-width:none]"
-      >
-        {/* In the panel's column (centre-column), which stays put as the panels beside
-            it change. Positioned, so the thinking row fades where it was once it leaves
-            the layout, and scrolls with the conversation while it does. The first message
-            starts 20px down. */}
-        <div ref={contentRef} className="centre-column relative flex flex-col gap-2.5 pt-5 pb-4.5">
-          {messages.map((message, index) => (
-            <Turn
-              key={index}
-              message={message}
-              index={index}
-              cwd={cwd}
-              working={workingSince !== null}
-              latest={index === latestAnswer}
-              endsConversation={index === messages.length - 1}
-              rollbackable={rollbackable.has(index)}
-              reduceMotion={reduceMotion}
-              renderText={renderText}
-              onRollback={onRollback ? handlers.rollbackAt : undefined}
-              onFork={onFork ? handlers.forkAt : undefined}
-              onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
-            />
-          ))}
-          {workingSince !== null &&
-            renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep, asking)}
-          {workingSince !== null && callless.map((request) => <QuestionStep key={request.id} request={request} runId={runId} />)}
-          {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
-              Keyed by when the prompt was sent, so each prompt gets a row of its own. A
-              file Claude changes is named there by its path, which wraps. */}
-          <AnimatePresence mode="popLayout">
-            {workingSince !== null && (
-              <motion.div
-                key={workingSince}
-                exit={{ opacity: 0 }}
-                transition={reduceMotion ? { duration: 0 } : LEAVE}
-              >
-                <ThinkingRow
-                  startedAt={workingSince}
-                  stepText={questions.length > 0 ? 'Waiting for your answer' : liveStep && StepLabels.liveStepText(liveStep, cwd)}
-                  settled={questions.length > 0 || (liveStep !== undefined && !StepLabels.stepInProgress(liveStep))}
-                  wraps={questions.length === 0 && liveStep?.kind === 'write'}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-        {/* Room under the conversation, so your latest message can sit near the top
-            when the list is at its end (FollowEnd sizes it). */}
-        <div ref={spacerRef} aria-hidden="true" className="pointer-events-none" />
-      </div>
-      <TurnMinimap minimap={minimap} messages={messages} onUserScroll={follow.pause} onJump={follow.jumping} />
-      {/* Over the middle of the conversation's column, wherever the column sits: a row
-          as wide as the list inside its padding, at its foot, holding the column. */}
-      {!following && !atEnd && (
-        <div className="absolute right-11 bottom-0 left-4">
-          <div className="centre-column relative">
-            <JumpToLatest onJump={follow.jumpToLatest} />
+    <>
+      <LastPromptBar navigation={navigation} messages={messages} />
+      {/* The conversation reaches out over ClaudeInput's side padding, 16px on the left and
+          44px on the right, to the chat's edges, so the minimap sits 4px in from the edge;
+          the list puts the padding back for the messages, which keeps the minimap's room at
+          the right clear of them. Nothing paints outside it. */}
+      <div className="relative -mr-11 -ml-4 flex min-h-0 flex-1 flex-col [contain:layout_paint]">
+        <div
+          ref={listRef}
+          // The conversation, for screen readers: a log, whose new messages they announce.
+          // Focusable from a click, so the keyboard can scroll it.
+          role="log"
+          aria-live="polite"
+          aria-label="Conversation"
+          tabIndex={-1}
+          onScroll={() => {
+            follow.scrolled();
+            minimap.measure();
+            navigation.measure();
+            fade.sync();
+          }}
+          onScrollEnd={follow.scrollEnded}
+          // A wheel or swipe that could take you up lets the scroll it causes decide
+          // whether you stay at the end.
+          onWheel={(event) => follow.wheeled(event.deltaY)}
+          onTouchMove={follow.pause}
+          onKeyDown={handleKeyDown}
+          onPointerDown={handlePointerDown}
+          // It never scrolls sideways: wide tables and code scroll in their own frames.
+          // Its own scrollbar is hidden: the minimap takes its place. The browser's
+          // scroll anchoring is off, so only FollowEnd moves the list when its content
+          // changes. It's positioned, so the minimap can measure the messages' places
+          // in it. Its edges fade (conversation-list, in MessageList.css).
+          className="conversation-list relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto pr-11 pl-4 outline-none [overflow-anchor:none] [scrollbar-width:none]"
+        >
+          {/* In the panel's column (centre-column), which stays put as the panels beside
+              it change. Positioned, so the thinking row fades where it was once it leaves
+              the layout, and scrolls with the conversation while it does. The first message
+              starts 20px down. */}
+          <div ref={contentRef} className="centre-column relative flex flex-col gap-2.5 pt-5 pb-4.5">
+            {messages.map((message, index) => (
+              <Turn
+                key={index}
+                message={message}
+                index={index}
+                cwd={cwd}
+                working={workingSince !== null}
+                latest={index === latestAnswer}
+                endsConversation={index === messages.length - 1}
+                rollbackable={rollbackable.has(index)}
+                reduceMotion={reduceMotion}
+                renderText={renderText}
+                onRollback={onRollback ? handlers.rollbackAt : undefined}
+                onFork={onFork ? handlers.forkAt : undefined}
+                onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
+              />
+            ))}
+            {workingSince !== null &&
+              renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep, asking)}
+            {workingSince !== null && callless.map((request) => <QuestionStep key={request.id} request={request} runId={runId} />)}
+            {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
+                Keyed by when the prompt was sent, so each prompt gets a row of its own. A
+                file Claude changes is named there by its path, which wraps. */}
+            <AnimatePresence mode="popLayout">
+              {workingSince !== null && (
+                <motion.div
+                  key={workingSince}
+                  exit={{ opacity: 0 }}
+                  transition={reduceMotion ? { duration: 0 } : LEAVE}
+                >
+                  <ThinkingRow
+                    startedAt={workingSince}
+                    stepText={questions.length > 0 ? 'Waiting for your answer' : liveStep && StepLabels.liveStepText(liveStep, cwd)}
+                    settled={questions.length > 0 || (liveStep !== undefined && !StepLabels.stepInProgress(liveStep))}
+                    wraps={questions.length === 0 && liveStep?.kind === 'write'}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
+          {/* Room under the conversation, so your latest message can sit near the top
+              when the list is at its end (FollowEnd sizes it). */}
+          <div ref={spacerRef} aria-hidden="true" className="pointer-events-none" />
         </div>
-      )}
-    </div>
+        <TurnMinimap minimap={minimap} messages={messages} onUserScroll={follow.pause} onJump={follow.jumping} />
+        {/* Over the middle of the conversation's column, wherever the column sits: a row
+            as wide as the list inside its padding, at its foot, holding the column. */}
+        {!following && !atEnd && (
+          <div className="absolute right-11 bottom-0 left-4">
+            <div className="centre-column relative">
+              <JumpToLatest onJump={follow.jumpToLatest} />
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }
