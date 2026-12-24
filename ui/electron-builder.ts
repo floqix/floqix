@@ -40,13 +40,35 @@ export default {
   // dist/, the page and the preload as Vite builds them, without the page's source map,
   // which is for the e2e tests' coverage (see vite.config.ts). electron-builder adds
   // package.json itself, and from node_modules the packages in package.json's
-  // dependencies, with what they pull in: only electron-updater, the one package the main
-  // process loads, as Vite has bundled the page's into dist/.
-  files: ['main.ts', 'src/**/*.ts', '!src/**/*.test.ts', 'dist/**/*', '!dist/**/*.map'],
+  // dependencies, with what they pull in: those the main process loads, as Vite has bundled
+  // the page's into dist/.
+  //
+  // Of onnxruntime-web, which runs the speech model (see Transcriber), only what Node loads
+  // goes in, as its other builds, for browsers, would add 130 MB, and of what it pulls in,
+  // only onnxruntime-common, as the rest is for those builds. A later pattern takes back in
+  // what one before it leaves out.
+  files: [
+    'main.ts',
+    'src/**/*.ts',
+    '!src/**/*.test.ts',
+    'dist/**/*',
+    '!dist/**/*.map',
+    '!node_modules/onnxruntime-web/**/*',
+    'node_modules/onnxruntime-web/package.json',
+    'node_modules/onnxruntime-web/dist/ort.node.min.mjs',
+    'node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}',
+    '!node_modules/{flatbuffers,guid-typescript,long,platform,protobufjs,@protobufjs}/**/*',
+  ],
   // The app's own plugin, which every chat's claude starts with (see plugin/CLAUDE.md),
   // goes beside the app rather than in it, as claude, another program, can't read into the
-  // archive the app is packed in, app.asar. Its notes stay behind.
-  extraResources: [{ from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] }],
+  // archive the app is packed in, app.asar. Its notes stay behind. With it go the app's
+  // license and the notices of what the app takes from other projects, which their
+  // licenses ask any build of it to carry (see THIRD_PARTY_NOTICES.md).
+  extraResources: [
+    { from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] },
+    { from: '../LICENSE', to: 'LICENSE' },
+    { from: '../THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
+  ],
   // No package the app carries is built for a system, so there's nothing to build again
   // for Electron's version of Node.
   npmRebuild: false,
@@ -81,13 +103,15 @@ export default {
   // ad hoc ('-'), which macOS opens once you allow it under System Settings → Privacy &
   // Security; left unsigned, it would call the app damaged and offer no way to open it.
   // Signed ad hoc, the hardened runtime would stop the app loading Electron's own
-  // frameworks, and only Apple's notarization, which needs a Developer ID, needs it.
+  // frameworks, and only Apple's notarization, which needs a Developer ID, needs it. macOS
+  // asks you before an app first uses the microphone, with what the app says it's for.
   mac: {
     target: { target: 'dmg', arch: ['arm64', 'x64'] },
     category: 'public.app-category.developer-tools',
     icon: 'build/icon.icns',
     identity: '-',
     hardenedRuntime: false,
+    extendInfo: { NSMicrophoneUsageDescription: 'Floqix listens while you speak a prompt, and turns it into text on this Mac.' },
   },
   // Linux: a .deb for Debian and Ubuntu, and an AppImage, a single file that runs on most
   // other distributions. A .deb must name who maintains it.

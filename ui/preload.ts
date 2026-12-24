@@ -119,6 +119,15 @@ expose('files', {
   open: invoke('files:open'),
 });
 
+expose('speech', {
+  modelStatus: invoke('speech:model-status'),
+  downloadModel: invoke('speech:download-model'),
+  cancelDownload: invoke('speech:cancel-download'),
+  onModelStatus: subscribe('speech:model-status'),
+  prepare: invoke('speech:prepare'),
+  transcribe: invoke('speech:transcribe'),
+});
+
 expose('appWindow', {
   platform: process.platform,
   minimize: invoke('window:minimize'),

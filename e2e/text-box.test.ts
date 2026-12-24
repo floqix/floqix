@@ -1,13 +1,24 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
-// them with a message, and picks the permission mode Claude works in (see
-// ui/src/components/claude-input/components/text-box/ and the notes in its folders).
+// them with a message, speaks a message instead of typing it, and picks the permission mode
+// Claude works in (see ui/src/components/claude-input/components/text-box/ and the notes in
+// its folders).
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 import { Png } from './lib/png/png.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+// What moves in the bar you speak at: the waveform of your voice, and the time.
+const VOICE = { selector: '[aria-label="Your voice"] canvas, [aria-label="Your voice"] span' };
+
+// The row at the end of the conversation while Claude works, which never holds still.
+const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
+
+// Claude's turn as it runs the tests, which take a minute.
+const RUNNING_TESTS = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
 
 // A picture, drawn here so it's the same everywhere: a band of colour, from green on its
 // left to blue on its right when ramp is up, or the other way round.
@@ -104,6 +115,126 @@ test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) =>
 
   // Then
   Screenshots.check({ 'text-box-removed': await app.screenshot() });
+});
+
+// An app with a stand-in for the speech model, which hears "and the pots" in whatever its
+// microphone picks up (see MockSpeech in the text box's lib/), and with the turns of
+// claude's stand-in when the test sends a message.
+async function withMicrophone(t: TestContext, claude?: TurnLine[][]) {
+  return AppFolders.make(t).startApp({ args: ['--mock-speech=and the pots'], claude });
+}
+
+// An app with that microphone, in which Claude runs the tests and two messages are queued,
+// the first of them open in the text box for an edit.
+async function editingQueued(t: TestContext) {
+  const app = await withMicrophone(t, [RUNNING_TESTS]);
+  await app.send('Check the build');
+  await app.find(/^Run the tests/);
+  await app.send('Then build it');
+  await app.waitUntilStill('Then build it');
+  await app.send('And update the docs');
+  await app.waitUntilStill('And update the docs');
+  await app.click({ name: 'Edit queued message', nth: 0 });
+  await app.find('Editing queued message');
+  return app;
+}
+
+test('the microphone first offers to download the speech model', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+
+  // When
+  await app.click('Speak your prompt');
+  await app.find('Download');
+
+  // Then
+  Screenshots.check({ 'text-box-speech-model': await app.screenshot() });
+});
+
+test("a speech model that can't be downloaded says so, and can be tried again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click('Speak your prompt');
+
+  // When
+  await app.click('Download');
+  await app.find('Try again');
+
+  // Then
+  Screenshots.check({ 'text-box-speech-model-failed': await app.screenshot() });
+});
+
+test('while you speak, a bar with your voice in it takes the place of the tools', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withMicrophone(t);
+
+  // When
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+
+  // Then
+  Screenshots.check({ 'text-box-speaking': await app.screenshot({ mask: [VOICE] }) });
+});
+
+test("the bar's ✓ puts what you said in the box, at the cursor", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withMicrophone(t);
+  await app.click('Prompt');
+  await app.type('Water the beds today');
+  // Back to before " today".
+  for (const _ of ' today') await app.press('ArrowLeft');
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+
+  // When
+  await app.click('Put what you said in the box');
+  await app.waitUntilGone('Your voice');
+
+  // Then
+  Screenshots.check({ 'text-box-spoken': await app.screenshot() });
+});
+
+test('while you speak, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await editingQueued(t);
+
+  // When
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+
+  // Then
+  Screenshots.check({ 'text-box-speaking-edit': await app.screenshot({ mask: [VOICE, THINKING_ROW] }) });
+});
+
+test('Escape throws away what you said, wherever you are in the chat, and leaves Claude working', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withMicrophone(t, [RUNNING_TESTS]);
+  await app.send('Check the build');
+  await app.find(/^Run the tests/);
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+  await app.click({ name: 'Check the build', within: { name: 'Conversation' } });
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone('Your voice');
+
+  // Then
+  Screenshots.check({ 'text-box-thrown-away': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test('Escape held down throws away what you said, but neither ends an edit nor stops Claude', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await editingQueued(t);
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+
+  // When
+  await app.hold('Escape');
+  await app.waitUntilGone('Your voice');
+
+  // Then
+  Screenshots.check({ 'text-box-escape-held': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test("the permission mode picker lists Claude Code's permission modes", { timeout: TIMEOUT }, async (t) => {
