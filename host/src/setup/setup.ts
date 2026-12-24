@@ -241,10 +241,11 @@ export class Setup {
 
   // Says that the app's container, named name, is ready, with its server published on
   // port, for the app, which connects by itself once it reaches it, and what the port takes
-  // for the app to reach it in a cloud.
+  // for the app to reach it in a cloud. It names the port alone, not SSH, as the user asked:
+  // SSH's usual port is 22, and this isn't the host's own SSH server.
   private static printReady(name: string, port: number) {
     console.log('');
-    console.log(`The ${name} container is ready, with its SSH server on port ${port}. The app connects to it by itself, at the address you gave it.`);
+    console.log(`The ${name} container is ready. The app connects to the Floqix server in it on port ${port} by itself, at the address you gave it.`);
     console.log('');
     console.log(`On AWS or another cloud, allow inbound TCP connections on port ${port}, such as in its security group.`);
   }
