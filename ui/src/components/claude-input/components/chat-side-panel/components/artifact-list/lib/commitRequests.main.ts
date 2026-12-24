@@ -6,8 +6,8 @@ import path from 'node:path';
 import type { CommitRequest } from '../../../../../../../lib/bridge.ts';
 
 export class CommitRequests {
-  // A commit's hash, in full or cut short, as Claude reports it: never something git could
-  // take for anything else, such as an option.
+  // A commit's hash, in full or abbreviated, as Claude reports it: never something git
+  // could take for anything else, such as an option.
   private static readonly SHA = /^[0-9a-f]{4,64}$/;
 
   // request, as the page sent it, once it's checked: its hash, which must be one, and its

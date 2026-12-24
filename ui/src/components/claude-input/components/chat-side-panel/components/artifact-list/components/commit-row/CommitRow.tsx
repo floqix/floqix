@@ -9,15 +9,15 @@ import type { CommitArtifact } from '@/lib/bridge';
 import { ArrivalGlow } from '../ArrivalGlow';
 import { CommitMenuItems } from './components/CommitMenuItems';
 
-// How many characters of a hash the line shows, as git prints one cut short.
+// How many characters of a hash the line shows, as git abbreviates one.
 const SHORT_SHA = 7;
 
 // A commit Claude made in the chat (commit, as it reported it, with when), on a line of
-// its own, as git log lists one: its hash cut short, the first line of its message, cut
-// short to the line, and when Claude made it, as the chat writes a time (see ChatTime),
-// then an arrow that says the line opens. It lights up as it arrives (arrived; see
-// ArrivalGlow). The line is a button, which lineRef gets, and a click on it, or Enter,
-// opens the commit's own view (onOpen), as the user picked from a design review.
+// its own, as git log lists one: its abbreviated hash, the first line of its message,
+// truncated to the line, and when Claude made it, as the chat writes a time (see
+// ChatTime), then an arrow that says the line opens. It lights up as it arrives (arrived;
+// see ArrivalGlow). The line is a button, which lineRef gets, and a click on it, or
+// Enter, opens the commit's own view (onOpen), as the user picked from a design review.
 //
 // Its menu, as the user picked from a design review, opens from the ⋯ at the line's end,
 // which shows while you point at the line or reach it with the keyboard, and from a

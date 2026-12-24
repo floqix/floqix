@@ -7,7 +7,7 @@ import type { Artifact, ReportedArtifact } from '../../../lib/bridge.ts';
 // as it comes, and telling one artifact from another.
 export class ChatArtifacts {
   // How many of a hash's characters tell a commit from the others in a chat, as git
-  // prints a hash cut short, and as Claude reports one at least.
+  // abbreviates a hash, and as Claude reports one at least.
   private static readonly SHORT_SHA = 7;
 
   // The chat's artifacts (artifacts) with a report (reported) taken in: in place of an
@@ -27,7 +27,7 @@ export class ChatArtifacts {
   }
 
   // A name for the artifact that stays the same through every report of it, such as for
-  // React's key: a commit by its repository's folder and its hash cut short, a pull
+  // React's key: a commit by its repository's folder and its abbreviated hash, a pull
   // request by its URL, and a preview by its file.
   static keyOf(artifact: Artifact) {
     if (artifact.kind === 'commit') return `commit ${artifact.folder ?? ''} ${artifact.sha.slice(0, ChatArtifacts.SHORT_SHA)}`;
@@ -35,9 +35,9 @@ export class ChatArtifacts {
     return `preview ${artifact.file}`;
   }
 
-  // Whether two reports are of the same thing: the same commit, in the same repository, by
-  // its hash, which either may give cut short; the same pull request, by its URL; or
-  // the same preview, by its file.
+  // Whether two reports are of the same thing: the same commit, in the same repository,
+  // by its hash, which either may abbreviate; the same pull request, by its URL; or the
+  // same preview, by its file.
   private static same(a: Artifact, b: Artifact) {
     if (a.kind === 'commit' && b.kind === 'commit') {
       return a.folder === b.folder && (a.sha.startsWith(b.sha) || b.sha.startsWith(a.sha));

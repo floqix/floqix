@@ -65,7 +65,7 @@ function repository(t: TestContext) {
   return { folder, parent, hash: git(folder, 'rev-parse', 'HEAD') };
 }
 
-test("a commit's whole message is read as git keeps it, by its hash cut short", { skip: !HAS_GIT }, async (t) => {
+test("a commit's whole message is read as git keeps it, by its abbreviated hash", { skip: !HAS_GIT }, async (t) => {
   // Given
   const { folder, hash } = repository(t);
 

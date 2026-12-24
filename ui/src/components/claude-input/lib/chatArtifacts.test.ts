@@ -37,7 +37,7 @@ test("a second report of a commit takes the first's place, with what it adds, ke
   assert.deepEqual(artifacts, expected);
 });
 
-test('a commit reported by its hash cut short and then in full is one commit, with the full hash', () => {
+test('a commit reported by its abbreviated hash and then by its full one is one commit, with the full hash', () => {
   // Given
   const full: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1e5b7d4a6f8c0e2b4d6f8a0c2e4b6d8f0a', reportedAt: 5_000 };
 
@@ -122,7 +122,7 @@ test('a chat has the previews reported in it by their files, and not others', ()
   assert.deepEqual(held, [true, false]);
 });
 
-test('every report of an artifact has the same key, a commit by its hash cut short, a pull request by its URL and a preview by its file', () => {
+test('every report of an artifact has the same key, a commit by its abbreviated hash, a pull request by its URL and a preview by its file', () => {
   // Given
   const reports: ReportedArtifact[] = [
     FIX,

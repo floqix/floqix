@@ -10,7 +10,7 @@ import { CommitActions } from './components/commit-actions/CommitActions';
 import { CommitMessage } from './lib/commitMessage';
 import { CommitMessageReader } from './lib/commitMessageReader';
 
-// How many characters of a hash the view shows, as git prints one cut short.
+// How many characters of a hash the view shows, as git abbreviates one.
 const SHORT_SHA = 7;
 
 // A commit Claude made in the chat (commit, as it reported it, with when), in a view of

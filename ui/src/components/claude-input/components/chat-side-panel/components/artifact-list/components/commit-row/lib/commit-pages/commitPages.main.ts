@@ -1,23 +1,24 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: where a commit Claude made is on the web (see CommitPage), for its menu in
 // the chat's side panel (see CommitRow.main.ts). It asks git, in the commit's repository,
-// which of its remotes' branches hold the commit, and makes the URL of the commit's page
-// on that remote's site (see CommitUrl). git moves its copy of a remote's branch as it
-// pushes to it, so this needs no network, and a commit shows as pushed from the moment
-// git push is done.
+// which remotes have a remote-tracking branch that contains the commit, and makes the URL
+// of the commit's page on that remote's site (see CommitUrl). git updates a
+// remote-tracking branch as it pushes to it, so this needs no network, and a commit shows
+// as pushed from the moment git push is done.
 import type { CommitPage } from '../../../../../../../../../../lib/bridge.ts';
 import { RepositoryGit } from '../../../../lib/repositoryGit.main.ts';
 import { CommitUrl } from './commitUrl.main.ts';
 
 export class CommitPages {
-  // The remote a commit opens on when several hold it: the one git names for the
+  // The remote a commit opens on when several have it: the one git names for the
   // repository it was cloned from.
   private static readonly ORIGIN = 'origin';
 
-  // Where the commit whose hash is sha, in full or cut short, is on the web, as git says in
-  // the first of folders that's there (see CommitPage): on the site of a remote whose
-  // branch holds it, origin's when several do; not found when no folder is there, or when
-  // git can't find the commit, isn't installed or takes too long (see RepositoryGit).
+  // Where the commit whose hash is sha, in full or abbreviated, is on the web, as git
+  // says in the first of folders that's there (see CommitPage): on the site of a remote
+  // whose remote-tracking branch contains it, origin's when several do; not found when no
+  // folder is there, or when git can't find the commit, isn't installed or takes too long
+  // (see RepositoryGit).
   static async find(sha: string, folders: string[]): Promise<CommitPage> {
     const folder = RepositoryGit.firstFolderThere(folders);
     if (!folder) return { unavailable: 'not-found' };
@@ -28,8 +29,8 @@ export class CommitPages {
       ]);
       const pages = CommitPages.pagesOn(remotes, hash);
       if (pages.size === 0) return { unavailable: 'no-remote' };
-      const holding = await CommitPages.remotesHolding(folder, hash, [...pages.keys()]);
-      const remote = holding.includes(CommitPages.ORIGIN) ? CommitPages.ORIGIN : holding[0];
+      const containing = await CommitPages.remotesContaining(folder, hash, [...pages.keys()]);
+      const remote = containing.includes(CommitPages.ORIGIN) ? CommitPages.ORIGIN : containing[0];
       return (remote === undefined ? undefined : pages.get(remote)) ?? { unavailable: 'not-pushed' };
     } catch {
       return { unavailable: 'not-found' };
@@ -60,9 +61,9 @@ export class CommitPages {
     return pages;
   }
 
-  // Which of the remotes named names have a branch, as git last saw it, that holds the
+  // Which of the remotes named names have a remote-tracking branch that contains the
   // commit with the full hash hash.
-  private static async remotesHolding(folder: string, hash: string, names: string[]) {
+  private static async remotesContaining(folder: string, hash: string, names: string[]) {
     const branches = (await RepositoryGit.run(folder, ['for-each-ref', '--contains', hash, '--format=%(refname)', 'refs/remotes/'])).split(/\r?\n/);
     return names.filter((name) => branches.some((branch) => branch.startsWith(`refs/remotes/${name}/`)));
   }

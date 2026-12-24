@@ -11,9 +11,9 @@ export class GitRepository {
     GitRepository.git(folder, 'commit', '--quiet', '--message', 'Start');
   }
 
-  // Has the repository in folder a remote, origin, at url, which holds its latest
-  // commit, as pushing it leaves git's copy of the remote's main, with no server to push
-  // to. Gives the commit's full hash.
+  // Gives the repository in folder a remote, origin, at url, whose remote-tracking branch
+  // main is at its latest commit, as pushing it leaves it, with no server to push to.
+  // Gives the commit's full hash.
   static push(folder: string, url: string) {
     GitRepository.git(folder, 'remote', 'add', 'origin', url);
     GitRepository.git(folder, 'update-ref', 'refs/remotes/origin/main', 'HEAD');

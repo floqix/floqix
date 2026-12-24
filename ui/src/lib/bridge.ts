@@ -209,11 +209,11 @@ export type ReportedArtifact = Artifact & { reportedAt: number };
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
-// CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch
-// of one of the repository's remotes holds it, the URL of the commit's page on that
-// remote's site (url), and whether the site is GitHub (onGitHub); or why there's none
-// (unavailable): no remote's branch holds it yet (not-pushed), the repository has no
-// remote on the web (no-remote), or git couldn't find the commit (not-found).
+// CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a
+// remote-tracking branch contains it, the URL of the commit's page on that remote's site
+// (url), and whether the site is GitHub (onGitHub); or why there's none (unavailable): no
+// remote-tracking branch contains it yet (not-pushed), the repository has no remote on
+// the web (no-remote), or git couldn't find the commit (not-found).
 export type CommitPage =
   | { url: string; onGitHub: boolean; unavailable?: undefined }
   | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };

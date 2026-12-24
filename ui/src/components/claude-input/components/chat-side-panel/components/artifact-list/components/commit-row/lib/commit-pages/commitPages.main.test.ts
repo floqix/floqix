@@ -1,8 +1,8 @@
 // Tests for where a commit Claude made is on the web (commitPages.main.ts), on real
 // repositories in a temporary folder, with git's global and system settings left out.
-// A remote's branch is set as git push leaves it, without a server to push to: the remote
-// is added with its URL on GitHub, and git's copy of its branch moved to the commit. npm
-// test runs them. They're skipped where git isn't installed.
+// A remote-tracking branch is set as git push leaves it, without a server to push to: the
+// remote is added with its URL on GitHub, and its remote-tracking branch moved to the
+// commit. npm test runs them. They're skipped where git isn't installed.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,14 +51,14 @@ function repository(t: TestContext) {
   return { folder, hash: git(folder, 'rev-parse', 'HEAD') };
 }
 
-// Has the repository in folder a remote named name at url, whose branch main holds
-// the commit with the hash hash, as pushing it there would leave git's copy of that branch.
+// Gives the repository in folder a remote named name at url, whose remote-tracking branch
+// main is at the commit with the hash hash, as pushing it there would leave it.
 function pushed(folder: string, name: string, url: string, hash: string) {
   git(folder, 'remote', 'add', name, url);
   git(folder, 'update-ref', `refs/remotes/${name}/main`, hash);
 }
 
-test("a commit that no remote's branch holds isn't pushed yet", { skip: !HAS_GIT }, async (t) => {
+test("a commit that no remote-tracking branch contains isn't pushed yet", { skip: !HAS_GIT }, async (t) => {
   // Given
   const { folder, hash } = repository(t);
   git(folder, 'remote', 'add', 'origin', 'https://github.com/acme/webapp.git');
@@ -70,7 +70,7 @@ test("a commit that no remote's branch holds isn't pushed yet", { skip: !HAS_GIT
   assert.deepEqual(page, { unavailable: 'not-pushed' });
 });
 
-test("a commit that origin's branch holds opens on GitHub, by its full hash", { skip: !HAS_GIT }, async (t) => {
+test("a commit that origin's remote-tracking branch contains opens on GitHub, by its full hash", { skip: !HAS_GIT }, async (t) => {
   // Given
   const { folder, hash } = repository(t);
   pushed(folder, 'origin', 'https://github.com/acme/webapp.git', hash);
@@ -82,7 +82,7 @@ test("a commit that origin's branch holds opens on GitHub, by its full hash", { 
   assert.deepEqual(page, { url: `https://github.com/acme/webapp/commit/${hash}`, onGitHub: true });
 });
 
-test('a commit that two remotes hold opens on origin', { skip: !HAS_GIT }, async (t) => {
+test('a commit that two remotes have opens on origin', { skip: !HAS_GIT }, async (t) => {
   // Given
   const { folder, hash } = repository(t);
   pushed(folder, 'fork', 'git@github.com:someone/webapp.git', hash);
@@ -95,7 +95,7 @@ test('a commit that two remotes hold opens on origin', { skip: !HAS_GIT }, async
   assert.deepEqual(page, { url: `https://github.com/acme/webapp/commit/${hash}`, onGitHub: true });
 });
 
-test('a commit that only a remote other than origin holds opens on that one', { skip: !HAS_GIT }, async (t) => {
+test('a commit that only a remote other than origin has opens on that one', { skip: !HAS_GIT }, async (t) => {
   // Given
   const { folder, hash } = repository(t);
   git(folder, 'remote', 'add', 'origin', 'git@github.com:acme/webapp.git');
