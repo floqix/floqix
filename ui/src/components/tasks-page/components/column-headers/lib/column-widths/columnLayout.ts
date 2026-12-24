@@ -94,13 +94,22 @@ export class ColumnLayout {
   // Each leaves the same gap, about 19px, between its longest text, such as In progress,
   // and the next column's, and Created holds a date with its year. Where the table is
   // narrower than 42rem, ID and Created are hidden, as their cells are (see TaskRow and
-  // FieldCells), and narrower than 36rem, Status and Priority are at their narrowest, with
-  // room for their icons alone, so the names have room to be read.
+  // FieldCells); narrower than 36rem, Status and Priority are at their narrowest, with room
+  // for their icons alone; and narrower than 28rem, Project has room for a name without its
+  // folder. So the tasks' names have room to be read.
   private static defaults(table: number): Widths {
     const shows = table >= 672;
     const words = table >= 576;
+    const folders = table >= 448;
     const { status, priority } = ColumnLayout.NARROWEST;
-    return { id: shows ? 48 : 0, name: 0, project: 96, status: words ? 100 : status, priority: words ? 96 : priority, created: shows ? 84 : 0 };
+    return {
+      id: shows ? 48 : 0,
+      name: 0,
+      project: folders ? 96 : 76,
+      status: words ? 100 : status,
+      priority: words ? 96 : priority,
+      created: shows ? 84 : 0,
+    };
   }
 
   // This layout with column widened to the width to, as far as the others (from) can make

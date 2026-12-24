@@ -136,7 +136,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
             {GROUPINGS.find((each) => each.value === grouping)?.label}
             <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
           </FieldMenu>
-          <span className="ml-auto truncate text-caption text-passive">
+          <span className="ml-auto text-caption text-pretty text-passive">
             {sort
               ? `Sorted by ${TaskColumns.labelOf(sort.column)}. To drag tasks, click ${TaskColumns.labelOf(sort.column)} until its arrow is gone.`
               : 'Drag to reorder. Click a name, project, status or priority to edit it.'}
