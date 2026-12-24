@@ -91,6 +91,13 @@ export class SpeechModel {
     SpeechModel.follow(null);
   }
 
+  // Whether all of it is there, as it was downloaded, which takes a few tenths of a second
+  // to find out.
+  static async isWhole() {
+    const damaged = await ModelDownload.damaged(SpeechModel.folder(), SpeechModel.FILES);
+    return damaged.length === 0 && SpeechModel.isThere();
+  }
+
   // Removes what's damaged of it, so that the page offers to download that again.
   static async removeDamaged() {
     await ModelDownload.removeDamaged(SpeechModel.folder(), SpeechModel.FILES);

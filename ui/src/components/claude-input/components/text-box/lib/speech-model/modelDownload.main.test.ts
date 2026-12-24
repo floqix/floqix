@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import type { ModelFile } from './ModelFile.main.ts';
 import { ModelDownload } from './modelDownload.main.ts';
 
@@ -60,6 +61,19 @@ test('counts what has come, with what was there already', async (t) => {
   assert.deepEqual(counts, [10, 21]);
 });
 
+test('finds the files that have been damaged', async (t) => {
+  // Given
+  const folder = modelFolder(t);
+  fs.writeFileSync(path.join(folder, 'encoder.onnx'), 'what hears');
+  fs.writeFileSync(path.join(folder, 'decoder.onnx'), 'what wri');
+
+  // When
+  const damaged = await ModelDownload.damaged(folder, [ENCODER, DECODER]);
+
+  // Then
+  assert.deepEqual(damaged, [DECODER]);
+});
+
 test('removes a file that has been damaged', async (t) => {
   // Given
   const folder = modelFolder(t);
@@ -82,6 +96,24 @@ test("finds nothing to remove of a model that isn't there", async (t) => {
 
   // Then
   assert.equal(fs.existsSync(folder), false);
+});
+
+test('keeps the files that come while it looks for damaged ones', async (t) => {
+  // Given
+  const folder = modelFolder(t);
+  const files = Array.from({ length: 50 }, (_, index) => fileOf(`${index}.onnx`, 'what hears'));
+
+  // When
+  // They come one after another while it looks for them all, as a download's do.
+  const looking = files.map((file) => ModelDownload.removeDamaged(folder, [file]));
+  for (const file of files) {
+    fs.writeFileSync(path.join(folder, file.name), 'what hears');
+    await setImmediate();
+  }
+  await Promise.all(looking);
+
+  // Then
+  assert.equal(ModelDownload.isComplete(folder, files), true);
 });
 
 test("doesn't ask for a file that's there already", async (t) => {

@@ -27,6 +27,7 @@ export class SpeechProcess {
   private constructor() {
     this.child.on('message', (answer: Transcription) => this.waiting.shift()?.resolve(answer));
     this.child.once('exit', this.fail);
+    void this.checkModel();
   }
 
   // Has it load the speech model, unless it has already.
@@ -58,25 +59,38 @@ export class SpeechProcess {
     this.idle = setTimeout(this.stop, SpeechProcess.IDLE_MS);
   }
 
-  // Stops it, which takes a moment: whoever asks meanwhile gets another.
+  // Ends the process, for fail to see to, when the model it's loading isn't whole: a damaged
+  // one can load all the same, and write words nobody said.
+  private async checkModel() {
+    if (!(await SpeechModel.isWhole())) this.child.kill();
+  }
+
+  // Stops it, which takes a moment.
   private readonly stop = () => {
     this.child.off('exit', this.fail);
     this.child.kill();
-    this.end();
+    this.retire();
+    this.refuse();
   };
 
-  // It ended by itself, as it does when it can't load the model. If that's damaged, it's
-  // removed before anyone hears that there's no text, so that they're offered another.
+  // It ended by itself, as it does when it can't load the model, or checkModel ended it. If
+  // the model's damaged, it's removed before anyone hears that there's no text, so that
+  // they're offered another.
   private readonly fail = async () => {
+    this.retire();
     await SpeechModel.removeDamaged().catch((error: unknown) => console.error("Couldn't check the speech model:", error));
-    this.end();
+    this.refuse();
   };
 
-  // Once it has ended, whoever still waits gets no text, and whoever asks next gets another.
-  private readonly end = () => {
+  // Has whoever asks from now on get another process.
+  private retire() {
     clearTimeout(this.idle);
     if (SpeechProcess.running === this) SpeechProcess.running = null;
+  }
+
+  // Tells those still waiting that there's no text for them.
+  private refuse() {
     for (const answer of this.waiting) answer.resolve({ error: 'The speech process ended.' });
     this.waiting = [];
-  };
+  }
 }

@@ -32,14 +32,21 @@ export class ModelDownload {
     return files.every((file) => fs.existsSync(path.join(folder, file.name)));
   }
 
-  // Removes those of files that aren't whole any more from folder, as when the disk has
-  // damaged one, so that the next download gets them again.
-  static async removeDamaged(folder: string, files: ModelFile[]) {
+  // Those of files that are in folder but aren't whole any more, as when the disk has
+  // damaged one. One that isn't there may be on its way.
+  static async damaged(folder: string, files: ModelFile[]) {
+    const damaged: ModelFile[] = [];
     for (const file of files) {
-      const kept = path.join(folder, file.name);
-      const sha256 = await ModelDownload.sha256Of(kept).catch(() => 'unreadable');
-      if (sha256 !== file.sha256) await fs.promises.rm(kept, { force: true });
+      if (!ModelDownload.isComplete(folder, [file])) continue;
+      const sha256 = await ModelDownload.sha256Of(path.join(folder, file.name)).catch(() => 'unreadable');
+      if (sha256 !== file.sha256) damaged.push(file);
     }
+    return damaged;
+  }
+
+  // Removes those from folder, so that the next download gets them again.
+  static async removeDamaged(folder: string, files: ModelFile[]) {
+    for (const file of await ModelDownload.damaged(folder, files)) await fs.promises.rm(path.join(folder, file.name), { force: true });
   }
 
   receivedBytes() {
