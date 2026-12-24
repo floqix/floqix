@@ -4,7 +4,7 @@ The left sidebar, with its two sections, Sessions and Projects, the Tasks row un
 
 ## TasksRow
 
-The Tasks row, under Projects: the word alone, which opens the Tasks page in the chat's place, a table of every task you've written down for Claude (see `src/components/tasks-page/CLAUDE.md`). It's selected while that page is open, or a task's page opened from it.
+The Tasks row, under Projects: the word alone, which opens the Tasks page in the chat's place, a table of every task you've written down for Claude (see `src/components/tasks-page/CLAUDE.md`). It's selected while that page is open, or one opened from it: a task's page, or the one New task opens.
 
 - As the user asked, the tasks don't show under it, as sessions and projects show under theirs: Tasks opens the page that lists them all. The session Claude picks a task up in shows with its project's, or under Sessions, named after the task.
 - As the user asked, tasks are a feature in development (see `src/components/settings-page/components/in-development-tab/CLAUDE.md`): the sidebar shows the row only while Tasks is turned on in Settings' In development tab, and otherwise ends with Projects.

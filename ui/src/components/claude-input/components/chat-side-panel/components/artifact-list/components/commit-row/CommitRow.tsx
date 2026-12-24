@@ -1,12 +1,12 @@
 import { ChevronRight } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { ContextMenu, DropdownMenu } from 'radix-ui';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuStyles } from '@/components/common/menuStyles';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import { CommitPageFinder } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageFinder';
 import type { CommitArtifact } from '@/lib/bridge';
-import { ArrivalGlow } from '../ArrivalGlow';
 import { CommitMenuItems } from './components/CommitMenuItems';
 
 // How many characters of a hash the line shows, as git abbreviates one.

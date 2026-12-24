@@ -51,7 +51,7 @@
      Usually muted, and font-mono with tabular-nums for numbers.
      In this repo:
      src/components/sidebar/components/session-list/components/sidebar-tab/components/MessageAge.tsx
-     (how long since you last sent a tab's agent a message, in the sans font
+     (how long since you last sent a message in a tab, in the sans font
      with tabular-nums) and
      src/components/claude-input/components/message-list/components/user-message/components/SentFiles.tsx
      (a sent file's type tag, and its size with tabular-nums),

@@ -5,8 +5,8 @@ import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 // heading, with how many tasks there are under it in 13px grey (count), and that Claude
 // picks up those at To do, as nothing else on the page says so; and at its right, at the
 // heading's height, the search (ToolbarSearch), whose words narrow the tasks shown (query,
-// through onQueryChange), and New task, the page's near-black button, which makes a task
-// and opens its page (onNewTask).
+// through onQueryChange), and New task, the page's near-black button, which opens a page
+// to write one on (onNewTask).
 interface TasksHeaderProps {
   count: number;
   query: string;

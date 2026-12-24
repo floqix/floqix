@@ -8,14 +8,14 @@ import { SkillsRow } from './components/SkillsRow';
 import { TasksRow } from './components/TasksRow';
 
 // What the panel beside the sidebar shows: the chat of the session you're in, a page
-// that one of the sidebar's rows opened in its place, or a task's page, which the Tasks
-// page opens in its own place.
-export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 'task';
+// that one of the sidebar's rows opened in its place, or a page the Tasks page opened in
+// its own place: a task's page, or the one New task opens to write a task on.
+export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 'task' | 'new-task';
 
 // The sidebar: its two sections, Sessions, then Projects, and under them the Tasks row
 // (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
-// while it or a task's page is open; it shows only while Tasks, a feature in development,
-// is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
+// while it or a page it opened is open; it shows only while Tasks, a feature in
+// development, is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
 // the sessions in no project, and its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them through onAddProject, onToggleProject,
@@ -103,7 +103,7 @@ export function Sidebar({
             onRemoveHost={onRemoveHost}
             {...listProps}
           />
-          <TasksRow selected={page === 'tasks' || page === 'task'} onOpen={() => onOpenPage('tasks')} />
+          <TasksRow selected={page === 'tasks' || page === 'task' || page === 'new-task'} onOpen={() => onOpenPage('tasks')} />
         </div>
         <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
         <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />

@@ -2,8 +2,9 @@
 // command that starts a container on a remote host authorizes in that container alone (see
 // ContainerCommand), and the host keys the app trusts, in a known_hosts file of its own.
 // Both are in an ssh folder in the app's data folder, readable by the user alone, as
-// ssh-keygen makes the key, so the app never reads or changes the user's own ~/.ssh. The
-// private key never leaves the local machine: only the public key goes into the command.
+// ssh-keygen generates the key, so the app never reads or changes the user's own ~/.ssh.
+// The private key never leaves the local machine: only the public key goes into the
+// command.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,8 +17,8 @@ export class AppKey {
   private static readonly KEY_FILE = 'floqix_ed25519';
   private static readonly COMMENT = 'floqix-app';
 
-  // The key being made, so two asking at once share one.
-  private static making: Promise<string> | undefined;
+  // The key being generated, so two asking at once share one.
+  private static generating: Promise<string> | undefined;
 
   // The app's ssh folder, in its data folder (folder).
   static folderIn(folder: string) {
@@ -35,13 +36,14 @@ export class AppKey {
   }
 
   // The app's public key, as a line of authorized_keys takes it ("ssh-ed25519 AAAA…
-  // floqix-app"), making the key first, with the system's ssh-keygen, the first time
-  // it's asked for. It rejects when ssh-keygen can't make it, as when it isn't installed.
+  // floqix-app"), generating the key first, with the system's ssh-keygen, the first time
+  // it's asked for. It rejects when ssh-keygen can't generate it, as when it isn't
+  // installed.
   static publicKey(folder: string): Promise<string> {
-    AppKey.making ??= AppKey.make(folder).finally(() => {
-      AppKey.making = undefined;
+    AppKey.generating ??= AppKey.generate(folder).finally(() => {
+      AppKey.generating = undefined;
     });
-    return AppKey.making;
+    return AppKey.generating;
   }
 
   // Trusts target's key at each of its addresses, and no other key there: its line goes
@@ -60,7 +62,7 @@ export class AppKey {
     await fs.promises.writeFile(file, `${[...kept, HostLine.knownHostsLine(target)].join('\n')}\n`, { mode: 0o600 });
   }
 
-  private static async make(folder: string) {
+  private static async generate(folder: string) {
     const key = AppKey.keyFile(folder);
     const pub = `${key}.pub`;
     if (!fs.existsSync(key) || !fs.existsSync(pub)) {

@@ -36,6 +36,7 @@ export type { Project } from './interfaces/Project.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
+export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
 // A tab as it's saved, without whether Claude is working or asking in it (see
 // SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you

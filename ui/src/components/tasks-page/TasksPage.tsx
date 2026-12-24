@@ -24,24 +24,25 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), the day it was made,
-// and a ⋮ whose menu opens its page too, marks it as done or deletes it (onDeleteTasks).
-// A click on a column header sorts the rows by it, and dragging the edge between two
-// resizes their columns (ColumnHeaders); Group by puts the rows under their status or
-// their project (GroupHeadingRow). Selecting rows brings up a bar that changes them all at
-// once or deletes them (SelectionBar), and the last row adds tasks by name, one after
-// another (CreateTaskRow, onCreateTask). New task makes a task and opens its page
-// (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
-// rows are sorted, grouped and searched, which are selected and how far the table is
-// scrolled last while the page is open, and while a task's page is, so going back from one
-// finds the table as you left it (see CentrePanel).
+// status and its priority, each changed in its cell (onChangeTasks), the day it was
+// created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
+// (onDeleteTasks). A click on a column header sorts the rows by it, and dragging the edge
+// between two resizes their columns (ColumnHeaders); Group by puts the rows under their
+// status or their project (GroupHeadingRow). Selecting rows brings up a bar that changes
+// them all at once or deletes them (SelectionBar), and the last row creates tasks by
+// name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
+// one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
+// the rows are sorted, grouped and searched, which are selected and how far the table is
+// scrolled last while the page is open, and while a page opened from it is, so going back
+// from one finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
 // the table scrolls on its own, with a thin scrollbar, its column headers staying put as
 // it does. All that's in the table lines up on its columns (see TaskColumns), and its
 // edges with the header's: "Tasks" at its left and New task at its right. The bar floats
-// over the page's foot, so the table leaves 80px under its last row.
+// over the page's foot, so the table leaves 80px under its last row, and a row that
+// scrolls into view stops clear of it, as of the column headers.
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
@@ -91,11 +92,17 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
     setQuery('');
   }
 
-  // The search goes as a new task is made: it might not find what you name it, and the
+  // The search goes as you start a new task: it might not find what you name it, and the
   // task you had just written would be missing from the table when you go back.
   function handleNewTask() {
     setQuery('');
     onNewTask();
+  }
+
+  // A search that wouldn't find a task just added by name goes too.
+  function handleCreateTask(name: string) {
+    if (TaskRows.found([{ name, description: '' }], query).length === 0) setQuery('');
+    onCreateTask(name);
   }
 
   return (
@@ -115,7 +122,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
           <span className="ml-auto truncate text-caption text-passive">Click a task to edit it, or its project, status or priority to change it here.</span>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
@@ -149,7 +156,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                   </td>
                 </tr>
               )}
-              <CreateTaskRow onCreate={onCreateTask} />
+              <CreateTaskRow onCreate={handleCreateTask} />
             </tbody>
           </table>
         </div>

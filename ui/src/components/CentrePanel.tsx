@@ -3,12 +3,13 @@ import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
+import { NewTaskPage } from '@/components/NewTaskPage';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
 import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 
@@ -24,21 +25,22 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), the
 // Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
 // (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
-// (TasksPage), which lists the tasks (tasks) and opens a task's page in its place
-// (TaskPage, openTask), whose Tasks goes back to it (onOpenTasks). Both report what you do
-// to the tasks, by their IDs, through onNewTask and the props after it, and both show the
-// projects a task can be for (projects). Every tab in tabs has its own chat (ClaudeInput),
-// which stays open, hidden, while another shows, so a reply that comes for it is there
-// when you go back. Each picks up its conversation where it was saved (restored), works in
-// its tab's folder (folderOf) on its host (hostOf), asks Claude to pick up its tab's task
-// when it's at To do (taskPromptOf), saves its conversation as it changes, and reports on
-// its tab, by the tab's ID, through onTabTaskPromptSent and the props after it. A chat's +
-// menu can open the Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator
-// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page
-// takes only its own place (see ErrorBoundary), and React's Profilers time each one for
-// the Performance page (see recordRender). Over them all, at the top of the panel, is what
-// the page puts there
-// (banner), such as the banner that says a newer version of the app is out (see
+// (TasksPage), which lists the tasks (tasks) and opens two more in its place: a task's page
+// (TaskPage, openTask), and the page New task opens to write one on (NewTaskPage), with
+// what's written so far (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They
+// report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
+// props after it, and show the projects a task can be for (projects). Every tab in tabs
+// has its own chat (ClaudeInput), which stays open, hidden, while another shows, so a
+// reply that comes for it is there when you go back. Each picks up its conversation
+// where it was saved (restored), works in its tab's folder (folderOf) on its host
+// (hostOf), asks Claude to pick up its tab's task when it's at To do (taskPromptOf), saves
+// its conversation as it changes, and reports on its tab, by the tab's ID, through
+// onTabTaskPromptSent and the props after it. A chat's + menu can open the
+// Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator Settings' Usage
+// tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page takes only its
+// own place (see ErrorBoundary), and React's Profilers time each one for the Performance
+// page (see recordRender). Over them all, at the top of the panel, is what the page puts
+// there (banner), such as the banner that says a newer version of the app is out (see
 // UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
@@ -52,9 +54,13 @@ interface CentrePanelProps {
   settingsTab: SettingsTab;
   tasks: Task[];
   openTask: Task | undefined;
+  taskDraft: TaskDraft;
   projects: Project[];
   onNewTask: () => void;
-  onCreateTask: (name: string) => void;
+  onChangeTaskDraft: (changes: Partial<TaskDraft>) => void;
+  onDiscardTaskDraft: () => void;
+  onCreateTask: () => void;
+  onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
   onDeleteTasks: (ids: number[]) => void;
@@ -85,9 +91,13 @@ export function CentrePanel({
   settingsTab,
   tasks,
   openTask,
+  taskDraft,
   projects,
   onNewTask,
+  onChangeTaskDraft,
+  onDiscardTaskDraft,
   onCreateTask,
+  onCreateTaskNamed,
   onOpenTask,
   onChangeTasks,
   onDeleteTasks,
@@ -170,10 +180,10 @@ export function CentrePanel({
             </Profiler>
           </ErrorBoundary>
         )}
-        {/* While a task's page shows in its place, React keeps the Tasks page but shows none
-            of it, so going back finds it as you left it, sorted, grouped, searched and
-            scrolled. */}
-        {(page === 'tasks' || page === 'task') && (
+        {/* While a page opened from it shows in its place, React keeps the Tasks page but
+            shows none of it, so going back finds it as you left it, sorted, grouped,
+            searched and scrolled. */}
+        {(page === 'tasks' || page === 'task' || page === 'new-task') && (
           <Activity mode={page === 'tasks' ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
               <Profiler id="tasks" onRender={recordRender}>
@@ -181,7 +191,7 @@ export function CentrePanel({
                   tasks={tasks}
                   projects={projects}
                   onNewTask={onNewTask}
-                  onCreateTask={onCreateTask}
+                  onCreateTask={onCreateTaskNamed}
                   onOpenTask={onOpenTask}
                   onChangeTasks={onChangeTasks}
                   onDeleteTasks={onDeleteTasks}
@@ -190,8 +200,21 @@ export function CentrePanel({
             </ErrorBoundary>
           </Activity>
         )}
-        {/* Made afresh for each task, so a task with no name yet takes the cursor as it
-            opens (see TaskPage). */}
+        {page === 'new-task' && (
+          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+            <Profiler id="new-task" onRender={recordRender}>
+              <NewTaskPage
+                draft={taskDraft}
+                projects={projects}
+                onChange={onChangeTaskDraft}
+                onCreate={onCreateTask}
+                onCancel={onDiscardTaskDraft}
+                onBack={onOpenTasks}
+              />
+            </Profiler>
+          </ErrorBoundary>
+        )}
+        {/* Made afresh for each task, as it keeps what you type (see TaskText). */}
         {page === 'task' && openTask && (
           <ErrorBoundary key={openTask.id} fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="task" onRender={recordRender}>
