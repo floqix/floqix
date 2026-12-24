@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
+import type { CommitPageFinder } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageFinder';
 import type { CommitArtifact } from '@/lib/bridge';
 import { CommitBody } from './components/CommitBody';
 import { CommitViewMenu } from './components/CommitViewMenu';
@@ -37,13 +38,14 @@ interface CommitViewProps {
   commit: CommitArtifact & { reportedAt: number };
   folders: string[];
   host?: string;
+  finder: CommitPageFinder;
   backArrow: RefObject<HTMLButtonElement | null>;
   onNewer?: () => void;
   onOlder?: () => void;
   onBack: () => void;
 }
 
-export function CommitView({ commit, folders, host, backArrow, onNewer, onOlder, onBack }: CommitViewProps) {
+export function CommitView({ commit, folders, host, finder, backArrow, onNewer, onOlder, onBack }: CommitViewProps) {
   const reader = CommitMessageReader.useCommitMessageReader();
   // The arrows, so a step to the newest or oldest commit, which turns off the arrow just
   // pressed, hands the focus to the other one rather than drop it.
@@ -108,7 +110,7 @@ export function CommitView({ commit, folders, host, backArrow, onNewer, onOlder,
         <IconButton ref={olderArrow} label="Older commit" title="Older commit" disabled={!onOlder} onClick={handleOlder}>
           <ChevronDown size={14} aria-hidden="true" />
         </IconButton>
-        <CommitViewMenu key={commit.sha} sha={commit.sha} message={message ?? title} folders={folders} host={host} />
+        <CommitViewMenu key={commit.sha} sha={commit.sha} message={message ?? title} folders={folders} host={host} finder={finder} />
       </header>
       <div
         key={commit.sha}
