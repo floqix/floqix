@@ -1,4 +1,5 @@
 import type { Empty, Signal } from '../protocol.ts';
+import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
@@ -36,6 +37,13 @@ export interface Requests {
   // the process waits (see BrowserLinks). Answers with the process's response, once it has
   // come.
   visit: { params: { process: string; url: string }; result: PageResponse };
+  // Makes the git worktree for a fork of the session that works in folder, an absolute path,
+  // or none when folder isn't in a git repository (see Worktrees.make). Answers once git is
+  // done.
+  makeWorktree: { params: { folder: string }; result: MadeWorktree };
+  // Removes the worktree of the fork that worked in folder, an absolute path, as its session
+  // is deleted (see Worktrees.remove). Answers once git is done.
+  removeWorktree: { params: { folder: string }; result: Empty };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.

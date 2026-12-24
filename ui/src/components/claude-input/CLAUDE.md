@@ -76,7 +76,7 @@ Claude there can't reach the local machine's files, so for now:
 - Only images go with a message, inside it: another file is rejected, saying so.
 - It has neither the skills that come with the app nor those installed in the session from the + menu.
 - It isn't asked to link the files it names, which the chat couldn't open.
-- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its dialog.
+- A rollback leaves the files as they are, saying so in its dialog.
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 

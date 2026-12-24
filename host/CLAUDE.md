@@ -57,9 +57,10 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 ## Forks' worktrees
 
-As the user asked, the app forks a session by one rule everywhere: when the session's folder is in a git repository, the fork gets a git worktree of its own, and otherwise it only forks the conversation, and works in the same folder. `Worktrees`, in `src/worktrees/`, is where that rule is, and where the worktrees are made and removed. What a fork gets is in `ui/src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+As the user asked, the app forks a session by one rule wherever it runs: when the session's folder is in a git repository, the fork gets a git worktree of its own, and otherwise it only forks the conversation, and works in the same folder. `Worktrees`, in `src/worktrees/`, is where that rule is, and where the worktrees are made and removed. What a fork gets is in `ui/src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
 
-- The app runs it too, for sessions on the local machine (see `forks.main.ts` in the app's `src/components/sidebar/lib/forks/`), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
+- The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostWorktrees` in the app's `src/components/sidebar/lib/forks/`).
+- The app runs the same code itself for sessions on the local machine (see `forks.main.ts` there), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
 
 ## Setting a host up
 
