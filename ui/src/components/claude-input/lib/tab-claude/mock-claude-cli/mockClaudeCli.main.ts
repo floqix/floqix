@@ -5,8 +5,9 @@
 // opens the turn as claude does (see OPENING), then prints the turn's messages, each at
 // its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
-// (see scriptFrom). It answers the app's control requests as claude does, and a stop ends
-// the turn under way as claude ends it. A request of its own to the app, such as to use a
+// (see scriptFrom), and while Claude isn't signed in where it stands in for one, each says
+// so instead (see SIGNED_OUT). It answers the app's control requests as claude does, and a
+// stop ends the turn under way as claude ends it. A request of its own to the app, such as to use a
 // tool, holds the rest of the turn until the app answers it, as claude waits on the
 // answer. A line of a turn of its own, { type: 'exit', code }, has it exit there with
 // code, printing nothing more, as claude does when it fails, such as while a command runs
@@ -14,7 +15,7 @@
 // load it.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import { ClaudeCli } from '../../claudeCli.main.ts';
+import { ClaudeCli } from '../../../../../lib/claudeCli.main.ts';
 import { JsonLines } from '../../../../../lib/jsonLines.main.ts';
 import type { MockMessage } from './interfaces/MockMessage.main.ts';
 import type { MockScript } from './interfaces/MockScript.main.ts';
@@ -215,7 +216,46 @@ export class MockClaudeCli extends ClaudeCli {
     },
   ];
 
+  // What it answers a message with while it isn't signed in, as claude 2.1.352 did in a
+  // container of the app's in December 2026: at once, without asking the model.
+  private static readonly SIGNED_OUT_TEXT = 'Not logged in · Please run /login';
+  static readonly SIGNED_OUT: MockMessage[] = [
+    {
+      at: 1684,
+      line: JSON.stringify({
+        type: 'assistant',
+        message: {
+          model: '<synthetic>',
+          id: 'msg_mock_signed_out',
+          type: 'message',
+          role: 'assistant',
+          content: [{ type: 'text', text: MockClaudeCli.SIGNED_OUT_TEXT }],
+          stop_reason: 'stop_sequence',
+        },
+        parent_tool_use_id: null,
+        error: 'authentication_failed',
+        api_error: 'no_credential',
+      }),
+    },
+    {
+      at: 1738,
+      line: JSON.stringify({
+        type: 'result',
+        subtype: 'success',
+        is_error: true,
+        api_error: 'no_credential',
+        duration_ms: 71,
+        duration_api_ms: 0,
+        num_turns: 1,
+        result: MockClaudeCli.SIGNED_OUT_TEXT,
+        stop_reason: 'stop_sequence',
+        permission_denials: [],
+      }),
+    },
+  ];
+
   private readonly turns: MockTurns;
+  private readonly isSignedIn: () => boolean;
   private readonly outputs: Record<string, string>;
   private readonly cwd: string;
   private readonly session: string;
@@ -233,10 +273,18 @@ export class MockClaudeCli extends ClaudeCli {
 
   // A claude started with args, as TabClaude starts one, in the folder cwd, or where the
   // app was started when it's undefined, which does as script says: by default, it
-  // answers every message with MESSAGES.
-  constructor(args: string[], cwd: string | undefined, script: MockScript = { turns: [MockClaudeCli.MESSAGES], outputs: {} }) {
+  // answers every message with MESSAGES. isSignedIn says whether Claude is signed in there
+  // now, which it asks for each message, as claude reads its sign-in for each: by default,
+  // it always is.
+  constructor(
+    args: string[],
+    cwd: string | undefined,
+    script: MockScript = { turns: [MockClaudeCli.MESSAGES], outputs: {} },
+    isSignedIn: () => boolean = () => true,
+  ) {
     super();
     this.turns = new MockTurns(script.turns);
+    this.isSignedIn = isSignedIn;
     this.outputs = script.outputs;
     this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
@@ -419,12 +467,12 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Starts a turn for the next message: it opens it (see opening), then prints the
-  // messages it answers with, its turn's (see the constructor), each at its time from now,
-  // and once it has printed the last, starts on the next message.
+  // messages it answers with, its turn's (see the constructor), or that it isn't signed in,
+  // each at its time from now, and once it has printed the last, starts on the next message.
   private startTurn() {
     const message = this.queue.shift();
     if (!message) return;
-    const lines = [...this.opening(message), ...this.turns.next()];
+    const lines = [...this.opening(message), ...(this.isSignedIn() ? this.turns.next() : MockClaudeCli.SIGNED_OUT)];
     this.turn = new PrintingTurn(lines, (line) => this.play(line), () => this.turnPrinted());
   }
 

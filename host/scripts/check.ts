@@ -3,10 +3,10 @@
 // server runs claude for a connection, keeps it running through a dropped connection and
 // catches the next one up, ends each claude when the container stops, and keeps its
 // records, Claude's sign-in and the claude user's home folder, when the container is made
-// again. host-server setup sets
-// a host up as the app's snippet runs it, the app's key signs in to the container's SSH
-// server, to the host server alone, and the host proves the one-time pairing code the
-// snippet piped setup, once.
+// again. As claude signs in, the server has the app open its page, and brings the browser
+// back to claude. host-server setup sets a host up as the app's command runs it, the app's
+// key signs in to the container's SSH server, to the host server alone, and the host
+// proves the one-time pairing code the command piped setup, once.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -100,7 +100,12 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
     });
 }
 
-// The app's container on a host, as host-server setup makes it from the app's snippet
+// The pages a process opened in a browser, which the app is to open.
+function pages(events: ProcessEvent[]) {
+  return events.flatMap((event) => (event.type === 'link' ? [event.url] : []));
+}
+
+// The app's container on a host, as host-server setup makes it from the app's command
 // (see src/setup/setup.ts), and one made before, as the docker run in CLAUDE.md makes it, for
 // setup to make again, each named after this run's. The check's own container signs in
 // to them over SSH, with keys it makes, as the app does from another computer.
@@ -115,9 +120,9 @@ function makeAppKey(file: string) {
   return docker(['exec', NAME, 'cat', `${file}.pub`]).trim();
 }
 
-// Runs host-server setup as the app's snippet does, as root with Docker's socket, for
+// Runs host-server setup as the app's command does, as root with Docker's socket, for
 // the app whose public key is key, making or keeping container, with its SSH server on
-// port, or on any that's free, piping it the pairing code (code), as the snippet does, or
+// port, or on any that's free, piping it the pairing code (code), as the command does, or
 // none, as an app's from before pairing doesn't. Gives how it ended and what it printed.
 function setup(key: string, container: string, port = '0', code?: string) {
   const ran = spawnSync(
@@ -277,6 +282,26 @@ async function main() {
     await app.close();
   });
 
+  await check('has the app open claude’s sign-in page, and brings the browser back to claude', async () => {
+    const app = await connect();
+    const started = await app.request('start', { process: 'signing-in', args: ['auth', 'login'], cwd: '/workspace', links: true });
+    assert.equal(started.links, true);
+    await app.until((events) => pages(events).length > 0, 60000);
+    const page = new URL(pages(app.events)[0]);
+    assert.equal(page.protocol, 'https:');
+    const back = new URL(page.searchParams.get('redirect_uri') ?? '');
+    assert.match(back.href, /^http:\/\/localhost:\d+\/callback$/);
+    // A made-up code, which claude rejects without signing anyone in, so what this checks
+    // is that the browser gets to claude, and claude's answer to the browser.
+    back.search = 'code=made-up&state=made-up';
+    const answer = await app.request('visit', { process: 'signing-in', url: back.href });
+    assert.equal(answer.status, 400, JSON.stringify(answer));
+    await app.request('kill', { process: 'signing-in' });
+    await app.until(Testing.ended, 60000);
+    await app.request('forget', { process: 'signing-in' });
+    await app.close();
+  });
+
   await check('passes the host server’s tests in the container', () => {
     docker(['exec', NAME, 'sh', '-c', 'cd /opt/host-server && node --test "src/**/*.test.ts"']);
   });
@@ -286,7 +311,7 @@ async function main() {
   let keyA = '';
   let keyB = '';
 
-  await check('sets a host up with host-server setup, as the app’s snippet does', () => {
+  await check('sets a host up with host-server setup, as the app’s command does', () => {
     keyA = makeAppKey('/tmp/app_a');
     keyB = makeAppKey('/tmp/app_b');
     const ran = setup(keyA, SETUP_CONTAINER);
@@ -320,7 +345,7 @@ async function main() {
     for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SETUP_CONTAINER, hostKey, file).status, 0, file);
   });
 
-  await check('pairs with an app whose snippet pipes setup a one-time code, which the host proves once', () => {
+  await check('pairs with an app whose command pipes setup a one-time code, which the host proves once', () => {
     const keyC = makeAppKey('/tmp/app_c');
     const code = randomBytes(16).toString('hex');
     const ran = setup(keyC, SETUP_CONTAINER, '0', code);
@@ -341,7 +366,7 @@ async function main() {
     const taken = publishedPort(SETUP_CONTAINER);
     const refused = setup(keyA, OLD_CONTAINER, taken);
     assert.equal(refused.status, 1, refused.printed);
-    assert.match(refused.printed, new RegExp(`Port ${taken} is taken`));
+    assert.match(refused.printed, new RegExp(`Port ${taken} is already in use`));
     assert.equal(docker(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_CONTAINER]).trim(), `${old} true`);
     const made = setup(keyA, OLD_CONTAINER);
     assert.equal(made.status, 0, made.printed);

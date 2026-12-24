@@ -1,0 +1,36 @@
+// A link that claude opens in a browser in the container, which has none. claude runs
+// host-server open-link in place of one (see /usr/local/bin/host-server-browser in the
+// Dockerfile), and this hands the link to the server, which sends it to the app to open
+// (see openLink in Requests).
+import net from 'node:net';
+import { Protocol, type Method, type Response } from './protocol.ts';
+import type { Requests } from './interfaces/Requests.ts';
+
+export class OpenedLink {
+  // Hands the server at socketPath the link url, which the process named process opens.
+  // Fails when the server can't be reached or turns the link down, saying why.
+  static async handOver(socketPath: string, process: string, url: string) {
+    const requests = [
+      OpenedLink.request(1, 'hello', { protocol: Protocol.VERSION }),
+      OpenedLink.request(2, 'openLink', { process, url }),
+    ];
+    for (const answer of await OpenedLink.answersTo(requests, socketPath)) {
+      if ('error' in answer) throw new Error(`the server didn't take the link: ${answer.error.message}`);
+    }
+  }
+
+  private static request<M extends Method>(id: number, method: M, params: Requests[M]['params']) {
+    return `${JSON.stringify({ id, method, params })}\n`;
+  }
+
+  // Sends the server requests, a line each, and resolves with its answers.
+  private static async answersTo(requests: string[], socketPath: string) {
+    const socket = net.connect(socketPath);
+    socket.setEncoding('utf8');
+    socket.end(requests.join(''));
+    let text = '';
+    for await (const chunk of socket) text += chunk;
+    // The server's own answers.
+    return text.trim().split('\n').map((line) => JSON.parse(line) as Response);
+  }
+}

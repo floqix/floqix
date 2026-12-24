@@ -3,7 +3,7 @@
 // ClaudeInput.tsx). It needs nothing of Electron's, so the tests beside it can load it.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { ClaudeCommand } from '../../claudeCommand.main.ts';
-import { ClaudeCli } from '../claudeCli.main.ts';
+import { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
 
 export class RealClaudeCli extends ClaudeCli {
   private readonly child: ChildProcessWithoutNullStreams;

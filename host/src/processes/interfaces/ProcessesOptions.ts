@@ -6,6 +6,9 @@ export interface ProcessesOptions {
   // that go before the app's.
   command?: string;
   commandArgs?: string[];
+  // The program a process whose links the app opens is given as its browser, which hands
+  // them to the server (see openedLink.ts): the image's, unless a test gives another.
+  browser?: string;
   // Told what happens, for the server's log.
   log?: (message: string) => void;
 }

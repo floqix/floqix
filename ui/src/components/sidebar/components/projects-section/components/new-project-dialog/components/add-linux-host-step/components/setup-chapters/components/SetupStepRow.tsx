@@ -3,23 +3,12 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { MeterBar } from '@/components/common/MeterBar';
 import { HostCommand } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/HostCommand';
-import { HostSetupSteps, type SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
+import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/StepStatusIcon';
+import { HostSetupSteps } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
 import type { LinuxHost } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/LinuxHost';
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
 import { SetupTime } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/lib/setupTime';
-import { StepStatusIcon } from './StepStatusIcon';
-
-// The colour of a step's line, by where it is: grey before it starts, medium-weight while
-// it runs, and medium-weight in the amber or red of what it asks of you.
-const TITLE: Record<SetupStepState, string> = {
-  pending: 'text-muted-foreground',
-  running: 'font-medium text-foreground',
-  done: 'text-foreground',
-  found: 'text-foreground',
-  needs: 'font-medium text-needs-input',
-  warning: 'font-medium text-caution-heading',
-  failed: 'font-medium text-destructive-heading',
-};
+import { SetupStepStyles, type SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles';
 
 // How each kind of line the step ran shows in its output.
 const OUTPUT_LINE = {
@@ -85,7 +74,7 @@ export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: Set
         <StepStatusIcon state={step.state} />
       </span>
       <span className="min-w-0 text-control [overflow-wrap:anywhere]">
-        <span className={TITLE[step.state]}>{HostSetupSteps.title(step, host)}</span>
+        <span className={SetupStepStyles.TITLE[step.state]}>{HostSetupSteps.title(step, host)}</span>
         {detail && <span className={`ml-1.5 text-small text-muted-foreground ${step.progress === null ? '' : 'tabular-nums'}`}>{detail}</span>}
       </span>
       <span className={`mt-0.5 min-w-8 text-right text-caption tabular-nums ${step.state === 'running' ? 'text-foreground' : 'text-muted-foreground'}`}>{time}</span>

@@ -47,6 +47,18 @@ test('what went wrong, and a turn you stopped, go in as what they are', () => {
   assert.deepEqual(added, expected);
 });
 
+test("an answer that says Claude isn't signed in keeps that, for the chat to sign it in", () => {
+  // Given
+  const signedOut = answer('a', { error: "Claude isn't signed in on build-box.", signIn: true, forkPoint: FORK_POINT });
+
+  // When
+  const now = Conversation.withAnswer([], signedOut);
+
+  // Then
+  const expected = { role: 'error', text: "Claude isn't signed in on build-box.", signIn: true, workedMs: 1000, answerId: 'a', forkPoint: FORK_POINT };
+  assert.deepEqual(now, [expected]);
+});
+
 test('an answer that comes again goes in once', () => {
   // Given
   const once = Conversation.withAnswer([sent('Go on')], answer('a', { reply: 'Done.' }));

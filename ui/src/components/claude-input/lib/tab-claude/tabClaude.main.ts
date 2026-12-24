@@ -97,7 +97,9 @@
 // session and the folders of the attached files, and isn't asked to link the files it
 // names, which the chat can't open (see args); and isn't asked for the model it works
 // with, as the text box shows this computer's (see begin). When it says it isn't signed
-// in, the error says how to sign it in on the host (see HostSignIn).
+// in, its answer is marked (signIn), for the chat to sign it in there (see problemIn). It
+// reads its sign-in afresh for each message, so the same claude answers the next one after
+// that.
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -105,7 +107,11 @@ import { app, type WebContents } from 'electron';
 import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
+import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
+import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
+import { MockHosts } from '../../../../lib/mockHosts.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -116,12 +122,9 @@ import { FileLinks } from '../../components/message-list/components/reply-markdo
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import { ArtifactServer } from '../../../../lib/artifactServer.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
-import type { ClaudeCli } from '../claudeCli.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
-import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
-import { HostSignIn } from './hostSignIn.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
 import { ModelPicks } from '../modelPicks.main.ts';
@@ -129,6 +132,7 @@ import { ModelReplies } from '../modelReplies.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
+import { SignedOutNotice } from './signedOutNotice.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
 import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
@@ -562,12 +566,15 @@ export class TabClaude {
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
   }
 
-  // Starts the claude the chat works with, with args (see args): the stand-in for claude in
-  // an app started with --mock-claude; for a session on a host, claude there, as a process
-  // with a name of the tab's; or else the claude installed here. A session on a host is
-  // always in a project there, whose folder claude starts in (cwd).
+  // Starts the claude the chat works with, with args (see args): the mock claude in an app
+  // started with --mock-claude, which on a mock host answers only once Claude is signed in
+  // there; for a session on a host, claude there, as a process with a name of the tab's; or
+  // else the claude installed here. A session on a host is always in a project there, whose
+  // folder claude starts in (cwd).
   private startCli(args: string[]): ClaudeCli {
-    if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT);
+    const reach = MockHosts.ON ? this.host?.host.reach : undefined;
+    const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
+    if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT, isSignedIn);
     if (this.host) return new HostClaudeCli(this.host, this.host.newProcessName(`tab${this.tabId}`), args, this.cwd ?? '');
     return new RealClaudeCli(args, this.cwd);
   }
@@ -850,11 +857,10 @@ export class TabClaude {
   // A turn you stopped (see interrupt), or that stopped as you denied what Claude asked
   // for (see answerPermission), ends in an error, which is the stop's. A turn claude
   // couldn't start, such as one in a session to resume or fork that isn't there any
-  // more, says why in its errors rather than in its result. A turn that went wrong is
-  // forked where it ended, as a stopped one is: the conversation goes on from there, and
-  // a rollback of the exchange after it goes back to there (see Rollback.points in
-  // rollback.ts). A claude on a host that isn't signed in says how to sign it in there
-  // (see HostSignIn).
+  // more, says why in its errors rather than in its result (see problemIn). A turn that
+  // went wrong is forked where it ended, as a stopped one is: the conversation goes on from
+  // there, and a rollback of the exchange after it goes back to there (see Rollback.points
+  // in rollback.ts).
   private answerOf(run: Run, result: StreamMessage): AnswerContent {
     const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
     const context = contextOf(result, this.model);
@@ -865,19 +871,25 @@ export class TabClaude {
       return { stopped: true, sessionId: result.session_id, context, usage, title, steps: this.steps.take(), forkPoint };
     }
     if (result.is_error) {
-      const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
-      const error = result.result || errors || result.subtype || '';
-      return {
-        error: this.host ? HostSignIn.explained(error, this.host.host.name) : error,
-        sessionId: result.session_id,
-        context,
-        usage,
-        title,
-        steps: this.steps.take(),
-        forkPoint,
-      };
+      const problem = this.problemIn(result);
+      // claude says that it isn't signed in as a message of Claude's too, which is no step.
+      const steps = this.steps.take(problem.signIn && result.result);
+      return { ...problem, sessionId: result.session_id, context, usage, title, steps, forkPoint };
     }
     return { reply: result.result ?? '', sessionId: result.session_id, context, usage, title, steps: this.steps.take(result.result), forkPoint };
+  }
+
+  // What went wrong in a turn that ended in an error (result), as claude says it. A claude
+  // on a host that isn't signed in there says to run /login, which takes a terminal, so
+  // its error says only that it isn't, marked for the chat to sign it in (signIn), and
+  // whatever shows the sign-in on the host hears of it (see HostSignIns).
+  private problemIn(result: StreamMessage): { error: string; signIn?: true } {
+    const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
+    const error = result.result || errors || result.subtype || '';
+    if (!this.host || !SignedOutNotice.matches(error)) return { error };
+    const { id, name } = this.host.host;
+    HostSignIns.signedOut(id);
+    return { error: `Claude isn't signed in on ${name}.`, signIn: true };
   }
 
   // Keeps claude's latest report of how much of your plan is used (info), with when it

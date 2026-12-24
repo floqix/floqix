@@ -17,11 +17,11 @@ const MARKS = {
 // needs a look (attention). They go in the page's Radix Tabs, whose value is skills or
 // servers.
 //
-// Its look: the app's tabs across the top (see TabStyles), as Add a container and the
-// Performance page have them, both as wide as the wider name, 12px in, 8px in from the
-// page's edge, as the rows are; the mark 14px, 6px after the name. Where a skill's or a
-// server's details leave the list too narrow for them, they narrow with it, each name on
-// one line, cut short with an ellipsis.
+// Its look: the app's tabs across the top (see TabStyles), as the Performance page has
+// them, both as wide as the wider name, 12px in, 8px in from the page's edge, as the rows
+// are; the mark 14px, 6px after the name. Where a skill's or a server's details leave the
+// list too narrow for them, they narrow with it, each name on one line, cut short with an
+// ellipsis.
 interface SkillsPageTabsProps {
   attention: McpAttention | undefined;
 }
