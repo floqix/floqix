@@ -86,6 +86,6 @@ The diff under each file Claude changes and under each edit a subagent makes, dr
 
 ## RollbackDialog: "Roll back to this point?"
 
-The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that the agent will forget the exchange and everything after it, then the files that will go back as they were, listed once the app has checked, or why none can and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
+The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that the agent will forget the exchange and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.

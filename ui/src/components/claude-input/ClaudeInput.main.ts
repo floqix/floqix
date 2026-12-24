@@ -309,7 +309,7 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 });
 
 // Says what a rollback would do to the files Claude changed (see FileCheckpoint and
-// RollbackPreview in src/lib/bridge.ts), from a dry run of putting them back (see
+// RollbackPreview in src/lib/bridge.ts), from a dry run of restoring them (see
 // RewindFiles.rewind in lib/rewindFiles.main.ts), which changes nothing. cwd is null
 // for a session in no project, whose claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {

@@ -6,7 +6,7 @@ const LABEL = 'Roll back to here';
 
 // Asks to roll the conversation back to before the turn it's under (onRollback), which
 // opens the confirmation that says what goes (see RollbackDialog): the agent forgets the
-// turn and everything after it, and the files it changed since go back as they were.
+// turn and everything after it, and the files it changed since are restored.
 // While the agent works (disabled) it stays in its place, faded and inert, so the row
 // never shifts.
 //

@@ -7,8 +7,8 @@
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { RollbackPreview } from '@/lib/bridge';
 
-// What the dialog says while it waits to hear which files would go back, and to screen
-// readers while the rollback is under way.
+// What the dialog says while it waits to hear which files would be restored, and to
+// screen readers while the rollback is under way.
 const CHECKING = 'Checking which files this would restore…';
 const ROLLING_BACK = 'Rolling back…';
 
@@ -16,10 +16,11 @@ const ROLLING_BACK = 'Rolling back…';
 // which says what the rollback costs: the agent forgets the exchange and all after it,
 // rather than only hiding it. Once the main process has said what it would do to the
 // files (preview, undefined until then, while the Roll back button is disabled), it lists
-// the files that would go back as they were, or says why none can, and that they're left
-// as they are, so only the conversation goes back. Roll back calls onConfirm; while it's
-// under way (busy), the dialog stays, its buttons disabled, and when it couldn't happen,
-// it says why (error). Cancel, the ✕ or Escape close it through onOpenChange(false).
+// the files that would be restored, or says why none can be, and that they're left as
+// they are, so only the conversation is rolled back. Roll back calls onConfirm; while
+// it's under way (busy), the dialog stays, its buttons disabled, and when it couldn't
+// happen, it says why (error). Cancel, the ✕ or Escape close it through
+// onOpenChange(false).
 //
 // Its look (see ConfirmDialog for the dialog): "Roll back to this point?", a first line
 // in 12px near-black, medium, and under it, 4px down, the rest in 12px grey. The files

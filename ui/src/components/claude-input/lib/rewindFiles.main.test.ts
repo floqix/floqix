@@ -1,4 +1,4 @@
-// Tests for putting the files Claude changed back as they were (rewindFiles.main.ts).
+// Tests for restoring the files Claude changed (rewindFiles.main.ts).
 // npm test runs them.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

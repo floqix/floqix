@@ -1,5 +1,5 @@
-// Runs in the main process (see the top of main.ts): putting the files Claude changed
-// back as they were at a message of the conversation, for a rollback (see
+// Runs in the main process (see the top of main.ts): restoring the files Claude changed
+// to how they were at a message of the conversation, for a rollback (see
 // 'claude:rollback' in ClaudeInput.main.ts), from the file checkpoints claude keeps (see
 // ClaudeCommand.environment in claudeCommand.main.ts). It needs nothing of Electron's, so
 // the test beside it can load it.
@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { RollbackPreview } from '../../../lib/bridge.ts';
 import { OneOffClaude, type OneOffAnswer } from './oneOffClaude.main.ts';
 
-// What came of asking claude to put the files back: the files it changes, or would, by
+// What came of asking claude to restore the files: the files it changes, or would, by
 // their absolute paths (files), or why it can't (error).
 export type Rewind = { files: string[]; error?: undefined } | { error: string; files?: undefined };
 
@@ -27,7 +27,7 @@ export class RewindFiles {
   private static readonly NO_CHECKPOINT = 'No file checkpoint found for this message.';
   private static readonly CHECKPOINTS_OFF = 'File rewinding is not enabled.';
 
-  // Puts the files Claude changed in the session sessionId, in the folder cwd, back as
+  // Restores the files Claude changed in the session sessionId, in the folder cwd, to how
   // they were when claude took in the message with the ID messageId, as Claude Code's
   // rewind does in a terminal; or, with dryRun, only says which files that would change.
   // Resolves with what came of it (see Rewind).
@@ -56,8 +56,8 @@ export class RewindFiles {
   }
 
   // What came of the rewind, from what came of asking claude for it (asked; see
-  // OneOffAnswer): what claude's answer says (see rewindOf), or why it couldn't put the
-  // files back, such as a session that isn't there, in claude's words when it gave some.
+  // OneOffAnswer): what claude's answer says (see rewindOf), or why it couldn't restore
+  // the files, such as a session that isn't there, in claude's words when it gave some.
   private static outcomeOf(asked: OneOffAnswer): Rewind {
     switch (asked.kind) {
       case 'answered':
@@ -72,9 +72,9 @@ export class RewindFiles {
     }
   }
 
-  // What a rewind came to, from claude's answer to the request (reply): whether it can put
-  // the files back (canRewind), and why not (error); and for a dry run, the files it would
-  // change, by their absolute paths (filesChanged).
+  // What a rewind came to, from claude's answer to the request (reply): whether it can
+  // restore the files (canRewind), and why not (error); and for a dry run, the files it
+  // would change, by their absolute paths (filesChanged).
   static rewindOf(reply: unknown): Rewind {
     if (typeof reply !== 'object' || reply === null) return { error: "Claude couldn't restore the files." };
     if (!('canRewind' in reply) || reply.canRewind !== true) {

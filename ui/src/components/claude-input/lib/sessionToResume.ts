@@ -41,8 +41,9 @@ export class SessionToResume {
     return { sessionId: this.sessionId, forkFrom: this.forkFrom ?? undefined };
   }
 
-  // claude's ID for the session the conversation is in, whose checkpoints a rollback puts
-  // the files back from: its own, or while it has none, the one it starts from; or null.
+  // claude's ID for the session the conversation is in, whose checkpoints a rollback
+  // restores the files from: its own, or while it has none, the one it starts from; or
+  // null.
   latest() {
     return this.sessionId ?? this.forkFrom?.sessionId ?? null;
   }

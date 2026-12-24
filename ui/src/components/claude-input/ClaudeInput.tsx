@@ -180,9 +180,9 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
 // exchanges (see rollBack below): once you confirm (see RollbackDialog), the files Claude
-// changed since go back as they were, the chat drops the exchange and all after it, and
-// its next message goes on from claude's session as it was at the answer before it, in
-// a session of its own, as a fork's first message does (forkFrom).
+// changed since are restored, the chat drops the exchange and all after it, and its next
+// message goes on from claude's session as it was at the answer before it, in a session
+// of its own, as a fork's first message does (forkFrom).
 interface ClaudeInputProps {
   tabId: number;
   active?: boolean;

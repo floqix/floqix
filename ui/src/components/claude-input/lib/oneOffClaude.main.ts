@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a claude started for one control request, or a few, which it answers without
 // calling the model, such as for the model and effort level it works with and the models
-// it offers (see ModelSettings in modelSettings.main.ts) or to put files back as they were
-// (see RewindFiles in rewindFiles.main.ts). It's let end, as closing its stdin does, once
-// it has answered them all, and ended once it has had its time.
+// it offers (see ModelSettings in modelSettings.main.ts) or to restore files to how they
+// were (see RewindFiles in rewindFiles.main.ts). It's let end, as closing its stdin does,
+// once it has answered them all, and ended once it has had its time.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
