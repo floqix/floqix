@@ -4,7 +4,7 @@
 // pairing code where the app reads it as it first signs in, to check it reached that
 // computer and not something in its place, before it trusts the computer's key.
 // umask 077 has what it makes readable by the user alone, as sshd requires of ~/.ssh.
-export class HostLine {
+export class AccessLine {
   // The line, for the app's public key (appKey, as AppKey gives it: "ssh-ed25519 AAAA…
   // floqix-app") and a pairing code (see newCode).
   static of(appKey: string, code: string) {
