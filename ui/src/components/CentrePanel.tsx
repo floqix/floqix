@@ -32,7 +32,7 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
 // props after it, show the projects a task can be for (projects), and find the session that
 // works on a task, if one does, with sessionOf. A task's page has a button that opens the
-// chat of that session, through onOpenSession. Every tab in tabs has its own chat
+// chat of that session, through onOpenTab. Every tab in tabs has its own chat
 // (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes for
 // it is there when you go back. Each picks up its conversation where it was saved
 // (restored), works in its tab's folder (folderOf) on its host (hostOf), asks Claude to
@@ -75,7 +75,7 @@ interface CentrePanelProps {
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
-  onOpenSession: (id: number) => void;
+  onOpenTab: (id: number) => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   projectOf: (tab: Tab) => Project | undefined;
@@ -122,7 +122,7 @@ export function CentrePanel({
   onMoveTask,
   onDeleteTasks,
   onOpenTasks,
-  onOpenSession,
+  onOpenTab,
   restored,
   folderOf,
   projectOf,
@@ -262,7 +262,7 @@ export function CentrePanel({
                 session={sessionOf(openTask)}
                 projects={projects}
                 onChange={(changes) => onChangeTasks([openTask.id], changes)}
-                onOpenSession={onOpenSession}
+                onOpenSession={onOpenTab}
                 onBack={onOpenTasks}
               />
             </Profiler>
