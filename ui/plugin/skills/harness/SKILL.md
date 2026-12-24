@@ -26,7 +26,7 @@ When the user asks to see a design, a mockup, or a page or screen you made, don'
 - Once you change the page, report it again: the panel shows it as the file now is.
 - To show several designs, put them on one page, with a way to switch between them, or report a page for each.
 - In your answer, say that the preview is in the side panel, rather than giving a command to open it.
-- When the project's own instructions say how to show the user its UI, such as running the app on a page made for it, follow them: a preview is for a page you can write as a file.
+- When the project's own instructions say how to show the user its UI, such as running the app on a page made for it, follow them: a preview is for a page you can write, or have a bundler build, as one file.
 
 ## Getting the user's attention
 

@@ -16,6 +16,7 @@
     "start": "npm run build && electron .",
     "dev": "node scripts/dev.ts",
     "canary": "node scripts/dev.ts --instance=canary",
+    "build-review": "node scripts/check-text-styles.ts && node scripts/check-colors.ts && tsc -b && node scripts/build-review.ts",
     "test": "node --test \"src/**/*.test.ts\" \"scripts/**/*.test.ts\"",
     "typecheck": "tsc -b",
     "installers": "npm run build && electron-builder --publish never"

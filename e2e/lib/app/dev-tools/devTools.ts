@@ -31,10 +31,13 @@ export class DevTools {
   // as 127.0.0.1:9222, lists, or undefined while it lists none, as before the app has
   // opened its window.
   static async pageAt(address: string) {
-    const response = await fetch(`http://${address}/json/list`);
-    // As Chromium says the list is.
-    const targets = (await response.json()) as { type: string; webSocketDebuggerUrl: string }[];
-    return targets.find((each) => each.type === 'page')?.webSocketDebuggerUrl;
+    return DevTools.targetAt(address, 'page');
+  }
+
+  // The same of the page in a frame of the app's page, or undefined while there's none that
+  // runs in a process of its own, as a sandboxed one does.
+  static async frameAt(address: string) {
+    return DevTools.targetAt(address, 'iframe');
   }
 
   // Connects to the page whose webSocketDebuggerUrl is url (see pageAt).
@@ -85,6 +88,14 @@ export class DevTools {
 
   close() {
     this.socket.close();
+  }
+
+  // The WebSocket URL of the first target of the type given that Chromium lists.
+  private static async targetAt(address: string, type: 'page' | 'iframe') {
+    const response = await fetch(`http://${address}/json/list`);
+    // As Chromium says the list is.
+    const targets = (await response.json()) as { type: string; webSocketDebuggerUrl: string }[];
+    return targets.find((each) => each.type === type)?.webSocketDebuggerUrl;
   }
 
   private receive(data: unknown) {

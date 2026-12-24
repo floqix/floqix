@@ -127,6 +127,15 @@ export class App {
     await this.mouse.click(x, y, options);
   }
 
+  // Clicks at x and y in the page's frame, such as the one that shows a preview's page. The
+  // frame is sandboxed, so its page runs in a process of its own, where the page's own mouse
+  // doesn't reach while the app is hidden, so the frame's does it.
+  async clickInFrame(x: number, y: number) {
+    const frame = await this.process.connectToFrame();
+    await new Mouse(frame).click(x, y);
+    frame.close();
+  }
+
   // Points the mouse at what target points at, as to see its tooltip or the buttons it
   // shows on hover.
   async hover(target: Target) {
