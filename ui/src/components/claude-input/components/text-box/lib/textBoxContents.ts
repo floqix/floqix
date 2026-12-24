@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
 import { NextMessagePicks } from '@/components/claude-input/lib/nextMessagePicks';
 import type { ModelPick, PermissionMode } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
@@ -23,6 +24,9 @@ type Writing = { text: string; files: AttachedFile[] };
 // kept for the chat is what you set aside, as the queued message stays in the queue. An
 // edit ends when the box starts over, and leaves the message as it was.
 //
+// A message you sent that you stop before it goes, as while it waits for the session's turn
+// to run, comes back into the box, before what you've written since.
+//
 // One TextBoxContents is made by useTextBoxContents for the text box that calls it.
 export class TextBoxContents {
   // What's in the box, and what to tell when it changes.
@@ -32,36 +36,49 @@ export class TextBoxContents {
   // queued message the box holds.
   private draftBeforeEdit: Writing | null = null;
   private shownEdit: string | null = null;
+  // The ID of the last message that came back into the box, or null before the first.
+  private takenBackId: number | null;
 
   // A box with what its chat kept (kept), or empty, in the mode, and with the model and
-  // effort level, last picked.
-  constructor(kept: Draft | undefined) {
+  // effort level, last picked. What came back into it before is in there already
+  // (takenBackId).
+  constructor(kept: Draft | undefined, takenBackId: number | null) {
     this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
+    this.takenBackId = takenBackId;
   }
 
   // What's in the box of the chat of the tab with the ID tabId, made once for the text
   // box that calls it, which draws the box again each time it changes. editing is the
-  // queued message you're editing, or null, and onEditChange is called once an edit
-  // beginning or ending has swapped what the box holds.
-  static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void): TextBoxContents {
+  // queued message you're editing, or null, takenBack the last message that comes back into
+  // the box, or null, and onSwap is called once an edit beginning or ending, or a message
+  // coming back, has swapped what the box holds.
+  static useTextBoxContents(
+    tabId: number,
+    editing: QueuedMessage | null,
+    takenBack: TakenBackMessage | null,
+    onSwap: () => void,
+  ): TextBoxContents {
     // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();
     const made = useRef<TextBoxContents | null>(null);
-    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'));
+    made.current ??= new TextBoxContents(sessionStore.kept(tabId, 'draft'), takenBack?.id ?? null);
     const contents = made.current;
     const now = useSyncExternalStore(contents.subscribe, contents.current);
     const editingId = editing?.id ?? null;
 
-    // An edit beginning or ending swaps what the box holds. Only a change of edit does:
-    // the box runs this again each time its tab is shown, which must leave it as it is.
+    // An edit beginning or ending swaps what the box holds, and so does a message that comes
+    // back. Only a change of either does: the box runs this again each time its tab is
+    // shown, which must leave it as it is.
     useLayoutEffect(() => {
-      if (contents.swapFor(editing)) onEditChange();
-    }, [editingId]);
+      const swapped = contents.swapFor(editing);
+      const cameBack = contents.takeBack(takenBack);
+      if (swapped || cameBack) onSwap();
+    }, [editingId, takenBack?.id]);
 
     // Keeps what's in the box (see above): during an edit, what you set aside for it.
     useEffect(() => {
       sessionStore.keep(tabId, 'draft', contents.kept());
-    }, [now, editingId]);
+    }, [now, editingId, takenBack?.id]);
 
     return contents;
   }
@@ -151,6 +168,24 @@ export class TextBoxContents {
       this.draftBeforeEdit = null;
       this.change({ ...this.now, ...before });
     }
+    return true;
+  }
+
+  // Takes back a message you sent (message, or null for none), once: its text goes before
+  // what you've written since, with a blank line between, and its files before those
+  // attached, each file once. During an edit, they go with what you set aside for it. Says
+  // whether a message came back.
+  private takeBack(message: TakenBackMessage | null): boolean {
+    if (!message || message.id === this.takenBackId) return false;
+    this.takenBackId = message.id;
+    const since = this.draftBeforeEdit ?? this.now;
+    const files = [...MessageFiles.attached(message.files), ...since.files];
+    const writing: Writing = {
+      text: [message.text, since.text].filter((text) => text.trim() !== '').join('\n\n'),
+      files: files.filter((file, index) => files.findIndex((each) => each.path === file.path) === index),
+    };
+    if (this.draftBeforeEdit) this.draftBeforeEdit = writing;
+    else this.change({ ...this.now, ...writing });
     return true;
   }
 

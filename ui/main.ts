@@ -34,6 +34,7 @@ import './src/components/common/copy-button/CopyButton.main.ts';
 import './src/components/performance-monitor/PerformanceMonitor.main.ts';
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.main.ts';
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/AddHostStep.main.ts';
+import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/AddLinuxHostStep.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
 import './src/components/claude-input/modelSettings.main.ts';
 import './src/lib/sessionStore.main.ts';
@@ -89,7 +90,8 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 }
 
 // --review=<Name> opens the app on the design review in src/pages/<Name>/ in place of the
-// sessions, to show the user the options for a piece of UI (see src/pages/CLAUDE.md).
+// sessions, to check it as it's made: the user opens it as a preview (see "Design reviews"
+// in src/pages/CLAUDE.md).
 // The review keeps its own data folder, review inside the app's, so nothing it does,
 // such as a demo folding a sidebar section, reaches the app's own sessions, window or
 // settings.

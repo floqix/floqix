@@ -42,6 +42,13 @@
 // while you're away from the app, a notification from the system says so (see
 // notifications), and clicking it opens the tab, as a click on its row does.
 //
+// A project can have a limit on its concurrent sessions, as the user asked (see Project),
+// which you set in its settings (saveProjectSettings). So before a chat sends a message, or
+// your answer to what Claude asked, it asks whether its session may run (runOrWait). While
+// the project runs as many sessions as it may, the session waits its turn in line instead
+// (waiting; see ConcurrencyLimit), and its chat sends what waits once it may
+// (positionInLineOf).
+//
 // The Skills and Performance rows at the sidebar's foot open the Skills page and the
 // Performance page in the panel, in the chat's place (page), with no tab selected in the
 // sidebar, until you open a tab, start one or fork one, or a notification opens one. The
@@ -61,7 +68,9 @@
 // field as you pick it, and the name and description once you stop typing for a moment or
 // leave the field (see TaskText, in src/components/task-editor/lib/), so a key doesn't draw
 // every chat. The bar deletes the rows selected, and a row's menu its own (deleteTasks).
-// Deleting a project, or the host it's on, leaves its tasks in no project.
+// Dragging a row moves its task to another position (moveTask), and the tasks are kept in
+// the order you put them in, a new one after the others. Deleting a project, or the host
+// it's on, leaves its tasks in no project.
 //
 // New task, on the Tasks page, opens a page to write a task on in its place (page
 // 'new-task'), which ends in Create task, as the user picked in a design review. What you
@@ -98,8 +107,11 @@ import { IdSource } from '@/lib/idSource';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
+import { ConcurrencyLimit } from './concurrencyLimit';
 import { Notifications } from './notifications';
+import { TaskOrder } from './taskOrder';
 import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
 import type { Page } from '../../Sidebar';
@@ -260,17 +272,28 @@ export class Sessions {
     });
   };
 
+  // The project a tab is in, or undefined for a tab in none.
+  readonly projectOf = (tab: Tab) => {
+    return this.now.projects.find((project) => project.id === tab.projectId);
+  };
+
   // The folder a tab's chat works in: a fork's own, or its project's, or undefined for a
   // tab in no project, whose chat works where the app started.
   readonly folderOf = (tab: Tab) => {
-    return tab.folder ?? this.now.projects.find((project) => project.id === tab.projectId)?.path;
+    return tab.folder ?? this.projectOf(tab)?.path;
   };
 
   // The host a tab's chat runs on, as its project is on it, or undefined for the local
   // machine.
   readonly hostOf = (tab: Tab) => {
-    const hostId = this.now.projects.find((project) => project.id === tab.projectId)?.hostId;
+    const hostId = this.projectOf(tab)?.hostId;
     return hostId === undefined ? undefined : this.now.hosts.find((host) => host.id === hostId);
+  };
+
+  // Where a tab's session is in its project's line while it waits its turn to run (see
+  // ConcurrencyLimit), or undefined while it doesn't.
+  readonly positionInLineOf = (tab: Tab): PositionInLine | undefined => {
+    return this.concurrencyLimitOf(tab).positionOf(tab);
   };
 
   // The message a tab's chat asks Claude to pick up the tab's task with, as soon as Claude
@@ -369,10 +392,51 @@ export class Sessions {
     this.change({ tasks, tabs: this.withTabsOn(tasks.filter((task) => ids.includes(task.id) && task.status === 'todo')) });
   };
 
+  // The task you dragged, the one with the ID id, to the position of the one with the ID
+  // overId (see TaskOrder).
+  readonly moveTask = (id: number, overId: number) => {
+    this.change({ tasks: TaskOrder.withMoved(this.now.tasks, id, overId) });
+  };
+
   // The task of the tab whose ID is id is picked up, as the tab's chat has just asked Claude
   // to work on it (see taskPromptOf).
   readonly updatePickedUp = (id: number) => {
     this.change({ tasks: this.tasksAfter('picked-up', id) });
+  };
+
+  // Whether the session of the tab with the ID id may run now, with a message, or with your
+  // answer to what Claude asked (answered), as its chat asks before it sends either:
+  // always, unless its project runs as many sessions as it may (see ConcurrencyLimit). Then
+  // the session waits its turn in line, from now, or from when it joined it, and its chat
+  // asks again once it may run (see positionInLineOf). Once you've answered, the session no
+  // longer waits on you, whether it runs or waits, so one that runs counts again at once.
+  readonly runOrWait = (id: number, answered: boolean): boolean => {
+    const { tabs } = this.now;
+    const tab = tabs.find((each) => each.id === id);
+    if (!tab) return true;
+    const mayRun = this.concurrencyLimitOf(tab).mayRun(tab, answered);
+    if (mayRun ? !answered : tab.waiting?.answered === answered) return mayRun;
+    const waiting = mayRun ? undefined : { since: tab.waiting?.since ?? Date.now(), answered };
+    const changed = answered ? { ...tab, asking: false, waiting } : { ...tab, working: false, waiting };
+    this.change({
+      tabs: tabs.map((each) => (each === tab ? changed : each)),
+      ...(answered ? { tasks: this.tasksAfter('working', id) } : {}),
+    });
+    return mayRun;
+  };
+
+  // The session of the tab with the ID id leaves the line, as its chat has nothing that
+  // waits any more, or sends it without waiting.
+  readonly leaveLine = (id: number) => {
+    const { tabs } = this.now;
+    if (!tabs.some((tab) => tab.id === id && tab.waiting)) return;
+    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, waiting: undefined } : tab)) });
+  };
+
+  // You've stopped the session of the tab with the ID id while it waited its turn to pick
+  // its task up, which leaves the task without a status, as nothing picks it up now.
+  readonly updateStoppedWaiting = (id: number) => {
+    this.change({ tasks: this.tasksAfter('stopped-waiting', id) });
   };
 
   // The tasks with the IDs ids go. Deleting the one whose page is open goes back to the
@@ -460,26 +524,21 @@ export class Sessions {
   };
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
-  // from its Add a host ({ name, address, linux }), given back with its ID, for New project
-  // to pick it. A container the app has already, such as the local machine's when Add a
-  // container starts it again, stays the one it was, with its projects, and takes the line
-  // that reaches it now.
+  // from its Add a host ({ name, address, reach, linux }), given back with its ID, for New
+  // project to pick it. One the app has already stays the one it was, with its projects, and
+  // takes how the app reaches it now: a container, such as the local machine's when Add a
+  // container starts it again, or a Linux host, as when Add a host sets it up again.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
     const { hosts } = this.now;
-    const known = hosts.find((each) => each.reach !== undefined && reach !== undefined && HostLine.reachSame(each.reach, reach));
-    if (known) {
-      const host = { ...known, reach };
-      this.change({ hosts: hosts.map((each) => (each === known ? host : each)) });
-      return host;
-    }
+    const known = hosts.find((each) => (linux ? Sessions.isLinuxHostAt(each, address, linux.port) : Sessions.isContainerAt(each, reach)));
     const host: Host = {
-      id: this.hostIdSource.newId(),
+      id: known?.id ?? this.hostIdSource.newId(),
       name: Sessions.titleFrom(name),
       address: address.trim(),
       ...(reach && { reach }),
       ...(linux && { linux: { user: linux.user, port: linux.port } }),
     };
-    this.change({ hosts: [...hosts, host] });
+    this.change({ hosts: known ? hosts.map((each) => (each === known ? host : each)) : [...hosts, host] });
     return host;
   };
 
@@ -495,6 +554,19 @@ export class Sessions {
     if (!title) return;
     this.change({
       projects: this.now.projects.map((project) => (project.id === id ? { ...project, name: title } : project)),
+    });
+  };
+
+  // What you save in the settings of the project with the ID id: its name, and the most of
+  // its sessions that may run at the same time (maxConcurrentSessions), or undefined for any
+  // number. It applies at once: those in line run while there's room for them, and none that
+  // runs is stopped (see ConcurrencyLimit).
+  readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: Pick<Project, 'name' | 'maxConcurrentSessions'>) => {
+    const title = Sessions.titleFrom(name);
+    this.change({
+      projects: this.now.projects.map((project) =>
+        project.id === id ? { ...project, name: title || project.name, maxConcurrentSessions } : project,
+      ),
     });
   };
 
@@ -531,7 +603,9 @@ export class Sessions {
 
   // What Claude is doing in a tab, as its chat reports it: working from when you send it
   // a message (at) until it's done, through any queued messages (at, when its answer
-  // came), which leaves the tab unread unless you're in its chat (see above).
+  // came), which leaves the tab unread unless you're in its chat (see above). A message no
+  // longer waits its turn once Claude works on it, and nor does an answer once Claude is
+  // done, as when you stop it.
   readonly updateWorking = (id: number, working: boolean, at: number) => {
     const { tabs } = this.now;
     const openTabId = this.openTabId;
@@ -539,7 +613,10 @@ export class Sessions {
     this.change({
       tabs: tabs.map((tab) => {
         if (tab.id !== id) return tab;
-        return working ? { ...tab, working, lastMessageAt: at } : { ...tab, working, answeredAt: at, unseen: id !== openTabId };
+        const waiting = tab.waiting?.answered === working ? tab.waiting : undefined;
+        return working
+          ? { ...tab, working, waiting, lastMessageAt: at }
+          : { ...tab, working, waiting, answeredAt: at, unseen: id !== openTabId };
       }),
       tasks: this.tasksAfter(working ? 'working' : failed ? 'failed' : 'done', id),
     });
@@ -638,6 +715,14 @@ export class Sessions {
       tabs = [...tabs.map((each) => (each === had ? { ...each, taskId: undefined } : each)), { ...tab, title, renamed: true, taskId: task.id }];
     }
     return tabs;
+  }
+
+  // Which sessions of a tab's project may run now (see ConcurrencyLimit). In no project, a
+  // session always may.
+  private concurrencyLimitOf(tab: Tab) {
+    const project = this.projectOf(tab);
+    const tabs = project ? this.now.tabs.filter((each) => each.projectId === project.id) : [tab];
+    return new ConcurrencyLimit(tabs, project?.maxConcurrentSessions);
   }
 
   // The tasks, once event has happened in the tab whose ID is id (see TaskProgress).
@@ -785,6 +870,17 @@ export class Sessions {
     );
   }
 
+  // Whether host is a container that the app reaches where the line reach does (see
+  // HostLine).
+  private static isContainerAt(host: Host, reach: string | undefined) {
+    return !host.linux && host.reach !== undefined && reach !== undefined && HostLine.reachSame(host.reach, reach);
+  }
+
+  // Whether host is a Linux host whose SSH server is at address, on port.
+  private static isLinuxHostAt(host: Host, address: string, port: number) {
+    return host.linux?.port === port && host.address.toLowerCase() === address.trim().toLowerCase();
+  }
+
   // Whether something saved as a host is one: { id, name, address }, with reach, or for a
   // Linux host, linux: { user, port }.
   private static isHost(host: Host) {
@@ -820,12 +916,14 @@ export class Sessions {
   // reopens ending in an error starts marked failed, so its alert is there from the start
   // rather than popping in, as does one the app was closed on while Claude was at work
   // (cutShort, see RestoredChats.opened), which also starts unread, as the note saying so
-  // is new. Tabs saved before tabs kept unseen were unread while an answer had come since
-  // you last left them (seenAt). One still named as new tabs once were, such as Tab 3, is
-  // named as they are now, Session 3. A project on a host that's gone is gone too, and a
-  // tab or a task in a project that's gone is in none, as is the task you're writing
-  // (taskDraft), which is empty when none was saved. A task with neither a name nor a
-  // description is gone, as New task used to create one before you'd written any of it.
+  // is new. A tab whose session waited its turn is in line still, as it was, unless it was
+  // cut short, as an answer of yours that waits goes with what Claude asked. Tabs saved
+  // before tabs kept unseen were unread while an answer had come since you last left them
+  // (seenAt). One still named as new tabs once were, such as Tab 3, is named as they are
+  // now, Session 3. A project on a host that's gone is gone too, and a tab or a task in a
+  // project that's gone is in none, as is the task you're writing (taskDraft), which is
+  // empty when none was saved. A task with neither a name nor a description is gone, as New
+  // task used to create one before you'd written any of it.
   // One saved before tasks had a status, a priority and a time they were created has
   // neither a status nor a priority, and was created now. One at To do that no tab works
   // on, from before that had Claude pick it up, has no status either, so Claude doesn't
@@ -847,6 +945,7 @@ export class Sessions {
         projectId: tab.projectId != null && projectIds.has(tab.projectId) ? tab.projectId : null,
         failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
         unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
+        waiting: chat?.cutShort ? undefined : tab.waiting,
       };
     });
     const selectedId = saved && tabs.some((tab) => tab.id === saved.selectedId) ? saved.selectedId : tabs[0].id;

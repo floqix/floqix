@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): signing Claude in on each host the app
-// has (ClaudeSignIn), by the host's ID, as Add a container and a chat that finds Claude
-// signed out there ask. It answers what the page asks through window.hosts (see
+// has (ClaudeSignIn), by the host's ID, as Add a container, Add a host and a chat that finds
+// Claude signed out there ask. It answers what the page asks through window.hosts (see
 // preload.ts): where each sign-in has got to (signIns), checking one, signing in, and
 // giving claude the code its page showed; and it tells the page each time one moves on
 // ('hosts:sign-in'), for whatever shows it (see HostSignIns in hostSignIns.ts). A chat's

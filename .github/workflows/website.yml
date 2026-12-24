@@ -1,6 +1,7 @@
 # Publishes the website, site/, with GitHub Pages at https://floqix.com/ (see "Publishing"
-# in site/CLAUDE.md). It deploys only what the page loads: the notes and the images'
-# provenance files stay in the repository.
+# in site/CLAUDE.md). It deploys what the page loads, and host.sh, which the app's Add a host
+# has people run on their hosts: the notes and the images' provenance files stay in the
+# repository.
 name: website
 
 on:

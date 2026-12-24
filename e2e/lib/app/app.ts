@@ -33,10 +33,6 @@ export class App {
   // that's reloading is marked first (see reload), so it's never taken for the new one.
   private static readonly MOUNTED = `!window.e2eReloading && Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer$'))`;
 
-  // Resolves in the page once it has drawn a whole frame: the second it asks for starts
-  // only after the first has ended, with all that's done as a frame is drawn.
-  private static readonly FRAME_DRAWN = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))';
-
   private readonly process: AppProcess;
   private readonly page: DevTools;
   private readonly elements: PageElements;
@@ -131,6 +127,15 @@ export class App {
     await this.mouse.click(x, y, options);
   }
 
+  // Clicks at x and y in the page's frame, such as the one that shows a preview's page. The
+  // frame is sandboxed, so its page runs in a process of its own, where the page's own mouse
+  // doesn't reach while the app is hidden, so the frame's does it.
+  async clickInFrame(x: number, y: number) {
+    const frame = await this.process.connectToFrame();
+    await new Mouse(frame).click(x, y);
+    frame.close();
+  }
+
   // Points the mouse at what target points at, as to see its tooltip or the buttons it
   // shows on hover.
   async hover(target: Target) {
@@ -156,7 +161,7 @@ export class App {
   // where it will be.
   async resize(width: number, height: number) {
     await this.drawAt(width, height);
-    await this.until(`the page to draw at ${width} by ${height}`, `innerWidth === ${width} && innerHeight === ${height} && ${App.FRAME_DRAWN}`);
+    await this.until(`the page to draw at ${width} by ${height}`, `innerWidth === ${width} && innerHeight === ${height} && ${PageElements.FRAME_DRAWN}`);
   }
 
   // Types text into what has the focus, as one input, as a keyboard's input method does.

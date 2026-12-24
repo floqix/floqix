@@ -1,14 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Folder, FolderOff } from '@mynaui/icons-react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
-import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
-import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
-import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
-import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
-import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
+import { ItemReorder } from '@/components/common/lib/itemReorder';
+import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
+import { FieldCells } from './components/FieldCells';
 import { TaskMenu } from './components/TaskMenu';
 
 // How long after a task was created its row is new, in ms: as long as ArrivalGlow plays.
@@ -16,10 +13,15 @@ const NEW_FOR_MS = 1200;
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
 // them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
-// while it has none, which opens its page (onOpen), its project (from projects), its
-// status and its priority, each a cell you click to change it from a menu (onChange), as
-// Jira edits a field in its cell, the day it was created, and a ⋮ whose menu edits the
-// task, marks it as done or deletes it (TaskMenu, onDelete).
+// while it has none, which opens its page (onOpen), its other fields, most of which you
+// change in their cells (FieldCells, from projects, onChange), and a ⋮ whose menu edits the
+// task, marks it as done or deletes it (TaskMenu, onDelete). What you do is reported with
+// the task's ID.
+//
+// The row is dragged to another position in the ReorderList around it: press it anywhere
+// but on the checkbox, a cell that opens a menu or the ⋮, and move the pointer 8px, or
+// press Space on its name and move it with the arrow keys. A click on the name still opens
+// the task, as does Enter.
 //
 // The row of a task just created lights up once (ArrivalGlow), and its name takes the
 // focus, which brings the row into view, wherever sorting and grouping put it. While you
@@ -27,29 +29,37 @@ const NEW_FOR_MS = 1200;
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
-// the name in 13px medium near-black, underlined while you point at it, the cells in 12px
-// with their icons, and the ⋮ always showing. Each starts where its column header does
-// (see TaskColumns). A selected row keeps a 7% tint; pointing at another tints it 4%.
-// Where the table is narrower than 42rem, the ID and the day hide, their columns
-// narrowed to nothing (see ColumnLayout), and the status and the priority each show their
-// icon alone while their column is narrower than 72px, too narrow for a word beside it.
+// the name in 13px medium near-black, underlined while you point at it, and the ⋮ always
+// showing. Each starts where its column header does (see TaskColumns). A selected row keeps
+// a 7% tint; pointing at another tints it 4%. While the row can be dragged, the pointer over
+// it is an open hand, closing while pressed; while it's dragged, it's over the others at
+// 60%, keeps the look of a row you point at, and has the grip icon (ReorderGrip) in place
+// of the ⋮, as a session in the sidebar does. Where the table is narrower than 42rem, the
+// ID hides, its column narrowed to nothing (see ColumnLayout).
 interface TaskRowProps {
   task: Task;
   projects: Project[];
   selected: boolean;
-  onSelect: (selected: boolean) => void;
-  onOpen: () => void;
-  onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
-  onDelete: () => void;
+  onSelect: (id: number, selected: boolean) => void;
+  onOpen: (id: number) => void;
+  onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onDelete: (ids: number[]) => void;
 }
 
 export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, onDelete }: TaskRowProps) {
   const displayId = TaskFields.displayId(task);
-  const projectName = TaskFields.projectName(task.projectId, projects);
-  const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
-  const statusLabel = TaskFields.statusLabel(task.status);
-  const priorityLabel = TaskFields.priorityLabel(task.priority);
+  const { item, reordering, reorderable, handle } = ItemReorder.useItemReorder(task.id);
+  const { ref: dragRef, onPointerDown: startDrag, ...dragProps } = handle;
   const nameRef = useRef<HTMLButtonElement>(null);
+  // The name is both what takes the focus in a new row and where a drag from the keyboard
+  // starts.
+  const setNameRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      nameRef.current = node;
+      dragRef?.(node);
+    },
+    [dragRef],
+  );
   const [glowed, setGlowed] = useState(false);
   // The clock may have been set back since, which puts the task's time ahead of now.
   const isNew = !glowed && Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
@@ -58,94 +68,71 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
     if (isNew && document.activeElement === document.body) nameRef.current?.focus();
   }, [isNew]);
 
+  // A press on one of the row's other buttons is that button's. So is one in a menu or a
+  // dialog that the row opened, which reaches the row too, as React hands an event on to
+  // what drew the element, wherever on the page that is.
+  function handlePointerDown(event: PointerEvent<HTMLTableRowElement>) {
+    const pressed = event.target instanceof Element ? event.target : null;
+    if (!event.currentTarget.contains(pressed)) return;
+    const button = pressed?.closest('button');
+    if (button && button !== nameRef.current) return;
+    startDrag?.(event);
+  }
+
   function handleCheckedChange(state: boolean | 'indeterminate') {
-    onSelect(state === true);
+    onSelect(task.id, state === true);
   }
 
   function handleOpen() {
-    onOpen();
-  }
-
-  function handleProjectChange(projectId: number | null) {
-    onChange({ projectId });
-  }
-
-  function handleStatusChange(status: Task['status']) {
-    onChange({ status });
-  }
-
-  function handlePriorityChange(priority: Task['priority']) {
-    onChange({ priority });
-  }
-
-  function handleDelete() {
-    onDelete();
+    onOpen(task.id);
   }
 
   function handleGlowEnd() {
     setGlowed(true);
   }
 
-  // The glow goes once it has played, and only a row that has it is relative, for it to
-  // fill, as Chromium draws the lines around a selected row lighter when the row is.
+  // The row is relative only while it has the glow, which fills it and goes once it has
+  // played, or while it's dragged, to be over the others though under the column headers,
+  // as Chromium draws the lines around a selected row lighter when the row is.
   return (
     <tr
+      {...item}
+      onPointerDown={handlePointerDown}
       className={[
         'group/row h-10 border-b border-divider',
-        isNew ? 'relative' : '',
-        selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover',
+        isNew || reordering ? 'relative' : '',
+        reordering ? 'z-1 opacity-60' : '',
+        reorderable ? 'cursor-grab select-none active:cursor-grabbing' : '',
+        selected ? 'bg-interactive-active' : reordering ? 'bg-interactive-hover' : 'hover:bg-interactive-hover',
       ].join(' ')}
     >
       <td>
         {isNew && <ArrivalGlow onEnd={handleGlowEnd} />}
-        <span className={`flex justify-center ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
+        <span className={`flex justify-center ${selected || reordering ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      {/* A span in the cell clips the text, here and under Created, rather than the cell:
-          Chromium draws the line under a cell that clips its own text lighter than under
-          the rest of the row. */}
+      {/* A span in the cell clips the text, here and under Created (FieldCells), rather than
+          the cell: Chromium draws the line under a cell that clips its own text lighter than
+          under the rest of the row. */}
       <td className="pl-1.5 @max-2xl:invisible">
         <span className="block truncate text-small text-muted-foreground tabular-nums">{displayId}</span>
       </td>
       <td className="pr-3 pl-1.5">
         <button
-          ref={nameRef}
+          ref={setNameRef}
           type="button"
+          {...dragProps}
           onClick={handleOpen}
           className="block max-w-full cursor-pointer truncate text-left text-control font-medium text-foreground decoration-link-underline underline-offset-2 outline-none hover:underline focus-visible:underline"
         >
           {task.name.trim() || 'New task'}
         </button>
       </td>
-      <td>
-        <ProjectMenu label={`Project of ${displayId}: ${projectName}`} projects={projects} projectId={task.projectId} onChange={handleProjectChange}>
-          <ProjectIcon size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-          <span className="truncate">{projectName}</span>
-        </ProjectMenu>
-      </td>
-      <td>
-        <div className="@container">
-          <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
-            <StatusIcon status={task.status} />
-            <span className="truncate @max-[4.5rem]:hidden">{statusLabel}</span>
-          </StatusMenu>
-        </div>
-      </td>
-      <td>
-        <div className="@container">
-          <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
-            <PriorityIcon priority={task.priority} />
-            <span className="truncate @max-[4.5rem]:hidden">{priorityLabel}</span>
-          </PriorityMenu>
-        </div>
-      </td>
-      <td className="pl-1.5 @max-2xl:invisible">
-        <span className="block truncate text-small text-muted-foreground tabular-nums">{TaskFields.createdLabel(task)}</span>
-      </td>
+      <FieldCells task={task} projects={projects} onChange={onChange} />
       <td>
         <span className="flex justify-center">
-          <TaskMenu task={task} onEdit={handleOpen} onStatusChange={handleStatusChange} onDelete={handleDelete} />
+          {reordering ? <ReorderGrip /> : <TaskMenu task={task} onOpen={onOpen} onChange={onChange} onDelete={onDelete} />}
         </span>
       </td>
     </tr>

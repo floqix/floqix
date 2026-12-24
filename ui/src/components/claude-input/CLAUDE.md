@@ -22,6 +22,16 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 - While the session's container is offline, the container's row in the sidebar warns of it and a banner in the chat says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
 - A page that reloads while Claude works takes up what Claude does, and the app's own close of a claude idle for half an hour waits until nothing runs in the background, so it cuts nothing off: neither marks anything.
 
+## While a session waits its turn
+
+As the user asked, a project can have a limit on its concurrent sessions (see `src/components/project-settings-dialog/CLAUDE.md`). While as many of its sessions run as that allows, a session you send a message in waits its turn, and starts by itself once there's room, whether you've opened it or not. As the user asked, only a session that runs counts: one that's done, ran into a problem, or waits on you to allow something or to answer its questions, makes room. One whose command or subagent works on in the background still runs.
+
+- What you sent shows in the conversation as if Claude had it, over a row that says where the session is in line (see "WaitingRow" in `components/message-list/CLAUDE.md`). What you send after it is queued.
+- The line is first come, first served, but a session you've answered goes ahead of those with a message, as Claude is in the middle of its turn there. So your answer, such as Allow once, may wait too, and shows as given meanwhile. A denial goes at once, as it stops Claude.
+- A session that runs goes straight on from one queued message to the next. Lowering the limit stops none that run, but while more of them run than it allows, each waits its turn between two messages as well.
+- Stop, Escape and Ctrl+C take back what waits: your message goes back in the text box, with those queued after it. While it's your answer that waits, they stop Claude, as while it works.
+- A session that waits as the app closes waits on once it reopens, and runs when there's room. One that waited with your answer was cut off in the middle of its turn, and says so (see "When a session is cut off").
+
 ## What Claude made: artifacts
 
 As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/app-mcp-server/`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
@@ -59,6 +69,8 @@ Started with `--mock-claude`, every chat works with a mock claude that calls no 
 
 A chat in a project in the app's container, on a host, works with a claude there, in `/workspace` in the container, which the host server runs through the connection the app keeps to the container (see `src/lib/host-claude-cli/hostClaudeCli.main.ts`). As the user asked, what the chat shows calls it the container, never a host (see "Projects in a container" in `src/components/sidebar/components/projects-section/CLAUDE.md`). It works as a chat on the local machine does, and the host server keeps claude going while the connection drops, as when the local machine sleeps, so when the app reconnects, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on the local machine ends with the app, the app's claudes in a container end as it quits.
 
+A chat in a project on an SSH host, where Claude runs directly rather than in a container, works the same way, in the project's folder there. Claude there runs as the user, with their own settings, skills and MCP servers on that host, and what the chat shows calls it a host. Where that's root, a message in Bypass Permissions fails, saying so, as Claude Code doesn't allow it as root, and every other permission mode works.
+
 Claude there can't reach the local machine's files, so for now:
 
 - Only images go with a message, inside it: another file is rejected, saying so.
@@ -68,15 +80,16 @@ Claude there can't reach the local machine's files, so for now:
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
-Nor can the app read the container's files yet, so the side panel lists the pages Claude previews there, but can't show them.
+Nor can the app read the files there yet, so the side panel lists the pages Claude previews there, but can't show them.
 
-Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, Add a host and the same card make one when there's none.
 
 ## While the session's container is offline
 
 A chat in a container has a banner across its top while the app can't reach the container, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the container connects.
 
 - The banner names the container, as the chat has no top bar to name it.
+- A chat on an SSH host has it too. On one that was never set up, as New project could add a host before the app could set one up, it says so, with no Retry, which would do nothing, but that adding the host again, at the same address, sets it up, which keeps its projects.
 
 ## Asking you before Claude acts
 

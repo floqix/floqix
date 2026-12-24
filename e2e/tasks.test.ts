@@ -1,8 +1,9 @@
 // Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
-// shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task;
-// a row's cells, which change a task's status from a menu, and the ⋮ at its end, whose
-// menu edits the task, marks it as done or deletes it; the resize handles between the
-// column headers, which resize the columns; Group by; the bar that comes up for the rows
+// shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task,
+// which you drag into another order; the column headers, which sort the rows instead until
+// a third click, and the resize handles between them, which resize the columns; a row's
+// cells, which change a task's status from a menu, and the ⋮ at its end, whose menu edits
+// the task, marks it as done or deletes it; Group by; the bar that comes up for the rows
 // selected, which changes or deletes them; the last row, which adds tasks by name; New
 // task, which opens a page to write a task on, where nothing is a task until Create task,
 // which asks for a name first, and what you've written stays until you create it or
@@ -57,6 +58,13 @@ function taskRow(name: string) {
 // putting those two columns back to their default widths puts back the whole table.
 const RESIZE_HANDLE = { selector: '.cursor-col-resize', within: { selector: 'th', name: 'Project' } };
 const RESIZE_BY = { x: 30, y: 0 };
+
+// How far the tests drag the last of three rows, two rows up, which is to the top.
+const TO_THE_TOP = { x: 0, y: -80 };
+
+// Name's column header, which sorts the tasks by their names: neither from A to Z nor from
+// Z to A are they in the order they were created.
+const NAME_HEADER = { selector: 'th button', name: 'Name' };
 
 // The ⋮ at the end of T-1's row, and an item of the menu it opens, by its words.
 const ROW_MENU = { selector: 'button', name: 'Actions for T-1' };
@@ -259,6 +267,65 @@ test('the columns are as wide as you left them when the app starts again', { tim
   // Then
   // The page looks as it did once the columns were resized.
   Screenshots.check({ 'tasks-columns-resized': await again.screenshot() });
+});
+
+test("a task's row dragged into another position stays there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+
+  // When
+  await app.drag(taskName("Fix the shed's door"), TO_THE_TOP);
+
+  // Then
+  Screenshots.check({ 'tasks-moved': await app.screenshot() });
+});
+
+test('the tasks are in the order you dragged them into when the app starts again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = garden(t, GARDEN_TASKS);
+  const first = await tasksOn(folders);
+  await first.click(TASKS_ROW);
+  await first.drag(taskName("Fix the shed's door"), TO_THE_TOP);
+  await first.close();
+
+  // When
+  const again = await folders.startApp();
+  await again.click(TASKS_ROW);
+  await again.find(taskRow("Fix the shed's door"));
+
+  // Then
+  // The page looks as it did once the row was dragged.
+  Screenshots.check({ 'tasks-moved': await again.screenshot() });
+});
+
+test("a row can't be dragged while a column sorts the tasks, as the page says", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(NAME_HEADER);
+  await app.find({ selector: 'th[aria-sort="ascending"]', name: 'Name' });
+
+  // When
+  await app.drag(taskName('Water the new beds'), TO_THE_TOP);
+
+  // Then
+  Screenshots.check({ 'tasks-sorted': await app.screenshot() });
+});
+
+test('a third click on a column header puts the tasks back in your own order', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await showEveryColumn(app);
+  await app.click(NAME_HEADER);
+  await app.click(NAME_HEADER);
+  await app.find({ selector: 'th[aria-sort="descending"]', name: 'Name' });
+
+  // When
+  await app.click(NAME_HEADER);
+  await app.waitUntilGone({ selector: 'th[aria-sort]' });
+
+  // Then
+  // The page looks as it did when it opened.
+  Screenshots.check({ 'tasks-page': await app.screenshot() });
 });
 
 test("a task's status opens a menu of statuses in its cell", { timeout: TIMEOUT }, async (t) => {

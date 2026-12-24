@@ -6,11 +6,10 @@
 // Each tab's conversation is also kept here, as it is now, for a chat that starts over
 // while the app runs, such as when a change to its code is hot-reloaded under npm run dev
 // (see scripts/dev.ts): it takes up its conversation where it was (see keptChat), rather
-// than as the app opened. So is what else each chat has, its queued messages, which are
-// saved with its conversation too, and what's in its text box (see kept and keep). The
-// tabs need no such keeping, as the
-// page keeps them in one Sessions all along (see
-// src/components/sidebar/services/sessions/sessions.ts).
+// than as the app opened. So is what else each chat has, such as its queued messages,
+// which are saved with its conversation too, and what's in its text box (see kept and
+// keep). The tabs need no such keeping, as the page keeps them in one Sessions all along
+// (see src/components/sidebar/services/sessions/sessions.ts).
 //
 // One SessionStore keeps them for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads, reads the sessions with
@@ -26,7 +25,7 @@ import { RestoredChats } from './restoredChats';
 export class SessionStore {
   // What each chat keeps besides its conversation (see ChatUiState), by its name in
   // sessionStorage (see storageName).
-  private static readonly KEPT_KEYS: (keyof ChatUiState)[] = ['queue', 'draft', 'sidePanel', 'sidePanelTab'];
+  private static readonly KEPT_KEYS: (keyof ChatUiState)[] = ['queue', 'heldAnswers', 'draft', 'sidePanel', 'sidePanelTab'];
 
   // Hands the one SessionStore down from renderer.tsx to every part of the page. It holds
   // null outside it, where there's none.
@@ -70,7 +69,8 @@ export class SessionStore {
   // ID of the tab selected (selectedId), the IDs the next new tab, project, host and task
   // get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're writing
   // (taskDraft). Whether Claude is working in a tab, or asking you to allow something,
-  // isn't saved: none is when the app opens.
+  // isn't saved: none is when the app opens. That a tab's session waits its turn to run is
+  // saved, as it waits again then.
   saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, ...tab }) => tab);
     window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);

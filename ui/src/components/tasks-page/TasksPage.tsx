@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
+import { ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
@@ -26,9 +27,13 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
 // status and its priority, each changed in its cell (onChangeTasks), the day it was
 // created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
-// (onDeleteTasks). A click on a column header sorts the rows by it, and dragging the edge
-// between two resizes their columns (ColumnHeaders); Group by puts the rows under their
-// status or their project (GroupHeadingRow). Selecting rows brings up a bar that changes
+// (onDeleteTasks). The rows are in the order you drag them into (ReorderList, onMoveTask).
+// A click on a column header sorts them by it instead, and dragging the edge between two
+// resizes their columns (ColumnHeaders); Group by puts the rows under their status or their
+// project (GroupHeadingRow), each group with an order of its own, so a row is dragged only
+// among those under its heading. While a column sorts the rows, they can't be dragged, as
+// the column says what order they're in, until a third click on it puts them back in
+// yours. The line over the table says so. Selecting rows brings up a bar that changes
 // them all at once or deletes them (SelectionBar), and the last row creates tasks by
 // name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
 // one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
@@ -50,10 +55,11 @@ interface TasksPageProps {
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
 }
 
-export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask, onChangeTasks, onDeleteTasks }: TasksPageProps) {
+export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask, onChangeTasks, onMoveTask, onDeleteTasks }: TasksPageProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TaskSort | null>(null);
   const [grouping, setGrouping] = useState<Grouping>('none');
@@ -63,8 +69,19 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
   // The rows selected, of those shown, as the search may hide some.
   const selectedShown = shown.filter((task) => selected.includes(task.id)).map((task) => task.id);
 
+  // A task's name, for screen readers as it's dragged.
+  function nameOf(id: number) {
+    return tasks.find((task) => task.id === id)?.name.trim() || 'New task';
+  }
+
+  // A column header sorts the rows by its column, then the other way, then no more.
   function handleSort(column: SortColumn) {
-    setSort(sort?.column === column ? { column, ascending: !sort.ascending } : { column, ascending: true });
+    if (sort?.column !== column) setSort({ column, ascending: true });
+    else setSort(sort.ascending ? { column, ascending: false } : null);
+  }
+
+  function handleReorder(_ids: number[], id: number, overId: number) {
+    onMoveTask(id, overId);
   }
 
   function handleSelect(id: number, on: boolean) {
@@ -119,31 +136,44 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
             {GROUPINGS.find((each) => each.value === grouping)?.label}
             <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
           </FieldMenu>
-          <span className="ml-auto truncate text-caption text-passive">Click a task to edit it, or its project, status or priority to change it here.</span>
+          <span className="ml-auto truncate text-caption text-passive">
+            {sort
+              ? `Sorted by ${TaskColumns.labelOf(sort.column)}. To drag tasks, click ${TaskColumns.labelOf(sort.column)} until its arrow is gone.`
+              : 'Drag to reorder. Click a name, project, status or priority to edit it.'}
+          </span>
         </div>
       </div>
       <div className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
+            {/* The rows of a group are in a tbody of their own, which they're dragged within. */}
+            {TaskRows.grouped(shown, grouping, projects).map((group) => (
+              <Fragment key={group.key}>
+                {group.by !== 'none' && (
+                  <tbody>
+                    <GroupHeadingRow group={group} projects={projects} />
+                  </tbody>
+                )}
+                <ReorderList ids={group.tasks.map((task) => task.id)} nameOf={nameOf} disabled={sort !== null} onReorder={handleReorder}>
+                  <tbody>
+                    {group.tasks.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        projects={projects}
+                        selected={selectedShown.includes(task.id)}
+                        onSelect={handleSelect}
+                        onOpen={onOpenTask}
+                        onChange={onChangeTasks}
+                        onDelete={onDeleteTasks}
+                      />
+                    ))}
+                  </tbody>
+                </ReorderList>
+              </Fragment>
+            ))}
             <tbody>
-              {TaskRows.grouped(shown, grouping, projects).map((group) => (
-                <Fragment key={group.key}>
-                  {group.by !== 'none' && <GroupHeadingRow group={group} projects={projects} />}
-                  {group.tasks.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      projects={projects}
-                      selected={selectedShown.includes(task.id)}
-                      onSelect={(on) => handleSelect(task.id, on)}
-                      onOpen={() => onOpenTask(task.id)}
-                      onChange={(changes) => onChangeTasks([task.id], changes)}
-                      onDelete={() => onDeleteTasks([task.id])}
-                    />
-                  ))}
-                </Fragment>
-              ))}
               {query.trim() !== '' && shown.length === 0 && (
                 <tr>
                   <td colSpan={TaskColumns.SPAN}>

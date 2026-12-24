@@ -15,10 +15,20 @@
 //                               for the app to open: claude runs it as its browser, with
 //                               its process's name in HOST_SERVER_PROCESS (see
 //                               openedLink.ts)
+//   host-server run <program>   runs a program, with its arguments, in this one's place, with
+//                               the environment a terminal of the user's has
 //
-// The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
-// they're set, as the tests set them. The container leaves them to the defaults below.
+// On a Linux host, which runs the server itself rather than in the container, the command is
+// linux/floqix, which serves, connects, hands over a page and runs programs as above.
+//
+// The server listens at HOST_SERVER_SOCKET, keeps its records in HOST_SERVER_DATA, and gives
+// claude the program HOST_SERVER_BROWSER as its browser, when they're set, as the tests and
+// linux/floqix set them. The container leaves them to the defaults, below and in Processes.
+// HOST_SERVER_LOGIN, which linux/floqix sets too, has the server, and what it runs, take on
+// the environment of a terminal of the user's (see LoginEnvironment).
+import { spawn } from 'node:child_process';
 import net from 'node:net';
+import { LoginEnvironment } from './loginEnvironment.ts';
 import { OpenedLink } from './openedLink.ts';
 import { Pairing } from './pairing.ts';
 import { PipedInput } from './pipedInput.ts';
@@ -31,6 +41,8 @@ import { StopSignals } from './stopSignals.ts';
 
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
+const BROWSER = process.env.HOST_SERVER_BROWSER || undefined;
+const LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
 // What the server does goes to stderr, which docker logs shows.
 function log(message: string) {
@@ -42,7 +54,8 @@ function log(message: string) {
 // it runs the SSH server too, once a key has been authorized, and proves the pairing
 // codes that apps' commands left.
 async function serve() {
-  const processes = new Processes({ dataDir: DATA, log });
+  if (LOGIN) await LoginEnvironment.enter();
+  const processes = new Processes({ dataDir: DATA, browser: BROWSER, log });
   const server = await Server.listen(SOCKET, processes, log, new Pairing(DATA));
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
   const ssh = Ssh.start(DATA, log);
@@ -100,13 +113,27 @@ async function authorizeKey(text: string, code: string | undefined) {
   console.log(hostKey);
 }
 
+// Runs program with args, on this program's own stdin, stdout and stderr, and exits with
+// its exit code, or with 127, as a shell does, when there's no such program.
+async function run(program: string, args: string[]) {
+  if (LOGIN) await LoginEnvironment.enter();
+  const child = spawn(program, args, { stdio: 'inherit' });
+  child.once('error', (error) => {
+    log(error.message);
+    process.exitCode = 127;
+  });
+  child.once('exit', (code) => (process.exitCode = code ?? 1));
+}
+
 const [command = 'serve', ...rest] = process.argv.slice(2);
+const [program, ...programArgs] = rest;
 try {
   if (command === 'serve' && rest.length === 0) await serve();
   else if (command === 'connect' && rest.length === 0) connect();
   else if (command === 'setup') await Setup.run(rest.join(' '), process.env, await PipedInput.read(process.stdin));
   else if (command === 'authorize') await authorizeKey(rest.join(' '), process.env.FLOQIX_PAIRING);
   else if (command === 'open-link') await OpenedLink.handOver(SOCKET, process.env.HOST_SERVER_PROCESS ?? '', rest.join(' '));
+  else if (command === 'run' && program) await run(program, programArgs);
   else {
     log('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');
     process.exitCode = 2;

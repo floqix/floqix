@@ -176,7 +176,7 @@ test("says why when claude can't start, as in a folder that isn't on the host", 
   await Testing.waitFor(() => recording.ended !== undefined);
 
   // Then
-  assert.deepEqual(recording.errors, [`There's no folder at ${folder} in the container.`]);
+  assert.deepEqual(recording.errors, [`There's no folder at ${folder}.`]);
 });
 
 test('takes claude up again after the connection drops, and what was written while it was down goes once', async (t) => {

@@ -27,4 +27,9 @@ export class TaskColumns {
   // How many columns a row across the whole table spans, the checkbox's and the menu's
   // included.
   static readonly SPAN = TaskColumns.ALL.length + 2;
+
+  // The name in a column's header.
+  static labelOf(column: SortColumn) {
+    return TaskColumns.ALL.find((each) => each.column === column)?.label ?? '';
+  }
 }

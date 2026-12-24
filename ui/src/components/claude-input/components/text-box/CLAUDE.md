@@ -4,7 +4,7 @@ The box you type a message into, with the row of tools under it. It starts one l
 
 - As the user asked, it grows and scrolls as the message box of the Claude Code extension for VS Code does, with room for its scrollbar from the start.
 - Queueing and steering messages, with the send button's queue and steer states and editing a queued message in the box, are noted in `components/queued-messages/CLAUDE.md`.
-- The send button's Stop and Stopping states are part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
+- The send button's Stop and Stopping states are part of stopping Claude while it works, and while the session waits its turn, its Stop takes back what you sent. Both are noted in `src/components/claude-input/CLAUDE.md`.
 - While Claude waits on you to allow or deny something, the box gives its place to the card noted in `components/permission-prompt/CLAUDE.md`, and keeps what you were writing.
 - While Claude waits on your answer to the questions it asks you, which the conversation asks (see `QuestionStep`), the box stays, and what you send from it answers them in your own words.
 - While the chat can't send, as while its session's host is offline, its placeholder says when you can, and it keeps what you write but sends nothing.

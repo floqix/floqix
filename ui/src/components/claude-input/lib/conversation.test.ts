@@ -100,3 +100,25 @@ test("an empty answer before the run's last is left out, but not a stop, an erro
   // Then
   assert.deepEqual(left, [true, false, false, false]);
 });
+
+test("a message that waits for the session's turn shows at the end of the conversation, as sent", () => {
+  // Given
+  const messages = Conversation.withAnswer([sent('Sum up the notes')], answer('a', { reply: 'They are about a garden.' }));
+
+  // When
+  const shown = Conversation.withWaiting(messages, { text: 'And the dates', files: [], at: 5000 }, 4000);
+
+  // Then
+  assert.deepEqual(shown, [...messages, { role: 'user', text: 'And the dates', files: [], at: 5000 }]);
+});
+
+test('a message that waited before the chat opened is drawn in place, as the rest of the conversation is', () => {
+  // Given
+  const openedAt = 6000;
+
+  // When
+  const [message] = Conversation.withWaiting([], { text: 'And the dates', at: 5000 }, openedAt);
+
+  // Then
+  assert.deepEqual(message, { role: 'user', text: 'And the dates', at: 5000, restored: true });
+});

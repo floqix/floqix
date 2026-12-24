@@ -17,6 +17,11 @@ import { SlashCommand } from './slashCommand.ts';
 // message, and a message queued in another permission mode, or with another model or
 // effort level picked, or one you're editing, ends the batch before it: the messages
 // released after it go at once in a batch of their own.
+//
+// What goes next may have to wait for the session's turn to run, as its project runs as
+// many sessions as it may (see ConcurrencyLimit). It's one message from then on (inLine),
+// which the conversation shows rather than the queue, and stopping takes it back, with the
+// rest of the queue, for the text box (takenBack).
 export class QueueRelease {
   // What a message queued before the app could pick a model goes with: neither picked, so
   // Claude Code's settings choose, as they did then.
@@ -47,11 +52,29 @@ export class QueueRelease {
   // The one message that messages going together (going, from next) go as, in the
   // permission mode they share, with the model and effort level they share (pick).
   static joined(going: QueuedMessage[]) {
+    return { ...QueueRelease.together(going), permissionMode: going[0].permissionMode, pick: QueueRelease.pickOf(going[0]) };
+  }
+
+  // The queue (queue) once what goes next (going, from next) waits for the session's turn
+  // to run, from at (a Date.now() time): as the one message it goes as, at the front. When
+  // that waits already, it's the queue itself, so the chat doesn't render for nothing.
+  static inLine(queue: QueuedMessage[], going: QueuedMessage[], at: number): QueuedMessage[] {
+    const [first, ...others] = going;
+    if (first.sentAt !== undefined && others.length === 0) return queue;
+    return [{ id: first.id, ...QueueRelease.joined(going), sentAt: first.sentAt ?? at }, ...queue.slice(going.length)];
+  }
+
+  // The text and files of messages (messages) as one, for the text box to take back.
+  static takenBack(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
+    return QueueRelease.together(messages);
+  }
+
+  // The text of messages (messages) one after another, with a blank line between, and all
+  // their files.
+  private static together(messages: Pick<QueuedMessage, 'text' | 'files'>[]) {
     return {
-      text: going.map((message) => message.text).filter((text) => text !== '').join('\n\n'),
-      files: going.flatMap((message) => message.files),
-      permissionMode: going[0].permissionMode,
-      pick: QueueRelease.pickOf(going[0]),
+      text: messages.map((message) => message.text).filter((text) => text !== '').join('\n\n'),
+      files: messages.flatMap((message) => message.files),
     };
   }
 

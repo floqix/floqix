@@ -50,6 +50,12 @@ export class AppProcess {
     return DevTools.connect(page);
   }
 
+  // Connects to the page in the app's page's frame, such as a preview's, once there is one.
+  async connectToFrame() {
+    const frame = await Wait.until("the page in a frame of the app's page", async () => DevTools.frameAt(this.devToolsAddress() ?? ''), { app: this });
+    return DevTools.connect(frame);
+  }
+
   // What the app has printed so far.
   output() {
     return this.printed.join('');

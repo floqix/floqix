@@ -1,5 +1,6 @@
 // Tests for what a chat's queue sends next, one message at a time or, once stopping
-// Claude has released them, together (queueRelease.ts). npm test runs them.
+// Claude has released them, together, and how it waits for the session's turn to run
+// (queueRelease.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ModelPick, PermissionMode, SentFile } from '../../../lib/bridge.ts';
@@ -171,6 +172,70 @@ test('the message you are editing holds the queue, and goes with the rest once t
 
   // Then
   assert.deepEqual(turns, [['a'], [], ['b', 'c']]);
+});
+
+test("what goes next waits for the session's turn to run as the one message it goes as, before the rest", () => {
+  // Given
+  const later = queued('d', 'Later', { held: true });
+  const queue = [...releasedQueue(), later];
+
+  // When
+  const inLine = QueueRelease.inLine(queue, QueueRelease.next(queue, null), 5_000);
+
+  // Then
+  const first = {
+    id: 'a',
+    text: 'Fix the test\n\nThen the build\n\nAnd the notes',
+    files: [file('error.png'), file('notes.txt')],
+    permissionMode: 'auto',
+    pick: { model: null, effort: null },
+    sentAt: 5_000,
+  };
+  assert.deepEqual(inLine, [first, later]);
+});
+
+test("a message that waits for the session's turn already goes on waiting as it is", () => {
+  // Given
+  const queue: QueuedMessage[] = [{ ...queued('a', 'First', { held: true }), sentAt: 5_000 }, queued('b', 'Second')];
+
+  // When
+  const again = QueueRelease.inLine(queue, QueueRelease.next(queue, null), 9_000);
+
+  // Then
+  assert.equal(again, queue);
+});
+
+test("messages released with one that waits for the session's turn wait as one with it, from when it was sent", () => {
+  // Given
+  const queue: QueuedMessage[] = [{ ...queued('a', 'First'), sentAt: 5_000 }, queued('b', 'Second')];
+
+  // When
+  const inLine = QueueRelease.inLine(queue, QueueRelease.next(queue, null), 9_000);
+
+  // Then
+  assert.deepEqual(inLine, [{ id: 'a', text: 'First\n\nSecond', files: [], permissionMode: 'auto', pick: { model: null, effort: null }, sentAt: 5_000 }]);
+});
+
+test("a message that waits for the session's turn goes on its own, even before released ones", () => {
+  // Given
+  const queue: QueuedMessage[] = [{ ...queued('a', 'First', { held: true }), sentAt: 5_000 }, queued('b', 'Second'), queued('c', 'Third')];
+
+  // When
+  const going = next(queue);
+
+  // Then
+  assert.deepEqual(going, ['a']);
+});
+
+test('taking the queue back gives every message in it as one, with all their files', () => {
+  // Given
+  const queue = [queued('a', 'Fix the test', { files: [file('error.png')] }), queued('b', '/compact'), queued('c', 'Go on', { mode: 'manual', files: [file('notes.txt')] })];
+
+  // When
+  const takenBack = QueueRelease.takenBack(queue);
+
+  // Then
+  assert.deepEqual(takenBack, { text: 'Fix the test\n\n/compact\n\nGo on', files: [file('error.png'), file('notes.txt')] });
 });
 
 test('a stop releases every message waiting', () => {

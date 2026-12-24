@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Check } from '@mynaui/icons-react';
 import { StopKeys } from '@/components/claude-input/stopKeys';
-import type { AskedQuestion, PermissionRequest, SendResult } from '@/lib/bridge';
+import type { AskedQuestion, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult } from '@/lib/bridge';
 import { ChoiceList } from './components/choice-list/ChoiceList';
 import { AnswerSheet } from './lib/answerSheet';
 
@@ -29,6 +29,7 @@ interface QuestionCardProps {
   runId: string;
   request: PermissionRequest;
   questions: AskedQuestion[];
+  onAnswer: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
 }
 
 // The questions Claude asks you (questions, of request, in the run with the ID runId), in
@@ -47,13 +48,14 @@ interface QuestionCardProps {
 //
 // Once you've clicked into it, a number key picks that option, the one after the last
 // picking Other, Enter goes on, as Next does, and Escape or Ctrl+C skips. Your answers go
-// to claude through window.claude.answerQuestions, and Skip through
-// window.claude.answerPermission, and the card goes once claude has them; if they can't
-// go, as when claude no longer waits on them, the reason shows in red over the buttons.
+// to onAnswer, and Skip as a denial, and the card goes once claude has them, or once they
+// wait for the session's turn to run (see giveAnswer in ClaudeInput.tsx); if they can't go, as
+// when claude no longer waits on them, onAnswer resolves with the reason, which shows in
+// red over the buttons.
 //
 // Its look is a permission prompt's: the text box's own white box, its text 16px in from
 // its sides and 14px from its top and bottom.
-export function QuestionCard({ runId, request, questions }: QuestionCardProps) {
+export function QuestionCard({ runId, request, questions, onAnswer }: QuestionCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const sheet = AnswerSheet.useAnswerSheet(questions);
   // Whether an answer is on its way, and why the last one couldn't go.
@@ -63,20 +65,14 @@ export function QuestionCard({ runId, request, questions }: QuestionCardProps) {
   const asked = questions[shown];
   const answered = sheet.isAnswered(shown);
 
-  // Sends your answers to claude, or skips the questions (skip), and keeps the card busy
-  // until it goes, once claude has the answer.
+  // Hands on your answers, or skips the questions (skip), and keeps the card busy until it
+  // goes (see above).
   async function answer(skip: boolean) {
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    let result: SendResult;
-    try {
-      result = skip
-        ? await window.claude.answerPermission({ runId, requestId: request.id, decision: 'deny' })
-        : await window.claude.answerQuestions({ runId, requestId: request.id, answers: sheet.answers() });
-    } catch (caught) {
-      result = { error: caught instanceof Error ? caught.message : String(caught) };
-    }
+    const answered = { runId, requestId: request.id };
+    const result = await onAnswer(skip ? { ...answered, decision: 'deny' } : { ...answered, answers: sheet.answers() });
     if (result.error) {
       setError(result.error);
       setBusy(false);

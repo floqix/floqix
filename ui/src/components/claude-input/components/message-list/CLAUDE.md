@@ -13,6 +13,10 @@ On a line of its own, such as "Edited src\notes.txt +1 −1", with its diff unde
 - As the user asked, it shows a change as the Claude Code extension for VS Code does, open and in view. When the diff scrolls sideways, each added or removed line's band reaches as far as the longest line. An unchanged line drops its leading space, to line up with the changed ones, and the diff's scrollbar is thin and without a track, as the text box's is.
 - Also as the user asked, the line names the file by its path. A long path wraps, as the extension wraps one, but onto as many lines as it needs, where the extension stops at two, so the file's name always shows.
 
+## WaitingRow: what shows while the session waits its turn
+
+Where "Thinking" would be, the hourglass that the session's row in the sidebar has, where the session is in line and why it waits, such as "Next in line · Website runs at most 1 concurrent session". After them, Start now runs it at once, past the limit, and Change limit opens the project's settings on it. Once you've answered what Claude asked, it says "Next in line with your answer". When a session waits, and what for, is in "While a session waits its turn" in `src/components/claude-input/CLAUDE.md`.
+
 ## BackgroundCommandStep: each command Claude runs in the background
 
 On its own rather than in a run, its row as a command's row is drawn, and under it a line with its square: "Running in the background" with the last line it printed, or how it ended and after how long, such as "Exited 1 after 13s". It stays in view under "Worked for", as a subagent does, and the line opens the command's card (see `../command-card/CLAUDE.md`).

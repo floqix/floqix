@@ -34,7 +34,8 @@ It runs on the developer's local machine, beside their editor and terminal, and 
 - The installers aren't signed. Windows warns before running the installer (choose More info, then Run anyway), and won't run it at all where Smart App Control is on. macOS opens the app once it's allowed under System Settings → Privacy & Security. *(inferred, from `ui/CLAUDE.md`)*
 - It's in early development. It's built on Windows, and the end-to-end tests run on Windows, macOS and Linux. *(inferred)*
 - Features: sessions side by side, with which are working, which have answered and which are waiting for you, and a system notification when one needs you; every step in view, folding under "Worked for 12m" once Claude answers, with each changed file's diff and each subagent's timeline; Manual mode's question (deny, allow once, allow for the session, allow from now on) and the other permission modes (Accept Edits, Auto, Bypass Permissions, Don't Ask); fork and roll back; the agent map; the Skills page, with Claude given the skills installed in a chat's session; files pasted or dropped into a message; the context meter, model and effort level, a usage-limit warning, and Settings' Usage tab with how much of your plan is used; a Performance page. *(inferred, from the README)*
-- Not built yet: connecting to hosts (the host side is ready; in the app, hosts show as offline); tabs beside each chat for terminals and files; a board of sessions by status. *(inferred)*
+- In development, so off until it's turned on in Settings: running a project's sessions away from the app, in a container, on the local machine or a remote host, or directly on a Linux machine the app reaches over SSH, an SSH host. *(inferred, from the README)*
+- Not built yet: tabs beside each chat for terminals and files; a board of sessions by status. *(inferred)*
 - Name: the app, the repository and the GitHub organization are all Floqix now. The latest release, v1.1.0, came out before the rename, so its installers are still named `agentic-ide-1.1.0-…` and the app they install still says Agentic IDE until the next release. *(inferred, from the README and the release)*
 
 ## Brand Commitments
@@ -53,6 +54,6 @@ It runs on the developer's local machine, beside their editor and terminal, and 
 ## Product Principles
 
 1. Show the app working. Real screenshots, and the app shown in motion, carry the case; adjectives don't. *(user)*
-2. Say what's true today: early, unsigned installers, hosts not connected yet. A developer who finds an overclaim stops trusting the rest.
+2. Say what's true today: early, unsigned installers, containers and SSH hosts still in development. A developer who finds an overclaim stops trusting the rest.
 3. Speak to someone who already runs Claude Code. Don't explain what an AI agent is.
 4. The way to try it is always one step away: the download for your system, or the source.

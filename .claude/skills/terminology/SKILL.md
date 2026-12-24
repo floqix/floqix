@@ -106,6 +106,9 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | checkpoint | | The copy of the files that a rollback restores. |
 | restore | put back | What a rollback does with the files: "Claude couldn't restore the files". On the Skills page, Put back is what undoes removing an MCP server. |
 | queue, steer, stop | | What you do with a message while Claude works, and how you end the turn. |
+| concurrent sessions | parallel sessions, sessions at once | Sessions that run at the same time. |
+| concurrency limit; Unlimited | cap, quota, session limit | How many of a project's sessions may run at the same time, "Max 3 concurrent sessions", and what it says while there's no limit. |
+| wait its turn; next in line, 2nd in line | queued, pending, blocked | What a session does while as many of its project's run as may, and where it is then. The queue is a session's messages. |
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
 | connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
