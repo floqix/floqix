@@ -1,4 +1,4 @@
-import type { Empty, Signal } from '../protocol.ts';
+import type { Empty, PreviewPage, Signal } from '../protocol.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
@@ -36,6 +36,10 @@ export interface Requests {
   // the process waits (see BrowserLinks). Answers with the process's response, once it has
   // come.
   visit: { params: { process: string; url: string }; result: PageResponse };
+  // A page Claude made for you to look at, by its file, an absolute path on this host, as
+  // the file holds it now (see PreviewPages). A server from before it could read one
+  // rejects this as a method it doesn't have, which tells the app that it needs updating.
+  previewPage: { params: { file: string }; result: PreviewPage };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.

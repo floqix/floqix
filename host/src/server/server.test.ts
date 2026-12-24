@@ -556,3 +556,16 @@ test('rejects pair on a server that keeps no pairing codes', async (t) => {
   // Then
   assert.ok(rejected(response, /keeps no pairing codes/), JSON.stringify(response));
 });
+
+test('answers previewPage with the page in the file, as it holds it now', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const file = path.join(Testing.tempFolder(), 'pricing.html');
+  fs.writeFileSync(file, '<h1>Pricing</h1>');
+
+  // When
+  const response = await app.request('previewPage', { file });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { html: '<h1>Pricing</h1>' } });
+});

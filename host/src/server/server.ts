@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import { IncomingLines } from './incomingLines.ts';
+import { PreviewPages } from './previewPages.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Pairing } from '../pairing.ts';
 import type { Processes } from '../processes/processes.ts';
@@ -232,6 +233,13 @@ class Connection implements Listener {
       case 'visit':
         // The process answers in its own time, which the requests after this don't wait for.
         processes.visit(Connection.text(params, 'process'), Connection.text(params, 'url')).then(
+          (result) => this.reply({ id, result }),
+          (error: unknown) => this.replyFailure(id, method, error),
+        );
+        return;
+      case 'previewPage':
+        // Reading the page's file takes a moment, which the requests after this don't wait for.
+        PreviewPages.read(Connection.text(params, 'file')).then(
           (result) => this.reply({ id, result }),
           (error: unknown) => this.replyFailure(id, method, error),
         );
