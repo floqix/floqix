@@ -13,9 +13,9 @@ function report(args: unknown) {
   return { answer, reported };
 }
 
-// What Claude is told of a preview without a page's file as a whole path.
+// What Claude is told of a preview without a page's file as an absolute path.
 const NO_FILE =
-  "A preview needs its file: the page's HTML file, ending in .html or .htm, as a whole path, such as /home/me/project/mockups/pricing.html.";
+  "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/mockups/pricing.html.";
 
 // The reports Claude could get wrong, each with what it's told back.
 const WRONG = [
@@ -25,10 +25,10 @@ const WRONG = [
   [{ kind: 'commit', title: 'Fix it' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
   [{ kind: 'commit', sha: 'abc12' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
   [{ kind: 'commit', sha: 'HEAD~1' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
-  [{ kind: 'pull_request', title: 'Fix it' }, 'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
-  [{ kind: 'pull_request', url: 'file:///etc/passwd' }, 'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
-  [{ kind: 'pull_request', url: '128' }, 'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
-  [{ kind: 'commit', sha: 'abcdef0', folder: 'project' }, "folder must be the repository's folder as a whole path, such as /home/me/project."],
+  [{ kind: 'pull_request', title: 'Fix it' }, 'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
+  [{ kind: 'pull_request', url: 'file:///etc/passwd' }, 'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
+  [{ kind: 'pull_request', url: '128' }, 'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
+  [{ kind: 'commit', sha: 'abcdef0', folder: 'project' }, "folder must be the repository's folder as an absolute path, such as /home/me/project."],
   [{ kind: 'preview', title: 'Pricing page' }, NO_FILE],
   [{ kind: 'preview', file: 'mockups/pricing.html' }, NO_FILE],
   [{ kind: 'preview', file: '/home/me/project/mockups/pricing.md' }, NO_FILE],
@@ -69,7 +69,7 @@ test('Claude is told that what it reported shows in the side panel', () => {
   assert.deepEqual(answer, { text: 'Done: it shows in the side panel beside the chat.' });
 });
 
-test('a pull request Claude reports is handed on, with its number read from its address', () => {
+test('a pull request Claude reports is handed on, with its number read from its URL', () => {
   // When
   const { reported } = report({
     kind: 'pull_request',
@@ -122,7 +122,7 @@ test('a long title is cut short with an ellipsis, an emoji counting as one chara
   assert.equal(artifact?.title, `${'🙂'.repeat(299)}…`);
 });
 
-test("a folder is kept when it's a whole path, as Linux, macOS or Windows writes one", () => {
+test("a folder is kept when it's an absolute path, as Linux, macOS or Windows writes one", () => {
   // Given
   const folders = ['/workspace/project', 'C:\\Users\\me\\project', '\\\\server\\share\\project'];
 
@@ -152,7 +152,7 @@ test('a preview Claude reports is handed on, with its file and its title on one 
   assert.deepEqual(reported, expected);
 });
 
-test("a preview's file is kept when it's a whole path to a page, as Linux, macOS or Windows writes one, ending in .html or .htm in any case", () => {
+test("a preview's file is kept when it's an absolute path to a page, as Linux, macOS or Windows writes one, ending in .html or .htm in any case", () => {
   // Given
   const files = ['/workspace/project/mockup.html', 'C:\\Users\\me\\project\\mockup.HTM', '\\\\server\\share\\project\\mockup.Html'];
 

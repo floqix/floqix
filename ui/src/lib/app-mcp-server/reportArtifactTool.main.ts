@@ -19,7 +19,7 @@ export class ReportArtifactTool implements AppMcpTool {
 
   // What Claude reads of when and how to call the tool, which the Skills page shows too.
   static readonly DESCRIPTION =
-    "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, a pull request you opened, or a preview, a page you wrote as an HTML file for the user to look at, such as a mockup of a design. Call it once for each, right after git or gh says it's done, with the hash or the address it printed, or once you've written the page, with its file. To show the user a page, report it as a preview rather than opening it in a browser or a window yourself: they open it from the panel when they're ready. Calling it again for the same commit, pull request or file updates what the panel shows rather than adding another, and shows the page as the file now is. It changes nothing in the repository, on GitHub or in the file.";
+    "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, a pull request you opened, or a preview, a page you wrote as an HTML file for the user to look at, such as a mockup of a design. Call it once for each, right after git or gh says it's done, with the hash or the URL it printed, or once you've written the page, with its file. To show the user a page, report it as a preview rather than opening it in a browser or a window yourself: they open it from the panel when they're ready. Calling it again for the same commit, pull request or file updates what the panel shows rather than adding another, and shows the page as the file now is. It changes nothing in the repository, on GitHub or in the file.";
 
   // The tool, as the server gives it to claude: its name, what Claude reads of when and
   // how to call it (description), and what it takes (inputSchema), in JSON Schema. Only
@@ -48,12 +48,12 @@ export class ReportArtifactTool implements AppMcpTool {
         },
         url: {
           type: 'string',
-          description: 'For a pull request: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.',
+          description: 'For a pull request: its URL, as gh printed it, such as https://github.com/owner/repo/pull/42.',
         },
         file: {
           type: 'string',
           description:
-            "For a preview: the page's HTML file, as a whole path, such as /home/me/project/mockups/pricing.html. The panel shows that file alone, not the files beside it, so keep its styles, scripts and pictures in it, or take them from the web.",
+            "For a preview: the page's HTML file, as an absolute path, such as /home/me/project/mockups/pricing.html. The panel shows that file alone, not the files beside it, so keep its styles, scripts and pictures in it, or take them from the web.",
         },
         title: {
           type: 'string',
@@ -73,7 +73,7 @@ export class ReportArtifactTool implements AppMcpTool {
         },
         folder: {
           type: 'string',
-          description: "For a commit or a pull request: the repository's folder, as a whole path, when it isn't the folder you work in.",
+          description: "For a commit or a pull request: the repository's folder, as an absolute path, when it isn't the folder you work in.",
         },
       },
       required: ['kind'],
@@ -89,10 +89,10 @@ export class ReportArtifactTool implements AppMcpTool {
   private static readonly NO_SHA =
     'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.';
   private static readonly NO_URL =
-    'A pull request needs its url: its web address, as gh printed it, such as https://github.com/owner/repo/pull/42.';
+    'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.';
   private static readonly NO_FILE =
-    "A preview needs its file: the page's HTML file, ending in .html or .htm, as a whole path, such as /home/me/project/mockups/pricing.html.";
-  private static readonly NOT_A_FOLDER = "folder must be the repository's folder as a whole path, such as /home/me/project.";
+    "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/mockups/pricing.html.";
+  private static readonly NOT_A_FOLDER = "folder must be the repository's folder as an absolute path, such as /home/me/project.";
 
   // The end of a page's file's name: .html or .htm, in any case.
   private static readonly PAGE = /\.html?$/i;
@@ -101,7 +101,7 @@ export class ReportArtifactTool implements AppMcpTool {
   // cut short to 7 or more, as git prints it.
   private static readonly SHA = /^[0-9a-f]{7,64}$/;
 
-  // The number in a pull request's address: after pull/ on GitHub, merge_requests/ on
+  // The number in a pull request's URL: after pull/ on GitHub, merge_requests/ on
   // GitLab, pull-requests/ on Bitbucket and pullrequest/ on Azure DevOps.
   private static readonly NUMBER = /\/(?:pull|merge_requests|pull-requests|pullrequest)\/(\d+)(?:\/|$)/i;
 
@@ -136,16 +136,16 @@ export class ReportArtifactTool implements AppMcpTool {
   }
 
   // The artifact Claude reported (input), checked and tidied: a hash in lower case, a
-  // title on one line, a pull request's number read from its address, and a preview's
-  // file as a whole path to a page. Or what's wrong with it, in words for Claude. Fields
-  // that don't go with its kind are left out.
+  // title on one line, a pull request's number read from its URL, and a preview's file as
+  // an absolute path to a page. Or what's wrong with it, in words for Claude. Fields that
+  // don't go with its kind are left out.
   private static artifactOf(input: unknown): Artifact | string {
     if (typeof input !== 'object' || input === null || Array.isArray(input)) return ReportArtifactTool.NOT_AN_OBJECT;
     // The tool's arguments, as Claude wrote them: each field is checked below before use.
     const fields = input as Record<string, unknown>;
     const title = ReportArtifactTool.line(fields.title, ReportArtifactTool.TITLE_MAX);
     const branch = ReportArtifactTool.line(fields.branch, ReportArtifactTool.NAME_MAX);
-    const folder = ReportArtifactTool.wholePath(fields.folder);
+    const folder = ReportArtifactTool.absolutePath(fields.folder);
     if (fields.folder !== undefined && folder === undefined) return ReportArtifactTool.NOT_A_FOLDER;
 
     if (fields.kind === 'commit') {
@@ -154,7 +154,7 @@ export class ReportArtifactTool implements AppMcpTool {
       return { kind: 'commit', sha, ...(title && { title }), ...(branch && { branch }), ...(folder && { folder }) };
     }
     if (fields.kind === 'pull_request') {
-      const url = ReportArtifactTool.webAddress(fields.url);
+      const url = ReportArtifactTool.webUrl(fields.url);
       if (!url) return ReportArtifactTool.NO_URL;
       const number = ReportArtifactTool.numberOf(url);
       const base = ReportArtifactTool.line(fields.base, ReportArtifactTool.NAME_MAX);
@@ -188,26 +188,26 @@ export class ReportArtifactTool implements AppMcpTool {
     return characters.length > max ? `${characters.slice(0, max - 1).join('').trimEnd()}…` : first;
   }
 
-  // value as a whole path to a page, an HTML file, by the end of its name (see PAGE), or
-  // undefined when it isn't one (see wholePath).
+  // value as an absolute path to a page, an HTML file, by the end of its name (see PAGE),
+  // or undefined when it isn't one (see absolutePath).
   private static pageOf(value: unknown) {
-    const file = ReportArtifactTool.wholePath(value);
+    const file = ReportArtifactTool.absolutePath(value);
     return file && ReportArtifactTool.PAGE.test(file) ? file : undefined;
   }
 
-  // value as a whole path, without the spaces around it, or undefined when it isn't one.
-  // A path is taken as Linux, macOS and Windows write one, whatever the system the app
+  // value as an absolute path, without the spaces around it, or undefined when it isn't
+  // one. A path is taken as Linux, macOS and Windows write one, whatever the system the app
   // runs on, as claude may work on a host that runs another.
-  private static wholePath(value: unknown) {
+  private static absolutePath(value: unknown) {
     if (typeof value !== 'string') return undefined;
-    const whole = value.trim();
+    const file = value.trim();
     // replace, unlike test, starts afresh each time with CONTROL, which is global.
-    if (!whole || whole.length > ReportArtifactTool.PATH_MAX || whole.replace(ReportArtifactTool.CONTROL, '') !== whole) return undefined;
-    return path.posix.isAbsolute(whole) || path.win32.isAbsolute(whole) ? whole : undefined;
+    if (!file || file.length > ReportArtifactTool.PATH_MAX || file.replace(ReportArtifactTool.CONTROL, '') !== file) return undefined;
+    return path.posix.isAbsolute(file) || path.win32.isAbsolute(file) ? file : undefined;
   }
 
-  // value as a web address, http or https, or undefined when it isn't one.
-  private static webAddress(value: unknown) {
+  // value as a web page's URL, http or https, or undefined when it isn't one.
+  private static webUrl(value: unknown) {
     if (typeof value !== 'string') return undefined;
     try {
       const url = new URL(value.trim());
@@ -217,8 +217,8 @@ export class ReportArtifactTool implements AppMcpTool {
     }
   }
 
-  // A pull request's number, read from its address (url; see NUMBER), or undefined when
-  // the address has none.
+  // A pull request's number, read from its URL (url; see NUMBER), or undefined when the
+  // URL has none.
   private static numberOf(url: URL) {
     const digits = ReportArtifactTool.NUMBER.exec(url.pathname)?.[1];
     const number = digits === undefined ? NaN : Number(digits);

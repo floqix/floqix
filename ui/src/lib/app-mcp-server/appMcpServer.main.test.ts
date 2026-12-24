@@ -209,8 +209,8 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
 test('claude connects to the server and lists its tools, without calling the model', { timeout: 90_000 }, async (t) => {
   // Given
   const server = new AppMcpServer(() => {}, new MockSavedTabs().sessionTask());
-  // --strict-mcp-config keeps claude from starting the MCP servers of this computer's
-  // own settings, which the test has no business with.
+  // --strict-mcp-config keeps claude from starting the MCP servers in this
+  // machine's own settings, which the test has no business with.
   const child = ClaudeCommand.spawn([
     '-p',
     '--input-format',
