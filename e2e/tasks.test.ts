@@ -424,6 +424,24 @@ test('selecting rows brings up a bar, whose Priority changes them all', { timeou
   Screenshots.check({ 'tasks-selected': await app.screenshot() });
 });
 
+test('a click on a row and a Shift-click on another select the rows from one to the other', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(taskRow('Water the new beds'));
+
+  // When
+  await app.click(taskName('Find a compost supplier'), { modifiers: { shift: true } });
+  await app.find({ selector: '[role="checkbox"][aria-checked="true"]', name: 'Select T-2' });
+  await app.click({ selector: 'button', name: 'Set the priority of the selected tasks' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Urgent' });
+  await app.find({ selector: 'button', name: 'Priority of T-2: Urgent' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // Then
+  // The page looks as it does when the checkboxes select the same rows.
+  Screenshots.check({ 'tasks-selected': await app.screenshot() });
+});
+
 test("the bar's Delete asks before it deletes the tasks selected", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
