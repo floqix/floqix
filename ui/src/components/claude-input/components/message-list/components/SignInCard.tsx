@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import type { Host } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // What the conversation ends with when Claude isn't signed in on the chat's host (host), in
@@ -17,6 +18,10 @@ import { HostSignIns } from '@/services/hostSignIns';
 // has it. There's none when there's nothing to send again, as when Claude was signed out in
 // the middle of a turn.
 //
+// While the app can't reach the host, there's nothing to press: the card says that you can
+// sign in once it connects, as the text box says of sending. A sign-in that's under way
+// stays as it is, as it goes on once the app has reconnected.
+//
 // Its look is that of the card with Claude's questions: the text box's own white box, its
 // text 16px in from its sides and 14px from its top and bottom. It fades in over 150ms, and
 // an empty 28px row ends it, so the conversation ends the same distance above the text box
@@ -29,11 +34,15 @@ interface SignInCardProps {
 
 export function SignInCard({ host, restored = false, onSendAgain }: SignInCardProps) {
   const signIns = HostSignIns.useHostSignIns();
+  const connected = HostStatuses.useHostStatuses().statusOf(host.id) === 'connected';
   const sendAgainRef = useRef<HTMLButtonElement>(null);
   const state = signIns.stateOf(host.id);
   const signedIn = state?.step === 'signed-in';
+  const underWay = state !== undefined && state.step !== 'checking' && state.step !== 'signed-out';
+  const canSignIn = connected || underWay;
   const title = signedIn ? `Claude is signed in on ${host.name}` : `Sign Claude in on ${host.name}`;
-  const about = `Sign in on Claude's page in your browser${onSendAgain && !restored ? ', and your message goes again by itself.' : ' to go on.'}`;
+  let about = `Sign in on Claude's page in your browser${onSendAgain && !restored ? ', and your message goes again by itself.' : ' to go on.'}`;
+  if (!canSignIn) about = `You can sign in once ${host.name} connects.`;
 
   // A chat that has just reopened doesn't know yet whether Claude is signed in there.
   useEffect(() => {
@@ -55,11 +64,11 @@ export function SignInCard({ host, restored = false, onSendAgain }: SignInCardPr
         className={`flex flex-col gap-1 rounded-2xl border bg-card px-4 py-3.5 ${restored ? '' : 'animate-in duration-150 fade-in-0 motion-reduce:animate-none'}`}
       >
         <h3 className="text-title text-foreground">{title}</h3>
-        <ClaudeSignInPanel hostId={host.id} about={about} />
+        <ClaudeSignInPanel hostId={canSignIn ? host.id : undefined} about={about} />
         {signedIn && onSendAgain && (
           <div className="mt-1.5 flex">
-            <button ref={sendAgainRef} type="button" onClick={handleSendAgain} className={DIALOG_BUTTONS_SMALL.primary}>
-              Send your message again
+            <button ref={sendAgainRef} type="button" disabled={!connected} onClick={handleSendAgain} className={`${DIALOG_BUTTONS_SMALL.primary} max-w-full`}>
+              <span className="truncate">Send your message again</span>
             </button>
           </div>
         )}

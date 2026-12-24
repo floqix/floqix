@@ -28,6 +28,7 @@ In place of the error, a card that signs Claude in there, in your browser (see "
 - Signing in from one chat goes on in every chat that waits for it on the same host.
 - A chat that you reopen, or where Claude turns out to be signed in already, sends nothing by itself: the card has Send your message again.
 - Until then it counts as a turn that ended in an error: the session has its red alert, and its queue waits (see "When a session is cut off" in `src/components/claude-input/CLAUDE.md`).
+- While the container is offline, the card says that you can sign in once it connects, as the text box says of sending.
 
 ## TurnStopped: what a turn shows when you stopped Claude
 

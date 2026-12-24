@@ -23,7 +23,7 @@ import { CodeForm } from './components/CodeForm';
 // sign-in comes up, when asked to (focusOnArrival), so Enter goes on, but never from a
 // field you're typing in. It takes it too when the buttons come back after a sign-in that
 // didn't work, unless you've moved on to something else since. A screen reader hears the
-// line each time it changes.
+// line each time it changes. In a chat too narrow for a button, its words are cut short.
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;
@@ -74,12 +74,18 @@ export function ClaudeSignInPanel({
       {step === 'code' && <CodeForm onSubmit={handleCode} />}
       {step !== 'code' && step !== 'finishing' && step !== 'signed-in' && (
         <div className="flex flex-wrap gap-2">
-          <button ref={signInRef} type="button" disabled={waiting} onClick={handleSignIn} className={opened ? DIALOG_BUTTONS_SMALL.secondary : DIALOG_BUTTONS_SMALL.primary}>
-            {opened ? 'Open the page again' : 'Sign in with your browser'}
-            <ExternalLink size={13} aria-hidden="true" />
+          <button
+            ref={signInRef}
+            type="button"
+            disabled={waiting}
+            onClick={handleSignIn}
+            className={`${opened ? DIALOG_BUTTONS_SMALL.secondary : DIALOG_BUTTONS_SMALL.primary} max-w-full`}
+          >
+            <span className="truncate">{opened ? 'Open the page again' : 'Sign in with your browser'}</span>
+            <ExternalLink size={13} aria-hidden="true" className="shrink-0" />
           </button>
-          <button type="button" disabled={waiting} onClick={handleUseCode} className={DIALOG_BUTTONS_SMALL.secondary}>
-            Use a code instead
+          <button type="button" disabled={waiting} onClick={handleUseCode} className={`${DIALOG_BUTTONS_SMALL.secondary} max-w-full`}>
+            <span className="truncate">Use a code instead</span>
           </button>
         </div>
       )}
