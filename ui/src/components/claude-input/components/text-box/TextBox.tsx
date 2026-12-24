@@ -21,7 +21,7 @@ import { QueuedMessages } from './components/queued-messages/QueuedMessages';
 import { SteerMessage } from './components/queued-messages/steerMessage';
 import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
-import { UsageLimitSign } from './components/usage-limit-sign/UsageLimitSign';
+import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionCardFocus } from './lib/permissionCardFocus';
 import { RecentSend } from './lib/recentSend';
@@ -93,7 +93,7 @@ const DICTATION_HINTS = {
 // many run and their state (commands), through onOpenCommands (see CommandsPill), then
 // the pickers of the model Claude works with and its effort level (see ModelPicker and
 // EffortPicker), and then a warning while Claude Code warns of one of your plan's
-// limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
+// limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
 // The microphone beside the send button starts dictation (see MicButton), which the chat
 // keeps: while you dictate, a bar with the waveform of your voice takes the row's place
@@ -436,7 +436,7 @@ export function TextBox({
         />
         {/* The row under the text, 12px in from the box's corners: the message tools,
             the + and 2px on the context meter, the model and effort pickers and the
-            usage-limit sign, then the permission mode picker, the microphone and the
+            usage-limit indicator, then the permission mode picker, the microphone and the
             send button, 6px apart. It's a container, so the pickers take less room in a
             narrow one (see PickerButton), as beside an open preview, where their names
             fit only that way, and it says when something takes some of their room
@@ -453,7 +453,7 @@ export function TextBox({
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
             <ModelPicker model={pick.model} onChange={contents.setModel} />
             <EffortPicker model={pick.model} effort={pick.effort} onChange={contents.setEffort} />
-            <UsageLimitSign onOpenUsage={onOpenUsage} />
+            <UsageLimitIndicator onOpenUsage={onOpenUsage} />
           </div>
           <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
           {!dictating && <MicButton onDictate={handleDictate} />}

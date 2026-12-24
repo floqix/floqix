@@ -16,8 +16,8 @@ import { PagePerformance } from '@/services/page-performance/pagePerformance';
 // version of the app is out (UpdateBanner) and the one that says when your plan's limit
 // is reached (UsageLimitBanner). The tabs, and what the panel shows, are kept by
 // Sessions, which says how they behave, and the page hands them to both, with each
-// chat's conversation as the app last closed with it (saved). The usage-limit sign and
-// banner open Settings' Usage tab. React's Profiler times the sidebar for the
+// chat's conversation as the app last closed with it (saved). The usage-limit indicator
+// and banner open Settings' Usage tab. React's Profiler times the sidebar for the
 // Performance page (see recordRender), as the panel times its chats and pages.
 interface MainPageProps {
   saved: SavedSessions | undefined;

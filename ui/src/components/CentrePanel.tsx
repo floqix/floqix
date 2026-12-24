@@ -33,10 +33,10 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // (restored), works in its tab's folder (folderOf) on its host (hostOf), saves its
 // conversation as it changes, and reports on its tab, by the tab's ID, through
 // onTabMessage and the props after it. A chat's + menu can open the Skills page
-// (onOpenSkills; see AddMenu), and its usage-limit sign Settings' Usage tab (onOpenUsage;
-// see UsageLimitSign). A crash in a chat or a page takes only its own place (see
-// ErrorBoundary), and React's Profilers time each one for the Performance page (see
-// recordRender). Over them all, at the top of the panel, is what the page puts there
+// (onOpenSkills; see AddMenu), and its usage-limit indicator Settings' Usage tab
+// (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page takes only its own
+// place (see ErrorBoundary), and React's Profilers time each one for the Performance page
+// (see recordRender). Over them all, at the top of the panel, is what the page puts there
 // (banner), such as the banner that says a newer version of the app is out (see
 // UpdateBanner), which moves them down while it shows.
 //

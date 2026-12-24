@@ -301,7 +301,7 @@
   /* The red: what failed or went wrong, and deleting. The alert on a tab whose run
      failed, "The agent ran into a problem", a failed step or subagent, lines a change took away,
      a field that's wrong, Delete in a menu, a dialog's red button, and the context
-     meter and usage-limit sign once full. */
+     meter and usage-limit indicator once full. */
   --color-destructive: #9d0006;
 
   /* The working blue: the spinner of a tab whose agent is working. The glow of a
@@ -321,14 +321,14 @@
      In this repo: src/components/claude-input/components/text-box/components/permission-mode-picker/components/BypassPermissionsOption.tsx. */
   --color-warning-muted: color-mix(in oklab, var(--color-warning) 80%, transparent);
 
-  /* Amber, for a limit coming up: the context meter past 70%, the usage-limit sign
+  /* Amber, for a limit coming up: the context meter past 70%, the usage-limit indicator
      before the limit, and the warning beside the highest effort level. */
   --color-caution: #d97706;
 
-  /* The heading of the usage-limit sign's tooltip, the amber or, once the limit is
-     reached, the red, with 20% of near-black; and the line of a step of a host's setup
+  /* The heading of the usage-limit indicator's tooltip, the amber or, once the limit
+     is reached, the red, with 20% of near-black; and the line of a step of a host's setup
      that ended with a warning, or failed.
-     In this repo: src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/components/SetupStepRow.tsx. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));

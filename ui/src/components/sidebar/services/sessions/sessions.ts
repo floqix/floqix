@@ -46,7 +46,7 @@
 // Performance page in the panel, in the chat's place (page), with no tab selected in the
 // sidebar, until you open a tab, start one or fork one, or a notification opens one. The
 // chats stay open behind them. The Settings row opens the Settings page as it does, on
-// its Updates tab, the usage-limit sign and banner open it on its Usage tab
+// its Updates tab, the usage-limit indicator and banner open it on its Usage tab
 // (openSettings), and the tab it shows (settingsTab) stays through a reload.
 //
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
@@ -326,8 +326,8 @@ export class Sessions {
     this.change(openTaskId !== null && ids.includes(openTaskId) ? { tasks, page: 'tasks' } : { tasks });
   };
 
-  // Opens the Settings page on one of its tabs (tab), as the usage-limit sign opens its
-  // Usage tab, or as you pick one of its tabs.
+  // Opens the Settings page on one of its tabs (tab), as the usage-limit indicator opens
+  // its Usage tab, or as you pick one of its tabs.
   readonly openSettings = (tab: SettingsTab) => {
     this.change({ page: 'settings', settingsTab: tab });
   };

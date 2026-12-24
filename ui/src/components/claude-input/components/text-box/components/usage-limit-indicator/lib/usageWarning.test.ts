@@ -1,5 +1,5 @@
-// Tests for what the usage-limit sign says of your plan's limits (usageWarning.ts). npm
-// test runs them.
+// Tests for what the usage-limit indicator says of your plan's limits (usageWarning.ts).
+// npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PlanLimit } from '../../../../../../../lib/bridge.ts';

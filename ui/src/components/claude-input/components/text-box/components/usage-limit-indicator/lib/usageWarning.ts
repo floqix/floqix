@@ -1,4 +1,4 @@
-// Adapted from the reference design's usage-limit sign; see THIRD_PARTY_NOTICES.md.
+// Adapted from the reference design's usage-limit indicator; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: reading the limits from claude's own reports (see
 // UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
 // showing only while Claude Code warns of one, naming it, and leaving out the second slot
@@ -9,26 +9,27 @@
 import type { PlanLimit, PlanUsage } from '../../../../../../../lib/bridge.ts';
 import { PlanLimitWords } from '../../../../../../../lib/planLimitWords.ts';
 
-// What the sign says (see UsageWarning.of).
-type SignWords = { shown: boolean; state: PlanLimit['state']; label: string; detail: string; resets?: string };
+// What the indicator says (see UsageWarning.of).
+type IndicatorWords = { shown: boolean; state: PlanLimit['state']; label: string; detail: string; resets?: string };
 
-// What the usage-limit sign under the text box (see UsageLimitSign) says of your plan's
-// limits (see AccountUsage).
+// What the usage-limit indicator under the text box (see UsageLimitIndicator) says of
+// your plan's limits (see AccountUsage).
 export class UsageWarning {
-  // How pressing each state a limit can be in is, so the sign speaks of the most pressing:
-  // reached, then reached with usage credits paying, then near.
+  // How pressing each state a limit can be in is, so the indicator speaks of the most
+  // pressing: reached, then reached with usage credits paying, then near.
   private static readonly PRESSING: Record<PlanLimit['state'], number> = { reached: 3, credits: 2, nearing: 1, normal: 0 };
 
-  // What the sign says while Claude Code warns of no limit: nothing, as it doesn't show.
-  private static readonly NONE: SignWords = { shown: false, state: 'normal', label: '', detail: '' };
+  // What the indicator says while Claude Code warns of no limit: nothing, as it doesn't
+  // show.
+  private static readonly NONE: IndicatorWords = { shown: false, state: 'normal', label: '', detail: '' };
 
-  // What the sign says of a reading (usage) at a time (now, a Date.now() time), from the
-  // limit Claude Code warns of that hasn't reset yet, the most pressing when it warns of
-  // more than one: whether it shows (shown), only while there's such a limit; its state;
-  // its heading (label), such as "Approaching your weekly limit"; its detail, such as
-  // "84% used · resets in 1d 22h"; and how long until the limit resets (resets), when
+  // What the indicator says of a reading (usage) at a time (now, a Date.now() time), from
+  // the limit Claude Code warns of that hasn't reset yet, the most pressing when it warns
+  // of more than one: whether it shows (shown), only while there's such a limit; its
+  // state; its heading (label), such as "Approaching your weekly limit"; its detail, such
+  // as "84% used · resets in 1d 22h"; and how long until the limit resets (resets), when
   // claude said when it does.
-  static of(usage: PlanUsage | undefined, now: number): SignWords {
+  static of(usage: PlanUsage | undefined, now: number): IndicatorWords {
     const limit = UsageWarning.warnedOf(usage, now);
     if (!limit) return UsageWarning.NONE;
     const resets = limit.resetsAt ? PlanLimitWords.timeLeft(limit.resetsAt, now) : undefined;
@@ -50,7 +51,7 @@ export class UsageWarning {
     return pressing > 0 || (pressing === 0 && (limit.resetsAt ?? 0) > (than.resetsAt ?? 0));
   }
 
-  // The sign's heading for a limit: that it's near, that it's reached, or that usage
+  // The indicator's heading for a limit: that it's near, that it's reached, or that usage
   // credits pay for what's used past it.
   private static labelOf(limit: PlanLimit) {
     if (limit.state === 'reached') return `${PlanLimitWords.name(limit.window)} reached`;

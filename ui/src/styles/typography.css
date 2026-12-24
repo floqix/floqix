@@ -203,7 +203,7 @@
      - status pills, such as a session's state (semibold)
      - details in a tooltip, such as how much of the usage limit is used
      In this repo:
-     src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      (how much of the usage limit is used and when it resets, in its tooltip,
      with tabular-nums). */
   --text-detail: 11.5px;
@@ -251,7 +251,7 @@
      (a tab's tooltip),
      src/components/claude-input/components/text-box/components/context-meter/ContextMeter.tsx
      (its tooltip, headed in font-medium, the counts in tabular-nums),
-     src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      (its tooltip, headed in font-medium),
      src/components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.tsx
      ("Show more" and "Show less"),
