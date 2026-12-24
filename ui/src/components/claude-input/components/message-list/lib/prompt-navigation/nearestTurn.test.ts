@@ -23,9 +23,9 @@ test('the nearest message above is the last one that has scrolled out of view', 
   assert.equal(above, 1);
 });
 
-test('a message still partly in view is not above it', () => {
+test('a message whose last line you can still read is not above', () => {
   // Given
-  const top = 720;
+  const top = 714;
 
   // When
   const above = NearestTurn.above(PLACES, top);
@@ -34,9 +34,9 @@ test('a message still partly in view is not above it', () => {
   assert.equal(above, 0);
 });
 
-test("a message of which only what the list's edge fades out is left counts as out of view", () => {
+test("a message whose last line the list's edge has cut off counts as out of view", () => {
   // Given
-  const top = 730;
+  const top = 716;
 
   // When
   const above = NearestTurn.above(PLACES, top);
