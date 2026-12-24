@@ -9,13 +9,13 @@ FROM debian:trixie-slim
 # https://code.claude.com/docs/en/setup#install-with-linux-package-managers.
 # tini, the container's first process, passes docker stop's signal on to the host server,
 # which ends each claude before it goes, and reaps the processes that claude's commands
-# leave behind. libatomic1 is for Node (see below). openssh-server is the container's own
-# SSH server, through which the app reaches the host server from another machine (see
-# sshd_config): its package generates host keys as it installs, which are removed, as the
-# server generates its own in the floqix-server volume, and every container from the image
-# would share them.
+# leave behind. libatomic1 is for Node, and sudo for Claude to install more with (see below
+# for both). openssh-server is the container's own SSH server, through which the app reaches
+# the host server from another machine (see sshd_config): its package generates host keys
+# as it installs, which are removed, as the server generates its own in the floqix-server
+# volume, and every container from the image would share them.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git gpg libatomic1 openssh-server tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl git gpg libatomic1 openssh-server sudo tini \
     && rm -f /etc/ssh/ssh_host_* \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://downloads.claude.ai/keys/claude-code.asc -o /etc/apt/keyrings/claude-code.asc \
@@ -37,7 +37,7 @@ COPY --from=node:26-trixie-slim /usr/local/bin/node /usr/local/bin/node
 
 # Claude Code deletes a session's history 30 days after its last use, and a session on a
 # host can wait longer than that to be picked up again, so keep it ten years. A managed
-# settings file applies to every claude in the container, and claude can't change it.
+# settings file applies to every claude in the container, whatever its own settings say.
 RUN install -d /etc/claude-code \
     && echo '{ "cleanupPeriodDays": 3650 }' > /etc/claude-code/managed-settings.json
 
@@ -52,6 +52,21 @@ RUN install -d /etc/claude-code \
 # .claude.json in it too. LANG has the commands claude runs read and write UTF-8.
 RUN useradd --create-home --shell /bin/bash --uid 1000 claude \
     && install -d -o claude -g claude /home/claude/.claude /workspace /var/lib/host-server
+
+# As the user asked, Claude can install what a project needs: with sudo, the claude user
+# runs any command as root, without a password, as it has none. That's root in the
+# container alone, which has neither Docker's socket nor any right on the host that Docker
+# doesn't give every container. A managed CLAUDE.md, which Claude Code loads in each
+# session, tells every claude in the container, which would otherwise have to find out.
+RUN echo 'claude ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/claude \
+    && chmod 0440 /etc/sudoers.d/claude \
+    && printf '%s\n' \
+        '# The container you work in' \
+        '' \
+        '- You run as the user `claude`, which can run any command as root with `sudo`, without a password.' \
+        '- Install what you need, such as a package with `sudo apt-get update && sudo apt-get install -y <package>`.' \
+        '- Anything installed outside `/home/claude` and `/workspace` is gone once the container is recreated.' \
+        > /etc/claude-code/CLAUDE.md
 
 # The host server, as the host-server command: host-server serves, as the container's
 # main program, under tini, and host-server connect is how the app reaches it, through

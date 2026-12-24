@@ -268,11 +268,11 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
   await app.click('Permission mode: Manual');
   await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', name: /^Accept Edits/ });
   await app.send('Tidy the notes');
-  await app.find('I have the plans, the rota and the list of beds.');
 
   // When
+  // Before Claude has answered, so the session it answers in is marked unread in every run.
   await app.click('New session');
-  await app.find('Session 2');
+  await app.find({ name: /^Sessions, 1 unread$/ });
 
   // Then
   Screenshots.check({ 'text-box-mode-kept': await app.screenshot() });

@@ -1,5 +1,6 @@
 import { Refresh, WifiOff } from '@mynaui/icons-react';
 import type { Host, HostStatus } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
 
 // The small grey button: 28px tall, 10px in at the sides, 12px text, with the dialog
 // buttons' fill, edge and shading (see Dialog). Kept whole for Tailwind to find.
@@ -10,7 +11,8 @@ const SMALL_BUTTON =
 // (host, while status says so): "build-box is offline", then, once the chat has a
 // conversation (saved), that what's below is the copy the app saved, and Retry, which
 // tries to reach the host again (onRetry) and says Connecting while it does. Pointing at
-// the name says more.
+// the name says more. For a Linux host that was never set up (see HostStatuses.neverSetUp),
+// it says so, and to add it again, in place of a Retry that would do nothing.
 //
 // Its look: on white, with the hairline under it, 16px in at the sides and 8px from top
 // and bottom, in 12px text: a 13px wifi-off and the words in the orange of what needs a
@@ -24,6 +26,10 @@ interface HostOfflineBannerProps {
 }
 
 export function HostOfflineBanner({ host, status, saved, onRetry }: HostOfflineBannerProps) {
+  const notSetUp = HostStatuses.neverSetUp(host);
+  let note = saved ? 'Showing the copy saved here' : undefined;
+  if (notSetUp) note = 'Add it again from New project, at the same address';
+
   function handleRetry() {
     onRetry();
   }
@@ -35,19 +41,22 @@ export function HostOfflineBanner({ host, status, saved, onRetry }: HostOfflineB
         title={`The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. You can read this chat, and send once ${host.name} connects.`}
       >
         <WifiOff size={13} aria-hidden="true" className="shrink-0" />
-        {host.name} is offline
+        {host.name}
+        {notSetUp ? " hasn't been set up" : ' is offline'}
       </span>
-      {saved && <span className="min-w-0 truncate text-muted-foreground">· Showing the copy saved here</span>}
-      <button type="button" disabled={status === 'connecting'} onClick={handleRetry} className={SMALL_BUTTON}>
-        {status === 'connecting' ? (
-          'Connecting'
-        ) : (
-          <>
-            <Refresh size={14} aria-hidden="true" />
-            Retry
-          </>
-        )}
-      </button>
+      {note !== undefined && <span className="min-w-0 truncate text-muted-foreground">· {note}</span>}
+      {!notSetUp && (
+        <button type="button" disabled={status === 'connecting'} onClick={handleRetry} className={SMALL_BUTTON}>
+          {status === 'connecting' ? (
+            'Connecting'
+          ) : (
+            <>
+              <Refresh size={14} aria-hidden="true" />
+              Retry
+            </>
+          )}
+        </button>
+      )}
     </div>
   );
 }

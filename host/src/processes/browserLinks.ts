@@ -1,10 +1,10 @@
 // The links a process opens in a browser, such as the one to sign in with, for a process
-// whose links the app opens in a browser on the local machine, as the container has none
-// (see start in Requests). Once you've signed in, the page redirects your browser back to
-// the process, to the OAuth callback on localhost that the link names, its redirect URI.
-// The process waits there in the container, where a browser on another machine can't go,
-// so the server goes there for it (visit), and nowhere else: only to a redirect URI that
-// a link of the process named.
+// whose links the app opens in a browser on the local machine, where you are (see start in
+// Requests). Once you've signed in, the page redirects your browser back to the process, to
+// the OAuth callback on localhost that the link names, its redirect URI. The process waits
+// there on the host, or in the container, where a browser on another machine can't go, so
+// the server goes there for it (visit), and nowhere else: only to a redirect URI that a link
+// of the process named.
 import http from 'node:http';
 import type { PageResponse } from '../interfaces/PageResponse.ts';
 import { Refusal } from '../refusal.ts';
@@ -63,7 +63,7 @@ export class BrowserLinks {
       });
       request.on('error', reject);
     }).catch(() => {
-      throw new Refusal(`Nothing answers at ${url.host} in the container.`);
+      throw new Refusal(`Nothing answers at ${url.host} there.`);
     });
   }
 

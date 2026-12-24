@@ -50,6 +50,9 @@ export interface Requests {
   'hosts:start-local-setup': (setup: string) => void;
   'hosts:start-remote-setup': (setup: string, request: PairingRequest) => void;
   'hosts:stop-setup': (setup: string) => void;
+  'hosts:start-linux-setup': (setupId: string, request: PairingRequest) => void;
+  'hosts:retry-linux-setup': (setupId: string) => void;
+  'hosts:stop-linux-setup': (setupId: string) => void;
   'hosts:statuses': () => [id: number, status: HostStatus][];
   'hosts:connect': (id: number) => void;
   'hosts:sign-ins': () => [id: number, state: SignInState][];

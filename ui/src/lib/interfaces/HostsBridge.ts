@@ -1,6 +1,7 @@
 import type {
   AppKeyResult,
   HostStatus,
+  LinuxSetupState,
   LocalSetupState,
   PairingRequest,
   RemoteSetupState,
@@ -12,8 +13,9 @@ import type {
 // What the page asks of the main process about hosts: what New project's Add a container
 // asks (see AddHostStep.main.ts), the app's own SSH public key, for the command that
 // authorizes it in a container on a remote host, and setting a container up, which goes on
-// by itself and says where it has got to; whether the app can reach each host it has, which
-// the sidebar and the chats show (see HostConnections in hostConnections.main.ts); and
+// by itself and says where it has got to; setting a Linux host up, as Add a host does (see
+// AddLinuxHostStep.main.ts), which does too; whether the app can reach each host it has,
+// which the sidebar and the chats show (see HostConnections in hostConnections.main.ts); and
 // signing Claude in on each (see HostSignIns in hostSignIns.main.ts).
 export interface HostsBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
@@ -30,6 +32,15 @@ export interface HostsBridge {
   // Calls listener with a setup's name and where it has got to, each time it moves on.
   onLocalSetup(listener: (setup: string, state: LocalSetupState) => void): Unsubscribe;
   onRemoteSetup(listener: (setup: string, state: RemoteSetupState) => void): Unsubscribe;
+  // Sets up the Linux host that request names, in place of any setup under way, telling where
+  // it has got to with setupId, an ID the page makes for it (see onLinuxSetup).
+  startLinuxSetup(setupId: string, request: PairingRequest): Promise<void>;
+  // Runs the step that failed again, of the setup whose ID is setupId, and goes on from it.
+  retryLinuxSetup(setupId: string): Promise<void>;
+  // Stops the setup whose ID is setupId, if it's under way.
+  stopLinuxSetup(setupId: string): Promise<void>;
+  // Calls listener with a setup's ID and where it has got to, each time it moves on.
+  onLinuxSetup(listener: (setupId: string, state: LinuxSetupState) => void): Unsubscribe;
   // Whether the app can reach each host it has, by the host's ID.
   statuses(): Promise<[id: number, status: HostStatus][]>;
   // Tries to reach the host whose ID is id now, as Retry asks, and as a host just added

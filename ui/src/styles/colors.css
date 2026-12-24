@@ -157,14 +157,14 @@
   /* A text field's fill in a dialog, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/AddressFields.tsx
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
      (Add a container's address and port),
      src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
      Claude in on a container),
      src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
      search), src/components/common/Checkbox.tsx and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/ConnectionFields.tsx
-     (Add a host's address, user and port). */
+     (Add a host's address and port). */
   --color-field: oklch(0 0 0 / 2%);
 
   /* The fill of a key's hint on a grey button, 10% of near-black: Esc on a
@@ -331,8 +331,8 @@
   --color-caution: #d97706;
 
   /* The heading of the usage-limit indicator's tooltip, the amber or, once the limit is
-     reached, the red, with 20% of near-black; and the line of a step of a container's or
-     a host's setup that ended with a warning, or failed.
+     reached, the red, with 20% of near-black; and in the red, the line of a step of a
+     container's or a host's setup that failed.
      In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      and src/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles.ts. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));

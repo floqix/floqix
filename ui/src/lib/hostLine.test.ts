@@ -33,6 +33,17 @@ test('reads localhost, 127.0.0.1 and ::1 as the container on the local machine',
   assert.deepEqual(targets, [local, local, local, local]);
 });
 
+test("takes localhost, 127.0.0.1 and ::1, typed as a host's address, as the local machine's, and no other", () => {
+  // Given
+  const typed = ['localhost', ' LocalHost ', '127.0.0.1', '::1', '[::1]', '', 'build-box', '192.168.1.20', '127.0.0.10', 'localhost.example.com'];
+
+  // When
+  const local = typed.filter((text) => HostLine.isLocalMachine(text));
+
+  // Then
+  assert.deepEqual(local, ['localhost', ' LocalHost ', '127.0.0.1', '::1', '[::1]']);
+});
+
 test("reads a container's line: the user, its addresses, each on the container's port, and its key", () => {
   // Given
   const line = `claude@DESKTOP-4F2K9QZ:2222,203.0.113.7:2222 ${KEY}`;
