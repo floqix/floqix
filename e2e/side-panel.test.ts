@@ -1,7 +1,9 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
 // open and close, which opens by itself as Claude reports a new commit until you close
-// it, whose left edge resizes it, and which shows the pages Claude makes for you to look
-// at, widening for one (see ui/src/components/claude-input/components/chat-side-panel/).
+// it, whose left edge resizes it, which opens a commit in a view of its own, and which
+// shows the pages Claude makes for you to look at, widening for one (see
+// ui/src/components/claude-input/components/chat-side-panel/).
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -46,6 +48,14 @@ async function opened(t: TestContext, wide = false) {
   return app;
 }
 
+// The sessions of an app with one, in a project, Shop, in folder.
+function shopSessions(folder: string) {
+  return { tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 };
+}
+
+// Where the shop's repository is on the web.
+const ON_GITHUB = 'https://github.com/acme/shop';
+
 // A page Claude made for you to look at, as a mockup: a pricing page's three plans, its
 // styles in it, as the app's harness skill tells Claude to keep them.
 const PRICING_PAGE = `<!doctype html>
@@ -87,7 +97,7 @@ async function shop(t: TestContext, width = 800) {
   const folders = AppFolders.make(t);
   const folder = folders.folder('shop');
   const page = folders.write(['shop', 'mockups', 'pricing.html'], PRICING_PAGE);
-  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 });
+  folders.sessions(shopSessions(folder));
   const app = await folders.startApp({ claude: [previewing(page)] });
   await app.resize(width, 600);
   return app;
@@ -142,6 +152,25 @@ test("once you've closed the side panel, the next commit Claude reports leaves i
 
   // Then
   Screenshots.check({ 'side-panel-stays-closed': await app.screenshot() });
+});
+
+test("Open on GitHub, under an open commit's title, opens the commit's page once it's pushed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const folder = folders.repository('shop', { 'notes.txt': 'The shop opens in May.\n' });
+  const hash = folders.push(folder, `${ON_GITHUB}.git`);
+  folders.sessions(shopSessions(folder));
+  const app = await folders.startApp({ claude: [committing(hash, 'Start')] });
+  await app.send('Start the shop, then commit and push it');
+  await app.click({ name: 'Start', within: { selector: 'aside[aria-label="Side panel"]' } });
+
+  // When
+  // It's greyed out until git has said that the commit is pushed.
+  await app.click({ selector: 'button:enabled', name: 'Open on GitHub' });
+  const line = await app.waitForPrinted(/Hidden, so not opening/);
+
+  // Then
+  assert.equal(line.trim().split(' ').at(-1), `${ON_GITHUB}/commit/${hash}`);
 });
 
 test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {

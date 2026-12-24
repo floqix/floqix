@@ -52,7 +52,7 @@ Its files, where a class's folder holds the classes only it uses (see "A class's
   - `app-process/`: starts it and keeps what it prints (`appProcess.ts`), with the environment it runs in (`appEnvironment.ts`), and how it finds Electron, downloading it one test file at a time (`electronExecutable.ts`).
   - `dev-tools/`: the connection to the page (`devTools.ts`), with the ids of its calls (`idSource.ts`).
   - `pageElements.ts` finds what a test points at, `mouse.ts`, `keyboard.ts` and `filePicker.ts` use the page, `pageScreenshots.ts` takes its screenshots, `stillness.ts` says when the page has stopped changing, `wait.ts` waits, `timeLimit.ts` gives up on what should come soon, and `appCoverage.ts` saves the page's coverage.
-- `lib/app-folders/`: the folders a test starts the app in (`appFolders.ts`), with the class only it uses, `gitRepository.ts`, which makes a project's folder a git repository, so a session in it can be forked.
+- `lib/app-folders/`: the folders a test starts the app in (`appFolders.ts`), with the class only it uses, `gitRepository.ts`, which makes a project's folder a git repository, so a session in it can be forked, or a commit in it opened on the web.
 - `lib/standIns.cts`: the stand-ins in the app's main process.
 - `lib/turn.ts`: a turn for claude's stand-in.
 - `lib/screenshots/`: compares a screenshot with the kept one (`screenshots.ts`), with the class only it uses, `diffPicture.ts`, which draws where they differ, and counts the pixels that do.
