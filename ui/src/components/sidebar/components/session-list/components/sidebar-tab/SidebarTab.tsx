@@ -8,7 +8,7 @@ import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnreadButton } from './components/MarkUnreadButton';
-import { MessageAge } from './components/message-age/MessageAge';
+import { MessageAge } from './components/MessageAge';
 import { TabMenu } from './components/TabMenu';
 
 // One tab in the sidebar: what Claude is doing in it (StatusIndicator: working, waiting
