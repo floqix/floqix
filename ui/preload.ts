@@ -79,6 +79,7 @@ expose('hosts', {
   onRemoteSetup: subscribe('hosts:remote-setup'),
   startLinuxSetup: invoke('hosts:start-linux-setup'),
   retryLinuxSetup: invoke('hosts:retry-linux-setup'),
+  linuxCommandMayHaveRun: invoke('hosts:linux-command-may-have-run'),
   stopLinuxSetup: invoke('hosts:stop-linux-setup'),
   onLinuxSetup: subscribe('hosts:linux-setup'),
   statuses: invoke('hosts:statuses'),

@@ -1,5 +1,6 @@
 import type {
   AppKeyResult,
+  CommandTiming,
   HostStatus,
   LinuxSetupState,
   LocalSetupState,
@@ -37,6 +38,9 @@ export interface HostsBridge {
   startLinuxSetup(setupId: string, request: PairingRequest): Promise<void>;
   // Runs the step that failed again, of the setup whose ID is setupId, and goes on from it.
   retryLinuxSetup(setupId: string): Promise<void>;
+  // Says that the app's command may have run on the host of the setup whose ID is setupId,
+  // soon or by now, so that it tries to log in there.
+  linuxCommandMayHaveRun(setupId: string, timing: CommandTiming): Promise<void>;
   // Stops the setup whose ID is setupId, if it's under way.
   stopLinuxSetup(setupId: string): Promise<void>;
   // Calls listener with a setup's ID and where it has got to, each time it moves on.

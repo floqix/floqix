@@ -11,11 +11,13 @@ import type { LinuxSetupState, LinuxSetupStepId, LinuxSetupStepState } from '../
 import { HostFiles } from '../hostFiles.main.ts';
 import { SetupFailure } from '../setupFailure.main.ts';
 import { LinuxSetup } from './linuxSetup.main.ts';
+import { LoginPace } from './loginPace.main.ts';
 import { ScriptedHost } from './scriptedHost.main.ts';
 
 const REQUEST = { address: 'build-box', port: 22, code: ScriptedHost.CODE };
 
-// A setup of host, with scripts that hold only their names, which keeps what it told.
+// A setup of host, whose command the user has copied, unless copied says not, with scripts
+// that hold only their names, which keeps what it told.
 class TestSetup {
   // How far the clock moves on each time the setup waits, and at most in all, so that one
   // that never ends fails its test rather than goes on, in ms.
@@ -26,7 +28,7 @@ class TestSetup {
   readonly setup: LinuxSetup;
   private readonly t: TestContext;
 
-  constructor(t: TestContext, host: ScriptedHost) {
+  constructor(t: TestContext, host: ScriptedHost, copied = true) {
     this.t = t;
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-'));
@@ -35,7 +37,8 @@ class TestSetup {
     fs.mkdirSync(path.join(folder, 'src'));
     fs.writeFileSync(path.join(folder, 'package.json'), '{}');
     for (const name of ['setup', ...Object.keys(host.prints)]) fs.writeFileSync(path.join(folder, 'linux', `${name}.sh`), name);
-    this.setup = new LinuxSetup(REQUEST, host, new HostFiles(folder), (state) => this.told.push(state));
+    this.setup = new LinuxSetup(REQUEST, host, new HostFiles(folder), new LoginPace(), (state) => this.told.push(state));
+    if (copied) this.setup.commandMayHaveRun('soon');
   }
 
   // Runs it to its end.
@@ -46,6 +49,13 @@ class TestSetup {
   // Runs it until the step named id is in state.
   runUntil(id: LinuxSetupStepId, state: LinuxSetupStepState) {
     return this.moveClock(this.setup.run(), () => this.lastTold(id)?.state === state);
+  }
+
+  // Runs it for ms, or to its end, if that comes first, and then stops it.
+  async runFor(ms: number) {
+    const until = Date.now() + ms;
+    await this.moveClock(this.setup.run(), () => Date.now() >= until);
+    this.setup.stop();
   }
 
   // Tries the step that failed again, and runs it to its end.
@@ -122,17 +132,81 @@ test('the host can be added once its server responds, with how to reach it and t
   );
 });
 
-test("a host with another command's pairing code isn't trusted, and nothing more runs there", async (t) => {
+test("a host with another command's pairing code isn't trusted until this command has run there too", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.prints.pairing = ['floqix: code 00000000000000000000000000000000\nfloqix: user dev\n'];
+  host.prints.pairing = ['floqix: code 00000000000000000000000000000000\nfloqix: user dev\n', `floqix: code ${ScriptedHost.CODE}\nfloqix: user dev\n`];
   const testSetup = new TestSetup(t, host);
 
   // When
   await testSetup.run();
 
   // Then
-  assert.deepEqual(host.asked, ['probe', 'pairing']);
+  assert.deepEqual(host.asked.slice(0, 5), ['probe', 'pairing', 'pairing', 'trust', 'system']);
+});
+
+test('a host that refuses the app is asked again until the command has run there', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.prints.pairing = ['unauthorized', 'unauthorized', ...host.prints.pairing];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  assert.deepEqual(host.asked.slice(0, 6), ['probe', 'pairing', 'pairing', 'pairing', 'trust', 'system']);
+});
+
+test("a host that responds isn't logged in to before the command was copied, and says it waits for that", async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  const testSetup = new TestSetup(t, host, false);
+
+  // When
+  await testSetup.runFor(300_000);
+
+  // Then
+  assert.deepEqual([host.asked, testSetup.step('verify').waitsForCommand], [['probe'], true]);
+});
+
+test('a host the app has set up before is logged in to at once, without its command copied', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.known = true;
+  const testSetup = new TestSetup(t, host, false);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  assert.equal(testSetup.step('verify').state, 'done');
+});
+
+test("a host that accepts no more connections before the app has logged in is tried again, saying why", async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.prints.pairing = ['refused'];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.runFor(60_000);
+
+  // Then
+  assert.deepEqual([testSetup.step('verify').state, testSetup.step('verify').problem], ['running', 'The host refused the connection.']);
+});
+
+test("the time the user takes to run the command isn't the setup's", async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  const { started, ended } = testSetup.step('reach');
+  assert.deepEqual([started, ended], [testSetup.step('verify').started, testSetup.step('verify').started]);
 });
 
 test('a host the app trusts from an earlier setup needs no new pairing code', async (t) => {
@@ -152,7 +226,7 @@ test('a host the app trusts from an earlier setup needs no new pairing code', as
 test("a host that doesn't respond is tried until it does, saying what may be wrong in the meantime", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.probes = ['no-response', 'no-response', 'refused', 'open'];
+  host.probes = ['unresolved', 'no-response', 'no-response', 'refused', 'open'];
   const testSetup = new TestSetup(t, host);
 
   // When
@@ -161,23 +235,11 @@ test("a host that doesn't respond is tried until it does, saying what may be wro
   // Then
   const expected = [
     { kind: 'note', text: 'Connecting to build-box on port 22' },
+    { kind: 'error', text: "Couldn't resolve the hostname build-box. Check the address." },
     { kind: 'error', text: "build-box didn't respond on port 22. Check that the host is on, and that no firewall blocks the port." },
     { kind: 'error', text: 'build-box refused the connection on port 22. Check that its SSH server is running and listens on that port.' },
   ];
   assert.deepEqual(testSetup.step('reach').output, expected);
-});
-
-test("a hostname that can't be resolved stops the setup", async (t) => {
-  // Given
-  const host = new ScriptedHost();
-  host.probes = ['unresolved'];
-  const testSetup = new TestSetup(t, host);
-
-  // When
-  await testSetup.run();
-
-  // Then
-  assert.equal(testSetup.step('reach').problem, "Couldn't resolve the hostname build-box. Check the address.");
 });
 
 test('a step that fails says why, and the ones after it wait', async (t) => {

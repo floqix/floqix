@@ -10,9 +10,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 
 // What can happen: Docker starting on the local machine (docker-running), the container's
-// download coming (downloaded), the container starting on a remote host (container-up), and
-// you signing in on Claude's page (signed-in).
-export type MockEvent = 'docker-running' | 'downloaded' | 'container-up' | 'signed-in';
+// download coming (downloaded), the container starting on a remote host (container-up), the
+// app's command running on a Linux host (command-ran), and you signing in on Claude's page
+// (signed-in).
+export type MockEvent = 'docker-running' | 'downloaded' | 'container-up' | 'command-ran' | 'signed-in';
 
 export class MockEvents {
   // How often it looks for an event's file, in ms.

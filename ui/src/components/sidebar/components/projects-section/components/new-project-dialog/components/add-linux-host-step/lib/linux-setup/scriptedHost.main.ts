@@ -20,11 +20,12 @@ export class ScriptedHost implements SetupHost {
   // setup asks, or why it couldn't: the last one stands for every one after it.
   probes: ProbeResult[] = ['open'];
   claudes: (number | null | SetupFailure)[] = [null, 0];
-  // Whether the app trusts its host key from an earlier setup.
+  // Whether the app knows it, and trusts its host key, from an earlier setup.
+  known = false;
   trusted = false;
   // What each script prints, by its name, each time it runs, in turn, the last one standing
-  // for every one after it. Text that ends in "failed: why" fails for that reason, and
-  // "refused" stands for a connection the host refused.
+  // for every one after it. Text that ends in "failed: why" fails for that reason,
+  // "refused" stands for a connection the host refused, and "unauthorized" for a login.
   readonly prints: Record<ScriptName, string[]> = {
     pairing: [`floqix: code ${ScriptedHost.CODE}\nfloqix: user dev\n`],
     system: ['floqix: arch x64\nfloqix: os Ubuntu 24.04\n'],
@@ -47,11 +48,16 @@ export class ScriptedHost implements SetupHost {
     this.asked.push(script.name);
     this.scripts.push(script);
     const text = ScriptedHost.next(this.prints[script.name]) ?? '';
-    if (text === 'refused') throw new SetupFailure('The host refused the connection.', true);
+    if (text === 'refused') throw new SetupFailure('The host refused the connection.', 'no-connection');
+    if (text === 'unauthorized') throw new SetupFailure("The host refused the app's SSH key.", 'not-authorized');
     const [printed = '', failure] = text.split('failed: ');
     output.print(printed);
     output.end();
     if (failure !== undefined) throw new SetupFailure(failure);
+  }
+
+  async isKnown() {
+    return this.known;
   }
 
   async isHostKeyTrusted() {

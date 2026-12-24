@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
+import { AddressFields } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/AddressFields';
 import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import type { Host } from '@/lib/bridge';
-import { AddressFields } from './components/AddressFields';
 import { ContainerChecklist } from './components/ContainerChecklist';
 import { LocalSetupSteps } from './components/local-setup-steps/LocalSetupSteps';
 import { RemoteSetupSteps } from './components/remote-setup-steps/RemoteSetupSteps';
@@ -41,7 +41,16 @@ export function AddHostStep({ addressRef, onBack, onAdd, onContinue }: AddHostSt
   return (
     <ContainerChecklist name={name} reach={reach} startSteps={2} onBack={onBack} onAdd={onAdd} onContinue={onContinue}>
       <NumberedStep number={1} title="Enter the host's address" done={WaitingWords.lookup(host) === 'found'}>
-        <AddressFields ref={addressRef} host={host} connected={connected} onAddressChange={run.changeAddress} onPortChange={run.changePort} />
+        <AddressFields
+          ref={addressRef}
+          address={host.address}
+          port={host.port}
+          problem={host.problem}
+          lookup={WaitingWords.lookup(host)}
+          connected={connected}
+          onAddressChange={run.changeAddress}
+          onPortChange={run.changePort}
+        />
       </NumberedStep>
       <NumberedStep number={2} title={host.localSetup ? 'Start the container on your local machine' : `Run this on ${name}`} done={connected}>
         {host.localSetup ? (

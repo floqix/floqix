@@ -305,6 +305,10 @@ export type RemoteSetupState =
   | { step: 'connected'; reach: string }
   | { step: 'failed'; problem: HostProblem };
 
+// When the app's command may have run on a Linux host: soon, as the user has just copied it,
+// or by now, as they have come back to the app's window since.
+export type CommandTiming = 'soon' | 'now';
+
 // The steps of setting up a Linux host, in the order they run (see LinuxSetup in
 // add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
 // command ran on it; checking its operating system; installing Node.js, the host server and

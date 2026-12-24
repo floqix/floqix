@@ -1,12 +1,13 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: setting up a Linux host for Add a host (AddLinuxHostStep), once you've run the
-// command there that authorizes the app (see AccessCommand). It goes on by itself from
-// Connect, a step at a time (HostSetupSteps.ORDER), and tells the page where it has got to
-// each time that changes (LinuxSetupState):
+// Electron: setting up a Linux host for Add a host (AddLinuxHostStep). It goes on by itself
+// from the moment the page has the host's address, a step at a time (HostSetupSteps.ORDER),
+// and tells the page where it has got to each time that changes (LinuxSetupState):
 // - reach: the host accepts connections on its SSH port, which the app keeps trying for as
 //   long as the dialog is open, as the host may still be booting;
-// - verify: the app connects and reads the pairing code that the command wrote, which only
-//   the host it ran on has, and trusts the host key it was presented with from then on;
+// - verify: the app logs in, once the user has run the command there that authorizes it (see
+//   AccessCommand), which it tries again and again, at a pace that doesn't get it blocked
+//   (LoginPace), and reads the pairing code that the command wrote, which only the host it
+//   ran on has, and trusts the host key it was presented with from then on;
 // - system, node, server and claude: the host's operating system can run Claude Code, and it
 //   gets a Node.js of the app's own, the host server, and Claude Code, unless the user has it;
 // - service: the user's systemd runs the host server, now and at each boot, and the app
@@ -17,15 +18,16 @@
 // firewalls limit how many connections one machine makes, so a step makes as few as it can,
 // and once the host accepts no more, waits until it does (see connecting).
 import timers from 'node:timers/promises';
-import type { LinuxSetupState, LinuxSetupStepId, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
+import type { CommandTiming, LinuxSetupState, LinuxSetupStepId, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
 import type { HostFiles } from '../hostFiles.main.ts';
 import { HostSetupSteps } from '../hostSetupSteps.ts';
 import type { SetupHost } from '../interfaces/SetupHost.main.ts';
 import type { SetupScript } from '../interfaces/SetupScript.main.ts';
 import { ScriptOutput } from '../script-output/scriptOutput.main.ts';
-import { SetupFailure } from '../setupFailure.main.ts';
+import { SetupFailure, type ConnectionFailure } from '../setupFailure.main.ts';
 import type { ProbeResult } from '../sshHost.main.ts';
+import { LoginPace } from './loginPace.main.ts';
 import { NodeRelease } from './nodeRelease.main.ts';
 import { SetupProgress } from './setupProgress.main.ts';
 
@@ -33,10 +35,13 @@ import { SetupProgress } from './setupProgress.main.ts';
 type StepEnd = 'done' | 'found';
 
 export class LinuxSetup {
-  // How long it waits before it tries the host's port again, and asks again whether the host
-  // server has started, in ms.
+  // How long it waits before it tries the host's port again, until it accepts a connection,
+  // and before it asks again whether the host server has started, in ms.
   private static readonly PROBE_MS = 2000;
   private static readonly SERVER_MS = 1000;
+
+  // How often it looks whether it's time to log in, in ms.
+  private static readonly PACE_MS = 500;
 
   // How long it waits once the host accepts no more connections, in ms: ufw's limit, the
   // most common, refuses the sixth within 30 seconds, and ends once none has come for that
@@ -53,6 +58,7 @@ export class LinuxSetup {
   private readonly request: PairingRequest;
   private readonly host: SetupHost;
   private readonly files: HostFiles;
+  private readonly pace: LoginPace;
   private readonly progress: SetupProgress;
   // Aborted when the setup is stopped, which ends whatever it's waiting for.
   private readonly stopping = new AbortController();
@@ -66,12 +72,14 @@ export class LinuxSetup {
   // What the page adds the host with, once the app can run Claude there.
   private ready: LinuxSetupState['host'] = null;
 
-  // The setup of host, which request names, with the scripts in files. tell is called with
-  // where it has got to each time that changes.
-  constructor(request: PairingRequest, host: SetupHost, files: HostFiles, tell: (state: LinuxSetupState) => void) {
+  // The setup of host, which request names, with the scripts in files, logging in at pace
+  // until the command has run there. tell is called with where it has got to each time that
+  // changes.
+  constructor(request: PairingRequest, host: SetupHost, files: HostFiles, pace: LoginPace, tell: (state: LinuxSetupState) => void) {
     this.request = request;
     this.host = host;
     this.files = files;
+    this.pace = pace;
     this.progress = new SetupProgress(() => {
       if (!this.stopping.signal.aborted) tell({ steps: this.progress.steps(), host: this.ready });
     });
@@ -97,6 +105,11 @@ export class LinuxSetup {
   async retry() {
     const failed = this.progress.failed();
     if (failed) await this.runFrom(failed);
+  }
+
+  // The command may have run on the host, soon or by now, so the setup logs in to see.
+  commandMayHaveRun(timing: CommandTiming) {
+    this.pace.commandMayHaveRun(timing);
   }
 
   // Stops the setup, as when you press Stop or close the dialog. What it has installed on the
@@ -138,30 +151,66 @@ export class LinuxSetup {
   }
 
   // Waits until the host accepts connections on its port, saying what's wrong in the
-  // meantime. A hostname that can't be resolved won't change by waiting.
+  // meantime. Once it has, it's left alone until it's time to log in, as each connection
+  // counts towards the limit of a firewall that has one.
   private async reachHost(): Promise<StepEnd> {
     this.progress.note(`Connecting to ${this.request.address} on port ${this.request.port}`);
     for (;;) {
       const result = await this.host.probe(this.stopping.signal);
       if (result === 'open') return 'done';
-      if (result === 'unresolved') throw new SetupFailure(this.unreached(result));
       this.progress.waitFor(this.unreached(result));
       await this.wait(LinuxSetup.PROBE_MS);
     }
   }
 
-  // Verifies that it's the host the app's command ran on, by the pairing code, or for one the
-  // app has set up before, by its host key, which the app trusts already.
+  // Waits until the app's command has run on the host, and verifies that it's this one it ran
+  // on (see pair). The command has run already on a host the app knows from before, so it
+  // logs in there at once, and anywhere else, once the user has copied the command.
   private async verifyHost(): Promise<StepEnd> {
+    if (await this.host.isKnown()) this.pace.commandMayHaveRun('now');
+    else this.progress.waitForCommand();
+    for (;;) {
+      while (!this.pace.isDue()) await this.wait(LinuxSetup.PACE_MS);
+      this.pace.start();
+      this.progress.countFromNow();
+      try {
+        return await this.pair();
+      } catch (error) {
+        if (!(error instanceof SetupFailure && error.connection)) throw error;
+        await this.notPaired(error.connection, error.message);
+      }
+    }
+  }
+
+  // Logs in and verifies the host by the pairing code, or for one the app has set up before,
+  // by its host key, which the app trusts already.
+  private async pair(): Promise<StepEnd> {
     const { address, code } = this.request;
-    const output = await this.runScript(this.files.script('pairing'));
+    const output = await this.runOnce(this.files.script('pairing'));
     const wasTrusted = await this.host.isHostKeyTrusted();
     if (!wasTrusted && output.told('code') !== code) {
-      throw new SetupFailure(`The pairing code on ${address} doesn't match. Run this command there, then try again.`);
+      throw new SetupFailure(`Another command from Floqix ran on ${address} before. Run this one there too.`, 'no-code');
     }
     this.user = output.told('user') ?? '';
     this.reach = await this.host.trustHostKey();
     return wasTrusted ? 'found' : 'done';
+  }
+
+  // The app couldn't pair with the host, because of what came of connecting (why, which
+  // problem says in words), so it says what it waits for before it tries again.
+  private async notPaired(why: ConnectionFailure, problem: string) {
+    if (why === 'no-connection') {
+      this.progress.waitFor(problem);
+      await this.wait(LinuxSetup.LIMIT_MS);
+      this.pace.commandMayHaveRun('now');
+    } else if (why === 'no-code') {
+      this.pace.succeeded();
+      this.progress.waitForCommand(problem);
+    } else {
+      this.pace.failed();
+      if (why === 'not-authorized') this.progress.waitForCommand();
+      else this.progress.waitFor(problem);
+    }
   }
 
   private async checkSystem(): Promise<StepEnd> {
@@ -217,11 +266,14 @@ export class LinuxSetup {
   // Runs script on the host, showing what it prints as the step's output, and resolves with
   // that once it has ended.
   private runScript(script: SetupScript) {
-    return this.connecting(async () => {
-      const output = new ScriptOutput(this.progress);
-      await this.host.run(script, output, this.stopping.signal);
-      return output;
-    });
+    return this.connecting(() => this.runOnce(script));
+  }
+
+  // The same, but fails at once when the host accepts no connection.
+  private async runOnce(script: SetupScript) {
+    const output = new ScriptOutput(this.progress);
+    await this.host.run(script, output, this.stopping.signal);
+    return output;
   }
 
   // What connect resolves with, which connects to the host. The host has accepted
@@ -231,7 +283,7 @@ export class LinuxSetup {
     try {
       return await connect();
     } catch (error) {
-      if (!(error instanceof SetupFailure && error.couldNotConnect)) throw error;
+      if (!(error instanceof SetupFailure && error.connection === 'no-connection')) throw error;
     }
     this.progress.waitFor(`${this.request.address} accepts no more connections for now, as a firewall that limits them does. Trying again in 30 seconds.`);
     await this.wait(LinuxSetup.LIMIT_MS);
