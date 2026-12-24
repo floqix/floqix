@@ -13,17 +13,19 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 // in the chat's grey (chat-muted). Then, 2px down, the 28px row the turn ends on, as a
 // reply's does (ReplyActions), so the conversation ends the same distance above the
 // text box as after a reply. Its Roll back rolls the conversation back to before the
-// turn (onRollback), and its Fork forks the conversation as the stop left it (onFork,
-// working and latest, as for a reply); when the turn can be neither, the row is empty.
+// turn (onRollback), and its Fork forks the conversation as the stop left it (onFork;
+// working, waiting and latest as for a reply); when the turn can be neither, the row is
+// empty.
 // It appears in place, as a reply does.
 interface TurnStoppedProps {
   onRollback?: () => void;
   onFork?: () => Promise<ForkResult | undefined>;
   working?: boolean;
+  waiting?: boolean;
   latest?: boolean;
 }
 
-export function TurnStopped({ onRollback, onFork, working = false, latest = true }: TurnStoppedProps) {
+export function TurnStopped({ onRollback, onFork, working = false, waiting = false, latest = true }: TurnStoppedProps) {
   return (
     <div className="-mt-1.5 flex min-w-0 flex-col gap-1.5">
       <div className="flex min-w-0 items-start gap-2">
@@ -37,7 +39,7 @@ export function TurnStopped({ onRollback, onFork, working = false, latest = true
         <span className="min-w-0 text-label text-chat-muted">You stopped Claude</span>
       </div>
       {onRollback || onFork ? (
-        <ReplyActions stopped onRollback={onRollback} onFork={onFork} working={working} latest={latest} />
+        <ReplyActions stopped onRollback={onRollback} onFork={onFork} working={working} waiting={waiting} latest={latest} />
       ) : (
         <div aria-hidden="true" className="-mt-1 h-7" />
       )}

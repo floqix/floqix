@@ -10,6 +10,7 @@ import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
 import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 
@@ -35,13 +36,17 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // where it was saved (restored), works in its tab's folder (folderOf) on its host
 // (hostOf), asks Claude to pick up its tab's task when it's at To do (taskPromptOf), saves
 // its conversation as it changes, and reports on its tab, by the tab's ID, through
-// onTabTaskPromptSent and the props after it. A chat's + menu can open the
-// Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator Settings' Usage
-// tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page takes only its
-// own place (see ErrorBoundary), and React's Profilers time each one for the Performance
-// page (see recordRender). Over them all, at the top of the panel, is what the page puts
-// there (banner), such as the banner that says a newer version of the app is out (see
-// UpdateBanner), which moves them down while it shows.
+// onTabTaskPromptSent and the props after it. In a project (projectOf) with a limit on its
+// concurrent sessions, it asks whether its session may run before Claude works on anything
+// (onTabRunOrWait), says where the session is in line while it waits its turn
+// (positionInLineOf) and when nothing of it waits any more (onTabLeaveLine,
+// onTabStoppedWaiting), and can change the limit (onSaveProjectSettings). A chat's + menu
+// can open the Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator
+// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page
+// takes only its own place (see ErrorBoundary), and React's Profilers time each one for the
+// Performance page (see recordRender). Over them all, at the top of the panel, is what the
+// page puts there (banner), such as the banner that says a newer version of the app is out
+// (see UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
 // 12px corners, in the background colour, with no edge, so nothing separates it from the
@@ -63,11 +68,18 @@ interface CentrePanelProps {
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
+  projectOf: (tab: Tab) => Project | undefined;
   hostOf: (tab: Tab) => Host | undefined;
+  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
+  onTabRunOrWait: (id: number, answered: boolean) => boolean;
+  onTabLeaveLine: (id: number) => void;
+  onTabStoppedWaiting: (id: number) => void;
+  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
   taskPromptOf: (tab: Tab) => string | undefined;
   onTabTaskPromptSent: (id: number) => void;
   onTabMessage: (id: number, text: string) => void;
@@ -100,11 +112,18 @@ export function CentrePanel({
   onCreateTaskNamed,
   onOpenTask,
   onChangeTasks,
+  onMoveTask,
   onDeleteTasks,
   onOpenTasks,
   restored,
   folderOf,
+  projectOf,
   hostOf,
+  positionInLineOf,
+  onTabRunOrWait,
+  onTabLeaveLine,
+  onTabStoppedWaiting,
+  onSaveProjectSettings,
   taskPromptOf,
   onTabTaskPromptSent,
   onTabMessage,
@@ -129,36 +148,45 @@ export function CentrePanel({
       {banner}
       {/* What the panel shows takes the room the banner leaves. */}
       <div className="min-h-0 flex-1">
-        {tabs.map((tab) => (
-          <ErrorBoundary
-            key={tab.id}
-            fallback={(tryAgain, error) => tab.id === openTabId && <CrashPanel onTryAgain={tryAgain} error={error} />}
-          >
-            <Profiler id={`chat:${tab.id}`} onRender={recordRender}>
-              <ClaudeInput
-                tabId={tab.id}
-                active={tab.id === openTabId}
-                cwd={folderOf(tab)}
-                host={hostOf(tab)}
-                formerFolders={tab.formerFolders}
-                restored={restored?.[tab.id]}
-                taskPrompt={taskPromptOf(tab)}
-                onTaskPromptSent={() => onTabTaskPromptSent(tab.id)}
-                onMessage={(text) => onTabMessage(tab.id, text)}
-                onRename={(name) => onRenameTab(tab.id, name)}
-                onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
-                onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
-                onDone={(failed) => onTabDone(tab.id, failed)}
-                onPermission={(request) => onTabPermission(tab.id, request)}
-                onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
-                onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
-                onFork={(chat) => onForkTab(tab.id, chat)}
-                onOpenSkills={onOpenSkills}
-                onOpenUsage={onOpenUsage}
-              />
-            </Profiler>
-          </ErrorBoundary>
-        ))}
+        {tabs.map((tab) => {
+          const project = projectOf(tab);
+          return (
+            <ErrorBoundary
+              key={tab.id}
+              fallback={(tryAgain, error) => tab.id === openTabId && <CrashPanel onTryAgain={tryAgain} error={error} />}
+            >
+              <Profiler id={`chat:${tab.id}`} onRender={recordRender}>
+                <ClaudeInput
+                  tabId={tab.id}
+                  active={tab.id === openTabId}
+                  cwd={folderOf(tab)}
+                  project={project}
+                  host={hostOf(tab)}
+                  formerFolders={tab.formerFolders}
+                  restored={restored?.[tab.id]}
+                  waiting={positionInLineOf(tab)}
+                  onRunOrWait={(answered) => onTabRunOrWait(tab.id, answered)}
+                  onLeaveLine={() => onTabLeaveLine(tab.id)}
+                  onStoppedWaiting={() => onTabStoppedWaiting(tab.id)}
+                  onSaveProjectSettings={(settings) => project && onSaveProjectSettings(project.id, settings)}
+                  taskPrompt={taskPromptOf(tab)}
+                  onTaskPromptSent={() => onTabTaskPromptSent(tab.id)}
+                  onMessage={(text) => onTabMessage(tab.id, text)}
+                  onRename={(name) => onRenameTab(tab.id, name)}
+                  onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}
+                  onFailedChange={(failed) => onTabFailedChange(tab.id, failed)}
+                  onDone={(failed) => onTabDone(tab.id, failed)}
+                  onPermission={(request) => onTabPermission(tab.id, request)}
+                  onAskingChange={(asking) => onTabAskingChange(tab.id, asking)}
+                  onConversationChange={(chat) => sessionStore.saveChat(tab.id, chat)}
+                  onFork={(chat) => onForkTab(tab.id, chat)}
+                  onOpenSkills={onOpenSkills}
+                  onOpenUsage={onOpenUsage}
+                />
+              </Profiler>
+            </ErrorBoundary>
+          );
+        })}
         {page === 'skills' && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="skills" onRender={recordRender}>
@@ -194,6 +222,7 @@ export function CentrePanel({
                   onCreateTask={onCreateTaskNamed}
                   onOpenTask={onOpenTask}
                   onChangeTasks={onChangeTasks}
+                  onMoveTask={onMoveTask}
                   onDeleteTasks={onDeleteTasks}
                 />
               </Profiler>

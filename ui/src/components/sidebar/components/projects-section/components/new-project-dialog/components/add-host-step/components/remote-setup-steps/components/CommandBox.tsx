@@ -4,7 +4,7 @@ import { RadioGroup } from 'radix-ui';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { CopiedCheck } from '@/components/common/lib/copiedCheck';
-import { ContainerCommand, type CommandSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/lib/containerCommand';
+import { ContainerCommand, type CommandSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/containerCommand';
 import type { AppKeyResult } from '@/lib/bridge';
 
 // Where to get Docker Desktop, for a Mac or a PC that doesn't have it.

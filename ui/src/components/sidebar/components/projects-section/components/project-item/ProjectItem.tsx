@@ -4,7 +4,9 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { RenameField } from '@/components/common/RenameField';
+import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
 import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
+import type { Project } from '@/lib/bridge';
 import { ProjectMenu } from './components/ProjectMenu';
 
 // A project in the sidebar's Projects section: its row, and under it while it's open
@@ -13,13 +15,15 @@ import { ProjectMenu } from './components/ProjectMenu';
 // that says which, then the project's name (name), whose folder (path) shows when you
 // point at it, and at its end a + that starts a session in the project (onNewSession) and
 // the ⋮ menu (ProjectMenu). Rename there turns the name into a field (RenameField), which
-// reports through onRename(name); Delete project asks first (ConfirmDialog), then calls
-// onDelete, and when any of its sessions are forks (hasForks), says their worktrees go
-// too. While any of its sessions are unread, or wait on you to allow something (unread,
-// how many), the name is semibold and near-black, as such a session's title is (see
-// SidebarTab), and their number shows after it, before the + (UnreadCount), folded or
-// not, as the user picked in a design review. Screen readers hear the number after the
-// name.
+// reports through onRename(name); Project settings opens them in a dialog
+// (ProjectSettingsDialog), with the limit on its concurrent sessions
+// (maxConcurrentSessions), which reports what you save through onSaveSettings; and Delete
+// project asks first (ConfirmDialog), then calls onDelete, and when any of its sessions are
+// forks (hasForks), says their worktrees go too. While any of its sessions are unread, or
+// wait on you to allow something (unread, how many), the name is semibold and near-black,
+// as such a session's title is (see SidebarTab), and their number shows after it, before
+// the + (UnreadCount), folded or not, as the user picked in a design review. Screen readers
+// hear the number after the name.
 //
 // A project on a host has the host's name (host) in a badge at the end of its name, as
 // the user picked in a design review: a round-ended outline 16px tall, 6px in at the
@@ -39,12 +43,14 @@ interface ProjectItemProps {
   name: string;
   path: string;
   host?: string;
+  maxConcurrentSessions?: number;
   open: boolean;
   unread?: number;
   hasForks?: boolean;
   onToggle: () => void;
   onNewSession: () => void;
   onRename: (name: string) => void;
+  onSaveSettings: (settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
   onDelete: () => void;
   children?: ReactNode;
 }
@@ -53,16 +59,19 @@ export function ProjectItem({
   name,
   path,
   host,
+  maxConcurrentSessions,
   open,
   unread = 0,
   hasForks = false,
   onToggle,
   onNewSession,
   onRename,
+  onSaveSettings,
   onDelete,
   children,
 }: ProjectItemProps) {
   const [renaming, setRenaming] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const rowRef = useRef<HTMLButtonElement>(null);
 
@@ -85,6 +94,14 @@ export function ProjectItem({
 
   function handleRenameCancel() {
     setRenaming(false);
+  }
+
+  function handleOpenSettings() {
+    setSettingsOpen(true);
+  }
+
+  function handleSaveSettings(settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) {
+    onSaveSettings(settings);
   }
 
   function handleDeleteRequest() {
@@ -137,12 +154,20 @@ export function ProjectItem({
               <IconButton label={`New session in ${name}`} tooltip="New session" onClick={handleNewSession}>
                 <Plus size={14} aria-hidden="true" />
               </IconButton>
-              <ProjectMenu name={name} onRename={handleRenameStart} onDelete={handleDeleteRequest} />
+              <ProjectMenu name={name} onRename={handleRenameStart} onOpenSettings={handleOpenSettings} onDelete={handleDeleteRequest} />
             </span>
           </>
         )}
       </div>
       {open && <div className="ml-3.5 py-1">{children}</div>}
+      <ProjectSettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        project={{ name, path, maxConcurrentSessions }}
+        host={host}
+        returnFocusTo={rowRef}
+        onSave={handleSaveSettings}
+      />
       <ConfirmDialog
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}

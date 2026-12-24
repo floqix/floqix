@@ -1,5 +1,6 @@
 import { ReorderItem, ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Tab } from '@/lib/bridge';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { SidebarTab } from './components/sidebar-tab/SidebarTab';
 import { SelectedRowInView } from './lib/selectedRowInView';
 
@@ -22,11 +23,14 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // was an error (failed), when you last sent it a message (lastMessageAt), and whether
 // it's unread, an answer having come that you haven't opened (unseen). A session shows
 // its error whether it's read or not, until Claude works in it again (see
-// StatusIndicator). A fork's tab has the folder of its own worktree, which deleting it
-// removes, as its row says before it goes.
+// StatusIndicator). positionInLineOf(tab) says where a session that waits its turn to run
+// is in its project's line (see ConcurrencyLimit), and its row then says how long the
+// message it waits with has. A fork's tab has the folder of its own worktree, which
+// deleting it removes, as its row says before it goes.
 interface SessionListProps {
   tabs: Tab[];
   selectedId: number | null;
+  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
   onSelectTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onDeleteTab: (id: number) => void;
@@ -34,7 +38,16 @@ interface SessionListProps {
   onReorderTabs: (ids: number[]) => void;
 }
 
-export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDeleteTab, onTabReadChange, onReorderTabs }: SessionListProps) {
+export function SessionList({
+  tabs,
+  selectedId,
+  positionInLineOf,
+  onSelectTab,
+  onRenameTab,
+  onDeleteTab,
+  onTabReadChange,
+  onReorderTabs,
+}: SessionListProps) {
   // The selected session's row, when it's in this list, is kept in view as it's selected
   // and as the list shows (see SelectedRowInView).
   const listRef = SelectedRowInView.useSelectedRowInView<HTMLDivElement>(selectedId);
@@ -55,9 +68,10 @@ export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDele
                 selected={tab.id === selectedId}
                 working={tab.working}
                 asking={Boolean(tab.asking)}
+                waiting={positionInLineOf(tab)}
                 failed={Boolean(tab.failed)}
                 unread={Boolean(tab.unseen)}
-                lastMessageAt={tab.lastMessageAt}
+                lastMessageAt={tab.waiting && !tab.waiting.answered ? tab.waiting.since : tab.lastMessageAt}
                 isFork={Boolean(tab.folder)}
                 reordering={reordering}
                 reorderable={reorderable}

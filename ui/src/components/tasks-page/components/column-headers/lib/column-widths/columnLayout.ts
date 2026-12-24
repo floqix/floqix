@@ -93,9 +93,9 @@ export class ColumnLayout {
   // Each column's default width in a table this wide, the names' yet to be worked out.
   // Each leaves the same gap, about 19px, between its longest text, such as In progress,
   // and the next column's, and Created holds a date with its year. Where the table is
-  // narrower than 42rem, ID and Created are hidden, as their cells are (see TaskRow), and
-  // narrower than 36rem, Status and Priority are at their narrowest, with room for their
-  // icons alone, so the names have room to be read.
+  // narrower than 42rem, ID and Created are hidden, as their cells are (see TaskRow and
+  // FieldCells), and narrower than 36rem, Status and Priority are at their narrowest, with
+  // room for their icons alone, so the names have room to be read.
   private static defaults(table: number): Widths {
     const shows = table >= 672;
     const words = table >= 576;

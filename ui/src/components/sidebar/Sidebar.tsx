@@ -18,13 +18,14 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // development, is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
 // the sessions in no project, and its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
-// it, and adds, folds, renames and deletes them through onAddProject, onToggleProject,
-// onRenameProject and onDeleteProject; a project's + asks for a session in it through
-// onAddTab(id). Projects also shows the hosts that projects can be on (hosts), and adds
-// and removes them through onAddHost and onRemoveHost. A session's row reports the same
-// in both, through what else the sidebar is given (listProps: onSelectTab, onRenameTab,
-// onDeleteTab, onTabReadChange and onReorderTabs; see SessionList). Drag the sidebar's
-// right edge to resize it (see ResizablePanel).
+// it, and adds, folds, renames and deletes them, and saves their settings, through
+// onAddProject, onToggleProject, onRenameProject, onDeleteProject and
+// onSaveProjectSettings; a project's + asks for a session in it through onAddTab(id).
+// Projects also shows the hosts that projects can be on (hosts), and adds and removes them
+// through onAddHost and onRemoveHost. A session's row shows and reports the same in both,
+// through what else the sidebar is given (listProps: positionInLineOf, onSelectTab,
+// onRenameTab, onDeleteTab, onTabReadChange and onReorderTabs; see SessionList). Drag the
+// sidebar's right edge to resize it (see ResizablePanel).
 //
 // Each tab in tabs is a session, in the project with the ID projectId or in none (see
 // SessionList for the rest); selectedId is the one you're in, or null while a page is
@@ -67,6 +68,7 @@ export function Sidebar({
   onAddProject,
   onToggleProject,
   onRenameProject,
+  onSaveProjectSettings,
   onDeleteProject,
   onAddHost,
   onRemoveHost,
@@ -98,6 +100,7 @@ export function Sidebar({
             onAddProject={onAddProject}
             onToggleProject={onToggleProject}
             onRenameProject={onRenameProject}
+            onSaveProjectSettings={onSaveProjectSettings}
             onDeleteProject={onDeleteProject}
             onAddHost={onAddHost}
             onRemoveHost={onRemoveHost}

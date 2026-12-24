@@ -1,7 +1,8 @@
-// A link that claude opens in a browser in the container, which has none. claude runs
-// host-server open-link in place of one (see /usr/local/bin/host-server-browser in the
-// Dockerfile), and this hands the link to the server, which sends it to the app to open
-// (see openLink in Requests).
+// A link that claude opens in a browser on a host, for the app to open in one on the local
+// machine, where you are. claude runs host-server open-link in place of a browser (see
+// /usr/local/bin/host-server-browser in the Dockerfile, and linux/floqix-browser for a Linux
+// host), and this hands the link to the server, which sends it to the app (see openLink in
+// Requests).
 import net from 'node:net';
 import { Protocol, type Method, type Response } from './protocol.ts';
 import type { Requests } from './interfaces/Requests.ts';
