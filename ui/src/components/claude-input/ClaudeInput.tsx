@@ -634,8 +634,9 @@ export function ClaudeInput({
   // StopKeys.isStopKey). Not a key that something in the chat has taken for itself
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
-  // denies what Claude asks for (see PermissionPrompt). While you speak into the text box,
-  // Escape throws away what you're saying instead, so it takes another to stop Claude.
+  // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
+  // that (repeat). While you speak into the text box, Escape throws away what you're saying
+  // instead, so it takes another to stop Claude.
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -650,7 +651,7 @@ export function ClaudeInput({
       dictation.cancel();
       return;
     }
-    if (!working || !StopKeys.isStopKey(event)) return;
+    if (!working || event.repeat || !StopKeys.isStopKey(event)) return;
     event.preventDefault();
     stop();
   }

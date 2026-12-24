@@ -312,25 +312,24 @@ export function TextBox({
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     setModifierHeld(SendKeys.holdsSteer(event));
-    // While you speak, Enter is the bar's ✓, which sends nothing, and Escape its ✕, which
-    // the chat takes, from here as from anywhere else in it.
-    if (speaking) {
-      if (!SendKeys.isSend(event)) return;
-      event.preventDefault();
-      void dictation.finish();
-      return;
-    }
-    if (event.key === 'Escape' && editing) {
+    // While you speak, Escape is the bar's ✕, which the chat takes, from here as from
+    // anywhere else in it.
+    if (event.key === 'Escape' && editing && !speaking) {
       event.preventDefault();
       onCancelEdit();
       return;
     }
     if (!SendKeys.isSend(event)) return;
     event.preventDefault();
-    if (editing) saveEdit();
+    // Held down, Enter does one thing only: otherwise, one still held from the microphone's
+    // button or the bar's ✓ would send what you said as soon as it's in the box.
+    if (event.repeat) return;
+    // While you speak, Enter is the bar's ✓, which sends nothing.
+    if (speaking) void dictation.finish();
+    else if (editing) saveEdit();
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
-    else if (unavailable === undefined && queue.length > 0 && !event.repeat && !recentSend.isRecent()) {
+    else if (unavailable === undefined && queue.length > 0 && !recentSend.isRecent()) {
       setSteerNextRequest(steerNextIds.newId());
     }
   }

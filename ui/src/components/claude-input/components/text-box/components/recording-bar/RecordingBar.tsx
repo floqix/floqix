@@ -11,8 +11,8 @@ import { Waveform } from './components/Waveform';
 // ✕ looks as the + does (see AddButton), and the ✓ as the send button does.
 //
 // Turned on from the keyboard, the microphone's button goes, and the focus with it, so the ✓
-// takes it, for the same key to finish. Either button goes with the bar, so each hands the
-// focus to the text (onReturnToText).
+// takes it, for the same key to finish, pressed again rather than still held down. Either
+// button goes with the bar, so each hands the focus to the text (onReturnToText).
 interface RecordingBarProps {
   dictation: Dictation;
   onReturnToText: () => void;
@@ -39,6 +39,7 @@ export function RecordingBar({ dictation, onReturnToText }: RecordingBarProps) {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
     if (event.key !== 'Escape') return;
     event.preventDefault();
     handleCancel();
