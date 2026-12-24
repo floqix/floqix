@@ -4,7 +4,7 @@ import { SpeechStretch } from './speechStretch';
 import { StretchCutter } from './stretch-cutter/stretchCutter';
 
 // What you say from when the microphone goes on until it goes off. It's cut into stretches
-// (see StretchCutter), and each is turned into text as soon as it's cut, while you go on
+// (see StretchCutter), and each is transcribed as soon as it's cut, while you go on
 // speaking, so once you stop, only the last is left to wait for.
 //
 // It calls onHeard as each piece of sound comes, and onOver when it's time to stop: the
@@ -56,8 +56,8 @@ export class SpeechRecording {
     this.stop();
   }
 
-  // Everything you said, once it's stopped, or undefined when some of it couldn't be turned
-  // into text, which asking again tries again.
+  // Everything you said, once it's stopped, or undefined when some of it couldn't be
+  // transcribed, which asking again tries again.
   async words() {
     const rest = this.cutter.rest();
     if (rest.length > 0) this.stretches.push(new SpeechStretch(rest));
@@ -80,12 +80,12 @@ export class SpeechRecording {
     const loudness = Loudness.of(samples);
     this.heardLevels.push(loudness);
     const stretch = this.cutter.add(samples, loudness);
-    if (stretch) void this.write(new SpeechStretch(stretch));
+    if (stretch) void this.transcribe(new SpeechStretch(stretch));
     this.onHeard();
   };
 
-  // Has a stretch turned into text while you go on speaking.
-  private async write(stretch: SpeechStretch) {
+  // Has a stretch transcribed while you go on speaking.
+  private async transcribe(stretch: SpeechStretch) {
     this.stretches.push(stretch);
     await stretch.text();
     if (!this.stopped && this.hasGoneQuiet()) this.onOver();

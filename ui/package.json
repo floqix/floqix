@@ -35,8 +35,8 @@
       "electron-builder": "Packs the app into installers for Windows, macOS and Linux (npm run installers, electron-builder.ts), which each version's GitHub release carries.",
       "electron-updater": "electron-builder's own updater, which installs a version of the app in place of the one running: it downloads the version's installer from its GitHub release, checks it, and runs it as the app restarts (src/lib/app-updates/update-installer/realUpdater.main.ts). The main process loads it, so it's in dependencies."
     },
-    "speaking a prompt": {
-      "onnxruntime-web": "ONNX Runtime, which runs the speech model that turns what you say into text (src/components/claude-input/components/text-box/lib/speech-process/transcriber/transcriber.main.ts). This is its build in WebAssembly, the same on every system, where its native one, onnxruntime-node, brings a library for each, 287 MB in all. The process that the main process starts for speech loads it, so it's in dependencies, though the installers carry only the few of its files that it runs from (electron-builder.ts)."
+    "dictation": {
+      "onnxruntime-web": "ONNX Runtime, which runs the speech model that transcribes what you say (src/components/claude-input/components/text-box/lib/speech-process/transcriber/transcriber.main.ts). This is its build in WebAssembly, the same on every system, where its native one, onnxruntime-node, brings a library for each, 287 MB in all. The process that the main process starts for speech loads it, so it's in dependencies, though the installers carry only the few of its files that it runs from (electron-builder.ts)."
     },
     "TypeScript": {
       "typescript": "TypeScript's compiler, version 7, its native one, which checks the code's types (npm run typecheck, and npm run build before Vite builds the page). It doesn't build anything: Vite and Node remove the types themselves (see \"TypeScript\" in CLAUDE.md).",

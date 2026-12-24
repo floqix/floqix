@@ -1,9 +1,9 @@
 import type { Transcription, Unsubscribe } from '../bridge.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 
-// Turning what you say into the text box into text, on the local machine (see
+// Transcribing what you dictate into the text box, on the local machine (see
 // TextBox.main.ts): the speech model that does it, which the app downloads once, and the
-// text itself.
+// transcription itself.
 export interface SpeechBridge {
   modelStatus(): Promise<SpeechModelStatus>;
   // Starts downloading the model, unless it's there or on its way.

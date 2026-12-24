@@ -1,5 +1,5 @@
-// Runs in the main process (see TextBox.main.ts, which answers the page for it): the model
-// that turns what you say into text on the local machine (see Transcriber), so what you
+// Runs in the main process (see TextBox.main.ts, which answers the page for it): the
+// model that transcribes what you say on the local machine (see Transcriber), so what you
 // say never leaves it. It's too big for the app's installers, so the app downloads it
 // once, when you ask for it (see SpeechModelNote), into its data folder, where it stays.
 // One download goes on at a time, for every chat, and the page hears how far it has come.
@@ -55,7 +55,7 @@ export class SpeechModel {
   // The download under way, or null for none, and how the model is without one until it's
   // there: still to be downloaded, or what came of the last download.
   private static current: ModelDownload | null = null;
-  private static absent: 'missing' | 'failed' | 'no-room' = 'missing';
+  private static absent: 'missing' | 'failed' | 'no-space' = 'missing';
 
   // Settles once the last download has ended, which a cancelled one takes a moment to do:
   // the next one waits for it, as both would write the same file.
@@ -116,7 +116,7 @@ export class SpeechModel {
   // What a download that ended in error leaves: a full disk says so by this code on every
   // system.
   private static absentAfter(error: NodeJS.ErrnoException) {
-    return error.code === 'ENOSPC' ? 'no-room' : 'failed';
+    return error.code === 'ENOSPC' ? 'no-space' : 'failed';
   }
 
   // Has download be the one under way, or none for null, and absent how the model is

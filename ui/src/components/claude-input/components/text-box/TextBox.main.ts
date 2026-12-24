@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts): what the text box beside it
 // (TextBox.tsx) asks for that the page can't do itself: saving a picture pasted into it to
-// disk, through window.files (see preload.ts), and turning what you say into text, through
+// disk, through window.files (see preload.ts), and transcribing what you dictate, through
 // window.speech.
 import path from 'node:path';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
@@ -26,6 +26,6 @@ Bridge.handle('speech:model-status', () => SpeechModel.status());
 Bridge.handle('speech:download-model', () => SpeechModel.download());
 Bridge.handle('speech:cancel-download', () => SpeechModel.cancelDownload());
 
-// What you say, turned into text (see SpeechProcess).
+// What you say, transcribed (see SpeechProcess).
 Bridge.handle('speech:prepare', () => SpeechProcess.prepare());
 Bridge.handle('speech:transcribe', (_event, samples) => SpeechProcess.transcribe(samples));

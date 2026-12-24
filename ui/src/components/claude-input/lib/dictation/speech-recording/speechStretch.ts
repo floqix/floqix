@@ -1,7 +1,7 @@
 import { BridgeRequest } from '@/components/claude-input/lib/bridgeRequest';
 
-// A stretch of what you say, half a minute of it at most, which the speech model turns into
-// text (see SpeechBridge).
+// A stretch of what you say, half a minute of it at most, which the speech model
+// transcribes (see SpeechBridge).
 export class SpeechStretch {
   private readonly samples: Float32Array;
   // Its text, once it's asked for.
@@ -12,23 +12,23 @@ export class SpeechStretch {
     this.samples = samples;
   }
 
-  // What's said in it, or undefined when that couldn't be turned into text, which asking
-  // again tries again.
+  // What's said in it, or undefined when that couldn't be transcribed, which asking again
+  // tries again.
   text() {
-    this.asked ??= this.write();
+    this.asked ??= this.transcribe();
     return this.asked;
   }
 
-  // Whether its text was asked for and no words came: nothing is said in it, or it couldn't
-  // be turned into text.
+  // Whether its text was asked for and no words came: nothing is said in it, or it
+  // couldn't be transcribed.
   isWordless() {
     return this.wordless;
   }
 
-  private async write() {
+  private async transcribe() {
     const answer = await BridgeRequest.answer(() => window.speech.transcribe(this.samples), (error) => ({ error }));
     if (answer.error !== undefined) {
-      console.error("Couldn't turn speech into text:", answer.error);
+      console.error("Couldn't transcribe speech:", answer.error);
       this.asked = undefined;
     }
     this.wordless = !answer.text;

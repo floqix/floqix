@@ -4,12 +4,13 @@ import { IconButton } from '@/components/common/IconButton';
 import { MeterBar } from '@/components/common/MeterBar';
 import { SpeechModel } from '../../../lib/speech-model/speechModel';
 
-// The line over the text while the speech model isn't there yet, which turns what you say
-// into text: what it's for and how big it is, before anything downloads, then how much of it
-// has come, and once it's there, that you can speak, as the microphone never goes on by
-// itself; or, in red, what went wrong with it. When the one there was damaged (damaged),
-// what you said waits for the new one, so the ✓ is what to press then. onClose closes it, and
-// onReturnToText puts the focus in the text, for you to type on while it downloads.
+// The line over the text while the speech model, which transcribes what you say, isn't
+// there yet: what it's for and how big it is, before anything downloads, then how much of
+// it has come, and once it's there, that you can speak, as the microphone never goes on
+// by itself; or, in red, what went wrong with it. When the one there was damaged
+// (damaged), what you said waits for the new one, so the ✓ is what to press then. onClose
+// closes it, and onReturnToText puts the focus in the text, for you to type on while it
+// downloads.
 interface SpeechModelNoteProps {
   damaged: boolean;
   onClose: () => void;
@@ -34,7 +35,7 @@ export function SpeechModelNote({ damaged, onClose, onReturnToText }: SpeechMode
     return (
       <div role="status" className="flex items-center gap-2 px-3 pt-3">
         <p className="min-w-0 flex-1 text-small text-chat-muted">
-          {damaged ? 'Ready. Press ✓ to turn what you said into text.' : 'Ready. Click the microphone and speak.'}
+          {damaged ? 'Ready. Press ✓ to transcribe what you said.' : 'Ready. Click the microphone and speak.'}
         </p>
         <IconButton label="Close" onClick={onClose}>
           <X size={14} aria-hidden="true" />
@@ -61,14 +62,14 @@ export function SpeechModelNote({ damaged, onClose, onReturnToText }: SpeechMode
 
   const wentWrong = {
     failed: "Couldn't download the speech model. Check your internet connection, then try again.",
-    'no-room': `There's no room on your disk for the speech model, which takes ${status.totalMb} MB. Make some, then try again.`,
-    missing: damaged ? "The speech model is damaged. Download it again to turn what you said into text." : undefined,
+    'no-space': `There isn't enough disk space for the speech model, which takes ${status.totalMb} MB. Free some up, then try again.`,
+    missing: damaged ? "The speech model is damaged. Download it again to transcribe what you said." : undefined,
   }[status.state];
   return (
     <div role={wentWrong ? 'alert' : 'status'} className="flex items-center gap-2 px-3 pt-3">
       <p className={`min-w-0 flex-1 text-small-relaxed ${wentWrong ? 'text-destructive' : 'text-chat-muted'}`}>
         {wentWrong ??
-          `Your words are turned into text on your local machine, so your voice never leaves it. That takes a speech model, ${status.totalMb} MB, downloaded once. It knows only English for now.`}
+          `What you say is transcribed on your local machine, so your voice never leaves it. That takes a speech model, ${status.totalMb} MB, downloaded once. It supports only English for now.`}
       </p>
       <button type="button" onClick={onClose} className={DIALOG_BUTTONS_SMALL.secondary}>
         Not now

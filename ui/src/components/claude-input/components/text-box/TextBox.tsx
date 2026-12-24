@@ -29,13 +29,13 @@ import { SendKeys } from './lib/sendKeys';
 import { TextBoxContents } from './lib/textBoxContents';
 import { WordInsertion } from './lib/word-insertion/wordInsertion';
 
-// What the empty box says while you speak instead of typing, by what the microphone is
-// doing (see Dictation).
-const SPEAKING_HINTS = {
+// What the empty box says while you dictate, by what the microphone is doing (see
+// Dictation).
+const DICTATION_HINTS = {
   off: undefined,
   starting: 'Turning the microphone on…',
   listening: 'Listening…',
-  writing: 'Writing down what you said…',
+  transcribing: 'Transcribing…',
   stuck: undefined,
 };
 
@@ -95,14 +95,14 @@ const SPEAKING_HINTS = {
 // EffortPicker), and then a warning while Claude Code warns of one of your plan's
 // limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
 //
-// The microphone beside the send button lets you speak instead of typing (see MicButton),
-// through dictation, which the chat keeps: while you do, a bar with the waveform of your
-// voice takes the row's place (see RecordingBar), the text can't change, and no edit of a
-// queued message can begin or end, so what you say goes in the text you began in. The bar's
-// ✓, or Enter, puts everything you said in the box, at the cursor or in place of the text
-// you've selected (see WordInsertion), and sends nothing; its ✕, or Escape anywhere in the
-// chat (see ClaudeInput), throws it away. What the microphone needs first, or what went
-// wrong, shows over the text (see DictationNote).
+// The microphone beside the send button starts dictation (see MicButton), which the chat
+// keeps: while you dictate, a bar with the waveform of your voice takes the row's place
+// (see RecordingBar), the text can't change, and no edit of a queued message can begin or
+// end, so what you say goes in the text you began in. The bar's ✓, or Enter, inserts
+// everything you said, at the cursor or in place of the text you've selected (see
+// WordInsertion), and sends nothing; its ✕, or Escape anywhere in the chat (see
+// ClaudeInput), cancels it. What the microphone needs first, or what went wrong, shows
+// over the text (see DictationNote).
 //
 // What you're writing, its files, the mode picked, and the model and effort level picked
 // are kept for the chat of the tab with the ID tabId as they change (see
@@ -207,11 +207,11 @@ export function TextBox({
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  // What you say instead of typing it, which goes in the box once you stop.
+  // What you dictate, which goes in the box once you finish.
   Dictation.useSpokenWords(dictation, !asking, (words) => {
     if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
   });
-  const speaking = dictation.isOn();
+  const dictating = dictation.isOn();
   const dictationNote = dictation.note();
   // Whether something in the row under the text takes some of its pickers' room: a pill, or
   // the longest of the permission modes' names.
@@ -262,7 +262,7 @@ export function TextBox({
 
   // Turned on with the mouse, the microphone leaves the cursor in the text, where Enter and
   // Escape work the bar; from the keyboard, the bar's ✓ takes the focus (see RecordingBar).
-  function handleSpeak(withMouse: boolean) {
+  function handleDictate(withMouse: boolean) {
     void dictation.start();
     if (withMouse) returnToText();
   }
@@ -312,18 +312,19 @@ export function TextBox({
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     setModifierHeld(SendKeys.holdsSteer(event));
-    // While you speak, Escape is the bar's ✕, which the chat takes, from here as from
+    // While you dictate, Escape is the bar's ✕, which the chat takes, from here as from
     // anywhere else in it.
-    const cancelsEdit = event.key === 'Escape' && editing !== null && !speaking;
+    const cancelsEdit = event.key === 'Escape' && editing !== null && !dictating;
     if (!cancelsEdit && !SendKeys.isSend(event)) return;
     event.preventDefault();
     // Held down, a key does one thing only: otherwise, an Enter still held from the
     // microphone's button or the bar's ✓ would send what you said as soon as it's in the
-    // box, and an Escape still held from the bar's ✕ would end the edit you spoke into.
+    // box, and an Escape still held from the bar's ✕ would end the edit you dictated
+    // into.
     if (event.repeat) return;
     if (cancelsEdit) onCancelEdit();
-    // While you speak, Enter is the bar's ✓, which sends nothing.
-    else if (speaking) void dictation.finish();
+    // While you dictate, Enter is the bar's ✓, which sends nothing.
+    else if (dictating) void dictation.finish();
     else if (editing) saveEdit();
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
@@ -373,7 +374,7 @@ export function TextBox({
         <QueuedMessages
           messages={queue}
           editingId={editingId}
-          speaking={speaking}
+          dictating={dictating}
           runId={runId}
           steerNextRequest={steerNextRequest}
           onSteered={onSteered}
@@ -408,7 +409,7 @@ export function TextBox({
         className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
         {dictationNote && <DictationNote note={dictationNote} onClose={dictation.closeNote} onReturnToText={returnToText} />}
-        {editing && <EditingQueuedMessage disabled={speaking} onCancel={onCancelEdit} />}
+        {editing && <EditingQueuedMessage disabled={dictating} onCancel={onCancelEdit} />}
         {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
         {/* Body text with the text box's line height (see src/styles/typography.css).
             The text is in near-black (foreground) and the hint in grey (muted-foreground).
@@ -429,8 +430,8 @@ export function TextBox({
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
-          readOnly={speaking}
-          placeholder={SPEAKING_HINTS[dictation.phase()] ?? unavailable ?? placeholder}
+          readOnly={dictating}
+          placeholder={DICTATION_HINTS[dictation.phase()] ?? unavailable ?? placeholder}
           className="mx-3 mt-3 block max-h-[calc(10lh+16px)] w-[calc(100%-24px)] resize-none bg-transparent px-4 py-2 text-prompt text-foreground outline-none field-sizing-content [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] placeholder:text-muted-foreground"
         />
         {/* The row under the text, 12px in from the box's corners: the message tools,
@@ -441,10 +442,10 @@ export function TextBox({
             fit only that way, and it says when something takes some of their room
             (data-crowded). The send button stays disabled while there's nothing to send,
             or while a steer is on its way; as Stop, while Claude is stopping. While you
-            speak, it's hidden rather than left out, so its pickers keep all they hold,
+            dictate, it's hidden rather than left out, so its pickers keep all they hold,
             but the microphone goes, and the focus with it (see RecordingBar). */}
-        {speaking && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
-        <div hidden={speaking} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
+        {dictating && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
+        <div hidden={dictating} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
           <div role="group" aria-label="Message tools" className="flex min-w-0 flex-1 items-center gap-0.5">
             <AddMenu folder={folder} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
             <ContextMeter context={context} />
@@ -455,7 +456,7 @@ export function TextBox({
             <UsageLimitSign onOpenUsage={onOpenUsage} />
           </div>
           <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
-          {!speaking && <MicButton onSpeak={handleSpeak} />}
+          {!dictating && <MicButton onDictate={handleDictate} />}
           <SendButton
             disabled={stops ? stopping : !sendable || steering || unavailable !== undefined}
             steer={steers}

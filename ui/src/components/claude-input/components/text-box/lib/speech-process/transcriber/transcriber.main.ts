@@ -7,7 +7,7 @@ import { RememberingDecoder } from './rememberingDecoder.main.ts';
 import { Spectrogram } from './spectrogram.main.ts';
 import { Vocabulary } from './vocabulary.main.ts';
 
-// Turns speech into text with the speech model (see SpeechModel), OpenAI's Whisper, which
+// Transcribes speech with the speech model (see SpeechModel), OpenAI's Whisper, which
 // ONNX Runtime runs on the processor, on up to four threads. It runs as WebAssembly, so it's
 // the same on every system, with nothing built for one.
 //

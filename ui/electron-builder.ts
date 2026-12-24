@@ -111,14 +111,8 @@ export default {
     icon: 'build/icon.icns',
     identity: '-',
     hardenedRuntime: false,
-    extendInfo: { NSMicrophoneUsageDescription: 'Floqix listens while you speak a prompt, and turns it into text on this Mac.' },
-  },
-  // Linux: a .deb for Debian and Ubuntu, and an AppImage, a single file that runs on most
-  // other distributions. A .deb must name who maintains it.
-  linux: {
-    target: ['deb', 'AppImage'],
-    category: 'Development',
-    icon: 'build/icons',
-    maintainer: 'floqix',
-  },
-} satisfies Configuration;
+  extendInfo: { NSMicrophoneUsageDescription: 'Floqix listens while you dictate a prompt,
+  and transcribes it on this Mac.' }, }, // Linux: a .deb for Debian and Ubuntu, and an
+  AppImage, a single file that runs on most // other distributions. A .deb must name who
+  maintains it. linux: { target: ['deb', 'AppImage'], category: 'Development', icon:
+  'build/icons', maintainer: 'floqix', }, satisfies Configuration;

@@ -1,8 +1,8 @@
-// Runs in the main process (see TextBox.main.ts, which answers the page for it): turns what
-// you say into text, in a process of its own, so neither the page nor the main process
-// waits for it. The process starts as the microphone goes on, to load the speech model
-// while you speak, and ends once nobody has spoken for a while, which gives back the
-// memory the model takes, close to 1 GB while it works.
+// Runs in the main process (see TextBox.main.ts, which answers the page for it):
+// transcribes what you say, in a process of its own, so neither the page nor the main
+// process waits for it. The process starts as the microphone goes on, to load the speech
+// model while you speak, and ends once nobody has spoken for a while, which gives back
+// the memory the model takes, close to 1 GB while it works.
 import path from 'node:path';
 import { utilityProcess } from 'electron';
 import type { Transcription } from '../../../../../../lib/bridge.ts';
@@ -20,7 +20,8 @@ export class SpeechProcess {
   private static running: SpeechProcess | null = null;
 
   private readonly child = utilityProcess.fork(SpeechProcess.PROGRAM, [SpeechModel.folder()], { serviceName: 'Speech to text' });
-  // Those waiting for their text, the earliest first, which is the order it writes them in.
+  // Those waiting for a transcription, the earliest first, which is the order it makes
+  // them in.
   private waiting: PromiseWithResolvers<Transcription>[] = [];
   private idle: NodeJS.Timeout | undefined;
 
@@ -37,7 +38,7 @@ export class SpeechProcess {
 
   // What's said in samples, at 16,000 a second and 30 seconds at most, or '' when nothing is.
   static transcribe(samples: Float32Array): Promise<Transcription> | Transcription {
-    return MockSpeech.ON ? MockSpeech.transcribe(samples) : SpeechProcess.current().write(samples);
+    return MockSpeech.ON ? MockSpeech.transcribe(samples) : SpeechProcess.current().send(samples);
   }
 
   // The one that's running, or a new one, which now stays for another while.
@@ -47,7 +48,7 @@ export class SpeechProcess {
     return SpeechProcess.running;
   }
 
-  private write(samples: Float32Array) {
+  private send(samples: Float32Array) {
     const answer = Promise.withResolvers<Transcription>();
     this.waiting.push(answer);
     this.child.postMessage(samples);
@@ -60,7 +61,7 @@ export class SpeechProcess {
   }
 
   // Ends the process, for fail to see to, when the model it's loading isn't whole: a damaged
-  // one can load all the same, and write words nobody said.
+  // one can load all the same, and transcribe words nobody said.
   private async checkModel() {
     if (!(await SpeechModel.isWhole())) this.child.kill();
   }
@@ -74,8 +75,8 @@ export class SpeechProcess {
   };
 
   // It ended by itself, as it does when it can't load the model, or checkModel ended it. If
-  // the model's damaged, it's removed before anyone hears that there's no text, so that
-  // they're offered another.
+  // the model's damaged, it's removed before anyone hears that there's no transcription,
+  // so that they're offered another.
   private readonly fail = async () => {
     this.retire();
     await SpeechModel.removeDamaged().catch((error: unknown) => console.error("Couldn't check the speech model:", error));
@@ -88,7 +89,7 @@ export class SpeechProcess {
     if (SpeechProcess.running === this) SpeechProcess.running = null;
   }
 
-  // Tells those still waiting that there's no text for them.
+  // Tells those still waiting that there's no transcription for them.
   private refuse() {
     for (const answer of this.waiting) answer.resolve({ error: 'The speech process ended.' });
     this.waiting = [];

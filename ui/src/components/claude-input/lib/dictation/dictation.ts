@@ -2,30 +2,31 @@ import { useEffect, useEffectEvent, useLayoutEffect, useState, useSyncExternalSt
 import { SpeechRecording } from './speech-recording/speechRecording';
 
 // What the microphone is doing: nothing (off), going on (starting), or listening to you; or,
-// once it's off again, what you said is being turned into text (writing), or that didn't
-// work, and it's kept for you to try again or throw away (stuck).
-type Phase = 'off' | 'starting' | 'listening' | 'writing' | 'stuck';
+// once it's off again, what you said is being transcribed (transcribing), or that didn't
+// work, and it's kept for you to try again or cancel (stuck).
+type Phase = 'off' | 'starting' | 'listening' | 'transcribing' | 'stuck';
 
 // What there is to say about it over the text (see DictationNote): it needs the speech model
 // first (model), there's no microphone, the system keeps the app from it (blocked) or it
-// won't start (microphone-failed), nothing was said (no-words), or what you said couldn't be
-// turned into text (not-written), or can't be before the model, which is damaged, is
-// downloaded again (model-damaged).
-export type DictationNoteKind = 'model' | 'no-microphone' | 'blocked' | 'microphone-failed' | 'no-words' | 'not-written' | 'model-damaged';
+// won't start (microphone-failed), nothing was said (no-speech), or what you said
+// couldn't be transcribed (not-transcribed), or can't be before the model, which is
+// damaged, is downloaded again (model-damaged).
+export type DictationNoteKind = 'model' | 'no-microphone' | 'blocked' | 'microphone-failed' | 'no-speech' | 'not-transcribed' | 'model-damaged';
 
 // How it is now, with the words on their way to the box, if any.
 type State = { phase: Phase; note: DictationNoteKind | null; words: string };
 
-// Speaking into the text box rather than typing (see TextBox): the microphone goes on with
-// start, and off with finish, which hands over everything you said at once, as text, or with
-// cancel, which throws it away. What you say is turned into text on the local machine
+// Dictation into the text box, instead of typing (see TextBox): the microphone goes on
+// with start, and off with finish, which hands over everything you said at once, as text,
+// or with cancel, which discards it. What you say is transcribed on the local machine
 // (see SpeechRecording), by a speech model the app downloads the first time (see
 // SpeechModel).
 //
 // Each chat makes one, by useDictation, for its text box to follow, by useSpokenWords.
 export class Dictation {
   private now: State = { phase: 'off', note: null, words: '' };
-  // What you're saying, from the click that starts it until it's handed over or thrown away.
+  // What you're saying, from the click that starts it until it's handed over or
+  // discarded.
   private recording: SpeechRecording | null = null;
   // How many seconds of it are showing.
   private shownSeconds = 0;
@@ -38,10 +39,10 @@ export class Dictation {
     return dictation;
   }
 
-  // For the text box you speak into, which is drawn again each time dictation changes: calls
-  // onWords with what you said, once the box can take it. When the box goes out of sight
-  // (visible), or its chat does, the microphone goes off as finish has it, since nothing
-  // would show that it's on, and what you said waits until the chat is back.
+  // For the text box you dictate into, which is drawn again each time dictation changes:
+  // calls onWords with what you said, once the box can take it. When the box goes out of
+  // sight (visible), or its chat does, the microphone goes off as finish has it, since
+  // nothing would show that it's on, and what you said waits until the chat is back.
   static useSpokenWords(dictation: Dictation, visible: boolean, onWords: (words: string) => void) {
     const { words } = useSyncExternalStore(dictation.subscribe, dictation.snapshot);
     const putInBox = useEffectEvent(onWords);
@@ -61,7 +62,7 @@ export class Dictation {
     return this.now.phase;
   }
 
-  // Whether you're speaking, or what you said isn't in the box yet.
+  // Whether you're dictating, or what you said isn't in the box yet.
   isOn() {
     return this.now.phase !== 'off';
   }
@@ -102,30 +103,30 @@ export class Dictation {
     }
   };
 
-  // Turns the microphone off and has the box take what you said, once all of it is text.
-  // Called again after that didn't work, it tries again.
+  // Turns the microphone off and has the box take what you said, once all of it is
+  // transcribed. Called again after that didn't work, it tries again.
   readonly finish = async () => {
     const { recording } = this;
-    if (!recording || this.now.phase === 'writing') return;
+    if (!recording || this.now.phase === 'transcribing') return;
     if (this.now.phase === 'off' || this.now.phase === 'starting') {
       this.cancel();
       return;
     }
-    this.change({ phase: 'writing', note: null });
+    this.change({ phase: 'transcribing', note: null });
     await recording.finish();
     if (this.recording !== recording) return;
     const words = await recording.words();
     if (this.recording !== recording) return;
     if (words !== undefined) {
-      this.end(words === '' ? { note: 'no-words' } : { words });
+      this.end(words === '' ? { note: 'no-speech' } : { words });
       return;
     }
     // The app has removed the model by now if it was damaged (see SpeechProcess).
     const { state } = await window.speech.modelStatus();
-    if (this.recording === recording) this.change({ phase: 'stuck', note: state === 'ready' ? 'not-written' : 'model-damaged' });
+    if (this.recording === recording) this.change({ phase: 'stuck', note: state === 'ready' ? 'not-transcribed' : 'model-damaged' });
   };
 
-  // Turns the microphone off, if it's on, and throws away what you said.
+  // Turns the microphone off, if it's on, and discards what you said.
   readonly cancel = () => {
     this.recording?.stop();
     this.end({});

@@ -276,8 +276,8 @@ export function ClaudeInput({
   const [sidePanelTab, setSidePanelTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
-  // What you're saying into the text box instead of typing it, which the chat keeps for its
-  // Escape (see handleKeyDown).
+  // What you're dictating into the text box, which the chat keeps for its Escape (see
+  // handleKeyDown).
   const dictation = Dictation.useDictation();
   // The ID of the claude run working now (see ClaudeInput.main.ts), which messages can
   // be steered into (see QueuedMessages), or null.
@@ -643,8 +643,8 @@ export function ClaudeInput({
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
   // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
-  // that (repeat). While you speak into the text box, such an Escape throws away what you're
-  // saying instead, so it takes another to stop Claude.
+  // that (repeat). While you dictate into the text box, such an Escape cancels that
+  // instead, so it takes another to stop Claude.
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {

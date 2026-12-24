@@ -326,12 +326,12 @@ export type MadeWorktree =
 // name, or what went wrong.
 export type SavedPaste = { path: string; name: string; error?: undefined } | { error: string; path?: undefined; name?: undefined };
 
-// ---- Speaking a prompt instead of typing it (see TextBox.main.ts) ----------------------
+// ---- Dictating a prompt instead of typing it (see TextBox.main.ts) ---------------------
 
 export type { SpeechModelStatus } from './interfaces/SpeechModelStatus.ts';
 
 // What was said in some speech, or '' when nobody spoke in it, or what kept it from being
-// turned into text.
+// transcribed.
 export type Transcription = { text: string; error?: undefined } | { error: string; text?: undefined };
 
 // ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------
