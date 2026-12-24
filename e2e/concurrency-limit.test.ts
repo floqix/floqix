@@ -22,10 +22,11 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 // next.
 const FOLDER = { selector: '[role="dialog"] p', name: /garden$/ };
 
-// A turn in which Claude runs the tests, which take a minute, and one that takes a few
-// seconds.
+// A turn in which Claude runs the tests, which take a minute, and one that's over in twelve
+// seconds, so that another session is in line by then even where the app is slow, as on
+// GitHub's macOS runners.
 const WORKING = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').reply('All 12 tests pass.').lines;
-const ANSWERING = new Turn().thinking().wait(4_000).reply('The beds are watered.').lines;
+const ANSWERING = new Turn().thinking().wait(10_000).reply('The beds are watered.').lines;
 
 // A turn in which Claude asks to edit notes.txt, and, once allowed, works on for a minute.
 const EDIT = { file_path: 'notes.txt', old_string: 'one bed left untended since June.', new_string: 'every bed tended since the rota began.' };
