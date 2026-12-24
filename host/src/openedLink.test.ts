@@ -36,7 +36,7 @@ test('hands the server a link, which the app gets as an event of the process', a
   assert.deepEqual(opened, [LINK]);
 });
 
-test('says why the server turned a link down', async (t) => {
+test('says why the server rejected a link', async (t) => {
   // Given
   const { at } = await signingIn(t, { links: false });
 

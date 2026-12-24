@@ -33,13 +33,13 @@ export class ContainerConnection extends EventRecorder {
   }
 
   // Sends the request method, with params, and resolves with the server's result. Fails
-  // when the server turns it down, saying why, or doesn't answer in time.
+  // when the server rejects it, saying why, or doesn't answer in time.
   async request<M extends Method>(method: M, params: Requests[M]['params']) {
     const id = this.ids.newId();
     const answered = new Promise<Response>((resolve) => this.answers.set(id, resolve));
     this.child.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     const response = await ContainerConnection.within(answered, ContainerConnection.ANSWER_MS, `The host server didn't answer ${method}.`);
-    if ('error' in response) throw new Error(`The host server turned down ${method}: ${response.error.message}`);
+    if ('error' in response) throw new Error(`The host server rejected ${method}: ${response.error.message}`);
     // The server answers each method with that method's result (see Requests).
     return response.result as Requests[M]['result'];
   }

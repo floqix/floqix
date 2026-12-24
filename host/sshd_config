@@ -1,9 +1,9 @@
 # The container's own SSH server, through which the app reaches the host server from
 # another machine (see CLAUDE.md, beside this file). The host server runs it, as claude,
-# so it can sign in no one else, on port 2222, which `host-server setup` publishes on the
-# host, once an app's key is let in. Its key and the app keys it lets in are in
-# /var/lib/host-server/ssh, in the floqix-server volume, so they stay when the container
-# is made again (see src/ssh.ts).
+# so no one can log in as anyone else, on port 2222, which `host-server setup` publishes
+# on the host, once an app's key is authorized. Its host key and the app keys it
+# authorizes are in /var/lib/host-server/ssh, in the floqix-server volume, so they stay
+# when the container is recreated (see src/ssh.ts).
 Port 2222
 HostKey /var/lib/host-server/ssh/host_ed25519_key
 AuthorizedKeysFile /var/lib/host-server/ssh/authorized_keys
@@ -18,7 +18,7 @@ PermitRootLogin no
 AllowUsers claude
 UsePAM no
 
-# A key that gets in runs host-server connect, and nothing else: no other command, no
+# An authorized key runs host-server connect, and nothing else: no other command, no
 # terminal, no forwarding of any kind, no sftp, as no Subsystem is named. Each key's line
 # in authorized_keys says so too (restrict and a command), as a second lock.
 ForceCommand /usr/local/bin/host-server connect
@@ -33,9 +33,9 @@ GatewayPorts no
 PermitUserEnvironment no
 PermitUserRC no
 
-# The internet's robots try every server they find, so a connection that hasn't signed in
-# goes after 30 seconds, and one whose app has gone without a word, as when its machine
-# sleeps, after two minutes without an answer.
+# Bots try every server they find on the internet, so a connection that hasn't logged in
+# is closed after 30 seconds, and one whose app has gone without a word, as when its
+# machine sleeps, after two minutes without an answer.
 LoginGraceTime 30
 ClientAliveInterval 30
 ClientAliveCountMax 4

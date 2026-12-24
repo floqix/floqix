@@ -43,9 +43,9 @@ async function greeted(t: TestContext) {
   return app;
 }
 
-// Whether the server turned a request down, answering it (response) with an error whose
+// Whether the server rejected a request, answering it (response) with an error whose
 // message says why.
-function turnedDown(response: Response, why: RegExp) {
+function rejected(response: Response, why: RegExp) {
   return 'error' in response && why.test(response.error.message);
 }
 
@@ -62,17 +62,17 @@ function notTaken(...apps: RecordingConnection[]) {
   return apps.flatMap((app) => app.asked).filter(({ method, response }) => !('result' in response) || (method === 'list' && processesOf(response) === undefined));
 }
 
-// Sends what the server turns down before an app has said hello with its protocol (see
+// Sends what the server rejects before an app has said hello with its protocol (see
 // the tests above): a request, and hello with the protocols on either side of the
 // server's.
-async function refusedBeforeHello(app: RecordingConnection) {
+async function rejectedBeforeHello(app: RecordingConnection) {
   await app.request('list', {});
   await app.request('hello', { protocol: Protocol.VERSION + 1 });
   await app.request('hello', { protocol: Protocol.VERSION - 1 });
 }
 
-// Sends each request that the server turns down, as the tests above send them.
-async function sendWhatItTurnsDown(app: RecordingConnection) {
+// Sends each request that the server rejects, as the tests above send them.
+async function sendWhatItRejects(app: RecordingConnection) {
   await app.raw('not json', null);
   await app.raw('{"id": 7, "params": {}}', 7);
   await app.raw('{"id": 8, "method": "dance", "params": {}}', 8);
@@ -83,7 +83,7 @@ async function sendWhatItTurnsDown(app: RecordingConnection) {
 }
 
 // An app (first) starts the process 'chat' at the server at at, writes to it, and drops,
-// as when the network goes, once the process has answered, having had seen events by
+// as when the network goes down, once the process has answered, having had seen events by
 // then. It connects again (second), writes to the process, sending one input twice, and
 // ends its input, while the process goes on. Resolves once the process has ended.
 async function dropAndComeBack(t: TestContext, at: string) {
@@ -93,7 +93,7 @@ async function dropAndComeBack(t: TestContext, at: string) {
   await first.request('write', { process: 'chat', input: 1, data: 'one\n' });
   await first.until((events) => Testing.printed(events).length === 2);
   const seen = first.events.length;
-  // Dropped, as when the network goes.
+  // Dropped, as when the network goes down.
   first.socket.destroy();
 
   const second = await connectTo(t, at);
@@ -149,7 +149,7 @@ async function signingIn(t: TestContext) {
   return { app, page, answer: answered.resolve };
 }
 
-test('turns down an app’s requests until it has said hello', async (t) => {
+test('rejects an app’s requests until it has said hello', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
 
@@ -157,10 +157,10 @@ test('turns down an app’s requests until it has said hello', async (t) => {
   const response = await app.request('list', {});
 
   // Then
-  assert.ok(turnedDown(response, /Say hello first/), JSON.stringify(response));
+  assert.ok(rejected(response, /Say hello first/), JSON.stringify(response));
 });
 
-test('turns down an app that speaks a newer protocol, saying to update the container', async (t) => {
+test('rejects an app that speaks a newer protocol, saying to update the container', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
 
@@ -168,10 +168,10 @@ test('turns down an app that speaks a newer protocol, saying to update the conta
   const response = await app.request('hello', { protocol: Protocol.VERSION + 1 });
 
   // Then
-  assert.ok(turnedDown(response, /update the container\./), JSON.stringify(response));
+  assert.ok(rejected(response, /update the container\./), JSON.stringify(response));
 });
 
-test('turns down an app that speaks an older protocol, saying to update the app', async (t) => {
+test('rejects an app that speaks an older protocol, saying to update the app', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
 
@@ -179,13 +179,13 @@ test('turns down an app that speaks an older protocol, saying to update the app'
   const response = await app.request('hello', { protocol: Protocol.VERSION - 1 });
 
   // Then
-  assert.ok(turnedDown(response, /update the app/), JSON.stringify(response));
+  assert.ok(rejected(response, /update the app/), JSON.stringify(response));
 });
 
-test('answers hello with the server’s protocol, after turning down what came before it', async (t) => {
+test('answers hello with the server’s protocol, after rejecting what came before it', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
-  await refusedBeforeHello(app);
+  await rejectedBeforeHello(app);
 
   // When
   const response = await app.request('hello', { protocol: Protocol.VERSION });
@@ -197,7 +197,7 @@ test('answers hello with the server’s protocol, after turning down what came b
 test('answers an app only once it has said hello with the server’s protocol', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
-  await refusedBeforeHello(app);
+  await rejectedBeforeHello(app);
   await app.request('hello', { protocol: Protocol.VERSION });
 
   // When
@@ -207,7 +207,7 @@ test('answers an app only once it has said hello with the server’s protocol', 
   assert.deepEqual(response, { id: response.id, result: { processes: [] } });
 });
 
-test('turns down a request that isn’t JSON', async (t) => {
+test('rejects a request that isn’t JSON', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -215,10 +215,10 @@ test('turns down a request that isn’t JSON', async (t) => {
   const response = await app.raw('not json', null);
 
   // Then
-  assert.ok(turnedDown(response, /wasn't JSON/), JSON.stringify(response));
+  assert.ok(rejected(response, /wasn't JSON/), JSON.stringify(response));
 });
 
-test('turns down a request without a method', async (t) => {
+test('rejects a request without a method', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -226,10 +226,10 @@ test('turns down a request without a method', async (t) => {
   const response = await app.raw('{"id": 7, "params": {}}', 7);
 
   // Then
-  assert.ok(turnedDown(response, /has an id, a method/), JSON.stringify(response));
+  assert.ok(rejected(response, /has an id, a method/), JSON.stringify(response));
 });
 
-test('turns down a request it hasn’t got', async (t) => {
+test('rejects a method it doesn’t have', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -237,10 +237,10 @@ test('turns down a request it hasn’t got', async (t) => {
   const response = await app.raw('{"id": 8, "method": "dance", "params": {}}', 8);
 
   // Then
-  assert.ok(turnedDown(response, /no request called dance/), JSON.stringify(response));
+  assert.ok(rejected(response, /no method called dance/), JSON.stringify(response));
 });
 
-test('turns down a process’s name that isn’t text', async (t) => {
+test('rejects a process’s name that isn’t a string', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -248,10 +248,10 @@ test('turns down a process’s name that isn’t text', async (t) => {
   const response = await app.raw('{"id": 9, "method": "start", "params": {"process": 1}}', 9);
 
   // Then
-  assert.ok(turnedDown(response, /process has to be text/), JSON.stringify(response));
+  assert.ok(rejected(response, /process has to be a string/), JSON.stringify(response));
 });
 
-test('turns down attaching after a number below 0', async (t) => {
+test('rejects attaching after a number below 0', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -259,10 +259,10 @@ test('turns down attaching after a number below 0', async (t) => {
   const response = await app.raw('{"id": 10, "method": "attach", "params": {"process": "x", "after": -1}}', 10);
 
   // Then
-  assert.ok(turnedDown(response, /after has to be a whole number/), JSON.stringify(response));
+  assert.ok(rejected(response, /after has to be an integer/), JSON.stringify(response));
 });
 
-test('turns down a signal that kill doesn’t send', async (t) => {
+test('rejects a signal that kill doesn’t send', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -270,10 +270,10 @@ test('turns down a signal that kill doesn’t send', async (t) => {
   const response = await app.raw('{"id": 11, "method": "kill", "params": {"process": "x", "signal": "SIGSTOP"}}', 11);
 
   // Then
-  assert.ok(turnedDown(response, /signal has to be one of/), JSON.stringify(response));
+  assert.ok(rejected(response, /signal has to be one of/), JSON.stringify(response));
 });
 
-test('turns down writing to a process it hasn’t got', async (t) => {
+test('rejects writing to a process it hasn’t got', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -281,10 +281,10 @@ test('turns down writing to a process it hasn’t got', async (t) => {
   const response = await app.request('write', { process: 'nobody', input: 1, data: 'hi\n' });
 
   // Then
-  assert.ok(turnedDown(response, /no process named nobody/), JSON.stringify(response));
+  assert.ok(rejected(response, /no process named nobody/), JSON.stringify(response));
 });
 
-test('refuses links that aren’t true or false', async (t) => {
+test('rejects links that aren’t true or false', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -292,13 +292,13 @@ test('refuses links that aren’t true or false', async (t) => {
   const response = await app.raw('{"id": 12, "method": "start", "params": {"process": "x", "args": [], "cwd": "/", "links": "yes"}}', 12);
 
   // Then
-  assert.ok(turnedDown(response, /links has to be true or false/), JSON.stringify(response));
+  assert.ok(rejected(response, /links has to be true or false/), JSON.stringify(response));
 });
 
-test('goes on after what it turns down', async (t) => {
+test('goes on after what it rejects', async (t) => {
   // Given
   const app = await greeted(t);
-  await sendWhatItTurnsDown(app);
+  await sendWhatItRejects(app);
 
   // When
   const response = await app.request('list', {});
@@ -332,7 +332,7 @@ test('starts a process in the home folder when the app names no folder', async (
   assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
 });
 
-test('refuses a folder that isn’t text', async (t) => {
+test('rejects a folder that isn’t a string', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -340,7 +340,7 @@ test('refuses a folder that isn’t text', async (t) => {
   const response = await app.raw('{"id": 13, "method": "start", "params": {"process": "x", "args": [], "cwd": 7}}', 13);
 
   // Then
-  assert.ok(turnedDown(response, /cwd has to be text/), JSON.stringify(response));
+  assert.ok(rejected(response, /cwd has to be a string/), JSON.stringify(response));
 });
 
 test('sends a connection no events of a process it doesn’t follow', async (t) => {
@@ -473,7 +473,7 @@ test('refuses to go where no link of the process sent the browser', async (t) =>
   const response = await app.request('visit', { process: 'signing-in', url: `${page}/other` });
 
   // Then
-  assert.ok(turnedDown(response, /No link of the process/), JSON.stringify(response));
+  assert.ok(rejected(response, /No link of the process/), JSON.stringify(response));
 });
 
 test('won’t listen where a server answers already', async (t) => {
@@ -543,10 +543,10 @@ test('proves a pairing code once', async (t) => {
   const again = await app.request('pair', { key: APP_KEY, nonce: NONCE });
 
   // Then
-  assert.ok(turnedDown(again, /No pairing code is kept for this key/), JSON.stringify(again));
+  assert.ok(rejected(again, /No pairing code is kept for this key/), JSON.stringify(again));
 });
 
-test('turns down pair on a server that keeps no pairing codes', async (t) => {
+test('rejects pair on a server that keeps no pairing codes', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -554,5 +554,5 @@ test('turns down pair on a server that keeps no pairing codes', async (t) => {
   const response = await app.request('pair', { key: APP_KEY, nonce: NONCE });
 
   // Then
-  assert.ok(turnedDown(response, /keeps no pairing codes/), JSON.stringify(response));
+  assert.ok(rejected(response, /keeps no pairing codes/), JSON.stringify(response));
 });

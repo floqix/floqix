@@ -52,7 +52,7 @@ export class Docker {
   // went wrong, or null when it started.
   static async tryStart(id: string) {
     const reply = await Docker.request('POST', `/containers/${id}/start`);
-    return Docker.turnedDown(reply) ? Docker.said(reply) : null;
+    return Docker.failed(reply) ? Docker.said(reply) : null;
   }
 
   // Stops the container (id), which Docker kills if it hasn't stopped after 30 seconds.
@@ -143,9 +143,9 @@ export class Docker {
     });
   }
 
-  // Whether Docker refused what it was asked (reply). 304 is a container started or stopped
-  // already.
-  private static turnedDown(reply: Reply) {
+  // Whether Docker answered a request with an error (reply). 304 is a container started
+  // or stopped already.
+  private static failed(reply: Reply) {
     return reply.status >= 300 && reply.status !== 304;
   }
 
@@ -165,7 +165,7 @@ export class Docker {
   // when it answered with nothing, as to start; or fails with what Docker said.
   private static async call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const reply = await Docker.request(method, path, body);
-    if (Docker.turnedDown(reply)) throw new SetupProblem(`Docker couldn't ${method} ${path}: ${Docker.said(reply)}`);
+    if (Docker.failed(reply)) throw new SetupProblem(`Docker couldn't ${method} ${path}: ${Docker.said(reply)}`);
     // What each call gives is what Docker's API says it answers with.
     return (reply.body.length > 0 ? JSON.parse(reply.body.toString('utf8')) : undefined) as T;
   }

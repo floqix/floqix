@@ -79,9 +79,10 @@ export class Setup {
     return container.Image === imageId && bound.some((each) => port === 0 || each.HostPort === String(port));
   }
 
-  // Where a volume or a folder bound in a container goes, from its bind: the first part
-  // after the first that starts with a slash, as "floqix-claude:/home/claude/.claude:ro",
-  // "/srv/x:/workspace" and "C:\x:/workspace" each have.
+  // The target of a volume or a bind mount, where it goes in the container, from its
+  // bind: the first part after the first that starts with a slash, as
+  // "floqix-claude:/home/claude/.claude:ro", "/srv/x:/workspace" and "C:\x:/workspace"
+  // each have.
   private static targetOf(bind: string) {
     return bind.split(':').find((part, index) => index > 0 && part.startsWith('/'));
   }
@@ -147,7 +148,7 @@ export class Setup {
   }
 
   // What to do when port is already in use on this host.
-  private static portTaken(port: number) {
+  private static portInUse(port: number) {
     return new SetupProblem(`Port ${port} is already in use on this host. Run this again with -e FLOQIX_PORT=2223, or another port that's free, before the image's name.`);
   }
 
@@ -187,7 +188,7 @@ export class Setup {
   // What to do when Docker couldn't start the app's container, named name, with its server
   // on port, for the reason it gave (why): the port is in use, or else what Docker said.
   private static notStarted(name: string, port: number, why: string) {
-    if (/already allocated|already in use|not available|only one usage/i.test(why)) return Setup.portTaken(port);
+    if (/already allocated|already in use|not available|only one usage/i.test(why)) return Setup.portInUse(port);
     return new SetupProblem(`Docker couldn't start the ${name} container: ${why}`);
   }
 
@@ -275,7 +276,7 @@ export class Setup {
     const hostKey = await Setup.authorizeIn(id, key, code);
     // One kept as it was may have started while its port was in use.
     const published = Setup.publishedOn(await Docker.inspect(id));
-    if (!published) throw Setup.portTaken(port);
+    if (!published) throw Setup.portInUse(port);
     if (code) {
       Setup.printReady(name, published);
       return;

@@ -1,5 +1,5 @@
 // Tests for the container's SSH server's keys (ssh.ts): what it takes as an app's key,
-// and how it lets one in. scripts/check.ts signs in to the server itself, in the image.
+// and how it authorizes one. scripts/check.ts logs in to the server itself, in the image.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,13 +12,13 @@ import { Testing } from './testing.ts';
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 const OTHER = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE9fG3oU6iP2rQyZb floqix-app';
 
-// Whether ssh-keygen is here, as it is in the image and on Windows, to make the server's
-// key with.
+// Whether ssh-keygen is here, as it is in the image and on Windows, to generate the
+// server's host key with.
 const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;
 
-// Lets KEY in to the server whose data is in the folder data twice, as when its app adds
-// the host again, and then OTHER, the key of an app on another machine.
-function letInTwoApps(data: string) {
+// Authorizes KEY on the server whose data is in the folder data twice, as when its app
+// adds the host again, and then OTHER, the key of an app on another machine.
+function authorizeTwoApps(data: string) {
   Ssh.authorize(data, KEY);
   Ssh.authorize(data, KEY);
   Ssh.authorize(data, OTHER);
@@ -59,7 +59,7 @@ test("takes nothing else as an app's key: no options, no second key, nothing to 
   assert.deepEqual(keys, texts.map(() => null));
 });
 
-test('lets a key in to host-server connect alone', () => {
+test('authorizes a key for host-server connect alone', () => {
   // Given
   // An app's key, KEY above.
 
@@ -70,7 +70,7 @@ test('lets a key in to host-server connect alone', () => {
   assert.equal(line, `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);
 });
 
-test("gives the server's public key as it lets an app's key in", (t) => {
+test("gives the server's public host key as it authorizes an app's key", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
   const data = Testing.tempFolder();
@@ -82,7 +82,7 @@ test("gives the server's public key as it lets an app's key in", (t) => {
   assert.match(hostKey, /^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/);
 });
 
-test("makes the server's key where its config says", (t) => {
+test("generates the server's host key where its config says", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
   const data = Testing.tempFolder();
@@ -94,7 +94,7 @@ test("makes the server's key where its config says", (t) => {
   assert.ok(fs.existsSync(Ssh.hostKeyFile(data)));
 });
 
-test("makes the server's key once, and gives it for each app's key it lets in", (t) => {
+test("generates the server's host key once, and gives it for each app's key it authorizes", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
   const data = Testing.tempFolder();
@@ -107,13 +107,13 @@ test("makes the server's key once, and gives it for each app's key it lets in", 
   assert.deepEqual(given, [hostKey, hostKey]);
 });
 
-test("lets each app's key in once, keeping the others", (t) => {
+test("authorizes each app's key once, keeping the others", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
   const data = Testing.tempFolder();
 
   // When
-  letInTwoApps(data);
+  authorizeTwoApps(data);
   const authorized = fs.readFileSync(path.join(data, 'ssh', 'authorized_keys'), 'utf8');
 
   // Then
@@ -127,7 +127,7 @@ test("keeps the server's keys from the container's other users", (t) => {
   const data = Testing.tempFolder();
 
   // When
-  letInTwoApps(data);
+  authorizeTwoApps(data);
   const modes = [path.join(data, 'ssh'), path.join(data, 'ssh', 'authorized_keys'), Ssh.hostKeyFile(data)].map((file) => fs.statSync(file).mode & 0o777);
 
   // Then

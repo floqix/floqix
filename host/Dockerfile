@@ -11,8 +11,8 @@ FROM debian:trixie-slim
 # which ends each claude before it goes, and reaps the processes that claude's commands
 # leave behind. libatomic1 is for Node (see below). openssh-server is the container's own
 # SSH server, through which the app reaches the host server from another machine (see
-# sshd_config): its package makes keys for the server as it installs, which go, as the
-# server makes its own in the floqix-server volume, and every container from the image
+# sshd_config): its package generates host keys as it installs, which are removed, as the
+# server generates its own in the floqix-server volume, and every container from the image
 # would share them.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git gpg libatomic1 openssh-server tini \
@@ -70,7 +70,7 @@ RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-
     && chmod 755 /usr/local/bin/host-server-browser
 
 # The SSH server's config, which the host server runs it with, as claude, on port 2222,
-# once an app's key is let in. host-server setup publishes the port on the host.
+# once an app's key is authorized. host-server setup publishes the port on the host.
 COPY sshd_config /etc/floqix/sshd_config
 EXPOSE 2222
 

@@ -11,7 +11,7 @@ export interface Process extends StartInfo {
   events: EventLog;
   child?: ChildProcessWithoutNullStreams;
   exit?: Exit;
-  // The number of the last input written to it, and whether its input has ended.
+  // The sequence number of the last input written to it, and whether its input has ended.
   input: number;
   inputEnded: boolean;
   // The pages it opens in a browser, when the app opens them for it.

@@ -46,7 +46,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private started = false;
   // Set once the app has asked for claude to stop.
   private stopping = false;
-  // The number of the last of claude's events the app has.
+  // The sequence number of the last of claude's events the app has.
   private lastSeq = 0;
   // Set once claude has ended, or couldn't start, after which nothing is written to it.
   private over = false;

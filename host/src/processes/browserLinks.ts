@@ -10,7 +10,7 @@ import type { PageAnswer } from '../interfaces/PageAnswer.ts';
 import { Refusal } from '../refusal.ts';
 
 export class BrowserLinks {
-  // The hostnames a machine has for itself.
+  // The hostname and the addresses of the loopback interface.
   private static readonly LOCALHOST = ['localhost', '127.0.0.1', '[::1]'];
   // How long the process may take to answer, in ms: claude answers only once Anthropic has
   // signed it in.
@@ -18,23 +18,25 @@ export class BrowserLinks {
   // The most of a page's text that's passed on, in characters.
   private static readonly MAX_TEXT_LENGTH = 64 * 1024;
 
-  // Where the links send the browser back to, each address without its query.
-  private readonly returnAddresses = new Set<string>();
+  // The links' redirect URIs, where they send the browser back to, each without its
+  // query.
+  private readonly redirectUris = new Set<string>();
 
-  // Takes a link the process opens. Refused unless it's a page on the web.
+  // Takes a link the process opens. Rejected unless it's a page on the web.
   add(link: string) {
     const url = BrowserLinks.urlOf(link);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Refusal('A link has to be to a page on the web.');
     const back = url.searchParams.get('redirect_uri');
-    if (back && URL.canParse(back) && BrowserLinks.isHere(new URL(back))) this.returnAddresses.add(BrowserLinks.withoutQuery(new URL(back)));
+    if (back && URL.canParse(back) && BrowserLinks.isHere(new URL(back))) this.redirectUris.add(BrowserLinks.withoutQuery(new URL(back)));
   }
 
   // Goes to address for the browser that a link sent back there, and resolves with what the
-  // process answered. Refused when no link named the address, and when the process doesn't
-  // answer there. Why never says what the address brought, which may be a one-time code.
+  // process answered. Rejected when no link named the address, and when the process
+  // doesn't answer there. Why never says what the address brought, which may be a
+  // one-time code.
   visit(address: string) {
     const url = BrowserLinks.urlOf(address);
-    if (!this.returnAddresses.has(BrowserLinks.withoutQuery(url))) throw new Refusal('No link of the process sends the browser back there.');
+    if (!this.redirectUris.has(BrowserLinks.withoutQuery(url))) throw new Refusal('No link of the process sends the browser back there.');
     return BrowserLinks.answerAt(url);
   }
 

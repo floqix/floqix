@@ -17,7 +17,7 @@ services:
       # for.
       - /var/run/docker.sock:/var/run/docker.sock
       # The host server's packages, for Linux, in place of the repository's, which are
-      # this machine's: a volume of each run's own, empty to start with.
+      # this machine's: an anonymous volume, a new one for each run, empty to start with.
       - /repo/host/node_modules
       # npm's cache, kept from run to run, so each run's install is quick.
       - npm-cache:/root/.npm

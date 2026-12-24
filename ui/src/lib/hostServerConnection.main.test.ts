@@ -59,7 +59,7 @@ test("a request resolves with the host server's answer", async (t) => {
   assert.deepEqual(answer, { processes: [] });
 });
 
-test('a request the host server turns down rejects with why', async (t) => {
+test('a request the host server rejects fails, saying why', async (t) => {
   // Given
   const { connection } = await connected(t);
 

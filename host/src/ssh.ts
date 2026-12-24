@@ -1,11 +1,11 @@
 // The container's own SSH server (see CLAUDE.md, beside src/, and sshd_config beside it),
 // through which the app reaches the host server from another machine, with a key of the
 // app's own that runs host-server connect and nothing else. It runs as claude, as the
-// host server does, so it can sign in no one else, and nothing on the host's own system
-// changes for it. Its key and the app keys it lets in are kept in an ssh folder in the
-// host server's data (the floqix-server volume), so they stay when the container is made
-// again. It starts only once a key has been let in (authorize, which host-server setup
-// runs), so a container nothing has been let in to takes no SSH connections.
+// host server does, so no one can log in as anyone else, and nothing on the host's own
+// system changes for it. Its host key and the app keys it authorizes are kept in an ssh
+// folder in the host server's data (the floqix-server volume), so they stay when the
+// container is recreated. It starts only once a key has been authorized (authorize, which
+// host-server setup runs), so until then the container accepts no SSH connections.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -18,7 +18,7 @@ export class Ssh {
   // The server's config, in the image.
   private static readonly SSHD_CONFIG = '/etc/floqix/sshd_config';
 
-  // How long takesConnections waits for the server, in ms.
+  // How long acceptsConnections waits for the server, in ms.
   private static readonly START_MS = 20_000;
 
   // The one command an app's key may run.
@@ -35,8 +35,8 @@ export class Ssh {
   private timer: NodeJS.Timeout | undefined;
   private stopped = false;
 
-  // Runs the server for as long as the host server runs, once its key is there (see
-  // authorize), starting it again a second after it ends, as when it crashes. What it says
+  // Runs the server for as long as the host server runs, once its host key is there (see
+  // authorize), restarting it a second after it ends, as when it crashes. What it says
   // goes to the container's output, as docker logs shows it. Gives undefined where there's
   // no SSH server to run, as when the tests run the host server outside the container.
   static start(dataDir: string, log: (message: string) => void) {
@@ -55,27 +55,27 @@ export class Ssh {
     return key && Ssh.APP_KEY.test(key) ? key : null;
   }
 
-  // The line of authorized_keys that lets key in to host-server connect alone: restrict
-  // turns off forwarding, terminals and ~/.ssh/rc, and the command takes the place of any
-  // the app asks for, as sshd_config's ForceCommand does too.
+  // The line of authorized_keys that authorizes key for host-server connect alone:
+  // restrict turns off forwarding, terminals and ~/.ssh/rc, and the command takes the
+  // place of any the app asks for, as sshd_config's ForceCommand does too.
   static authorizedLine(key: string) {
     return `restrict,command="${Ssh.CONNECT}" ${key}`;
   }
 
-  // The server's own key, in dataDir's ssh folder, as sshd_config names it.
+  // The server's host key, in dataDir's ssh folder, as sshd_config names it.
   static hostKeyFile(dataDir: string) {
     return path.join(dataDir, 'ssh', 'host_ed25519_key');
   }
 
-  // Lets key, an app's, in to the server in dataDir's ssh folder, keeping those let in
-  // before, as each machine whose app adds this host has a key of its own, and makes the
-  // server's own key the first time. Gives the server's public key, as "ssh-ed25519 AAAA…",
-  // for the app to trust.
+  // Authorizes key, an app's, on the server, in dataDir's ssh folder, keeping those
+  // authorized before, as each machine whose app adds this host has a key of its own, and
+  // generates the server's host key the first time. Gives the server's public host key,
+  // as "ssh-ed25519 AAAA…", for the app to trust.
   static authorize(dataDir: string, key: string) {
     const folder = path.join(dataDir, 'ssh');
     Ssh.makeKeysFolder(folder);
     const hostKey = Ssh.hostKeyFile(dataDir);
-    if (!fs.existsSync(hostKey)) Ssh.makeHostKey(hostKey);
+    if (!fs.existsSync(hostKey)) Ssh.generateHostKey(hostKey);
     Ssh.addAuthorizedKey(path.join(folder, 'authorized_keys'), key);
     return Ssh.publicKeyOf(hostKey);
   }
@@ -87,13 +87,13 @@ export class Ssh {
     fs.chmodSync(folder, 0o700);
   }
 
-  // Makes the server's own key, at file, with ssh-keygen.
-  private static makeHostKey(file: string) {
+  // Generates the server's host key, at file, with ssh-keygen.
+  private static generateHostKey(file: string) {
     const made = spawnSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-host', '-f', file], { encoding: 'utf8' });
-    if (made.status !== 0) throw new Error(`ssh-keygen couldn't make the SSH server's key: ${made.error?.message ?? made.stderr.trim()}`);
+    if (made.status !== 0) throw new Error(`ssh-keygen couldn't generate the SSH server's host key: ${made.error?.message ?? made.stderr.trim()}`);
   }
 
-  // Adds the line that lets key in (see authorizedLine) to the authorized_keys file at
+  // Adds the line that authorizes key (see authorizedLine) to the authorized_keys file at
   // file, unless it's there already, keeping the lines before, and keeps the file from the
   // container's other users.
   private static addAuthorizedKey(file: string, key: string) {
@@ -103,27 +103,28 @@ export class Ssh {
     fs.chmodSync(file, 0o600);
   }
 
-  // The server's public key, in dataDir's ssh folder, as "ssh-ed25519 AAAA…", without its
-  // comment, once authorize has made it.
+  // The server's public host key, in dataDir's ssh folder, as "ssh-ed25519 AAAA…",
+  // without its comment, once authorize has made it.
   static publicKey(dataDir: string) {
     return Ssh.publicKeyOf(Ssh.hostKeyFile(dataDir));
   }
 
-  // The server's public key, from the file beside its key (hostKey) that ssh-keygen made,
-  // as "ssh-ed25519 AAAA…", without its comment.
+  // The server's public host key, from the file ssh-keygen wrote beside its private one
+  // (hostKey), as "ssh-ed25519 AAAA…", without its comment.
   private static publicKeyOf(hostKey: string) {
     const [type = '', base64 = ''] = fs.readFileSync(`${hostKey}.pub`, 'utf8').trim().split(/\s+/);
     return `${type} ${base64}`;
   }
 
-  // Stops the server, as the host server stops, and doesn't start it again.
+  // Stops the server, as the host server stops, and doesn't restart it.
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
     this.child?.kill();
   }
 
-  // Starts sshd once the server's key is there, looking again each second until it is.
+  // Starts sshd once the server's host key is there, looking again each second until it
+  // is.
   private readonly run = () => {
     if (this.stopped) return;
     if (!fs.existsSync(this.hostKey)) {
@@ -136,14 +137,14 @@ export class Ssh {
     child.once('exit', (code, signal) => {
       this.child = undefined;
       if (this.stopped) return;
-      this.log(`sshd ended (${signal ?? code}), so it starts again in a second`);
+      this.log(`sshd exited (${signal ?? code}), so it restarts in a second`);
       this.timer = setTimeout(this.run, 1000);
     });
   };
 
-  // Resolves with whether the server takes connections here within 20 seconds, as it does
-  // once it has started.
-  static async takesConnections() {
+  // Resolves with whether the server accepts connections here within 20 seconds, as it
+  // does once it has started.
+  static async acceptsConnections() {
     const until = Date.now() + Ssh.START_MS;
     while (Date.now() < until) {
       if (await Ssh.answers()) return true;

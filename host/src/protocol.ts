@@ -6,11 +6,11 @@
 // The app sends requests, { id, method, params }, and the server answers each with
 // { id, result } or { id, error: { message } }, in the order they came, but for visit,
 // whose answer waits for a process's own. What a process does comes as events,
-// { method: 'event', params }, each numbered (seq), from 1 for each process. The server
-// keeps every event on disk, so after a reconnect the app can ask for the ones it missed
-// (see attach in Requests). What the app writes to a process is numbered too (input), so
-// after a reconnect it can send again whatever it isn't sure arrived, and the server writes
-// each just once.
+// { method: 'event', params }, each with a sequence number (seq), from 1 for each
+// process. The server keeps every event on disk, so after a reconnect the app can ask for
+// the ones it missed (see attach in Requests). What the app writes to a process has a
+// sequence number too (input), so after a reconnect it can send again whatever it isn't
+// sure arrived, and the server writes each just once.
 import type { Exit } from './interfaces/Exit.ts';
 import type { Requests } from './interfaces/Requests.ts';
 

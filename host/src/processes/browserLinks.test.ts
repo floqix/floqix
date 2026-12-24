@@ -60,10 +60,10 @@ test('goes nowhere that no link sends the browser back to', () => {
   ];
 
   // When
-  const turnedDown = elsewhere.filter((address) => Testing.failsWith(() => links.visit(address), Refusal));
+  const rejected = elsewhere.filter((address) => Testing.failsWith(() => links.visit(address), Refusal));
 
   // Then
-  assert.deepEqual(turnedDown, elsewhere);
+  assert.deepEqual(rejected, elsewhere);
 });
 
 test('says so when the process waits there no more, without what the browser brought', async () => {
@@ -85,8 +85,8 @@ test('takes only pages on the web', () => {
   const others = ['file:///etc/passwd', 'javascript:alert(1)', 'example.com', ''];
 
   // When
-  const turnedDown = others.filter((link) => Testing.failsWith(() => links.add(link), Refusal));
+  const rejected = others.filter((link) => Testing.failsWith(() => links.add(link), Refusal));
 
   // Then
-  assert.deepEqual(turnedDown, others);
+  assert.deepEqual(rejected, others);
 });
