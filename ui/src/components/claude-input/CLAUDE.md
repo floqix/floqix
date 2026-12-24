@@ -55,7 +55,7 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 
 ## Sessions on a host
 
-A chat in a project in the app's container, on a host, works with a claude there, in `/workspace` in the container, which the host server runs through the connection the app keeps to the container (see `lib/tab-claude/host-claude-cli/hostClaudeCli.main.ts`). As the user asked, what the chat shows calls it the container, never a host (see "Projects in a container" in `src/components/sidebar/components/projects-section/CLAUDE.md`). It works as a chat on this computer does, and the host server keeps claude going while the connection drops, as when this computer sleeps, so when the app connects again, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on this computer ends with the app, the app's claudes in a container end as it quits.
+A chat in a project in the app's container, on a host, works with a claude there, in `/workspace` in the container, which the host server runs through the connection the app keeps to the container (see `src/lib/host-claude-cli/hostClaudeCli.main.ts`). As the user asked, what the chat shows calls it the container, never a host (see "Projects in a container" in `src/components/sidebar/components/projects-section/CLAUDE.md`). It works as a chat on this computer does, and the host server keeps claude going while the connection drops, as when this computer sleeps, so when the app connects again, the chat catches up on what Claude did meanwhile, and what you sent goes once. As claude on this computer ends with the app, the app's claudes in a container end as it quits.
 
 Claude there can't reach this computer's files, so for now:
 

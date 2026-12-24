@@ -1,0 +1,35 @@
+// Runs in the main process (see the top of main.ts): a claude the app runs, as what runs
+// it talks to it. The app writes to its stdin, and it tells the app, as events, what it
+// prints on stdout and stderr and how it ends, as a process does. A chat works with one,
+// writing it stream-json (see TabClaude in tabClaude.main.ts): RealClaudeCli
+// (realClaudeCli.main.ts) runs the claude that's installed; MockClaudeCli
+// (mockClaudeCli.main.ts) stands in for it, calling no model, in an app started with
+// --mock-claude; and HostClaudeCli (hostClaudeCli.main.ts) runs one on a host, for a chat
+// there and to sign Claude in there. It needs nothing of Electron's, so the tests can load
+// it.
+import { EventEmitter } from 'node:events';
+
+// What a claude tells the app: text it printed on stdout or stderr, as it came, which
+// may end partway through a line; an error, when it couldn't start, with the code ENOENT
+// when claude isn't installed; and close, once it has ended and printed all it will,
+// with its exit code, or the signal that ended it. One on a host that was started for the
+// app to open its pages (see HostClaudeCli) also tells it each page it opens in a browser
+// (link), or that none will come (noLinks), as from a container of before those could.
+type ClaudeCliEvents = {
+  stdout: [text: string];
+  stderr: [text: string];
+  error: [error: NodeJS.ErrnoException];
+  close: [code: number | null, signal: NodeJS.Signals | null];
+  link: [url: string];
+  noLinks: [];
+};
+
+export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
+  // Writes text to claude's stdin: one or more lines of stream-json, each ending in a
+  // newline, such as a message or a control request. Once stdin has closed, nothing more
+  // reaches claude.
+  abstract write(text: string): void;
+
+  // Closes claude's stdin, which lets it end once it has done what it was told.
+  abstract end(): void;
+}

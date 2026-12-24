@@ -4,32 +4,37 @@
 // host/src/fakeClaude.ts): it prints how it was started, then echoes each line it's
 // written, and says bye once its input ends.
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { Testing } from '../../../../../../../host/src/testing.ts';
-import type { Host } from '../../../../../lib/bridge.ts';
-import { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
-import { HostProcessNames } from '../../../../../lib/hostProcessNames.main.ts';
-import { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
-import { JsonLines } from '../../../../../lib/jsonLines.main.ts';
-import { TestHostServer } from '../../../../../lib/testHostServer.main.ts';
-import type { ClaudeCli } from '../../claudeCli.main.ts';
+import { Testing } from '../../../../host/src/testing.ts';
+import type { Host } from '../bridge.ts';
+import type { ClaudeCli } from '../claudeCli.main.ts';
+import { HostConnection } from '../host-connection/hostConnection.main.ts';
+import { HostProcessNames } from '../hostProcessNames.main.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { JsonLines } from '../jsonLines.main.ts';
+import { TestHostServer } from '../testHostServer.main.ts';
 import { HostClaudeCli } from './hostClaudeCli.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 const NAMES = new HostProcessNames('0123abcd');
 
-// What a claude printed, a line of JSON at a time, why it said it couldn't go on, and how
-// it ended, as they come.
+// What a claude printed, a line of JSON at a time, the pages it opened in a browser, why
+// it said it couldn't go on, and how it ended, as they come.
 class ClaudeRecording {
   readonly lines: unknown[] = [];
+  readonly links: string[] = [];
   readonly errors: string[] = [];
   ended: [code: number | null, signal: NodeJS.Signals | null] | undefined;
   private readonly printed = new JsonLines<unknown>();
 
   constructor(claude: ClaudeCli) {
     claude.on('stdout', (text) => this.lines.push(...this.printed.read(text)));
+    claude.on('link', (url) => this.links.push(url));
     claude.on('error', (error) => this.errors.push(error.message));
     claude.on('close', (code, signal) => {
       this.ended = [code, signal];
@@ -43,24 +48,34 @@ class ClaudeRecording {
 }
 
 // A host server, the app's connection to it, connected, and a claude started there in
-// folder, or in the server's own folder, with what it does recorded; all ended once the
-// test is done.
-async function hostClaude(t: TestContext, folder?: string) {
+// folder, or in the server's own folder, and with links, for the app to open its pages,
+// with what it does recorded; all ended once the test is done.
+async function hostClaude(t: TestContext, { folder, links }: { folder?: string; links?: boolean } = {}) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
   const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), NAMES);
   t.after(() => connection.close());
   connection.connect();
-  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], folder ?? server.folder);
+  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], folder ?? server.folder, { links });
   const recording = new ClaudeRecording(claude);
   return { server, claude, recording };
 }
 
 // The same, once claude has started.
-async function startedHostClaude(t: TestContext) {
-  const started = await hostClaude(t);
+async function startedHostClaude(t: TestContext, options: { links?: boolean } = {}) {
+  const started = await hostClaude(t, options);
   await Testing.waitFor(() => started.recording.lines.length > 0);
   return started;
+}
+
+// A page that waits for a browser at localhost, as claude's sign-in does on the host, which
+// answers it with text, and its address.
+async function waitingPage(t: TestContext, text: string) {
+  const page = http.createServer((_request, response) => response.writeHead(200, { 'content-type': 'text/plain' }).end(text));
+  page.listen(0, '127.0.0.1');
+  t.after(() => page.close());
+  await once(page, 'listening');
+  return `http://127.0.0.1:${(page.address() as AddressInfo).port}/callback`;
 }
 
 test('starts claude on the host, with its arguments, in its folder there', async (t) => {
@@ -132,7 +147,7 @@ test("says why when claude can't start, as in a folder that isn't on the host", 
   const folder = path.join(Testing.tempFolder(), 'gone');
 
   // When
-  const { recording } = await hostClaude(t, folder);
+  const { recording } = await hostClaude(t, { folder });
   await Testing.waitFor(() => recording.ended !== undefined);
 
   // Then
@@ -165,6 +180,57 @@ test('what claude does while the connection is down comes once the app connects 
 
   // Then
   assert.deepEqual(recording.ended, [null, 'SIGTERM']);
+});
+
+test('stops when told to, whatever it is doing', async (t) => {
+  // Given
+  const { claude, recording } = await startedHostClaude(t);
+
+  // When
+  claude.stop();
+  await Testing.waitFor(() => recording.ended !== undefined);
+
+  // Then
+  assert.deepEqual(recording.ended, [null, 'SIGTERM']);
+});
+
+test('stops once the app connects again, when told to while the connection was down', async (t) => {
+  // Given
+  const { server, claude, recording } = await startedHostClaude(t);
+  await server.dropConnections();
+
+  // When
+  claude.stop();
+  await Testing.waitFor(() => recording.ended !== undefined);
+
+  // Then
+  assert.deepEqual(recording.ended, [null, 'SIGTERM']);
+});
+
+test('hands on each page claude opens in a browser, when started for them', async (t) => {
+  // Given
+  const { server, claude, recording } = await startedHostClaude(t, { links: true });
+
+  // When
+  server.processes.openLink(claude.name, 'https://example.com/sign-in');
+  await Testing.waitFor(() => recording.links.length > 0);
+
+  // Then
+  assert.deepEqual(recording.links, ['https://example.com/sign-in']);
+});
+
+test('goes back to claude on the host for the browser, and hands on what it answers', async (t) => {
+  // Given
+  const { server, claude, recording } = await startedHostClaude(t, { links: true });
+  const back = await waitingPage(t, 'You can close this window.');
+  server.processes.openLink(claude.name, `https://example.com/sign-in?redirect_uri=${encodeURIComponent(back)}`);
+  await Testing.waitFor(() => recording.links.length > 0);
+
+  // When
+  const answer = await claude.visit(`${back}?code=one-time`);
+
+  // Then
+  assert.deepEqual(answer, { status: 200, type: 'text/plain', text: 'You can close this window.' });
 });
 
 test("ends without starting claude when its input ends before the app has reached the host", async (t) => {

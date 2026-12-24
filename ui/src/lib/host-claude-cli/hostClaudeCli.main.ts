@@ -1,10 +1,15 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the claude a chat works with when its session is on a host (see TabClaude in
-// tabClaude.main.ts), as a ClaudeCli (claudeCli.main.ts): a process that the host server
-// there runs (see host/CLAUDE.md, at the repository's root), through the app's connection
-// to the host (HostConnection). It starts claude with args in the folder cwd on the host,
-// as the process named name, writes it what the chat writes, and tells the chat what
-// claude prints and how it ends, as RealClaudeCli does for the claude on this computer.
+// Electron: a claude on a host, as a ClaudeCli (claudeCli.main.ts): a process that the host
+// server there runs (see host/CLAUDE.md, at the repository's root), through the app's
+// connection to the host (HostConnection). A chat whose session is on a host works with one
+// (see TabClaude in tabClaude.main.ts), and another signs Claude in there (see
+// ClaudeSignIn). It starts claude with args in the folder cwd on the host, as the process
+// named name, writes it what it's given, and tells what claude prints and how it ends, as
+// RealClaudeCli does for the claude on this computer.
+//
+// With links, the app also opens the pages claude opens in a browser, as a container has
+// none: each comes as an event (link), and the page can send that browser back to claude,
+// which waits for it on the host, as claude's sign-in does (visit).
 //
 // The connection drops whenever this computer sleeps or the network goes, and the host
 // server keeps claude running meanwhile. So each time the app connects again, it takes
@@ -12,12 +17,13 @@
 // sends again what it wrote that the host hasn't confirmed (see HostInputs), which the
 // host server writes once. What's written while the app can't reach the host waits for
 // the connection. Once claude has ended, the host server forgets it.
-import type { Exit } from '../../../../../../../host/src/interfaces/Exit.ts';
-import type { ProcessEvent } from '../../../../../../../host/src/protocol.ts';
-import type { HostConnection } from '../../../../../lib/host-connection/hostConnection.main.ts';
-import type { HostServerConnection } from '../../../../../lib/hostServerConnection.main.ts';
-import type { HostProcess } from '../../../../../lib/interfaces/HostProcess.main.ts';
-import { ClaudeCli } from '../../claudeCli.main.ts';
+import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
+import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
+import type { ProcessEvent } from '../../../../host/src/protocol.ts';
+import { ClaudeCli } from '../claudeCli.main.ts';
+import type { HostConnection } from '../host-connection/hostConnection.main.ts';
+import type { HostServerConnection } from '../hostServerConnection.main.ts';
+import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
@@ -25,6 +31,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly connection: HostConnection;
   private readonly args: string[];
   private readonly cwd: string;
+  private readonly links: boolean;
   private readonly inputs = new HostInputs();
   // The connection the app has to the host, which claude was last started or taken up on.
   private server: HostServerConnection | undefined;
@@ -32,19 +39,23 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // said it has.
   private startAsked = false;
   private started = false;
+  // Set once the app has asked for claude to stop.
+  private stopping = false;
   // The number of the last of claude's events the app has.
   private lastSeq = 0;
   // Set once claude has ended, or couldn't start, after which nothing is written to it.
   private over = false;
 
   // Starts claude with args, in the folder cwd on the host connection reaches, as the
-  // process named name, as soon as the app can reach the host.
-  constructor(connection: HostConnection, name: string, args: string[], cwd: string) {
+  // process named name, as soon as the app can reach the host; with links, for the app to
+  // open the pages it opens in a browser (see above).
+  constructor(connection: HostConnection, name: string, args: string[], cwd: string, { links = false }: { links?: boolean } = {}) {
     super();
     this.connection = connection;
     this.name = name;
     this.args = args;
     this.cwd = cwd;
+    this.links = links;
     connection.run(this);
   }
 
@@ -67,6 +78,26 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.sendInputs();
   }
 
+  // Stops claude, whatever it's doing. While the app can't reach the host, it's stopped as
+  // soon as the app connects again.
+  stop() {
+    if (this.over) return;
+    if (!this.startAsked) {
+      this.endUnstarted();
+      return;
+    }
+    this.stopping = true;
+    this.kill();
+  }
+
+  // Goes to url on the host for the browser on this computer, which a page that claude
+  // opened sent back there, and resolves with what claude answered it, or rejects with why
+  // it couldn't, such as when the app can't reach the host.
+  visit(url: string): Promise<PageAnswer> {
+    if (!this.server || this.server.isClosed()) return Promise.reject(new Error(`${this.connection.host.name} is offline.`));
+    return this.server.request('visit', { process: this.name, url });
+  }
+
   // The app has connected to the host (server): the first time, claude starts there, and
   // after a drop, it's taken up where it was.
   connected(server: HostServerConnection) {
@@ -83,20 +114,24 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.lastSeq = event.seq;
     if (event.type === 'exit') this.ended(event);
     else if (event.type === 'error') this.emit('error', Object.assign(new Error(event.message), event.code === undefined ? {} : { code: event.code }));
+    else if (event.type === 'link') this.emit('link', event.url);
     else this.emit(event.type, event.data);
   }
 
   // Asks the host server to start claude, and sends it what's been written to it once it
-  // has. When the connection drops before the server answers, the next takes it up.
+  // has. When the connection drops before the server answers, the next takes it up. A
+  // server from before links leaves them out of its answer, so none will come.
   private async start(server: HostServerConnection) {
     this.startAsked = true;
+    let started;
     try {
-      await server.request('start', { process: this.name, args: this.args, cwd: this.cwd });
+      started = await server.request('start', { process: this.name, args: this.args, cwd: this.cwd, ...(this.links ? { links: true } : {}) });
     } catch (error) {
       if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
       return;
     }
     this.started = true;
+    if (this.links && !started.links) this.emit('noLinks');
     this.sendInputs();
   }
 
@@ -115,8 +150,15 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
       return;
     }
     this.started = true;
+    if (this.stopping) this.kill();
     this.inputs.confirm(state.input);
     this.sendInputs();
+  }
+
+  // Has the host server stop claude, on the connection the app has now. Its end comes as
+  // any other does.
+  private kill() {
+    this.server?.request('kill', { process: this.name }).catch(() => {});
   }
 
   // Sends the host server what's been written to claude that it hasn't confirmed and that
