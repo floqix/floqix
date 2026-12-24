@@ -91,10 +91,13 @@ authorize_key() {
   command='cd; unset SUDO_COMMAND SUDO_GID SUDO_HOME SUDO_UID SUDO_USER; ${SSH_ORIGINAL_COMMAND:-exec .floqix/bin/floqix connect}'
   run='exec sudo -n -H -u '"'#$uid'"' -- /bin/sh -c \"'"$command"'\"'
   install -d -m 700 -o "$APP_USER" -g "$group" "$APP_HOME/.ssh"
-  if [ -f "$keys" ]; then grep -vF "$key" "$keys" >"$keys.new" || true; else : >"$keys.new"; fi
-  printf '%s\n' "restrict,command=\"$run\" $key" >>"$keys.new"
-  install -m 600 -o "$APP_USER" -g "$group" "$keys.new" "$keys"
-  rm -f "$keys.new"
+  # Made outside that directory, which is the app's user's own, so that nothing there can
+  # have root write to another file.
+  authorized=$(mktemp)
+  if [ -f "$keys" ]; then grep -vF "$key" "$keys" >"$authorized" || true; fi
+  printf '%s\n' "restrict,command=\"$run\" $key" >>"$authorized"
+  install -m 600 -o "$APP_USER" -g "$group" "$authorized" "$keys"
+  rm -f "$authorized"
   if command -v restorecon >/dev/null; then restorecon -R "$APP_HOME/.ssh"; fi
 }
 
