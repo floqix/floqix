@@ -62,8 +62,8 @@
 // Either stays open through a reload. What you pick in a task's row, in the bar for the
 // rows selected, or on the task's page changes the tasks (changeTasks), with nothing to
 // save, as the user picked in design reviews: a field as you pick it, and the name and
-// description once you stop typing for a moment or leave the field (see TaskDraft, in
-// src/components/task-page/lib/), so a key doesn't draw every chat. The bar deletes the
+// description once you stop typing for a moment or leave the field (see TaskText, in
+// src/components/task-editor/lib/), so a key doesn't draw every chat. The bar deletes the
 // rows selected (deleteTasks). Leaving a task's page deletes the task if it has neither a
 // name nor a description, as one New task made and nothing was typed into; so does
 // closing the app on it. Deleting a project, or the host it's on, leaves its tasks in no

@@ -10,9 +10,9 @@ type TypedParts = Pick<Task, 'name' | 'description'>;
 // whole window again at each one, every chat with it, as the sessions keep the tasks:
 // with 25 sessions open, a key took 25 to 40ms.
 //
-// Each task's page has one, made by useTaskDraft from the task as it opens, with the
+// Each task's page has one, made by useTaskText from the task as it opens, with the
 // onSave it opens with, as the page is made afresh for each task (see CentrePanel).
-export class TaskDraft {
+export class TaskText {
   // How long typing stops before what's typed is handed on, in ms.
   private static readonly SAVE_AFTER_MS = 400;
 
@@ -23,27 +23,27 @@ export class TaskDraft {
   private readonly onSave: (changes: Partial<TypedParts>) => void;
   private readonly listeners = new Set<() => void>();
 
-  private constructor(task: Task, onSave: (changes: Partial<TypedParts>) => void) {
+  private constructor(task: TypedParts, onSave: (changes: Partial<TypedParts>) => void) {
     this.typed = { name: task.name, description: task.description };
     this.onSave = onSave;
   }
 
-  // The draft of the page that calls it, made once for it from the task (task), which
+  // The text of the page that calls it, made once for it from the task (task), which
   // draws the page again as you type, and hands what's left on as the page closes or the
   // window reloads.
-  static useTaskDraft(task: Task, onSave: (changes: Partial<TypedParts>) => void) {
-    const [draft] = useState(() => new TaskDraft(task, onSave));
-    useSyncExternalStore(draft.subscribe, draft.getTyped);
+  static useTaskText(task: TypedParts, onSave: (changes: Partial<TypedParts>) => void) {
+    const [text] = useState(() => new TaskText(task, onSave));
+    useSyncExternalStore(text.subscribe, text.getTyped);
 
     useEffect(() => {
-      window.addEventListener('pagehide', draft.save);
+      window.addEventListener('pagehide', text.save);
       return () => {
-        window.removeEventListener('pagehide', draft.save);
-        draft.save();
+        window.removeEventListener('pagehide', text.save);
+        text.save();
       };
-    }, [draft]);
+    }, [text]);
 
-    return draft;
+    return text;
   }
 
   name() {
@@ -60,7 +60,7 @@ export class TaskDraft {
     this.typed = { ...this.typed, ...changes };
     this.unsaved = { ...this.unsaved, ...changes };
     window.clearTimeout(this.timer);
-    this.timer = window.setTimeout(this.save, TaskDraft.SAVE_AFTER_MS);
+    this.timer = window.setTimeout(this.save, TaskText.SAVE_AFTER_MS);
     for (const listener of this.listeners) listener();
   }
 
