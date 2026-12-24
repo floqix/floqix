@@ -25,6 +25,7 @@ The microphone beside the send button turns the row under the text into a bar, w
 
 - The user picked the bar from a design review, over words that come up in the box as you speak, and over one button that's the microphone until there's something to send.
 - While you speak, Enter in the box is the ✓, and Escape anywhere in the chat the ✕, so Escape stops Claude only once the bar is gone.
+- What you say goes in the message you began in, so no edit of a queued message can begin or end while you speak.
 - What you say is turned into text on this computer, so your voice never leaves it. That takes a speech model, 78 MB, which the app offers to download, once, when you first click the microphone, and never downloads by itself. It knows only English for now.
 - It's turned into text while you go on speaking, so after the ✓ the words take a few seconds to come, however long you spoke.
 - The microphone goes off by itself after about a minute without a word, and when the box goes out of sight, as when you open another session or Claude asks for your permission. What you said until then goes in the box.

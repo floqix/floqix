@@ -97,11 +97,12 @@ const SPEAKING_HINTS = {
 //
 // The microphone beside the send button lets you speak instead of typing (see MicButton),
 // through dictation, which the chat keeps: while you do, a bar with the waveform of your
-// voice takes the row's place (see RecordingBar), and the text can't change. The bar's ✓, or
-// Enter, puts everything you said in the box, at the cursor or in place of the text you've
-// selected (see WordInsertion), and sends nothing; its ✕, or Escape anywhere in the chat
-// (see ClaudeInput), throws it away. What the microphone needs first, or what went wrong,
-// shows over the text (see DictationNote).
+// voice takes the row's place (see RecordingBar), the text can't change, and no edit of a
+// queued message can begin or end, so what you say goes in the text you began in. The bar's
+// ✓, or Enter, puts everything you said in the box, at the cursor or in place of the text
+// you've selected (see WordInsertion), and sends nothing; its ✕, or Escape anywhere in the
+// chat (see ClaudeInput), throws it away. What the microphone needs first, or what went
+// wrong, shows over the text (see DictationNote).
 //
 // What you're writing, its files, the mode picked, and the model and effort level picked
 // are kept for the chat of the tab numbered tabId as they change (see TextBoxContents),
@@ -375,6 +376,7 @@ export function TextBox({
         <QueuedMessages
           messages={queue}
           editingId={editingId}
+          speaking={speaking}
           runId={runId}
           steerNextRequest={steerNextRequest}
           onSteered={onSteered}
@@ -409,7 +411,7 @@ export function TextBox({
         className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
         {dictationNote && <DictationNote note={dictationNote} onClose={dictation.closeNote} onReturnToText={returnToText} />}
-        {editing && <EditingQueuedMessage onCancel={onCancelEdit} />}
+        {editing && <EditingQueuedMessage disabled={speaking} onCancel={onCancelEdit} />}
         {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
         {/* Body text with the text box's line height (see src/styles/typography.css).
             The text is in near-black (foreground) and the hint in grey (muted-foreground).

@@ -17,6 +17,9 @@ const VOICE = { selector: '[aria-label="Your voice"] canvas, [aria-label="Your v
 // The row at the end of the conversation while Claude works, which never holds still.
 const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
+// Claude's turn as it runs the tests, which take a minute.
+const RUNNING_TESTS = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
+
 // A picture, drawn here so it's the same everywhere: a band of colour, from green on its
 // left to blue on its right when ramp is up, or the other way round.
 function picture(ramp: 'up' | 'down') {
@@ -176,10 +179,29 @@ test("the bar's ✓ puts what you said in the box, at the cursor", { timeout: TI
   Screenshots.check({ 'text-box-spoken': await app.screenshot() });
 });
 
+test('while you speak, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withMicrophone(t, [RUNNING_TESTS]);
+  await app.send('Check the build');
+  await app.find(/^Run the tests/);
+  await app.send('Then build it');
+  await app.waitUntilStill('Then build it');
+  await app.send('And update the docs');
+  await app.waitUntilStill('And update the docs');
+  await app.click({ name: 'Edit queued message', nth: 0 });
+  await app.find('Editing queued message');
+
+  // When
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+
+  // Then
+  Screenshots.check({ 'text-box-speaking-edit': await app.screenshot({ mask: [VOICE, THINKING_ROW] }) });
+});
+
 test('Escape throws away what you said, wherever you are in the chat, and leaves Claude working', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const running = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
-  const app = await withMicrophone(t, [running]);
+  const app = await withMicrophone(t, [RUNNING_TESTS]);
   await app.send('Check the build');
   await app.find(/^Run the tests/);
   await app.click('Speak your prompt');
