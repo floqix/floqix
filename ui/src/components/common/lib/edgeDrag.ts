@@ -1,26 +1,26 @@
 import type { PointerEvent } from 'react';
 
-// A drag of a ResizablePanel's edge under way, from the press on the edge until the
-// pointer lets go: it keeps up with the pointer however fast it moves, in either
-// direction, and knows whether it has moved the edge yet, as a press alone changes
-// nothing.
+// A drag of an edge that resizes something (see ResizeEdge) under way, such as a
+// panel's (PanelWidth), from the press on the edge until the pointer lets go: it keeps up
+// with the pointer however fast it moves, in either direction, and knows whether it has
+// moved the edge yet, as a press alone changes nothing.
 export class EdgeDrag {
   // The handle that has the pointer, and where the drag started.
   private readonly handle: HTMLElement;
   private readonly pointerId: number;
   private readonly startX: number;
   private readonly startWidth: number;
-  // Which edge is dragged, and what holds a width within the panel's limits as they were
-  // when the drag started.
+  // Which edge is dragged, and what holds a width within its limits as they were when the
+  // drag started.
   private readonly edge: 'left' | 'right';
   private readonly clamp: (width: number) => number;
   // The width it has set, once it has moved the edge.
   private width: number;
   private moved = false;
 
-  // Starts a drag on the handle pressed (event), from the panel's width (startWidth). The
-  // handle captures the pointer, so every move reaches it, even over the panel's content
-  // or outside the window.
+  // Starts a drag on the handle pressed (event), from the width of what it resizes
+  // (startWidth). The handle captures the pointer, so every move reaches it, even over
+  // what's beside it or outside the window.
   constructor(event: PointerEvent<HTMLElement>, startWidth: number, edge: 'left' | 'right', clamp: (width: number) => number) {
     this.handle = event.currentTarget;
     this.pointerId = event.pointerId;
@@ -32,10 +32,10 @@ export class EdgeDrag {
     this.handle.setPointerCapture(this.pointerId);
   }
 
-  // The width the pointer at x has dragged the panel to, or undefined while it hasn't
-  // moved the edge yet. Dragging the left edge to the left widens the panel, as does
-  // dragging the right edge to the right. Each move sets the width from where the drag
-  // started instead of adding up small steps.
+  // The width the pointer at x has dragged it to, or undefined while it hasn't moved the
+  // edge yet. Dragging a left edge to the left widens it, as does dragging a right edge
+  // to the right. Each move sets the width from where the drag started instead of adding
+  // up small steps.
   widthAt(x: number): number | undefined {
     const delta = this.edge === 'left' ? this.startX - x : x - this.startX;
     const next = this.clamp(this.startWidth + delta);

@@ -2,7 +2,7 @@
 
 The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a folder of its own has its notes there.
 
-- `ResizablePanel`, in `resizable-panel/`, a panel whose edge you drag to resize it.
+- `ResizablePanel`, in `resizable-panel/`, a panel whose edge you drag to resize it, and `ResizeEdge`, that edge.
 - `SidePanel`, a panel at the right of a page, beside what it's about, such as a skill's details on the Skills page: its title with a grey line under it, its ✕, a row of buttons, and what it says in captioned sections (`SidePanelSection`), scrolling on its own. Drag its left edge to resize it, from 340 to 640px, though never leaving what's beside it under 480px; each use remembers its own width.
 - `ReorderList`, in `reorder-list/`, a list whose items you drag into another order.
 - `CollapseChevron`, the arrow on something that folds away, such as the queued messages and the sidebar's headings.

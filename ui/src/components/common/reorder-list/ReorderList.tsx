@@ -50,7 +50,7 @@ const ReorderContext = createContext<ReorderState>({ reorderable: false, dropped
 // starts.
 //
 // While an item is dragged the pointer is a grabbing hand wherever it goes,
-// held by a clear layer the list draws over the whole window, as ResizablePanel's drag
+// held by a clear layer the list draws over the whole window, as ResizeEdge's drag
 // does; the item follows the pointer at 60% and over the others, and they slide aside to
 // make room. Dropped, the item takes its new place at once, and the click the browser
 // sends on the drop doesn't open it.
