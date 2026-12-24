@@ -5,7 +5,7 @@ import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import { IdSource } from '@/lib/idSource';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
-import { MarkUnseenButton } from './components/MarkUnseenButton';
+import { MarkUnreadButton } from './components/MarkUnreadButton';
 import { MessageAge } from './components/message-age/MessageAge';
 import { StatusMark } from './components/status-mark/StatusMark';
 import { TabMenu } from './components/TabMenu';
@@ -14,7 +14,7 @@ import { TabMenu } from './components/TabMenu';
 // allow or deny something (asking), whether its latest answer was an error, failed, or
 // is unread), the tab's title, and how long since you last sent it a message
 // (lastMessageAt, a Date.now() time, or undefined before the first; see MessageAge). A
-// click selects the tab through onSelect, which also marks it seen; the page keeps which
+// click selects the tab through onSelect, which also marks it read; the page keeps which
 // tab is selected, and what each agent is doing.
 //
 // Pointing at the row shows a trash button at its end in the time's place
@@ -23,11 +23,11 @@ import { TabMenu } from './components/TabMenu';
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
 // first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
 // says its worktree goes too.
-// Once the tab is seen, unless its agent is at work, its status mark is also a button
-// (MarkUnseenButton, laid over it) that marks it unseen again through onMarkUnseen;
+// Once the tab is read, unless its agent is at work, its status mark is also a button
+// (MarkUnreadButton, laid over it) that marks it unread again through onMarkUnread;
 // pointing at it turns the dot into the mark the tab would get, the green check, while
 // the red alert of a tab whose latest answer was an error stays as it is, as it shows
-// whether the tab is seen or not (see StatusMark). An unseen tab's mark is only a mark,
+// whether the tab is read or not (see StatusMark). An unread tab's mark is only a mark,
 // so a click on it, as anywhere else on the row, selects the tab.
 // Renaming turns the title into a field to type the new name into (RenameField), once
 // the menu has faded out (TabMenu), and calls onRename(name) once you've given it one.
@@ -75,7 +75,7 @@ interface SidebarTabProps {
   onSelect: () => void;
   onRename: (name: string) => void;
   onDelete: () => void;
-  onMarkUnseen: () => void;
+  onMarkUnread: () => void;
 }
 
 export function SidebarTab({
@@ -93,7 +93,7 @@ export function SidebarTab({
   onSelect,
   onRename,
   onDelete,
-  onMarkUnseen,
+  onMarkUnread,
 }: SidebarTabProps) {
   const [renaming, setRenaming] = useState(false);
   // The glow of the latest name the tab was given here, until it fades, with an ID of its
@@ -198,17 +198,17 @@ export function SidebarTab({
             ].join(' ')}
           >
             {/* Hidden while the button over it is pointed at or has keyboard focus. */}
-            <span className="flex group-has-[[data-seen-mark]:hover]/tab:opacity-0 group-has-[[data-seen-mark]_:focus-visible]/tab:opacity-0">
+            <span className="flex group-has-[[data-read-mark]:hover]/tab:opacity-0 group-has-[[data-read-mark]_:focus-visible]/tab:opacity-0">
               <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
             </span>
             <span className={`min-w-0 flex-1 truncate ${needsYou ? 'font-semibold text-foreground' : ''}`}>{title}</span>
             {lastMessageAt && <MessageAge at={lastMessageAt} />}
           </button>
           {!working && !needsYou && (
-            <span data-seen-mark="" className="absolute top-1 left-1 flex">
-              <MarkUnseenButton onMarkUnseen={onMarkUnseen}>
+            <span data-read-mark="" className="absolute top-1 left-1 flex">
+              <MarkUnreadButton onMarkUnread={onMarkUnread}>
                 <StatusMark working={false} failed={failed} unread />
-              </MarkUnseenButton>
+              </MarkUnreadButton>
             </span>
           )}
           {reordering ? (

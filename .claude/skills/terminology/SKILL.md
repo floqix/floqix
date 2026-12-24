@@ -124,7 +124,7 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | hit target | strip | The part of an element that takes the pointer, often larger than what it draws. |
 | sidebar, side panel, tab, title bar | | A tab is one of a row that switches what a panel shows. |
 | switch, checkbox, radio button, text field, placeholder | | |
-| unread | unseen | A session with an answer you haven't seen, as in a mail app. |
+| unread, read | unseen, seen | Whether you've opened a session's latest answer, as in a mail app: "Mark as unread". The saved field is `unseen`. |
 | system notification | popup | One that the operating system shows. |
 
 ### Dictation

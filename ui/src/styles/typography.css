@@ -245,7 +245,7 @@
      src/components/common/IconButton.tsx (its tooltip),
      src/components/sidebar/components/session-list/components/sidebar-tab/components/DeleteButton.tsx
      (its tooltip),
-     src/components/sidebar/components/session-list/components/sidebar-tab/components/MarkUnseenButton.tsx
+       c/components/sidebar/components/session-list/components/sidebar-tab/components/MarkUnreadButton.tsx
      (its tooltip),
      src/components/claude-input/components/chat-side-panel/components/SidePanelTabs.tsx
      (a tab's tooltip),

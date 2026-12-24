@@ -23,7 +23,7 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // onAddTab(id). Projects also shows the hosts that projects can be on (hosts), and adds
 // and removes them through onAddHost and onRemoveHost. A session's row reports the same
 // in both, through what else the sidebar is given (listProps: onSelectTab, onRenameTab,
-// onDeleteTab, onTabSeenChange and onReorderTabs; see SessionList). Drag the sidebar's
+// onDeleteTab, onTabReadChange and onReorderTabs; see SessionList). Drag the sidebar's
 // right edge to resize it (see ResizablePanel).
 //
 // Each tab in tabs is a session, in the project with the ID projectId or in none (see

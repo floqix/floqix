@@ -26,18 +26,17 @@
 // SessionStore.deleteChat, and SessionStore.onChatDeleted in ClaudeInput.main.ts), and
 // removes a fork's worktree, with any changes in it. Dragging a tab in the sidebar moves
 // it to another place in the list, and the order is kept with the tabs.
-//
-// A tab is unseen from when its agent is done, its answer having come while you were
-// out of its chat, in another tab's or on a page, until you open it. The tab whose chat
-// you're in (openTabId) is never left unseen, as the user asked: an answer that comes in it
-// leaves it seen, and coming into it marks it seen, however you came: from the sidebar,
-// with a click or a right-click on its row, from a notification, or as the app opens on
-// it or deleting the tab you were in takes you there. Once seen, its status mark can
-// make it unseen again, even while you're in it, and then a click on its row marks it
-// seen. An answer with a queued message to go next leaves the tab as it was, as the
-// agent goes on working (see ClaudeInput). While a tab's agent waits on you to allow or
-// deny something (asking), its row stands out as an unseen tab's does, until you answer
-// (see SidebarTab), as the user asked.
+// A tab is unread (unseen) from when its agent is done, its answer having come while you
+// were out of its chat, in another tab's or on a page, until you open it. The tab whose
+// chat you're in (openTabId) is never left unread, as the user asked: an answer that
+// comes in it leaves it read, and coming into it marks it read, however you came: from
+// the sidebar, with a click or a right-click on its row, from a notification, or as the
+// app opens on it or deleting the tab you were in takes you there. Once read, its status
+// mark can make it unread again, even while you're in it, and then a click on its row
+// marks it read. An answer with a queued message to go next leaves the tab as it was, as
+// the agent goes on working (see ClaudeInput). While a tab's agent waits on you to allow
+// or deny something (asking), its row stands out as an unread tab's does, until you
+// answer (see SidebarTab), as the user asked.
 //
 // When a tab's agent is done and waits for you, or waits on you to allow something,
 // while you're away from the app, a notification from the system says so (see
@@ -138,7 +137,7 @@ export class Sessions {
   private readonly listeners = new Set<() => void>();
 
   // The sessions the app opens with, from those it last closed with (saved), which are
-  // saved to store as they change. Opening on a tab's chat marks it seen (see above).
+  // saved to store as they change. Opening on a tab's chat marks it read (see above).
   constructor(saved: SavedSessions | undefined, store: SessionStore) {
     this.store = store;
     const keptTaskId = Sessions.openingTaskId();
@@ -149,7 +148,7 @@ export class Sessions {
     this.taskIdSource = new IdSource(opening.nextTaskId);
     const page = Sessions.openingPage(opening.tasks, keptTaskId);
     this.now = {
-      tabs: page === 'chat' ? Sessions.withSeen(opening.tabs, opening.selectedId) : opening.tabs,
+      tabs: page === 'chat' ? Sessions.withRead(opening.tabs, opening.selectedId) : opening.tabs,
       selectedId: opening.selectedId,
       projects: opening.projects,
       hosts: opening.hosts,
@@ -282,10 +281,10 @@ export class Sessions {
     return {};
   };
 
-  // The tab you open from the sidebar, which marks it seen, as you've opened its answer,
+  // The tab you open from the sidebar, which marks it read, as you've opened its answer,
   // even when you're in it already.
   readonly selectTab = (id: number) => {
-    this.change({ selectedId: id, page: 'chat', tabs: Sessions.withSeen(this.now.tabs, id) });
+    this.change({ selectedId: id, page: 'chat', tabs: Sessions.withRead(this.now.tabs, id) });
   };
 
   // A page the sidebar opens in the chat's place: the Skills page, the Performance page,
@@ -339,9 +338,10 @@ export class Sessions {
     this.change({ tabs: Sessions.inOrder(this.now.tabs, ids) });
   };
 
-  // Whether you've seen the tab's latest answer, as its status mark marks it unseen again.
-  readonly setSeen = (id: number, seen: boolean) => {
-    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, unseen: !seen } : tab)) });
+  // Whether you've read the tab's latest answer, as its status mark marks it unread
+  // again.
+  readonly setRead = (id: number, read: boolean) => {
+    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, unseen: !read } : tab)) });
   };
 
   // A name you gave the tab, in the sidebar or with /rename, which messages then leave
@@ -456,7 +456,7 @@ export class Sessions {
 
   // What a tab's agent is doing, as its chat reports it: working from when you send it
   // a message (at) until it's done, through any queued messages (at, when its answer
-  // came), which leaves the tab unseen unless you're in its chat (see above).
+  // came), which leaves the tab unread unless you're in its chat (see above).
   readonly updateWorking = (id: number, working: boolean, at: number) => {
     const openTabId = this.openTabId;
     this.change({
@@ -492,16 +492,16 @@ export class Sessions {
   private readonly getNow = () => this.now;
 
   // The sessions with changes made, unless none of them changes anything. Coming into a
-  // tab's chat marks it seen, however you came (see above), in the same change, so its row
-  // is never drawn unseen while you're in it; and leaving a task's page deletes the task
-  // if it was left blank (see above), in the same change too. The tabs are saved when
-  // they, the projects, the hosts, the tasks or the tab selected changed, and what the
-  // panel shows and the Settings page's tab when they changed.
+  // tab's chat marks it read, however you came (see above), in the same change, so its
+  // row is never drawn unread while you're in it; and leaving a task's page deletes the
+  // task if it was left blank (see above), in the same change too. The tabs are saved
+  // when they, the projects, the hosts, the tasks or the tab selected changed, and what
+  // the panel shows and the Settings page's tab when they changed.
   private change(changes: Partial<SessionsNow>) {
     const before = this.now;
     const now = { ...before, ...changes };
     const openTabId = Sessions.openTabIdOf(now);
-    if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = Sessions.withSeen(now.tabs, openTabId);
+    if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = Sessions.withRead(now.tabs, openTabId);
     const openTaskId = Sessions.openTaskIdOf(now);
     const leftTaskId = Sessions.openTaskIdOf(before);
     if (leftTaskId !== null && leftTaskId !== openTaskId) now.tasks = Sessions.withoutBlankTask(now.tasks, leftTaskId);
@@ -609,10 +609,10 @@ export class Sessions {
     return tasks.some(forThem) ? tasks.map((task) => (forThem(task) ? { ...task, projectId: null } : task)) : tasks;
   }
 
-  // The tabs, with the one whose ID is id marked seen (see above). When it's seen
+  // The tabs, with the one whose ID is id marked read (see above). When it's read
   // already, they're the same list, so the tabs aren't saved again when nothing has
   // changed.
-  private static withSeen(tabs: Tab[], id: number) {
+  private static withRead(tabs: Tab[], id: number) {
     return tabs.some((tab) => tab.id === id && tab.unseen)
       ? tabs.map((tab) => (tab.id === id ? { ...tab, unseen: false } : tab))
       : tabs;
@@ -724,14 +724,13 @@ export class Sessions {
   // the IDs the next new tab, project, host and task get. A tab whose conversation
   // reopens ending in an error starts marked failed, so its alert is there from the start
   // rather than popping in, as does one the app was closed on while Claude was at work
-  // (cutShort, see RestoredChats.opened), which also starts unseen, as the note saying so
-  // is new. Tabs saved before
-  // tabs kept unseen were unseen while an answer had come since you last left them
-  // (seenAt). A project on a host that's gone is gone too, and a tab or a task in a
-  // project that's gone is in none. A task left blank, as when the app closed on its page,
-  // is gone, but for the one whose page opens again after a reload (openTaskId). One saved
-  // before tasks had a status, a priority and a time they were made is to do, with no
-  // priority, made now.
+  // (cutShort, see RestoredChats.opened), which also starts unread, as the note saying so
+  // is new. Tabs saved before tabs kept unseen were unread while an answer had come since
+  // you last left them (seenAt). A project on a host that's gone is gone too, and a tab
+  // or a task in a project that's gone is in none. A task left blank, as when the app
+  // closed on its page, is gone, but for the one whose page opens again after a reload
+  // (openTaskId). One saved before tasks had a status, a priority and a time they were
+  // made is to do, with no priority, made now.
   private static openingTabs(saved: SavedSessions | undefined, openTaskId: number | null): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(Sessions.isHost);
     const hostIds = new Set(hosts.map((host) => host.id));

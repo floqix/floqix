@@ -14,7 +14,7 @@ import { NewTabButton } from './components/NewTabButton';
 // on you to allow something (asking), the heading is semibold and says how many.
 //
 // Its sessions are a SessionList, which selectedId and what else it's given (listProps:
-// onSelectTab, onRenameTab, onDeleteTab, onTabSeenChange and onReorderTabs) go to.
+// onSelectTab, onRenameTab, onDeleteTab, onTabReadChange and onReorderTabs) go to.
 interface SessionsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
   tabs: Tab[];
   selectedId: number | null;

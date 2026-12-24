@@ -46,7 +46,7 @@ export function MainPage({ saved }: MainPageProps) {
               onSelectTab={sessions.selectTab}
               onRenameTab={sessions.renameTab}
               onDeleteTab={sessions.deleteTab}
-              onTabSeenChange={sessions.setSeen}
+              onTabReadChange={sessions.setRead}
               onReorderTabs={sessions.reorderTabs}
               onAddProject={sessions.addProject}
               onToggleProject={sessions.toggleProject}

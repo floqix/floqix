@@ -1,5 +1,5 @@
 // The sessions in the sidebar: a new one, renamed or deleted from its menu or its trash,
-// what each one's agent is doing, unread and seen, the notification when one is done,
+// what each one's agent is doing, unread and read, the notification when one is done,
 // dragging one into another place, folding the list, and the sessions coming back when
 // the app starts again, with one it closed on while Claude worked (see
 // ui/src/components/sidebar/ and the notes in its folders).
@@ -146,7 +146,7 @@ test("a notification says when a session's agent is done while the window isn't 
   assert.match(line, /"Water the beds needs your input: Your agent is waiting on you to continue\."$/);
 });
 
-test('opening an unread session marks it seen', { timeout: TIMEOUT }, async (t) => {
+test('opening an unread session marks it read', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredElsewhere(t);
 
@@ -155,10 +155,10 @@ test('opening an unread session marks it seen', { timeout: TIMEOUT }, async (t) 
   await app.find({ name: /^Sessions$/ });
 
   // Then
-  Screenshots.check({ 'sessions-seen': await app.screenshot() });
+  Screenshots.check({ 'sessions-read': await app.screenshot() });
 });
 
-test("the button over a seen session's mark marks it unseen again", { timeout: TIMEOUT }, async (t) => {
+test("the button over a read session's mark marks it unread again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredElsewhere(t);
   await app.click(sessionRow('Water the beds'));
@@ -167,11 +167,11 @@ test("the button over a seen session's mark marks it unseen again", { timeout: T
   await app.hover(sessionRow('Water the beds'));
 
   // When
-  await app.click({ name: 'Mark as unseen', within: sessionRow('Water the beds') });
+  await app.click({ name: 'Mark as unread', within: sessionRow('Water the beds') });
   await app.find({ name: /^Sessions, 1 unread$/ });
 
   // Then
-  Screenshots.check({ 'sessions-unseen': await app.screenshot() });
+  Screenshots.check({ 'sessions-marked-unread': await app.screenshot() });
 });
 
 test("a session's row dragged into another place stays there", { timeout: TIMEOUT }, async (t) => {

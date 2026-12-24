@@ -27,7 +27,7 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // a mark of something unread but of a session that stopped on an error, so it stays
 // until the agent works again. Otherwise, while an answer you haven't opened waits in the
 // tab (unread), Myna's check in a circle in the light theme's success green (success);
-// and when there's nothing new in the tab, its answer seen or none yet, a 6px dot in the
+// and when there's nothing new in the tab, its answer read or none yet, a 6px dot in the
 // sidebar's grey at 60% (status-quiet).
 //
 // The check and the dot are the user's pick in a design review, so that a finished tab
@@ -42,8 +42,8 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // A question mark that comes as the agent asks, or a check or an alert that comes as a
 // run ends, pops in once, from 60% of its size and clear to whole over 200ms on an
 // ease-out curve. It doesn't when the row appears with it, nor when you mark the tab
-// unseen, as the button that does showed it already (MarkUnseenButton), nor under
-// reduced motion (see MarkPopIn).
+// unread, as the button that does showed it already (MarkUnreadButton), nor under reduced
+// motion (see MarkPopIn).
 //
 // Every mark is 12px, the dot's slot too, with 2px taken back on each side, so any mark
 // takes 8px of the row and every title starts at the same place. Screen readers skip
