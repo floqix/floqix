@@ -15,7 +15,7 @@ export class SessionParts {
     return part.kind === 'main' || part.kind === 'subagent';
   }
 
-  // Whether a part belongs among those using the machine: it's at work, or something it
+  // Whether a part belongs among those using the system: it's at work, or something it
   // started still runs, or it's the main agent, which never ends.
   static takesSomething(part: SessionPart) {
     return part.kind === 'main' || part.state === 'working' || Loads.at(part.history).memory > 0;
@@ -26,7 +26,7 @@ export class SessionParts {
     return part.kind === 'main' && part.state !== 'working';
   }
 
-  // The keys of parts by how much of the machine each takes (by, its CPU or its memory), the
+  // The keys of parts by how much of the system each takes (by, its CPU or its memory), the
   // most first, and those that run nothing now after them.
   static busiest(parts: readonly SessionPart[], by: keyof Load) {
     return parts.toSorted((first, second) => SessionParts.ofLate(second, by) - SessionParts.ofLate(first, by)).map((part) => part.key);

@@ -41,7 +41,7 @@ export class GraphShape {
   }
 
   // The first of the tops, from the smallest, that clears every value (values), in
-  // percent, so a quiet machine still draws a shape.
+  // percent, so a quiet system still draws a shape.
   static percentCeiling(values: readonly number[]) {
     const peak = Math.max(0, ...values);
     return GraphShape.PERCENT_TOPS.find((top) => peak <= top) ?? 100;

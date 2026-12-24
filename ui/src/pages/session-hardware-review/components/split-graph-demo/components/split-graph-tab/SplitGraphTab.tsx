@@ -9,7 +9,7 @@ import type { Load } from '@/pages/session-hardware-review/lib/interfaces/Load';
 import { GraphShape } from '@/pages/session-hardware-review/lib/graphShape';
 import { Loads } from '@/pages/session-hardware-review/lib/loads';
 import { LoadWords } from '@/pages/session-hardware-review/lib/loadWords';
-import { SimulatedMachine } from '@/pages/session-hardware-review/lib/simulatedMachine';
+import { SimulatedSystem } from '@/pages/session-hardware-review/lib/simulatedSystem';
 import { SessionParts } from '@/pages/session-hardware-review/lib/sessionParts';
 import type { SessionSimulation } from '@/pages/session-hardware-review/lib/session-simulation/sessionSimulation';
 import { BandGraph } from './components/BandGraph';
@@ -22,7 +22,7 @@ const SLOTS = 150;
 
 // Option B's tab: one graph of what the session takes (simulation), its CPU or its memory,
 // split into a band of colour for each agent, stacked, so the top edge is the session's and
-// each band's height an agent's share, with the local machine's line over them; under it,
+// each band's height an agent's share, with the system's line over them; under it,
 // a row for each band (see BandRow), which names it and gives its figures. Opening an
 // agent's row splits the graph by that agent's processes instead, the same way, until the
 // back arrow, or Escape, goes back to the whole session, with the focus on the row again.
@@ -49,11 +49,11 @@ export function SplitGraphTab({ simulation }: SplitGraphTabProps) {
   const bands = opened ? SessionBands.ofPart(opened) : SessionBands.ofSession(parts, tones);
   const bandless = parts.filter((part) => SessionParts.isAgent(part) && part.peak.memory === 0);
   const history = opened ? opened.history : simulation.session();
-  const machine = simulation.machine();
+  const system = simulation.system();
   const whole = Loads.at(history, back);
   const wholeWords = LoadWords.of(whole, measure);
-  const scaledTo = (opened ? history : machine).slice(-SLOTS).map((load) => load.cpu);
-  const ceiling = measure === 'cpu' ? GraphShape.percentCeiling(scaledTo) : opened ? GraphShape.memoryCeiling(history.slice(-SLOTS).map((load) => load.memory)) : SimulatedMachine.MEMORY;
+  const scaledTo = (opened ? history : system).slice(-SLOTS).map((load) => load.cpu);
+  const ceiling = measure === 'cpu' ? GraphShape.percentCeiling(scaledTo) : opened ? GraphShape.memoryCeiling(history.slice(-SLOTS).map((load) => load.memory)) : SimulatedSystem.MEMORY;
 
   function peakOf(loads: readonly Load[]) {
     return loads.slice(-SLOTS).reduce(Loads.highest, Loads.NOTHING);
@@ -98,7 +98,7 @@ export function SplitGraphTab({ simulation }: SplitGraphTabProps) {
               <p className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
                 <span className="text-heading text-foreground">{wholeWords}</span>
                 <span className="truncate text-caption text-muted-foreground">
-                  {opened ? `of this session’s ${LoadWords.of(Loads.at(simulation.session(), back), measure)}` : `of the ${LoadWords.of(Loads.at(machine, back), measure)} in use`}
+                  {opened ? `of this session’s ${LoadWords.of(Loads.at(simulation.session(), back), measure)}` : `of the ${LoadWords.of(Loads.at(system, back), measure)} in use`}
                 </span>
               </p>
             </div>
@@ -107,9 +107,9 @@ export function SplitGraphTab({ simulation }: SplitGraphTabProps) {
           <BandGraph
             bands={bands}
             measure={measure}
-            machine={opened ? undefined : machine.map((load) => load[measure])}
+            system={opened ? undefined : system.map((load) => load[measure])}
             ceiling={ceiling}
-            ceilingWords={measure === 'cpu' ? `${ceiling}% · ${SimulatedMachine.coresIn(ceiling)} cores` : LoadWords.memory({ cpu: 0, memory: ceiling })}
+            ceilingWords={measure === 'cpu' ? `${ceiling}% · ${SimulatedSystem.coresIn(ceiling)} cores` : LoadWords.memory({ cpu: 0, memory: ceiling })}
             slots={SLOTS}
             pointed={pointed}
             words={wholeWords}
@@ -120,7 +120,7 @@ export function SplitGraphTab({ simulation }: SplitGraphTabProps) {
             {opened ? null : (
               <>
                 <span className="h-0.5 w-2.5 shrink-0 rounded-full bg-graph-computer" />
-                Local machine
+                System
               </>
             )}
             <span className="ml-auto text-passive">Last 5 min</span>

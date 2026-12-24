@@ -1,7 +1,7 @@
 import type { Load } from '@/pages/session-hardware-review/lib/interfaces/Load';
 import type { SessionProgram } from '@/pages/session-hardware-review/lib/interfaces/SessionProgram';
 import { Loads } from '@/pages/session-hardware-review/lib/loads';
-import { SimulatedMachine } from '@/pages/session-hardware-review/lib/simulatedMachine';
+import { SimulatedSystem } from '@/pages/session-hardware-review/lib/simulatedSystem';
 import type { DemoRandom } from './demoRandom';
 import type { ProcessScript } from './interfaces/ProcessScript';
 import type { ProgramScript } from './interfaces/ProgramScript';
@@ -83,8 +83,8 @@ export class SimulatedProgram {
   // What one of its processes takes, by its script, so many seconds in (into).
   private loadOf(script: ProcessScript, into: number): Load {
     return {
-      cpu: SimulatedMachine.shareOf(script.cores) * this.busyness(into) * this.random.between(0.82, 1.14),
-      memory: script.megabytes * SimulatedMachine.MB * this.filled(into) * this.random.between(0.985, 1.015),
+      cpu: SimulatedSystem.shareOf(script.cores) * this.busyness(into) * this.random.between(0.82, 1.14),
+      memory: script.megabytes * SimulatedSystem.MB * this.filled(into) * this.random.between(0.985, 1.015),
     };
   }
 

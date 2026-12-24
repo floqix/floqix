@@ -5,7 +5,7 @@ import type { Load } from '@/pages/session-hardware-review/lib/interfaces/Load';
 import { GraphShape } from '@/pages/session-hardware-review/lib/graphShape';
 import { Loads } from '@/pages/session-hardware-review/lib/loads';
 import { LoadWords } from '@/pages/session-hardware-review/lib/loadWords';
-import { SimulatedMachine } from '@/pages/session-hardware-review/lib/simulatedMachine';
+import { SimulatedSystem } from '@/pages/session-hardware-review/lib/simulatedSystem';
 import { SessionParts } from '@/pages/session-hardware-review/lib/sessionParts';
 import type { SessionSimulation } from '@/pages/session-hardware-review/lib/session-simulation/sessionSimulation';
 import { AgentLane } from './components/AgentLane';
@@ -14,9 +14,9 @@ import { SessionLane } from './components/SessionLane';
 // How many readings the lanes hold: 10 minutes.
 const SLOTS = 300;
 
-// Option C's tab: what happened, and when (simulation). Everything that uses the machine
+// Option C's tab: what happened, and when (simulation). Everything that uses the system
 // has a lane of its own over the last 10 minutes, all on one time axis and one scale: the
-// session, under the local machine's line, then its agents in the order they started,
+// session, under the system's line, then its agents in the order they started,
 // ended ones too, then Claude Code and the MCP servers (see AgentLane). It shows the CPU or
 // the memory, one at a time (measure). Pointing anywhere along a lane marks that moment in
 // all of them, and turns each lane's figure, and the command it names, to what it was then.
@@ -54,9 +54,9 @@ export function AgentLanesTab({ simulation }: AgentLanesTabProps) {
         </div>
         <SessionLane
           session={simulation.session()}
-          machine={simulation.machine()}
+          system={simulation.system()}
           measure={measure}
-          ceiling={measure === 'cpu' ? 100 : SimulatedMachine.MEMORY}
+          ceiling={measure === 'cpu' ? 100 : SimulatedSystem.MEMORY}
           slots={SLOTS}
           back={back}
           onBackChange={setBack}
@@ -79,7 +79,7 @@ export function AgentLanesTab({ simulation }: AgentLanesTabProps) {
           ))}
         </ul>
         <p className="shrink-0 px-2 text-caption text-pretty text-passive tabular-nums">
-          Each lane’s top is {measure === 'cpu' ? `${ceiling}% of the machine’s CPU` : LoadWords.memory({ ...Loads.NOTHING, memory: ceiling })}. The thick line under it is a command running.
+          Each lane’s top is {measure === 'cpu' ? `${ceiling}% of the system’s CPU` : LoadWords.memory({ ...Loads.NOTHING, memory: ceiling })}. The thick line under it is a command running.
         </p>
       </div>
     </div>

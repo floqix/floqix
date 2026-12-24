@@ -122,10 +122,10 @@ export const review: Review = {
       letter: 'A',
       name: 'One list under the graphs',
       summary:
-        'Two graphs of the last 5 minutes, CPU and memory, with the session in black and your whole local machine in orange. Under them, one list of what the session is made of: each agent, Claude Code itself and the MCP servers, sorted by memory or CPU. A row opens in place to the commands the agent runs, down to each process, with Stop. Point at a row to see its share in both graphs, or at a graph to turn every row to that moment. A banner says when a command still runs after its agent ended.',
+        'Two graphs of the last 5 minutes, CPU and memory, with the session in black and the whole system in orange. Under them, one list of what the session is made of: each agent, Claude Code itself and the MCP servers, sorted by memory or CPU. A row opens in place to the commands the agent runs, down to each process, with Stop. Point at a row to see its share in both graphs, or at a graph to turn every row to that moment. A banner says when a command still runs after its agent ended.',
       Demo: UsageListDemo,
       pros: [
-        'The session, every agent and every process in one view, and the rows add up to what your local machine has in use.',
+        'The session, every agent and every process in one view, and the rows add up to what the whole system has in use.',
         'Answers what people ask most: what’s still running, what takes the memory, who started it, and how to stop it.',
         'Holds up with 14 agents and at 340 px, and needs no new colours.',
       ],
@@ -176,7 +176,7 @@ export const review: Review = {
       letter: 'D',
       name: 'A page per agent',
       summary:
-        'Two bars, CPU and memory, say how much of your local machine this session uses, how much everything else does, and what’s free. Under them, a list of agents with a small graph each. Clicking one opens its page in the list’s place: both graphs, every process with its PID, and its earlier commands. The back arrow or Escape goes back.',
+        'Two bars, CPU and memory, say how much of the system this session uses, how much everything else does, and what’s free. Under them, a list of agents with a small graph each. Clicking one opens its page in the list’s place: both graphs, every process with its PID, and its earlier commands. The back arrow or Escape goes back.',
       Demo: AgentPagesDemo,
       pros: [
         'Says what’s free, so you know whether there’s room for another agent.',

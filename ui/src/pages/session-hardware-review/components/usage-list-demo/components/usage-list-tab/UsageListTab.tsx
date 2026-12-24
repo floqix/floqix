@@ -7,7 +7,7 @@ import { GraphShape } from '@/pages/session-hardware-review/lib/graphShape';
 import { HeldOrder } from '@/pages/session-hardware-review/lib/heldOrder';
 import { Loads } from '@/pages/session-hardware-review/lib/loads';
 import { LoadWords } from '@/pages/session-hardware-review/lib/loadWords';
-import { SimulatedMachine } from '@/pages/session-hardware-review/lib/simulatedMachine';
+import { SimulatedSystem } from '@/pages/session-hardware-review/lib/simulatedSystem';
 import { SessionParts } from '@/pages/session-hardware-review/lib/sessionParts';
 import { SessionSimulation } from '@/pages/session-hardware-review/lib/session-simulation/sessionSimulation';
 import { ColumnHead } from './components/ColumnHead';
@@ -24,14 +24,14 @@ const SLOTS = 150;
 // (see ArtifactViewFocus), beside the rows, which are known by their parts' keys.
 const ENDED = 'ended';
 
-// Option A's tab: what the session takes from the machine, over one list of what takes it
+// Option A's tab: what the session takes from the system, over one list of what takes it
 // (simulation). At the top, two graphs, the CPU and the memory, each with the session's
-// figure now, its line over the last 5 minutes, and the local machine's behind it, so you
-// see at a glance whether it's this session that keeps the machine busy (see UsageTile).
+// figure now, its line over the last 5 minutes, and the system's behind it, so you
+// see at a glance whether it's this session that keeps the system busy (see UsageTile).
 // Under them, when a command outlived the agent that started it, a line that says so (see
 // LeftRunning); then each part of the session on a row (see UsageRow): the agents, Claude
 // Code itself and the MCP servers, the one that holds the most memory first, each opening
-// in place to the commands it runs and their processes; then the rest of the local machine,
+// in place to the commands it runs and their processes; then the rest of the system,
 // so the column adds up to the whole; and, folded away, the agents that ended and left
 // nothing running.
 //
@@ -55,7 +55,7 @@ export function UsageListTab({ simulation }: UsageListTabProps) {
   const ended = parts.filter((part) => !SessionParts.takesSomething(part));
   const left = SessionParts.leftRunning(parts);
   const focus = ArtifactViewFocus.useArtifactViewFocus();
-  // By memory at first, as that's what a machine runs out of, and it changes less than the
+  // By memory at first, as that's what a system runs out of, and it changes less than the
   // CPU does, so the rows keep their places longer.
   const [sortBy, setSortBy] = useState<keyof Load>('memory');
   // It opens on the agent that takes the most, if one runs a command, so what's under a row
@@ -76,13 +76,13 @@ export function UsageListTab({ simulation }: UsageListTabProps) {
   if (sortedBy !== sortBy) setSortedBy(sortBy);
 
   const session = simulation.session();
-  const machine = simulation.machine();
+  const system = simulation.system();
   const shown = Loads.at(session, back);
   const peak = Loads.peak(session.slice(-SLOTS));
-  const shownMachine = Loads.at(machine, back);
-  const others = Loads.without(shownMachine, shown);
+  const shownSystem = Loads.at(system, back);
+  const others = Loads.without(shownSystem, shown);
   const highlighted = live.find((part) => part.key === pointed);
-  const cpuCeiling = GraphShape.percentCeiling(machine.slice(-SLOTS).map((load) => load.cpu));
+  const cpuCeiling = GraphShape.percentCeiling(system.slice(-SLOTS).map((load) => load.cpu));
 
   function toggle(part: SessionPart) {
     const next = new Set(open);
@@ -114,12 +114,12 @@ export function UsageListTab({ simulation }: UsageListTabProps) {
             title="CPU"
             figure={LoadWords.cpu(shown)}
             peak={LoadWords.cpu(peak)}
-            machineFigure={LoadWords.cpu(shownMachine)}
+            systemFigure={LoadWords.cpu(shownSystem)}
             session={session.map((load) => load.cpu)}
-            machine={machine.map((load) => load.cpu)}
+            system={system.map((load) => load.cpu)}
             highlighted={highlighted && Loads.readings(highlighted.history, 'cpu')}
             ceiling={cpuCeiling}
-            ceilingWords={`${cpuCeiling}% · ${SimulatedMachine.coresIn(cpuCeiling)} cores`}
+            ceilingWords={`${cpuCeiling}% · ${SimulatedSystem.coresIn(cpuCeiling)} cores`}
             slots={SLOTS}
             back={back}
             onBackChange={setBack}
@@ -128,12 +128,12 @@ export function UsageListTab({ simulation }: UsageListTabProps) {
             title="Memory"
             figure={LoadWords.memory(shown)}
             peak={LoadWords.memory(peak)}
-            machineFigure={LoadWords.memory(shownMachine)}
+            systemFigure={LoadWords.memory(shownSystem)}
             session={session.map((load) => load.memory)}
-            machine={machine.map((load) => load.memory)}
+            system={system.map((load) => load.memory)}
             highlighted={highlighted && Loads.readings(highlighted.history, 'memory')}
-            ceiling={SimulatedMachine.MEMORY}
-            ceilingWords={LoadWords.memory({ cpu: 0, memory: SimulatedMachine.MEMORY })}
+            ceiling={SimulatedSystem.MEMORY}
+            ceilingWords={LoadWords.memory({ cpu: 0, memory: SimulatedSystem.MEMORY })}
             slots={SLOTS}
             back={back}
             onBackChange={setBack}
@@ -167,7 +167,7 @@ export function UsageListTab({ simulation }: UsageListTabProps) {
             ))}
           </ul>
           <div className="mx-2 mt-1 grid grid-cols-[minmax(0,1fr)_44px_58px] items-center gap-x-3 border-t border-divider pt-2 text-small text-muted-foreground">
-            <span className="truncate">Rest of your local machine</span>
+            <span className="truncate">Rest of the system</span>
             <span className="text-right tabular-nums">{LoadWords.cpu(others)}</span>
             <span className="text-right tabular-nums">{LoadWords.memory(others)}</span>
           </div>

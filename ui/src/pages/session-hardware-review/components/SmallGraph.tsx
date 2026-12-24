@@ -5,7 +5,7 @@ import { Loads } from '@/pages/session-hardware-review/lib/loads';
 // How many readings the graph holds: 5 minutes, as the graphs of the whole session do.
 const SLOTS = 150;
 
-// The top of every row's graph, a share of the machine's CPU in percent, the same for all,
+// The top of every row's graph, a share of the system's CPU in percent, the same for all,
 // so their heights compare.
 const CEILING = 50;
 

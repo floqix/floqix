@@ -1,7 +1,7 @@
 import type { Load } from '@/pages/session-hardware-review/lib/interfaces/Load';
 import type { ProcessGroup } from '@/pages/session-hardware-review/lib/interfaces/ProcessGroup';
 import type { SessionProcess } from '@/pages/session-hardware-review/lib/interfaces/SessionProcess';
-import { SimulatedMachine } from '@/pages/session-hardware-review/lib/simulatedMachine';
+import { SimulatedSystem } from '@/pages/session-hardware-review/lib/simulatedSystem';
 import { Loads } from './loads';
 
 // The processes of a program, on as few lines as say who takes what. Those alike share
@@ -10,9 +10,9 @@ import { Loads } from './loads';
 // console and npx: of the six processes that one command came to on Windows, only two did
 // any work.
 export class ProcessGroups {
-  // The most that a process which only helps ever takes: under 1% of the machine's CPU,
+  // The most that a process which only helps ever takes: under 1% of the system's CPU,
   // and 50 MB. It's the most it took that counts, so a line doesn't come and go.
-  private static readonly HELPS: Load = { cpu: 1, memory: 50 * SimulatedMachine.MB };
+  private static readonly HELPS: Load = { cpu: 1, memory: 50 * SimulatedSystem.MB };
 
   // Whether a process only helps the rest of its program run (see above).
   static helps(process: SessionProcess) {

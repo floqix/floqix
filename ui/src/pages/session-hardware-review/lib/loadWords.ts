@@ -2,10 +2,10 @@ import { PerformanceStats } from '@/components/performance-monitor/lib/performan
 import type { Load } from '@/pages/session-hardware-review/lib/interfaces/Load';
 import { SessionSimulation } from '@/pages/session-hardware-review/lib/session-simulation/sessionSimulation';
 
-// How the demos write what things take from the machine, and when, in the Performance
+// How the demos write what things take from the system, and when, in the Performance
 // page's own words and units (see PerformanceStats).
 export class LoadWords {
-  // A share of the machine's CPU: '44%', '<1%'.
+  // A share of the system's CPU: '44%', '<1%'.
   static cpu(load: Load) {
     return PerformanceStats.formatPercent(load.cpu);
   }

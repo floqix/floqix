@@ -3,27 +3,27 @@ import { TimeCursor } from '@/pages/session-hardware-review/components/TimeCurso
 import { GraphShape } from '@/pages/session-hardware-review/lib/graphShape';
 
 // One of the two graphs at the top of option A's tab: what it's of (title), the session's
-// figure (figure) out of what the local machine has in use (machineFigure), the most it
+// figure (figure) out of what the system has in use (systemFigure), the most it
 // took over the time the graph shows (peak), as a spike that's over is easily missed, and
 // under them the session's line (session) in near-black, over its area, below the whole
-// machine's (machine) in orange, as the Performance page colours the two, the oldest
+// system's (system) in orange, as the Performance page colours the two, the oldest
 // reading first, slots readings across, against a top (ceiling), which the words over the
-// graph name (ceilingWords). The gap between the lines is the rest of the local machine.
+// graph name (ceilingWords). The gap between the lines is the rest of the system.
 // While a row of the list is pointed at, its share (highlighted) takes the near-black, and
 // the session's turns grey behind it. Pointing at the graph goes back in time (back and
 // onBackChange; see TimeCursor), when the figures are that moment's.
 //
 // Its look: a white card with 10px corners and the hairline, as a pull request's; the name
 // in 12px medium grey, with the peak in 11px light grey at the right; the figure in 21px
-// semibold, with the machine's in 11px grey after it, or under it in a narrow panel; the
+// semibold, with the system's in 11px grey after it, or under it in a narrow panel; the
 // graph 56px tall, its lines 1.5px thick, with faint lines across at the top and halfway.
 interface UsageTileProps {
   title: string;
   figure: string;
   peak: string;
-  machineFigure: string;
+  systemFigure: string;
   session: readonly number[];
-  machine: readonly number[];
+  system: readonly number[];
   highlighted: readonly (number | undefined)[] | undefined;
   ceiling: number;
   ceilingWords: string;
@@ -32,8 +32,8 @@ interface UsageTileProps {
   onBackChange: (back: number | undefined) => void;
 }
 
-export function UsageTile({ title, figure, peak, machineFigure, session, machine, highlighted, ceiling, ceilingWords, slots, back, onBackChange }: UsageTileProps) {
-  const whole = new GraphShape(machine, slots, ceiling);
+export function UsageTile({ title, figure, peak, systemFigure, session, system, highlighted, ceiling, ceilingWords, slots, back, onBackChange }: UsageTileProps) {
+  const whole = new GraphShape(system, slots, ceiling);
   const own = new GraphShape(session, slots, ceiling);
   const share = highlighted ? new GraphShape(highlighted, slots, ceiling) : undefined;
 
@@ -46,14 +46,14 @@ export function UsageTile({ title, figure, peak, machineFigure, session, machine
         </div>
         <p className="flex items-baseline gap-x-1.5 whitespace-nowrap tabular-nums @max-[180px]:flex-col">
           <span className="text-heading text-foreground">{figure}</span>
-          <span className="truncate text-caption text-muted-foreground">of the {machineFigure} in use</span>
+          <span className="truncate text-caption text-muted-foreground">of the {systemFigure} in use</span>
         </p>
       </div>
       <div className="flex flex-col">
         <GraphTop words={ceilingWords} />
         <TimeCursor
           label={`${title} over the last 5 minutes`}
-          words={`this session ${figure}, the local machine ${machineFigure}`}
+          words={`this session ${figure}, the system ${systemFigure}`}
           slots={slots}
           back={back}
           onBackChange={onBackChange}

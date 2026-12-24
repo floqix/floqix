@@ -1,5 +1,5 @@
 // What the lines of option A's graphs are, under them: this session's, near-black, and the
-// local machine's, orange; and while a row of the list is pointed at, the row's (row, its
+// system's, orange; and while a row of the list is pointed at, the row's (row, its
 // name), near-black, with this session's turned grey (see UsageTile). At the end of the line,
 // how far back they go, which gives way to a row's name.
 //
@@ -24,7 +24,7 @@ export function GraphLegend({ row }: GraphLegendProps) {
       </span>
       <span className="flex shrink-0 items-center gap-1.5">
         <span className="h-0.5 w-2.5 rounded-full bg-graph-computer" />
-        Local machine
+        System
       </span>
       {row === undefined ? <span className="ml-auto shrink-0 text-passive">Last 5 min</span> : null}
     </p>

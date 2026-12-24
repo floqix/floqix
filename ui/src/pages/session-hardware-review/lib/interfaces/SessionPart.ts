@@ -2,7 +2,7 @@ import type { AgentState } from '@/components/claude-input/subagents';
 import type { Load } from './Load.ts';
 import type { SessionProgram } from './SessionProgram.ts';
 
-// One of the parts that a session's use of the machine splits into, by what runs it
+// One of the parts that a session's use of the system splits into, by what runs it
 // (kind): claude's own process, which runs every agent's thinking; the main agent's
 // commands; a subagent's; or the MCP servers. What tells it apart (key), its name and a
 // few words on it (detail), how it's doing (state), when it started and ended, in seconds

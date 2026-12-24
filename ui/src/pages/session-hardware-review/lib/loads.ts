@@ -1,6 +1,6 @@
 import type { Load } from '@/pages/session-hardware-review/lib/interfaces/Load';
 
-// Sums on what things take from the machine (see Load).
+// Sums on what things take from the system (see Load).
 export class Loads {
   static readonly NOTHING: Load = { cpu: 0, memory: 0 };
 

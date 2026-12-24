@@ -6,14 +6,14 @@ import { Loads } from '@/pages/session-hardware-review/lib/loads';
 import { LoadWords } from '@/pages/session-hardware-review/lib/loadWords';
 import { SessionParts } from '@/pages/session-hardware-review/lib/sessionParts';
 import type { SessionSimulation } from '@/pages/session-hardware-review/lib/session-simulation/sessionSimulation';
-import { SimulatedMachine } from '@/pages/session-hardware-review/lib/simulatedMachine';
-import { MachineShare } from './components/MachineShare';
+import { SimulatedSystem } from '@/pages/session-hardware-review/lib/simulatedSystem';
 import { PartLine } from './components/PartLine';
 import { PartPage } from './components/part-page/PartPage';
+import { SystemShare } from './components/SystemShare';
 
-// Option D's tab: one thing at a time (simulation). First, how much of the local machine
+// Option D's tab: one thing at a time (simulation). First, how much of the system
 // the session takes now, how much the rest of it does, and what's left, a bar each for the
-// CPU and the memory (see MachineShare); under them, a line for each part of the session,
+// CPU and the memory (see SystemShare); under them, a line for each part of the session,
 // the busiest first, then the agents that have ended (see PartLine). A click on a line
 // opens that part's own page in the list's place (see PartPage), as a commit's line opens
 // the commit's on the Artifacts tab, with arrows to the one before and after it in the
@@ -46,7 +46,7 @@ export function AgentPagesTab({ simulation }: AgentPagesTabProps) {
   const before = shownAt > 0 ? listed[shownAt - 1] : undefined;
   const after = shownAt >= 0 ? listed[shownAt + 1] : undefined;
   const session = Loads.at(simulation.session());
-  const machine = Loads.at(simulation.machine());
+  const system = Loads.at(simulation.system());
 
   function open(key: string) {
     setShownKey(key);
@@ -76,12 +76,12 @@ export function AgentPagesTab({ simulation }: AgentPagesTabProps) {
         <TabTitle parts={parts} />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
           <div className="mx-2 flex shrink-0 flex-col gap-4 rounded-[10px] border border-border bg-card p-3">
-            <MachineShare title="CPU" session={session.cpu} machine={machine.cpu} total={100} words={(cpu) => LoadWords.cpu({ ...Loads.NOTHING, cpu })} />
-            <MachineShare
+            <SystemShare title="CPU" session={session.cpu} system={system.cpu} total={100} words={(cpu) => LoadWords.cpu({ ...Loads.NOTHING, cpu })} />
+            <SystemShare
               title="Memory"
               session={session.memory}
-              machine={machine.memory}
-              total={SimulatedMachine.MEMORY}
+              system={system.memory}
+              total={SimulatedSystem.MEMORY}
               words={(memory) => LoadWords.memory({ ...Loads.NOTHING, memory })}
             />
           </div>
