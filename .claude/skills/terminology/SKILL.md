@@ -138,6 +138,8 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | truncated | cut short | Text that doesn't fit and ends in an ellipsis, where other text wraps. |
 | default width | starting width | How wide a panel is until you resize it. |
 | sidebar, side panel, tab, title bar | | A tab is one of a row that switches what a panel shows. |
+| resize handle | splitter, sash, grip | What you drag to resize a panel or a table's column. It lies on the edge, and it's the edge that moves. |
+| column header | column heading, title | The cell at the top of a table's column, with its name, which sorts by it. |
 | switch, checkbox, radio button, text field, placeholder | | |
 | thumb | knob | The part of a switch, a slider or a scrollbar that moves. |
 | typeahead | type-to-find | Letters that move to the item they start, in a menu or a list. |

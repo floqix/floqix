@@ -1,9 +1,9 @@
 import { ArrowDown, ArrowUp } from '@mynaui/icons-react';
 
-// A column's heading in the Tasks page's table (label), a button that sorts the table by
-// the column, or the other way when it's sorted by it already (onSort), as Jira's list
-// does. While it sorts the table (sorted), an arrow after the word says which way
-// (ascending); the heading around it tells screen readers.
+// The name of a column of the Tasks page's table (label), in its column header, a button
+// that sorts the table by the column, or the other way when it's sorted by it already
+// (onSort), as Jira's list does. While it sorts the table (sorted), an arrow after the
+// word says which way (ascending); the header around it tells screen readers.
 //
 // Its look: 12px medium grey, near-black while you point at it or it sorts the table, with
 // a 12px arrow 4px after it.
