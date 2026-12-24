@@ -287,6 +287,11 @@ export class MockClaudeCli extends ClaudeCli {
     this.next();
   }
 
+  // It runs in the app's main process, so a session with it takes what the app takes.
+  pid() {
+    return process.pid;
+  }
+
   // The session it works in: the one --resume names, which claude goes on in, unless
   // --fork-session has it start a new one, as it does for a new conversation.
   private static sessionOf(args: string[]) {

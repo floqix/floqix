@@ -151,7 +151,10 @@
      tabular-nums), commit-view/components/commit-actions/CommitActions.tsx (why the
      commit can't be opened on GitHub yet, after what you can do with it) and
      PullRequestCard.tsx (the lines under a pull request's title, its branches in
-     font-mono), and in
+     font-mono), and in its Performance tab, in
+     src/components/claude-input/components/chat-side-panel/components/chat-performance/components/:
+     SystemUsageBar.tsx (what each colour of a bar is, with its figure, with
+     tabular-nums), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
      AddLinuxHostStep.tsx (the number on each of its steps, semibold, with
      tabular-nums), components/HostCommand.tsx (where to run a command), and
@@ -324,8 +327,10 @@
      components/commit-view/, CommitView.tsx ("Commit" and its hash, at the top of a
      commit's own view) and components/CommitBody.tsx (the trailers that end a commit's
      message, such as Co-Authored-By), and
-     src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
-     ("Nothing yet", under the Performance tab's title), and in
+     src/components/claude-input/components/chat-side-panel/components/chat-performance/:
+     ChatPerformance.tsx (how many processes the session runs, under the Performance
+     tab's title, with tabular-nums) and components/SystemUsageBar.tsx (CPU and Memory
+     over their bars, font-medium, and what's free, with tabular-nums), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/:
      SetupChapters.tsx (what a chapter holds, or found already there, and
      which of its steps it's on, or Needs you or Failed, font-medium) and
@@ -469,8 +474,8 @@
      ArtifactList.tsx (what will show there, while there's nothing yet), and
      components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
      commit's title, and a pull request's, font-medium), and in its Performance tab,
-     src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
-     (what will show there, while there's nothing yet), and in
+     src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
+     (why the session isn't measured), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
      AddLinuxHostStep.tsx (each of its steps' titles, semibold),
      components/ConnectionFields.tsx (a field's label, semibold), and
@@ -630,7 +635,7 @@
      title of a chat's side panel on its Artifacts tab) and its
      components/commit-view/CommitView.tsx (a commit's title, heading its own view in
      the side panel), and
-     src/components/claude-input/components/chat-side-panel/components/ChatPerformance.tsx
+     src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
      (Performance, the panel's title on its Performance tab). */
   --text-subtitle: 15px;
   --text-subtitle--line-height: 1.42;

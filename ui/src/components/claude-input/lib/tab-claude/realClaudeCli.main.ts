@@ -30,4 +30,8 @@ export class RealClaudeCli extends ClaudeCli {
   end() {
     this.child.stdin.end();
   }
+
+  pid() {
+    return this.child.pid;
+  }
 }

@@ -140,6 +140,7 @@ expose('appWindow', {
 expose('performanceMonitor', {
   read: invoke('performance:read'),
   traffic: invoke('performance:traffic'),
+  readSession: invoke('performance:read-session'),
 });
 
 expose('updates', {

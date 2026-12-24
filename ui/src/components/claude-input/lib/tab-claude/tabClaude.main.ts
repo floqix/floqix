@@ -415,6 +415,12 @@ export class TabClaude {
     return this.host !== undefined;
   }
 
+  // The ID of the process claude runs in on the local machine, or undefined while it has
+  // none there (see ClaudeCli).
+  pid() {
+    return this.cli.pid();
+  }
+
   // Has claude answer a message (content) in the run with the ID runId (run), in the
   // permission mode it goes in (wanted), with the model and effort level it goes with
   // (pick): now, while claude works on nothing, or else once it has done with the runs

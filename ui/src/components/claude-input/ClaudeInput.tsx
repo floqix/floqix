@@ -895,6 +895,7 @@ export function ClaudeInput({
               </motion.div>
             </div>
             <ChatSidePanel
+              tabId={tabId}
               open={SidePanelOpening.isOpen(sidePanel)}
               active={active}
               tab={sidePanelTab ?? 'artifacts'}

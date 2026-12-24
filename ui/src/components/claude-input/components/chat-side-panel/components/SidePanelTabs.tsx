@@ -16,9 +16,9 @@ const QUIET =
 
 // The side panel's tabs, Artifacts and Performance, as quiet icon buttons in the panel's
 // top right corner, beside its button, as the user picked from a design review: a commit
-// for what Claude made and a pulse for how the chat's session is doing. A screen reader
-// hears each by its name, and a tooltip under it says the name too. The arrow keys move
-// between them, and a tab opens as it gets the focus.
+// for what Claude made and a pulse for what the chat's session takes from the CPU and
+// memory. A screen reader hears each by its name, and a tooltip under it says the name
+// too. The arrow keys move between them, and a tab opens as it gets the focus.
 //
 // Its look: 28px buttons 2px apart, drawn as the panel's button is: the icon 14px and
 // grey, turning near-black over 200ms as you point at it; a fill 4px inside the button

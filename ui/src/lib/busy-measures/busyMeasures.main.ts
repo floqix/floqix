@@ -1,14 +1,15 @@
-// Runs in the main process (see the top of main.ts): the figures on the Performance page of
-// how busy the app and the computer are, which are measured over time rather than read at
-// once (see PerformanceMonitor.main.ts): how late the main process's event loop runs its
-// timer, and how busy the app's processes, each claude it started, with what runs under
-// it, and the computer's cores were.
+// Runs in the main process (see the top of main.ts): the figures of how busy the app and the
+// computer are, which are measured over time rather than read at once, for the Performance
+// page (see PerformanceMonitor.main.ts) and for the Performance tab of a chat's side panel
+// (see ChatPerformance.main.ts): how late the main process's event loop runs its timer, and
+// how busy the app's processes, each claude it started, with what runs under it, and the
+// computer's cores were.
 //
-// They're measured only while the page reads them: the event loop's delay needs a timer
+// They're measured only while either reads them: the event loop's delay needs a timer
 // running, and how busy the processes and the computer's cores were is measured from one
 // reading to the next. So once no reading has come for IDLE_MS, they stop, and the next
 // reading starts them again, measuring over START_MS before it answers, rather than over
-// the whole time since the page was last open.
+// the whole time since the last one.
 import os from 'node:os';
 import { monitorEventLoopDelay, type ELDHistogram } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -25,7 +26,7 @@ export class BusyMeasures {
   // than this waited on other work in the main process.
   private static readonly RESOLUTION_MS = 20;
 
-  // While the page reads: the event loop's delays since the last reading, the computer's
+  // While something reads: the event loop's delays since the last reading, the computer's
   // cores' times as of the last reading, and the timer that stops it all after IDLE_MS.
   private static delays: ELDHistogram | undefined;
   private static cores: { idle: number; total: number } | undefined;

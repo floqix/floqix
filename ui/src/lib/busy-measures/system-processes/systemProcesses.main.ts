@@ -1,11 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: every process running on the computer (see SystemProcess), for the
-// Performance page to measure each claude the app started, with everything running under
-// it (see ClaudeProcessMeasures). Node can't read another process's CPU time or memory,
-// so, as the user agreed, each system's own tool reads them, and nothing else branches on
-// the system:
+// Electron: every process running on the computer (see SystemProcess), to measure each
+// claude the app started, with everything running under it (see BusyMeasures). Node can't
+// read another process's CPU time or memory, so, as the user agreed, each system's own
+// tool reads them, and nothing else branches on the system:
 // - Windows has no ps, so PowerShell asks Windows for them, through WMI, and is kept
-//   running while the page reads (see WindowsProcesses).
+//   running while something reads them (see WindowsProcesses).
 // - macOS's ps lists them (see MacProcesses).
 // - Linux's ps gives CPU time only to the second, too coarse to measure over two, so
 //   they're read from /proc, as ps reads them (see LinuxProcesses).

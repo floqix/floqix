@@ -13,7 +13,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
 - `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋯.
-- `MeterBar`, a thin round-ended bar filled by its parts' shares, such as the Performance page's and Settings' Usage tab's.
+- `MeterBar`, a round-ended bar in three heights, filled by its parts' shares, such as the Performance page's, Settings' Usage tab's and the side panel's Performance tab's.
 - `Checkbox`, such as each skill's in the Skills page's Add skills popup, which shows a dash when it's partly checked, as the Tasks page's box that selects every row is while only some are; and `RadioItem`, a radio button drawn as the checkbox, round, such as each copy of a skill there.
 - `Switch`, which turns something on or off at once, such as a feature in Settings' In development tab. The user picked its look in a design review: drawn as the checkbox is, a grey pill that turns near-black when on, with a white knob that slides across.
 - In `dialog/`, `Dialog`, the popup every dialog is drawn in, and `ConfirmDialog`, the one that asks before something can't be undone.
