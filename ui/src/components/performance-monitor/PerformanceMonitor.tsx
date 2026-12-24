@@ -48,10 +48,9 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 // written can't, the page says over the tabs that the app needs a restart, and shows what
 // the page measures of itself.
 //
-// Its look: the app's tabs across the top (see MonitorTab), 16px in, under the
-// heading; under them, each tab's sections under 14px headings, each in a white card, in
-// one column that scrolls, no wider than the chat's, with the thin scrollbar of a design
-// review.
+// Its look: the app's tabs across the top (see MonitorTab), under the heading;
+// under them, each tab's sections under 14px headings, each in a white card, in one column
+// that scrolls, as wide as the chat's, with the thin scrollbar of a design review.
 interface PerformanceMonitorProps {
   tabs: Tab[];
 }
@@ -83,10 +82,10 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
     // beside it change (see ColumnArea.ref).
     <div
       ref={ColumnArea.ref}
-      className="@container h-full overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
+      className="@container h-full overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
     >
-      <div className="centre-column flex flex-col gap-10 px-6 pt-8 pb-12">
-        <header className="flex flex-col gap-1 px-4">
+      <div className="centre-column flex flex-col gap-10 pt-8 pb-12">
+        <header className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-heading text-foreground">Performance</h1>
             <button type="button" onClick={handleClear} className={DIALOG_BUTTONS_SMALL.secondary}>
@@ -107,7 +106,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
           </MonitorSection>
         )}
         <Tabs.Root defaultValue="responsiveness" className="flex flex-col gap-4">
-          <Tabs.List aria-label="What the page shows" className={`mx-4 grid-cols-3 ${TabStyles.LIST}`}>
+          <Tabs.List aria-label="What the page shows" className={`grid-cols-3 ${TabStyles.LIST}`}>
             <MonitorTab value="responsiveness" label="Responsiveness" tone={MonitorTones.responsiveness(measures, now)} />
             <MonitorTab value="processes" label="Processes" tone={MonitorTones.processes(latest)} />
             <MonitorTab value="setup" label="Setup" tone={MonitorTones.setup(latest, page)} />
