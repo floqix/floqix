@@ -20,7 +20,7 @@ import { HostWorktrees } from './hostWorktrees.main.ts';
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
-const SSH_HOST: Host = { ...CONTAINER, linux: { user: 'dev', port: 22 } };
+const SSH_HOST: Host = { ...CONTAINER, linux: { user: 'dev', port: 2201 } };
 
 // The app's connection to host, whose host server open connects to, closed once the test t
 // is done. It's offline until it connects.
@@ -88,7 +88,7 @@ test('a container too old to make worktrees says how to update it', async (t) =>
   const making = HostWorktrees.make(connection, '/workspace');
 
   // Then
-  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. To update it, recreate it from the latest image\.$/);
+  await assert.rejects(making, /^Error: The container build-box is too old to fork a session\. To update it, recreate the container from the latest image\.$/);
 });
 
 test('an SSH host whose host server is too old to make worktrees says how to update it', async (t) => {
@@ -99,5 +99,5 @@ test('an SSH host whose host server is too old to make worktrees says how to upd
   const making = HostWorktrees.make(connection, '/home/dev/garden');
 
   // Then
-  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, restart Floqix, then add the host again/);
+  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, restart Floqix, then add the host again from New project, at the same address, on port 2201\.$/);
 });
