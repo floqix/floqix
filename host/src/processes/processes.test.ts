@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { RecordingListener } from './recordingListener.ts';
@@ -8,11 +9,12 @@ import { Processes } from './processes.ts';
 import { Refusal } from '../refusal.ts';
 import { Testing } from '../testing.ts';
 
-// Processes that run the mock claude, kept in a folder of their own (dataDir).
-// Those still running when the test t ends are ended then.
+// Processes that run the mock claude, in the place of Claude Code's installer too, kept in
+// a folder of their own (dataDir). Those still running when the test t ends are ended then.
 function mockClaudeProcesses(t: TestContext, options: Partial<ProcessesOptions> = {}) {
   const dataDir = options.dataDir ?? Testing.tempFolder();
-  const processes = new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE], ...options });
+  const installer = [process.execPath, Testing.MOCK_CLAUDE, 'installer'];
+  const processes = new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE], installer, ...options });
   t.after(() => processes.shutdown(2000));
   return { dataDir, processes };
 }
@@ -505,6 +507,35 @@ test('says when claude can’t start', async (t) => {
     { process: 'missing', seq: 2, type: 'exit', code: null, signal: null },
   ];
   assert.deepEqual(listener.events, expected);
+});
+
+test('answers an install with where the new process has got to, its input ended', (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+
+  // When
+  const state = processes.install('installing', new RecordingListener());
+
+  // Then
+  assert.deepEqual(state, { seq: 0, input: 1, running: true });
+});
+
+test('runs Claude Code’s installer in the home folder, with no input', async (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+  const listener = new RecordingListener();
+
+  // When
+  processes.install('installing', listener);
+  await listener.until(Testing.ended);
+  // The mock claude, in the installer's place, prints how it was started first, and says
+  // when its input ends (see mockClaude.ts).
+  const [started, ...rest] = Testing.printed(listener.events) as [{ args: string[]; cwd: string }, ...unknown[]];
+  const how = { args: started.args, cwd: fs.realpathSync(started.cwd), rest };
+
+  // Then
+  const expected = { args: ['installer'], cwd: fs.realpathSync(os.homedir()), rest: [{ bye: true }] };
+  assert.deepEqual(how, expected);
 });
 
 test('rejects a name it can’t use', (t) => {

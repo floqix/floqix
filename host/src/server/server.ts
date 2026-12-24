@@ -209,6 +209,8 @@ class Connection implements Listener {
         const started = processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), cwd, this, { links });
         return this.reply({ id, result: started });
       }
+      case 'install':
+        return this.reply({ id, result: processes.install(Connection.text(params, 'process'), this) });
       case 'attach': {
         const attachment = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), this);
         this.reply({ id, result: attachment.result });
