@@ -305,7 +305,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   else if (host) description = `Its sessions run in the container on ${host.name}, in ${CONTAINER_FOLDER}.`;
   if (step === 'machine') {
     title = 'New project';
-    description = 'Its sessions run in Floqix on your local machine, or in a container or on a host you add.';
+    description = 'Its sessions run in Floqix on your local machine, or in a container or on a host.';
   } else if (step === 'kind') {
     title = 'Add a container or host';
     description = 'How the app runs Claude there. You pick once, for each one you add.';

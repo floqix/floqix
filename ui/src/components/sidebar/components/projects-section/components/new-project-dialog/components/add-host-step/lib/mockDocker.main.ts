@@ -37,12 +37,14 @@ export class MockDocker {
     return MockHosts.has(HostLine.LOCAL_MACHINE) ? 'running' : 'missing';
   }
 
+  // Says how much has come at least once, even when a test has had it all come from the
+  // start, as docker does of an image that isn't on the machine yet.
   async pull(onLine: (line: PullLine) => void, signal: AbortSignal) {
     const began = Date.now();
-    while (!MockEvents.hasHappened('downloaded', began, MockDocker.DOWNLOAD_MS)) {
+    do {
       MockDocker.say(onLine, MockEvents.HELD ? MockDocker.HELD_SHARE : (Date.now() - began) / MockDocker.DOWNLOAD_MS);
       await sleep(MockDocker.SAY_MS, undefined, { signal });
-    }
+    } while (!MockEvents.hasHappened('downloaded', began, MockDocker.DOWNLOAD_MS));
     for (const { id } of MockDocker.LAYERS) onLine({ id, status: 'Download complete' });
     await sleep(MockDocker.UNPACK_MS, undefined, { signal });
   }
