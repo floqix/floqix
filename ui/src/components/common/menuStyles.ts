@@ -3,8 +3,8 @@
 // the menu of more ways to allow under a permission prompt's Allow (PermissionPrompt) and
 // a commit's menu in the chat's side panel (CommitRow). Tailwind only finds class names
 // written out in full, so keep them whole. A panel is PANEL, or PANEL_EDGED over the chat.
-// A row takes MENU_ROW and one of its colours, joined with a space; none of them sets what
-// another does.
+// A row takes ROW, or ROW_WITH_NOTE, and one of its colours, joined with a space; none of
+// them sets what another does.
 export class MenuStyles {
   // The panel, but for its edge's colour: white, 192px wide, with 10px corners, a 1px
   // edge and a soft shadow, 4px of padding and 1px between rows. It grows in from 98% and
@@ -24,12 +24,20 @@ export class MenuStyles {
   // allow, which the user found hard to see.
   static readonly PANEL_EDGED = `${MenuStyles.PANEL_SHAPE} border-border`;
 
+  // A row, but for how its icon lines up with its text.
+  private static readonly ROW_SHAPE =
+    'relative flex cursor-default select-none gap-2.5 rounded-md px-2 py-1.5 text-control outline-none focus:bg-interactive-hover [&_svg]:shrink-0';
+
   // A row: a 15px icon 10px before 13px text, 8px in at the sides, getting a 4% fill when
   // you point at it or move to it with the keyboard. Then one of its colours: grey that
   // turns near-black with the fill, or red that stays red, for a row that removes
   // something.
-  static readonly ROW =
-    'relative flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-control outline-none focus:bg-interactive-hover [&_svg]:shrink-0';
+  static readonly ROW = `${MenuStyles.ROW_SHAPE} items-center`;
+
+  // A row with a note under its text, such as what To do does in the menu of a task's
+  // statuses. Its icon goes in a box as tall as the text's one line, 20px, to line up with
+  // that rather than with the two together.
+  static readonly ROW_WITH_NOTE = `${MenuStyles.ROW_SHAPE} items-start`;
   static readonly ROW_GREY =
     'text-muted-foreground focus:text-foreground [&_svg]:text-muted-foreground focus:[&_svg]:text-foreground';
   static readonly ROW_RED = 'text-destructive focus:text-destructive [&_svg]:text-destructive focus:[&_svg]:text-destructive';
