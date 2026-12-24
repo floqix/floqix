@@ -2,7 +2,7 @@
 // Modified from the original: without the details a step opens onto, with each dot's
 // delay worked out here from its index in the trail and its light run with
 // element.animate, with the time outside the status that screen readers announce, and,
-// as the user asked, a file's path wrapped onto more lines rather than cut short.
+// as the user asked, a file's path wrapped onto more lines rather than truncated.
 
 import type { ReactNode } from 'react';
 import { Duration } from '@/components/claude-input/components/message-list/duration';
@@ -94,7 +94,7 @@ function Sweep({ children }: SweepProps) {
 // While Claude runs a tool, the row names that step in place of "Thinking", as its own
 // row would ("Reading a.ts", stepText), with the band sweeping across it; and for the
 // moment a finished step stays on the row (settled), it says what the step did ("Read
-// a.ts") in plain grey. A long name is cut short with an ellipsis, all but a file
+// a.ts") in plain grey. A long name is truncated with an ellipsis, all but a file
 // Claude changes (wraps), which is named by its path, as its own row names it (see
 // WriteStep), as the user asked. A path too long for the line wraps at any character,
 // the row growing a line at a time, and the time follows its end.
@@ -118,7 +118,7 @@ export function ThinkingRow({ startedAt, stepText, settled = false, wraps = fals
           })}
         </span>
       </span>
-      {/* The step and the time, side by side with the step cut short, or when it wraps,
+      {/* The step and the time, side by side with the step truncated, or when it wraps,
           one run of text. The same elements either way, so the step's entrance doesn't
           play again when a path comes on the row. */}
       <span className={wraps ? 'min-w-0' : 'flex min-w-0 items-center gap-2'}>

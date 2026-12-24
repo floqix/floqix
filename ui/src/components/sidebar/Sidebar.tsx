@@ -42,9 +42,9 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // 7% when selected (interactive-active). Tailwind only finds class names written out in
 // full, so don't build them from variables.
 
-// The width in px: 240 to start with, and from 200 to 420 by dragging the edge.
+// The width in px: 240 by default, and from 200 to 420 by dragging the edge.
 // It's remembered between runs under WIDTH_KEY. The panel beside the sidebar keeps its
-// content where it would be with the sidebar at its starting width (see CentrePanel).
+// content where it would be with the sidebar at its default width (see CentrePanel).
 export const DEFAULT_WIDTH = 240;
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 420;

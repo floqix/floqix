@@ -27,7 +27,7 @@ function isOnGitHub(url: string) {
 //
 // Its look: a white card with the hairline and 10px corners, 12px in, as a design
 // review's cards; a 16px icon, the title in 13px medium, wrapping onto a second line
-// rather than cut short, the lines under it in 11px grey, the branches in the mono font;
+// rather than truncated, the lines under it in 11px grey, the branches in the mono font;
 // then the app's small grey button, with the chat's quiet copy button beside it.
 interface PullRequestCardProps {
   pullRequest: PullRequestArtifact & { reportedAt: number };

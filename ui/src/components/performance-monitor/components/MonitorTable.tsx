@@ -16,10 +16,10 @@ const COLUMN_WIDTHS: Record<NonNullable<MonitorColumn<unknown>['width']>, string
 // columns (see MonitorColumn), a row for each of rows, keyed by rowKey, and what it says
 // when there are none (empty).
 //
-// Its look: 12px text, the headings medium and grey, 12px above them and 8px below, over
-// a hairline, then the rows, 10px above and below and parted by hairlines, every column
-// left-aligned, figures too, 12px apart, the first and last 16px in from the card's
-// edges.
+// Its look: 12px text, the column headers medium and grey, 12px above them and 8px below,
+// over a hairline, then the rows, 10px above and below and parted by hairlines, every
+// column left-aligned, figures too, 12px apart, the first and last 16px in from the
+// card's edges.
 interface MonitorTableProps<Row> {
   label: string;
   columns: MonitorColumn<Row>[];

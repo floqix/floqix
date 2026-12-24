@@ -24,7 +24,7 @@ const ROLLING_BACK = 'Rolling back…';
 // Its look (see ConfirmDialog for the dialog): "Roll back to this point?", a first line
 // in 12px near-black, medium, and under it, 4px down, the rest in 12px grey. The files
 // are listed under that, each on a line of its own, 12px, in monospace at 80% of
-// near-black, cut short with an ellipsis when too long, with the path in full when you
+// near-black, truncated with an ellipsis when too long, with the path in full when you
 // point at it, the list scrolling once it's taller than 160px.
 interface RollbackDialogProps {
   open: boolean;

@@ -126,7 +126,7 @@ export function AgentCard({ open, subagent, parent, now, runId, renderText, retu
 }
 
 // A tool call, as the extension names it on the card (see ToolTitle.of): its tool's name,
-// medium, then what it acted on and any note, cut short with an ellipsis when too long.
+// medium, then what it acted on and any note, truncated with an ellipsis when too long.
 interface ToolNameProps {
   step: ToolStep;
 }

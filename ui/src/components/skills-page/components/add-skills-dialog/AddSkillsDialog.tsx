@@ -187,11 +187,11 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
 // it adds picked and Claude Code's saying so; picking another (onChoose) adds that one
 // instead.
 //
-// Its look: the name keeps its room, and the folder after it is cut short when the row
-// is narrow. The copies are in 12px, each 4px above and below, with their radio buttons
-// in line with the skill's name, and the copies button is the Skills page's quiet
-// button, with the chevron of things that fold away before its count, turning down
-// while they're open.
+// Its look: the name keeps its room, and the folder after it is truncated when the row is
+// narrow. The copies are in 12px, each 4px above and below, with their radio buttons in
+// line with the skill's name, and the copies button is the Skills page's quiet button,
+// with the chevron of things that fold away before its count, turning down while they're
+// open.
 interface FoundRowProps {
   group: FoundGroup;
   chosen: FoundSkill;

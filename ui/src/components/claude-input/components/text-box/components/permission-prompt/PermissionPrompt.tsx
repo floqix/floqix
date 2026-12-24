@@ -48,7 +48,7 @@ interface PermissionPromptProps {
 // bottom edge 6px above the chevron and its right edge lined up with the split pill's,
 // growing out of that corner, over the end of what the card is about. It's as wide as
 // its choices, but no wider than the card's text, measured as it opens; each choice is
-// on one line, cut short with an ellipsis if it's wider still.
+// on one line, truncated with an ellipsis if it's wider still.
 //
 // Deny tells claude no, which stops Claude there, as No does in Claude Code; Escape or
 // Ctrl+C anywhere on the card does the same (see StopKeys.isStopKey), and Escape's key

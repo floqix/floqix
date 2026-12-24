@@ -351,7 +351,7 @@
      src/components/claude-input/components/message-list/components/WriteStep.tsx
      (why a change failed, in red),
      src/components/claude-input/components/Diff.tsx
-     (the note under a diff cut short),
+     (the note under a truncated diff),
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (the start of the reply on a turn's card),
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx

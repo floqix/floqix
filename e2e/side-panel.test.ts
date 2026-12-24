@@ -213,7 +213,7 @@ test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, asy
   Screenshots.check({ 'side-panel-wider': await app.screenshot() });
 });
 
-test("double-clicking the side panel's edge takes it back to its starting width", { timeout: TIMEOUT }, async (t) => {
+test("double-clicking the side panel's edge takes it back to its default width", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await opened(t, true);
   await app.drag(EDGE, { x: -80, y: 0 });

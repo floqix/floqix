@@ -141,7 +141,7 @@ test('each file Claude changes shows its diff, open, under how long it worked', 
   Screenshots.check({ 'steps-edit': await app.screenshot() });
 });
 
-test("Claude's reply is drawn from its Markdown, with its code coloured", { timeout: TIMEOUT }, async (t) => {
+test("Claude's reply is drawn from its Markdown, with syntax highlighting in its code", { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn().reply(MARKDOWN).lines;
 

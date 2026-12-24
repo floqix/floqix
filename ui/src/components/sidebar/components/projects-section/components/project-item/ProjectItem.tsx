@@ -23,7 +23,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 //
 // A project on a host has the host's name (host) in a badge at the end of its name, as
 // the user picked in a design review: a round-ended outline 16px tall, 6px in at the
-// sides, of 10px medium near-black text, taking up to half the row and cut short with …
+// sides, of 10px medium near-black text, taking up to half the row and truncated with …
 // when it's longer. Pointing at the row says the folder is on the host, and so does what
 // screen readers hear.
 //

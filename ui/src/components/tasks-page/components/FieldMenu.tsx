@@ -22,7 +22,7 @@ const LOOKS = {
 // such as "Status of T-3: To do".
 //
 // The menu is the app's (see menuStyles): white, from 176 to 320px wide, lined up with the
-// button's left end, 4px under it, a name too long for it cut short with an ellipsis.
+// button's left end, 4px under it, a name too long for it truncated with an ellipsis.
 interface FieldMenuProps<V> {
   label: string;
   value: V | undefined;

@@ -8,14 +8,14 @@ import type { BackgroundCommand } from './BackgroundCommand.ts';
 // that starts a subagent, 'question' for one that asks you questions, and 'tool' for the
 // rest. status is 'running' until its result comes, then 'done', or 'failed' when claude
 // says the call failed, or 'stopped' when you stopped Claude while it ran. input is what
-// Claude called it with, cut down. Once it's
-// done, a command has output, the end of what it
-// printed (outputCut when that's not all), and exitCode when it exited non-zero; a write
-// has file, the change it made, or error when it failed; a question has answers, yours
-// to each question by its text, or reply, what you wrote in place of answering them; and
-// an agent, and any other tool, has result, its answer. An agent also has agent, what
-// claude says of its subagent as it works, and a command that runs in the background has
-// background, what claude says of it as it runs, after its call has returned.
+// Claude called it with, truncated. Once it's done, a command has output, the end of what
+// it printed (outputCut when that's not all), and exitCode when it exited non-zero; a
+// write has file, the change it made, or error when it failed; a question has answers,
+// yours to each question by its text, or reply, what you wrote in place of answering
+// them; and an agent, and any other tool, has result, its answer. An agent also has
+// agent, what claude says of its subagent as it works, and a command that runs in the
+// background has background, what claude says of it as it runs, after its call has
+// returned.
 export interface ToolStep {
   id: string;
   type: 'tool';

@@ -29,11 +29,11 @@ Add one only when no style fits, and prefer an existing style when the differenc
 - A filled button sets `--button-color` to its fill, such as `[--button-color:var(--color-primary)]`, and takes `bg-button`, `border-button-edge`, `hover:bg-button-hover` and `active:bg-button-active`, as the send button and a dialog's buttons do.
 - A colour that one component uses names its files in an "In this repo" line; when you use it somewhere new, add the file. The common ones, used all over, don't list theirs.
 
-## Animations that go round
+## Looping animations
 
 An animation that runs until something stops it, such as a spinner, a blink or the thinking row's dots, runs through `LoopAnimation.useLoopAnimation`, or `LoopAnimation.useSpin` for a spinner, in `src/lib/loopAnimation.ts`: never as an `infinite` CSS animation, nor Tailwind's `animate-spin`, `animate-pulse`, `animate-ping` or `animate-bounce`.
 
-- React listens at its root for every event the page can send, `animationiteration` among them, so Chromium wakes the page's main thread at each lap of every infinite CSS animation, and each wake draws a whole frame of the open conversation there. With many sessions working, their spinners kept the main thread busy and slowed the app down. An animation from `element.animate` sends no events.
+- React listens at its root for every event the page can send, `animationiteration` among them, so Chromium wakes the page's main thread at each iteration of every infinite CSS animation, and each wake draws a whole frame of the open conversation there. With many sessions working, their spinners kept the main thread busy and slowed the app down. An animation from `element.animate` sends no events.
 - Animate only `opacity` and `transform`, which the compositor runs without the main thread. Anything else, such as a background's position, the main thread paints every frame, however it's run. The one left is the band across a wrapping path on the thinking row (`ThinkingRow.css`), which shows only while Claude changes a file.
 
 ## Adding a colour

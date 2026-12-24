@@ -12,7 +12,7 @@ import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task }
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 
-// The middle of the panel with the sidebar at its starting width and no side panel
+// The middle of the panel with the sidebar at its default width and no side panel
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in
 // from the window's (its mr-2). What the panel shows stays centred there in the window,
 // whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).

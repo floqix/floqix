@@ -11,7 +11,7 @@
 //   'question' for the one that asks you questions (see AskedQuestions), and 'tool' for
 //   the rest. status is 'running' until its result comes, then 'done', or 'failed' when
 //   claude says the call failed, or 'stopped' when you stopped Claude while it ran (see
-//   stop). input is what Claude called it with, cut down (see inputOf). Once it's done:
+//   stop). input is what Claude called it with, truncated (see inputOf). Once it's done:
 //   - a command has output, what it printed, and exitCode when it exited non-zero
 //     (see commandResult);
 //   - a write has file: { path, added, additions, deletions, patch, patchCut }, the

@@ -23,11 +23,11 @@ const TEXT_LIMIT = 600;
 // the conversation, as a click leaves the pointer on it.
 //
 // Its look: 44px tall, in the conversation's column. The message in 13px, in the chat's
-// grey, cut short with an ellipsis, all of it in its tooltip; on hover or keyboard focus it
-// turns near-black over 200ms, on a 4% fill that shows at once, 28px tall with 8px corners
-// and reaching 8px past the text, and 7% while pressed. The count in 12px, in the same grey
-// with even-width digits, 8px before the arrows, two quiet icon buttons (IconButton) 2px
-// apart, with 14px icons.
+// grey, truncated with an ellipsis, all of it in its tooltip; on hover or keyboard focus
+// it turns near-black over 200ms, on a 4% fill that shows at once, 28px tall with 8px
+// corners and reaching 8px past the text, and 7% while pressed. The count in 12px, in the
+// same grey with even-width digits, 8px before the arrows, two quiet icon buttons
+// (IconButton) 2px apart, with 14px icons.
 //
 // messages are the conversation's.
 interface LastPromptBarProps {

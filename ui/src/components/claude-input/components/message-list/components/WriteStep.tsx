@@ -4,7 +4,7 @@
 // shown on its own with its diff open, never folded away, as the Claude Code extension
 // for VS Code shows a change, as the user asked; and, as the user asked, the file named
 // by its path, wrapped onto more lines at any character, as that extension wraps a
-// path, rather than by its name alone, cut short.
+// path, rather than by its name alone, truncated.
 
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';

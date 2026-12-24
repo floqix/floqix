@@ -30,7 +30,7 @@ export function MainPage({ saved }: MainPageProps) {
   return (
     // The page has the sidebar's grey, which shows around the panel. On Windows the
     // title bar runs across the top (WindowTitlebar), with the sidebar and the panel
-    // under it. A crash in the sidebar takes only its own place, at its starting width
+    // under it. A crash in the sidebar takes only its own place, at its default width
     // (see ErrorBoundary), as one in a chat or a page of the panel takes only its own.
     <div className="flex h-screen flex-col bg-sidebar">
       <WindowTitlebar />

@@ -9,9 +9,9 @@ const COMPONENTS: Components = {
   table: (html) => `<div data-reply-table="">${html}</div>`,
 };
 
-// Colours the code in code blocks (see CodeHighlighter.plugin), and draws a diff as the
-// app draws a change Claude made to a file (see DiffRenderer.renderer). One object for
-// every reply: Words reads the text again whenever its plugins change.
+// Adds syntax highlighting to code blocks (see CodeHighlighter.plugin), and draws a diff
+// as the app draws a change Claude made to a file (see DiffRenderer.renderer). One object
+// for every reply: Words reads the text again whenever its plugins change.
 const PLUGINS: PluginConfig = { code: CodeHighlighter.plugin, renderers: [DiffRenderer.renderer] };
 
 // A link to a file or folder that Words would drop, as it drops a link whose target
@@ -45,12 +45,12 @@ function clickedFileLink(event: MouseEvent<HTMLDivElement>) {
 
 // One of Claude's replies, drawn from its Markdown by Words (@pierre/words): headings,
 // lists, tables, quotes, code and links. A reply arrives whole for now, so Words draws
-// it once (static mode). Code blocks show their language and no line numbers, with
-// their code coloured, and have no copy button yet. A diff, as the user asked, has a
-// green or red band on each line it adds or removes. The look is in ReplyMarkdown.css,
-// beside this file (src/styles/app.css imports it), and main.ts opens web links in the
-// browser. A summary of Claude's thinking (tone="thinking", in ThinkingStep) is in the
-// chat's grey rather than near-black.
+// it once (static mode). Code blocks show their language and no line numbers, with syntax
+// highlighting, and have no copy button yet. A diff, as the user asked, has a green or
+// red band on each line it adds or removes. The look is in ReplyMarkdown.css, beside this
+// file (src/styles/app.css imports it), and main.ts opens web links in the browser. A
+// summary of Claude's thinking (tone="thinking", in ThinkingStep) is in the chat's grey
+// rather than near-black.
 //
 // As the user asked, a link to a folder opens it in the system's file manager, and one
 // to a file opens the file, from cwd, the folder Claude works in, when the link's path

@@ -7,7 +7,7 @@
 
 import { memo } from 'react';
 
-// The diff's green and red, and the orange of a note that it was cut short.
+// The diff's green and red, and the orange of a note that it was truncated.
 const GREEN = 'text-success';
 const RED = 'text-destructive';
 const ORANGE = 'text-warning';
@@ -16,9 +16,9 @@ const ORANGE = 'text-warning';
 // src/components/claude-input/claudeSteps.main.ts): each line in 12px mono after a 16px
 // column for its mark, an added line on a faint green band with a green +, and a removed
 // one on a faint red band with a red −, in a box with a 1px border and 10px corners that
-// scrolls once it's taller than 256px or wider than the chat. When the diff was cut
-// short (cut), an orange note under it says so. It draws the change under each file
-// Claude changes (WriteStep, in message-list/) and under each edit a subagent makes
+// scrolls once it's taller than 256px or wider than the chat. When the diff was truncated
+// (cut), an orange note under it says so. It draws the change under each file Claude
+// changes (WriteStep, in message-list/) and under each edit a subagent makes
 // (TimelineStep, in agent-step/), and the change Claude asks to make (PermissionPrompt,
 // in text-box/). There it's compact: it scrolls once it's taller than 128px, to leave room
 // for the conversation. Its corners are rounded, so the canvas it's drawn on doesn't

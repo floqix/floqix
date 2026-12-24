@@ -20,7 +20,7 @@ import { PreviewFrame } from './PreviewFrame';
 // Its look: a pull request's card, white with the hairline and 10px corners, 12px in; the
 // picture 112 by 70px, the page drawn at a tenth of 1120 by 700px, with the hairline and
 // 6px corners, or a 16px light grey page icon in its middle until there's a page to draw;
-// the title in 13px medium, wrapping onto a second line rather than cut short, the lines
+// the title in 13px medium, wrapping onto a second line rather than truncated, the lines
 // under it in 11px grey, the file in the mono font; then the app's small grey button.
 interface PreviewCardProps {
   preview: PreviewArtifact & { reportedAt: number };

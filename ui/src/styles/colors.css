@@ -314,7 +314,7 @@
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
-     a steer that failed, and the note that a diff was cut short. */
+     a steer that failed, and the note that a diff was truncated. */
   --color-warning: #c2412d;
 
   /* The line under Bypass Permissions' name, the orange at 80%.

@@ -98,7 +98,7 @@ export const TimelineStep = memo(function TimelineStep({
 // "Read notes.txt (lines 1-20)". It's set as a step's row in the conversation sets one
 // (see StepRow), as the user asked: 12px text on a 20px row, the tool's name in the
 // chat's grey and what it acted on a little darker, with any note after it in the grey.
-// Up to two lines, then cut short.
+// Up to two lines, then truncated.
 interface TitleProps {
   step: ToolStep;
 }

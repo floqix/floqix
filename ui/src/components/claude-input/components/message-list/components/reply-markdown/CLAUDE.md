@@ -1,6 +1,6 @@
 # ReplyMarkdown
 
-Claude's replies drawn from their Markdown, with their code coloured. A code block marked `diff`, `udiff` or `patch` is drawn as the diff of a file Claude changed is.
+Claude's replies drawn from their Markdown, with syntax highlighting in their code blocks. A code block marked `diff`, `udiff` or `patch` is drawn as the diff of a file Claude changed is.
 
 A link to a web page opens in the browser. A link to a folder opens it in the system's file manager, and a link to a file opens the file in the app the system opens it with, a relative path being from the chat's folder. A program, a script, an installer or a file with no extension is shown in its folder instead, so a click never runs it. Inline code, such as a path in backticks, isn't a link, so Claude is asked to write each file or folder it names in a reply as a link, as the Claude Code extension for VS Code asks it to. A chat started before it was asked goes on without it until its conversation is compacted.
 

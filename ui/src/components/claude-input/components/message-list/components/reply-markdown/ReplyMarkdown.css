@@ -19,9 +19,9 @@
   --reply-text: var(--color-foreground);
   --reply-muted: var(--color-chat-muted);
 
-  /* Code's colours (codeHighlighter.ts names these variables), the light theme's
-     terminal colours: keywords and tags violet, strings green, numbers ochre,
-     function names blue, types teal, and variables, properties and attributes red.
+  /* The syntax highlighting's colours (codeHighlighter.ts names these variables), the
+     light theme's terminal colours: keywords and tags violet, strings green, numbers
+     ochre, function names blue, types teal, and variables, properties and attributes red.
      Comments are the theme's muted grey, and italic. Everything else keeps the code's
      colour. */
   --reply-code-keyword: var(--color-code-keyword);
