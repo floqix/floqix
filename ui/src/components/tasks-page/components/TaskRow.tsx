@@ -15,10 +15,10 @@ import { TaskFields } from '@/lib/taskFields';
 // Jira edits a field in its cell, and the day it was made.
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
-// the row, while it has the keyboard's focus or once it's selected; the key in 12px grey,
+// the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
 // the name in 13px medium near-black, underlined while you point at it, and the cells in
 // 12px with their icons. A selected row keeps a 7% tint; pointing at another tints it 4%.
-// Where the table is narrower than 42rem, the key and the day hide, their columns
+// Where the table is narrower than 42rem, the ID and the day hide, their columns
 // narrowed to nothing, and narrower than 36rem, the status and the priority show their
 // icons alone, as the table's headings say (see TasksPage).
 interface TaskRowProps {

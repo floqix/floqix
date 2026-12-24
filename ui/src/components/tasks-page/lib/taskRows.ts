@@ -2,7 +2,7 @@ import type { Project, Task } from '../../../lib/bridge.ts';
 import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
-export type SortColumn = 'key' | 'name' | 'project' | 'status' | 'priority' | 'created';
+export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'created';
 
 // How the table is sorted: by a column, one way or the other.
 export type TaskSort = { column: SortColumn; ascending: boolean };
@@ -65,7 +65,7 @@ export class TaskRows {
 
   private static compare(a: Task, b: Task, column: SortColumn, projects: Project[]) {
     switch (column) {
-      case 'key':
+      case 'id':
         return a.id - b.id;
       case 'name':
         return a.name.localeCompare(b.name);
