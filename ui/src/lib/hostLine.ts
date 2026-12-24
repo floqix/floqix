@@ -43,7 +43,7 @@ export class HostLine {
   // What text says how to reach, or what's wrong with it.
   static read(text: string): HostTarget | { problem: string } {
     const trimmed = text.trim();
-    if (HostLine.LOCAL.includes(trimmed.toLowerCase())) return { kind: 'local' };
+    if (HostLine.isLocalMachine(trimmed)) return { kind: 'local' };
     const [where = '', keyType = '', key = '', ...rest] = trimmed.split(/\s+/);
     if (rest.length > 0 || !HostLine.KEY_TYPE.test(keyType) || !HostLine.KEY.test(key)) return { problem: "It doesn't have an SSH key after the address." };
     const at = where.lastIndexOf('@');
@@ -68,6 +68,12 @@ export class HostLine {
     const bracketed = /^\[([^\]]+)\]$/.exec(trimmed)?.[1];
     if (bracketed !== undefined) return HostLine.IPV6.test(bracketed) ? bracketed : null;
     return HostLine.HOST.test(trimmed) || HostLine.IPV6.test(trimmed) ? trimmed : null;
+  }
+
+  // Whether text, as the address of a host alone, is the local machine's own: localhost,
+  // 127.0.0.1 or ::1.
+  static isLocalMachine(text: string) {
+    return HostLine.LOCAL.includes(HostLine.hostOf(text)?.toLowerCase() ?? '');
   }
 
   // text as a port, from 1 to 65535, or null when it isn't one.

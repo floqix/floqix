@@ -6,6 +6,12 @@ What runs on a host, a machine that a project's sessions run on (see "Projects i
 
 Debian, with Claude Code, git and Node, and claude run as a user of its own, `claude`, not root, as is the host server, which starts it. So is the container's SSH server, OpenSSH's, which the host server runs too, on port 2222, once it has authorized an app's key (see `sshd_config`).
 
+As the user asked, Claude can install what a project needs in the container: with `sudo`, the `claude` user runs any command as root, without a password, such as `sudo apt-get update && sudo apt-get install -y <package>`.
+
+- claude itself doesn't start as root, as it then refuses `--allow-dangerously-skip-permissions`, which the app starts each one with so that a chat can switch to Bypass Permissions.
+- A managed `CLAUDE.md` in the image, `/etc/claude-code/CLAUDE.md`, which Claude Code loads in each session, tells Claude that it has `sudo`, and that what it installs is gone once the container is recreated.
+- That's because it's installed in the container itself, not in a volume. Only what's in the volumes, such as the home folder and `/workspace`, is still there after (see "Building and starting it").
+
 ## The host server
 
 The host server runs claude for the app, each claude a process the app names, and keeps it running whether the app is connected or not, as the app's connection drops whenever the machine it's on sleeps or the network goes down.
@@ -49,7 +55,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 ## Setting a host up
 
-As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/components/remote-setup-steps/lib/`):
+As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/lib/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -162,6 +168,7 @@ docker exec -it floqix claude
 - The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is recreated, from the same image or a newer one. It keeps a volume of its own inside the home folder's, as containers from before had only this one.
 - The volume `floqix-workspace` holds the projects' folders. A project in the container works in `/workspace` itself, as the app's New project asks for no folder there (see `NewProjectDialog` in the app's `src/components/sidebar/components/projects-section/components/new-project-dialog/`).
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is recreated.
+- What Claude installs with `sudo` is in none of these volumes, so it's lost when the container is recreated (see "The container").
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
 - What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `Setup.settings` in `src/setup/setup.ts` too.
 - A container started this way accepts no SSH connections, as no key has been authorized, and nor does it publish the port: that's for `setup`.
@@ -216,6 +223,7 @@ On a Linux host, Claude runs as the user, so if they've signed in to Claude Code
 - The host server keeps every event of a process until the app forgets the process (`forget`), so the app forgets each one once it has its end, or the next time it connects.
 - Anything that runs as `claude` in the container can reach the host server's socket, the commands claude runs included, and so could write to or end any session's claude. That's no more than it could do already, as `claude` owns every file there, including each session's history.
 - The same goes for the SSH server's keys, in the `floqix-server` volume: what runs as `claude` could authorize another key. An app's key already runs claude with any arguments, so it gives no more than that.
+- With `sudo`, anything that runs as `claude` can be root in the container. It's root there alone: the container isn't privileged and has no Docker socket, so on the host it can do no more than root in any container Docker creates, which is what a container's main program runs as by default.
 - The SSH server is Debian's OpenSSH as of the image's build, and a package install doesn't update itself, as with Claude Code: a host gets its fixes when its container is recreated from a newer image, which running the app's command again does.
 - On a host that the internet can reach, anyone can try to log in on port 2222, and only the authorized app keys can. Its log has a line for each attempt, so `setup` keeps the container's log to 30 MB.
 
@@ -225,6 +233,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 
 - the host server is the container's main program, under tini, as the `claude` user;
 - Claude Code runs: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
+- the `claude` user installs a package with `sudo`, without a password, and has `sudo` in the container that setup creates too;
 - the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
 - claude's sign-in has the app open its page, and answers the browser that the server brings back to it, here with a made-up code, which signs no one in;
 - a claude started as the app starts it keeps running through a dropped connection. The next connection sends it a message, twice, as the app sends again what it isn't sure arrived, and claude takes it once. That connection gets everything it missed;

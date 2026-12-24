@@ -1,12 +1,12 @@
 // Containers and hosts, the app's container on the local machine or a remote host, and an
 // SSH host, where Claude runs directly, which a project's sessions can run on: New
 // project's first step, where they run; Add a container or host, from there, which asks
-// which kind to add; Add a container, from its Container tile, which asks where the
-// container should run, and then, on one page, gets it running there, connects to it and
-// signs Claude in; the project in it that New project goes on to; a chat in a container,
-// which signs Claude in when it isn't; a project in a container the app can't reach, in the
-// sidebar and in its chat; and Add a host, from the SSH host tile, which sets a Linux host
-// up, signs Claude in there and goes on to a project there (see
+// which kind to add; Add a container, from its Container tile, one page which asks for the
+// host's address, the local machine's or a remote host's, gets the container running there,
+// connects to it and signs Claude in; the project in it that New project goes on to; a chat
+// in a container, which signs Claude in when it isn't; a project in a container the app
+// can't reach, in the sidebar and in its chat; and Add a host, from the SSH host tile, which
+// sets a Linux host up, signs Claude in there and goes on to a project there (see
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
@@ -25,17 +25,14 @@ import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
-// New project's row that adds a container or a host; in the step it goes on to, the tiles
-// that add a container and an SSH host; and in Add a container, those for where it should
-// run. Each is named by its text, from its start.
+// New project's row that adds a container or a host, and in the step it goes on to, the
+// tiles that add a container and an SSH host. Each is named by its text, from its start.
 const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
 const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
 const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux host/ };
-const LOCAL_MACHINE_TILE = { selector: 'button', name: /^Local machine The app starts it/ };
-const REMOTE_HOST_TILE = { selector: 'button', name: /^Remote host You run one command/ };
 
-// The field for a remote host's address in Add a container, and for an SSH host's in Add a
-// host; and the command to run there, in each, which holds the app's own key and a one-time
+// The field for the host's address in Add a container, and for an SSH host's in Add a host;
+// and the command to run there, in each, which holds the app's own key and a one-time
 // pairing code, both generated afresh in each test.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const COMMAND = { selector: 'code' };
@@ -83,21 +80,27 @@ async function hostsOn(t: TestContext, { held = [], ...options }: HostOptions = 
   return { app, events };
 }
 
-// The same, with New project open on Add a container, which asks where it should run.
+// The same, with New project open on Add a container, which asks for the host's address.
 async function addingContainer(t: TestContext, options: HostOptions = {}) {
   const { app, events } = await hostsOn(t, options);
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(CONTAINER_TILE);
-  await app.find(REMOTE_HOST_TILE);
+  await app.find(ADDRESS_FIELD);
   return { app, events };
 }
 
-// The same, with the container on the local machine started and added, waiting for Claude
-// to be signed in there.
+// Enters address in app's Add a container, as that of the host the container should run on.
+async function enterAddress(app: App, address: string) {
+  await app.click(ADDRESS_FIELD);
+  await app.type(address);
+}
+
+// The same as addingContainer, with the container on the local machine started and added,
+// waiting for Claude to be signed in there.
 async function localContainer(t: TestContext, options: HostOptions = {}) {
   const { app, events } = await addingContainer(t, options);
-  await app.click(LOCAL_MACHINE_TILE);
+  await enterAddress(app, 'localhost');
   await app.find(SIGN_IN_BUTTON);
   return { app, events };
 }
@@ -106,9 +109,7 @@ async function localContainer(t: TestContext, options: HostOptions = {}) {
 // been given the address of.
 async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   const { app, events } = await addingContainer(t, options);
-  await app.click(REMOTE_HOST_TILE);
-  await app.click(ADDRESS_FIELD);
-  await app.type('build-box');
+  await enterAddress(app, 'build-box');
   return { app, events };
 }
 
@@ -232,7 +233,7 @@ test("Add a container or host, on New project's first step, asks which to add: a
   Screenshots.check({ 'hosts-kind': await app.screenshot() });
 });
 
-test('Container, in Add a container or host, asks where the container should run: on the local machine or a remote host', { timeout: TIMEOUT }, async (t) => {
+test("Container, in Add a container or host, goes straight on to the host's address, with the command to run on a remote one", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
   await app.click('New project');
@@ -240,10 +241,11 @@ test('Container, in Add a container or host, asks where the container should run
 
   // When
   await app.click(CONTAINER_TILE);
-  await app.find(LOCAL_MACHINE_TILE);
+  await app.find(ADDRESS_FIELD);
+  await app.find({ ...COMMAND, name: /docker run/ });
 
   // Then
-  Screenshots.check({ 'hosts-place': await app.screenshot() });
+  Screenshots.check({ 'hosts-address': await app.screenshot({ mask: [COMMAND] }) });
 });
 
 test("on the local machine, Add a container says when Docker isn't running, and what to do about it", { timeout: TIMEOUT }, async (t) => {
@@ -251,7 +253,7 @@ test("on the local machine, Add a container says when Docker isn't running, and 
   const { app } = await addingContainer(t, { held: ['docker-running'] });
 
   // When
-  await app.click(LOCAL_MACHINE_TILE);
+  await enterAddress(app, 'localhost');
   await app.find("Docker isn't running");
 
   // Then
@@ -263,7 +265,7 @@ test("on the local machine, Add a container downloads the container's image by i
   const { app } = await addingContainer(t, { held: ['downloaded'] });
 
   // When
-  await app.click(LOCAL_MACHINE_TILE);
+  await enterAddress(app, 'localhost');
   await app.find('197 of 296 MB');
 
   // Then
@@ -275,7 +277,7 @@ test('Add a container goes on to signing Claude in by itself, once the container
   const { app } = await addingContainer(t);
 
   // When
-  await app.click(LOCAL_MACHINE_TILE);
+  await enterAddress(app, 'localhost');
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -377,27 +379,12 @@ test("a container's row opens New project in it, with the way back to where the 
   Screenshots.check({ 'hosts-new-project': await app.screenshot() });
 });
 
-test("on a remote host, Add a container asks for the host's address, and gives the command to run there", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await addingContainer(t);
-
-  // When
-  await app.click(REMOTE_HOST_TILE);
-  await app.find(ADDRESS_FIELD);
-  await app.find({ ...COMMAND, name: /docker run/ });
-
-  // Then
-  Screenshots.check({ 'hosts-remote': await app.screenshot({ mask: [COMMAND] }) });
-});
-
 test('Add a container looks for a remote host as soon as it has its address, and waits for the container there', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await addingContainer(t, { held: ['container-up'] });
-  await app.click(REMOTE_HOST_TILE);
 
   // When
-  await app.click(ADDRESS_FIELD);
-  await app.type('build-box');
+  await enterAddress(app, 'build-box');
   await app.find('Found');
 
   // Then

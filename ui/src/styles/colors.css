@@ -157,7 +157,7 @@
   /* A text field's fill in a dialog, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/AddressFields.tsx
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
      (Add a container's address and port),
      src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
      Claude in on a container),

@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { Box, Infinity as InfinityIcon, LockOpen, Servers, Shield } from '@mynaui/icons-react';
-import { ChoiceTile } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/ChoiceTile';
+import { ChoiceTile } from './components/ChoiceTile';
 
 // What New project's Add a container or host asks, as the user picked in a design review:
 // which kind of host to add, a tile for each (ChoiceTile), Container and SSH host. Each

@@ -1,7 +1,7 @@
 import { StepLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepLine';
 import { TryAgain } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/TryAgain';
-import type { RemoteHostView } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/lib/RemoteHostView';
-import { WaitingWords } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/lib/waitingWords';
+import type { ContainerHostView } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/ContainerHostView';
+import { WaitingWords } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/waitingWords';
 import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/StepStatusIcon';
 
 // Under the command for a remote host (host), where the app has got to in reaching the
@@ -13,28 +13,28 @@ import { StepStatusIcon } from '@/components/sidebar/components/projects-section
 // it's done (StepLine). What keeps the app from ever connecting says why, with Try again
 // (onRetry). A screen reader hears it as it changes.
 interface WaitingLineProps {
-  host: RemoteHostView;
+  host: ContainerHostView;
   onRetry: () => void;
 }
 
 export function WaitingLine({ host, onRetry }: WaitingLineProps) {
-  const { setup } = host;
+  const { remoteSetup } = host;
   const name = WaitingWords.nameOf(host);
   const checks = WaitingWords.checks(host);
 
   return (
     <div role="status">
-      {setup?.step === 'pair' && <StepLine state="running" title={`Connecting to ${name}`} detail="Checking it's the one you started" />}
-      {setup?.step === 'connected' && <StepLine state="done" title={`Connected to ${name}`} detail="It's the one you started" />}
-      {setup?.step === 'failed' && (
-        <StepLine state="failed" title={setup.problem.what.replace(/\.$/, '')}>
-          <TryAgain fix={setup.problem.fix} onRetry={onRetry} />
+      {remoteSetup?.step === 'pair' && <StepLine state="running" title={`Connecting to ${name}`} detail="Checking it's the one you started" />}
+      {remoteSetup?.step === 'connected' && <StepLine state="done" title={`Connected to ${name}`} detail="It's the one you started" />}
+      {remoteSetup?.step === 'failed' && (
+        <StepLine state="failed" title={remoteSetup.problem.what.replace(/\.$/, '')}>
+          <TryAgain fix={remoteSetup.problem.fix} onRetry={onRetry} />
         </StepLine>
       )}
-      {(!setup || setup.step === 'look') && (
+      {(!remoteSetup || remoteSetup.step === 'look') && (
         <div className="grid grid-cols-[16px_minmax(0,1fr)] items-start gap-x-2.5 py-[3px] text-small-relaxed text-muted-foreground">
           <span className="mt-[1.6px] grid size-4 place-items-center">
-            <StepStatusIcon state={setup ? 'running' : 'pending'} />
+            <StepStatusIcon state={remoteSetup ? 'running' : 'pending'} />
           </span>
           <div className="min-w-0 [overflow-wrap:anywhere]">
             <p>{WaitingWords.line(host)}</p>
