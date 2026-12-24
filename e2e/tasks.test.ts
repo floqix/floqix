@@ -115,9 +115,9 @@ async function gardenTasks(t: TestContext): Promise<App> {
 }
 
 // Points at the row of the task named name, which shows its checkbox, and selects it.
-async function selectTask(app: App, name: string, key: string) {
+async function selectTask(app: App, name: string, id: string) {
   await app.hover(taskRow(name));
-  await app.click({ selector: '[role="checkbox"]', name: `Select ${key}` });
+  await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
 
 test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
