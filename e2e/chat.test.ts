@@ -1,7 +1,9 @@
 // A chat with Claude, with a stand-in for claude that calls no model (see AppOptions in
 // lib/interfaces/): a message and its reply, the steps Claude took, stopping Claude,
-// steering a message into its turn, a long message folded, and the conversation's
-// scrollbar (see ui/src/components/claude-input/ and the notes in its folders).
+// steering a message into its turn, a long message folded, the conversation's scrollbar,
+// and the strip over it that keeps your last message in view (see
+// ui/src/components/claude-input/ and the notes in its folders).
+import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
@@ -39,7 +41,8 @@ async function runningTests(t: TestContext) {
 }
 
 // An app in which three messages have each had Claude's reply, a long one, for the
-// conversation's scrollbar to have a tick for each.
+// conversation's scrollbar to have a tick for each, and for each message to have scrolled
+// out of view by the end of its reply.
 async function threeTurns(t: TestContext) {
   const replies = ['The beds are rented by the season.', 'The committee meets monthly.', 'The supper is in September.'];
   const app = await AppFolders.make(t).startApp({ claude: replies.map((reply) => answering(`${reply}\n\n${'More about it. '.repeat(60)}`)) });
@@ -194,4 +197,46 @@ test('Jump to latest takes you back to the newest message', { timeout: TIMEOUT }
 
   // Then
   Screenshots.check({ 'chat-latest': await app.screenshot() });
+});
+
+test('your last message shows over the conversation once out of view, and clicks there take you back through your messages', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await threeTurns(t);
+  await app.click('Go to your message: When is the supper?');
+
+  // When
+  await app.click('Go to your message: When does the committee meet?');
+  await app.find('Go to your message: Who rents the beds?');
+
+  // Then
+  Screenshots.check({ 'chat-earlier-message': await app.screenshot() });
+});
+
+test('the arrows over the conversation go to the message before and to the next one', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await threeTurns(t);
+  await app.click('Previous message');
+  await app.click('Previous message');
+  await app.click('Previous message');
+  await app.waitUntilGone(/^Go to your message/);
+
+  // When
+  await app.click('Next message');
+  await app.find('Go to your message: Who rents the beds?');
+
+  // Then
+  Screenshots.check({ 'chat-earlier-message': await app.screenshot() });
+});
+
+test('going to a message leaves the cursor in the text box', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await threeTurns(t);
+
+  // When
+  await app.click('Previous message');
+  await app.find('Go to your message: When does the committee meet?');
+
+  // Then
+  const { focused } = await app.find('Prompt');
+  assert.equal(focused, true);
 });
