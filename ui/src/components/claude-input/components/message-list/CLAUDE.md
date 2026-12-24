@@ -8,7 +8,7 @@ Once Claude answers, its steps fold under this line, which opens onto them. Each
 
 ## WriteStep: each file Claude changes
 
-On a line of its own, such as "Edited src\notes.txt +1 −1", with its diff under it, open and never folded away. The line names the file by its path from the project's folder, or by its whole path when the file is anywhere else or the chat is in no project.
+On a line of its own, such as "Edited src\notes.txt +1 −1", with its diff under it, open and never folded away. The line names the file by its path from the project's folder, or by its absolute path when the file is anywhere else or the chat is in no project.
 
 - As the user asked, it shows a change as the Claude Code extension for VS Code does, open and in view. When the diff scrolls sideways, each added or removed line's band reaches as far as the longest line. An unchanged line drops its leading space, to line up with the changed ones, and the diff's scrollbar is thin and without a track, as the text box's is.
 - Also as the user asked, the line names the file by its path. A long path wraps, as the extension wraps one, but onto as many lines as it needs, where the extension stops at two, so the file's name always shows.

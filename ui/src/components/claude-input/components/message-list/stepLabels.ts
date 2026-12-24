@@ -37,8 +37,8 @@ export class StepLabels {
   }
 
   // A file's path from the folder Claude works in (folder), such as src\a.ts, when the
-  // file is in it, or else the whole path. Either path may be written with / or \, so the
-  // two match either way, but only in the same case, which every system can count on.
+  // file is in it, or else the absolute path. Either path may be written with / or \, so
+  // the two match either way, but only in the same case, which every system can count on.
   static pathInFolder(path: string, folder: string | undefined) {
     const base = folder?.replace(/[\\/]+$/, '');
     if (!path || !base) return path;

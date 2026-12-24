@@ -140,7 +140,7 @@ export class SessionSkills {
   }
 
   // The skills' folders the chat was saved with (folders, from the page, so each is
-  // checked): each a full path, once.
+  // checked): each an absolute path, once.
   private static installedFolders(folders: unknown) {
     if (!Array.isArray(folders)) return [];
     const full = folders.filter((folder): folder is string => typeof folder === 'string' && path.isAbsolute(folder));

@@ -18,7 +18,7 @@ const MUTED = 'text-chat-muted';
 const GREEN = 'text-success';
 const RED = 'text-destructive';
 
-// A whole path: its folders in the chat's passive grey, 48% of near-black, and the
+// A path: its folders in the chat's passive grey, 48% of near-black, and the
 // file's name at 80%.
 const FOLDERS = 'text-chat-passive';
 const NAME = 'text-path-name';
@@ -31,7 +31,7 @@ const NAME = 'text-path-name';
 // Claude in the middle of it, "stopped" in the grey.
 //
 // The file is named by its path from the folder Claude works in (cwd), such as
-// src\notes.txt, or by its whole path when it's anywhere else, as the user asked. A
+// src\notes.txt, or by its absolute path when it's anywhere else, as the user asked. A
 // path too long for the line wraps at any character, as the Claude Code extension for
 // VS Code wraps one, so each line is full and the file's name always shows. The lines
 // it wraps onto start under "Edited", with the mark beside the first.

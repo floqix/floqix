@@ -15,14 +15,14 @@ export class PreviewPages {
   // ArtifactServer in src/lib/artifactServer.main.ts).
   private static readonly PAGE = /\.html?$/i;
 
-  // Whether file, which comes from the page, is a whole path to a page.
+  // Whether file, which comes from the page, is an absolute path to a page.
   static isPage(file: unknown): file is string {
     return typeof file === 'string' && path.isAbsolute(file) && PreviewPages.PAGE.test(file);
   }
 
   // The page in file, as it holds it now, or why it can't be shown (see PreviewPage). The
-  // file comes from the page, so it's checked first: nothing is read but a whole path to a
-  // page.
+  // file comes from the page, so it's checked first: nothing is read but an absolute path
+  // to a page.
   static async read(file: unknown): Promise<PreviewPage> {
     if (!PreviewPages.isPage(file)) return { unavailable: 'not-a-page' };
     try {

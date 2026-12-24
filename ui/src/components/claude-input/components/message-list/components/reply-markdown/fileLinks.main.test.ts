@@ -62,7 +62,7 @@ test('a link names a file or folder from the folder Claude works in', async (t) 
   assert.deepEqual(named, expected);
 });
 
-test('a link names a file by its full path, a file: URL or a path from the home folder', async (t) => {
+test('a link names a file by its absolute path, a file: URL or a path from the home folder', async (t) => {
   // Given
   const folder = await project(t);
   const elsewhere = os.tmpdir();

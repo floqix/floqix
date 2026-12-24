@@ -13,7 +13,7 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
-// What shows a folder's full path, which holds the test's temporary folder, so it
+// What shows a folder's absolute path, which holds the test's temporary folder, so it
 // changes from one run to the next, and would show this machine's: a skill's folder in
 // its details, and the lines of Add skills and Remove that name a folder.
 const PATHS = { selector: 'p', name: /[\\/]/ };

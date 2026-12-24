@@ -9,7 +9,7 @@ import type { RollbackPreview } from '../../../lib/bridge.ts';
 import { OneOffClaude, type OneOffAnswer } from './oneOffClaude.main.ts';
 
 // What came of asking claude to put the files back: the files it changes, or would, by
-// their full paths (files), or why it can't (error).
+// their absolute paths (files), or why it can't (error).
 export type Rewind = { files: string[]; error?: undefined } | { error: string; files?: undefined };
 
 export class RewindFiles {
@@ -74,7 +74,7 @@ export class RewindFiles {
 
   // What a rewind came to, from claude's answer to the request (reply): whether it can put
   // the files back (canRewind), and why not (error); and for a dry run, the files it would
-  // change, by their full paths (filesChanged).
+  // change, by their absolute paths (filesChanged).
   static rewindOf(reply: unknown): Rewind {
     if (typeof reply !== 'object' || reply === null) return { error: "Claude couldn't put the files back." };
     if (!('canRewind' in reply) || reply.canRewind !== true) {
@@ -87,8 +87,8 @@ export class RewindFiles {
 
   // What the rollback's confirmation says of the files (see RollbackPreview), from what a
   // dry run came to (rewind), in the session's folder: the files it would put back, each
-  // by its path from the folder, or by its whole path when it's anywhere else; or why none
-  // can be put back, in words that follow "Files can't be restored: ".
+  // by its path from the folder, or by its absolute path when it's anywhere else; or why
+  // none can be put back, in words that follow "Files can't be restored: ".
   static previewOf(rewind: Rewind, folder: string): RollbackPreview {
     if (rewind.error === undefined) return { files: rewind.files.map((file) => RewindFiles.shownPath(file, folder)) };
     if (rewind.error === RewindFiles.NO_CHECKPOINT) return { unavailable: 'the agent kept no copy of them from before this exchange' };
@@ -96,7 +96,7 @@ export class RewindFiles {
     return { unavailable: rewind.error };
   }
 
-  // A file's path from folder, when it's in it, or else its whole path.
+  // A file's path from folder, when it's in it, or else its absolute path.
   private static shownPath(file: string, folder: string) {
     const relative = path.relative(folder, file);
     const outside = !relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);

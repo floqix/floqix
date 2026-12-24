@@ -7,9 +7,9 @@ export class PreviewFiles {
   // A path's separators: / and, as Windows writes them, \.
   private static readonly SEPARATOR = /[\\/]/;
 
-  // file, a whole path, from folder, the chat's, when it's in it, such as
+  // file, an absolute path, from folder, the chat's, when it's in it, such as
   // mockups/pricing.html for /home/me/project/mockups/pricing.html in /home/me/project;
-  // else the whole path, as for a chat in no project (folder undefined).
+  // else the absolute path, as for a chat in no project (folder undefined).
   static fromFolder(file: string, folder: string | undefined) {
     if (!folder) return file;
     const base = folder.replace(/[\\/]+$/, '');

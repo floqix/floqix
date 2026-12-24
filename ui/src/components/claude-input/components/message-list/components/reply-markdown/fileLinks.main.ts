@@ -37,11 +37,11 @@ export class FileLinks {
   // What claude is asked on top of its own system prompt (see TabClaude), as the
   // user asked, so that each file or folder Claude names in a reply is a link that opens
   // it: a path from the folder Claude works in, a line as #L12 and a folder ending in /, as
-  // the Claude Code extension for VS Code asks for, and a full path for anything else. A
-  // link's target has forward slashes, as Markdown drops a \ that comes before punctuation,
-  // such as the one before .claude, and goes in <> when it has a space, which a target
-  // can't have otherwise. Only Claude's replies are asked for this: what it writes in
-  // files, code and commits keeps its own conventions.
+  // the Claude Code extension for VS Code asks for, and an absolute path for anything
+  // else. A link's target has forward slashes, as Markdown drops a \ that comes before
+  // punctuation, such as the one before .claude, and goes in <> when it has a space,
+  // which a target can't have otherwise. Only Claude's replies are asked for this: what
+  // it writes in files, code and commits keeps its own conventions.
   static readonly PROMPT = `# Links to files and folders
 
 Your replies are shown in a chat that opens a Markdown link to a file or folder when the user clicks it: a folder in the system's file manager, and a file in the app the system opens it with. Text in backticks can't be clicked. So unless the user asks otherwise, whenever a reply names a file or folder, write it as a Markdown link, not in backticks or as \`file_path:line_number\`:
@@ -49,18 +49,19 @@ Your replies are shown in a chat that opens a Markdown link to a file or folder 
 - A file in the folder you're working in, by its path from that folder: [app.ts](src/app.ts)
 - A line or a range of lines in a file: [app.ts:42](src/app.ts#L42), [app.ts:42-51](src/app.ts#L42-L51)
 - A folder: [src/utils/](src/utils/)
-- A file or folder outside the folder you're working in, by its full path: [shot.png](<C:/Users/me/My Shots/shot.png>), or [shot.png](</home/me/My Shots/shot.png>)
+- A file or folder outside the folder you're working in, by its absolute path: [shot.png](<C:/Users/me/My Shots/shot.png>), or [shot.png](</home/me/My Shots/shot.png>)
 
 In a link's target, use forward slashes, even on Windows, as Markdown drops a backslash that comes before punctuation, and put the target in angle brackets when it has a space. Keep backticks for code that isn't a path, such as a function's name or a command.
 
 This is only for your replies to the user in this chat. In files, code, commit messages, and text the user asks you to write for somewhere else, write paths as you otherwise would.`;
 
-  // The full paths a link may name, the likeliest first, as a link in a reply is written:
-  // a path from folder, the folder Claude works in, such as src/notes.ts; a full path,
-  // such as C:\notes.txt or /home/me/notes.txt; a path from the home folder, such as
-  // ~/notes.txt; or a file: URL. A path's query or fragment, such as the #L12 that names a
-  // line, isn't part of it, and nor is a line after it, such as notes.ts:12, when there's
-  // no file with that name. Empty for a link that names nothing, such as a fragment alone.
+  // The absolute paths a link may name, the likeliest first, as a link in a reply is
+  // written: a path from folder, the folder Claude works in, such as src/notes.ts; an
+  // absolute path, such as C:\notes.txt or /home/me/notes.txt; a path from the home
+  // folder, such as ~/notes.txt; or a file: URL. A path's query or fragment, such as the
+  // #L12 that names a line, isn't part of it, and nor is a line after it, such as
+  // notes.ts:12, when there's no file with that name. Empty for a link that names
+  // nothing, such as a fragment alone.
   static linkedPaths(link: string, folder: string): string[] {
     if (!link) return [];
     // A link that Words would have dropped comes behind ./ (see ReplyMarkdown.tsx).

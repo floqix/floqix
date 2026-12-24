@@ -47,7 +47,7 @@ test("claude's answer says why no file can change", () => {
   ]);
 });
 
-test("the confirmation names a file by its path from the session's folder, or by its whole path elsewhere", () => {
+test("the confirmation names a file by its path from the session's folder, or by its absolute path elsewhere", () => {
   // Given
   const folder = path.resolve('project');
   const outside = path.resolve('elsewhere', 'notes.md');

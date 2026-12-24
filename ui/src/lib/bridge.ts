@@ -240,12 +240,13 @@ export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
 
 // What a rollback would do to the files Claude changed (see FileCheckpoint): the files it
 // would put back as they were, each by its path from the session's folder, or by its
-// whole path when it's anywhere else (files, empty when none has changed since); or why
-// none can be put back (unavailable), in words that follow "Files can't be restored: ",
-// when only the conversation would be rolled back.
+// absolute path when it's anywhere else (files, empty when none has changed since); or
+// why none can be put back (unavailable), in words that follow "Files can't be restored:
+// ", when only the conversation would be rolled back.
 export type RollbackPreview = { files: string[]; unavailable?: undefined } | { unavailable: string; files?: undefined };
 
-// Whether text names a folder that's there: its full path, or what to say in the dialog.
+// Whether text names a folder that's there: its absolute path, or what to say in the
+// dialog.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
 // What kept a step of Add a host's check from reaching a host (see hostCheck.main.ts):
