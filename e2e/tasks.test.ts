@@ -449,6 +449,21 @@ test('Create task creates the task you wrote, which has a row on the Tasks page'
   Screenshots.check({ 'tasks-written': await app.screenshot() });
 });
 
+test("Ctrl+Enter creates the task too, even on its project's button, which has the focus once you've picked one", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t));
+  await writeTask(app);
+  await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
+
+  // When
+  await app.press('Enter', { ctrl: true });
+  await app.find(taskRow('Water the new beds'));
+
+  // Then
+  // The new task's name has the focus, as it does after a click, but shows it only here.
+  Screenshots.check({ 'tasks-written-with-keys': await app.screenshot() });
+});
+
 test('Create task asks for a name when the task has none', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await tasksOn(garden(t));

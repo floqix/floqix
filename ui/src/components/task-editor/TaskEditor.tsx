@@ -66,9 +66,9 @@ export function TaskEditor({ label, text, projects, projectId, cursorIn, note, f
   }
 
   // Enter goes on to the description, but for one that ends a word in an input method, as
-  // for Japanese, and for Ctrl+Enter or Cmd+Enter, which is the form's.
+  // for Japanese.
   function handleNameKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
     event.preventDefault();
     descriptionCursor.toEnd();
   }

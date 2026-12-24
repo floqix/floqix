@@ -31,9 +31,14 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCancel, onB
     onChange({ projectId });
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.defaultPrevented) return;
+  // Ctrl+Enter or Cmd+Enter comes here before it gets to what has the focus: the project's
+  // button, which has it once you've picked a project, opens its menu on Enter, whatever is
+  // held with it. The menu, once open, is drawn outside the form, and keeps its keys.
+  function handleKeyDownCapture(event: KeyboardEvent<HTMLFormElement>) {
+    if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+    if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
     event.preventDefault();
+    event.stopPropagation();
     event.currentTarget.requestSubmit();
   }
 
@@ -51,7 +56,7 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCancel, onB
   }
 
   return (
-    <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="h-full">
+    <form onSubmit={handleSubmit} onKeyDownCapture={handleKeyDownCapture} className="h-full">
       <TaskEditor
         label="New task"
         text={text}
