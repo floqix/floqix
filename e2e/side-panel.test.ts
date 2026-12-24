@@ -2,19 +2,24 @@
 // open and close, which opens by itself as Claude reports a new commit until you close
 // it, whose tabs, beside its button, switch between Artifacts and Performance, the
 // session's CPU and memory usage, whose left edge resizes it, which opens a commit in a
-// view of its own, and which shows the pages Claude makes for you to look at, widening for
-// one (see ui/src/components/claude-input/components/chat-side-panel/). What the
-// Performance tab shows is what it measures as the test runs, so its test checks what it's
-// made of rather than a screenshot.
+// view of its own, which shows the pages Claude makes for you to look at, widening for
+// one, and which opens in the chat's place in a window too narrow for both (see
+// ui/src/components/claude-input/components/chat-side-panel/). What the Performance tab
+// shows is what it measures as the test runs, so its test checks what it's made of rather
+// than a screenshot.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app/app.ts';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
+
+// The width of a window with room for the side panel beside the chat, which the app's
+// default one, 800 wide, hasn't.
+const BESIDE = 1100;
 
 // A turn in which Claude commits a change (title) as sha, reports the commit, as the app's
 // harness skill tells it to, and answers "Committed <sha>."
@@ -45,11 +50,11 @@ function panel(app: App, open: boolean) {
   return app.until(`the side panel to ${open ? 'open' : 'close'}`, `document.querySelector('aside[aria-label="Side panel"]').getBoundingClientRect().left ${open ? '< innerWidth - 100' : '>= innerWidth - 8'}`);
 }
 
-// An app with its side panel open, wide enough, when wide asks, for the panel to grow,
-// as it leaves the chat no less than 480px.
-async function opened(t: TestContext, wide = false) {
+// An app with its side panel open beside the chat, in a window width by 600: at 1600, the
+// panel has room to grow, as it leaves the chat no less than 560px.
+async function opened(t: TestContext, width = BESIDE) {
   const app = await AppFolders.make(t).startApp();
-  if (wide) await app.resize(1600, 600);
+  await app.resize(width, 600);
   await app.click('Open side panel');
   await panel(app, true);
   return app;
@@ -107,7 +112,7 @@ function previewing(page: string) {
 // writes it, whose chat has Claude report the page as a preview once it's sent a message.
 // At 1600, the panel has room to widen for the page, as it leaves the chat no less than
 // 440px while it shows one. The page is the pricing page, unless html is another.
-async function shop(t: TestContext, width = 800, html = PRICING_PAGE) {
+async function shop(t: TestContext, width = BESIDE, html = PRICING_PAGE) {
   const folders = AppFolders.make(t);
   const folder = folders.folder('shop');
   const page = folders.write(['shop', 'mockups', 'pricing.html'], html);
@@ -130,6 +135,7 @@ const FILE = path.join('mockups', 'pricing.html');
 test("the side panel's button opens it, sliding in from the right", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
+  await app.resize(BESIDE, 600);
 
   // When
   await app.click('Open side panel');
@@ -142,6 +148,7 @@ test("the side panel's button opens it, sliding in from the right", { timeout: T
 test('the side panel opens by itself as Claude reports a commit', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FIX] });
+  await app.resize(BESIDE, 600);
 
   // When
   await app.send('Fix the sign-in redirect, and commit it');
@@ -155,6 +162,7 @@ test('the side panel opens by itself as Claude reports a commit', { timeout: TIM
 test("once you've closed the side panel, the next commit Claude reports leaves it closed", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FIX, FIX_TEST] });
+  await app.resize(BESIDE, 600);
   await app.send('Fix the sign-in redirect, and commit it');
   await app.find('Committed 3f2a9c1.');
   await app.click('Close side panel');
@@ -175,6 +183,7 @@ test("Open on GitHub, under an open commit's title, opens the commit's page once
   const hash = folders.push(folder, `${ON_GITHUB}.git`);
   folders.sessions(shopSessions(folder));
   const app = await folders.startApp({ claude: [committing(hash, 'Start')] });
+  await app.resize(BESIDE, 600);
   await app.send('Start the shop, then commit and push it');
   await app.click({ name: 'Start', within: { selector: 'aside[aria-label="Side panel"]' } });
 
@@ -202,6 +211,7 @@ test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {
 test("the side panel's Performance tab shows the session's CPU and memory usage", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FIX] });
+  await app.resize(BESIDE, 600);
   await app.send('Fix the sign-in redirect, and commit it');
   await app.find('Committed 3f2a9c1.');
 
@@ -218,7 +228,7 @@ test("the side panel's Performance tab shows the session's CPU and memory usage"
 
 test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await opened(t, true);
+  const app = await opened(t, 1600);
 
   // When
   await app.drag(EDGE, { x: -80, y: 0 });
@@ -229,7 +239,7 @@ test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, asy
 
 test("double-clicking the side panel's edge takes it back to its default width", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await opened(t, true);
+  const app = await opened(t, 1600);
   await app.drag(EDGE, { x: -80, y: 0 });
 
   // When
@@ -300,4 +310,50 @@ test("a preview's back arrow goes back to the list, and the panel to its width",
 
   // Then
   Screenshots.check({ 'side-panel-preview-back': await app.screenshot() });
+});
+
+test("in a window too narrow for both, the side panel's button opens it in the chat's place", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [FIX] });
+  await app.resize(App.NARROWEST, 600);
+  await app.send('Fix the sign-in redirect, and commit it');
+  await app.find('Committed 3f2a9c1.');
+
+  // When
+  await app.click('Open side panel');
+  await panel(app, true);
+
+  // Then
+  Screenshots.check({ 'side-panel-narrow': await app.screenshot() });
+});
+
+test("in a window too narrow for both, a commit Claude reports leaves the side panel closed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [FIX] });
+  await app.resize(App.NARROWEST, 600);
+
+  // When
+  await app.send('Fix the sign-in redirect, and commit it');
+  await app.find('Committed 3f2a9c1.');
+
+  // Then
+  Screenshots.check({ 'side-panel-narrow-commit': await app.screenshot() });
+});
+
+test("Escape closes a side panel in the chat's place, and Claude works on", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().wait(4000).reply('The beds are planted.').lines] });
+  await app.resize(App.NARROWEST, 600);
+  await app.send('Plant the beds');
+  await app.click('Open side panel');
+  await panel(app, true);
+
+  // When
+  await app.press('Escape');
+  await panel(app, false);
+  await app.find(/^(The beds are planted\.|You stopped Claude)$/);
+  const outcome = await app.texts(/^(The beds are planted\.|You stopped Claude)$/);
+
+  // Then
+  assert.deepEqual(outcome, ['The beds are planted.']);
 });

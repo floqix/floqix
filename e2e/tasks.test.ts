@@ -1,15 +1,16 @@
 // Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
-// shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task,
-// which you drag into another order; the column headers, which sort the rows instead until
-// a third click, and the resize handles between them, which resize the columns; a row's
-// cells, which change a task's status from a menu, and the ⋮ at its end, whose menu edits
-// the task, marks it as done or deletes it; Group by; the bar that comes up for the rows
-// selected, which changes or deletes them; the last row, which adds tasks by name; New
-// task, which opens a page to write a task on, where nothing is a task until Create task,
-// which asks for a name first, and what you've written stays until you create it or
-// cancel; a task's page, which opens ready to type on at the end of its description, keeps
-// what you type and goes back to the Tasks page, as you left it; and a task set to To do,
-// which Claude picks up in a session of its own, setting its status as it goes (see
+// shows once Tasks is turned on; the Tasks page it opens, a table with a row to each
+// task, which you drag into another order, and which fits in the narrowest window; the
+// column headers, which sort the rows instead until a third click, and the resize handles
+// between them, which resize the columns; a row's cells, which change a task's status
+// from a menu, and the ⋮ at its end, whose menu edits the task, marks it as done or
+// deletes it; Group by; the bar that comes up for the rows selected, which changes or
+// deletes them; the last row, which adds tasks by name; New task, which opens a page to
+// write a task on, where nothing is a task until Create task, which asks for a name
+// first, and what you've written stays until you create it or cancel; a task's page,
+// which opens ready to type on at the end of its description, keeps what you type and
+// goes back to the Tasks page, as you left it; and a task set to To do, which Claude
+// picks up in a session of its own, setting its status as it goes (see
 // ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
 // ui/src/components/, and their notes). Tasks is a feature in development, off until it's
 // turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
@@ -221,6 +222,20 @@ test('Tasks opens a page with a row to each task, its project, status, priority 
 
   // Then
   Screenshots.check({ 'tasks-page': await app.screenshot() });
+});
+
+test('in the narrowest window, a long name goes onto a second line beside its project, status and priority', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const longNamed = { ...GARDEN_TASKS[0], id: 4, name: "Ask the council for a second tap by the garden's gate", createdAt: daysBefore(1) };
+  const app = await tasksOn(garden(t, [...GARDEN_TASKS, longNamed]));
+  await app.click(TASKS_ROW);
+  await app.find(taskRow('Ask the council'));
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+
+  // Then
+  Screenshots.check({ 'tasks-page-narrow': await app.screenshot() });
 });
 
 test('dragging the edge between two column headers resizes the columns on both sides of it', { timeout: TIMEOUT }, async (t) => {
