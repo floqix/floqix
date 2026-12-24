@@ -1,8 +1,8 @@
 import { ChartNoAxesColumnIncreasing } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
+import { LastPick } from '@/components/claude-input/lib/lastPick';
 import { EffortLevels } from './lib/effortLevels';
-import { LastPick } from '../../lib/lastPick';
 import { PickerStyles } from '../../lib/pickerStyles';
 import { ClaudeModels } from '../../services/claudeModels';
 import { PickerMenu } from '../picker-menu/PickerMenu';

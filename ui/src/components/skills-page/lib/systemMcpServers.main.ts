@@ -3,9 +3,9 @@
 // chat's claude starts with (see TabClaude in claude-input's
 // lib/tab-claude/tabClaude.main.ts), as the Skills page lists them. For now there's one,
 // floqix, which gives Claude the tool to report what it made in the chat (see
-// ArtifactServer in src/lib/artifactServer.main.ts).
+// AppMcpServer in src/lib/app-mcp-server/appMcpServer.main.ts).
 import type { McpServer } from '../../../lib/bridge.ts';
-import { ArtifactServer } from '../../../lib/artifactServer.main.ts';
+import { AppMcpServer } from '../../../lib/app-mcp-server/appMcpServer.main.ts';
 
 export class SystemMcpServers {
   // What the Skills page calls where a system MCP server is, under its name in its
@@ -17,14 +17,14 @@ export class SystemMcpServers {
   static list(): McpServer[] {
     return [
       {
-        name: ArtifactServer.NAME,
+        name: AppMcpServer.NAME,
         status: 'connected',
         scope: 'system',
         place: SystemMcpServers.PLACE,
         transport: 'app',
         runs: '',
-        tools: [{ name: ArtifactServer.TOOL, description: ArtifactServer.TOOL_DESCRIPTION }],
-        description: ArtifactServer.DESCRIPTION,
+        tools: AppMcpServer.TOOLS,
+        description: AppMcpServer.DESCRIPTION,
       },
     ];
   }

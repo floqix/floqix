@@ -1,5 +1,5 @@
 import type { Project, Task } from '../../../lib/bridge.ts';
-import { TaskFields } from './taskFields.ts';
+import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
 export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'created';

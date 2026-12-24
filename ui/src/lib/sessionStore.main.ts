@@ -4,8 +4,8 @@
 // SavedSessions is the type of what it keeps (see src/lib/bridge.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { app } from 'electron';
-import type { Chat, SavedChat, SavedSessions } from './bridge.ts';
+import { app, BrowserWindow } from 'electron';
+import type { Chat, SavedChat, SavedSessions, SavedTabs, Task } from './bridge.ts';
 import { Bridge } from './bridge/bridge.main.ts';
 import { JsonFile } from './jsonFile.main.ts';
 
@@ -24,9 +24,8 @@ export class SessionStore {
   static {
     // The sessions as they were last saved: { tabs, selectedId, nextId, chats }, chats
     // being each tab's conversation by its number; undefined when none are saved yet.
-    // They're as the page saved them, which is all that writes these files.
     Bridge.handle('sessions:load', () => {
-      const saved = JsonFile.read(SessionStore.tabsFile()) as Omit<SavedSessions, 'chats'> | undefined;
+      const saved = SessionStore.savedTabs();
       for (const listener of SessionStore.tabsListeners) listener(saved);
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
@@ -54,6 +53,24 @@ export class SessionStore {
   // A tab's number, as the page gives it, which also names its conversation's file.
   static isTabId(id: unknown): id is number {
     return typeof id === 'number' && Number.isSafeInteger(id) && id > 0;
+  }
+
+  // The tabs, the projects, the hosts and the tasks as they're saved, or undefined when none
+  // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
+  // for the status of a task that Claude has just set (see setTaskStatus).
+  static savedTabs() {
+    return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
+  }
+
+  // Sets the status of the task whose ID is taskId, as Claude does for the task its session
+  // works on (see SetTaskStatusTool in app-mcp-server/): in the saved tasks, so a page
+  // that's reloading meanwhile opens with it, and in the page, which shows it, and saves it
+  // with the rest from then on.
+  static setTaskStatus(taskId: number, status: Task['status']) {
+    const saved = SessionStore.savedTabs();
+    if (!saved?.tasks) return;
+    JsonFile.write(SessionStore.tabsFile(), { ...saved, tasks: saved.tasks.map((task) => (task.id === taskId ? { ...task, status } : task)) });
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'sessions:task-status', taskId, status);
   }
 
   // Calls listener with the tab's number and its conversation each time a tab's

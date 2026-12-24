@@ -7,7 +7,7 @@
 // last done with came (Date.now() times). A fork's tab has folder, the folder its chat
 // works in, in a git worktree of its own (see MadeWorktree), rather than its project's,
 // and formerFolders, the folders its conversation worked in before it was forked into
-// folder. See Sessions.
+// folder. A session started on a task has the task's ID (taskId). See Sessions.
 export interface Tab {
   id: number;
   title: string;
@@ -21,4 +21,5 @@ export interface Tab {
   answeredAt?: number;
   folder?: string;
   formerFolders?: string[];
+  taskId?: number;
 }
