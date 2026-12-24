@@ -9,6 +9,7 @@
 // which asks for a name first, and what you've written stays until you create it or
 // cancel; a task's page, which opens ready to type on at the end of its description, keeps
 // what you type and goes back to the Tasks page, as you left it, as you do from a session;
+// the images you paste, drop or pick on either page, which go to Claude with the task;
 // and a task set to To do, from that menu or with Start, which its row, its page and the
 // bar have while it has no status, or created there with Create and start, which Claude
 // picks up in a session of its own, setting its status as it goes, and which Open, in the
@@ -22,6 +23,7 @@ import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
+import { RampImage } from './lib/rampImage.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -181,6 +183,11 @@ async function gardenTasks(t: TestContext, options: AppOptions = {}): Promise<Ap
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
   return app;
+}
+
+// The tile of the image named name, on a task's page.
+function imageTile(name: string) {
+  return { selector: 'button', name: `Open ${name}` };
 }
 
 // Opens the page New task opens, from anywhere in app, and writes a task for Garden on it.
@@ -829,6 +836,70 @@ test("Open session on a task's page opens the session Claude picked it up in", {
   // Then
   // The chat looks as it does when you open it from the sidebar.
   Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
+});
+
+test("an image pasted into a new task's description shows over it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t));
+  await writeTask(app);
+
+  // When
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+  await app.find(imageTile('beds.png'));
+
+  // Then
+  Screenshots.check({ 'tasks-image-pasted': await app.screenshot() });
+});
+
+test("images are picked with the + and dropped on a task's page, which says what it couldn't add", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = garden(t, GARDEN_TASKS);
+  const plan = folders.write(['files', 'bed-plan.png'], RampImage.png('up'));
+  const shed = folders.write(['files', 'shed.png'], RampImage.png('down'));
+  const rota = folders.write(['files', 'rota.md'], '# Hose rota');
+  const app = await tasksOn(folders);
+  await app.click(TASKS_ROW);
+  await app.click({ selector: 'button', name: 'Water the new beds' });
+  await app.waitForFocus(DESCRIPTION);
+
+  // When
+  await app.chooseFiles([plan], () => app.click('Add images'));
+  await app.find(imageTile('bed-plan.png'));
+  await app.dropFiles(DESCRIPTION, [shed, rota]);
+  await app.find(imageTile('shed.png'));
+
+  // Then
+  Screenshots.check({ 'tasks-images-added': await app.screenshot() });
+});
+
+test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t));
+  await writeTask(app);
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+
+  // When
+  await app.click(imageTile('beds.png'));
+  await app.find({ selector: '[role="dialog"] img' });
+
+  // Then
+  Screenshots.check({ 'tasks-image-large': await app.screenshot() });
+});
+
+test("a task's images go to Claude with the message that starts it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t), { claude: [WATERING] });
+  await writeTask(app);
+  await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
+
+  // When
+  await app.click({ selector: 'button', name: 'Create and start' });
+  await app.find({ name: 'Projects, 1 unread' });
+  await app.click(sessionRow('Water the new beds'));
+  await app.find('Worked for 2s');
+
+  // Then
+  Screenshots.check({ 'tasks-images-sent': await app.screenshot() });
 });
 
 test('Create and start creates the task you wrote and has Claude pick it up', { timeout: TIMEOUT }, async (t) => {

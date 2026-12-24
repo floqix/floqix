@@ -60,6 +60,7 @@ Its files, where a class's folder holds the classes only it uses (see "A class's
 - `lib/turn.ts`: a turn for the mock claude.
 - `lib/screenshots/`: compares a screenshot with its reference screenshot (`screenshots.ts`), with the class only it uses, `diffImage.ts`, which draws where they differ, and counts the pixels that do.
 - `lib/png/`: reads and writes PNG files (`png.ts`), with the classes only it uses: `pngChunks.ts` reads a file's chunks, and `pngRows.ts` undoes its rows' filters.
+- `lib/rampImage.ts`: an image to attach, the same on every system.
 - `lib/pieces.ts`: a buffer's pieces of one size, one after another, such as an image's rows or a row's pixels.
 - `lib/**/*.test.ts`: the tests of the classes in `lib/`, for what the app's tests can't show, such as each of a PNG's filters.
 - `coverage.ts` and `lib/pageCoverage.cts`: measure how much of the app's code the tests run (see "Coverage").

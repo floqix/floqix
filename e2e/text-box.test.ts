@@ -5,7 +5,7 @@
 import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
-import { Png } from './lib/png/png.ts';
+import { RampImage } from './lib/rampImage.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -20,27 +20,12 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 // Claude's turn as it runs the tests, which take a minute.
 const RUNNING_TESTS = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
 
-// An image, drawn here so it's the same everywhere: a band of colour, from green on its
-// left to blue on its right when ramp is up, or the other way round.
-function image(ramp: 'up' | 'down') {
-  const width = 48;
-  const height = 32;
-  // Each row is the same: a pixel for each column, its colour how far across it is.
-  const row = Buffer.concat(
-    Array.from({ length: width }, (_, x) => {
-      const across = ramp === 'up' ? x / width : 1 - x / width;
-      return Buffer.from([40, 200 - Math.round(across * 120), 90 + Math.round(across * 120), 255]);
-    }),
-  );
-  return Png.encode({ width, height, pixels: Buffer.concat(Array.from({ length: height }, () => row)) });
-}
-
 // An app, and the files a test attaches in it: an image, the garden's hose rota and its
 // list of beds.
 async function withFiles(t: TestContext) {
   const folders = AppFolders.make(t);
   const files = {
-    plan: folders.write(['files', 'bed-plan.png'], image('up')),
+    plan: folders.write(['files', 'bed-plan.png'], RampImage.png('up')),
     rota: folders.write(['files', 'rota.md'], '# Hose rota\n\nSaturdays: beds 1 to 12.\n'),
     beds: folders.write(['files', 'beds.csv'], 'bed,household\n1,Okafor\n2,Lindqvist\n'),
   };
@@ -80,7 +65,7 @@ test('an image pasted into the text box is attached to the message', { timeout: 
   const { app } = await withFiles(t);
 
   // When
-  await app.pasteImage('Prompt', 'screenshot.png', image('down'));
+  await app.pasteImage('Prompt', 'screenshot.png', RampImage.png('down'));
   await app.find({ selector: 'img' });
 
   // Then
