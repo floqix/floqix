@@ -226,9 +226,7 @@ Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom,
     return { error: "The app couldn't tell which folders the session was forked from." };
   }
   const host = hostId == null ? undefined : HostConnections.of(hostId);
-  // The app keeps no connection to an SSH host until the real setup over SSH is built (see
-  // Host), so a message there ends here.
-  if (hostId != null && !host) return { error: "The app can't reach the container or host this session is on. Sessions can't run on an SSH host yet." };
+  if (hostId != null && !host) return { error: "The app can't reach the container or host this session is on." };
   askClaude(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, picked, files, cwd ?? undefined, former, host);
   return {};
 });

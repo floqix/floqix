@@ -862,7 +862,7 @@ export class TabClaude {
       const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
       const error = result.result || errors || result.subtype || '';
       return {
-        error: this.host ? HostSignIn.explained(error, this.host.host.name) : error,
+        error: this.host ? HostSignIn.explained(error, this.host.host) : error,
         sessionId: result.session_id,
         context,
         usage,

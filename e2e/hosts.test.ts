@@ -231,6 +231,19 @@ test("a host that Add a host has set up goes on to a project there, which asks f
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
 });
 
+test("a project on a host that was never set up says so in its chat, and to add the host again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  folders.sessions(LINUX_HOST_PROJECT_SESSIONS);
+
+  // When
+  const app = await folders.startApp({ args: MOCK_HOSTS });
+  await app.find("build-box hasn't been set up");
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-not-set-up': await app.screenshot() });
+});
+
 test('Add a host, given a host the app has already, sets it up and keeps its projects', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
