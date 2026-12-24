@@ -1,12 +1,13 @@
 // Builds the container's image and checks it end to end, with Docker (see "Checking a
 // change" in CLAUDE.md, beside scripts/): Claude Code and the host server run in it, the
-// server runs claude for a connection, keeps it running through a dropped connection and
-// catches the next one up, ends each claude when the container stops, and keeps its
-// records, Claude's sign-in and the claude user's home folder, when the container is
-// recreated. As claude signs in, the server has the app open its page, and brings the
-// browser back to claude. host-server setup sets a host up as the app's command runs it,
-// the app's key logs in to the container's SSH server, to the host server alone, and the
-// host proves the one-time pairing code the command piped setup, once.
+// claude user installs a package with sudo, the server runs claude for a connection, keeps
+// it running through a dropped connection and catches the next one up, ends each claude
+// when the container stops, and keeps its records, Claude's sign-in and the claude user's
+// home folder, when the container is recreated. As claude signs in, the server has the app
+// open its page, and brings the browser back to claude. host-server setup sets a host up
+// as the app's command runs it, the app's key logs in to the container's SSH server, to
+// the host server alone, and the host proves the one-time pairing code the command piped
+// setup, once.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -236,6 +237,11 @@ async function main() {
     assert.match(asked.stdout, /Not logged in/);
   });
 
+  await check('lets the claude user install a package, as root with sudo, without a password', () => {
+    docker(['exec', NAME, 'sh', '-c', 'sudo -n apt-get update && sudo -n apt-get install -y tree']);
+    assert.match(docker(['exec', NAME, 'tree', '--version']), /^tree v\d/);
+  });
+
   await check('shows claude’s screen in a terminal', () => {
     const screen = docker(['exec', '-e', 'TERM=xterm-256color', NAME, 'script', '-qc', 'timeout --foreground 10 claude', '/dev/null'], { mayFail: true });
     assert.match(screen.replace(/\x1b\[[0-9;?<>=]*[a-zA-Z~]/g, '').replace(/\s+/g, ''), /WelcometoClaudeCode/);
@@ -323,6 +329,8 @@ async function main() {
     assert.equal(docker(['exec', SETUP_CONTAINER, 'cut', '-d', ' ', '-f', '1,2', '/var/lib/host-server/ssh/host_ed25519_key.pub']).trim(), hostKey);
     assert.equal(docker(['inspect', '-f', '{{.HostConfig.RestartPolicy.Name}}', SETUP_CONTAINER]).trim(), 'unless-stopped');
     assert.match(docker(['exec', SETUP_CONTAINER, 'sh', '-c', "ps -eo user=,args= | grep '[s]shd -D'"]), /^claude\s/);
+    // A container created with Docker's no-new-privileges couldn't use sudo.
+    assert.equal(docker(['exec', SETUP_CONTAINER, 'sudo', '-n', 'id', '-u']).trim(), '0');
   });
 
   await check('logs the app in over SSH with its key, to the host server alone', () => {
