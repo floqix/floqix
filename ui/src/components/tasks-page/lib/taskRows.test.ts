@@ -191,3 +191,48 @@ test('with no grouping, every task is in one group', () => {
   // Then
   assert.deepEqual(groupIds(groups), [['all', [1, 2]]]);
 });
+
+test('a range has the tasks from one row to another, both included', () => {
+  // Given
+  const groups = TaskRows.grouped([task(4, 'A'), task(2, 'B'), task(3, 'C'), task(1, 'D')], 'none', PROJECTS);
+
+  // When
+  const range = TaskRows.range(groups, 4, 3);
+
+  // Then
+  assert.deepEqual(range, [4, 2, 3]);
+});
+
+test('a range up the table has the same tasks as one down it', () => {
+  // Given
+  const groups = TaskRows.grouped([task(4, 'A'), task(2, 'B'), task(3, 'C'), task(1, 'D')], 'none', PROJECTS);
+
+  // When
+  const range = TaskRows.range(groups, 3, 4);
+
+  // Then
+  assert.deepEqual(range, [4, 2, 3]);
+});
+
+test('a range across groups follows the order the table shows them in', () => {
+  // Given
+  const tasks = [task(1, 'A', { status: 'done' }), task(2, 'B', { status: 'todo' }), task(3, 'C', { status: 'done' }), task(4, 'D', { status: 'todo' })];
+  const groups = TaskRows.grouped(tasks, 'status', PROJECTS);
+
+  // When
+  const range = TaskRows.range(groups, 4, 1);
+
+  // Then
+  assert.deepEqual(range, [4, 1]);
+});
+
+test("a range from a task the table doesn't show has only the task it goes to", () => {
+  // Given
+  const groups = TaskRows.grouped([task(1, 'A'), task(2, 'B')], 'none', PROJECTS);
+
+  // When
+  const range = TaskRows.range(groups, 9, 2);
+
+  // Then
+  assert.deepEqual(range, [2]);
+});

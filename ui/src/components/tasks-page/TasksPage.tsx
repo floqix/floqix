@@ -38,12 +38,13 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // (GroupHeadingRow), each group with an order of its own, so a row is dragged only among
 // those under its heading. While a column sorts the rows, they can't be dragged, as the
 // column says what order they're in, until a third click on it puts them back in yours.
-// The line over the table says so. Selecting rows brings up a bar that starts, changes or
-// deletes them all at once (SelectionBar), and the last row creates tasks by name, one
-// after another (CreateTaskRow, onCreateTask). New task opens a page to write one on
-// (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
-// rows are sorted, grouped and searched, which are selected and how far the table is
-// scrolled last until the app closes, so coming back to the page, such as from a session
+// The line over the table says so. A click on a row selects it alone, and a Shift-click on
+// another then selects every row between the two. Selecting rows brings up a bar that
+// starts, changes or deletes them all at once (SelectionBar), and the last row creates
+// tasks by name, one after another (CreateTaskRow, onCreateTask). New task opens a page to
+// write one on (onNewTask), and the search keeps the rows its words find (see TasksHeader).
+// How the rows are sorted, grouped and searched, which are selected and how far the table
+// is scrolled last until the app closes, so coming back to the page, such as from a session
 // or a task's own page, finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
@@ -84,8 +85,11 @@ export function TasksPage({
   const [sort, setSort] = useState<TaskSort | null>(null);
   const [grouping, setGrouping] = useState<Grouping>('none');
   const [selected, setSelected] = useState<number[]>([]);
+  // The task whose row was last clicked, checked or unchecked, which a Shift-click selects from.
+  const [anchorId, setAnchorId] = useState<number | null>(null);
   const found = TaskRows.found(tasks, query);
   const shown = sort ? TaskRows.sorted(found, sort, projects, sessionOf) : found;
+  const groups = TaskRows.grouped(shown, grouping, projects);
   // The tasks whose rows are selected, of those shown, as the search may hide some.
   const selectedTasks = shown.filter((task) => selected.includes(task.id));
   const selectedIds = selectedTasks.map((task) => task.id);
@@ -109,6 +113,18 @@ export function TasksPage({
 
   function handleSelect(id: number, on: boolean) {
     setSelected(on ? [...selected, id] : selected.filter((each) => each !== id));
+    setAnchorId(id);
+  }
+
+  function handleSelectOnly(id: number) {
+    setSelected([id]);
+    setAnchorId(id);
+  }
+
+  // The anchor stays where it is, so another Shift-click selects from the same row.
+  function handleSelectRange(id: number) {
+    setSelected(TaskRows.range(groups, anchorId, id));
+    if (!shown.some((task) => task.id === anchorId)) setAnchorId(id);
   }
 
   function handleSelectAll(checked: boolean | 'indeterminate') {
@@ -177,7 +193,7 @@ export function TasksPage({
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedIds.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
             {/* The rows of a group are in a tbody of their own, which they're dragged within. */}
-            {TaskRows.grouped(shown, grouping, projects).map((group) => (
+            {groups.map((group) => (
               <Fragment key={group.key}>
                 {group.by !== 'none' && (
                   <tbody>
@@ -197,6 +213,8 @@ export function TasksPage({
                           positionInLine={session && positionInLineOf(session)}
                           selected={selectedIds.includes(task.id)}
                           onSelect={handleSelect}
+                          onSelectOnly={handleSelectOnly}
+                          onSelectRange={handleSelectRange}
                           onOpen={onOpenTask}
                           onOpenSession={onOpenSession}
                           onChange={onChangeTasks}
