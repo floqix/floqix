@@ -47,7 +47,7 @@ import { TurnPlaces } from './lib/turnPlaces';
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
 // went wrong when Claude couldn't answer (see TurnError), and where you stopped Claude
 // before it answered (see TurnStopped). Its scrollbar is the turn minimap at its right
-// edge (see TurnMinimap), and a strip over it keeps your last message in view once it has
+// edge (see TurnMinimap), and a bar over it keeps your last message in view once it has
 // scrolled away (see LastPromptBar).
 //
 // Between your message and the answer come the steps Claude took on the way (see
@@ -346,7 +346,7 @@ export function MessageList({
   const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
   // Where the minimap's ticks go and which turn you're reading.
   const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns);
-  // Which of your messages the strip over the list shows, and what takes you to one.
+  // Which of your messages the bar over the list shows, and what takes you to one.
   const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);

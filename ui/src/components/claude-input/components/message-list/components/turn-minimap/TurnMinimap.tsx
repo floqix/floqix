@@ -53,7 +53,7 @@ export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMin
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     // On the ticks: the one pointed at, nearest the pointer. Where the ticks crowd, the
-    // strip on top under the pointer can be a neighbour's.
+    // hit area on top under the pointer can be a neighbour's.
     if (usable && event.button === 0 && event.target instanceof Element && event.target.closest('[data-turn-index]')) {
       const index = minimap.tickNearest(event.clientY);
       onJump();

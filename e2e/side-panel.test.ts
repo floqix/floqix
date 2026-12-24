@@ -28,7 +28,7 @@ function committing(sha: string, title: string) {
 const FIX = committing('3f2a9c1', 'Fix the sign-in redirect');
 const FIX_TEST = committing('b71e04d', 'Test the sign-in redirect');
 
-// The strip along the side panel's left edge that resizes it, the last on the page,
+// The resize handle along the side panel's left edge, the last on the page,
 // after the sidebar's.
 const EDGE = { selector: '.cursor-col-resize', nth: -1 };
 

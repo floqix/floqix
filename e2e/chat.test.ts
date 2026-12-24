@@ -1,7 +1,7 @@
 // A chat with Claude, with a stand-in for claude that calls no model (see AppOptions in
 // lib/interfaces/): a message and its reply, the steps Claude took, stopping Claude,
 // steering a message into its turn, a long message folded, the conversation's scrollbar,
-// and the strip over it that keeps your last message in view (see
+// and the bar over it that keeps your last message in view (see
 // ui/src/components/claude-input/ and the notes in its folders).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';

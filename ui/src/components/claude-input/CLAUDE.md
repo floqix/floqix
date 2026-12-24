@@ -18,7 +18,7 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 - It ends by itself between turns while a command or subagent works on in the background, which ends with it: an answer of its own says why claude ended, and that the work in the background stopped with it.
 - Messages waiting for a claude that ends say "Claude ended before it could start on this message."
 - The app closes, restarts, updates or crashes while the session is at work, on a turn you sent, a turn Claude started by itself, or work in the background: the chat reopens saying "The app was closed before Claude answered." or "The app was closed before Claude had finished." Its queued messages come back with it, waiting as above, and the note says when they go.
-- While the session's container is offline, the container's row in the sidebar warns of it and the chat's strip says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
+- While the session's container is offline, the container's row in the sidebar warns of it and the chat's banner says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
 - A page that reloads while Claude works takes up what Claude does, and the app's own close of a claude idle for half an hour waits until nothing runs in the background, so it cuts nothing off: neither marks anything.
 
 ## What Claude made: artifacts
@@ -72,9 +72,9 @@ A container signs Claude in with a sign-in of its own, as Anthropic's terms keep
 
 ## While the session's container is offline
 
-A chat in a container has a strip across its top while the app can't reach the container, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the container connects.
+A chat in a container has a banner across its top while the app can't reach the container, "build-box is offline", with Retry. You can read the chat, and the text box keeps what you write, but won't send it until the container connects.
 
-- The strip names the container, as the chat has no top bar to name it.
+- The banner names the container, as the chat has no top bar to name it.
 
 ## Asking you before Claude acts
 

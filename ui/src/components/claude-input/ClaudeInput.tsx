@@ -162,7 +162,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // A chat in a project on a host runs there (host): its claude runs on the host, in the
 // project's folder there (see TabClaude in lib/tab-claude/tabClaude.main.ts). While the
-// app can't reach the host (see HostStatuses), a strip across the top of the chat says
+// app can't reach the host (see HostStatuses), a banner across the top of the chat says
 // so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
 // send it, saying when you can. A rollback there leaves the files as they are, as the app
 // can't put back files on a host yet (see askRollback).
@@ -810,7 +810,7 @@ export function ClaudeInput({
     <Activity mode={active ? 'visible' : 'hidden'}>
       {/* "user" turns the movement off when the system is set to reduce motion. */}
       <MotionConfig reducedMotion="user">
-        {/* Fills the panel beside the sidebar (see CentrePanel), under the strip that
+        {/* Fills the panel beside the sidebar (see CentrePanel), under the banner that
             says the host is offline, which runs across the whole panel, with the side
             panel at its right (ChatSidePanel). The conversation and the text box sit in a
             column that stays where it is in the window as the panels beside the chat
@@ -826,7 +826,7 @@ export function ClaudeInput({
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <div ref={ColumnArea.ref} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
-                  top right corner, and a strip that keeps your last message in view. */}
+                  top right corner, and a bar that keeps your last message in view. */}
               {started && (
                 <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                   <MessageList
