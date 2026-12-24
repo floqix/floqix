@@ -75,6 +75,12 @@ A server's details remove it from Claude Code, for every session, after asking: 
 
 ![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with its description, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 
+### Tasks
+
+Write down what you want done as tasks, tickets for Claude to work on. Tasks in the sidebar, under Projects, opens a page with every task in a table, a row to each, which you drag into the order you want, and columns you can resize. You write tasks down there, change a task's project, status or priority in its row, and open a task's own page for its description.
+
+Set a task to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done.
+
 ### And more
 
 - Paste or drop files into a message. Claude sees images inside the message, and gets other files to read.
@@ -170,7 +176,6 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - The CPU and memory usage of each subagent and each command, in the side panel's Performance tab, which shows only the whole session's for now.
-- Tasks, tickets you write for Claude to work on. They're still in development: once you turn Tasks on in Settings' In development tab, Tasks in the sidebar, under Projects, opens a page in the chat's place with every task in a table, a row to each, which you drag into the order you want, and columns you can resize, where you write tasks down, change a task's project, status or priority in its row, and open a task's own page for its description. Set a task to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 

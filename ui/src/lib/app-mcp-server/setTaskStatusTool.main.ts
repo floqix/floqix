@@ -11,6 +11,14 @@ export class SetTaskStatusTool implements AppMcpTool {
   // The tool, as the server names it.
   static readonly NAME = 'set_task_status';
 
+  // What Claude reads of when and how to call the tool, which the Skills page shows too.
+  static readonly DESCRIPTION = `Sets the status of the task this session works on, on the user's Tasks page in Floqix. The user follows their tasks there, often without opening this session, so set it whenever where the task stands changes, and before you end a turn:
+- In progress: you're working on it. Floqix sets it for you when it asks you to work on the task, and each time the user sends you a message.
+- User input: you need the user to answer or decide something before you can go on. Ask them in your reply too. Floqix sets it for you while you wait on a permission or on a question you ask with a tool, and when you end a turn with the task still at In progress.
+- Blocked: something other than an answer from the user keeps you from going on, such as missing access, a service that's down, or other work that has to be finished first. Say what in your reply.
+- Review: you've finished, and the user should look over what you did.
+- Done: the task is finished, with nothing left for the user to look over, such as once they've told you they're happy with it.`;
+
   // The statuses that are Claude's to set, by the names the Tasks page shows. No status
   // and To do are yours: To do has Claude pick the task up.
   private static readonly STATUSES = TaskFields.STATUSES.filter(({ value }) => value !== 'none' && value !== 'todo');
@@ -21,12 +29,7 @@ export class SetTaskStatusTool implements AppMcpTool {
     name: SetTaskStatusTool.NAME,
     annotations: { title: "Set the task's status", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { 'anthropic/alwaysLoad': true },
-    description: `Sets the status of the task this session works on, on the user's Tasks page in Floqix. The user follows their tasks there, often without opening this session, so set it whenever where the task stands changes, and before you end a turn:
-- In progress: you're working on it. Floqix sets it for you when it asks you to work on the task, and each time the user sends you a message.
-- User input: you need the user to answer or decide something before you can go on. Ask them in your reply too. Floqix sets it for you while you wait on a permission or on a question you ask with a tool, and when you end a turn with the task still at In progress.
-- Blocked: something other than an answer from the user keeps you from going on, such as missing access, a service that's down, or other work that has to be finished first. Say what in your reply.
-- Review: you've finished, and the user should look over what you did.
-- Done: the task is finished, with nothing left for the user to look over, such as once they've told you they're happy with it.`,
+    description: SetTaskStatusTool.DESCRIPTION,
     inputSchema: {
       type: 'object',
       properties: {

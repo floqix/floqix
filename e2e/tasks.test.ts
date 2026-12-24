@@ -1,5 +1,5 @@
-// Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
-// shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task,
+// Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects; the
+// Tasks page it opens, a table with a row to each task,
 // which you drag into another order; the column headers, which sort the rows instead until
 // a third click, and the resize handles between them, which resize the columns; a row's
 // cells, which change a task's status from a menu, and the ⋮ at its end, whose menu edits
@@ -11,10 +11,7 @@
 // what you type and goes back to the Tasks page, as you left it; and a task set to To do,
 // which Claude picks up in a session of its own, setting its status as it goes (see
 // ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
-// ui/src/components/, and their notes). Tasks is a feature in development, off until it's
-// turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
-// ui/src/services/features-in-development/). So every other test's sidebar ends with
-// Projects.
+// ui/src/components/, and their notes).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -87,20 +84,6 @@ function daysBefore(days: number) {
   return App.NOW - days * 86_400_000;
 }
 
-// Starts the app in folders, as options say (see AppOptions), turns Tasks on in Settings'
-// In development tab, as a user does, and goes back to the chat of Session 1, the session
-// it opened on.
-async function tasksOn(folders: AppFolders, options: AppOptions = {}) {
-  const app = await folders.startApp(options);
-  await app.click({ selector: 'button', name: 'Settings' });
-  await app.click({ selector: 'button', name: 'In development' });
-  await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Tasks' });
-  await app.click(sessionRow('Session 1'));
-  await app.waitUntilGone({ selector: 'button', name: 'In development' });
-  return app;
-}
-
 // The folders of an app with a project, Garden, holding one session, Session 1, which is
 // open, and the tasks given (tasks).
 function garden(t: TestContext, tasks: object[] = []) {
@@ -143,9 +126,9 @@ const GARDEN_TASKS = [
 ];
 
 // An app with Garden, as above, and its three tasks, started as options say (see
-// AppOptions), with Tasks turned on and its page open.
+// AppOptions), with the Tasks page open.
 async function gardenTasks(t: TestContext, options: AppOptions = {}): Promise<App> {
-  const app = await tasksOn(garden(t, GARDEN_TASKS), options);
+  const app = await garden(t, GARDEN_TASKS).startApp(options);
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
   return app;
@@ -193,25 +176,9 @@ async function selectTask(app: App, name: string, id: string) {
   await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
 
-test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await AppFolders.make(t).startApp();
-  await app.click({ selector: 'button', name: 'Settings' });
-  await app.click({ selector: 'button', name: 'In development' });
-
-  // When
-  await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.click(sessionRow('Session 1'));
-  await app.find(TASKS_ROW);
-  await app.waitUntilGone({ selector: 'button', name: 'In development' });
-
-  // Then
-  Screenshots.check({ 'tasks-turned-on': await app.screenshot() });
-});
-
 test('Tasks opens a page with a row to each task, its project, status, priority and day', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t, GARDEN_TASKS));
+  const app = await garden(t, GARDEN_TASKS).startApp();
   // Wide enough for every column, which a narrower window narrows (see TasksPage).
   await app.resize(1000, 600);
 
@@ -252,7 +219,7 @@ test('double-clicking the edge puts them back to their default widths', { timeou
 test('the columns are as wide as you left them when the app starts again', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS);
-  const first = await tasksOn(folders);
+  const first = await folders.startApp();
   await first.click(TASKS_ROW);
   await showEveryColumn(first);
   await first.drag(RESIZE_HANDLE, RESIZE_BY);
@@ -283,7 +250,7 @@ test("a task's row dragged into another position stays there", { timeout: TIMEOU
 test('the tasks are in the order you dragged them into when the app starts again', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS);
-  const first = await tasksOn(folders);
+  const first = await folders.startApp();
   await first.click(TASKS_ROW);
   await first.drag(taskName("Fix the shed's door"), TO_THE_TOP);
   await first.close();
@@ -491,7 +458,7 @@ test("a name typed into the table's last row is still there when you come back t
 
 test('New task opens a page to write a task on, with the cursor in its name', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(AppFolders.make(t));
+  const app = await AppFolders.make(t).startApp();
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
 
@@ -505,7 +472,7 @@ test('New task opens a page to write a task on, with the cursor in its name', { 
 
 test('Create task creates the task you wrote, which has a row on the Tasks page', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
 
   // When
@@ -518,7 +485,7 @@ test('Create task creates the task you wrote, which has a row on the Tasks page'
 
 test("Ctrl+Enter creates the task too, even on its project's button, which has the focus once you've picked one", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
 
@@ -533,7 +500,7 @@ test("Ctrl+Enter creates the task too, even on its project's button, which has t
 
 test('Create task asks for a name when the task has none', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
@@ -551,7 +518,7 @@ test('Create task asks for a name when the task has none', { timeout: TIMEOUT },
 
 test("what you've written of a new task is still there when you come back from a session", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.click(sessionRow('Session 1'));
   await app.find('Prompt');
@@ -568,7 +535,7 @@ test("what you've written of a new task is still there when you come back from a
 test("what you've written of a new task is still there when the app starts again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t);
-  const first = await tasksOn(folders);
+  const first = await folders.startApp();
   await writeTask(first);
   await first.close();
 
@@ -585,7 +552,7 @@ test("what you've written of a new task is still there when the app starts again
 
 test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(AppFolders.make(t));
+  const app = await AppFolders.make(t).startApp();
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);

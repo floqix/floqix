@@ -10,14 +10,17 @@ export class GetTaskTool implements AppMcpTool {
   // The tool, as the server names it.
   static readonly NAME = 'get_task';
 
+  // What Claude reads of when to call the tool, which the Skills page shows too.
+  static readonly DESCRIPTION =
+    "Reads the task this session works on, as the user's Tasks page in Floqix has it now: its ID, name, status, priority, project and description. The user can change any of them while you work, so read it again whenever you need to know where the task stands or what it asks.";
+
   // The tool, as the server gives it to claude (see ReportArtifactTool, whose _meta says
   // why it's loaded from the start).
   private static readonly DEFINITION = {
     name: GetTaskTool.NAME,
     annotations: { title: 'Read the task', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { 'anthropic/alwaysLoad': true },
-    description:
-      "Reads the task this session works on, as the user's Tasks page in Floqix has it now: its ID, name, status, priority, project and description. The user can change any of them while you work, so read it again whenever you need to know where the task stands or what it asks.",
+    description: GetTaskTool.DESCRIPTION,
     inputSchema: { type: 'object', properties: {} },
   };
 
