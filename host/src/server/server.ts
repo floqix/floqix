@@ -4,12 +4,16 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
+import path from 'node:path';
 import { IncomingLines } from './incomingLines.ts';
+import { PreviewPages } from './previewPages.ts';
 import type { Listener } from '../interfaces/Listener.ts';
+import type { Requests } from '../interfaces/Requests.ts';
 import type { Pairing } from '../pairing.ts';
 import type { Processes } from '../processes/processes.ts';
-import { Protocol, type Response } from '../protocol.ts';
+import { Protocol, type Method, type Response } from '../protocol.ts';
 import { Refusal } from '../refusal.ts';
+import { Worktrees } from '../worktrees/worktrees.ts';
 
 type Id = number | string | null;
 type Params = Record<string, unknown>;
@@ -82,8 +86,9 @@ class Connection implements Listener {
   private readonly socket: net.Socket;
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
-  // come, about processes, and proving pairing codes (pairing), where there are any. It
-  // has to say hello, with the server's protocol, before anything else.
+  // come (see protocol.ts for those that take longer), about processes, about forks'
+  // worktrees, and proving pairing codes (pairing), where there are any. It has to say
+  // hello, with the server's protocol, before anything else.
   constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined) {
     this.socket = socket;
     this.processes = processes;
@@ -153,6 +158,14 @@ class Connection implements Listener {
     return value === true;
   }
 
+  // The folder a request names. A relative path would start from the folder that the server
+  // runs in, which the app doesn't know.
+  private static folder(params: Params) {
+    const folder = Connection.text(params, 'folder');
+    if (!path.isAbsolute(folder)) throw new Refusal('folder has to be an absolute path.');
+    return folder;
+  }
+
   private static signal(params: Params) {
     if (params.signal === undefined) return undefined;
     const known = Protocol.SIGNALS.find((each) => each === params.signal);
@@ -169,6 +182,15 @@ class Connection implements Listener {
   private replyFailure(id: number | string, method: string, error: unknown) {
     if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
     this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
+  }
+
+  // Answers the request id, for method, once answer has resolved, with what it resolved
+  // with, or with why it rejected. The requests after it don't wait for that.
+  private replyLater(id: number | string, method: string, answer: Promise<Requests[Method]['result']>) {
+    answer.then(
+      (result) => this.reply({ id, result }),
+      (error: unknown) => this.replyFailure(id, method, error),
+    );
   }
 
   private handle(line: string) {
@@ -232,12 +254,13 @@ class Connection implements Listener {
         processes.openLink(Connection.text(params, 'process'), Connection.text(params, 'url'));
         return this.reply({ id, result: {} });
       case 'visit':
-        // The process answers in its own time, which the requests after this don't wait for.
-        processes.visit(Connection.text(params, 'process'), Connection.text(params, 'url')).then(
-          (result) => this.reply({ id, result }),
-          (error: unknown) => this.replyFailure(id, method, error),
-        );
-        return;
+        return this.replyLater(id, method, processes.visit(Connection.text(params, 'process'), Connection.text(params, 'url')));
+      case 'previewPage':
+        return this.replyLater(id, method, PreviewPages.read(Connection.text(params, 'file')));
+      case 'makeWorktree':
+        return this.replyLater(id, method, Worktrees.make(Connection.folder(params)));
+      case 'removeWorktree':
+        return this.replyLater(id, method, Worktrees.remove(Connection.folder(params)).then(() => ({})));
       case 'list':
         return this.reply({ id, result: { processes: processes.list() } });
       case 'forget':

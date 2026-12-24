@@ -2,7 +2,7 @@ import { Layout } from '@mynaui/icons-react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
-import type { PreviewArtifact } from '@/lib/bridge';
+import type { Host, PreviewArtifact } from '@/lib/bridge';
 import { PreviewFiles } from '../lib/previewFiles';
 import { PreviewPageReader } from '../lib/previewPageReader';
 import { PreviewFrame } from './PreviewFrame';
@@ -14,8 +14,8 @@ import { PreviewFrame } from './PreviewFrame';
 // made or last changed it, as the chat writes a time (see ChatTime), and its file, from
 // the chat's folder (folder) when it's in it (see PreviewFiles). Then Open, which
 // openerRef gets, and which opens it in the panel (onOpen), as a click on the thumbnail
-// does. In a chat on a host (host, its name), whose files the app can't read yet, an icon
-// takes the thumbnail's place. It lights up as it arrives (arrived; see ArrivalGlow).
+// does. In a chat on a host (host), the page is read from there, and an icon takes the
+// thumbnail's place while it can't be. It lights up as it arrives (arrived; see ArrivalGlow).
 //
 // Its look: a pull request's card, white with the hairline and 10px corners, 12px in; the
 // thumbnail 112 by 70px, the page drawn at a tenth of 1120 by 700px, with the hairline
@@ -26,7 +26,7 @@ import { PreviewFrame } from './PreviewFrame';
 interface PreviewCardProps {
   preview: PreviewArtifact & { reportedAt: number };
   folder: string | undefined;
-  host?: string;
+  host?: Host;
   shown: boolean;
   arrived: boolean;
   openerRef: (opener: HTMLButtonElement | null) => void;
@@ -34,7 +34,7 @@ interface PreviewCardProps {
 }
 
 export function PreviewCard({ preview, folder, host, shown, arrived, openerRef, onOpen }: PreviewCardProps) {
-  const reader = PreviewPageReader.usePreviewPageReader(preview.file, preview.reportedAt, shown && !host);
+  const reader = PreviewPageReader.usePreviewPageReader(preview.file, host, preview.reportedAt, shown);
   const html = reader.page()?.html;
   const title = preview.title ?? PreviewFiles.nameOf(preview.file);
 

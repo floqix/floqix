@@ -138,7 +138,7 @@ export function ProjectsSection({
         open={project.open}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}
         taskStartedAt={LatestTaskStart.among(projectTabs)}
-        hasForks={projectTabs.some((tab) => tab.folder)}
+        hasWorktrees={projectTabs.some((tab) => tab.folder)}
         onToggle={() => onToggleProject(project.id)}
         onNewSession={() => onAddTab(project.id)}
         onRename={(name) => onRenameProject(project.id, name)}

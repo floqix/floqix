@@ -13,14 +13,16 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // ms: several times what one that should takes.
 const QUIET_MS = 2000;
 
-// A folder laid out as the app's is, each file in a line: a page, the main process,
-// Vite's config and a tsconfig.
-const APP = {
-  'index.html': '<script type="module" src="/src/page.js"></script>\n',
-  'src/page.js': 'export const page = 1;\n',
-  'main.ts': '// The main process.\n',
-  'vite.config.ts': 'export default {};\n',
-  'tsconfig.json': '{}\n',
+// A repository laid out as the app's is, each file in a line: in ui/, a page, the main
+// process, Vite's config and a tsconfig; and in host/, the host server's code that the main
+// process runs too.
+const REPOSITORY = {
+  'ui/index.html': '<script type="module" src="/src/page.js"></script>\n',
+  'ui/src/page.js': 'export const page = 1;\n',
+  'ui/main.ts': '// The main process.\n',
+  'ui/vite.config.ts': 'export default {};\n',
+  'ui/tsconfig.json': '{}\n',
+  'host/src/worktrees/worktrees.ts': "// The forks' worktrees.\n",
 };
 
 function write(root: string, name: string, text: string) {
@@ -28,12 +30,14 @@ function write(root: string, name: string, text: string) {
   fs.writeFileSync(path.join(root, name), text);
 }
 
-// A dev server for such a folder, for the test t, with a page connected to it (see
-// DevServerUnderTest).
-function serve(t: TestContext) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-dev-server-'));
-  for (const [name, text] of Object.entries(APP)) write(root, name, text);
-  return DevServerUnderTest.start(t, root);
+// A dev server for the app in such a repository, for the test t, with a page connected to
+// it (see DevServerUnderTest).
+async function serve(t: TestContext) {
+  const repository = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-dev-server-'));
+  for (const [name, text] of Object.entries(REPOSITORY)) write(repository, name, text);
+  const served = await DevServerUnderTest.start(t, path.join(repository, 'ui'));
+  t.after(() => fs.rmSync(repository, { recursive: true, force: true }));
+  return served;
 }
 
 // Waits up to ms for condition to hold, and fails, naming what, if it doesn't. A wait
@@ -64,6 +68,20 @@ test('once the main process changes, the page takes in no change and no reload',
 
   // Then
   assert.deepEqual(served.changes().slice(before), []);
+});
+
+test("a change to the host server's code that the main process runs holds the page back too", { timeout: 60_000 }, async (t) => {
+  // Given
+  const served = await serve(t);
+
+  // When
+  write(served.root, '../host/src/worktrees/worktrees.ts', "// The forks' worktrees, changed.\n");
+  await waitFor(served.warned, 'the server to warn that the code changed');
+  write(served.root, 'src/page.js', 'export const page = 2;\n');
+  await sleep(QUIET_MS);
+
+  // Then
+  assert.deepEqual(served.changes(), []);
 });
 
 test("a change to vite.config.ts doesn't restart the server", { timeout: 60_000 }, async (t) => {

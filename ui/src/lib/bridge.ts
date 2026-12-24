@@ -211,6 +211,7 @@ export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
+export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
 // CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a
@@ -229,12 +230,14 @@ export type CommitPage =
 export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
 // A page Claude made for you to look at, a preview, as its file holds it now (see
-// PreviewPages in artifact-list's lib/): the page's HTML (html); or why it can't be shown
-// (unavailable): there's no such file (not-found), the file isn't a page, one whose name
-// ends in .html or .htm (not-a-page), or it's bigger than the panel shows (too-big).
+// PreviewPages in artifact-list's lib/, and HostPreviewPages for one on a host): the
+// page's HTML (html); or why it can't be shown (unavailable): there's no such file
+// (not-found), the file isn't a page, one whose name ends in .html or .htm (not-a-page),
+// it's bigger than the panel shows (too-big), the app can't reach the host it's on
+// (offline), or that host's server is from before it could read pages (outdated).
 export type PreviewPage =
   | { html: string; unavailable?: undefined }
-  | { unavailable: 'not-found' | 'not-a-page' | 'too-big'; html?: undefined };
+  | { unavailable: 'not-found' | 'not-a-page' | 'too-big' | 'offline' | 'outdated'; html?: undefined };
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
@@ -405,10 +408,13 @@ export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem
 // it's done, or why it couldn't be, in a sentence.
 export type McpServerChange = { problem?: string };
 
-// A git worktree made for a fork (see worktrees.main.ts): the folder the fork works in,
-// its copy of the folder it was forked from (from), or what kept it from being made.
+// The git worktree made for a fork (see Worktrees in host/src/worktrees/worktrees.ts): the
+// folder the fork works in, its copy of the folder it was forked from (from); none of them,
+// when that folder isn't in a git repository, and the fork works in it too; or what kept
+// the worktree from being made (error).
 export type MadeWorktree =
   | { folder: string; from: string; error?: undefined }
+  | { folder?: undefined; from?: undefined; error?: undefined }
   | { error: string; folder?: undefined; from?: undefined };
 
 // An image pasted into the text box, saved to disk: where it was saved and its file's
