@@ -43,6 +43,16 @@ export class Ssh {
     return spawn('ssh', Ssh.pairingArgs(folder, knownHosts, user, host, port), { windowsHide: true });
   }
 
+  // Logs in to host on port as user, as connect does, and runs command there, a script for its
+  // shell, as the app may on a Linux host (see SshHost). It trusts only the host keys the app
+  // has pinned, or given knownHosts, for a host whose key the app hasn't pinned yet, the host
+  // key it's presented with, which it keeps in that file, as pair does. ssh itself prints only
+  // errors (LogLevel), so all else on its standard error is the command's.
+  static run(folder: string, knownHosts: string | undefined, user: string, host: string, port: number, command: string) {
+    const args = knownHosts === undefined ? Ssh.args(folder, user, host, port) : Ssh.pairingArgs(folder, knownHosts, user, host, port);
+    return spawn('ssh', ['-o', 'LogLevel=ERROR', ...args, command], { windowsHide: true });
+  }
+
   // What connect hands ssh, for tests.
   static args(folder: string, user: string, host: string, port: number) {
     return Ssh.argsTrusting(folder, AppKey.knownHostsFile(folder), ['StrictHostKeyChecking=yes'], user, host, port);

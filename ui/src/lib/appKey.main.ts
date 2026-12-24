@@ -47,17 +47,25 @@ export class AppKey {
   // Trusts target's key at each of its addresses, and no other key there: its line goes
   // into the app's known_hosts, in place of any that named one of its addresses.
   static async pin(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
-    const file = AppKey.knownHostsFile(folder);
     const hosts = new Set(HostLine.knownHostsLine(target).split(' ')[0]?.split(','));
-    let lines: string[] = [];
-    try {
-      lines = (await fs.promises.readFile(file, 'utf8')).split(/\r?\n/);
-    } catch {
-      lines = [];
-    }
-    const kept = lines.filter((line) => line.trim() && !line.split(' ')[0]?.split(',').some((host) => hosts.has(host)));
+    const kept = (await AppKey.trustedLines(folder)).filter((line) => !line.split(' ')[0]?.split(',').some((host) => hosts.has(host)));
     await fs.promises.mkdir(AppKey.folderIn(folder), { recursive: true });
-    await fs.promises.writeFile(file, `${[...kept, HostLine.knownHostsLine(target)].join('\n')}\n`, { mode: 0o600 });
+    await fs.promises.writeFile(AppKey.knownHostsFile(folder), `${[...kept, HostLine.knownHostsLine(target)].join('\n')}\n`, { mode: 0o600 });
+  }
+
+  // Whether the app trusts target's key at its addresses already, as it does once pin has
+  // had it.
+  static async trusts(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
+    return (await AppKey.trustedLines(folder)).includes(HostLine.knownHostsLine(target));
+  }
+
+  // The lines of the app's known_hosts file, a host's key each, or none before it has one.
+  private static async trustedLines(folder: string) {
+    try {
+      return (await fs.promises.readFile(AppKey.knownHostsFile(folder), 'utf8')).split(/\r?\n/).filter((line) => line.trim());
+    } catch {
+      return [];
+    }
   }
 
   private static async make(folder: string) {

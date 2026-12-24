@@ -80,6 +80,19 @@ test("trusts a host's key at its addresses, in place of any it had there, and ke
   assert.deepEqual(lines, [`[10.0.0.9]:2222 ${KEY}`, `203.0.113.7 ${OTHER}`]);
 });
 
+test('knows the keys it trusts, each at its own address alone', async (t) => {
+  // Given
+  const folder = dataFolder(t, 'floqix-known-');
+  await AppKey.pin(folder, target(`floqix@build-box ${KEY}`));
+  const hosts = [`floqix@build-box ${KEY}`, `floqix@build-box ${OTHER}`, `floqix@build-box:2222 ${KEY}`].map(target);
+
+  // When
+  const trusted = await Promise.all(hosts.map((host) => AppKey.trusts(folder, host)));
+
+  // Then
+  assert.deepEqual(trusted, [true, false, false]);
+});
+
 test("hands ssh the app's key and nothing of the user's, trusting only the pinned keys", () => {
   // Given
   const folder = path.join('C:\\Users\\Some One\\AppData\\Roaming', 'floqix');
