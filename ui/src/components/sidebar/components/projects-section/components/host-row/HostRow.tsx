@@ -30,8 +30,8 @@ import { HostMenu } from './components/HostMenu';
 // the 4% tint, a 14px icon 8px before the name, a warning triangle while it's offline or
 // not set up, a folder while it connects, or once reached, a box for a container or
 // servers for a Linux host, and the 12px state at the row's end. The ⋮, there as the app
-// has no settings to remove a host in, is a
-// quiet 24px button 4px in from the row's end, as on a project's row.
+// has no settings to remove a host in, is a quiet 24px button 4px in from the row's end, as
+// on a project's row.
 interface HostRowProps {
   ref?: Ref<HTMLButtonElement>;
   host: Host;
