@@ -5,10 +5,10 @@ import type { McpAttention } from '@/components/skills-page/lib/mcpServerLists';
 
 // The mark after "MCP servers" while a server of yours needs a look, as the Performance
 // page marks a tab (see MonitorTab), so the colour is never the only sign: a red circle
-// while one can't connect, and an orange triangle while one waits for you to sign in;
-// and what it means, which screen readers hear after the tab's name.
+// while one has failed to connect, and an orange triangle while one waits for you to sign
+// in; and what it means, which screen readers hear after the tab's name.
 const MARKS = {
-  failed: { Icon: DangerCircle, tone: 'text-destructive', meaning: "a server can't connect" },
+  failed: { Icon: DangerCircle, tone: 'text-destructive', meaning: 'a server failed to connect' },
   'needs-sign-in': { Icon: DangerTriangle, tone: 'text-warning', meaning: 'a server needs you to sign in' },
 };
 

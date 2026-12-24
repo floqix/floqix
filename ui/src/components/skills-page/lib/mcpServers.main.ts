@@ -14,13 +14,13 @@ type Source = { scope: McpServerScope; place: string; configScope?: McpConfigSco
 
 export class McpServers {
   // Claude Code's states for a server, by what the page calls each: connected; waiting
-  // for you to sign in; failed; still connecting; or turned off.
+  // for you to sign in; failed; still connecting; or disabled.
   private static readonly STATUSES: Record<string, McpServerStatus> = {
     connected: 'connected',
     'needs-auth': 'needs-sign-in',
     failed: 'failed',
     pending: 'connecting',
-    disabled: 'off',
+    disabled: 'disabled',
   };
 
   // Claude Code's scopes, which say where a server comes from, by what the page calls
@@ -30,13 +30,13 @@ export class McpServers {
   // SkillsPage.main.ts). Each of those three is in Claude Code's settings, under the same
   // name as claude mcp remove takes (configScope).
   private static readonly SCOPES: Record<string, Source> = {
-    user: { scope: 'personal', place: 'Personal', configScope: 'user' },
-    local: { scope: 'personal', place: 'Personal', configScope: 'local' },
+    user: { scope: 'user', place: 'User scope', configScope: 'user' },
+    local: { scope: 'local', place: 'Local scope', configScope: 'local' },
     project: { scope: 'project', place: 'Your home folder', configScope: 'project' },
     claudeai: { scope: 'claude.ai', place: 'claude.ai' },
     plugin: { scope: 'plugin', place: 'A plugin' },
-    enterprise: { scope: 'organization', place: 'Your organization' },
-    managed: { scope: 'organization', place: 'Your organization' },
+    enterprise: { scope: 'managed', place: 'Managed by your organization' },
+    managed: { scope: 'managed', place: 'Managed by your organization' },
   };
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.

@@ -37,7 +37,7 @@ export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
 
-// A tab as it's saved, without whether its agent is working or asking (see
+// A tab as it's saved, without whether Claude is working or asking in it (see
 // SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you
 // last left it, and the first tab of the app's first start has no projectId.
 export type SavedTab = Omit<Tab, 'working' | 'asking' | 'projectId'> & { projectId?: number | null; seenAt?: number };
@@ -347,22 +347,22 @@ export type { SessionSkill } from './interfaces/SessionSkill.ts';
 
 // Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
 // for you to sign in; failed; still connecting when the app stopped waiting for it; or
-// turned off in Claude Code's settings. Or, for one removed on the Skills page that
-// Claude Code's settings now block, such as a claude.ai connector, removed (see
-// McpServerRemoval in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
-export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'off' | 'removed';
+// disabled in Claude Code's settings. Or, for one removed on the Skills page that Claude
+// Code's settings now block, such as a claude.ai connector, removed (see McpServerRemoval
+// in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
+export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'disabled' | 'removed';
 
 // Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes
 // it (its --scope): your own, for every folder (user); yours for one folder (local); or
 // that folder's .mcp.json (project).
 export type McpConfigScope = 'user' | 'local' | 'project';
 
-// Where an MCP server comes from, which says where Claude has it: your personal Claude
-// Code settings; your claude.ai account, as a connector; a plugin; a project's settings;
-// your organization's; somewhere else; or the app itself, whose servers, its system MCP
-// servers, come with the app and are in every session (see SystemMcpServers in
-// skills-page/lib/systemMcpServers.main.ts).
-export type McpServerScope = 'personal' | 'claude.ai' | 'plugin' | 'project' | 'organization' | 'other' | 'system';
+// Where an MCP server comes from, which says where Claude has it: Claude Code's user,
+// local or project scope (see McpConfigScope); your claude.ai account, as a connector; a
+// plugin; your organization's managed settings; somewhere else; or the app itself, whose
+// servers, its system MCP servers, come with the app and are in every session (see
+// SystemMcpServers in skills-page/lib/systemMcpServers.main.ts).
+export type McpServerScope = 'user' | 'local' | 'project' | 'claude.ai' | 'plugin' | 'managed' | 'other' | 'system';
 
 // How Claude Code reaches an MCP server: a program it starts on the local machine
 // (stdio), a URL on the web (web), a connector on your claude.ai account

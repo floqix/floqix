@@ -9,7 +9,7 @@ import { IdSource } from '@/lib/idSource';
 type Lists = { yours: McpServer[] | undefined; problem: string | undefined; checking: boolean; removed: McpServer[]; system: McpServer[] };
 
 // How much a server of yours needs a look, for the mark on the page's MCP servers tab
-// (see SkillsPageTabs): one can't connect, or one waits for you to sign in.
+// (see SkillsPageTabs): one failed to connect, or one waits for you to sign in.
 export type McpAttention = 'failed' | 'needs-sign-in';
 
 // The Skills page's MCP servers: yours, which claude says it has, each connected, failed

@@ -246,7 +246,7 @@ test('the MCP servers tab lists the servers Claude Code has, each with its tools
   Screenshots.check({ 'skills-mcp-servers': await app.screenshot() });
 });
 
-test("an MCP server's row opens its details, with Check again while it can't connect", { timeout: TIMEOUT }, async (t) => {
+test("an MCP server's row opens its details, with Check again for one that failed to connect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
 
