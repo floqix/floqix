@@ -1,0 +1,58 @@
+import type { HostProblem, LocalSetupState } from '../../../../../../../../../../../lib/bridge.ts';
+import type { StartStep } from './StartStep.ts';
+
+// The three steps of getting the app's container running on this computer, as Add a
+// container shows them, from where the app has got to with it (LocalSetupState): finding
+// Docker, downloading the container and starting it. All three show from the start, so you
+// see what's to come, and each says what it's doing, and then what came of it.
+export class StartSteps {
+  // A megabyte, as Docker counts it.
+  private static readonly MB = 1_000_000;
+
+  // The steps, in the order they run, as they are now.
+  static of(state: LocalSetupState): StartStep[] {
+    return [StartSteps.docker(state), StartSteps.download(state), StartSteps.start(state)];
+  }
+
+  // The app looks for Docker until it's there, so what keeps it from being there is yours
+  // to do something about, and not where it ends.
+  private static docker(state: LocalSetupState): StartStep {
+    if (state.step !== 'docker') return { id: 'docker', state: 'done', title: 'Docker is running' };
+    if (state.problem) return { id: 'docker', state: 'needs', ...StartSteps.wordsOf(state.problem) };
+    return { id: 'docker', state: 'running', title: 'Looking for Docker' };
+  }
+
+  private static download(state: LocalSetupState): StartStep {
+    if (state.step === 'docker') return { id: 'download', state: 'pending', title: 'Download the container' };
+    if (state.step === 'download') {
+      const running: StartStep = { id: 'download', state: 'running', title: 'Downloading the container' };
+      if (state.size === undefined) return running;
+      return { ...running, detail: `${StartSteps.megabytes(state.received)} of ${StartSteps.megabytes(state.size)} MB`, progress: state.received / state.size };
+    }
+    if (state.step === 'unpack') return { id: 'download', state: 'running', title: 'Unpacking the container', ...StartSteps.sizeOf(state) };
+    if (state.step === 'failed' && state.at === 'download') return { id: 'download', state: 'failed', ...StartSteps.wordsOf(state.problem) };
+    if (state.size === undefined) return { id: 'download', state: 'found', title: 'The container is already here' };
+    return { id: 'download', state: 'done', title: 'Downloaded the container', ...StartSteps.sizeOf(state) };
+  }
+
+  private static start(state: LocalSetupState): StartStep {
+    if (state.step === 'start') return { id: 'start', state: 'running', title: 'Starting it' };
+    if (state.step === 'connected') return { id: 'start', state: 'done', title: "It's running" };
+    if (state.step === 'failed' && state.at === 'start') return { id: 'start', state: 'failed', ...StartSteps.wordsOf(state.problem) };
+    return { id: 'start', state: 'pending', title: 'Start it' };
+  }
+
+  // What keeps a step from going on, as its line, which ends without the sentence's full
+  // stop, as the others do, and what to do about it.
+  private static wordsOf({ what, fix }: HostProblem) {
+    return { title: what.replace(/\.$/, ''), fix };
+  }
+
+  private static sizeOf({ size }: { size?: number }) {
+    return size === undefined ? {} : { detail: `${StartSteps.megabytes(size)} MB` };
+  }
+
+  private static megabytes(bytes: number) {
+    return Math.round(bytes / StartSteps.MB);
+  }
+}

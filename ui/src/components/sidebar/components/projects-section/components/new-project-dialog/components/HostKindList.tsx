@@ -1,28 +1,20 @@
-import type { ReactNode, Ref } from 'react';
-import { Box, ChevronRight, Infinity as InfinityIcon, LockOpen, Servers, Shield } from '@mynaui/icons-react';
-
-// A tile, drawn as a taller row of New project's first step (see MachineList), with what
-// it holds at the top: a 1px grey edge with 8px corners, filling 4% while pointed at and
-// 7% while pressed, the fill easing in over 150ms. Keyboard focus shows the app's grey
-// outline 2px out. Kept whole for Tailwind to find.
-const TILE =
-  'isolate relative flex w-full cursor-pointer items-start gap-2.5 rounded-md border border-border px-3 py-2.5 text-left outline-none before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-opacity before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:before:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:before:bg-interactive-active active:before:opacity-100 motion-reduce:before:transition-none';
+import type { Ref } from 'react';
+import { Box, Infinity as InfinityIcon, LockOpen, Servers, Shield } from '@mynaui/icons-react';
+import { ChoiceTile } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/ChoiceTile';
 
 // What New project's Add a container or host asks, as the user picked in a design review:
-// which kind of host to add, a tile for each, Container and SSH host. Each says what it is,
-// then, a line each and in the same order, what it means for the project's sessions and
-// for what Claude can reach, as design systems ask of choices to compare. Which kind a host
-// is, is picked once, here, as it's added, so New project's first step asks only where.
-// Container goes on to Add a container (onAddContainer), and SSH host to Add a host
-// (onAddSshHost), which sets up a Linux computer where Claude runs directly, as you. As
-// the user asked, the switch that turns on adding a container turns on adding a host too
-// (see FeaturesInDevelopment.HOSTS), so both can be picked whenever this step shows.
-// firstRef is Container's tile, for the popup to focus.
+// which kind of host to add, a tile for each (ChoiceTile), Container and SSH host. Each
+// says what it is, then, a line each and in the same order, what it means for the
+// project's sessions and for what Claude can reach, as design systems ask of choices to
+// compare. Which kind a host is, is picked once, here, as it's added, so New project's
+// first step asks only where. Container goes on to Add a container (onAddContainer), and
+// SSH host to Add a host (onAddSshHost), which sets up a Linux computer where Claude runs
+// directly, as you. As the user asked, the switch that turns on adding a container turns
+// on adding a host too (see FeaturesInDevelopment.HOSTS), so both can be picked whenever
+// this step shows. firstRef is Container's tile, for the popup to focus.
 //
-// Its look: the tiles 6px apart, 20px in from the popup's sides, each with a 16px grey
-// icon, a box or servers, its name in 13px medium near-black, a line on what it is in 11px
-// grey, then each thing it means in 11px near-black after a 12px grey icon, and a 12px grey
-// chevron at the top of its end.
+// Its look: the tiles 6px apart, 20px in from the popup's sides, with a box for the
+// container and servers for the host.
 interface HostKindListProps {
   firstRef?: Ref<HTMLButtonElement>;
   onAddContainer: () => void;
@@ -32,7 +24,7 @@ interface HostKindListProps {
 export function HostKindList({ firstRef, onAddContainer, onAddSshHost }: HostKindListProps) {
   return (
     <div className="flex flex-col gap-1.5 px-5 pt-1 pb-2">
-      <HostKindTile
+      <ChoiceTile
         ref={firstRef}
         icon={<Box size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
         name="Container"
@@ -43,7 +35,7 @@ export function HostKindList({ firstRef, onAddContainer, onAddSshHost }: HostKin
         ]}
         onClick={onAddContainer}
       />
-      <HostKindTile
+      <ChoiceTile
         icon={<Servers size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
         name="SSH host"
         description="A Linux computer you reach over SSH, where Claude runs directly, as you."
@@ -54,44 +46,5 @@ export function HostKindList({ firstRef, onAddContainer, onAddSshHost }: HostKin
         onClick={onAddSshHost}
       />
     </div>
-  );
-}
-
-// One kind of host, as a tile: its icon, its name, the line on what it is (description),
-// and a line for each thing it means (meanings), each after its icon, going on to adding
-// one on a click (onClick).
-interface HostKindTileProps {
-  ref?: Ref<HTMLButtonElement>;
-  icon: ReactNode;
-  name: string;
-  description: string;
-  meanings: readonly { icon: ReactNode; text: string }[];
-  onClick: () => void;
-}
-
-function HostKindTile({ ref, icon, name, description, meanings, onClick }: HostKindTileProps) {
-  function handleClick() {
-    onClick();
-  }
-
-  return (
-    <button ref={ref} type="button" onClick={handleClick} className={TILE}>
-      <span className="pt-0.5">{icon}</span>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-control font-medium text-foreground">{name}</span>
-        <span className="text-caption-snug text-muted-foreground">{description}</span>
-        <span className="flex flex-col gap-0.5 pt-0.5">
-          {meanings.map((meaning) => (
-            <span key={meaning.text} className="flex items-center gap-1.5 text-caption text-foreground">
-              {meaning.icon}
-              {meaning.text}
-            </span>
-          ))}
-        </span>
-      </span>
-      <span className="pt-1">
-        <ChevronRight size={12} stroke={2} aria-hidden="true" className="text-muted-foreground" />
-      </span>
-    </button>
   );
 }
