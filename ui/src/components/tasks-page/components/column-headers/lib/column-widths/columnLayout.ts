@@ -16,8 +16,9 @@ export type ChosenWidths = Partial<Widths>;
 // the edge between two column headers chooses (dragged).
 export class ColumnLayout {
   // The narrowest each column goes: room for its column header, with the arrow that shows
-  // while the table is sorted by it, clear of the next one, and for a few words of a name.
-  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 64, status: 56, priority: 60, created: 68 };
+  // while the table is sorted by it well clear of the next one, about 11px, or it would
+  // look like that one's, and for a few words of a name.
+  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 68, status: 64, priority: 68, created: 68 };
 
   // Each column's width, 0 for one that has stepped aside. Such a column stays in the
   // table, as the rows that span all of it would make an empty column in its place.
@@ -93,12 +94,13 @@ export class ColumnLayout {
   // Each leaves the same gap, about 19px, between its longest text, such as In progress,
   // and the next column's, and Created holds a date with its year. Where the table is
   // narrower than 42rem, ID and Created step aside, as their cells do (see TaskRow), and
-  // narrower than 36rem, Status and Priority keep room for their icons alone, so the names
-  // have room to be read.
+  // narrower than 36rem, Status and Priority are at their narrowest, with room for their
+  // icons alone, so the names have room to be read.
   private static starting(table: number): Widths {
     const shows = table >= 672;
     const words = table >= 576;
-    return { id: shows ? 48 : 0, name: 0, project: 96, status: words ? 100 : 56, priority: words ? 96 : 60, created: shows ? 84 : 0 };
+    const { status, priority } = ColumnLayout.NARROWEST;
+    return { id: shows ? 48 : 0, name: 0, project: 96, status: words ? 100 : status, priority: words ? 96 : priority, created: shows ? 84 : 0 };
   }
 
   // This layout with column widened to the width to, as far as the others (from) can make
