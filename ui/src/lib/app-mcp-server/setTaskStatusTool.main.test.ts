@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Task } from '../bridge.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { SessionTask } from '../sessionTask.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 
 // What comes of a call with input for a task at status: what Claude is told, and the
@@ -68,7 +69,7 @@ test("a task you've set back to To do stays there, for Claude to pick up again, 
   assert.deepEqual(outcome, { answer: { text }, status: 'todo' });
 });
 
-test('a task that has been deleted is an error', () => {
+test('a session that no longer works on a task has no status to set, which is an error', () => {
   // Given
   const sessions = new MockSavedTabs();
   const tool = new SetTaskStatusTool(sessions.sessionTask());
@@ -78,5 +79,5 @@ test('a task that has been deleted is an error', () => {
   const answer = tool.call({ status: 'Review' });
 
   // Then
-  assert.deepEqual(answer, { text: "The task this session worked on isn't on the user's Tasks page any more, so its status can't be set.", isError: true });
+  assert.deepEqual(answer, { text: `${SessionTask.GONE} There's no status to set.`, isError: true });
 });

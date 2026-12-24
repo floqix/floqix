@@ -38,6 +38,19 @@ test('a session whose task is deleted works on none any more', () => {
   assert.equal(task.now(), undefined);
 });
 
+test('a session whose task another session has picked up works on none any more', () => {
+  // Given
+  const sessions = new MockSavedTabs();
+  const task = sessions.sessionTask();
+
+  // When
+  const tabs = sessions.saved.tabs?.map((tab) => ({ ...tab, taskId: tab.id === MockSavedTabs.ON_NO_TASK ? 12 : undefined }));
+  sessions.saved = { ...sessions.saved, tabs };
+
+  // Then
+  assert.equal(task.now(), undefined);
+});
+
 test('the task is as it was last changed, as you may change it while Claude works', () => {
   // Given
   const sessions = new MockSavedTabs();

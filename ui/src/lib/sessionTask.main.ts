@@ -7,6 +7,10 @@ import type { SavedTabs, Task } from './bridge.ts';
 import { TaskFields } from './taskFields.ts';
 
 export class SessionTask {
+  // What Claude is told once its session no longer works on a task (see now).
+  static readonly GONE =
+    'This session works on no task any more: the user has deleted the task, or put it in another project, where another session has picked it up.';
+
   // The session's ID, how the saved sessions are read, and how a task's status is set in
   // them (see SessionStore in sessionStore.main.ts).
   private readonly tabId: number;
@@ -26,8 +30,9 @@ export class SessionTask {
     return task.now() ? task : undefined;
   }
 
-  // The task as it is now, or undefined once the session no longer works on one, as when
-  // you've deleted the task.
+  // The task as it is now, or undefined once the session no longer works on one: you've
+  // deleted the task, or put it in another project and set it to To do there, which has
+  // another session pick it up (see withTabsOn in sessions.ts).
   now(): Task | undefined {
     const saved = this.savedTabs();
     const taskId = saved?.tabs?.find((tab) => tab.id === this.tabId)?.taskId;

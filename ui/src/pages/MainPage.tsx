@@ -76,7 +76,9 @@ export function MainPage({ saved }: MainPageProps) {
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           hostOf={sessions.hostOf}
-          onTabMessage={sessions.nameAfterMessage}
+          taskPromptOf={sessions.taskPromptOf}
+          onTabTaskPromptSent={sessions.updatePickedUp}
+          onTabMessage={sessions.updateAfterMessage}
           onRenameTab={sessions.renameTab}
           onTabWorkingChange={sessions.updateWorking}
           onTabFailedChange={sessions.updateFailed}

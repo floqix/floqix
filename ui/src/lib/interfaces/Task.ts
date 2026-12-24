@@ -5,10 +5,12 @@
 // matters (priority); and when it was made (createdAt, a Date.now() time). Its key, such
 // as T-12, comes from its number.
 //
-// Its status is none until it's given one; to do (todo); in progress (doing); blocked,
-// when the work can't go on; input, when it needs you to answer or decide something;
-// review, when the work is finished and waits for you to look it over; or done. Claude
-// doesn't work on tasks yet: a task is only written down, and its status set by hand.
+// Its status is none until it's given one; to do (todo), which has Claude pick it up in a
+// session of its own (see taskId in Tab); in progress (doing); blocked, when the work can't
+// go on; input, when it needs you to answer or decide something; review, when the work is
+// finished and waits for you to look it over; or done. You set it on the Tasks page, Claude
+// sets it as it works (see SetTaskStatusTool in src/lib/app-mcp-server/), and the app moves
+// it on as the session does (see TaskProgress in src/components/sidebar/services/sessions/).
 export interface Task {
   id: number;
   name: string;

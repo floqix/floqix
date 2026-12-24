@@ -2,21 +2,20 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ChatMessage } from '@/lib/bridge';
 
 // A chat's session as its latest render has it (see useWorkReport): whether it's at work
-// (busy), whether Claude works on a run of the chat's (working), whether the next queued
-// message goes now (nextGoes), whether Claude's latest answer was an error (failed), and
-// the conversation (messages).
+// (busy), whether Claude works on a run of the chat's (working), whether another message
+// goes now, the next one queued or the one that asks Claude to pick up a task (nextGoes),
+// whether Claude's latest answer was an error (failed), and the conversation (messages).
 type SessionNow = { busy: boolean; working: boolean; nextGoes: boolean; failed: boolean; messages: ChatMessage[] };
 
 // What a chat tells the sidebar of its session at work (see onWorkingChange and onDone in
 // ClaudeInput.tsx): that it's at work when it is without a run of the chat's, that it has
 // stopped, with when Claude's answer came, and that Claude is done and waits for you.
 //
-// The session is done once Claude's answer has come and nothing is at work, unless the
-// next queued message goes now, which keeps it at work, as when you stop Claude with a
+// The session is done once Claude's answer has come and nothing is at work, unless
+// another message goes now, which keeps it at work, as when you stop Claude with a
 // message waiting. Only then is the sidebar told that it stopped, so the tab isn't marked
-// as having an answer you haven't seen while Claude goes on to the queued message, or
-// while its commands and subagents work on in the background and Claude answers what came
-// of them. A session at work without a run, such as one whose subagents work on as the
+// as having an answer you haven't seen while Claude goes on to that message, or while its
+// commands and subagents work on in the background and Claude answers what came of them. A session at work without a run, such as one whose subagents work on as the
 // chat starts over, is told as working from the last message you sent. It's told before
 // the window paints, so the tab never shows a finished tab's mark for a frame on the way,
 // and this checks after every render rather than only when the session stops, as an

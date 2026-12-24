@@ -2,7 +2,7 @@
 // Electron: the tool of the app's own MCP server (see AppMcpServer in
 // appMcpServer.main.ts) that the Claude of a session working on a task reads the task
 // with, so it knows where the task stands, and what it asks, as you last changed them.
-import type { SessionTask } from '../sessionTask.main.ts';
+import { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
 import type { AppMcpTool } from './AppMcpTool.main.ts';
 
@@ -34,7 +34,7 @@ export class GetTaskTool implements AppMcpTool {
   // its description.
   call() {
     const task = this.task.now();
-    if (!task) return { text: "The task this session worked on isn't on the user's Tasks page any more.", isError: true };
+    if (!task) return { text: SessionTask.GONE, isError: true };
     const fields = [
       `${TaskFields.displayId(task)}: ${task.name.trim() || 'New task'}`,
       `Status: ${TaskFields.statusLabel(task.status)}`,

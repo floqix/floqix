@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import { SessionTask } from '../sessionTask.main.ts';
 import { GetTaskTool } from './getTaskTool.main.ts';
 
 test('Claude reads the task by the names the Tasks page shows, and then its description', () => {
@@ -29,7 +30,7 @@ test("a task with nothing filled in says so of each field", () => {
   assert.deepEqual(answer, { text: expected });
 });
 
-test('a task that has been deleted is an error', () => {
+test('a session that no longer works on a task has none to read, which is an error', () => {
   // Given
   const sessions = new MockSavedTabs();
   const tool = new GetTaskTool(sessions.sessionTask());
@@ -39,5 +40,5 @@ test('a task that has been deleted is an error', () => {
   const answer = tool.call();
 
   // Then
-  assert.deepEqual(answer, { text: "The task this session worked on isn't on the user's Tasks page any more.", isError: true });
+  assert.deepEqual(answer, { text: SessionTask.GONE, isError: true });
 });
