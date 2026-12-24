@@ -15,12 +15,12 @@ import { TaskRows, type Grouping, type SortColumn, type TaskSort } from './lib/t
 
 // The table's columns after the checkbox, each with its heading and its heading's classes,
 // which give the column its width; the task's name takes what's left. Where the table is
-// narrower than 42rem, Key and Created narrow to nothing, and narrower than 36rem, Status
+// narrower than 42rem, ID and Created narrow to nothing, and narrower than 36rem, Status
 // and Priority narrow to their icons, as TaskRow's cells do, so the names keep room to be
 // read. The columns stay in the table, rather than hide, as the rows that span it all
 // would otherwise make empty columns in their place.
 const COLUMNS: { column: SortColumn; label: string; head: string }[] = [
-  { column: 'key', label: 'Key', head: 'w-14 overflow-hidden @max-2xl:invisible @max-2xl:w-0' },
+  { column: 'id', label: 'ID', head: 'w-14 overflow-hidden @max-2xl:invisible @max-2xl:w-0' },
   { column: 'name', label: 'Task', head: '' },
   { column: 'project', label: 'Project', head: 'w-24' },
   { column: 'status', label: 'Status', head: 'w-28 @max-xl:w-14' },
@@ -37,8 +37,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 
 // The Tasks page, which the sidebar's Tasks row opens in the chat's place, as the user
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
-// to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow): its
-// key, its name, which opens its page (onOpenTask), its project (from projects), its
+// to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
+// its ID, its name, which opens its page (onOpenTask), its project (from projects), its
 // status and its priority, each changed in its cell (onChangeTasks), and the day it was
 // made. A click on a column's heading sorts the rows by it (SortButton); Group by puts
 // them under their status or their project (GroupHeadingRow). Selecting rows brings up a
