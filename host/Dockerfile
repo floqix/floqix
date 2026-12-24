@@ -56,7 +56,7 @@ RUN useradd --create-home --shell /bin/bash --uid 1000 claude \
 # The host server, as the host-server command: host-server serves, as the container's
 # main program, under tini, and host-server connect is how the app reaches it, through
 # the SSH server or docker exec -i. host-server setup starts the container on a host, from
-# the app's snippet. It needs no packages, so only its package.json, which says its files
+# the app's command. It needs no packages, so only its package.json, which says its files
 # are ES modules, and its src/ come in, with its tests, which can run here too.
 COPY package.json /opt/host-server/
 COPY src/ /opt/host-server/src/
@@ -79,7 +79,7 @@ ENV CLAUDE_CONFIG_DIR=/home/claude/.claude \
 USER claude
 WORKDIR /workspace
 
-# What docker run is given after the image goes to host-server, so the app's snippet runs
+# What docker run is given after the image goes to host-server, so the app's command runs
 # setup with no more than `ghcr.io/floqix/floqix setup "<key>"`, and given nothing, it
 # serves.
 ENTRYPOINT ["tini", "--", "host-server"]

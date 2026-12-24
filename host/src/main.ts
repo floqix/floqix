@@ -5,7 +5,7 @@
 //   host-server connect         joins its own input and output to the server, for the app,
 //                               which runs it through ssh and docker exec -i
 //   host-server setup <key>     starts the container on a host and lets the app's key in,
-//                               from the app's snippet (see setup.ts), which pipes it the
+//                               from the app's command (see setup.ts), which pipes it the
 //                               app's pairing code
 //   host-server authorize <key> lets an app's key in to the SSH server, which setup runs
 //                               in the container, keeps the pairing code setup hands it in
@@ -40,7 +40,7 @@ function log(message: string) {
 // Runs the server until it's told to stop, as docker stop does, with SIGTERM. Then it ends
 // every process it runs, which records how each ended, before it goes. In the container,
 // it runs the SSH server too, once a key has been let in, and proves the pairing codes
-// that apps' snippets left.
+// that apps' commands left.
 async function serve() {
   const processes = new Processes({ dataDir: DATA, log });
   const server = await Server.listen(SOCKET, processes, log, new Pairing(DATA));

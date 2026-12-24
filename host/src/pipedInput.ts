@@ -1,7 +1,7 @@
 import type { Readable } from 'node:stream';
 
 // What came in on a program's input when something was piped into it, as the app's
-// snippet pipes host-server setup its pairing code (see setup.ts), and nothing when
+// command pipes host-server setup its pairing code (see setup.ts), and nothing when
 // nothing was.
 export class PipedInput {
   // How long read waits for the input to end, in ms, when it doesn't end at once.

@@ -1,7 +1,7 @@
 // The one-time codes that let an app check, the first time it reaches the container's SSH
 // server, that it reached this container and not something answering in its place,
 // before it trusts the server's key (see "Setting a host up" in CLAUDE.md, beside src/).
-// The app's snippet hands setup a random code with the app's key, which authorize keeps
+// The app's command hands setup a random code with the app's key, which authorize keeps
 // here, beside the server's keys, for that key alone (offer). The first time the app
 // signs in, it asks the host server to prove it knows the code (prove), for a number of
 // the app's own (its nonce), with a proof tied to the server's key, which the app checks
@@ -65,8 +65,8 @@ export class Pairing {
   prove(key: string, nonce: string, now = Date.now()) {
     if (!Pairing.NONCE.test(nonce)) throw new Refusal('nonce has to be 16 random bytes, in hex.');
     const kept = this.take(key);
-    if (!kept) throw new Refusal('No pairing code is kept for this key: run the snippet in New container again.');
-    if (kept.until <= now) throw new Refusal('The pairing code has lapsed: run the snippet in New container again.');
+    if (!kept) throw new Refusal('No pairing code is kept for this key: run the command that Add a container shows again.');
+    if (kept.until <= now) throw new Refusal('The pairing code has lapsed: run the command that Add a container shows again.');
     return Pairing.proofOf(kept.code, nonce, Ssh.publicKey(this.dataDir));
   }
 

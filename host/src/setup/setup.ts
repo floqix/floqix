@@ -1,8 +1,8 @@
-// host-server setup, which the app's snippet runs on a host (see CLAUDE.md, beside src/):
+// host-server setup, which the app's command runs on a host (see CLAUDE.md, beside src/):
 // it starts the app's container there, or makes it again from a newer image, and lets the
 // app's key in to the container's SSH server (see ssh.ts), with the one-time pairing code
-// the snippet pipes it, which the app proves the host with the first time it connects
-// (see pairing.ts). It runs in a container of its own, from the image the snippet pulls,
+// the command pipes it, which the app proves the host with the first time it connects
+// (see pairing.ts). It runs in a container of its own, from the image the command pulls,
 // as root, with Docker's socket, which it runs Docker through as the docker command does:
 //
 //   echo <code> | docker run -i --rm --pull always -u root
@@ -13,10 +13,10 @@
 // own system changes but its containers. The code comes in on its input rather than as an
 // argument, which anyone on a Linux host could read as the command runs. FLOQIX_CONTAINER
 // and FLOQIX_PORT name the container and its port on the host in place of floqix and
-// 2222, as the app's snippet sets the port the app was given, and scripts/check.ts both,
+// 2222, as the app's command sets the port the app was given, and scripts/check.ts both,
 // with 0 for any free port.
 //
-// The snippets of apps from before pairing pipe it no code. For them, setup prints the line
+// The commands of apps from before pairing pipe it no code. For them, setup prints the line
 // they take back, with the host's addresses, as before: FLOQIX_NAME, the host's name, which
 // a container can't see, and the address the internet sees it at.
 import fs from 'node:fs';
@@ -193,12 +193,12 @@ export class Setup {
     return new SetupProblem(`Docker couldn't start the ${name} container: ${why}`);
   }
 
-  // The pairing code the snippet piped setup (piped), or null when it piped none, as an app
+  // The pairing code the command piped setup (piped), or null when it piped none, as an app
   // from before pairing's doesn't.
   static codeOf(piped: string) {
     if (piped.trim() === '') return null;
     const code = Pairing.codeOf(piped);
-    if (!code) throw new SetupProblem("What came in on this command's input isn't the app's pairing code. Copy the snippet from the app again.");
+    if (!code) throw new SetupProblem("What came in on this command's input isn't the app's pairing code. Copy the command from the app again.");
     return code;
   }
 
@@ -264,15 +264,15 @@ export class Setup {
   }
 
   // Sets this host up for the app whose public key text is, with the pairing code the
-  // snippet piped it (piped), if any (see the top of this file).
+  // command piped it (piped), if any (see the top of this file).
   static async run(text: string, env: NodeJS.ProcessEnv = process.env, piped = '') {
     const key = Ssh.appKey(text);
-    if (!key) throw new SetupProblem('Give the app\'s key, as its snippet does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
+    if (!key) throw new SetupProblem('Give the app\'s key, as its command does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
     const code = Setup.codeOf(piped);
     const name = Setup.containerNameOf(env.FLOQIX_CONTAINER);
     const port = Setup.portOf(env.FLOQIX_PORT);
     const self = await Setup.ownContainer();
-    if (!self) throw new SetupProblem('Run this with docker run, as the app\'s snippet does, so it can find its own image.');
+    if (!self) throw new SetupProblem('Run this with docker run, as the app\'s command does, so it can find its own image.');
     const id = await Setup.startAppContainer(name, self, port);
     const hostKey = await Setup.authorizeIn(id, key, code);
     // One kept as it was may have started while its port was taken.

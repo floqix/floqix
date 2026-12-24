@@ -12,7 +12,7 @@ import { TriesLeft } from './triesLeft.ts';
 type Reply = { status: number; body: Buffer };
 
 export class Docker {
-  // Docker's socket, where the snippet mounts it.
+  // Docker's socket, where the command mounts it.
   private static readonly SOCKET = '/var/run/docker.sock';
 
   // The container named name, or null when there's none.
@@ -134,9 +134,9 @@ export class Docker {
       });
       asked.on('error', (error: NodeJS.ErrnoException) => {
         if (error.code === 'ENOENT' || error.code === 'ECONNREFUSED' || error.code === 'ENOTSOCK') {
-          reject(new SetupProblem(`Docker's socket isn't at ${Docker.SOCKET}. Run this with -v ${Docker.SOCKET}:${Docker.SOCKET}, as the app's snippet does.`));
+          reject(new SetupProblem(`Docker's socket isn't at ${Docker.SOCKET}. Run this with -v ${Docker.SOCKET}:${Docker.SOCKET}, as the app's command does.`));
         } else if (error.code === 'EACCES') {
-          reject(new SetupProblem("This can't use Docker's socket. Run it with -u root, as the app's snippet does."));
+          reject(new SetupProblem("This can't use Docker's socket. Run it with -u root, as the app's command does."));
         } else reject(error);
       });
       asked.end(data);
