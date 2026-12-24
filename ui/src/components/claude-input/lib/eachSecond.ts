@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // The time now, read again each second while something on screen counts up, such as how
-// long a command has run in the chat's popup of its commands (see CommandsDialog) and on
+// long a command has run in the chat's commands dialog (see CommandsDialog) and on
 // its card (see CommandCard).
 export class EachSecond {
   // The time now (a Date.now() time), read again each second while on is set, which

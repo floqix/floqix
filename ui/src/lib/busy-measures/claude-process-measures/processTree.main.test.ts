@@ -1,4 +1,4 @@
-// Tests for the tree of the computer's processes (processTree.main.ts). npm test runs
+// Tests for the tree of the system's processes (processTree.main.ts). npm test runs
 // them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

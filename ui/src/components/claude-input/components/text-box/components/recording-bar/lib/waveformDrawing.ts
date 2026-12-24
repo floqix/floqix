@@ -31,9 +31,8 @@ export class WaveformDrawing {
     return canvasRef;
   }
 
-  // The processor draws it, rather than the graphics card (willReadFrequently): in a hidden
-  // window, as the tests' are, a canvas the graphics card draws goes blank once nothing more
-  // is drawn on it.
+  // The CPU draws it, rather than the GPU (willReadFrequently): in a hidden window, as
+  // the tests' are, a canvas the GPU draws goes blank once nothing more is drawn on it.
   private draw(canvas: HTMLCanvasElement, levels: number[], now: number) {
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) return;

@@ -17,7 +17,7 @@ export class MockSavedTabs {
   constructor(task: Partial<Task> = {}) {
     this.saved = {
       tabs: [
-        { id: MockSavedTabs.ON_NO_TASK, title: 'Tab 2', projectId: null },
+        { id: MockSavedTabs.ON_NO_TASK, title: 'Session 2', projectId: null },
         { id: MockSavedTabs.ON_TASK, title: 'Water the tomatoes', projectId: 1, taskId: 12 },
       ],
       selectedId: MockSavedTabs.ON_NO_TASK,

@@ -64,7 +64,7 @@ test('answers with a text for each question are taken', () => {
   assert.deepEqual(reply, { answers });
 });
 
-test('answers that hold anything but text are turned down', () => {
+test('answers that hold anything but text are rejected', () => {
   // Given
   const answers = { 'Which layout do you want?': 2 };
 
@@ -86,7 +86,7 @@ test('a reply of your own is taken in place of answers', () => {
   assert.deepEqual(reply, { reply: written });
 });
 
-test('a blank reply with no answers is turned down', () => {
+test('a blank reply with no answers is rejected', () => {
   // Given
   const written = '   ';
 

@@ -5,13 +5,13 @@ import { CommitPageNote } from '@/components/claude-input/components/chat-side-p
 import { CopyAction } from './components/CopyAction';
 
 // What you can do with the commit a commit's own view shows (see CommitView), in a row
-// under its title rather than behind a ⋯, as the user picked from a design review: Open on
+// under its title rather than behind a ⋮, as the user picked from a design review: Open on
 // GitHub, which opens the commit's page in your browser, or Open in browser, for a page on
-// another site than GitHub's; then, as icons, Copy link, which copies the page's address,
+// another site than GitHub's; then, as icons, Copy link, which copies the page's URL,
 // Copy hash, which copies the commit's hash (sha), as Claude gave it, and Copy message,
 // which copies its whole message, once git has given it (message).
 //
-// Until the commit is pushed, the first two are greyed out, as in the menu of its line,
+// Until the commit is pushed, the first two are disabled, as in the menu of its line,
 // and the row ends with why (see CommitPageNote), unless the view says it already in place
 // of the message: in a chat on a host (host, its name), and of a commit git can't find.
 // Where the page is, finder knows (see CommitPageFinder). Until git has answered for this
@@ -34,14 +34,14 @@ export function CommitActions({ sha, message, host, finder }: CommitActionsProps
   const unavailable = CommitPageNote.of(page, host);
   const viewSaysWhy = host !== undefined || page?.unavailable === 'not-found';
 
-  // The address of the commit's page, once git has answered, or undefined when it has
+  // The URL of the commit's page, once git has answered, or undefined when it has
   // none.
-  async function address() {
+  async function pageUrl() {
     return (await finder.onceFound(sha))?.url;
   }
 
   async function handleOpen() {
-    const url = await address();
+    const url = await pageUrl();
     if (url) window.open(url);
   }
 
@@ -51,7 +51,7 @@ export function CommitActions({ sha, message, host, finder }: CommitActionsProps
         {elsewhere ? <ExternalLink size={14} aria-hidden="true" /> : <Github size={14} aria-hidden="true" />}
         {elsewhere ? 'Open in browser' : 'Open on GitHub'}
       </button>
-      <CopyAction label="Copy link" text={address} unavailable={unavailable} Icon={Link} />
+      <CopyAction label="Copy link" text={pageUrl} unavailable={unavailable} Icon={Link} />
       <CopyAction label="Copy hash" text={() => sha} Icon={Copy} />
       <CopyAction label="Copy message" text={message} Icon={TextAlignLeft} />
       {unavailable && !viewSaysWhy ? <p className="text-caption whitespace-nowrap text-passive">{unavailable}</p> : null}

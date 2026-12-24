@@ -39,7 +39,7 @@ test("a pick takes the place of the last where you may pick only one, and the an
   assert.deepEqual(sheet.answers(), { 'Which layout do you want?': 'Rows (Recommended)', 'Which sizes?': '' });
 });
 
-test('picks go beside each other where you may pick more than one, and picking one again unpicks it', () => {
+test('picks go beside each other where you may pick more than one, and picking one again deselects it', () => {
   // Given
   const sheet = new AnswerSheet(QUESTIONS);
   sheet.pick(1, 'Small');

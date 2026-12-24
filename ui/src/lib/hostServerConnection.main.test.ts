@@ -59,7 +59,7 @@ test("a request resolves with the host server's answer", async (t) => {
   assert.deepEqual(answer, { processes: [] });
 });
 
-test('a request the host server turns down rejects with why', async (t) => {
+test('a request the host server rejects fails, saying why', async (t) => {
   // Given
   const { connection } = await connected(t);
 
@@ -81,7 +81,7 @@ test('hands on the events of a process the connection starts, as they come', asy
   await Testing.waitFor(() => events.length > 0);
 
   // Then
-  // The stand-in for claude prints how it was started first (see host/src/fakeClaude.ts).
+  // The mock claude prints how it was started first (see host/src/mockClaude.ts).
   const [started] = Testing.printed(events) as [{ args: string[]; cwd: string }];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });

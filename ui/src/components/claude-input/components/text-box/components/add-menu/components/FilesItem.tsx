@@ -3,7 +3,7 @@ import { DropdownMenu } from 'radix-ui';
 
 // The add menu's "Files" row, which opens the file picker (onPick): a 14px paperclip,
 // "Files" in near-black, and 8px on what it does, "Attach files to this message", in
-// grey, cut short to fit, all in 13px on one line. The row under the pointer or keyboard
+// grey, truncated to fit, all in 13px on one line. The row under the pointer or keyboard
 // is filled 4% with 8px corners.
 interface FilesItemProps {
   onPick: () => void;

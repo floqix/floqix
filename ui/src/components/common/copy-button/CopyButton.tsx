@@ -14,7 +14,7 @@ import { CopiedCheck } from '../lib/copiedCheck';
 // deepens it to 7%. There is no focus ring.
 //
 // After 400ms on it, or at once with keyboard focus, a tooltip under it says what it
-// copies (label, such as "Copy message as markdown"), or "Copied": white, 12px text, 8px
+// copies (label, such as "Copy message as Markdown"), or "Copied": white, 12px text, 8px
 // corners, with a small pointed tip. It fades and grows in over 150ms and doesn't take
 // the pointer. Screen readers hear the same words as the button's name.
 interface CopyButtonProps {

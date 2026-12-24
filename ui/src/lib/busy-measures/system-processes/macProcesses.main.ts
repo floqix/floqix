@@ -5,10 +5,10 @@ import { execFile } from 'node:child_process';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 
 export class MacProcesses {
-  // What ps writes for each process, on a line of its own, without headings: its ID, its
-  // parent's ID (1, launchd's, once the process that started it has ended), its CPU time,
-  // user and system, its resident set, in KB, and when it started, which tells it from a
-  // later process given the same ID, last, as it's written with spaces.
+  // What ps writes for each process, on a line of its own, without column headers: its
+  // ID, its parent's ID (1, launchd's, once the process that started it has ended), its
+  // CPU time, user and system, its resident set, in KB, and when it started, which tells
+  // it from a later process given the same ID, last, as it's written with spaces.
   private static readonly COLUMNS = 'pid=,ppid=,time=,rss=,lstart=';
 
   // Room for what ps writes, a line for each process, in bytes.

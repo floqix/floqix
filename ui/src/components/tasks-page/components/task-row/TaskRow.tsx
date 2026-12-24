@@ -18,8 +18,8 @@ const NEW_FOR_MS = 1200;
 // them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
 // while it has none, which opens its page (onOpen), its project (from projects), its
 // status and its priority, each a cell you click to change it from a menu (onChange), as
-// Jira edits a field in its cell, the day it was made, and a ⋮ whose menu edits the task,
-// marks it as done or deletes it (TaskMenu, onDelete).
+// Jira edits a field in its cell, the day it was created, and a ⋮ whose menu edits the
+// task, marks it as done or deletes it (TaskMenu, onDelete).
 //
 // The row of a task just created lights up once (ArrivalGlow), and its name takes the
 // focus, which brings the row into view, wherever sorting and grouping put it. While you

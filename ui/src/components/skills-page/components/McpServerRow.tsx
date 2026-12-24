@@ -3,15 +3,15 @@ import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 
 // The colour of what a row says at its right, by the server's state: light grey for how
 // many tools it gives Claude, as the time at the end of a sidebar row, or that it's still
-// connecting, off or removed; and, in medium, the orange of what needs a look while it
-// waits for you to sign in, or the red of what failed while it can't connect. Kept whole
-// for Tailwind to find.
+// connecting, disabled or removed; and, in medium, the orange of what needs a look while
+// it waits for you to sign in, or the red of what failed once it failed to connect. Kept
+// whole for Tailwind to find.
 const STATUS_TONES: Record<McpServerStatus, string> = {
   connected: 'text-passive',
   'needs-sign-in': 'font-medium text-warning',
   failed: 'font-medium text-destructive',
   connecting: 'text-passive',
-  off: 'text-passive',
+  disabled: 'text-passive',
   removed: 'text-passive',
 };
 

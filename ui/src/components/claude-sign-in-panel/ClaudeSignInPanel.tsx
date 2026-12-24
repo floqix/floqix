@@ -15,15 +15,16 @@ import { CodeForm } from './components/CodeForm';
 // HostSignIns keeps, so another panel for the same host shows the same.
 //
 // It keeps two rows, a line of text and its buttons, so what's around it stays where it
-// is: the line says before you press what will happen (about), or in red, what came of the
-// last try; then what it's waiting on, after a spinner (BusyLine); and at the end, alone,
-// which account Claude is signed in as. While claude there is asked whether it's signed
-// in, and until there's a host to sign in on, the buttons are disabled; while it signs in,
-// there's nothing to press, and they go. Sign in with your browser takes the focus as the
-// sign-in comes up, when asked to (focusOnArrival), so Enter goes on, but never from a
-// field you're typing in. It takes it too when the buttons come back after a sign-in that
-// didn't work, unless you've moved on to something else since. A screen reader hears the
-// line each time it changes. In a chat too narrow for a button, its words are cut short.
+// is: the line says before you press what will happen (about), or in red, what came of
+// the last attempt; then what it's waiting on, after a spinner (BusyLine); and at the
+// end, alone, which account Claude is signed in as. While claude there is asked whether
+// it's signed in, and until there's a host to sign in on, the buttons are disabled; while
+// it signs in, there's nothing to press, and they go. Sign in with your browser takes the
+// focus as the sign-in comes up, when asked to (focusOnArrival), so Enter goes on, but
+// never from a field you're typing in. It takes it too when the buttons come back after a
+// sign-in that didn't work, unless you've moved on to something else since. A screen
+// reader hears the line each time it changes. In a chat too narrow for a button, its
+// label is truncated.
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;

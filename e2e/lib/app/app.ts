@@ -13,13 +13,13 @@ import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
 
 // The app, as a test uses it: started in folders of its own (see AppFolders) and hidden,
-// so it never shows a window, here or on GitHub's machines (see AppProcess), with its
+// so it never shows a window, here or on GitHub's runners (see AppProcess), with its
 // page drawing offscreen at 800 by 600, which the test sees in screenshots and uses as a
 // user would, with the mouse and the keyboard, over Chromium's DevTools protocol. Each of
-// its waits gives up after a minute, saying what it waited for, and leaves what the page
+// its waits times out after a minute, saying what it waited for, and leaves what the page
 // showed then in results/.
 export class App {
-  // When the app's clock says it is as it starts, in every run, in UTC (see standIns.cts).
+  // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
   static readonly NOW = Date.parse('2026-12-01T09:41:00Z');
 
   // The size the page draws at, and where the mouse rests when it's out of the way (see
@@ -76,7 +76,7 @@ export class App {
   // is of, such as a tooltip. What mask points at is painted over, in every screenshot
   // taken while waiting too, such as a figure that changes from one run to the next.
   // withoutScrollbars leaves the scrollbars out, where how long one is depends on what
-  // differs from one computer to the next, such as a path below what shows.
+  // differs from one machine to the next, such as a path below what shows.
   async screenshot({ mask = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}) {
     if (!pointing) await this.moveMouseAway();
     return this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));
@@ -191,12 +191,12 @@ export class App {
     await this.mouse.dropFiles(x, y, files);
   }
 
-  // Pastes a picture into what target points at, once it has clicked it, as when a
+  // Pastes an image into what target points at, once it has clicked it, as when a
   // screenshot on the clipboard is pasted there: name, its file's name, and png, the
-  // picture.
-  async pastePicture(target: Target, name: string, png: Buffer) {
+  // image.
+  async pasteImage(target: Target, name: string, png: Buffer) {
     await this.click(target);
-    await this.keyboard.pastePicture(name, png);
+    await this.keyboard.pasteImage(name, png);
   }
 
   // Does open, which opens the page's file picker, such as a click on Files, and picks
@@ -269,7 +269,7 @@ export class App {
     return this.waitFor(`${PageElements.describe(target)} to show, in reach`, 100, this.elements.inReach(target));
   }
 
-  // Waits as Wait.until does, checking every interval ms, and when it gives up, fails as
+  // Waits as Wait.until does, checking every interval ms, and when it fails, does so as
   // failure says.
   private async waitFor<T>(what: string, interval: number, check: Check<T>) {
     try {
@@ -279,7 +279,7 @@ export class App {
     }
   }
 
-  // The error a wait that gave up with error fails the test with: error's message, where
+  // The error a wait that failed with error fails the test with: error's message, where
   // what the page showed then is kept (see Screenshots.keepFailed), and the end of what
   // the app printed.
   private async failure(error: unknown) {

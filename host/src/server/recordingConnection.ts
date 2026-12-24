@@ -13,7 +13,7 @@ import type { Method, Response } from '../protocol.ts';
 export class RecordingConnection extends EventRecorder {
   readonly socket: net.Socket;
   readonly asked: { method: Method; response: Response }[] = [];
-  // What's done with the answer to each request sent, by its id.
+  // What's done with the answer to each request sent, by its ID.
   private readonly answers = new Map<number | string | null, (response: Response) => void>();
   private readonly ids = new IdSource();
   // What has come of a line that hasn't ended yet.

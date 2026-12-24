@@ -1,8 +1,8 @@
 // What a chat shows of Claude's work and of how a turn ended, with turns scripted for
-// claude's stand-in (see lib/turn.ts): a run of calls folded into one line, a call that
+// the mock claude (see lib/turn.ts): a run of calls folded into one line, a call that
 // failed, a summary of Claude's thinking, an edit's diff, a reply drawn from its Markdown
 // with links that open outside the app, a turn that went wrong, a project whose folder
-// has gone, and the context meter and usage limit sign under the text box (see
+// has gone, and the context meter and usage-limit indicator under the text box (see
 // ui/src/components/claude-input/components/message-list/ and text-box/), with the
 // banner over the chat once a limit is reached and Settings' Usage tab, which show how
 // much of the plan is used.
@@ -141,7 +141,7 @@ test('each file Claude changes shows its diff, open, under how long it worked', 
   Screenshots.check({ 'steps-edit': await app.screenshot() });
 });
 
-test("Claude's reply is drawn from its Markdown, with its code coloured", { timeout: TIMEOUT }, async (t) => {
+test("Claude's reply is drawn from its Markdown, with syntax highlighting in its code", { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn().reply(MARKDOWN).lines;
 
@@ -178,13 +178,13 @@ test("a link to a file in a reply opens it in the system's app for it", { timeou
   assert.match(line, /Hidden, so not opening .*[\\/]start[\\/]rota\.md$/);
 });
 
-test('a turn that went wrong says the agent ran into a problem, and why', { timeout: TIMEOUT }, async (t) => {
+test('a turn that went wrong says Claude ran into a problem, and why', { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn().thinking().error('API Error: 529 Overloaded. Try again in a moment, or see https://status.example.com for updates.').lines;
 
   // When
   const app = await answered(t, turn);
-  await app.find('The agent ran into a problem');
+  await app.find('Claude ran into a problem');
 
   // Then
   Screenshots.check({ 'steps-error': await app.screenshot() });
@@ -193,18 +193,18 @@ test('a turn that went wrong says the agent ran into a problem, and why', { time
 test("a message in a project whose folder has gone says so, as claude can't start there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
-  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
+  folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: true });
 
   // When
   await app.send('Sum up notes.txt');
-  await app.find('The agent ran into a problem');
+  await app.find('Claude ran into a problem');
 
   // Then
   Screenshots.check({ 'steps-folder-gone': await app.screenshot() });
 });
 
-test('a sign beside the context meter warns as Claude Code warns of a usage limit', { timeout: TIMEOUT }, async (t) => {
+test('an indicator beside the context meter warns as Claude Code warns of a usage limit', { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn().usage(91, App.NOW + 2 * HOUR).reply('Done.').lines;
 
@@ -215,7 +215,7 @@ test('a sign beside the context meter warns as Claude Code warns of a usage limi
   Screenshots.check({ 'steps-usage-warning': await app.screenshot() });
 });
 
-test('pointing at the usage limit sign names the limit, how much of it is used, and when it resets', { timeout: TIMEOUT }, async (t) => {
+test('pointing at the usage-limit indicator names the limit, how much of it is used, and when it resets', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answered(t, new Turn().usage(91, App.NOW + 2 * HOUR).reply('Done.').lines);
 
@@ -226,7 +226,7 @@ test('pointing at the usage limit sign names the limit, how much of it is used, 
   Screenshots.check({ 'steps-usage-tooltip': await app.screenshot({ pointing: true }) });
 });
 
-test('once a usage limit is reached, the sign is a clock and a banner over the chat says when it resets', { timeout: TIMEOUT }, async (t) => {
+test('once a usage limit is reached, the indicator is a clock and a banner over the chat says when it resets', { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn().usage(100, App.NOW + 3 * HOUR).reply('Done.').lines;
 
@@ -237,7 +237,7 @@ test('once a usage limit is reached, the sign is a clock and a banner over the c
   Screenshots.check({ 'steps-usage-reached': await app.screenshot() });
 });
 
-test("the usage limit sign opens Settings' Usage tab, with each limit claude reported", { timeout: TIMEOUT }, async (t) => {
+test("the usage-limit indicator opens Settings' Usage tab, with each limit claude reported", { timeout: TIMEOUT }, async (t) => {
   // Given
   // Each limit resets 20 seconds past a whole minute from the clock's start, so the time
   // left to it reads the same for the test's first 50 seconds.

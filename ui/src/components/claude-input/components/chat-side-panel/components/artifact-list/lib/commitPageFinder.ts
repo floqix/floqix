@@ -58,7 +58,7 @@ export class CommitPageFinder {
   // Where the commit whose hash is sha was last found, or before the first answer, what
   // was found last of any commit, as a chat's commits are mostly all pushed or all not. So
   // what shows it holds still from one commit to the next, rather than show for a moment
-  // that nothing is known yet. Its address may be another commit's: open or copy the one
+  // that nothing is known yet. Its URL may be another commit's: open or copy the one
   // onceFound gives.
   likelyPageOf(sha: string) {
     return this.pageOf(sha) ?? this.foundLast;

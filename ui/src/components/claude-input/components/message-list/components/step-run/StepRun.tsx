@@ -88,19 +88,19 @@ function explorationSummary(steps: ToolStep[]) {
 
 // How a run of tool calls sums itself up on its one line: by what each did when they
 // all only looked at things ("Read 3 files · Searched for 2 patterns"), or else by how
-// many there were ("Explored 4 tool calls", "Ran 5 tool calls"), with "updated plan"
-// when Claude updated its plan among them.
+// many there were ("Explored 4 tool calls", "Ran 5 tool calls"), with "updated todos"
+// when Claude updated its todos among them.
 function runSummary(steps: ToolStep[]) {
   const calls = steps.filter((step) => step.tool !== 'TodoWrite');
-  const updatedPlan = calls.length < steps.length;
-  if (calls.length === 0) return 'Updated plan';
-  if (!updatedPlan) {
+  const updatedTodos = calls.length < steps.length;
+  if (calls.length === 0) return 'Updated todos';
+  if (!updatedTodos) {
     const exploration = explorationSummary(calls);
     if (exploration) return exploration;
   }
   const exploring = calls.every((step) => EXPLORING_TOOLS.has(step.tool));
   const label = `${exploring ? 'Explored' : 'Ran'} ${calls.length} ${calls.length === 1 ? 'tool call' : 'tool calls'}`;
-  return updatedPlan ? `${label} · updated plan` : label;
+  return updatedTodos ? `${label} · updated todos` : label;
 }
 
 // Back-to-back tool calls Claude made (steps), folded to one line that sums them up:

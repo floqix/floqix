@@ -4,10 +4,10 @@ import type { Host } from './Host.ts';
 import type { Task } from './Task.ts';
 import type { TaskDraft } from './TaskDraft.ts';
 
-// The tabs, projects, hosts and tasks as Sessions keeps them, with the number of the tab
-// selected (selectedId), the numbers the next new tab, project, host and task get
-// (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're writing, which
-// isn't created yet (taskDraft).
+// The tabs, projects, hosts and tasks as Sessions keeps them, with the ID of the tab
+// selected (selectedId), the IDs the next new tab, project, host and task get (nextId,
+// nextProjectId, nextHostId, nextTaskId), and the task you're writing, which isn't created
+// yet (taskDraft).
 export interface OpenTabs {
   tabs: Tab[];
   selectedId: number;

@@ -1,7 +1,7 @@
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 
 // The buttons of a page in the chat's place, such as the Skills page's and the Tasks
-// page's, at the size for a page rather than a popup: 28px tall, 10px in at the sides,
+// page's, at the size for a page rather than a dialog: 28px tall, 10px in at the sides,
 // 12px text, as the Performance page's Clear is. Tailwind only finds class names written
 // out in full, so keep them whole.
 export class PageButtons {

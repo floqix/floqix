@@ -6,7 +6,7 @@ import { Attachments } from '@/components/claude-input/lib/attachments/attachmen
 // bytes): a 200px card as tall as an image's tile, 56px, with 10px corners, a faint
 // border and a 4% fill. In it, a 44px square with a file icon in the chat's grey, then
 // the name in 13px near-black and its type and size under it in 11.5px grey ("PDF ·
-// 12.3 KB"), each cut short to fit. children is its remove button.
+// 12.3 KB"), each truncated to fit. children is its remove button.
 interface FileCardProps {
   name: string;
   size: number;

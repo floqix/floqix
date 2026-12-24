@@ -89,7 +89,7 @@ export class TaskRows {
     return options.findIndex((each) => each.value === value);
   }
 
-  // The number of the project a task is for, among projects, or null for none.
+  // The ID of the project a task is for, among projects, or null for none.
   private static projectIdOf(task: Task, projects: Project[]) {
     return projects.some((project) => project.id === task.projectId) ? task.projectId : null;
   }

@@ -1,4 +1,4 @@
-// Runs in the main process (see the top of main.ts): a turn that the stand-in for claude
+// Runs in the main process (see the top of main.ts): a turn that the mock claude
 // is printing (see MockClaudeCli), each of its lines at its time from the turn's start,
 // as claude printed it. A request of claude's to the app among them, such as one to use a
 // tool, holds the lines after it until the app answers it, as claude waits on the answer,

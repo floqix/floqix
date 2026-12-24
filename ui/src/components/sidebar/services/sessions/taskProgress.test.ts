@@ -83,7 +83,7 @@ test("deleting a task's session takes the status off a task that nothing works o
 test('only the tasks of the sessions it happened in move', () => {
   // Given
   const doing = (id: number): Task => ({ ...TASKS[0], id, status: 'doing' });
-  const session: Tab = { id: 7, title: 'Tab 7', projectId: null, taskId: 2 };
+  const session: Tab = { id: 7, title: 'Session 7', projectId: null, taskId: 2 };
 
   // When
   const after = TaskProgress.after('done', [session], [doing(1), doing(2)]);
@@ -94,7 +94,7 @@ test('only the tasks of the sessions it happened in move', () => {
 
 test('the tasks are the same list when none of them moves, so nothing is saved again', () => {
   // Given
-  const onNoTask: Tab = { id: 7, title: 'Tab 7', projectId: null };
+  const onNoTask: Tab = { id: 7, title: 'Session 7', projectId: null };
 
   // When
   const after = TaskProgress.after('done', [onNoTask], TASKS);

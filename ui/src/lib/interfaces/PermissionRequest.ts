@@ -5,7 +5,7 @@ import type { AskedQuestion } from './AskedQuestion.ts';
 // it, by claude's ID for the request (id): the tool Claude wants to use, the question to
 // put to you, and why claude asks, when it says (reason), such as an ask rule in the
 // project's settings. Then what it's about: for a change to a file, the change as a
-// diff's lines (patch, cut short when patchCut), and for anything else its subject,
+// diff's lines (patch, truncated when patchCut), and for anything else its subject,
 // such as a command, a path or what the tool was called with. sessionAllowLabel names what
 // allowing it for the rest of the session lets Claude do without asking you again, such
 // as "Allow edits to CLAUDE.md this session" or "Allow all edits this session", when it

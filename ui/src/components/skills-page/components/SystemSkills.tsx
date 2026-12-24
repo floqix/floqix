@@ -14,7 +14,7 @@ const WHAT = 'They come with Floqix, and Claude has them in every session.';
 //
 // The user picked this from a design review: they're hidden until you ask for them, but
 // the line says they're there, right where they'd show, and a search finds them too. It
-// was picked over a row in a ⋯ menu, a checkbox beside the search and a setting in
+// was picked over a row in a ⋮ menu, a checkbox beside the search and a setting in
 // Settings. "System" is the word the review recommended with it: what Codex calls the
 // skills it ships, and Android, Docker and pgAdmin what they hide until you ask.
 //

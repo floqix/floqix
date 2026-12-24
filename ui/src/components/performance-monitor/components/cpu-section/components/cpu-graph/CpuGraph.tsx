@@ -2,10 +2,10 @@ import { FigureFormat } from '@/lib/figureFormat';
 import { GraphLine } from './lib/graphLine';
 
 // The colours of a graph's line and the area under it, by whose CPU it shows (tone):
-// the whole computer's in orange, the app's in near-black (see graph-computer and
+// the whole system's in orange, the app's in near-black (see graph-system and
 // graph-app-fill in src/styles/colors.css).
 const TONES = {
-  computer: { line: 'stroke-graph-computer', fill: 'fill-graph-computer-fill' },
+  system: { line: 'stroke-graph-system', fill: 'fill-graph-system-fill' },
   app: { line: 'stroke-primary', fill: 'fill-graph-app-fill' },
 };
 

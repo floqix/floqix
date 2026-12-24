@@ -1,4 +1,4 @@
-// Tests for how the Add skills popup lists the skills a search found (foundSkills.ts):
+// Tests for how the Add skills dialog lists the skills a search found (foundSkills.ts):
 // one for each name, what holds each back, which start checked, which copy each adds,
 // and what Add adds. npm test runs them.
 import assert from 'node:assert/strict';

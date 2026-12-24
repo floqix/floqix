@@ -89,8 +89,8 @@ export function ContextMeter({ context }: ContextMeterProps) {
             {severity !== 'normal' && (
               <p className="mt-1">
                 {severity === 'critical'
-                  ? 'The next turn may not fit. Starting a new conversation will reclaim room.'
-                  : 'Room is running low. A long task may not fit.'}
+                  ? 'The next turn may not fit. A new session starts with an empty context window.'
+                  : 'The context window is almost full. A long task may not fit.'}
               </p>
             )}
             <Tooltip.Arrow className="z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-popover fill-popover" />

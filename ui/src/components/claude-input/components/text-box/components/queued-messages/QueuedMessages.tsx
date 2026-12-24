@@ -13,14 +13,14 @@ import { QueueSteering } from './lib/queueSteering';
 // "2 Queued Messages", with "· editing" while you edit one (editingId). Each row is a
 // message with its actions (see QueuedRow): Edit and Delete report through onEdit(id)
 // and onDelete(id), and dragging rows into another order reports the new order of IDs
-// through onReorder(ids). While you speak into the text box (speaking), what you say has
-// to go where you began, so no edit can begin, nor can the one under way end by its
+// through onReorder(ids). While you dictate into the text box (dictating), what you say
+// has to go where you began, so no edit can begin, nor can the one under way end by its
 // message's Delete.
 //
 // Steering a message into the turn Claude is working on happens here. While Claude works
 // on a run (runId, null while it doesn't), Steer on a row, except the one being edited,
 // sends its message into the run (see QueueSteering), and so does Ctrl/Cmd+Enter in the
-// empty text box for the next message: TextBox gives each of those presses a new id, in
+// empty text box for the next message: TextBox gives each of those presses a new ID, in
 // steerNextRequest.
 // A message on its way keeps its place, and its row says so; once it's gone,
 // onSteered(message) hands it over, with when it went (at), to leave the queue and show
@@ -38,7 +38,7 @@ import { QueueSteering } from './lib/queueSteering';
 interface QueuedMessagesProps {
   messages: QueuedMessage[];
   editingId: string | null;
-  speaking: boolean;
+  dictating: boolean;
   runId: string | null;
   steerNextRequest: number;
   onSteered: (message: QueuedMessage & { at: number }) => void;
@@ -50,7 +50,7 @@ interface QueuedMessagesProps {
 export function QueuedMessages({
   messages,
   editingId,
-  speaking,
+  dictating,
   runId,
   steerNextRequest,
   onSteered,
@@ -93,10 +93,10 @@ export function QueuedMessages({
     if (order) onReorder(order);
   }
 
-  // While a row is dragged, from its grip, which has the focus, Escape puts it back:
-  // dnd-kit does that, listening on the document. It's the drag's alone, so it's marked
-  // as taken, and the chat doesn't stop Claude with it as well (see handleKeyDown in
-  // ClaudeInput.tsx).
+  // While a row is dragged, from its drag handle, which has the focus, Escape puts it
+  // back: dnd-kit does that, listening on the document. It's the drag's alone, so it's
+  // marked as taken, and the chat doesn't stop Claude with it as well (see handleKeyDown
+  // in ClaudeInput.tsx).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (dragging && event.key === 'Escape') event.preventDefault();
   }
@@ -140,11 +140,11 @@ export function QueuedMessages({
                     message={message}
                     next={index === 0}
                     canSteer={canSteer && message.id !== editingId}
-                    canEdit={!speaking}
-                    canDelete={!speaking || message.id !== editingId}
+                    canEdit={!dictating}
+                    canDelete={!dictating || message.id !== editingId}
                     steering={steering.isUnderWay(message.id)}
                     error={steering.errorOf(message.id)}
-                    showGrip={count > 1}
+                    showDragHandle={count > 1}
                     onSteer={handleSteer}
                     onEdit={onEdit}
                     onDelete={onDelete}

@@ -9,7 +9,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 
 // What a turn shows when you stopped Claude before it answered (see stop in
 // ClaudeInput.tsx): under "Worked for" and closer to it than the turn's usual 10px
-// (4px), a 14px stop-circle beside "The agent was interrupted by you" in 14px text, both
+// (4px), a 14px stop-circle beside "You stopped Claude" in 14px text, both
 // in the chat's grey (chat-muted). Then, 2px down, the 28px row the turn ends on, as a
 // reply's does (ReplyActions), so the conversation ends the same distance above the
 // text box as after a reply. Its Roll back rolls the conversation back to before the
@@ -34,7 +34,7 @@ export function TurnStopped({ onRollback, onFork, working = false, latest = true
           aria-hidden="true"
           className="mt-[3px] shrink-0 text-chat-muted"
         />
-        <span className="min-w-0 text-label text-chat-muted">The agent was interrupted by you</span>
+        <span className="min-w-0 text-label text-chat-muted">You stopped Claude</span>
       </div>
       {onRollback || onFork ? (
         <ReplyActions stopped onRollback={onRollback} onFork={onFork} working={working} latest={latest} />

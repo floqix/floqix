@@ -1,5 +1,5 @@
 # ReorderList
 
-A list whose items you drag into another order, such as the tabs in the sidebar.
+A list whose items you drag into another order, such as the sessions in the sidebar.
 
-- The user added the grip an item shows while it's dragged, drawn as the grip on a queued message (`ReorderButton`).
+- The user added the grip icon an item shows while it's dragged, drawn as a queued message's drag handle is (`ReorderButton`).

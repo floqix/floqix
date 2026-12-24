@@ -15,8 +15,8 @@
 import type { Step, ToolStep } from '../../../../lib/bridge.ts';
 import type { StepLabel } from './lib/interfaces/StepLabel.ts';
 
-// The mark beside each kind of step (see StepRow).
-export type StepIcon = 'run' | 'write' | 'file-new' | 'read' | 'search' | 'find' | 'list' | 'web' | 'tool' | 'plan';
+// The icon beside each kind of step (see StepRow).
+export type StepIcon = 'run' | 'write' | 'file-new' | 'read' | 'search' | 'find' | 'list' | 'web' | 'tool' | 'todos';
 
 export class StepLabels {
   // The label of a command with neither a description nor a program to name it by.
@@ -37,8 +37,8 @@ export class StepLabels {
   }
 
   // A file's path from the folder Claude works in (folder), such as src\a.ts, when the
-  // file is in it, or else the whole path. Either path may be written with / or \, so the
-  // two match either way, but only in the same case, which every system can count on.
+  // file is in it, or else the absolute path. Either path may be written with / or \, so
+  // the two match either way, but only in the same case, which every system can count on.
   static pathInFolder(path: string, folder: string | undefined) {
     const base = folder?.replace(/[\\/]+$/, '');
     if (!path || !base) return path;
@@ -116,7 +116,7 @@ export class StepLabels {
           : { done: 'Searched tools', live: 'Searching tools', target: query, icon: 'tool' };
       }
       case 'TodoWrite':
-        return { done: 'Updated plan', live: 'Updating plan', icon: 'plan' };
+        return { done: 'Updated todos', live: 'Updating todos', icon: 'todos' };
       case 'Agent':
       case 'Task': {
         const description = text('description');
@@ -172,8 +172,7 @@ export class StepLabels {
     return step.type === 'tool' && step.status === 'failed' && !StepLabels.exitedNonZero(step);
   }
 
-  // The site a web address (url) is on, such as example.com, or undefined when it isn't
-  // one.
+  // The site url is on, such as example.com, or undefined when it isn't a URL.
   private static hostOf(url: string | undefined) {
     try {
       return url && new URL(url).host;

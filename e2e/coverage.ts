@@ -2,7 +2,7 @@
 // how much of the app's own code they ran (see "Coverage" in CLAUDE.md). The report goes
 // in coverage/, which git ignores: index.html shows each file line by line,
 // coverage-summary.md and coverage-details.md are the tables of the whole and of each
-// file that GitHub shows on each run's page, and badge.json is what the README's badge
+// file that GitHub shows in each job's summary, and badge.json is what the README's badge
 // for this system shows.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -65,9 +65,10 @@ async function report(data: string) {
       const relative = typeof url === 'string' && !/^[a-z][a-z\d+.-]*:/i.test(url) && !path.posix.isAbsolute(url);
       return distFile && relative ? path.posix.join(path.posix.dirname(distFile), url) : sourcePath;
     },
-    // Node runs the main process's TypeScript with its types blanked out, which keeps each
-    // line and column where it was (see "How the TypeScript runs" in ui's run-floqix
-    // skill), so V8's coverage fits the file as Node ran it, which MCR can read.
+    // Node runs the main process's TypeScript with its types stripped, with blanks in
+    // their place, which keeps each line and column where it was (see "How the TypeScript
+    // runs" in ui's run-floqix skill), so V8's coverage fits the file as Node ran it,
+    // which MCR can read.
     onEntry: (entry) => {
       if (entry.url.endsWith('.ts') && entry.source) entry.source = stripTypeScriptTypes(entry.source);
     },

@@ -67,8 +67,9 @@ export class MockHostServer {
     }
   }
 
-  // Starts a claude that's asked about its sign-in, as the app asked (params). A host server
-  // of before it could hand on the pages claude opens leaves links out of its answer.
+  // Starts a claude that's asked about its sign-in, as the app asked (params). A host
+  // server from before it could hand on the pages claude opens leaves links out of its
+  // answer.
   private start(id: MockRequest['id'], { process = '', args = [], links = false }: MockRequest['params']) {
     const claude = new MockClaudeAuth(process, this.host, (event) => this.tell(event));
     this.claudes.set(process, claude);

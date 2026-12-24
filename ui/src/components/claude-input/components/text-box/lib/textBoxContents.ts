@@ -16,7 +16,7 @@ type Writing = { text: string; files: AttachedFile[] };
 // picked in any chat (see NextMessagePicks), as does the box of a chat kept before it
 // could pick them. They're kept for the chat of its tab as they change (see
 // SessionStore.kept), so a box that starts over with its chat, as when a change to its
-// code is hot-loaded under npm run dev, has them still.
+// code is hot-reloaded under npm run dev, has them still.
 //
 // To edit a queued message, the box takes the message's text and files, and keeps what
 // you were writing aside until the edit ends, when it puts it back. Meanwhile, what's
@@ -39,10 +39,10 @@ export class TextBoxContents {
     this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
   }
 
-  // What's in the box of the chat of the tab numbered tabId, made once for the text box
-  // that calls it, which draws the box again each time it changes. editing is the queued
-  // message you're editing, or null, and onEditChange is called once an edit beginning or
-  // ending has swapped what the box holds.
+  // What's in the box of the chat of the tab with the ID tabId, made once for the text
+  // box that calls it, which draws the box again each time it changes. editing is the
+  // queued message you're editing, or null, and onEditChange is called once an edit
+  // beginning or ending has swapped what the box holds.
   static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void): TextBoxContents {
     // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();
@@ -72,7 +72,7 @@ export class TextBoxContents {
   }
 
   // The files attached to it, each { id, name, size, path, preview }: preview is an
-  // image's picture.
+  // image's thumbnail.
   files(): AttachedFile[] {
     return this.now.files;
   }
@@ -110,7 +110,7 @@ export class TextBoxContents {
     if (added.length > 0) this.change({ ...this.now, files: [...this.now.files, ...added] });
   }
 
-  // Takes the file with the ID id off the message, letting go of its picture (see
+  // Takes the file with the ID id off the message, letting go of its thumbnail (see
   // MessageFiles.release).
   readonly remove = (id: string) => {
     const removed = this.now.files.find((file) => file.id === id);

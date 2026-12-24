@@ -1,14 +1,14 @@
-// The one-time codes that let an app check, the first time it reaches the container's SSH
-// server, that it reached this container and not something answering in its place,
-// before it trusts the server's key (see "Setting a host up" in CLAUDE.md, beside src/).
-// The app's command hands setup a random code with the app's key, which authorize keeps
-// here, beside the server's keys, for that key alone (offer). The first time the app
-// logs in, it asks the host server to prove it knows the code (prove), for a random value
-// of the app's own (its nonce), with a proof tied to the server's host key, which the app
-// checks against the one ssh showed it. Something in the server's place knows neither the
-// code nor the server's key, so it can't make the proof. A code is spent once it has
-// proved, and expires 15 minutes after it was kept, so one read later, as from a shell's
-// history, is of no use.
+// The one-time pairing codes that let an app check, the first time it reaches the
+// container's SSH server, that it reached this container and not something answering in
+// its place, before it trusts the server's host key (see "Setting a host up" in
+// CLAUDE.md, beside src/). The app's command hands setup a random code with the app's
+// key, which authorize keeps here, beside the server's keys, for that key alone (offer).
+// The first time the app logs in, it asks the host server to prove it knows the code
+// (prove), for a random value of the app's own (its nonce), with a proof tied to the
+// server's host key, which the app checks against the one ssh showed it. Something in the
+// server's place knows neither the code nor the server's host key, so it can't make the
+// proof. A code is spent once it has proved, and expires 15 minutes after it was kept, so
+// one read later, as from a shell's history, is of no use.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -42,9 +42,9 @@ export class Pairing {
     return code && Pairing.CODE.test(code) ? code : null;
   }
 
-  // The proof that a host knows code, for nonce and the host's SSH key (hostKey, as
-  // "ssh-ed25519 AAAA…"): an HMAC-SHA256 of the nonce and the key, a line each, keyed with
-  // the code, in hex. The app works it out too, to check it.
+  // The proof that a host knows code, for nonce and the SSH server's host key (hostKey,
+  // as "ssh-ed25519 AAAA…"): an HMAC-SHA256 of the nonce and the key, a line each, keyed
+  // with the code, in hex. The app works it out too, to check it.
   static proofOf(code: string, nonce: string, hostKey: string) {
     return crypto.createHmac('sha256', code).update(`${nonce}\n${hostKey}`).digest('hex');
   }
@@ -59,9 +59,9 @@ export class Pairing {
   }
 
   // The proof (see proofOf) of the code kept for key, an app's public key, for the app's
-  // nonce, as it is now (in ms since 1970), with the SSH server's own key. The code is
+  // nonce, as it is now (in ms since 1970), with the SSH server's host key. The code is
   // spent as it proves, or as it's found to have expired. A request with no code kept for
-  // its key, or a nonce that isn't one, is refused, saying why.
+  // its key, or a nonce that isn't one, is rejected, saying why.
   prove(key: string, nonce: string, now = Date.now()) {
     if (!Pairing.NONCE.test(nonce)) throw new Refusal('nonce has to be 16 random bytes, in hex.');
     const kept = this.take(key);

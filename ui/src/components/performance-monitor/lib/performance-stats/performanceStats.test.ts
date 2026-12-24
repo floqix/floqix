@@ -6,15 +6,15 @@ import type { ChannelTraffic, ClaudeProcessReading, PerformanceReading, ProcessR
 import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
 import { PerformanceStats } from './performanceStats.ts';
 
-function key(ms: number, waiting = 0, handling = 0) {
-  return { kind: 'key' as const, ms, waiting, handling, drawing: ms - waiting - handling };
+function key(ms: number, inputDelay = 0, processingDuration = 0) {
+  return { kind: 'key' as const, ms, inputDelay, processingDuration, presentationDelay: ms - inputDelay - processingDuration };
 }
 
 function script(invoker: string, fn: string, file: string, ms: number, forcedLayout = 0) {
   return { invoker, fn, file, source: `${fn} in ${file}`, ms, forcedLayout };
 }
 
-function slowFrames() {
+function longFrames() {
   return [
     {
       at: 1_000,
@@ -51,7 +51,7 @@ function reading(processes: ProcessReading[], claude: ClaudeProcessReading[] | n
     page: 7,
     main: { delay: null, heapUsed: 0, heapTotal: 0, rss: 0 },
     traffic: [],
-    computer: { cpu: null, cores: 12, model: '', memory: 0, freeMemory: 0 },
+    system: { cpu: null, cores: 12, model: '', memory: 0, freeMemory: 0 },
     setup: {
       versions: { electron: '', chrome: '', node: '' },
       devServer: false,
@@ -123,7 +123,7 @@ test('the parts of a slow key are averaged', () => {
   const times = PerformanceStats.averageTimes(slow);
 
   // Then
-  const expected = { count: 2, ms: 75, waiting: 35, handling: 25, drawing: 15 };
+  const expected = { count: 2, ms: 75, inputDelay: 35, processingDuration: 25, presentationDelay: 15 };
   assert.deepEqual(times, expected);
 });
 
@@ -135,13 +135,13 @@ test('the parts average to 0 ms when there are no slow keys', () => {
   const times = PerformanceStats.averageTimes(slow);
 
   // Then
-  const expected = { count: 0, ms: 0, waiting: 0, handling: 0, drawing: 0 };
+  const expected = { count: 0, ms: 0, inputDelay: 0, processingDuration: 0, presentationDelay: 0 };
   assert.deepEqual(times, expected);
 });
 
-test("slow frames' share of the time is their time over all of it", () => {
+test("long animation frames' share of the time is their time over all of it", () => {
   // Given
-  const frames = slowFrames();
+  const frames = longFrames();
 
   // When
   const summary = PerformanceStats.frameSummary(frames, 0, 3_600);
@@ -151,9 +151,9 @@ test("slow frames' share of the time is their time over all of it", () => {
   assert.deepEqual(summary, expected);
 });
 
-test('code in slow frames is summed by function, the longest first, each frame counted once', () => {
+test('code in long animation frames is summed by function, the longest first, each frame counted once', () => {
   // Given
-  const frames = slowFrames();
+  const frames = longFrames();
 
   // When
   const scripts = PerformanceStats.topScripts(frames);
@@ -184,7 +184,7 @@ test('code in slow frames is summed by function, the longest first, each frame c
 
 test('only the frames that overlap a key count for it', () => {
   // Given
-  const frames = slowFrames();
+  const frames = longFrames();
 
   // When
   const between = [PerformanceStats.scriptsBetween(frames, 2_000, 3_010), PerformanceStats.scriptsBetween(frames, 1_130, 2_000)];
@@ -243,7 +243,7 @@ test('a channel with no messages since the start is left out', () => {
   assert.deepEqual(rows, []);
 });
 
-test("the app's CPU adds up its own processes' and each claude's it started, each already a share of the whole computer", () => {
+test("the app's CPU adds up its own processes' and each claude's it started, each already a share of the whole system", () => {
   // Given
   const processes = [
     { pid: 1, type: 'Browser', name: '', cpu: 4.5, memory: 0 },
@@ -290,9 +290,9 @@ test("the table of processes lists the claude processes after the app's own, the
   // Then
   const expected = [
     { key: '5', name: 'Main process', detail: 'PID 5', cpu: 2, memory: 10 },
-    { key: '7', name: 'Page', detail: 'PID 7', cpu: 1, memory: 30 },
-    { key: '41', name: 'claude', detail: 'PID 41, with 1 process under it', cpu: 3, memory: 50 },
-    { key: '42', name: 'claude', detail: 'PID 42, with 5 processes under it', cpu: 0, memory: 40 },
+    { key: '7', name: 'Renderer process', detail: 'PID 7', cpu: 1, memory: 30 },
+    { key: '41', name: 'claude', detail: 'PID 41, with 1 child process', cpu: 3, memory: 50 },
+    { key: '42', name: 'claude', detail: 'PID 42, with 5 child processes', cpu: 0, memory: 40 },
     { key: '40', name: 'claude', detail: 'PID 40', cpu: 0.5, memory: 20 },
   ];
   assert.deepEqual(rows, expected);
@@ -311,7 +311,7 @@ test('a process is named for what it does in the app', () => {
   ];
 
   // Then
-  assert.deepEqual(names, ['Main process', 'Page', 'Another page', 'Network Service']);
+  assert.deepEqual(names, ['Main process', 'Renderer process', 'Another renderer process', 'Network Service']);
 });
 
 test('processes are listed the main process, the page and the GPU first, then by the memory they hold', () => {
@@ -354,23 +354,23 @@ test('a part of a chat is named after its tab', () => {
   const names = ['conversation:3', 'chat:4', 'text-box:9'].map((id) => PerformanceStats.partName(id, tabs));
 
   // Then
-  const expected = ['Fix the build: conversation', 'A name far too long to show who…: whole chat', 'Tab 9, deleted: text box'];
+  const expected = ['Fix the build: conversation', 'A name far too long to show who…: whole chat', 'Session 9, deleted: text box'];
   assert.deepEqual(names, expected);
 });
 
-test('the page is drawn in software when the GPU composites or rasterizes nothing', () => {
+test('the page is rendered in software when the GPU composites or rasterizes nothing', () => {
   // Given
   const gpu = { gpu_compositing: 'enabled', rasterization: 'enabled', webgl: 'enabled' };
 
   // When
-  const drawing = [
-    PerformanceStats.softwareDrawing(gpu, true),
-    PerformanceStats.softwareDrawing({ ...gpu, gpu_compositing: 'disabled_software' }, true),
-    PerformanceStats.softwareDrawing(gpu, false),
+  const rendering = [
+    PerformanceStats.softwareRendering(gpu, true),
+    PerformanceStats.softwareRendering({ ...gpu, gpu_compositing: 'disabled_software' }, true),
+    PerformanceStats.softwareRendering(gpu, false),
   ];
 
   // Then
-  assert.deepEqual(drawing, [null, ['gpu_compositing'], ['hardware acceleration']]);
+  assert.deepEqual(rendering, [null, ['gpu_compositing'], ['hardware acceleration']]);
 });
 
 test('times are written briefly', () => {

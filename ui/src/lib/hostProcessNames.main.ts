@@ -2,7 +2,7 @@
 // Electron: the names the app gives the processes it runs on a host, which the host server
 // knows them by (see Protocol.PROCESS_NAME in host/src/protocol.ts). Each starts with this
 // copy of the app's own mark, which it keeps in its data folder, so when it connects to a
-// host, it can tell its own processes there from those of the apps on other computers that
+// host, it can tell its own processes there from those of the apps on other machines that
 // use the host too, and end any of its own that nothing runs any more (see HostConnection).
 import crypto from 'node:crypto';
 import path from 'node:path';

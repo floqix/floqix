@@ -85,7 +85,7 @@ test('after a rollback, the next message goes on from the end of the answer befo
   assert.deepEqual(session.forAsk(), { sessionId: null, forkFrom: point('end-2') });
 });
 
-test("a rollback puts the files back from the chat's own session, or else the one it starts from", () => {
+test("a rollback restores the files from the chat's own session, or else the one it starts from", () => {
   // Given
   const chats = [
     new SessionToResume({ messages: [], sessionId: SESSION }),

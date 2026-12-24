@@ -1,8 +1,8 @@
 // What a usage limit of your Claude plan is called, and when things happen to it, in
-// words, for the sign under the text box, the banner over the chat and Settings' Usage
-// tab, which say the same of a limit. The names are Claude Code's own: "5-hour limit" for
-// the short window, as its messages and its extension for VS Code call it, and "Weekly
-// limit".
+// words, for the indicator under the text box, the banner over the chat and Settings'
+// Usage tab, which say the same of a limit. The names are Claude Code's own: "5-hour
+// limit" for the short window, as its messages and its extension for VS Code call it, and
+// "Weekly limit".
 export class PlanLimitWords {
   private static readonly MINUTE = 60_000;
   private static readonly DAY = 24 * 60 * PlanLimitWords.MINUTE;

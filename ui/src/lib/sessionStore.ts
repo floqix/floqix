@@ -4,7 +4,7 @@
 // were, when the app reopens.
 //
 // Each tab's conversation is also kept here, as it is now, for a chat that starts over
-// while the app runs, such as when a change to its code is hot-loaded under npm run dev
+// while the app runs, such as when a change to its code is hot-reloaded under npm run dev
 // (see scripts/dev.ts): it takes up its conversation where it was (see keptChat), rather
 // than as the app opened. So is what else each chat has, its queued messages, which are
 // saved with its conversation too, and what's in its text box (see kept and keep). The
@@ -32,7 +32,7 @@ export class SessionStore {
   // null outside it, where there's none.
   static readonly Context = createContext<SessionStore | null>(null);
 
-  // Each tab's conversation as its chat last saved it, by the tab's number.
+  // Each tab's conversation as its chat last saved it, by the tab's ID.
   private readonly chatsNow = new Map<number, Chat>();
   // What each chat keeps besides its conversation, as kept here while the page is open.
   private readonly keptNow = new Map<string, unknown>();
@@ -47,11 +47,11 @@ export class SessionStore {
 
   // The sessions as they were last saved: { tabs, selectedId, nextId, projects,
   // nextProjectId, hosts, nextHostId, chats }, chats being each tab's conversation by the
-  // tab's number, each as its chat opens with it, marked when the app was closed on
-  // Claude's work in it (see RestoredChats.opened); undefined when none are saved yet or
-  // they can't be read. When the page reloads while the app runs, Claude may still be at
-  // work on a chat, which the main process says (see window.claude.runningTabs), and the
-  // chat takes it up. A main process that can't say which, such as one started before this
+  // tab's ID, each as its chat opens with it, marked when the app was closed on Claude's
+  // work in it (see RestoredChats.opened); undefined when none are saved yet or they
+  // can't be read. When the page reloads while the app runs, Claude may still be at work
+  // on a chat, which the main process says (see window.claude.runningTabs), and the chat
+  // takes it up. A main process that can't say which, such as one started before this
   // page's code was written, runs none.
   async load(): Promise<SavedSessions | undefined> {
     try {
@@ -67,10 +67,10 @@ export class SessionStore {
   }
 
   // Saves the tabs, the projects, the hosts and the tasks, as Sessions keeps them, with the
-  // number of the tab selected (selectedId), the numbers the next new tab, project, host
-  // and task get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're
-  // writing (taskDraft). Whether a tab's agent is working, or asking you to allow
-  // something, isn't saved: none is when the app opens.
+  // ID of the tab selected (selectedId), the IDs the next new tab, project, host and task
+  // get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're writing
+  // (taskDraft). Whether Claude is working in a tab, or asking you to allow something,
+  // isn't saved: none is when the app opens.
   saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, ...tab }) => tab);
     window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);
@@ -83,9 +83,9 @@ export class SessionStore {
     return window.sessions.onTaskStatus(listener);
   }
 
-  // Saves the conversation of the tab numbered id, as ClaudeInput reports it (see Chat). An
-  // image's picture isn't saved, in a message or a queued one, as it lasts only as long as
-  // the page; the image shows as a file instead.
+  // Saves the conversation of the tab with the ID id, as ClaudeInput reports it (see
+  // Chat). An image's thumbnail isn't saved, in a message or a queued one, as it lasts
+  // only as long as the page; the image shows as a file instead.
   saveChat(id: number, chat: Chat) {
     this.chatsNow.set(id, chat);
     const messages = chat.messages.map((message) =>
@@ -95,21 +95,21 @@ export class SessionStore {
     window.sessions.saveChat(id, { ...chat, messages, ...(queue ? { queue } : {}) }).catch(SessionStore.reportFailure);
   }
 
-  // The conversation of the tab numbered id as its chat last saved it while the page has
-  // been open, in the form saveChat takes, or undefined before it first has.
+  // The conversation of the tab with the ID id as its chat last saved it while the page
+  // has been open, in the form saveChat takes, or undefined before it first has.
   keptChat(id: number) {
     return this.chatsNow.get(id);
   }
 
-  // Forgets the conversation of the tab numbered id, and all else kept of its chat, once
-  // the tab is deleted.
+  // Forgets the conversation of the tab with the ID id, and all else kept of its chat,
+  // once the tab is deleted.
   deleteChat(id: number) {
     this.chatsNow.delete(id);
     for (const key of SessionStore.KEPT_KEYS) this.forget(id, key);
     window.sessions.deleteChat(id).catch(SessionStore.reportFailure);
   }
 
-  // What the chat of the tab numbered id has kept under key, or undefined. What
+  // What the chat of the tab with the ID id has kept under key, or undefined. What
   // sessionStorage holds is what keep put there.
   kept<K extends keyof ChatUiState>(id: number, key: K): ChatUiState[K] | undefined {
     const name = SessionStore.storageName(id, key);
@@ -121,7 +121,8 @@ export class SessionStore {
     }
   }
 
-  // Keeps value under key for the chat of the tab numbered id (see the top of this file).
+  // Keeps value under key for the chat of the tab with the ID id (see the top of this
+  // file).
   keep<K extends keyof ChatUiState>(id: number, key: K, value: ChatUiState[K]) {
     const name = SessionStore.storageName(id, key);
     this.keptNow.set(name, value);

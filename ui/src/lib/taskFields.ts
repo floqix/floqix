@@ -2,7 +2,7 @@ import type { Project, Task } from './bridge.ts';
 
 // How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
 // priority, each listed in the order its menu has them, the name of its project, and the
-// day it was made. Node runs it too, for the main process and the tests, and finds our
+// day it was created. Node runs it too, for the main process and the tests, and finds our
 // files by their paths, with .ts.
 export class TaskFields {
   static readonly STATUSES: { value: Task['status']; label: string }[] = [
@@ -46,9 +46,9 @@ export class TaskFields {
     return projects.find((project) => project.id === projectId)?.name ?? 'No project';
   }
 
-  // The day a task was made, such as "Dec 18".
+  // The day a task was created, such as "Dec 18".
   static createdLabel(task: Task) {
-    const made = new Date(task.createdAt);
-    return made.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(made) : TaskFields.DAY_AND_YEAR.format(made);
+    const created = new Date(task.createdAt);
+    return created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
   }
 }

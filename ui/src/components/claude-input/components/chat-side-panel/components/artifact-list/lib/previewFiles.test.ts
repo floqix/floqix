@@ -19,7 +19,7 @@ test("a file in the chat's folder is named from it, as Linux, macOS or Windows w
   assert.deepEqual(named, ['mockups/pricing.html', 'mockups/pricing.html', 'mockups\\pricing.html']);
 });
 
-test("a file outside the chat's folder, or in a chat in no project, is named by its whole path", () => {
+test("a file outside the chat's folder, or in a chat in no project, is named by its absolute path", () => {
   // Given
   const files = [
     ['/home/me/project-two/pricing.html', '/home/me/project'],

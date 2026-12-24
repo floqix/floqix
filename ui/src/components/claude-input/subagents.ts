@@ -28,7 +28,7 @@ export class Subagents {
     stopped: 'Stopped',
   };
 
-  // Whether step is an AgentCall. Typed as exactly that, so a step it turns down can
+  // Whether step is an AgentCall. Typed as exactly that, so a step it rejects can
   // still be any other tool call.
   static isAgentCall(step: Step): step is AgentCall {
     return step.type === 'tool' && (step.kind === 'agent' || step.tool === 'Agent' || step.tool === 'Task');

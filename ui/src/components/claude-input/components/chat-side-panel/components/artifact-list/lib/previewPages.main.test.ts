@@ -77,7 +77,7 @@ test("a page bigger than the panel shows isn't read", async (t) => {
   assert.deepEqual(page, { unavailable: 'too-big' });
 });
 
-test("what isn't a whole path to a page isn't read: another kind of file, a path from somewhere, or no path", async (t) => {
+test("what isn't an absolute path to a page isn't read: another kind of file, a path from somewhere, or no path", async (t) => {
   // Given
   const folder = scratch(t);
   const notes = path.join(folder, 'notes.md');

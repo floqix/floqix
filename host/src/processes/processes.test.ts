@@ -8,30 +8,30 @@ import { Processes } from './processes.ts';
 import { Refusal } from '../refusal.ts';
 import { Testing } from '../testing.ts';
 
-// Processes that run the stand-in for claude, kept in a folder of their own (dataDir).
+// Processes that run the mock claude, kept in a folder of their own (dataDir).
 // Those still running when the test t ends are ended then.
-function fakeProcesses(t: TestContext, options: Partial<ProcessesOptions> = {}) {
+function mockClaudeProcesses(t: TestContext, options: Partial<ProcessesOptions> = {}) {
   const dataDir = options.dataDir ?? Testing.tempFolder();
-  const processes = new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE], ...options });
+  const processes = new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE], ...options });
   t.after(() => processes.shutdown(2000));
   return { dataDir, processes };
 }
 
-// Sends what the processes are to turn down, and passes over the refusal, which a test of
-// its own checks, for a test of what comes after it.
-function ignoringRefusal(send: () => unknown) {
+// Sends what the processes are to reject, and ignores the error, which a test of its own
+// checks, for a test of what comes after it.
+function ignoringRejection(send: () => unknown) {
   try {
     send();
   } catch {
-    // Turned down, as it's to be.
+    // Rejected, as it's to be.
   }
 }
 
-// The process 'first', which runs the stand-in for claude with the app's arguments in a
+// The process 'first', which runs the mock claude with the app's arguments in a
 // folder of its own (cwd), followed by listener. It has been written 'hello', and then the
 // end of its input.
 function firstProcess(t: TestContext) {
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const cwd = Testing.tempFolder();
   const listener = new RecordingListener();
   processes.start('first', ['-p', '--verbose'], cwd, listener);
@@ -63,7 +63,7 @@ async function awayWhileItGoesOn(processes: Processes) {
 
 // The process 'typing', followed by listener.
 function typing(t: TestContext) {
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
   processes.start('typing', [], Testing.tempFolder(), listener);
   return { processes, listener };
@@ -80,9 +80,9 @@ function typed(t: TestContext) {
 }
 
 // The process 'exiting', followed by the listener this gives, which is to write to its
-// errors and then exit with code 3 (see fakeClaude.ts).
+// errors and then exit with code 3 (see mockClaude.ts).
 function exiting(t: TestContext) {
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
   processes.start('exiting', [], Testing.tempFolder(), listener);
   processes.write('exiting', 1, 'stderr something broke\n');
@@ -92,7 +92,7 @@ function exiting(t: TestContext) {
 
 // The process 'killed', followed by listener, which is to be killed.
 function toKill(t: TestContext) {
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
   processes.start('killed', [], Testing.tempFolder(), listener);
   return { processes, listener };
@@ -101,57 +101,57 @@ function toKill(t: TestContext) {
 // A server's data folder (dataDir) as a server left it when it was killed, as when the
 // container is: with the record of a process that's to end, finished, which started in
 // the folder finishedCwd and is followed by listener; the record of one that was running
-// when it was killed, cut-short, in the folder cwd; and a file that isn't a process's.
+// when it was killed, lost, in the folder cwd; and a file that isn't a process's.
 function killedServersData(t: TestContext) {
   const dataDir = Testing.tempFolder();
-  const { processes } = fakeProcesses(t, { dataDir });
+  const { processes } = mockClaudeProcesses(t, { dataDir });
   const listener = new RecordingListener();
   const finishedCwd = Testing.tempFolder();
   processes.start('finished', [], finishedCwd, listener);
   processes.end('finished', 1);
   // A process that was running when the server was killed: its record has no end.
   const cwd = Testing.tempFolder();
-  fs.writeFileSync(path.join(dataDir, 'cut-short.json'), JSON.stringify({ args: ['-p'], cwd, startedAt: '2026-12-01T10:00:00.000Z' }));
-  const half = JSON.stringify({ method: 'event', params: { process: 'cut-short', seq: 1, type: 'stdout', data: 'hi\n' } });
-  fs.writeFileSync(path.join(dataDir, 'cut-short.jsonl'), `${half}\n`);
+  fs.writeFileSync(path.join(dataDir, 'lost.json'), JSON.stringify({ args: ['-p'], cwd, startedAt: '2026-12-01T10:00:00.000Z' }));
+  const half = JSON.stringify({ method: 'event', params: { process: 'lost', seq: 1, type: 'stdout', data: 'hi\n' } });
+  fs.writeFileSync(path.join(dataDir, 'lost.jsonl'), `${half}\n`);
   fs.writeFileSync(path.join(dataDir, 'notes.json'), 'not a process');
   return { dataDir, cwd, finishedCwd, listener };
 }
 
 // The processes in dataDir, as a server that starts there finds them.
 function restartedIn(dataDir: string) {
-  return new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
+  return new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
 }
 
 // What claude has in its environment for a browser and for its process's name, when it's
 // started as the process 'signing-in', whose links the app opens, or doesn't (links), and
 // its browser is the program at /the/browser.
 async function browserOf(t: TestContext, { links }: { links: boolean }) {
-  const { processes } = fakeProcesses(t, { browser: '/the/browser' });
+  const { processes } = mockClaudeProcesses(t, { browser: '/the/browser' });
   const listener = new RecordingListener();
   processes.start('signing-in', [], Testing.tempFolder(), listener, { links });
   processes.write('signing-in', 1, 'env BROWSER\nenv HOST_SERVER_PROCESS\n');
   processes.end('signing-in', 2);
   await listener.until(Testing.ended);
-  // After the line that says how it was started, and before its bye (see fakeClaude.ts).
+  // After the line that says how it was started, and before its bye (see mockClaude.ts).
   return Testing.printed(listener.events).slice(1, -1);
 }
 
 // The process 'done', followed by listener, which the app has tried to forget while it
-// runs, which is turned down (see "won’t forget a process that runs"), and then has
+// runs, which is rejected (see "won’t forget a process that runs"), and then has
 // ended the input of.
 function toForget(t: TestContext) {
-  const { dataDir, processes } = fakeProcesses(t);
+  const { dataDir, processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
   processes.start('done', [], Testing.tempFolder(), listener);
-  ignoringRefusal(() => processes.forget('done'));
+  ignoringRejection(() => processes.forget('done'));
   processes.end('done', 1);
   return { dataDir, processes, listener };
 }
 
 test('answers a start with where the new process has got to', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const state = processes.start('first', ['-p', '--verbose'], Testing.tempFolder(), new RecordingListener());
@@ -166,7 +166,7 @@ test('runs claude with the app’s arguments in its folder', async (t) => {
 
   // When
   await listener.until(Testing.ended);
-  // The stand-in for claude prints how it was started first (see fakeClaude.ts).
+  // The mock claude prints how it was started first (see mockClaude.ts).
   const [started] = Testing.printed(listener.events) as [{ args: string[]; cwd: string }, ...unknown[]];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
 
@@ -235,14 +235,14 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
     if (before === undefined) delete process.env.NODE_OPTIONS;
     else process.env.NODE_OPTIONS = before;
   });
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
 
   // When
   processes.start('plain', [], Testing.tempFolder(), listener);
   processes.end('plain', 1);
   await listener.until(Testing.ended);
-  // The stand-in for claude prints how it was started first (see fakeClaude.ts).
+  // The mock claude prints how it was started first (see mockClaude.ts).
   const [started] = Testing.printed(listener.events) as [{ nodeOptions: string | null }, ...unknown[]];
 
   // Then
@@ -278,7 +278,7 @@ test('gives claude no browser when the app doesn’t open its links', async (t) 
 
 test('says as it starts a process that the app opens its links', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const started = processes.start('signing-in', [], Testing.tempFolder(), new RecordingListener(), { links: true });
@@ -287,9 +287,9 @@ test('says as it starts a process that the app opens its links', (t) => {
   assert.deepEqual(started, { seq: 0, input: 0, running: true, links: true });
 });
 
-test('refuses a page opened by a process that has ended', async (t) => {
+test('rejects a page opened by a process that has ended', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
   processes.start('signing-in', [], Testing.tempFolder(), listener, { links: true });
   processes.end('signing-in', 1);
@@ -304,7 +304,7 @@ test('refuses a page opened by a process that has ended', async (t) => {
 
 test('sends a listener that has detached no more events', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const { away, seen } = await awayWhileItGoesOn(processes);
@@ -315,7 +315,7 @@ test('sends a listener that has detached no more events', async (t) => {
 
 test('answers a listener that attaches again with where the process has got to', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const { away, seen, watcher } = await awayWhileItGoesOn(processes);
@@ -328,7 +328,7 @@ test('answers a listener that attaches again with where the process has got to',
 
 test('sends a listener the events after a number, and then each as it comes', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const { away, seen, watcher } = await awayWhileItGoesOn(processes);
@@ -341,7 +341,7 @@ test('sends a listener the events after a number, and then each as it comes', as
 
 test('keeps a process going while its listener is away', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const { away, seen } = await awayWhileItGoesOn(processes);
@@ -353,9 +353,9 @@ test('keeps a process going while its listener is away', async (t) => {
   assert.deepEqual(rest, [{ echo: 'one' }, { echo: 'two' }, { bye: true }]);
 });
 
-test('turns down attaching after an event the process hasn’t had', async (t) => {
+test('rejects attaching after an event the process hasn’t had', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const { away, watcher } = await awayWhileItGoesOn(processes);
@@ -365,7 +365,7 @@ test('turns down attaching after an event the process hasn’t had', async (t) =
   assert.throws(attach, Refusal);
 });
 
-test('turns down an input that comes before the one it follows', (t) => {
+test('rejects an input that comes before the one it follows', (t) => {
   // Given
   const { processes } = typing(t);
   processes.write('typing', 1, 'a\n');
@@ -377,7 +377,7 @@ test('turns down an input that comes before the one it follows', (t) => {
   assert.throws(write, /came before input 2/);
 });
 
-test('turns down an input once the app has ended the input', (t) => {
+test('rejects an input once the app has ended the input', (t) => {
   // Given
   const { processes } = typed(t);
 
@@ -396,13 +396,13 @@ test('writes each input once, however often it comes, and in order', async (t) =
   processes.write('typing', 1, 'a\n');
   // Sent again, as the app sends what it isn't sure arrived.
   processes.write('typing', 1, 'a\n');
-  // Turned down, as it comes before input 2, and so never written.
-  ignoringRefusal(() => processes.write('typing', 3, 'c\n'));
+  // Rejected, as it comes before input 2, and so never written.
+  ignoringRejection(() => processes.write('typing', 3, 'c\n'));
   processes.write('typing', 2, 'b\n');
   processes.end('typing', 3);
   processes.end('typing', 3);
-  // Turned down, as the input has ended.
-  ignoringRefusal(() => processes.write('typing', 4, 'd\n'));
+  // Rejected, as the input has ended.
+  ignoringRejection(() => processes.write('typing', 4, 'd\n'));
   await listener.until(Testing.ended);
   // After the line that says how it was started.
   const [, ...rest] = Testing.printed(listener.events);
@@ -411,7 +411,7 @@ test('writes each input once, however often it comes, and in order', async (t) =
   assert.deepEqual(rest, [{ echo: 'a' }, { echo: 'b' }, { bye: true }]);
 });
 
-test('turns down an input once the process has ended', async (t) => {
+test('rejects an input once the process has ended', async (t) => {
   // Given
   const { processes, listener } = typed(t);
 
@@ -423,7 +423,7 @@ test('turns down an input once the process has ended', async (t) => {
   assert.throws(write, /has ended/);
 });
 
-test('passes over an input written already, even once the process has ended', async (t) => {
+test('skips an input written already, even once the process has ended', async (t) => {
   // Given
   const { processes, listener } = typed(t);
 
@@ -435,7 +435,7 @@ test('passes over an input written already, even once the process has ended', as
   assert.doesNotThrow(write);
 });
 
-test('passes on what claude writes to its errors', async (t) => {
+test('passes on what claude writes to stderr', async (t) => {
   // Given
   const listener = exiting(t);
 
@@ -473,7 +473,7 @@ test('says the signal that ended a process', async (t) => {
   assert.ok(exit?.type === 'exit' && exit.signal === 'SIGTERM', JSON.stringify(exit));
 });
 
-test('turns down killing a process that has ended', async (t) => {
+test('rejects killing a process that has ended', async (t) => {
   // Given
   const { processes, listener } = toKill(t);
 
@@ -489,7 +489,7 @@ test('turns down killing a process that has ended', async (t) => {
 
 test('says when claude can’t start', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t, { command: 'no-such-claude-anywhere', commandArgs: [] });
+  const { processes } = mockClaudeProcesses(t, { command: 'no-such-claude-anywhere', commandArgs: [] });
   const listener = new RecordingListener();
 
   // When
@@ -507,22 +507,22 @@ test('says when claude can’t start', async (t) => {
   assert.deepEqual(listener.events, expected);
 });
 
-test('turns down a name it can’t use', (t) => {
+test('rejects a name it can’t use', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const cwd = Testing.tempFolder();
   const names = ['', '../up', 'a/b', '.hidden', 'x'.repeat(129)];
 
   // When
-  const refused = names.filter((name) => Testing.failsWith(() => processes.start(name, [], cwd, new RecordingListener()), Refusal));
+  const rejected = names.filter((name) => Testing.failsWith(() => processes.start(name, [], cwd, new RecordingListener()), Refusal));
 
   // Then
-  assert.deepEqual(refused, names);
+  assert.deepEqual(rejected, names);
 });
 
-test('turns down a name it has already', (t) => {
+test('rejects a name that’s already in use', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const cwd = Testing.tempFolder();
   processes.start('taken', [], cwd, new RecordingListener());
 
@@ -533,9 +533,9 @@ test('turns down a name it has already', (t) => {
   assert.throws(start, /already/);
 });
 
-test('turns down a folder that isn’t there', (t) => {
+test('rejects a folder that isn’t there', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const missing = path.join(Testing.tempFolder(), 'missing');
 
   // When
@@ -545,9 +545,9 @@ test('turns down a folder that isn’t there', (t) => {
   assert.throws(start, /no folder/);
 });
 
-test('turns down a folder’s path that isn’t absolute', (t) => {
+test('rejects a folder’s path that isn’t absolute', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const start = () => processes.start('relative', [], 'workspace', new RecordingListener());
@@ -556,9 +556,9 @@ test('turns down a folder’s path that isn’t absolute', (t) => {
   assert.throws(start, /no folder/);
 });
 
-test('turns down writing to a process it doesn’t know', (t) => {
+test('rejects writing to a process it doesn’t know', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
 
   // When
   const write = () => processes.write('unknown', 1, 'hi\n');
@@ -577,7 +577,7 @@ test('knows the processes from before the server stopped, and which it lost', as
 
   // Then
   const expected = [
-    { process: 'cut-short', args: ['-p'], cwd, startedAt: '2026-12-01T10:00:00.000Z', seq: 2, input: 0, running: false, exit: { code: null, signal: null, lost: true } },
+    { process: 'lost', args: ['-p'], cwd, startedAt: '2026-12-01T10:00:00.000Z', seq: 2, input: 0, running: false, exit: { code: null, signal: null, lost: true } },
     { process: 'finished', args: [], cwd: finishedCwd, startedAt: listed[1]?.startedAt, seq: listener.events.length, input: 0, running: false, exit: { code: 0, signal: null } },
   ];
   assert.deepEqual(listed, expected);
@@ -590,24 +590,24 @@ test('catches a listener up on a process it lost, to its end', async (t) => {
 
   // When
   await listener.until(Testing.ended);
-  restartedIn(dataDir).attach('cut-short', 0, catchingUp).follow();
+  restartedIn(dataDir).attach('lost', 0, catchingUp).follow();
 
   // Then
   const expected = [
-    { process: 'cut-short', seq: 1, type: 'stdout', data: 'hi\n' },
-    { process: 'cut-short', seq: 2, type: 'exit', code: null, signal: null, lost: true },
+    { process: 'lost', seq: 1, type: 'stdout', data: 'hi\n' },
+    { process: 'lost', seq: 2, type: 'exit', code: null, signal: null, lost: true },
   ];
   assert.deepEqual(catchingUp.events, expected);
 });
 
-test('turns down input to a process it lost', async (t) => {
+test('rejects input to a process it lost', async (t) => {
   // Given
   const { dataDir, listener } = killedServersData(t);
 
   // When
   await listener.until(Testing.ended);
   const again = restartedIn(dataDir);
-  const write = () => again.write('cut-short', 1, 'hi\n');
+  const write = () => again.write('lost', 1, 'hi\n');
 
   // Then
   assert.throws(write, /has ended/);
@@ -615,7 +615,7 @@ test('turns down input to a process it lost', async (t) => {
 
 test('won’t forget a process that runs', (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   processes.start('done', [], Testing.tempFolder(), new RecordingListener());
 
   // When
@@ -681,7 +681,7 @@ test('numbers the events of a process from 1 when its name is used again', async
 
 test('ends every process as the server stops, and records how', async (t) => {
   // Given
-  const { processes } = fakeProcesses(t);
+  const { processes } = mockClaudeProcesses(t);
   const one = new RecordingListener();
   const two = new RecordingListener();
   processes.start('one', [], Testing.tempFolder(), one);

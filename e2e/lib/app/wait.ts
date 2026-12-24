@@ -5,11 +5,11 @@ import type { AppProcess } from './app-process/appProcess.ts';
 // the wait is for has come about, and nothing (undefined, false or null) until then.
 export type Check<T> = () => Promise<T | undefined | false | null>;
 
-// A wait for something to come about, such as an element to show on the page: it checks
-// for it every so often until it's found, and gives up after a while, a minute unless
-// it's given another, saying what it was waiting for, or at once if the app it's waiting
-// on quits. A check that throws counts as nothing found yet, such as a refused connection
-// while the app starts, and the last such error comes with the message when it gives up.
+// A wait for something to come about, such as an element to show on the page: it polls
+// for it until it's found, and times out after a minute, unless it's given another limit,
+// saying what it was waiting for, or fails at once if the app it's waiting on quits. A
+// check that throws counts as nothing found yet, such as a refused connection while the
+// app starts, and the last such error comes with the message when it times out.
 export class Wait {
   private static readonly LIMIT = 60_000;
 
@@ -25,7 +25,7 @@ export class Wait {
 
   // Calls check every interval ms until it finds something, and resolves with that. what
   // says what it waits for, as in "the page to stop changing", for the message when it
-  // gives up, after limit ms, or as soon as app, the app it's waiting on, has quit.
+  // fails: after limit ms, or as soon as app, the app it's waiting on, has quit.
   static async until<T>(what: string, check: Check<T>, { interval = 500, app, limit = Wait.LIMIT }: { interval?: number; app?: AppProcess; limit?: number } = {}) {
     const wait = new Wait(what, limit);
     while (wait.hasTimeLeft()) {
@@ -35,7 +35,7 @@ export class Wait {
       if (found) return wait.done(found);
       await sleep(interval);
     }
-    throw wait.gaveUp();
+    throw wait.timedOut();
   }
 
   private hasTimeLeft() {
@@ -61,10 +61,10 @@ export class Wait {
     return found;
   }
 
-  // The error a wait that has given up fails with: what it waited for and how long, and
+  // The error a wait that has timed out fails with: what it waited for and how long, and
   // the last error its check threw.
-  private gaveUp() {
+  private timedOut() {
     const reason = this.lastError instanceof Error ? ` The last error: ${this.lastError.message}` : '';
-    return new Error(`Gave up waiting for ${this.what} after ${(this.deadline - this.started) / 1000} seconds.${reason}`);
+    return new Error(`Timed out waiting for ${this.what} after ${(this.deadline - this.started) / 1000} seconds.${reason}`);
   }
 }

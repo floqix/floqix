@@ -32,7 +32,7 @@ export class SectionFold {
 
   // The fold of section, for the section that calls it, made once for it, folded or not
   // as it was left when the app last closed, which draws the section again each time it
-  // folds or opens. It opens when one of its rows, its sessions (rows, by their numbers),
+  // folds or opens. It opens when one of its rows, its sessions (rows, by their IDs),
   // is selected (selectedId) while it's folded.
   static useSectionFold(section: Section, rows: { id: number }[], selectedId: number | null) {
     const made = useRef<SectionFold | null>(null);

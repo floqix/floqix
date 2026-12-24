@@ -22,7 +22,7 @@ const LOOKS = {
 // such as "Status of T-3: To do".
 //
 // The menu is the app's (see menuStyles): white, from 176 to 320px wide, lined up with the
-// button's left end, 4px under it, a name too long for it cut short with an ellipsis.
+// button's left end, 4px under it, a name too long for it truncated with an ellipsis.
 interface FieldMenuProps<V> {
   label: string;
   value: V | undefined;
@@ -33,7 +33,7 @@ interface FieldMenuProps<V> {
 }
 
 export function FieldMenu<V>({ label, value, options, look, onChange, children }: FieldMenuProps<V>) {
-  // Radix hands back the picked row's place in options, as text.
+  // Radix hands back the picked row's index in options, as text.
   function handleValueChange(picked: string) {
     const option = options[Number(picked)];
     if (option) onChange(option.value);

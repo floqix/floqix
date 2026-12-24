@@ -59,7 +59,7 @@ test('finds the same next line however often it’s asked whether there is one',
   assert.equal(end, 2);
 });
 
-test('turns down asking where a line ends after the last', (t) => {
+test('throws when asked where a line ends after the last', (t) => {
   // Given
   const lines = linesOf(t, 'a\n');
   lines.nextLineEnd();

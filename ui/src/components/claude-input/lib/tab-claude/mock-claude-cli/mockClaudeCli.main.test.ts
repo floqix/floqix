@@ -1,4 +1,4 @@
-// Tests for the stand-in for claude that each chat works with in an app started with
+// Tests for the mock claude that each chat works with in an app started with
 // --mock-claude (mockClaudeCli.main.ts). npm test runs them. They move its clock on by
 // hand (t.mock.timers), so a turn takes no time at all. What it does a moment later, as
 // claude would (setImmediate), happens for real once a test lets it (see settle):
@@ -480,7 +480,7 @@ test("while Claude isn't signed in, each message is told so, and once it is, the
   ]);
 });
 
-// A turn that answers at 2000, then has the stand-in exit with code 1 at 3000, as claude
+// A turn that answers at 2000, then has the mock exit with code 1 at 3000, as claude
 // does when it fails, before a reply at 4000 that never comes.
 const FAILING: MockMessage[] = [
   ...saying('Started the dev server.', 2000),

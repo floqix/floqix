@@ -8,20 +8,21 @@ import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 
 // Asks before going back from the version running (running) to an earlier one (release),
 // open while open is set: "Go back to Floqix 1.3.0?", with the version you have and the
-// day the earlier one came out under it. Then what going back does: Go back (UpdateButton)
-// downloads the earlier version, which Restart to update then puts in place of the one
-// you have, where this copy installs a version itself (see AppUpdates), or else opens its
-// release on GitHub, to download its installer there, which puts it in place as it
-// installs; your sessions and projects stay, as installing leaves the app's data alone;
-// and the update banner won't offer the version you left again, only a newer one. Under
-// that, Report a problem in the version you left, which opens a new issue on GitHub with
-// the version and system filled in, as the Updates tab's Report a problem does (see
-// EarlyDevelopment), once the main process has given the link. Go back also calls
-// onGoBack and closes it; Cancel, the ✕ and Escape close it through onOpenChange(false).
+// day the earlier one was released under it. Then what going back does: Go back
+// (UpdateButton) downloads the earlier version, which Restart to update then puts in
+// place of the one you have, where this copy installs a version itself (see AppUpdates),
+// or else opens its release on GitHub, to download its installer there, which puts it in
+// place as it installs; your sessions and projects stay, as installing leaves the app's
+// data alone; and the update banner won't offer the version you left again, only a newer
+// one. Under that, Report a problem in the version you left, which opens a new issue on
+// GitHub with the version and operating system filled in, as the Updates tab's Report a
+// problem does (see EarlyDevelopment), once the main process has given the link. Go back
+// also calls onGoBack and closes it; Cancel, the ✕ and Escape close it through
+// onOpenChange(false).
 //
-// Its look is the app's popup (Dialog) at its narrower size, with its buttons at the foot
-// as What's new has them, Go back the main one: what going back does as three lines of
-// 13px near-black, each after a 14px grey icon, and the link in 13px.
+// Its look is the app's dialog (Dialog) at its narrower size, with its buttons at the
+// foot as What's new has them, Go back the main one: what going back does as three lines
+// of 13px near-black, each after a 14px grey icon, and the link in 13px.
 interface GoBackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,7 +36,7 @@ export function GoBackDialog({ open, onOpenChange, release, running, onGoBack }:
   const published = new Date(release.publishedAt);
   const description = Number.isNaN(published.getTime())
     ? `You have ${running}.`
-    : `You have ${running}. ${version} came out on ${published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+    : `You have ${running}. ${version} was released on ${published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
   const newIssueLink = EarlyDevelopment.useNewIssueLink();
   const inPlace = AppUpdates.useAppUpdates().installsInPlace(release);
 

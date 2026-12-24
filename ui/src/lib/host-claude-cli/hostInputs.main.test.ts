@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostInputs } from './hostInputs.main.ts';
 
-test('numbers each input from 1, in the order it was written, the end of them too', () => {
+test('gives each input a sequence number, from 1 in the order it was written, the end of them too', () => {
   // Given
   const inputs = new HostInputs();
   inputs.addData('hello\n');

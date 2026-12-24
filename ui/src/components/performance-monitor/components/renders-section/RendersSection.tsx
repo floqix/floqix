@@ -24,7 +24,7 @@ export function RendersSection({ measures, devServer, partName }: RendersSection
     { header: 'Part', cell: (part) => partName(part.id) },
     { header: 'Renders', width: 80, cell: (part) => PerformanceStats.formatCount(part.count) },
     { header: 'Time', width: 80, cell: (part) => <span className="font-medium">{PerformanceStats.formatMs(part.ms)}</span> },
-    { header: 'Each', width: 72, cell: (part) => PerformanceStats.formatMs(part.ms / part.count) },
+    { header: 'Average', width: 80, cell: (part) => PerformanceStats.formatMs(part.ms / part.count) },
     { header: 'Slowest', width: 80, cell: (part) => PerformanceStats.formatMs(part.slowest) },
   ];
 

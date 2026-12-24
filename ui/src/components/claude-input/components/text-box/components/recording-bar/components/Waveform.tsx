@@ -9,7 +9,7 @@ interface WaveformProps {
 }
 
 export function Waveform({ dictation }: WaveformProps) {
-  const isDone = dictation.phase() === 'writing' || dictation.phase() === 'stuck';
+  const isDone = dictation.phase() === 'transcribing' || dictation.phase() === 'stuck';
   const canvasRef = WaveformDrawing.useWaveformDrawing(() => dictation.levels(), !isDone);
 
   return (

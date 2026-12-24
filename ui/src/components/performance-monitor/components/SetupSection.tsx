@@ -10,25 +10,25 @@ import { FigureFormat } from '@/lib/figureFormat';
 const SWITCHES: Record<string, string> = {
   'enable-logging': "--enable-logging copies the page's console to the terminal.",
   'remote-debugging-port': '--remote-debugging-port lets another program drive the page.',
-  inspect: '--inspect lets a debugger into the main process.',
-  'disable-gpu': '--disable-gpu draws the page without the GPU.',
-  'disable-gpu-compositing': '--disable-gpu-compositing puts the page together without the GPU.',
+  inspect: '--inspect lets a debugger attach to the main process.',
+  'disable-gpu': '--disable-gpu renders the page without the GPU.',
+  'disable-gpu-compositing': '--disable-gpu-compositing composites the page without the GPU.',
   'js-flags': '--js-flags changes how V8 runs JavaScript.',
 };
 
 // The Setup section of the Performance page: how the app runs, as of the latest reading
 // (latest), with what of that costs it speed in orange or red: whether its page comes
 // from the dev server, which runs React's slower development build; whether DevTools are
-// open; whether the GPU draws the page; the switches it was started with that cost
-// speed; whether it runs hidden; the window's size and scale; the computer; the
+// open; whether the GPU renders the page; the switches it was started with that cost
+// speed; whether it runs hidden; the window's size and scale; the system; the
 // versions of what it's built on; and how long it has run.
 interface SetupSectionProps {
   latest: PerformanceReading;
 }
 
 export function SetupSection({ latest }: SetupSectionProps) {
-  const { setup, computer } = latest;
-  const software = PerformanceStats.softwareDrawing(setup.gpu, setup.hardwareAcceleration);
+  const { setup, system } = latest;
+  const software = PerformanceStats.softwareRendering(setup.gpu, setup.hardwareAcceleration);
   const scale = FigureFormat.percent(100 * window.devicePixelRatio);
   return (
     <MonitorSection title="Setup" description="How the app runs, and what of that costs it speed.">
@@ -51,11 +51,11 @@ export function SetupSection({ latest }: SetupSectionProps) {
         {setup.devTools ? 'Open' : 'Closed'}
       </MonitorRow>
       <MonitorRow
-        label="Drawing"
-        detail={software ? `Drawn in software: ${software.join(', ')}. Without the GPU, the CPU draws every frame.` : undefined}
-        tone={MonitorTones.drawing(software)}
+        label="Hardware acceleration"
+        detail={software ? `Rendered in software: ${software.join(', ')}. Without the GPU, the CPU draws every frame.` : undefined}
+        tone={MonitorTones.hardwareAcceleration(software)}
       >
-        {software ? 'In software' : 'On the GPU'}
+        {software ? 'Off' : 'On'}
       </MonitorRow>
       {setup.switches.length > 0 && (
         <MonitorRow
@@ -75,13 +75,13 @@ export function SetupSection({ latest }: SetupSectionProps) {
       <MonitorRow label="Window" detail={setup.zoom !== 1 ? `Zoomed to ${FigureFormat.percent(100 * setup.zoom)}.` : undefined}>
         {window.innerWidth} × {window.innerHeight} at {scale}
       </MonitorRow>
-      <MonitorRow label="This computer" detail={computer.model || undefined}>
-        {computer.cores} cores, {FigureFormat.bytes(computer.memory)}, {FigureFormat.bytes(computer.freeMemory)} free
+      <MonitorRow label="System" detail={system.model || undefined}>
+        {system.cores} cores, {FigureFormat.bytes(system.memory)}, {FigureFormat.bytes(system.freeMemory)} free
       </MonitorRow>
       <MonitorRow label="Versions">
         Electron {setup.versions.electron} · Chromium {setup.versions.chrome.split('.')[0]} · Node {setup.versions.node}
       </MonitorRow>
-      <MonitorRow label="Running for">{PerformanceStats.formatSeconds(setup.uptime)}</MonitorRow>
+      <MonitorRow label="Uptime">{PerformanceStats.formatSeconds(setup.uptime)}</MonitorRow>
     </MonitorSection>
   );
 }

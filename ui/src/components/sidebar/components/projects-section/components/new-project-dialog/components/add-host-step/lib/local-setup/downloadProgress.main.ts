@@ -41,7 +41,7 @@ export class DownloadProgress {
     return this.sumOf((layer) => layer.size);
   }
 
-  // Whether every layer has come, so that all Docker has left to do is unpack them.
+  // Whether every layer has come, so that all Docker has left to do is extract them.
   isWhole() {
     return this.layers.size > 0 && [...this.layers.values()].every((layer) => layer.whole);
   }

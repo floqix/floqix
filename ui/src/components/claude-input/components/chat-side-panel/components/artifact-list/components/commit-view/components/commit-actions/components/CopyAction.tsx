@@ -9,7 +9,7 @@ import { IconButton } from '@/components/common/IconButton';
 // it copies (text), asked for as you click, as git may not have given it yet. A copy that
 // worked swaps the icon for a green check for 1.4s, as a CopyButton's does; one that
 // didn't says nothing, rather than claim a copy that didn't happen. While there's nothing
-// to copy, unavailable says why: it's greyed out, and its tooltip says why after its name.
+// to copy, unavailable says why: it's disabled, and its tooltip says why after its name.
 //
 // Its look is the app's quiet 24px icon button (see IconButton), with a 14px icon.
 interface CopyActionProps {

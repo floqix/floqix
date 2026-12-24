@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import type { SessionHardwareReading } from '@/lib/bridge';
+import type { SessionResourceUsage } from '@/lib/bridge';
 
 // What the Performance tab shows of a session, read from the main process while the tab
 // shows (see ChatPerformance.main.ts).
@@ -14,7 +14,7 @@ export class SessionReadings {
   // be measured. It reads while shown says the tab shows, and starts over each time the
   // tab shows again, so figures from before never pass for what's so now.
   static useSessionReading(tabId: number, shown: boolean) {
-    const [reading, setReading] = useState<SessionHardwareReading | null>();
+    const [reading, setReading] = useState<SessionResourceUsage | null>();
     // As the tab shows, before it's painted, so the figures from before don't flash up.
     useLayoutEffect(() => {
       if (!shown) return;
@@ -27,7 +27,7 @@ export class SessionReadings {
   // Reads the session now and INTERVAL_MS after each reading, each of which goes to
   // onReading, until the function this gives is called, after which a reading under way is
   // passed over.
-  private static readEveryInterval(tabId: number, onReading: (reading: SessionHardwareReading | null) => void) {
+  private static readEveryInterval(tabId: number, onReading: (reading: SessionResourceUsage | null) => void) {
     let open = true;
     let timer: number | undefined;
     const read = async () => {

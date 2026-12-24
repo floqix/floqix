@@ -1,10 +1,10 @@
 // A page a preview shows, made ready for its frame (see PreviewFrame): with a content
 // security policy put first, which lets the page load what it takes from the web, such
-// as a script or a font from a CDN, but nothing from this computer or from the app, as a
-// path in it to a file beside it would otherwise lead into the app's own files, and lets
-// no form send what it holds anywhere.
+// as a script or a font from a CDN, but nothing from the local machine or from the app,
+// as a path in it to a file beside it would otherwise lead into the app's own files, and
+// lets no form send what it holds anywhere.
 export class PreviewDocument {
-  // What the page may load, and from where: scripts, styles, pictures, fonts, sound and
+  // What the page may load, and from where: scripts, styles, images, fonts, sound and
   // video, and other pages in frames, from the web or written into the page, and what it
   // asks the web for, from the web; and nothing else.
   private static readonly POLICY = [

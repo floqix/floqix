@@ -98,7 +98,7 @@ export const TimelineStep = memo(function TimelineStep({
 // "Read notes.txt (lines 1-20)". It's set as a step's row in the conversation sets one
 // (see StepRow), as the user asked: 12px text on a 20px row, the tool's name in the
 // chat's grey and what it acted on a little darker, with any note after it in the grey.
-// Up to two lines, then cut short.
+// Up to two lines, then truncated.
 interface TitleProps {
   step: ToolStep;
 }
@@ -176,8 +176,8 @@ function writeSummary(step: ToolStep) {
 // subagent's prompt for the call that started it, and why it failed if it did, but not
 // what it answered, which Claude's reply passes on; a command with what it printed; a
 // read alone; a search with how much it found, which opens onto what it found; a
-// fetched page with where from; a write with what it did and its diff (see Diff); the
-// plan's todos; and any other tool with what it was given and answered. Why a call
+// fetched page with where from; a write with what it did and its diff (see Diff);
+// Claude's todos; and any other tool with what it was given and answered. Why a call
 // failed shows in the box when nothing else says it.
 interface BodyProps {
   step: ToolStep;
@@ -282,10 +282,10 @@ function OutputLine({ children, output }: OutputLineProps) {
   );
 }
 
-// The plan Claude keeps (todos: { content, status }), as the extension lists it: each
-// item in 12px text beside a 12px box, 4px apart, with 8px above and below. A done item
-// has a tick in its box, and it and its words are faded, its words struck through; the
-// item under way has a star in its box.
+// Claude's todos (todos: { content, status }), as the extension lists them: each item in
+// 12px text beside a 12px box, 4px apart, with 8px above and below. A done item has a
+// tick in its box, and it and its words are faded, its words struck through; the one in
+// progress has a star in its box.
 interface TodoListProps {
   // The list Claude gave TodoWrite, as it came from claude, so it's checked to be one.
   todos: unknown;
@@ -310,7 +310,7 @@ function TodoList({ todos }: TodoListProps) {
             </span>
             <span className={`min-w-0 flex-1 break-words ${done ? `line-through opacity-70 ${MUTED}` : ''}`}>
               {todo.content}
-              {done || underway ? <span className="sr-only">{done ? ' (done)' : ' (under way)'}</span> : null}
+              {done || underway ? <span className="sr-only">{done ? ' (done)' : ' (in progress)'}</span> : null}
             </span>
           </li>
         );

@@ -1,4 +1,4 @@
-// Tests for putting the files Claude changed back as they were (rewindFiles.main.ts).
+// Tests for restoring the files Claude changed (rewindFiles.main.ts).
 // npm test runs them.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -42,12 +42,12 @@ test("claude's answer says why no file can change", () => {
   // Then
   assert.deepEqual(rewinds, [
     { error: 'No file checkpoint found for this message.' },
-    { error: "Claude couldn't put the files back." },
-    { error: "Claude couldn't put the files back." },
+    { error: "Claude couldn't restore the files." },
+    { error: "Claude couldn't restore the files." },
   ]);
 });
 
-test("the confirmation names a file by its path from the session's folder, or by its whole path elsewhere", () => {
+test("the confirmation names a file by its path from the session's folder, or by its absolute path elsewhere", () => {
   // Given
   const folder = path.resolve('project');
   const outside = path.resolve('elsewhere', 'notes.md');
@@ -61,7 +61,7 @@ test("the confirmation names a file by its path from the session's folder, or by
   assert.deepEqual(previews, [{ files: [path.join('src', 'a.ts'), '..name.txt', outside, beside] }, { files: [] }]);
 });
 
-test("the confirmation says why no file can be put back, in words that follow \"Files can't be restored: \"", () => {
+test("the confirmation says why no file can be restored, in words that follow \"Files can't be restored: \"", () => {
   // Given
   const folder = path.resolve('project');
   const errors = ['No file checkpoint found for this message.', 'File rewinding is not enabled.', 'Something else.'];
@@ -71,7 +71,7 @@ test("the confirmation says why no file can be put back, in words that follow \"
 
   // Then
   assert.deepEqual(previews, [
-    { unavailable: 'the agent kept no copy of them from before this exchange' },
+    { unavailable: 'Claude Code kept no checkpoint of them from before this turn' },
     { unavailable: "file checkpointing is turned off in Claude Code's settings" },
     { unavailable: 'Something else.' },
   ]);
@@ -91,7 +91,7 @@ test('nothing goes to claude but IDs', async () => {
 // Started as a rollback starts it, on a session that isn't there, claude looks for the
 // session, which it does without calling the model, and says it isn't there. Skipped
 // where claude isn't installed.
-test('a session that is not there can have no files put back', { timeout: 90_000 }, async (t) => {
+test('a session that is not there can have no files restored', { timeout: 90_000 }, async (t) => {
   // Given
   if (!(await claudeIsInstalled())) {
     t.skip('claude is not installed');

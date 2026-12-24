@@ -2,7 +2,7 @@ import type { Tab, Task } from '../../../../lib/bridge.ts';
 
 // What happens in a session that can move the status of the task it works on (see
 // TaskProgress): Claude is asked to pick the task up (picked-up), or you stop the session
-// while it waits its turn to be asked (stopped-waiting; see SessionLine); you send it a
+// while it waits its turn to be asked (stopped-waiting; see ConcurrencyLimit); you send it a
 // message, or one goes again once Claude is signed in on its host (message); it's at work,
 // as once you've answered what it asked, or as it goes on by itself (working); it waits on
 // you to allow something or to answer its questions (asking); it's done, and waits for you

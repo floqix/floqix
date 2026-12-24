@@ -3,7 +3,7 @@
 // Add a container (AddHostStep), all by itself, as nothing in it is yours to do but having
 // Docker running: it finds Docker, waiting for it while it isn't there; connects to the
 // container when it's running, and starts it when it's stopped; and when there's none,
-// downloads its image and makes it. It tells how far it has got as it goes
+// downloads its image and creates it. It tells how far it has got as it goes
 // (LocalSetupState), and ends once the container has answered, or once something keeps it
 // from going on.
 import type { HostProblem, LocalSetupState } from '../../../../../../../../../../lib/bridge.ts';
@@ -33,12 +33,12 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
 
   // How often it says how much of the image has come, in ms, and how long it waits before it
   // says how big the image is, as Docker gives the sizes of its layers over the first
-  // moment, and a bar that filled and then emptied would look broken.
+  // moment, and a progress bar that filled and then emptied would look broken.
   private static readonly PROGRESS_MS = 250;
   private static readonly SIZE_KNOWN_MS = 1000;
 
-  // How long a container that's running has to answer, in ms, and how long it waits between
-  // tries: one that has just started takes a moment to accept connections.
+  // How long a container that's running has to answer, in ms, and how long it waits
+  // between attempts: one that has just started takes a moment to accept connections.
   private static readonly ANSWER_MS = 30_000;
   private static readonly RETRY_MS = 500;
 
@@ -54,7 +54,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
 
   protected async setUp() {
     const container = await this.find();
-    if (container === 'missing') await this.make();
+    if (container === 'missing') await this.create();
     if (container === 'stopped') await this.startAgain();
     await this.connect();
     this.say({ step: 'connected', reach: HostLine.LOCAL_MACHINE, ...this.downloaded });
@@ -78,9 +78,9 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
     }
   }
 
-  // Downloads the container's image, and makes the container from it. When the image doesn't
-  // come, one that's here already does, so it tries that before it gives up.
-  private async make() {
+  // Downloads the container's image, and creates the container from it. When the image
+  // doesn't come, one that's here already does, so it tries that before it gives up.
+  private async create() {
     const undownloaded = await this.download();
     this.signal().throwIfAborted();
     if (!undownloaded) this.say({ step: 'start', ...this.downloaded });
@@ -114,7 +114,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
 
   private sayProgress(progress: DownloadProgress) {
     const size = LocalSetup.sizeOf(progress);
-    if (progress.isWhole()) this.say({ step: 'unpack', ...size });
+    if (progress.isWhole()) this.say({ step: 'extract', ...size });
     else this.say({ step: 'download', received: progress.received(), ...size });
   }
 

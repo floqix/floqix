@@ -4,7 +4,7 @@
 // shown on its own with its diff open, never folded away, as the Claude Code extension
 // for VS Code shows a change, as the user asked; and, as the user asked, the file named
 // by its path, wrapped onto more lines at any character, as that extension wraps a
-// path, rather than by its name alone, cut short.
+// path, rather than by its name alone, truncated.
 
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';
@@ -18,7 +18,7 @@ const MUTED = 'text-chat-muted';
 const GREEN = 'text-success';
 const RED = 'text-destructive';
 
-// A whole path: its folders in the chat's passive grey, 48% of near-black, and the
+// A path: its folders in the chat's passive grey, 48% of near-black, and the
 // file's name at 80%.
 const FOLDERS = 'text-chat-passive';
 const NAME = 'text-path-name';
@@ -31,10 +31,10 @@ const NAME = 'text-path-name';
 // Claude in the middle of it, "stopped" in the grey.
 //
 // The file is named by its path from the folder Claude works in (cwd), such as
-// src\notes.txt, or by its whole path when it's anywhere else, as the user asked. A
+// src\notes.txt, or by its absolute path when it's anywhere else, as the user asked. A
 // path too long for the line wraps at any character, as the Claude Code extension for
 // VS Code wraps one, so each line is full and the file's name always shows. The lines
-// it wraps onto start under "Edited", with the mark beside the first.
+// it wraps onto start under "Edited", with the icon beside the first.
 //
 // Under the line is the change itself, open and never folded away, as the Claude Code
 // extension for VS Code shows it, as the user asked, as a diff (see Diff.tsx beside

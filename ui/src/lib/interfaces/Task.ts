@@ -2,8 +2,8 @@
 // Tasks page lists, a row to each (see Sessions): its name, what Claude is to do
 // (description), and the project it's for, by its ID (projectId), or null for none, which
 // leaves it for a session under Sessions; where it stands (status); how much it matters
-// (priority); and when it was made (createdAt, a Date.now() time). The ID it shows, such
-// as T-12, comes from its id.
+// (priority); and when it was created (createdAt, a Date.now() time). The ID it shows,
+// such as T-12, comes from its id.
 //
 // Its status is none until it's given one; to do (todo), which has Claude pick it up in a
 // session of its own (see taskId in Tab); in progress (doing); blocked, when the work can't

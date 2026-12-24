@@ -123,7 +123,7 @@ test('host-server connect says so when there’s no server to reach', async () =
   assert.match(app.errors(), /can't reach the server/);
 });
 
-test('host-server open-link says why the server turned a link down', async (t) => {
+test('host-server open-link says why the server rejected a link', async (t) => {
   // Given
   const where = place();
   await serving(t, where);
@@ -136,7 +136,7 @@ test('host-server open-link says why the server turned a link down', async (t) =
   assert.match(browser.errors(), /There's no process named nobody/);
 });
 
-test('host-server open-link ends with code 1 when the server turned the link down', async (t) => {
+test('host-server open-link exits with code 1 when the server rejected the link', async (t) => {
   // Given
   const where = place();
   await serving(t, where);
@@ -159,7 +159,7 @@ test('host-server ends with code 2 given a command it hasn’t got', async () =>
   assert.equal(code, 2);
 });
 
-test('host-server turns down a command it hasn’t got, saying which it has', async () => {
+test('host-server rejects a command it doesn’t have, saying which it has', async () => {
   // Given
   const where = place();
 

@@ -1,5 +1,5 @@
 // Tests for DockerFrames (dockerFrames.ts), with what docker.test.ts doesn't check through
-// Docker.demux, which reads Docker's output with one: output that Docker cut short.
+// Docker.demux, which reads Docker's output with one: truncated output.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DockerFrames } from './dockerFrames.ts';
@@ -45,7 +45,7 @@ test('reads no frame from what’s left that’s shorter than a frame’s 8 byte
   assert.deepEqual(read, [{ stream: 1, text: 'out' }]);
 });
 
-test('reads what there is of a frame whose text was cut short', () => {
+test('reads what there is of a frame whose text is truncated', () => {
   // Given
   const frames = new DockerFrames(frame(2, 'errors').subarray(0, 11));
 

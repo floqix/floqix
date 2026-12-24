@@ -8,17 +8,16 @@ import { MockHostServer } from '../../../../../../../../../../lib/mock-host-serv
 export class ScriptedDocker {
   readonly asked: string[] = [];
   // What it answers each time the container is looked for: whether it's there, or what
-  // keeps Docker from saying; and each time the app joins it, with what keeps it from
-  // that. The last answer stands for every one after it, and none means the container
-  // answers.
+  // keeps Docker from saying; and what keeps the app from connecting each time it does.
+  // The last answer stands for every one after it, and none means the container answers.
   looks: (ContainerState | Error)[] = ['running'];
-  joins: (Error | null)[] = [null];
+  connectErrors: (Error | null)[] = [null];
   // What it says of the download, and then what it ends with, once it's let to.
   lines: PullLine[] = [];
   pullEnds: Promise<Error | null> = Promise.resolve(null);
-  // What keeps the container from being made, or started again, if anything does.
-  unmade: Error | null = null;
-  unstarted: Error | null = null;
+  // What keeps the container from being created, or started again, if anything does.
+  createError: Error | null = null;
+  startError: Error | null = null;
 
   async find(_signal: AbortSignal) {
     this.asked.push('find');
@@ -37,17 +36,17 @@ export class ScriptedDocker {
 
   async create(_signal: AbortSignal) {
     this.asked.push('create');
-    if (this.unmade) throw this.unmade;
+    if (this.createError) throw this.createError;
   }
 
   async start(_signal: AbortSignal) {
     this.asked.push('start');
-    if (this.unstarted) throw this.unstarted;
+    if (this.startError) throw this.startError;
   }
 
   async connect() {
     this.asked.push('connect');
-    const error = ScriptedDocker.next(this.joins);
+    const error = ScriptedDocker.next(this.connectErrors);
     if (error) throw error;
     return new MockHostServer({ account: new MockAccount(), port: 0 });
   }

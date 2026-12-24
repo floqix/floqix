@@ -1,11 +1,11 @@
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 
-// A popup that asks before something can't be undone, such as deleting a session or a
-// project, while open is set: the question (title) with what follows from it under it in
-// grey (description), anything more it shows (children), such as a list of what changes,
-// then Cancel and a red button (confirmLabel, such as "Delete"). The red button calls
-// onConfirm; Cancel, the ✕, Escape or a click outside close it through
+// A confirmation dialog, which asks before something can't be undone, such as deleting a
+// session or a project, while open is set: the question (title) with what follows from it
+// under it in grey (description), anything more it shows (children), such as a list of
+// what changes, then Cancel and a red button (confirmLabel, such as "Delete"). The red
+// button calls onConfirm; Cancel, the ✕, Escape or a click outside close it through
 // onOpenChange(false), and nothing happens.
 //
 // While busy, as when what it asks about is under way, every button is disabled and it

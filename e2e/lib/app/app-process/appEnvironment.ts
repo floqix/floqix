@@ -5,11 +5,11 @@ import type { AppFolders } from '../../app-folders/appFolders.ts';
 import type { AppOptions } from '../../interfaces/AppOptions.ts';
 
 // The environment the app runs in: the tests' own, with its home and temporary folders in
-// the folders it starts in (see AppFolders), claude out of its reach, and the stand-ins
-// for what differs from one computer and one run to the next loaded into its main
-// process (see standIns.cts), its clock among them.
+// the folders it starts in (see AppFolders), claude out of its reach, and the mocks of
+// what differs from one machine and one run to the next loaded into its main process (see
+// mocks.cts), its clock among them.
 export class AppEnvironment {
-  private static readonly STAND_INS = path.join(import.meta.dirname, '..', '..', 'standIns.cts');
+  private static readonly MOCKS = path.join(import.meta.dirname, '..', '..', 'mocks.cts');
   // The files that are claude, as the app finds it on PATH.
   private static readonly CLAUDE = ['claude', 'claude.exe', 'claude.cmd'];
 
@@ -44,7 +44,7 @@ export class AppEnvironment {
 
   // PATH without the folders that hold claude. The app runs claude when it finds it (see
   // ui/src/components/claude-input/claudeCommand.main.ts), to show the model claude works
-  // with in the text box, which differs from one computer to the next.
+  // with in the text box, which differs from one machine to the next.
   private static pathWithoutClaude() {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
     const name = Object.keys(process.env).find((each) => each.toUpperCase() === 'PATH') ?? 'PATH';
@@ -53,12 +53,12 @@ export class AppEnvironment {
     return { [name]: withoutClaude.join(path.delimiter) };
   }
 
-  // NODE_OPTIONS, with the files the app's main process loads before main.ts: the
-  // stand-ins, and what the coverage needs, when the tests collect it.
+  // NODE_OPTIONS, with the files the app's main process loads before main.ts: the mocks,
+  // and what the coverage needs, when the tests collect it.
   private static nodeOptions() {
     // NODE_OPTIONS takes a path with spaces in double quotes, with each backslash doubled,
     // as JSON.stringify writes it.
-    const required = [AppEnvironment.STAND_INS, ...AppCoverage.requires()].map((file) => `--require ${JSON.stringify(file)}`);
+    const required = [AppEnvironment.MOCKS, ...AppCoverage.requires()].map((file) => `--require ${JSON.stringify(file)}`);
     return [process.env.NODE_OPTIONS ?? '', ...required].join(' ').trim();
   }
 }

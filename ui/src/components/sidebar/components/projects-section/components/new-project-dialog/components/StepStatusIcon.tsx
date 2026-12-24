@@ -2,14 +2,14 @@ import { CheckCircle, Circle, DangerCircle, DangerTriangle, Hand, Spinner } from
 import type { SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
-// The mark beside a step of a setup, or a chapter of one, for where it has got to: an
+// The icon beside a step of a setup, or a chapter of one, for where it has got to: an
 // empty grey circle before it starts; the spinner, turning (LoopAnimation.useSpin), while
 // it runs; a green check once it's done, which pops in from 60% of its size over 200ms,
-// as the sidebar's marks do (StatusMark), or is there at once when the step found what it
-// needed already there; the amber hand of a tab that needs you while it waits on you; an
-// amber triangle when it's done with a warning; and a red circle with ! when it failed.
-// 16px, hidden from screen readers, as the words beside it say where it is. Under reduced
-// motion the check comes at once and the spinner holds still.
+// as the sidebar's indicators do (StatusIndicator), or is there at once when the step
+// found what it needed already there; the amber hand of a tab that needs you while it
+// waits on you; an amber triangle when it's done with a warning; and a red circle with !
+// when it failed. 16px, hidden from screen readers, as the words beside it say where it
+// is. Under reduced motion the check comes at once and the spinner holds still.
 interface StepStatusIconProps {
   state: SetupStepState;
 }

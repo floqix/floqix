@@ -8,7 +8,7 @@ import { ColumnLayout } from './columnLayout.ts';
 // Every column's width in layout.
 const widthsIn = (layout: ColumnLayout) => Object.fromEntries(TaskColumns.ALL.map(({ column }) => [column, layout.widthOf(column)]));
 
-test('each column starts at a width of its own, and the names take what the others leave', () => {
+test('each column has a default width of its own, and the names take what the others leave', () => {
   // Given
   const table = 720;
 
@@ -19,7 +19,7 @@ test('each column starts at a width of its own, and the names take what the othe
   assert.deepEqual(widthsIn(layout), { id: 48, name: 232, project: 96, status: 100, priority: 96, created: 84 });
 });
 
-test('in a table narrower than 42rem, ID and Created step aside', () => {
+test('in a table narrower than 42rem, ID and Created are hidden', () => {
   // Given
   const table = 671.5;
 
@@ -30,7 +30,7 @@ test('in a table narrower than 42rem, ID and Created step aside', () => {
   assert.deepEqual(widthsIn(layout), { id: 0, name: 315, project: 96, status: 100, priority: 96, created: 0 });
 });
 
-test('in a table narrower than 36rem, Status and Priority start with room for their icons alone', () => {
+test('in a table narrower than 36rem, Status and Priority default to room for their icons alone', () => {
   // Given
   const table = 504;
 
@@ -41,7 +41,7 @@ test('in a table narrower than 36rem, Status and Priority start with room for th
   assert.deepEqual(widthsIn(layout), { id: 0, name: 212, project: 96, status: 64, priority: 68, created: 0 });
 });
 
-test('a column is as wide as you chose, but for one that steps aside', () => {
+test("a column is as wide as you chose, but for one that's hidden", () => {
   // Given
   const chosen = { id: 90, project: 150, status: 80 };
 
@@ -162,7 +162,7 @@ test('an edge dragged back to where it was chooses nothing', () => {
   assert.deepEqual(chosen, {});
 });
 
-test('every column shown has another after its edge but the last, and one that steps aside has none', () => {
+test("every column shown has another after its edge but the last, and one that's hidden has none", () => {
   // Given
   const layout = ColumnLayout.fitting(504, {});
 

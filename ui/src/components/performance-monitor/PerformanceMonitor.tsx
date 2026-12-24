@@ -25,20 +25,21 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 // MonitorReadings), what the page measures of itself (see
 // src/services/page-performance/pagePerformance.ts) and what the main process measures
 // (see PerformanceMonitor.main.ts), and shows them in sections, under three tabs across
-// its top, as a task manager has them, each over one stretch of time. A tab's name has a
-// mark after it while a figure it leads with is worth a look (see MonitorTones). It opens
-// on the first:
+// its top, as a task manager has them, each over one stretch of time. A tab's name has an
+// indicator after it while a figure it leads with is worth a look (see MonitorTones). It
+// opens on the first:
 // - Responsiveness, what you felt since the page loaded or you cleared it:
 //   - Typing: how long your keys took to show, and what the time went on.
-//   - Slow frames: the frames that kept the page from answering you, and the code in them.
+//   - Long animation frames: the frames that kept the page from responding to you, and
+//     the code in them.
 //   - React renders: how often each part of the app rendered, under the dev server.
 // - Processes, what the app uses, live:
-//   - CPU: how busy the computer and the app are, in graphs over two minutes.
+//   - CPU: how busy the system and the app are, in graphs over two minutes.
 //   - Processes: the app's processes and each claude it started, each one's CPU and memory.
 //   - Main process: how late it runs, and the messages between it and the page.
 // - Setup, how the app runs, now:
 //   - Setup: how the app runs, such as from the dev server or with DevTools open.
-//   - Page: how many elements, chats and animations the page has, and its memory.
+//   - Page: how many DOM elements, chats and animations the page has, and its memory.
 // What the page measured counts from when it loaded, or from when you clear it, so you
 // can clear it, use the app, such as type in a chat, and come back to see what was slow
 // then. The chats' names come from tabs.
@@ -66,7 +67,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
     figures.clear();
   }
 
-  // A part of the app that React's Profilers time, by its id, named after its tab when
+  // A part of the app that React's Profilers time, by its ID, named after its tab when
   // it's a part of a chat (see PerformanceStats.partName).
   function partName(id: string) {
     return PerformanceStats.partName(id, tabs);
@@ -121,7 +122,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
           </MonitorTabPanel>
           <MonitorTabPanel
             value="processes"
-            line="Live, over the last 2 min: how busy the computer and the app are, each of the app's processes, and the main process, with its messages since Clear."
+            line="Live, over the last 2 min: how busy the system and the app are, each of the app's processes, and the main process, with its messages since Clear."
           >
             <CpuSection readings={readings} slots={MonitorReadings.HISTORY} />
             {latest && <ProcessesSection latest={latest} />}

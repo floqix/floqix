@@ -5,10 +5,10 @@ import { test } from 'node:test';
 import type { ReportedArtifact } from '../../../lib/bridge.ts';
 import { ChatArtifacts } from './chatArtifacts.ts';
 
-// A commit Claude reported, and the pull request it opened after it, at its address.
-const ADDRESS = 'https://github.com/owner/repo/pull/128';
+// A commit Claude reported, and the pull request it opened after it, at its URL.
+const PULL_REQUEST_URL = 'https://github.com/owner/repo/pull/128';
 const FIX: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1', title: 'Fix the redirect', reportedAt: 1_000 };
-const PULL_REQUEST: ReportedArtifact = { kind: 'pull_request', url: ADDRESS, number: 128, reportedAt: 2_000 };
+const PULL_REQUEST: ReportedArtifact = { kind: 'pull_request', url: PULL_REQUEST_URL, number: 128, reportedAt: 2_000 };
 
 // A page Claude wrote for you to look at, in its file, which it previewed after both.
 const PAGE = '/home/me/project/mockups/pricing.html';
@@ -37,7 +37,7 @@ test("a second report of a commit takes the first's place, with what it adds, ke
   assert.deepEqual(artifacts, expected);
 });
 
-test('a commit reported by its hash cut short and then in full is one commit, with the full hash', () => {
+test('a commit reported by its abbreviated hash and then by its full one is one commit, with the full hash', () => {
   // Given
   const full: ReportedArtifact = { kind: 'commit', sha: '3f2a9c1e5b7d4a6f8c0e2b4d6f8a0c2e4b6d8f0a', reportedAt: 5_000 };
 
@@ -59,9 +59,9 @@ test('the same hash in another repository is another commit', () => {
   assert.deepEqual(artifacts, [FIX, elsewhere]);
 });
 
-test("a pull request reported again by its address takes the first's place", () => {
+test("a pull request reported again by its URL takes the first's place", () => {
   // Given
-  const draft: ReportedArtifact = { kind: 'pull_request', url: ADDRESS, draft: true, reportedAt: 6_000 };
+  const draft: ReportedArtifact = { kind: 'pull_request', url: PULL_REQUEST_URL, draft: true, reportedAt: 6_000 };
 
   // When
   const artifacts = ChatArtifacts.withReport([FIX, PULL_REQUEST], draft);
@@ -122,7 +122,7 @@ test('a chat has the previews reported in it by their files, and not others', ()
   assert.deepEqual(held, [true, false]);
 });
 
-test('every report of an artifact has the same key, a commit by its hash cut short, a pull request by its address and a preview by its file', () => {
+test('every report of an artifact has the same key, a commit by its abbreviated hash, a pull request by its URL and a preview by its file', () => {
   // Given
   const reports: ReportedArtifact[] = [
     FIX,
@@ -140,8 +140,8 @@ test('every report of an artifact has the same key, a commit by its hash cut sho
   assert.deepEqual(keys, [
     'commit  3f2a9c1',
     'commit  3f2a9c1',
-    `pull_request ${ADDRESS}`,
-    `pull_request ${ADDRESS}`,
+    `pull_request ${PULL_REQUEST_URL}`,
+    `pull_request ${PULL_REQUEST_URL}`,
     `preview ${PAGE}`,
     `preview ${PAGE}`,
   ]);

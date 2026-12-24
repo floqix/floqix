@@ -5,7 +5,7 @@
 A component's `CLAUDE.md`, or a folder's, says what the user sees and does with it, at a high level and in a few lines. `TextBox`'s says that it's the box you type a message into, which grows with your text up to ten lines and then scrolls. The lower the component, the shorter its notes.
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
-- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission picker, as an agent sees in the code that they're there and reads their own notes for what they do.
+- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission mode picker, as an agent sees in the code that they're there and reads their own notes for what they do.
 - "What goes in CLAUDE.md" in the repository's `ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder
@@ -40,7 +40,7 @@ components/
 - Pages in `src/pages` don't count as parents. A component that a page uses stays at the top of `components/`: as a single file, or as a folder named after it when it has children, a style file, a `.main.ts` file, helpers or services. A design review's demos are the exception: they stay in the review's own folder in `src/pages` (see `pages/CLAUDE.md`).
 - When a second component starts using a child, move the child up to the `components` folder of the closest component whose folder holds both, or to the top of `components/` when none does.
 - `common/` holds general-purpose pieces that aren't about any one part of the app, such as buttons that any part of the app could use (`common/CLAUDE.md` lists them). Put such a piece there even while only one component uses it, laid out by the same rules as above. A button that only makes sense in one place, such as a queued message's Steer, stays with its component.
-- `common/dialog/` holds the dialogs that any part of the app could use, including `Dialog`, the popup every dialog is drawn in. A new general-purpose dialog goes there too, laid out by the same rules as above. A dialog that only makes sense in one place, such as the New project popup (`NewProjectDialog`), stays with its component and is built on `Dialog`.
+- `common/dialog/` holds the dialogs that any part of the app could use, including `Dialog`, which every dialog is built on. A new general-purpose dialog goes there too, laid out by the same rules as above. A dialog that only makes sense in one place, such as the New project dialog (`NewProjectDialog`), stays with its component and is built on `Dialog`.
 - `ui/` belongs to the shadcn/ui CLI (see `ui/CLAUDE.md`), so its components stay where the CLI puts them, with the names it gives them.
 - Keep every file's path, from the repository's root, to 168 characters, as long as the longest one is now. git on Windows refuses a path over 260 characters, and a worktree's own folder can take 90 of them. Where another folder would go past that, leave a small component that only one other uses in that one's file, as `CommandBox` does with its chips and its Copy button.
 
@@ -48,15 +48,15 @@ components/
 
 With its top bar. It shows the chat of the session you're in, and while the Skills page, the Performance page, the Settings page, the Tasks page, a task's page or the page New task opens is open, that page in the chat's place (see `src/components/skills-page/CLAUDE.md`, `src/components/performance-monitor/CLAUDE.md`, `src/components/settings-page/CLAUDE.md`, `src/components/tasks-page/CLAUDE.md`, `src/components/task-page/CLAUDE.md` and NewTaskPage below). Opening a session goes back to its chat. While the latest version of the app isn't the one running, a banner at its top offers it (see `src/components/update-banner/CLAUDE.md`). Above that, an installed copy says Floqix is in early development, until you close that banner (see `src/components/early-development-banner/CLAUDE.md`). Under them, once one of your plan's usage limits is reached, a banner says when it resets (see `src/components/usage-limit-banner/CLAUDE.md`).
 
-- As the user asked, what the panel shows stays put in the window whatever the panels beside it do, the sidebar or a side panel opening, closing or changing width, rather than staying centred in the panel. It sits in `centre-column` (`src/styles/centreColumn.css`), centred on `CENTRE_HOME`, the panel's middle with the sidebar at its starting width and no side panel open, and a panel that reaches into it narrows it from that side rather than moving it. Content added to the panel goes in `centre-column` too, not `mx-auto`, inside an element with `ref={ColumnArea.ref}` (`src/lib/columnArea.ts`).
+- As the user asked, what the panel shows stays put in the window whatever the panels beside it do, the sidebar or a side panel opening, closing or changing width, rather than staying centred in the panel. It sits in `centre-column` (`src/styles/centreColumn.css`), centred on `CENTRE_HOME`, the panel's middle with the sidebar at its default width and no side panel open, and a panel that reaches into it narrows it from that side rather than moving it. Content added to the panel goes in `centre-column` too, not `mx-auto`, inside an element with `ref={ColumnArea.ref}` (`src/lib/columnArea.ts`).
 
 ## NewTaskPage: the page you write a new task on
 
 New task, on the Tasks page, opens it in that page's place: laid out as a task's own page (see `src/components/task-editor/CLAUDE.md`), with the cursor in the name, and ending in Cancel and Create task. There's no task until you press Create task, or Ctrl+Enter (Cmd+Enter on a Mac) anywhere on the page, which takes you back to the Tasks page.
 
-- As the user picked from a design review, a new task has a button that creates it. New task used to make the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
+- As the user picked from a design review, a new task has a button that creates it. New task used to create the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
 - Leave it any other way, such as for a session, and what you wrote is there when New task opens it again, even once the app has restarted. Only Cancel discards it.
-- Create task is never greyed out: without a name, it asks for one, under the name, and puts the cursor there.
+- Create task is never disabled: without a name, it asks for one, under the name, and puts the cursor there.
 
 ## ClaudeSignInPanel: signing Claude in on a host
 
@@ -67,8 +67,8 @@ Signs Claude in on a host without a terminal, as the user asked, as the last ste
 
 ## UpdateButton: the button that takes the app to another version
 
-Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their popups. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
+Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their dialogs. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
 
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
-- While Claude works in a chat, Restart to update asks first, as restarting stops it.
-- Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a stand-in that downloads nothing, to try it (see the `run-floqix` skill).
+- While Claude works in a session, Restart to update asks first, as restarting stops it.
+- Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a mock that downloads nothing, to try it (see the `run-floqix` skill).

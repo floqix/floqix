@@ -1,7 +1,7 @@
 // The host-server command, which a test runs with args in a process of its own (child),
 // serving at a socket and a folder of the test's own (where), as the tests can't have the
-// container's, and with whatever else its environment is to have (more). It keeps what the command prints, to its output and to its errors, for the
-// test to read.
+// container's, and with whatever else its environment is to have (more). It keeps what
+// the command prints, to stdout and to stderr, for the test to read.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
@@ -24,12 +24,12 @@ export class HostServerCommand {
     this.child.stderr.on('data', (chunk: string) => (this.errorText += chunk));
   }
 
-  // What it has printed to its output so far.
+  // What it has printed to stdout so far.
   output() {
     return this.outputText;
   }
 
-  // What it has printed to its errors so far.
+  // What it has printed to stderr so far.
   errors() {
     return this.errorText;
   }

@@ -44,18 +44,18 @@ export class DiffRenderer {
   }
 
   // The HTML of a diff (code, its lines each ending with a line break), or null for an
-  // empty one, which Words then shows as a code block. Each line has its mark in a column
-  // of its own and then its text, an unchanged line without the space that starts it, so
-  // it lines up with the changed lines, as in Diff.
+  // empty one, which Words then shows as a code block. Each line has its indicator, the +
+  // or -, in a column of its own and then its text, an unchanged line without the space
+  // that starts it, so it lines up with the changed lines, as in Diff.
   private static render({ code }: CodeOptions) {
     if (code.trim() === '') return null;
     const lines = code.replace(/\r?\n$/, '').split(/\r?\n/);
     const kinds = DiffRenderer.diffLineKinds(lines);
     const rows = lines.map((line, index) => {
       const kind = kinds[index];
-      const mark = kind === 'add' ? '+' : kind === 'remove' ? '-' : ' ';
+      const indicator = kind === 'add' ? '+' : kind === 'remove' ? '-' : ' ';
       const text = kind === 'context' && !line.startsWith(' ') ? line : line.slice(1);
-      return `<div data-diff-line="${kind}"><span data-diff-mark="" aria-hidden="true">${mark}</span><span data-diff-text="">${DiffRenderer.escapeHtml(text)}</span></div>`;
+      return `<div data-diff-line="${kind}"><span data-diff-indicator="" aria-hidden="true">${indicator}</span><span data-diff-text="">${DiffRenderer.escapeHtml(text)}</span></div>`;
     });
     return `<div data-reply-diff=""><div data-diff-lines="">${rows.join('')}</div></div>`;
   }

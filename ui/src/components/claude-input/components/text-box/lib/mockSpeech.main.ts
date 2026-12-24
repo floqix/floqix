@@ -1,12 +1,12 @@
-// Runs in the main process (see TextBox.main.ts): a stand-in for the speech model, for a
-// copy of the app started with --mock-speech=<words>, as the e2e tests and Claude's checks
-// start it. It hears those words in any sound, and nothing in silence, so what comes from
-// the microphone still counts, and there's no model to download.
+// Runs in the main process (see TextBox.main.ts): a mock speech model, for a copy of the
+// app started with --mock-speech=<words>, as the e2e tests and Claude's checks start it.
+// It hears those words in any sound, and nothing in silence, so what comes from the
+// microphone still counts, and there's no model to download.
 import { app } from 'electron';
 import type { Transcription } from '../../../../../lib/bridge.ts';
 
 export class MockSpeech {
-  // Whether this copy has the stand-in.
+  // Whether this copy has the mock.
   static readonly ON = app.commandLine.hasSwitch('mock-speech');
 
   private static readonly WORDS = app.commandLine.getSwitchValue('mock-speech');

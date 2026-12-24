@@ -1,5 +1,5 @@
 import { CollapseChevron } from '@/components/common/CollapseChevron';
-import { SessionLineWords } from '@/lib/sessionLineWords';
+import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 
 // The row that expands Advanced in a project's settings, and collapses it again (open),
 // through onToggle: the word in 13px semibold near-black, as the labels of the dialog's
@@ -27,7 +27,7 @@ export function AdvancedToggle({ open, limit, onToggle }: AdvancedToggleProps) {
     >
       <CollapseChevron open={open} tone="muted" animated />
       Advanced
-      {!open && limit !== undefined && <span className="ml-auto text-small font-normal text-muted-foreground">Max {SessionLineWords.sessions(limit)}</span>}
+      {!open && limit !== undefined && <span className="ml-auto text-small font-normal text-muted-foreground">Max {ConcurrencyLimitWords.sessions(limit)}</span>}
     </button>
   );
 }

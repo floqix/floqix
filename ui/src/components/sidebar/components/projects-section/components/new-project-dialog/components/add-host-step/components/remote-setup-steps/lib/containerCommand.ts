@@ -9,7 +9,7 @@ export type CommandSystem = 'linux' | 'desktop';
 // you to run there. As the user asked, it's short and the same on each system, with the
 // work in the container's image: it runs host-server setup from the image GitHub publishes
 // (see host/src/setup/setup.ts, at the repository's root), which starts the container
-// there, or recreates it from the newest image, with its volumes, with its SSH server on
+// there, or recreates it from the latest image, with its volumes, with its SSH server on
 // the port given, and authorizes the app's own key on that server, to run the app's connect
 // command alone. setup runs in a container of its own, as root, with Docker's socket, which
 // is all it needs of the host, so nothing on the host's own system changes but its
@@ -40,7 +40,7 @@ export class ContainerCommand {
   // The command for system, which authorizes the app's public key (appKey, as AppKey gives
   // it: "ssh-ed25519 AAAA… floqix-app") with the pairing code (code), and has the
   // container's SSH server on port, which goes in only when it isn't 2222. --pull always
-  // fetches the newest image each time it runs. On Linux, Docker needs sudo, as a user
+  // downloads the latest image each time it runs. On Linux, Docker needs sudo, as a user
   // isn't in the docker group, which would make it root.
   static of(system: CommandSystem, appKey: string, code: string, port: number) {
     const publish = port === ContainerCommand.PORT ? '' : `-e FLOQIX_PORT=${port} `;

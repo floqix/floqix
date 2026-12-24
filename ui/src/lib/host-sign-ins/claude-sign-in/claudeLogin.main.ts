@@ -1,14 +1,14 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: one run of claude's own sign-in on a host, `claude auth login`, which
 // ClaudeSignIn signs Claude in there with. claude opens its page in a browser, which the
-// host server hands the app, and waits there for that browser to come back; and it prints a
-// link to a page that shows a code instead, and takes the code on its input.
+// host server hands the app, and waits there for the page's OAuth callback; and it prints
+// a link to a page that shows a code instead, and takes the code on stdin.
 //
 // So this gives the page for each way of signing in (browserPage and codePage) once claude
-// has given it, writes claude the code (giveCode) or goes back to it for the browser
-// (visit), and says how it came out (outcome). A page that isn't one of Anthropic's ends it
-// (see SignInPage).
-import type { PageAnswer } from '../../../../../host/src/interfaces/PageAnswer.ts';
+// has given it, writes claude the code (giveCode) or takes it the callback (visit), and
+// says how it came out (outcome). A page that isn't one of Anthropic's ends it (see
+// SignInPage).
+import type { PageResponse } from '../../../../../host/src/interfaces/PageResponse.ts';
 import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
 import { SignInPage } from './signInPage.main.ts';
@@ -25,7 +25,7 @@ export class ClaudeLogin {
   private readonly forBrowser = Promise.withResolvers<SignInPage | undefined>();
   private readonly forCode = Promise.withResolvers<SignInPage>();
   private readonly result = Promise.withResolvers<LoginProblem>();
-  // What claude has printed, and the last it said on its errors.
+  // What claude has printed, and the last it said on stderr.
   private printed = '';
   private lastError = '';
   // Called with what claude says is wrong with a code, while it waits for another.
@@ -46,8 +46,9 @@ export class ClaudeLogin {
     this.claude.on('close', (code) => this.result.resolve(code === 0 ? undefined : this.lastError || "Claude's sign-in there ended before it had finished."));
   }
 
-  // The page that sends the browser back to claude, once claude has opened it, or undefined
-  // when none will come, as from a container of before its pages could be opened here.
+  // The page that redirects the browser back to claude, once claude has opened it, or
+  // undefined when none will come, as from a container from before its pages could be
+  // opened here.
   browserPage() {
     return this.forBrowser.promise;
   }
@@ -69,8 +70,9 @@ export class ClaudeLogin {
     this.claude.write(`${code.replace(/\s+/g, '')}\n`);
   }
 
-  // Goes back to claude at url for the browser, and resolves with what it answers.
-  visit(url: string): Promise<PageAnswer> {
+  // Takes claude the page's callback, at url, for the browser, and resolves with its
+  // response.
+  visit(url: string): Promise<PageResponse> {
     return this.claude.visit(url);
   }
 
@@ -96,7 +98,7 @@ export class ClaudeLogin {
     if (link) this.takePage(link, (page) => this.forCode.resolve(page));
   }
 
-  // Takes what claude said on its errors (text): why it couldn't sign you in, as it ends, or
+  // Takes what claude said on stderr (text): why it couldn't sign you in, as it ends, or
   // what's wrong with the code you gave, as it waits for another.
   private readError(text: string) {
     const said = text.trim();

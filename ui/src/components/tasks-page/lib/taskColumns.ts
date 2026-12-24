@@ -17,7 +17,7 @@ export class TaskColumns {
 
   static readonly ALL: { column: SortColumn; label: string }[] = [
     { column: 'id', label: 'ID' },
-    { column: 'name', label: 'Task' },
+    { column: 'name', label: 'Name' },
     { column: 'project', label: 'Project' },
     { column: 'status', label: 'Status' },
     { column: 'priority', label: 'Priority' },

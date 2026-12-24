@@ -1,5 +1,5 @@
-// A slow frame, as pagePerformance.ts measures it (SlowFrame there): when it started, its
-// time in ms, and the code that ran in it.
+// A long animation frame, as pagePerformance.ts measures it (LongAnimationFrame there):
+// when it started, its time in ms, and the code that ran in it.
 export interface Frame {
   at: number;
   ms: number;

@@ -1,5 +1,5 @@
 // How the app's menus look, for Radix's ContextMenu and DropdownMenu alike: a tab's
-// right-click menu (TabMenu), a project's "⋯" menu (ProjectMenu), a task's (TaskMenu),
+// right-click menu (TabMenu), a project's "⋮" menu (ProjectMenu), a task's (TaskMenu),
 // the menu of more ways to allow under a permission prompt's Allow (PermissionPrompt) and
 // a commit's menu in the chat's side panel (CommitRow). Tailwind only finds class names
 // written out in full, so keep them whole. A panel is PANEL, or PANEL_EDGED over the chat.

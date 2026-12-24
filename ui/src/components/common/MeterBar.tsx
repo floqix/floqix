@@ -19,12 +19,12 @@ const HEIGHTS = { small: 'h-1', medium: 'h-1.5', large: 'h-2' };
 
 // A bar, such as the Performance page's and Settings' Usage tab's, filled from the left
 // by each of parts in turn: its share of total, in its colour (tone, see METER_FILLS).
-// It's a picture of figures written beside it, so screen readers skip it.
+// It's decorative, as its figures are written beside it, so screen readers skip it.
 //
 // Its look: a round-ended bar on a track of 6% near-black, 6px tall, or 4px small, or 8px
 // large. A large one's parts are 2px apart, and each is at least 4px wide while there's
 // any of it, so a small one still shows. Each part's width moves over 500ms as it
-// changes, or at once with less motion.
+// changes, or at once with reduced motion.
 interface MeterBarProps {
   parts: { value: number; tone: MeterTone }[];
   total: number;

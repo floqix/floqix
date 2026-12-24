@@ -2,7 +2,7 @@
 // them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SessionHardwareReading } from '../../../../../../../lib/bridge.ts';
+import type { SessionResourceUsage } from '../../../../../../../lib/bridge.ts';
 import { FigureFormat } from '../../../../../../../lib/figureFormat.ts';
 import { SystemUsage } from './systemUsage.ts';
 
@@ -10,7 +10,7 @@ const GB = 1_024 ** 3;
 
 // A reading of a session that uses cpu percent of the CPU and memory bytes, on a system
 // with busy percent of its CPU in use, and available of its 32 GB of memory.
-function reading({ cpu = 0, memory = 0, busy = 0, available = 32 * GB }: { cpu?: number; memory?: number; busy?: number | null; available?: number }): SessionHardwareReading {
+function reading({ cpu = 0, memory = 0, busy = 0, available = 32 * GB }: { cpu?: number; memory?: number; busy?: number | null; available?: number }): SessionResourceUsage {
   return { session: { processes: 1, cpu, memory }, system: { cpu: busy, memory: 32 * GB, availableMemory: available } };
 }
 

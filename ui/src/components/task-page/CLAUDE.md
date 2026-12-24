@@ -4,4 +4,4 @@ A task's page, which opens in the Tasks page's place when you click a task's nam
 
 - From a design review, the user picked this page, kept as you type, over a dialog like New project's.
 - As the user picked from the design review of New task's page, the page says Saved at its top right once it has kept a change, as it has no button to press that would say so (see `NewTaskPage` in `src/components/CLAUDE.md`).
-- A task keeps a name: one you empty comes back as you leave the field, as a session's does when you rename it to nothing. New task used to make a task with none, which the page deleted when you left it blank.
+- A task keeps a name: one you empty comes back as you leave the field, as a session's does when you rename it to nothing. New task used to create a task with none, which the page deleted when you left it blank.

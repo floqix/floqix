@@ -28,14 +28,14 @@ function closedLog() {
   return { file, first };
 }
 
-// The file of closedLog opened again, once the log before has turned down a third event,
+// The file of closedLog opened again, once the log before has rejected a third event,
 // as it takes none once closed. It's closed when the test t ends.
 function openedAgain(t: TestContext) {
   const { file, first } = closedLog();
   try {
     first.append('{"n":3}');
   } catch {
-    // Turned down (see "takes no more events once it is closed"), which is to leave the
+    // Rejected (see "takes no more events once it is closed"), which is to leave the
     // file as it was.
   }
   const again = new EventLog(file);
@@ -43,9 +43,10 @@ function openedAgain(t: TestContext) {
   return again;
 }
 
-// A log opened on a file whose last line has no line break, as the server leaves the line
-// it was writing when it stopped, and that file. The log is closed when the test t ends.
-function cutShort(t: TestContext) {
+// A log opened on a file whose last line is incomplete, without its line break, as the
+// server leaves the line it was writing when it stopped, and that file. The log is closed
+// when the test t ends.
+function withIncompleteLine(t: TestContext) {
   const file = tempFile();
   fs.writeFileSync(file, '{"n":1}\n{"n":2}\n{"n":3,"te');
   const log = new EventLog(file);
@@ -130,9 +131,9 @@ test('numbers a new event after those it held when it is opened again', (t) => {
   assert.equal(after, '{"n":2}\n{"n":3}\n');
 });
 
-test('cuts off a line that was being written when the server stopped', (t) => {
+test('leaves out a line that was being written when the server stopped', (t) => {
   // Given
-  const { log } = cutShort(t);
+  const { log } = withIncompleteLine(t);
 
   // When
   const held = { count: log.count(), last: log.last() };
@@ -142,9 +143,9 @@ test('cuts off a line that was being written when the server stopped', (t) => {
   assert.deepEqual(held, expected);
 });
 
-test('writes the next event in place of the line it cut off', (t) => {
+test('writes the next event in place of the incomplete line', (t) => {
   // Given
-  const { file, log } = cutShort(t);
+  const { file, log } = withIncompleteLine(t);
 
   // When
   log.append('{"n":3}');

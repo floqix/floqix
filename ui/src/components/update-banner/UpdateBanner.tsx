@@ -24,7 +24,7 @@ import { WhatsNewDialog } from './components/WhatsNewDialog';
 // panel's column (centre-column), 12px down, 44px tall, with the hairline edge, 10px
 // corners and the small raised button's line under it (shadow-elevation-sm), fading in
 // over 200ms. In it, 12px in at the start: a 16px arrow up in a circle in the accent
-// blue, the words in 13px near-black, What's new as a link, Update as a popup's smaller
+// blue, the words in 13px near-black, What's new as a link, Update as a dialog's smaller
 // main button, and a quiet ✕ (IconButton) whose tooltip says it hides this update.
 export function UpdateBanner() {
   const updates = AppUpdates.useAppUpdates();

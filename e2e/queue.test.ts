@@ -92,7 +92,7 @@ test('deleting a queued message takes it out of the queue', { timeout: TIMEOUT }
   Screenshots.check({ 'queue-deleted': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
-test('dragging a queued message by its grip moves it', { timeout: TIMEOUT }, async (t) => {
+test('dragging a queued message by its drag handle moves it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await queued(t, ['Then build it', 'And update the docs']);
   await app.hover('And update the docs');
@@ -133,7 +133,7 @@ test('once Claude runs into a problem, the queued messages wait, and the session
   const app = await failingWithQueued(t);
 
   // When
-  await app.find('The agent ran into a problem');
+  await app.find('Claude ran into a problem');
 
   // Then
   Screenshots.check({ 'queue-held': await app.screenshot() });
@@ -144,7 +144,7 @@ test('after a problem, the next message you send goes first, and the queued ones
   const pickedUp = new Turn().thinking().reply('The tests pass now.').lines;
   const built = new Turn().thinking().reply('The build works.').lines;
   const app = await failingWithQueued(t, [pickedUp, built]);
-  await app.find('The agent ran into a problem');
+  await app.find('Claude ran into a problem');
 
   // When
   await app.send('Pick up where you stopped');

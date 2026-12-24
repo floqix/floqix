@@ -15,7 +15,7 @@ function measures(keys: number, keyTimes: number[], frameTimes: number[] = []): 
     sinceDate: 0,
     keys,
     clicks: 0,
-    interactions: keyTimes.map((ms, index) => ({ id: index, at: index * 100, kind: 'key', ms, waiting: 0, handling: ms, drawing: 0 })),
+    interactions: keyTimes.map((ms, index) => ({ id: index, at: index * 100, kind: 'key', ms, inputDelay: 0, processingDuration: ms, presentationDelay: 0 })),
     frames: frameTimes.map((ms, index) => ({ at: index * 1_000, ms, blocking: ms - 50, drawing: 0, scripts: [] })),
     renders: [],
     renderTotals: new Map(),
@@ -36,7 +36,7 @@ function reading({ devServer = false, devTools = false, software = false, p99 = 
     page: 1,
     main: { delay: { mean: 1, p99, max: p99 }, heapUsed: 0, heapTotal: 0, rss: 0 },
     traffic: [],
-    computer: { cpu: 0, cores: 8, model: '', memory: 0, freeMemory: 0 },
+    system: { cpu: 0, cores: 8, model: '', memory: 0, freeMemory: 0 },
     setup: {
       versions: { electron: '', chrome: '', node: '' },
       devServer,
@@ -51,7 +51,7 @@ function reading({ devServer = false, devTools = false, software = false, p99 = 
   };
 }
 
-// The page, with a thousand elements.
+// The page, with a thousand DOM elements.
 const PAGE: PageNow = { elements: 1_000, animations: 0, heapUsed: undefined, heapTotal: undefined };
 
 test("a key's time is fine under 50 ms, worth a look under 100 ms, and bad from there", () => {
@@ -65,12 +65,12 @@ test("a key's time is fine under 50 ms, worth a look under 100 ms, and bad from 
   assert.deepEqual(tones, ['normal', 'normal', 'warn', 'warn', 'bad']);
 });
 
-test("slow frames' share of the time is worth a look from 10% and bad from 25%", () => {
+test("long animation frames' share of the time is worth a look from 10% and bad from 25%", () => {
   // Given
   const shares = [9, 10, 24, 25];
 
   // When
-  const tones = shares.map(MonitorTones.slowFrameShare);
+  const tones = shares.map(MonitorTones.longFrameShare);
 
   // Then
   assert.deepEqual(tones, ['normal', 'warn', 'warn', 'bad']);
@@ -98,7 +98,7 @@ test('the worst of some tones is the worst of them, or normal when there are non
   assert.deepEqual(worst, ['bad', 'warn', 'normal']);
 });
 
-test('the Responsiveness tab reads as its slowest 1 in 20 keys, when the frames are fine', () => {
+test("the Responsiveness tab reads as its keys' 95th percentile, when the frames are fine", () => {
   // Given: 10 keys, the slowest of which took 120 ms, and frames over 50 ms for 1% of the time.
   const measured = measures(10, [20, 120], [100]);
 
@@ -109,7 +109,7 @@ test('the Responsiveness tab reads as its slowest 1 in 20 keys, when the frames 
   assert.equal(tone, 'bad');
 });
 
-test('the Responsiveness tab reads as its slow frames, when the keys are fine', () => {
+test('the Responsiveness tab reads as its long animation frames, when the keys are fine', () => {
   // Given: keys too quick to measure, and frames over 50 ms for 12% of the time.
   const measured = measures(10, [], [600, 600]);
 

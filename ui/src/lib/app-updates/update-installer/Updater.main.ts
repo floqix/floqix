@@ -1,7 +1,7 @@
 // What installs a version of the app in place of the one running (see UpdateInstaller in
 // updateInstaller.main.ts): electron-updater's updater for how this copy was installed
-// (RealUpdater), or, for a copy started with --mock-updater, a stand-in for it that
-// downloads and installs nothing (MockUpdater).
+// (RealUpdater), or, for a copy started with --mock-updater, a mock of it that downloads
+// and installs nothing (MockUpdater).
 export interface Updater {
   // Downloads the installer of version from its release's files (filesUrl, the folder on
   // GitHub that holds its installers and its update file), calling onProgress with how

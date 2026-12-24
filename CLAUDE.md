@@ -5,8 +5,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Folders
 
 - `ui/` holds the app, Floqix's desktop app, with its notes in `ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
-- `host/` holds what runs on a host, another computer that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its commands, such as `npm install` and `npm test`, run in that folder.
-- `toolbox/` holds the toolbox, a container with Node and Docker's command line that mounts the repository, for testing, building and checking it the same way from any computer that has Docker, with its notes in `toolbox/CLAUDE.md`.
+- `host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its commands, such as `npm install` and `npm test`, run in that folder.
+- `toolbox/` holds the toolbox, a container with Node and the Docker CLI that mounts the repository, for testing, building and checking it the same way on any machine that has Docker, with its notes in `toolbox/CLAUDE.md`.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Put each note in the deepest `CLAUDE.md` whose folder holds everything it's about, and keep each one, this file most of all, to what applies to its whole folder. Claude Code loads a `CLAUDE.md` when it reads a file in its folder or one below it, so a note placed higher than it needs to be is clutter in all the work it isn't about. A rule about the app goes in `ui/CLAUDE.md`, not here, and a rule about the files in `ui/src/components/ui/` goes in `ui/src/components/ui/CLAUDE.md`, not in `ui/src/components/CLAUDE.md`, which gets at most a line that points there.
 
-As the user asked, this holds for the instructions they ask you to add to a `CLAUDE.md` too: unless they name the file, put each in the one farthest from the root whose folder still covers every case it could apply to, as each step closer to the root makes it noise in more work. A rule for every popup in the app goes in `ui/src/CLAUDE.md`, as every component and page that could draw one is in that folder, rather than in `ui/CLAUDE.md` or here.
+As the user asked, this holds for the instructions they ask you to add to a `CLAUDE.md` too: unless they name the file, put each in the one farthest from the root whose folder still covers every case it could apply to, as each step closer to the root makes it noise in more work. A rule for every dialog in the app goes in `ui/src/CLAUDE.md`, as every component and page that could draw one is in that folder, rather than in `ui/CLAUDE.md` or here.
 
 ## Worktrees
 
@@ -52,7 +52,7 @@ As the user asked, people who download Floqix are told it's in early development
 
 ## Versions
 
-Make a version only when the user says to: never on your own, not after a merge, and not because one seems due. A version is a git tag on `main`, `v` and three numbers, as in `v1.0.0`. If the user doesn't say which number, add one to the middle number of the newest version and make the last 0, as they asked: `v1.1.0` after `v1.0.0`, then `v1.2.0`. The newest is the first that `git tag -l 'v*' --sort=-v:refname` lists after `git fetch --tags`, as sorted as plain text, `v1.9.0` would seem newer than `v1.10.0`. Never move or delete a version's tag unless they say to. Pushing one to `origin` has GitHub publish the version, through `.github/workflows/release.yml`: the host's container image (see "Versions" in `host/CLAUDE.md`), then a release on the repository's Releases page that carries the app's installers for Windows, macOS and Linux (see "Installers" in `ui/CLAUDE.md`). If any of it fails, the version gets no release.
+Make a version only when the user says to: never on your own, not after a merge, and not because one seems due. A version is a git tag on `main`, `v` and three numbers, as in `v1.0.0`. If the user doesn't say which number, increment the newest version's minor version and reset its patch version to 0, as they asked: `v1.1.0` after `v1.0.0`, then `v1.2.0`. The newest is the first that `git tag -l 'v*' --sort=-v:refname` lists after `git fetch --tags`, as sorted as plain text, `v1.9.0` would seem newer than `v1.10.0`. Never move or delete a version's tag unless they say to. Pushing one to `origin` has GitHub publish the version, through `.github/workflows/release.yml`: the host's container image (see "Versions" in `host/CLAUDE.md`), then a release on the repository's Releases page that carries the app's installers for Windows, macOS and Linux (see "Installers" in `ui/CLAUDE.md`). If any of it fails, the version gets no release.
 
 A release of the container image, the host's, is not a version: it publishes the image alone, with no tag and no release of the app. When the user asks for one, start it as "Versions" in `host/CLAUDE.md` says.
 
@@ -63,6 +63,10 @@ Build the smallest thing that does what was asked. For a "hello world" or a star
 ## Coding style
 
 As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.
+
+## Terminology
+
+As the user asked, everything here goes by its established technical term, the word that the products and documentation for that kind of thing already use: a task has an ID, not a key, and a project's sessions run on a host, not on another computer. That holds for what the app shows, the README, the website, these notes, comments, the names in the code, commits and pull requests. The `terminology` skill (`.claude/skills/terminology/SKILL.md`) has the terms, and how to find one it doesn't have. Load it before you name something or write about it.
 
 ## Code from other projects
 

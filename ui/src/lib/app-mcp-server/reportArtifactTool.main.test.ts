@@ -22,9 +22,9 @@ const WRONG = [
   [{ sha: 'abcdef0' }, "kind must be 'commit', 'pull_request' or 'preview'."],
   [{ kind: 'file', sha: 'abcdef0' }, "kind must be 'commit', 'pull_request' or 'preview'."],
   ['commit abcdef0', 'Report what you made as an object, with its kind.'],
-  [{ kind: 'commit', title: 'Fix it' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
-  [{ kind: 'commit', sha: 'abc12' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
-  [{ kind: 'commit', sha: 'HEAD~1' }, 'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.'],
+  [{ kind: 'commit', title: 'Fix it' }, 'A commit needs its sha: its hash, as git printed it, in full or abbreviated to 7 characters or more, such as 3f2a9c1.'],
+  [{ kind: 'commit', sha: 'abc12' }, 'A commit needs its sha: its hash, as git printed it, in full or abbreviated to 7 characters or more, such as 3f2a9c1.'],
+  [{ kind: 'commit', sha: 'HEAD~1' }, 'A commit needs its sha: its hash, as git printed it, in full or abbreviated to 7 characters or more, such as 3f2a9c1.'],
   [{ kind: 'pull_request', title: 'Fix it' }, 'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
   [{ kind: 'pull_request', url: 'file:///etc/passwd' }, 'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
   [{ kind: 'pull_request', url: '128' }, 'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.'],
@@ -114,7 +114,7 @@ test("a pull request's number is read from GitLab's, Bitbucket's and Azure DevOp
   assert.deepEqual(numbers, [7, 12, 31, undefined]);
 });
 
-test('a long title is cut short with an ellipsis, an emoji counting as one character', () => {
+test('a long title is truncated with an ellipsis, an emoji counting as one character', () => {
   // When
   const [artifact] = report({ kind: 'commit', sha: 'abcdef0', title: `${'🙂'.repeat(299)}xy` }).reported;
 

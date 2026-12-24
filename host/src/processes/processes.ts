@@ -1,9 +1,10 @@
 // The claude processes the host server runs (see CLAUDE.md, beside src/), each started
 // for the app under a name it gives, and kept running whether the app is connected or
-// not. Each event of a process is numbered and kept on disk (see eventLog.ts), so the app
-// can catch up on what it missed, and each input the app writes is numbered, so it's
-// written once however often the app sends it. A process's files, in the server's data
-// folder, are its name with .json, how it was started, and with .jsonl, its events.
+// not. Each event of a process gets a sequence number and is kept on disk (see
+// eventLog.ts), so the app can catch up on what it missed, and each input the app writes
+// has a sequence number, so it's written once however often the app sends it. A process's
+// files, in the server's data folder, are its name with .json, how it was started, and
+// with .jsonl, its events.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -43,14 +44,14 @@ export class Processes {
   }
 
   // Adds the processes from before the server last started, from their files, each as it
-  // ended (see endedBefore). A .json file that isn't a process's is passed over.
+  // ended (see endedBefore). A .json file that isn't a process's is skipped.
   private addFromBefore() {
     for (const entry of fs.readdirSync(this.dataDir)) {
       if (!entry.endsWith('.json')) continue;
       const name = entry.slice(0, -'.json'.length);
       const started = Protocol.PROCESS_NAME.test(name) ? Processes.startedOf(path.join(this.dataDir, entry)) : undefined;
       if (started) this.processes.set(name, this.endedBefore(name, started));
-      else this.log(`passed over ${entry}, which isn't a process's`);
+      else this.log(`skipped ${entry}, which isn't a process's`);
     }
   }
 
@@ -120,9 +121,10 @@ export class Processes {
     return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: Promise.withResolvers<void>() };
   }
 
-  // Records what the process did (body): numbers it, adds it to the process's file, and
-  // sends it to those that follow the process. An event that can't be kept, as when the
-  // disk is full, isn't sent either, so the numbers sent are always those kept.
+  // Records what the process did (body): gives it the next sequence number, adds it to
+  // the process's file, and sends it to those that follow the process. An event that
+  // can't be kept, as when the disk is full, isn't sent either, so the sequence numbers
+  // sent are always those kept.
   private record(proc: Process, body: ProcessEventBody) {
     const line = JSON.stringify({ method: 'event', params: { process: proc.name, seq: proc.events.count() + 1, ...body } });
     try {
@@ -199,9 +201,10 @@ export class Processes {
     this.log(`started ${proc.name}${child.pid === undefined ? '' : `, pid ${child.pid}`}`);
   }
 
-  // Attaches listener to the process named name, from after its event numbered after: what
-  // this gives says where the process has got to, and starts listener following it (see
-  // ListenerAttachment). Turned down for an event the process hasn't had yet.
+  // Attaches listener to the process named name, from after its event whose sequence
+  // number is after: what this gives says where the process has got to, and starts
+  // listener following it (see ListenerAttachment). Rejected for an event the process
+  // hasn't had yet.
   attach(name: string, after: number, listener: Listener) {
     const proc = this.known(name);
     const seq = proc.events.count();
@@ -218,9 +221,9 @@ export class Processes {
     for (const proc of this.processes.values()) proc.listeners.delete(listener);
   }
 
-  // Takes the process's input numbered input, and says whether it's new, rather than one
-  // written already. Turned down when the input before it hasn't come, and once the
-  // process has ended or its input has.
+  // Takes the process's input whose sequence number is input, and says whether it's new,
+  // rather than one written already. Rejected when the input before it hasn't come, and
+  // once the process has ended or its input has.
   private static takeInput(proc: Process, input: number) {
     if (input <= proc.input) return false;
     if (input > proc.input + 1) throw new Refusal(`Input ${input} to ${proc.name} came before input ${proc.input + 1}.`);
@@ -230,13 +233,13 @@ export class Processes {
     return true;
   }
 
-  // Writes data to the input of the process named name, as its input numbered input.
+  // Writes data to the input of the process named name, with the sequence number input.
   write(name: string, input: number, data: string) {
     const proc = this.known(name);
     if (Processes.takeInput(proc, input)) proc.child?.stdin.write(data);
   }
 
-  // Ends the input of the process named name, as its input numbered input.
+  // Ends the input of the process named name, with the sequence number input.
   end(name: string, input: number) {
     const proc = this.known(name);
     if (!Processes.takeInput(proc, input)) return;
@@ -259,7 +262,7 @@ export class Processes {
   }
 
   // Has the app open the page at url, which the process named name opens in a browser.
-  // Refused once the process has ended, as its end is its last event.
+  // Rejected once the process has ended, as its end is its last event.
   openLink(name: string, url: string) {
     const proc = this.known(name);
     this.linksOf(name).add(url);

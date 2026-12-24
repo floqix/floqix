@@ -1,12 +1,12 @@
-// Animations that go round for as long as something is under way, such as a spinner or
+// Animations that loop for as long as something is under way, such as a spinner or
 // the dots of the thinking row, run with element.animate rather than as CSS animations.
 //
 // React listens at its root for every event the page can send, animationiteration among
 // them, and while anything listens for it, Chromium wakes the page's main thread at each
-// lap of every infinite CSS animation, to send the event. Each wake draws a whole frame on
-// the main thread, styling, painting and layering the open conversation, so with many
-// sessions working, their spinners and the thinking row's dots kept the main thread busy
-// drawing frames, and the app slowed down. An animation started with element.animate
+// iteration of every infinite CSS animation, to send the event. Each wake draws a whole
+// frame on the main thread, styling, painting and layering the open conversation, so with
+// many sessions working, their spinners and the thinking row's dots kept the main thread
+// busy drawing frames, and the app slowed down. An animation started with element.animate
 // sends no such events, so it runs on the compositor alone, as an opacity or transform
 // animation can, and the main thread stays free.
 //

@@ -15,7 +15,8 @@ const HIDDEN = app.commandLine.hasSwitch('hidden');
 Bridge.handle('artifacts:preview-page', (_event, file) => PreviewPages.read(file));
 
 // Opens the preview's page, by its file, in the app the system opens pages with, such as
-// the browser. Only a whole path to a page is opened, as the file comes from the page.
+// the browser. Only an absolute path to a page is opened, as the file comes from the
+// page.
 Bridge.handle('artifacts:open-preview', async (_event, file) => {
   if (!PreviewPages.isPage(file)) return;
   if (HIDDEN) {
