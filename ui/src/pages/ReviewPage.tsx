@@ -16,9 +16,11 @@ const REVIEWS = Object.fromEntries(
 
 // A design review: a question about how part of the app should look or behave, what
 // other products do about it, and the options, each with a demo to try, laid out for
-// the user to pick one. The app opens on the review named name, its main file's name, in
-// place of its usual page when it's started with --review=<name> (see main.ts), without
-// reading or saving any sessions. A name no review has says so.
+// the user to pick one. The page draws the review named name, its main file's name, in
+// place of the app's usual page in the file that npm run build-review makes of it, which
+// the user opens as a preview (see scripts/build-review.ts), and when the app is started
+// with --review=<name> (see main.ts), without reading or saving any sessions. A name no
+// review has says so.
 //
 // review is { title, intro, research, options, recommendation }:
 // - research: what other products do, each { name, what, url }
@@ -27,7 +29,7 @@ const REVIEWS = Object.fromEntries(
 // - recommendation: which option, and why, in a sentence or two
 // - wide: whether each option takes the page's whole width, one under another, for a
 //   demo that needs the room, such as a page of the app; otherwise they sit side by
-//   side, at least 480px wide each
+//   side, at least 480px wide each, or as wide as the page when it's narrower
 //
 // The page sits in the app's centre panel under the title bar, as the chat does: the
 // heading in 21px semibold, the sections' titles in 15px semibold, and the rest in 14px
@@ -87,7 +89,7 @@ export function ReviewPage({ name }: ReviewPageProps) {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-subtitle">The options</h2>
-        <div className={review.wide ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-[repeat(auto-fill,minmax(480px,1fr))] gap-4'}>
+        <div className={review.wide ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-[repeat(auto-fill,minmax(min(480px,100%),1fr))] gap-4'}>
           {review.options.map((option) => (
             <article
               key={option.letter}
