@@ -48,7 +48,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
   return (
     <MonitorSection
       title="Processes"
-      description="The app's own processes, and each claude it started with everything still running under it: how busy each was over the last 2 s, as a share of the whole system, and the memory it holds."
+      description="The app's own processes, and each claude it started with all of its child processes: how busy each was over the last 2 s, as a share of the whole system, and the memory it holds."
       action={
         <span className="text-small tabular-nums text-muted-foreground">
           {PerformanceStats.formatPercent(PerformanceStats.appCpu(latest))} CPU · {PerformanceStats.formatBytes(memory)}

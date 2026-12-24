@@ -168,19 +168,20 @@ export class PerformanceStats {
     return [...own, ...claudes];
   }
 
-  // What a process is, as the Performance page names it: the main process, the page, or
-  // what Electron calls it. pagePid is the page's own process's ID.
+  // What a process is, as the Performance page names it: the main process, a renderer
+  // process, with the page's own told from any other, the GPU process, or what Electron
+  // calls it. pagePid is the ID of the page's own renderer process.
   static processName(process: ProcessReading, pagePid: number) {
     if (process.type === 'Browser') return 'Main process';
-    if (process.pid === pagePid) return 'Page';
-    if (process.type === 'GPU') return 'GPU';
-    if (process.type === 'Tab') return 'Another page';
+    if (process.pid === pagePid) return 'Renderer process';
+    if (process.type === 'GPU') return 'GPU process';
+    if (process.type === 'Tab') return 'Another renderer process';
     return process.name || process.type;
   }
 
   // The app's processes in the order the Performance page lists them: the main process,
-  // the page (pagePid is its own process's ID) and the GPU first, then the rest, the one
-  // that holds the most memory first.
+  // the page's renderer process (pagePid is its ID) and the GPU process first, then the
+  // rest, the one that holds the most memory first.
   static processesInOrder(processes: ProcessReading[], pagePid: number) {
     const rank = (process: ProcessReading) =>
       process.type === 'Browser' ? 0 : process.pid === pagePid ? 1 : process.type === 'GPU' ? 2 : 3;
@@ -260,12 +261,12 @@ export class PerformanceStats {
     return `${Math.floor(seconds / 3_600)} h ago`;
   }
 
-  // What the table of processes writes under a claude's name: its process ID, and how many
-  // processes run under it, when any do.
+  // What the table of processes writes under a claude's name: its process ID, and how
+  // many child processes it has, theirs too, when it has any.
   private static claudeDetail({ pid, processes }: ClaudeProcessReading) {
     const under = processes - 1;
     if (under === 0) return `PID ${pid}`;
-    return `PID ${pid}, with ${under} ${under === 1 ? 'process' : 'processes'} under it`;
+    return `PID ${pid}, with ${under} child ${under === 1 ? 'process' : 'processes'}`;
   }
 
   // A key at a percentile (0.5 for the middle) of keys in all, from the slow ones' times

@@ -32,7 +32,7 @@ const COLUMNS: MonitorColumn<ChannelRow>[] = [
 // The Main process section of the Performance page: the process that runs Node, which
 // saves the sessions, runs claude and answers the page. How late its event loop ran its
 // work over the last two seconds, at worst and at the 99th percentile (latest, the latest
-// reading), and its memory; and the messages between the page and it on each channel
+// reading), and its memory; and the IPC messages between the page and it on each channel
 // since the page loaded or you last cleared it (from trafficStart), how many there were a
 // second between the reading before (previous) and the latest, and its time on each, busy
 // and until it answered, the busiest first.
@@ -67,11 +67,11 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
         {PerformanceStats.formatBytes(latest.main.heapUsed)} of {PerformanceStats.formatBytes(latest.main.heapTotal)}
       </MonitorRow>
       <MonitorTable
-        label="Messages between the page and the main process"
+        label="IPC messages between the page and the main process"
         columns={COLUMNS}
         rows={rows}
         rowKey={(row) => `${row.direction} ${row.channel}`}
-        empty="No messages between the page and the main process since then."
+        empty="No IPC messages between the page and the main process since then."
       />
     </MonitorSection>
   );

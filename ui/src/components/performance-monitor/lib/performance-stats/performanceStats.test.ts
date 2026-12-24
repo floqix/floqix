@@ -290,9 +290,9 @@ test("the table of processes lists the claude processes after the app's own, the
   // Then
   const expected = [
     { key: '5', name: 'Main process', detail: 'PID 5', cpu: 2, memory: 10 },
-    { key: '7', name: 'Page', detail: 'PID 7', cpu: 1, memory: 30 },
-    { key: '41', name: 'claude', detail: 'PID 41, with 1 process under it', cpu: 3, memory: 50 },
-    { key: '42', name: 'claude', detail: 'PID 42, with 5 processes under it', cpu: 0, memory: 40 },
+    { key: '7', name: 'Renderer process', detail: 'PID 7', cpu: 1, memory: 30 },
+    { key: '41', name: 'claude', detail: 'PID 41, with 1 child process', cpu: 3, memory: 50 },
+    { key: '42', name: 'claude', detail: 'PID 42, with 5 child processes', cpu: 0, memory: 40 },
     { key: '40', name: 'claude', detail: 'PID 40', cpu: 0.5, memory: 20 },
   ];
   assert.deepEqual(rows, expected);
@@ -311,7 +311,7 @@ test('a process is named for what it does in the app', () => {
   ];
 
   // Then
-  assert.deepEqual(names, ['Main process', 'Page', 'Another page', 'Network Service']);
+  assert.deepEqual(names, ['Main process', 'Renderer process', 'Another renderer process', 'Network Service']);
 });
 
 test('processes are listed the main process, the page and the GPU first, then by the memory they hold', () => {

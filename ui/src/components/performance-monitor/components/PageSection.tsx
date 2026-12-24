@@ -29,7 +29,7 @@ export function PageSection({ page, tabs }: PageSectionProps) {
         {PerformanceStats.formatCount(tabs.length)}
         {working > 0 && `, ${PerformanceStats.formatCount(working)} working`}
       </MonitorRow>
-      <MonitorRow label="Animations running" detail="Each keeps the page drawing frames, such as a working chat's spinner.">
+      <MonitorRow label="Animations running" detail="Each keeps the page drawing frames, such as a working session's spinner.">
         {PerformanceStats.formatCount(page.animations)}
       </MonitorRow>
       {page.heapUsed !== undefined && page.heapTotal !== undefined && (
