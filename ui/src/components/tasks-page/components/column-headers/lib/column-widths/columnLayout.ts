@@ -17,7 +17,7 @@ export type ChosenWidths = Partial<Widths>;
 export class ColumnLayout {
   // The narrowest each column goes: room for its column header, with the arrow that shows
   // while the table is sorted by it, clear of the next one, and for a few words of a name.
-  private static readonly NARROWEST: Widths = { key: 40, name: 80, project: 64, status: 56, priority: 60, created: 56 };
+  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 64, status: 56, priority: 60, created: 56 };
 
   // Each column's width, 0 for one that has stepped aside. Such a column stays in the
   // table, as the rows that span all of it would make an empty column in its place.
@@ -90,14 +90,14 @@ export class ColumnLayout {
   }
 
   // How wide each column starts in a table this wide, the names' yet to be worked out.
-  // Where the table is narrower than 42rem, Key and Created step aside, as their cells do
+  // Where the table is narrower than 42rem, ID and Created step aside, as their cells do
   // (see TaskRow), and narrower than 36rem, Status and Priority keep room for their icons
   // alone, so the names have room to be read. Priority is the last column there, with no
   // column header after it to keep clear of, so it starts under its narrowest.
   private static starting(table: number): Widths {
     const shows = table >= 672;
     const words = table >= 576;
-    return { key: shows ? 56 : 0, name: 0, project: 96, status: words ? 112 : 56, priority: words ? 96 : 56, created: shows ? 64 : 0 };
+    return { id: shows ? 56 : 0, name: 0, project: 96, status: words ? 112 : 56, priority: words ? 96 : 56, created: shows ? 64 : 0 };
   }
 
   // This layout with column widened to the width to, as far as the others (from) can make

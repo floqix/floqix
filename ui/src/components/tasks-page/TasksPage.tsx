@@ -22,8 +22,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 
 // The Tasks page, which the sidebar's Tasks row opens in the chat's place, as the user
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
-// to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow): its
-// key, its name, which opens its page (onOpenTask), its project (from projects), its
+// to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
+// its ID, its name, which opens its page (onOpenTask), its project (from projects), its
 // status and its priority, each changed in its cell (onChangeTasks), and the day it was
 // made. A click on a column header sorts the rows by it, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or

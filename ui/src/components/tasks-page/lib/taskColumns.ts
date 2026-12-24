@@ -7,7 +7,7 @@ export class TaskColumns {
   static readonly CHECKBOX_WIDTH = 36;
 
   static readonly ALL: { column: SortColumn; label: string }[] = [
-    { column: 'key', label: 'Key' },
+    { column: 'id', label: 'ID' },
     { column: 'name', label: 'Task' },
     { column: 'project', label: 'Project' },
     { column: 'status', label: 'Status' },
