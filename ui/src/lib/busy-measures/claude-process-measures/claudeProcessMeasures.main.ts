@@ -31,6 +31,11 @@ export class ClaudeProcessMeasures {
       .map((under) => ClaudeProcessMeasures.reading(under, last.cpuSeconds, seconds * Math.max(1, cores)));
   }
 
+  // Whether it has a last reading, which the next measures from.
+  hasStarted() {
+    return this.last !== undefined;
+  }
+
   // Forgets the last reading, so that the next one starts measuring again.
   forget() {
     this.last = undefined;

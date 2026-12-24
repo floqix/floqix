@@ -11,8 +11,8 @@
 // the whole time since the page was last open.
 import os from 'node:os';
 import { monitorEventLoopDelay, type ELDHistogram } from 'node:perf_hooks';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import { ClaudeCommand } from '../../components/claude-input/claudeCommand.main.ts';
 import type { ClaudeProcessReading, EventLoopDelay, ProcessReading } from '../bridge.ts';
 import { ClaudeProcessMeasures } from './claude-process-measures/claudeProcessMeasures.main.ts';
 import { SystemProcesses } from './system-processes/systemProcesses.main.ts';
@@ -26,17 +26,23 @@ export class BusyMeasures {
   private static readonly RESOLUTION_MS = 20;
 
   // While the page reads: the event loop's delays since the last reading, the computer's
-  // cores' times as of the last reading, what each claude the app started had used as of
-  // the last reading, and the timer that stops it all after IDLE_MS.
+  // cores' times as of the last reading, and the timer that stops it all after IDLE_MS.
   private static delays: ELDHistogram | undefined;
   private static cores: { idle: number; total: number } | undefined;
-  private static claudes: ClaudeProcessMeasures | undefined;
   private static idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-  // Keeps measuring until no reading has come for IDLE_MS, first starting, unless it's
-  // measuring already (see start).
-  static async keepMeasuring() {
-    await BusyMeasures.start();
+  // What the claude processes, and all the computer's others, had used as of the last
+  // reading of them.
+  private static readonly claudes = new ClaudeProcessMeasures();
+
+  // Keeps measuring until no reading has come for IDLE_MS, the claude processes with the
+  // IDs claudes among the rest, first starting what isn't measured already (see start and
+  // startOnClaudes).
+  static async keepMeasuring(claudes: number[]) {
+    // Starting can take longer than what's left until it would stop.
+    clearTimeout(BusyMeasures.idleTimer);
+    await Promise.all([BusyMeasures.start(), BusyMeasures.startOnClaudes(claudes)]);
+    // Another reading may have come meanwhile, and set it.
     clearTimeout(BusyMeasures.idleTimer);
     BusyMeasures.idleTimer = setTimeout(BusyMeasures.stop, BusyMeasures.IDLE_MS);
   }
@@ -80,47 +86,52 @@ export class BusyMeasures {
     }));
   }
 
-  // Each claude the app started, with everything still running under it, and how busy
-  // they were since the last reading (see ClaudeProcessMeasures), or null when that
-  // couldn't be measured: on the reading that first finds a claude running, and when the
-  // computer's processes couldn't be read. While no claude runs, none are found, and the
-  // computer's processes aren't read.
-  static async claudeProcesses(): Promise<ClaudeProcessReading[] | null> {
-    const measures = BusyMeasures.claudes;
-    const claudes = ClaudeCommand.running();
-    if (!measures) return null;
+  // The claude processes with the IDs claudes, each with everything still running under
+  // it, and how busy they were since the last reading (see ClaudeProcessMeasures), once
+  // keepMeasuring has started on them, or null when the computer's processes couldn't be
+  // read. One that has ended is left out. With none to measure, the computer's processes
+  // aren't read.
+  static async claudeProcesses(claudes: number[]): Promise<ClaudeProcessReading[] | null> {
     if (claudes.length === 0) {
-      measures.forget();
+      BusyMeasures.claudes.forget();
       return [];
     }
-    const at = Date.now();
     const processes = await SystemProcesses.list();
     if (!processes) {
-      measures.forget();
+      BusyMeasures.claudes.forget();
       return null;
     }
-    return measures.measure(processes, at, claudes, os.availableParallelism());
+    // Timed as the list comes rather than as it's asked for: the first on Windows waits
+    // about a second for PowerShell to start.
+    return BusyMeasures.claudes.measure(processes, Date.now(), claudes, os.availableParallelism());
   }
 
   // Starts measuring, unless it's going already, and waits START_MS for a first measure.
-  // The processes' CPU is measured from one call to app.getAppMetrics to the next, and the
-  // claude processes' from one reading of the computer's processes to the next, so the
-  // first call of each here starts it.
+  // The processes' CPU is measured from one call to app.getAppMetrics to the next, so the
+  // first call here starts it.
   private static async start() {
     if (BusyMeasures.delays) return;
     BusyMeasures.delays = monitorEventLoopDelay({ resolution: BusyMeasures.RESOLUTION_MS });
     BusyMeasures.delays.enable();
     BusyMeasures.computerCpu();
     app.getAppMetrics();
-    BusyMeasures.claudes = new ClaudeProcessMeasures();
-    await Promise.all([BusyMeasures.claudeProcesses(), new Promise((resolve) => setTimeout(resolve, BusyMeasures.START_MS))]);
+    await sleep(BusyMeasures.START_MS);
+  }
+
+  // Starts measuring the claude processes with the IDs claudes, unless they're measured
+  // already, and waits START_MS for a first measure: from one reading of the computer's
+  // processes to the next, so the first here starts it.
+  private static async startOnClaudes(claudes: number[]) {
+    if (claudes.length === 0 || BusyMeasures.claudes.hasStarted()) return;
+    await BusyMeasures.claudeProcesses(claudes);
+    await sleep(BusyMeasures.START_MS);
   }
 
   private static stop() {
     BusyMeasures.delays?.disable();
     BusyMeasures.delays = undefined;
     BusyMeasures.cores = undefined;
-    BusyMeasures.claudes = undefined;
+    BusyMeasures.claudes.forget();
     SystemProcesses.stop();
   }
 }
