@@ -207,10 +207,11 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // opening, if anything ({ error }). A chat that starts from one has no claude session of
 // its own until you send it a message: its first starts one from this chat's, as it was
 // at that reply (forkFrom), which it goes on in from then on, while this chat carries on
-// as it was. A fork works in a git worktree of its own (cwd), and its first message tells
-// its Claude the folders its conversation worked in before it was forked
-// (formerFolders), whose files are the other sessions' (see
-// ClaudeSession.forkedFolderNote in claudeSession.main.ts).
+// as it was. When this chat's folder is in a git repository, the fork works in a git
+// worktree of its own (cwd), and its first message tells its Claude the folders its
+// conversation worked in before it was forked (formerFolders), whose files are the other
+// sessions' (see ClaudeSession.forkedFolderNote in claudeSession.main.ts). Otherwise it
+// works in this chat's folder too.
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
 // turns (see rollBack below): once you confirm (see RollbackDialog), the files Claude

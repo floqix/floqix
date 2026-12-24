@@ -7,7 +7,7 @@
 // closed, so a reply that arrives for one of them is there when you go back to it, and
 // the sidebar shows what Claude is doing in each meanwhile. Fork, under one of
 // Claude's replies, opens a fork of the conversation in a new tab right under its own,
-// in a git worktree of its own (see forkTab).
+// in a git worktree of its own when its folder is in a git repository (see forkTab).
 //
 // A tab is in a project (projectId) or in none. A project is a folder with a name:
 // { id, name, path, open, hostId }, open being whether the sidebar shows its tabs, and
@@ -16,9 +16,10 @@
 // starts with one new tab in it, which is selected, with the cursor in its text box (see
 // NewProjectDialog). A tab in a project works in the project's folder: its chat starts
 // claude there, as if claude were started from that folder. A tab in none works where the
-// app was started. A fork works in its own worktree's copy of the folder it was forked
-// from (folder), whichever it's in. Deleting a project deletes its tabs, and its forks'
-// worktrees, but not its folder.
+// app was started. A fork with a worktree works in the worktree's copy of the folder it
+// was forked from (folder), whichever it's in. Deleting a project deletes its tabs, and its
+// forks' worktrees, but not its folder. Removing a host deletes its projects from the app
+// alone, and changes nothing on the host.
 //
 // A tab takes its name from the latest message you send in it, until you rename it,
 // in the sidebar or with /rename in its chat; after that it keeps the name you gave it.
@@ -317,32 +318,29 @@ export class Sessions {
 
   // A fork of the tab with the ID id, as its chat hands it over (chat, see fork in
   // ClaudeInput): a new tab right under it, in its project, named "Fork of" its name and
-  // then after the messages you send it, as a new tab is, and selected. It works in a git
-  // worktree of its own, made first, with the files of the tab's folder as they are now
-  // (see Worktrees.make in worktrees.main.ts), so the fork and the tab never change each
-  // other's files; and its Claude is told the folders the conversation worked in before
-  // (formerFolders). Its chat starts from chat, which is saved for it first. Resolves with
-  // what kept the fork from opening ({ error }), such as a folder that isn't in a git
-  // repository, or a session on a host, where the app can't make a worktree yet, or with
-  // {}.
+  // then after the messages you send it, as a new tab is, and selected. As the user asked,
+  // this goes the same way wherever the tab's session runs, on the local machine or on a
+  // host: when the tab's folder is in a git repository, the fork works in a git worktree of
+  // its own, made first, with the files of that folder as they are now (see Worktrees.make
+  // in host/src/worktrees/worktrees.ts), so the fork and the tab never change each other's
+  // files; and its Claude is told the folders the conversation worked in before
+  // (formerFolders). Otherwise the fork works in the tab's folder too. Its chat starts from
+  // chat, which is saved for it first. Resolves with what kept the fork from opening
+  // ({ error }), such as a host that's offline, or with {}.
   readonly forkTab = async (id: number, chat: Chat): Promise<ForkResult> => {
     const source = this.now.tabs.find((tab) => tab.id === id);
     if (!source) return {};
-    const host = this.hostOf(source);
-    if (host) return { error: `A session on ${host.name} can't be forked yet, as the app can't make a worktree there.` };
-    const made = await window.forks.makeWorktree(this.folderOf(source) ?? null);
+    const hostId = this.hostOf(source)?.id;
+    const made = await window.forks.makeWorktree(this.folderOf(source) ?? null, hostId);
     if (made.error !== undefined) return { error: made.error };
     // The tab may have been deleted meanwhile, with its project or on its own.
     if (!this.now.tabs.some((tab) => tab.id === id)) {
-      Sessions.removeWorktreeOf(made.folder);
+      if (made.folder !== undefined) Sessions.removeWorktree(made.folder, hostId);
       return {};
     }
-    const tab: Tab = {
-      ...this.newTab(source.projectId),
-      title: Sessions.titleFrom(`Fork of ${source.title}`),
-      folder: made.folder,
-      formerFolders: [...(source.formerFolders ?? []), made.from],
-    };
+    const { folder, formerFolders } =
+      made.folder === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from] };
+    const tab: Tab = { ...this.newTab(source.projectId), title: Sessions.titleFrom(`Fork of ${source.title}`), folder, formerFolders };
     this.store.saveChat(tab.id, chat);
     this.change({
       tabs: Sessions.withTabUnder(this.now.tabs, id, tab),
@@ -520,7 +518,7 @@ export class Sessions {
     this.store.deleteChat(id);
     const { tabs, selectedId } = this.now;
     const gone = tabs.find((tab) => tab.id === id);
-    Sessions.removeWorktreeOf(gone?.folder);
+    if (gone) this.removeWorktreesOf([gone]);
     const tasks = this.tasksAfter('deleted', id);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
@@ -600,11 +598,14 @@ export class Sessions {
   // The project goes, with its tabs and their chats, and its forks' worktrees; its folder
   // stays.
   readonly deleteProject = (id: number) => {
-    this.change(this.deleteProjects([id]));
+    // The chats go first, as a claude still at work in a worktree can keep it from going.
+    const changes = this.deleteProjects([id]);
+    this.removeWorktreesOf(this.now.tabs.filter((tab) => tab.projectId === id));
+    this.change(changes);
   };
 
-  // The host goes, with its projects, their tabs and their chats, from the app;
-  // nothing on the host changes.
+  // The host goes, with its projects, their tabs and their chats, from the app; nothing on
+  // the host changes, so its forks' worktrees stay there.
   readonly removeHost = (id: number) => {
     const ids = this.now.projects.filter((project) => project.hostId === id).map((project) => project.id);
     this.change({ ...this.deleteProjects(ids), hosts: this.now.hosts.filter((host) => host.id !== id) });
@@ -775,21 +776,18 @@ export class Sessions {
     return projects.map((project) => (project.id === projectId ? { ...project, open: true } : project));
   }
 
-  // Deletes the chats of the tabs in the projects with the IDs ids, and their forks'
-  // worktrees, and gives back the changes that take the projects and their tabs out of the
-  // sessions, and leave the projects' tasks, and the one you're writing, in no project, as
-  // deleteProject says, for the caller to make. When the tab you're in goes with them, the
-  // first tab left is selected, or a new one when none is.
+  // Deletes the chats of the tabs in the projects with the IDs ids, and gives back the
+  // changes that take the projects and their tabs out of the sessions, and leave the
+  // projects' tasks, and the one you're writing, in no project, for the caller to make. When
+  // the tab you're in goes with them, the first tab left is selected, or a new one when none
+  // is.
   private deleteProjects(ids: number[]): Partial<SessionsNow> {
     if (ids.length === 0) return {};
     const { tabs, selectedId, projects, taskDraft } = this.now;
     const inThem = (tab: Tab) => tab.projectId != null && ids.includes(tab.projectId);
     const gone = tabs.filter(inThem);
     const rest = tabs.filter((tab) => !inThem(tab));
-    for (const tab of gone) {
-      this.store.deleteChat(tab.id);
-      Sessions.removeWorktreeOf(tab.folder);
-    }
+    for (const tab of gone) this.store.deleteChat(tab.id);
     const kept = {
       projects: projects.filter((project) => !ids.includes(project.id)),
       tasks: Sessions.withProjectsGone(TaskProgress.after('deleted', gone, this.now.tasks), ids),
@@ -800,6 +798,18 @@ export class Sessions {
       return { ...kept, tabs: [tab], selectedId: tab.id };
     }
     return { ...kept, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };
+  }
+
+  // Removes the worktrees of the forks among gone, the tabs being deleted. A tab without a
+  // worktree has no folder of its own, and works in its project's, which stays. A worktree
+  // stays while another tab works in it, as a fork of a fork does when git ignores the
+  // folder that they work in there (see forkTab).
+  private removeWorktreesOf(gone: Tab[]) {
+    for (const tab of gone) {
+      const { folder, projectId } = tab;
+      const stillUsed = this.now.tabs.some((each) => !gone.includes(each) && each.projectId === projectId && each.folder === folder);
+      if (folder !== undefined && !stillUsed) Sessions.removeWorktree(folder, this.hostOf(tab)?.id);
+    }
   }
 
   // The tab whose chat you're in, in now (see openTabId).
@@ -850,12 +860,11 @@ export class Sessions {
     return list[index + 1] ?? list[index - 1] ?? rest[0];
   }
 
-  // A deleted fork's worktree goes with it, with any changes in it (see Worktrees.remove in
-  // worktrees.main.ts), given the folder the fork worked in. Any other tab has no folder
-  // of its own (undefined), and works in its project's, which stays.
-  private static removeWorktreeOf(folder: string | undefined) {
-    if (!folder) return;
-    window.forks.removeWorktree(folder).catch((error: unknown) => console.error("Couldn't remove a fork's worktree:", error));
+  // Removes the worktree of a fork that worked in folder, with any changes in it, on the
+  // host whose ID is hostId, or on the local machine (see Worktrees.remove in
+  // host/src/worktrees/worktrees.ts).
+  private static removeWorktree(folder: string, hostId: number | undefined) {
+    window.forks.removeWorktree(folder, hostId).catch((error: unknown) => console.error("Couldn't remove a fork's worktree:", error));
   }
 
   // What the panel shows as the page starts: what it showed before a reload, or the chat.

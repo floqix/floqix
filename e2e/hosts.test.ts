@@ -4,10 +4,11 @@
 // which kind to add; Add a container, from its Container tile, one page which asks for the
 // host's address, the local machine's or a remote host's, gets the container running there,
 // connects to it and signs Claude in; the project in it that New project goes on to; a chat
-// in a container, which signs Claude in when it isn't; a project in a container the app
-// can't reach, in the sidebar and in its chat; and Add a host, from the SSH host tile, which
-// sets a Linux host up, signs Claude in there and goes on to a project there (see
-// ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
+// in a container, which signs Claude in when it isn't, and a fork of it; a project in a
+// container the app can't reach, in the sidebar and in its chat; and Add a host, from the
+// SSH host tile, which sets a Linux host up, signs Claude in there and goes on to a project
+// there (see ui/src/components/sidebar/components/projects-section/ and the notes in its
+// folders).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a time.
@@ -132,6 +133,18 @@ async function createSite(app: App) {
   await app.click('My project');
   await app.type('Site');
   await app.click({ selector: 'button', name: 'Create project' });
+}
+
+// An app with a project, Site, in the container on the local machine, where Claude is
+// signed in, and a new session in it, which is open.
+async function signedInSession(t: TestContext) {
+  const { app } = await localContainer(t, { claude: [TURN] });
+  await app.click(SIGN_IN_BUTTON);
+  await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on localhost' });
+  // New project goes on to the project in the container, which asks for no folder there,
+  // as it works in /workspace.
+  await createSite(app);
+  return app;
 }
 
 // An app with a message sent in a chat in the container on the local machine, where Claude
@@ -537,12 +550,7 @@ test("Retry tries to reach an offline container again, saying so while it tries,
 
 test("a message in a chat in a container where Claude is signed in gets Claude's reply from there", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await localContainer(t, { claude: [TURN] });
-  await app.click(SIGN_IN_BUTTON);
-  await app.click({ selector: '[role="dialog"] button:enabled', name: 'New project on localhost' });
-  // New project goes on to the project in the container, which asks for no folder there,
-  // as it works in /workspace.
-  await createSite(app);
+  const app = await signedInSession(t);
 
   // When
   await app.send('How does the site build?');
@@ -550,6 +558,20 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
   // Then
   Screenshots.check({ 'hosts-chat-reply': await app.screenshot() });
+});
+
+test('a session in a container forks into a new one there, right under it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInSession(t);
+  await app.send('How does the site build?');
+  await app.find(REPLY);
+
+  // When
+  await app.click({ name: /^Fork this session/, nth: -1 });
+  await app.find({ selector: '[data-tab-row]', name: /^Fork of How does the site build\?/ });
+
+  // Then
+  Screenshots.check({ 'hosts-forked': await app.screenshot() });
 });
 
 test("a message in a chat in a container where Claude isn't signed in ends in a card that signs it in there", { timeout: TIMEOUT }, async (t) => {

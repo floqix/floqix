@@ -69,7 +69,7 @@ export class AppFolders {
   }
 
   // A project's folder named name, holding files, each by its path in the folder, and a
-  // git repository with them committed, so a session in it can be forked.
+  // git repository with them committed, so a fork of a session in it gets a worktree.
   repository(name: string, files: Record<string, string>) {
     const folder = this.folder(name);
     for (const [file, text] of Object.entries(files)) this.write([name, ...file.split('/')], text);
