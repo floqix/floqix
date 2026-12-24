@@ -82,6 +82,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
   // come, one that's here already does, so it tries that before it gives up.
   private async make() {
     const undownloaded = await this.download();
+    this.signal().throwIfAborted();
     if (!undownloaded) this.say({ step: 'start', ...this.downloaded });
     try {
       await this.docker.create(this.signal());

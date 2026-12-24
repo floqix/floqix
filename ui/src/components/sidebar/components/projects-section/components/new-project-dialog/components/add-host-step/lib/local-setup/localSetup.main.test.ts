@@ -262,6 +262,25 @@ test('ends the download, and tells nothing more, once it is stopped', async (t) 
   assert.deepEqual({ asked: docker.asked, told: told.all }, { asked: ['find', 'pull', 'pull stopped'], told: [{ step: 'docker' }, { step: 'download', received: 0 }] });
 });
 
+test('makes no container once it is stopped while it downloads one', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  const pull = Promise.withResolvers<Error>();
+  docker.pullEnds = pull.promise;
+  const { setup, told } = setupWith(t, docker);
+  const running = setup.run();
+  await told.until('download');
+
+  // When
+  setup.stop();
+  pull.resolve(new Error('The operation was aborted'));
+  await running;
+
+  // Then
+  assert.deepEqual(docker.asked, ['find', 'pull', 'pull stopped']);
+});
+
 test('stops looking for Docker once it is stopped', async (t) => {
   // Given
   const clock = new SetupTestClock(t);

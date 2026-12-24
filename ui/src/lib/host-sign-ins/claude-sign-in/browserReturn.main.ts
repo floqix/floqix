@@ -80,19 +80,27 @@ export class BrowserReturn {
   // Answers the browser: with what the host's claude answers when it comes from the page,
   // and otherwise that there's nothing here.
   private async answer(request: http.IncomingMessage, response: http.ServerResponse) {
-    const asked = new URL(request.url ?? '/', this.address);
-    const fromPage = request.method === 'GET' && asked.pathname === this.address.pathname && asked.searchParams.get('state') === this.state;
-    if (!fromPage) {
+    const back = this.returnIn(request);
+    if (!back) {
       BrowserReturn.show(response, 404, '');
       return;
     }
-    const back = new URL(this.address);
-    back.search = asked.search;
     try {
-      BrowserReturn.pass(response, await this.visit(back.href));
+      BrowserReturn.pass(response, await this.visit(back));
     } catch {
       BrowserReturn.show(response, 502, BrowserReturn.FAILED);
     }
+  }
+
+  // Where the page sent the browser, with what it brings, when request is the browser
+  // coming from there, or undefined when it's anything else, as any program or page on this
+  // machine can ask for something here.
+  private returnIn(request: http.IncomingMessage) {
+    const asked = URL.parse(request.url ?? '', this.address.href);
+    if (request.method !== 'GET' || asked?.pathname !== this.address.pathname || asked.searchParams.get('state') !== this.state) return undefined;
+    const back = new URL(this.address);
+    back.search = asked.search;
+    return back.href;
   }
 
   // Passes on what claude answered (answer): the browser goes on to the page it names, when

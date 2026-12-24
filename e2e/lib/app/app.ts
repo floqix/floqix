@@ -33,6 +33,10 @@ export class App {
   // that's reloading is marked first (see reload), so it's never taken for the new one.
   private static readonly MOUNTED = `!window.e2eReloading && Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer$'))`;
 
+  // Resolves in the page once it has drawn a whole frame: the second it asks for starts
+  // only after the first has ended, with all that's done as a frame is drawn.
+  private static readonly FRAME_DRAWN = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))';
+
   private readonly process: AppProcess;
   private readonly page: DevTools;
   private readonly elements: PageElements;
@@ -146,9 +150,13 @@ export class App {
   }
 
   // Has the page draw at width by height, as when the window is that size, rather than
-  // 800 by 600, as to have room for a panel to grow.
+  // 800 by 600, as to have room for a panel to grow, and waits until it has. What measures
+  // its room, such as the Tasks page's columns, does so only as the page draws, which can
+  // take a busy machine a while, and until then what the test points at next isn't yet
+  // where it will be.
   async resize(width: number, height: number) {
-    await this.page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await this.drawAt(width, height);
+    await this.until(`the page to draw at ${width} by ${height}`, `innerWidth === ${width} && innerHeight === ${height} && ${App.FRAME_DRAWN}`);
   }
 
   // Types text into what has the focus, as one input, as a keyboard's input method does.
@@ -243,11 +251,16 @@ export class App {
   // of the page's, with React mounted, and its text drawn in its own fonts once they've
   // loaded.
   private async waitUntilReady() {
-    await this.resize(App.WIDTH, App.HEIGHT);
+    await this.drawAt(App.WIDTH, App.HEIGHT);
     // For the page's events, such as its file picker opening (see FilePicker).
     await this.page.send('Page.enable');
     await this.until('React to mount the page', App.MOUNTED);
     await this.page.evaluate('document.fonts.ready.then(() => true)');
+  }
+
+  // Has the page draw at width by height from its next frame on.
+  private async drawAt(width: number, height: number) {
+    await this.page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   }
 
   // Waits until what target points at shows where a hand could click it (see

@@ -103,6 +103,7 @@ export class ClaudeSignIn {
   // that shows a code, when there's none or the app can't wait for the browser.
   private async openForBrowser(press: SignInPress) {
     const page = await press.login.browserPage();
+    if (!this.isLatest(press)) return;
     const back = page && (await this.waitForBrowser(press.login, page));
     if (!this.isLatest(press)) return;
     if (!page || !back) {
