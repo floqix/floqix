@@ -342,7 +342,7 @@ test("a part of the app is named for what it is, and a chat's part after its tab
   const names = ['sidebar', 'performance', 'conversation:3', 'chat:4', 'text-box:9'].map((id) => PerformanceStats.partName(id, tabs));
 
   // Then
-  const expected = ['Sidebar', 'This page', 'Fix the build: conversation', 'A name far too long to show who…: whole chat', 'Tab 9, deleted: text box'];
+  const expected = ['Sidebar', 'This page', 'Fix the build: conversation', 'A name far too long to show who…: whole chat', 'Session 9, deleted: text box'];
   assert.deepEqual(names, expected);
 });
 

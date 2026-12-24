@@ -81,7 +81,7 @@ export function Sidebar({
       maxWidth={MAX_WIDTH}
       storageKey={WIDTH_KEY}
     >
-      <nav aria-label="Tabs" className="flex h-full flex-col bg-sidebar">
+      <nav aria-label="Sidebar" className="flex h-full flex-col bg-sidebar">
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:none]">
           <SessionsSection
             tabs={tabs.filter((tab) => tab.projectId == null)}

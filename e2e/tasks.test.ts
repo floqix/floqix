@@ -52,25 +52,25 @@ function daysBefore(days: number) {
 }
 
 // Starts the app in folders, turns Tasks on in Settings' In development tab, as a user
-// does, and goes back to the chat of Tab 1, the session it opened on.
+// does, and goes back to the chat of Session 1, the session it opened on.
 async function tasksOn(folders: AppFolders) {
   const app = await folders.startApp();
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Tasks' });
-  await app.click(sessionRow('Tab 1'));
+  await app.click(sessionRow('Session 1'));
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return app;
 }
 
-// The folders of an app with a project, Garden, holding one session, Tab 1, which is
+// The folders of an app with a project, Garden, holding one session, Session 1, which is
 // open, and the tasks given (tasks).
 function garden(t: TestContext, tasks: object[] = []) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
   folders.sessions({
-    tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
+    tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
     selectedId: 1,
     nextId: 2,
     projects: [{ id: 1, name: 'Garden', path: folder, open: true }],
@@ -128,7 +128,7 @@ test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' 
 
   // When
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.click(sessionRow('Tab 1'));
+  await app.click(sessionRow('Session 1'));
   await app.find(TASKS_ROW);
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
 

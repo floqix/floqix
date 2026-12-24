@@ -102,7 +102,7 @@ type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' |
 
 export class Sessions {
   // The app's first start opens one tab, so there's a chat to type into right away.
-  private static readonly FIRST_TAB: SavedTab = { id: 1, title: 'Tab 1' };
+  private static readonly FIRST_TAB: SavedTab = { id: 1, title: 'Session 1' };
 
   // What the panel shows (see Page), kept in the page's sessionStorage, which lasts until
   // the app closes, so a page open in the chat's place stays open when the page reloads.
@@ -538,7 +538,7 @@ export class Sessions {
   // A new tab, in the project with the ID projectId or in none (null), with the next ID.
   private newTab(projectId: number | null): Tab {
     const id = this.tabIdSource.newId();
-    return { id, title: `Tab ${id}`, projectId };
+    return { id, title: `Session ${id}`, projectId };
   }
 
   // A new task named name, with the next ID: to do, with no description, project or
@@ -726,8 +726,9 @@ export class Sessions {
   // rather than popping in, as does one the app was closed on while Claude was at work
   // (cutShort, see RestoredChats.opened), which also starts unread, as the note saying so
   // is new. Tabs saved before tabs kept unseen were unread while an answer had come since
-  // you last left them (seenAt). A project on a host that's gone is gone too, and a tab
-  // or a task in a project that's gone is in none. A task left blank, as when the app
+  // you last left them (seenAt). One still named as new tabs once were, such as Tab 3, is
+  // named as they are now, Session 3. A project on a host that's gone is gone too, and a
+  // tab or a task in a project that's gone is in none. A task left blank, as when the app
   // closed on its page, is gone, but for the one whose page opens again after a reload
   // (openTaskId). One saved before tasks had a status, a priority and a time they were
   // made is to do, with no priority, made now.
@@ -742,6 +743,7 @@ export class Sessions {
       const chat = saved?.chats?.[tab.id];
       return {
         ...tab,
+        title: tab.title === `Tab ${tab.id}` && !tab.renamed ? `Session ${tab.id}` : tab.title,
         projectId: tab.projectId != null && projectIds.has(tab.projectId) ? tab.projectId : null,
         failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
         unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),

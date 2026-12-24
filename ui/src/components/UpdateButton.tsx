@@ -80,7 +80,7 @@ export function UpdateButton({ release, label, size, emphasis, onChosen }: Updat
           open={asking}
           onOpenChange={setAsking}
           title="Restart to update?"
-          description={`${working === 1 ? 'Claude is working in a chat, and restarting stops it.' : `Claude is working in ${working} chats, and restarting stops them.`} Floqix then opens again as ${release.version}.`}
+          description={`${working === 1 ? 'Claude is working in a session, and restarting stops it.' : `Claude is working in ${working} sessions, and restarting stops them.`} Floqix then opens again as ${release.version}.`}
           confirmLabel="Restart"
           onConfirm={handleConfirmRestart}
         />

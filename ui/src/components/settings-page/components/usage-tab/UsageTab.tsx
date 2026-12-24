@@ -56,8 +56,8 @@ export function UsageTab() {
         <div className="rounded-md bg-card px-4 py-2.5">
           <p className="text-label text-foreground">No reading yet</p>
           <p className="mt-0.5 text-control text-pretty text-muted-foreground">
-            Claude reports how much of your plan is used as it answers, in any chat. Signed in with an API key, it has no
-            plan limits to report.
+            Claude reports how much of your plan is used as it answers, in any session. Signed in with an API key, it has
+            no plan limits to report.
           </p>
         </div>
       )}

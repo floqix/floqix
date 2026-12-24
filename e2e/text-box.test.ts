@@ -271,8 +271,8 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
   await app.find('I have the plans, the rota and the list of beds.');
 
   // When
-  await app.click('New tab');
-  await app.find('Tab 2');
+  await app.click('New session');
+  await app.find('Session 2');
 
   // Then
   Screenshots.check({ 'text-box-mode-kept': await app.screenshot() });

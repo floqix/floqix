@@ -421,9 +421,9 @@
      (the add menu's Files row),
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
      (your last message, in the bar over the conversation),
-     src/components/common/menuStyles.ts (the rows of a tab's right-click menu and of a
-     project's ⋯ menu), src/components/common/dialog/Dialog.tsx (the line under a dialog's
-     title),
+     src/components/common/menuStyles.ts (the rows of a session's right-click menu and of
+     a project's ⋯ menu), src/components/common/dialog/Dialog.tsx (the line under a
+     dialog's title),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold) and, beside it, components/MachineList.tsx
      (the name of each place a project's sessions can run, medium) and

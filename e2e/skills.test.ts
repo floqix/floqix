@@ -69,7 +69,7 @@ async function mcpServersTab(t: TestContext) {
 // Opens a new chat in app, in a tab of its own, once its text box has taken the focus,
 // as a new chat's does as it opens, which would close a menu opened before it.
 async function newChat(app: App) {
-  await app.click('New tab');
+  await app.click('New session');
   await app.waitForFocus('Prompt');
 }
 

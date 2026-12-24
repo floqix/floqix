@@ -16,9 +16,9 @@ export class Notifications {
   // Tells you that the agent of a tab (tab: { id, title }) waits on you to allow or deny
   // something before it goes on (request), as Claude Code tells you when it needs your
   // permission, with what it asks, such as "Do you want to make this edit to CLAUDE.md?";
-  // or to answer the questions it asks you, with the first of them, such as "Tab 3 has a
-  // question for you" over "Which layout do you want?". The system shows it only while
-  // the app's window isn't focused.
+  // or to answer the questions it asks you, with the first of them, such as "Session 3
+  // has a question for you" over "Which layout do you want?". The system shows it only
+  // while the app's window isn't focused.
   static notifyPermission(tab: Pick<Tab, 'id' | 'title'>, request: PermissionRequest) {
     const title = request.questions ? `${tab.title} has a question for you` : `${tab.title} needs your permission`;
     window.notifications.show(tab.id, title, request.question).catch((error) => {

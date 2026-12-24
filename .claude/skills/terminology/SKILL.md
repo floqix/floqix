@@ -85,7 +85,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 
 | Say | Not | What it is |
 | --- | --- | --- |
-| session | tab, chat | A conversation with Claude, with a folder and a context of its own, that the sidebar lists. The button that makes one says "New session". |
+| session | tab, chat | A conversation with Claude, with a folder and a context of its own, that the sidebar lists. The button that makes one says "New session", and it's named Session 3 until your first message names it. |
 | chat | | The panel that shows the session's conversation, never the session itself: Claude works in a session. |
 | turn | | From your message until Claude finishes responding. |
 | subagent, main agent | | An agent that Claude starts, with a context window of its own, and the one that started it. |

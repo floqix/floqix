@@ -55,7 +55,7 @@ async function opened(t: TestContext, wide = false) {
 
 // The sessions of an app with one, in a project, Shop, in folder.
 function shopSessions(folder: string) {
-  return { tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 };
+  return { tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 };
 }
 
 // Where the shop's repository is on the web.

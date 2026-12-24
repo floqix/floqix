@@ -120,7 +120,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-8 pb-16 text-center">
             <GitCommit size={20} aria-hidden="true" className="text-passive" />
             <p className="max-w-[300px] text-control text-muted-foreground">
-              The pages Claude makes for you to look at, the commits it makes and the pull requests it opens in this chat show here.
+              The pages Claude makes for you to look at, the commits it makes and the pull requests it opens in this session show here.
             </p>
           </div>
         ) : (

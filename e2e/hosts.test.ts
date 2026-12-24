@@ -50,7 +50,7 @@ async function hostsOn(t: TestContext, options: AppOptions = {}) {
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-  await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
+  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return app;
 }
@@ -91,7 +91,7 @@ async function addLocalhost(app: App) {
 // The sessions of an app with a project, Site, in a container, build-box, which the app
 // hasn't reached since it started, as it hasn't, and a session in it, which is open.
 const OFFLINE_HOST_SESSIONS = {
-  tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
+  tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
   selectedId: 1,
   nextId: 2,
   projects: [{ id: 1, name: 'Site', path: '/home/gardener/site', open: true, hostId: 1 }],
@@ -103,7 +103,7 @@ const OFFLINE_HOST_SESSIONS = {
 // The sessions of an app with a Linux host, build-box, where Claude runs as me, and
 // nothing on it yet.
 const LINUX_HOST_SESSIONS = {
-  tabs: [{ id: 1, title: 'Tab 1' }],
+  tabs: [{ id: 1, title: 'Session 1' }],
   selectedId: 1,
   nextId: 2,
   projects: [],

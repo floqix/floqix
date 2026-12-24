@@ -45,7 +45,7 @@ test('opening a session from the Performance page goes back to its chat', { time
   await app.find({ selector: 'section h2', name: 'Typing' });
 
   // When
-  await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
+  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
   await app.find('Prompt');
 
   // Then

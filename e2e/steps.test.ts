@@ -193,7 +193,7 @@ test('a turn that went wrong says the agent ran into a problem, and why', { time
 test("a message in a project whose folder has gone says so, as claude can't start there", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
-  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
+  folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Gone', path: '/no-such-folder', open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: true });
 
   // When

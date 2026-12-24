@@ -3,13 +3,13 @@ import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Tab } from '@/lib/bridge';
-import { NewTabButton } from './components/NewTabButton';
+import { NewSessionButton } from './components/NewSessionButton';
 
 // The sidebar's Sessions section: the sessions in no project (tabs), under the "Sessions"
 // heading (SectionHeading), which folds them away and brings them back, with a + at its
-// end (NewTabButton) that asks for a new one through onAddTab(). The sidebar remembers
-// between runs whether it's folded. When one of its sessions is selected while it's
-// folded (selectedId), such as a new one from the +, it opens again to show its row,
+// end (NewSessionButton) that asks for a new one through onAddTab(). The sidebar
+// remembers between runs whether it's folded. When one of its sessions is selected while
+// it's folded (selectedId), such as a new one from the +, it opens again to show its row,
 // which isn't remembered (see SectionFold). While any of its sessions are unread, or wait
 // on you to allow something (asking), the heading is semibold and says how many.
 //
@@ -41,7 +41,7 @@ export function SessionsSection({ tabs, selectedId, onAddTab, ...listProps }: Se
         unread={tabs.filter((tab) => tab.unseen || tab.asking).length}
         onToggle={handleToggle}
       >
-        <NewTabButton onAdd={handleAdd} />
+        <NewSessionButton onAdd={handleAdd} />
       </SectionHeading>
       {open && (
         <div className="px-2 pt-0.5">

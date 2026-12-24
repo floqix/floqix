@@ -12,7 +12,7 @@ import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 //
 // Its look: the quiet 24px button (IconButton) with lucide's vertical ellipsis at 14px
 // and its 1.5 stroke, which stays lit while the menu is open; and the menu 6px to the
-// right of it, lined up with its top, drawn as the tab's right-click menu is (see
+// right of it, lined up with its top, drawn as a session's right-click menu is (see
 // menuStyles), with Myna's pencil and trash. Up and Down move between rows, Enter or a
 // click chooses one, and Escape or a click outside closes it, as with any menu.
 interface ProjectMenuProps {

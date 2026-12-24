@@ -13,14 +13,14 @@ const QUIET =
 // and its icon dark while the menu is open.
 //
 // Its look is a quiet 24px icon button, the same as the + beside Sessions
-// (NewTabButton): the icon in grey, turning near-black over 200ms on hover or keyboard
-// focus. A fill 4px inside the button shows at once and grows to its edge over 150ms,
-// goes at once when the pointer leaves, and darkens from 4% to 7% while pressed. There
-// is no focus ring. While disabled, it fades to half and takes no clicks, as a dialog's ✕
-// does, but its tooltip still shows, to say what it is and why it's greyed out. With
-// reduced motion the fill shows at full size without growing. The tooltip shows above it
-// after 400ms, or at once with keyboard focus: white, 12px text, 8px corners, with a small
-// pointed tip, as DeleteButton's.
+// (NewSessionButton): the icon in grey, turning near-black over 200ms on hover or
+// keyboard focus. A fill 4px inside the button shows at once and grows to its edge over
+// 150ms, goes at once when the pointer leaves, and darkens from 4% to 7% while pressed.
+// There is no focus ring. While disabled, it fades to half and takes no clicks, as a
+// dialog's ✕ does, but its tooltip still shows, to say what it is and why it's greyed
+// out. With reduced motion the fill shows at full size without growing. The tooltip shows
+// above it after 400ms, or at once with keyboard focus: white, 12px text, 8px corners,
+// with a small pointed tip, as DeleteButton's.
 interface IconButtonProps extends ComponentProps<'button'> {
   label: string;
   tooltip?: ReactNode;

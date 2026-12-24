@@ -189,13 +189,13 @@ export class PerformanceStats {
 
   // A part of the app that React's Profilers time, by its ID, as the Performance page
   // names it: the sidebar, the page itself, or a part of a chat, named after its tab in
-  // tabs, such as 'Tab 3: conversation'.
+  // tabs, such as 'Session 3: conversation'.
   static partName(id: string, tabs: Tab[]) {
     if (id === 'sidebar') return 'Sidebar';
     if (id === 'performance') return 'This page';
     const [part, tabId] = id.split(':');
     const tab = tabs.find((each) => String(each.id) === tabId);
-    const title = tab ? tab.title : `Tab ${tabId}, deleted`;
+    const title = tab ? tab.title : `Session ${tabId}, deleted`;
     const name = title.length > PerformanceStats.NAME_LENGTH ? `${title.slice(0, PerformanceStats.NAME_LENGTH - 1)}…` : title;
     return `${name}: ${PerformanceStats.CHAT_PARTS[part] ?? part}`;
   }

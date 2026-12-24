@@ -27,7 +27,7 @@ const ROLL_BACK = { name: 'Roll back to here', nth: -1 };
 async function answered(t: TestContext) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
-  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
+  folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: [new Turn().thinking().reply('Done.').lines] });
   await app.send('Water the beds');
   await app.find({ name: /^Worked for \d+s$/ });

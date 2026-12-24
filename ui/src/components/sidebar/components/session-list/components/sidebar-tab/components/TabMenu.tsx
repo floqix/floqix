@@ -7,7 +7,7 @@ import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 // The menu a right-click on a tab's row opens (children, the row): Rename, then below a
 // line, Delete session. Choosing one calls onRename or onDelete; SidebarTab turns the
 // title into a field you type the new name into, or asks before deleting. title names
-// the tab for screen readers, as "Rename Tab 1".
+// the tab for screen readers, as "Rename Session 1".
 //
 // Rename waits until the menu has faded out, 100ms, before it calls onRename. While a
 // menu fades, moving the pointer over its rows or off them still gives them the
