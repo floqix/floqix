@@ -1,12 +1,17 @@
-import type { Project, Task } from '../../../lib/bridge.ts';
+import type { Project, Task } from './bridge.ts';
 
-// How a task's fields read on the Tasks page: its ID, its status and its priority, each
-// listed in the order its menu has them, the name of its project, and the day it was made.
-// TaskRows' tests run it in Node, which finds our files by their paths, with .ts.
+// How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
+// priority, each listed in the order its menu has them, the name of its project, and the
+// day it was made. Node runs it too, for the main process and the tests, and finds our
+// files by their paths, with .ts.
 export class TaskFields {
   static readonly STATUSES: { value: Task['status']; label: string }[] = [
+    { value: 'none', label: 'No status' },
     { value: 'todo', label: 'To do' },
     { value: 'doing', label: 'In progress' },
+    { value: 'blocked', label: 'Blocked' },
+    { value: 'input', label: 'User input' },
+    { value: 'review', label: 'Review' },
     { value: 'done', label: 'Done' },
   ];
 
@@ -36,7 +41,7 @@ export class TaskFields {
     return TaskFields.PRIORITIES.find((each) => each.value === priority)?.label ?? '';
   }
 
-  // The name of the project numbered projectId among projects, or "No project" for none.
+  // The name of the project whose ID is projectId, among projects, or "No project" for none.
   static projectName(projectId: number | null, projects: Project[]) {
     return projects.find((project) => project.id === projectId)?.name ?? 'No project';
   }

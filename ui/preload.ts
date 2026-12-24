@@ -57,6 +57,7 @@ expose('sessions', {
   saveTabs: invoke('sessions:save-tabs'),
   saveChat: invoke('sessions:save-chat'),
   deleteChat: invoke('sessions:delete-chat'),
+  onTaskStatus: subscribe('sessions:task-status'),
 });
 
 expose('notifications', {

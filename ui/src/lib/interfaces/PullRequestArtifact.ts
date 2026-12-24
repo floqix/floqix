@@ -1,5 +1,5 @@
-// A pull request Claude opened in a chat, as it reported it (see ArtifactServer in
-// src/lib/artifactServer.main.ts): its web address (url), and its number, read from the
+// A pull request Claude opened in a chat, as it reported it (see ReportArtifactTool
+// in src/lib/app-mcp-server/): its web address (url), and its number, read from the
 // address (number), when the address has one, as GitHub's, GitLab's and Bitbucket's do;
 // and when Claude said, its title, the branch it merges from (branch) and into (base),
 // whether it's a draft, and the repository's folder (folder), as a whole path, when it

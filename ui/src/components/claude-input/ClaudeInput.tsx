@@ -21,6 +21,7 @@ import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { LatestAsk } from './lib/latestAsk';
 import { MessageToResend } from './lib/messageToResend';
+import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
 import { RunEvents } from './lib/runEvents';
@@ -112,9 +113,16 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // has answered it (see nextGoes), so the session stays marked failed until you've
 // picked it up again.
 //
-// onMessage(text) says what you said to the agent as you send it, but not a slash
-// command, so the sidebar can name the tab after it. onRename(title) says the name a
-// /rename gave the session, once claude reports it. onWorkingChange(working, at) says
+// In a session that works on a task, the chat asks Claude to pick the task up while it's
+// at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
+// while there's none to send; see Sessions.taskPromptOf): once Claude isn't working and no
+// queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
+// it has gone.
+//
+// onMessage(text) says what you said to the agent as you send it, or as it goes again (see
+// sendAgain), but not a slash command, so the sidebar can name the tab after it, and put
+// the task the session works on in progress. onRename(title) says the name a /rename gave
+// the session, once claude reports it. onWorkingChange(working, at) says
 // when Claude starts working on a message you sent (true, when you sent it) and when
 // it's done, as onDone below has it (false, when its answer came), so the sidebar can
 // show it: an answer with a queued message to go next leaves Claude at work, and so, as
@@ -194,6 +202,8 @@ interface ClaudeInputProps {
   host?: Host;
   formerFolders?: string[];
   restored?: SavedChat;
+  taskPrompt?: string;
+  onTaskPromptSent?: () => void;
   onMessage?: (text: string) => void;
   onRename?: (title: string) => void;
   onWorkingChange?: (working: boolean, at: number) => void;
@@ -214,6 +224,8 @@ export function ClaudeInput({
   host,
   formerFolders,
   restored,
+  taskPrompt,
+  onTaskPromptSent,
   onMessage,
   onRename,
   onWorkingChange,
@@ -350,6 +362,11 @@ export function ClaudeInput({
   // your next message, which goes first, so the session stays marked failed until you
   // pick it up again (see the queue below).
   const nextGoes = queue.length > 0 && queue[0].id !== editingId && !failed;
+  // Whether Claude is asked to pick up the session's task as soon as it isn't working, when
+  // no queued message goes first (see taskPrompt above): only while the app reaches the
+  // session's host, but even when Claude's latest answer was an error, as you've set the
+  // task to To do for Claude to go on with it.
+  const taskGoes = taskPrompt !== undefined && !hostUnavailable;
   const asking = permissions.length > 0;
   // What Claude waits on you for, apart: the questions it asks you, which the
   // conversation asks where Claude asked them (see QuestionStep), and the rest, to allow
@@ -415,8 +432,9 @@ export function ClaudeInput({
   const atWork = caughtUp ? busy : opening?.atWork === true;
   // Tells the sidebar when the session starts working by itself, when it stops, and when
   // Claude is done: once its answer has come and nothing is at work, unless the next
-  // queued message goes now (see below), which keeps the session at work (see WorkReport).
-  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes, failed, messages }, onWorkingChange, onDone);
+  // queued message, or the one that asks Claude to pick up a task, goes now (see below),
+  // which keeps the session at work (see WorkReport).
+  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes: nextGoes || taskGoes, failed, messages }, onWorkingChange, onDone);
 
   // Shows the prompt, with when it was sent and the files attached to it, and asks claude
   // (see ask) in the permission mode picked for it, with the model and effort level picked
@@ -427,13 +445,13 @@ export function ClaudeInput({
     const sentAt = Date.now();
     const id = crypto.randomUUID();
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
-    if (!SlashCommand.matches(text)) onMessage?.(text);
     void ask(id, sentAt, text, permissionMode, files, pick);
   }
 
   // Sends a prompt in the conversation to the claude CLI (see ClaudeInput.main.ts), with
   // the files for Claude to read, in a new run with the ID id, from sentAt (a Date.now()
-  // time). What comes of it comes as run events (see below).
+  // time), and tells the sidebar (onMessage, onWorkingChange). What comes of it comes as
+  // run events (see below).
   async function ask(id: string, sentAt: number, text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     sentWith.current = { permissionMode, pick };
     runIdNow.current = id;
@@ -442,6 +460,7 @@ export function ClaudeInput({
     setPermissions([]);
     setStopping(false);
     setWorkingSince(sentAt);
+    if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
     const started = await BridgeRequest.result(() =>
       window.claude.ask({
@@ -654,6 +673,15 @@ export function ClaudeInput({
     const { text, permissionMode, files, pick } = QueueRelease.joined(going);
     run(text, permissionMode, files, pick);
   }, [caughtUp, working, queue, editingId, failed]);
+
+  // When no queued message goes, Claude is asked to pick up the session's task, if it's at
+  // To do (see taskGoes), with the picks the text box has for the next message.
+  useEffect(() => {
+    if (!caughtUp || working || nextGoes || !taskGoes) return;
+    const { permissionMode, pick } = NextMessagePicks.of(sessionStore.kept(tabId, 'draft'));
+    onTaskPromptSent?.();
+    run(taskPrompt, permissionMode, [], pick);
+  }, [caughtUp, working, nextGoes, taskGoes]);
 
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
   // again as the answer that says you stopped it comes, for those you queued meanwhile,

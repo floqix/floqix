@@ -7,12 +7,13 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `ReorderList`, in `reorder-list/`, a list whose items you drag into another order.
 - `CollapseChevron`, the arrow on something that folds away, such as the queued messages and the sidebar's headings.
 - `RenameField`, a name in the sidebar edited in place. From a design review, the user picked a light selection blue for the selected name, as a Mac shows it, rather than Windows' solid blue, and a long name that stays at its start rather than jumping to its end.
-- `menuStyles`, how the app's menus look, and in `lib/`, `tabStyles`, how its tabs across the top look, such as the Performance page's and the Skills page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's.
+- `menuStyles`, how the app's menus look, and in `lib/`, `menuFocus`, where focus goes as one closes, `tabStyles`, how the app's tabs across the top look, such as the Performance page's and the Skills page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's.
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
 - `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋯.
+- `ArrivalGlow`, the blue that lights up something that has just arrived in a list, such as a commit in a chat's side panel or a task just created on the Tasks page.
 - `MeterBar`, a round-ended bar in three heights, filled by its parts' shares, such as the Performance page's, Settings' Usage tab's and the side panel's Performance tab's.
 - `Checkbox`, such as each skill's in the Skills page's Add skills popup, which shows a dash when it's partly checked, as the Tasks page's box that selects every row is while only some are; and `RadioItem`, a radio button drawn as the checkbox, round, such as each copy of a skill there.
 - `Switch`, which turns something on or off at once, such as a feature in Settings' In development tab. The user picked its look in a design review: drawn as the checkbox is, a grey pill that turns near-black when on, with a white knob that slides across.

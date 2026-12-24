@@ -9,7 +9,8 @@ import { ColumnWidths } from './lib/column-widths/columnWidths';
 // The column headers of the Tasks page's table, which also say how wide its columns are.
 // First comes the checkbox that selects every row (onSelectAll), checked once as many are
 // selected (selected) as there are (shown), and with a dash while only some are; then
-// each column's name, which sorts the rows by it (sort, onSort; see SortButton).
+// each column's name, which sorts the rows by it (sort, onSort; see SortButton); and over
+// the ⋮s, nothing to see, only a name for screen readers.
 //
 // On the edge between two headers is a resize handle (ResizeHandle), as on a panel's:
 // drag it to resize the columns on both sides of it, or double-click it to put the two
@@ -42,11 +43,12 @@ export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: Co
         {TaskColumns.ALL.map(({ column }) => (
           <col key={column} style={{ width: column === 'name' ? undefined : layout.widthOf(column) }} />
         ))}
+        <col style={{ width: TaskColumns.MENU_WIDTH }} />
       </colgroup>
       <thead ref={header} className="sticky top-0 z-10 bg-background">
         <tr className="h-9 border-b border-border">
-          <th className="pl-2 font-normal">
-            <span className="flex">
+          <th className="font-normal">
+            <span className="flex justify-center">
               <Checkbox
                 checked={allSelected ? true : selected > 0 ? 'indeterminate' : false}
                 disabled={shown === 0}
@@ -74,6 +76,9 @@ export function ColumnHeaders({ shown, selected, sort, onSelectAll, onSort }: Co
               )}
             </th>
           ))}
+          <th className="font-normal">
+            <span className="sr-only">Actions</span>
+          </th>
         </tr>
       </thead>
     </>

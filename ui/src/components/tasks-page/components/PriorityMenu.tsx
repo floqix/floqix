@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { FieldMenu } from '@/components/tasks-page/components/FieldMenu';
 import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
-import { TaskFields } from '@/components/tasks-page/lib/taskFields';
 import type { Task } from '@/lib/bridge';
+import { TaskFields } from '@/lib/taskFields';
 
 // A task's priority, picked from a menu (FieldMenu) of Urgent, High, Medium, Low and No
 // priority, each with its icon (PriorityIcon): priority is the one picked, or undefined
