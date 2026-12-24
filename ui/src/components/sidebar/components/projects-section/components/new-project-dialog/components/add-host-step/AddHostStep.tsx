@@ -1,9 +1,9 @@
 import type { Ref } from 'react';
+import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import type { Host } from '@/lib/bridge';
 import { AddressFields } from './components/AddressFields';
 import { ContainerChecklist } from './components/ContainerChecklist';
 import { LocalSetupSteps } from './components/local-setup-steps/LocalSetupSteps';
-import { NumberedStep } from './components/NumberedStep';
 import { RemoteSetupSteps } from './components/remote-setup-steps/RemoteSetupSteps';
 import { ContainerSetupRun } from './lib/container-setup-run/containerSetupRun';
 import { WaitingWords } from './lib/waitingWords';

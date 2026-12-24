@@ -1,85 +1,79 @@
+import type { LinuxSetupStep, LinuxSetupStepId, SignInState } from '../../../../../../../../../lib/bridge.ts';
 import type { SetupStepState } from '../../../lib/setupStepStyles.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
-// The steps of setting up a Linux host, in the order they run.
-export type SetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'signin' | 'service';
-
 // The three chapters a setup is told in (see HostSetupChapters).
 export type SetupChapterId = 'connect' | 'install' | 'finish';
+
+// Its steps: those the main process runs, and signing in to Claude, which comes last.
+export type SetupStepId = LinuxSetupStepId | 'signin';
 
 // A step's line and the line under it, in one state.
 type Words = { title: string; detail: string };
 
-// What the app knows of a step before it runs: its chapter, its name in a chapter's
-// summary, the size of what it downloads, and its words in each state it can be in, for
-// the host it sets up.
+// What the app knows of a step before it runs: its chapter, its names, and its words in
+// each state it can be in, for the host it sets up.
 type StepDefinition = {
   chapter: SetupChapterId;
-  // What it installs or finds, with its version, as a summary names it, such as "Node.js
-  // 24.13.0"; null for a step a summary doesn't name.
-  summaryName: ((version: string) => string) | null;
   // Its name in a chapter that hasn't started, which lists what's in it.
   name: string;
-  download: { size: number; unit: 'MB' | 'KB' } | null;
+  // What it installs or finds, as a summary names it, such as "Node.js 24.24.0"; null for a
+  // step a summary doesn't name.
+  summaryName: ((step: SetupStep) => string) | null;
   words: (step: SetupStep, host: LinuxHost) => Partial<Record<SetupStepState, Words>>;
 };
 
 // The steps of setting up a Linux host, as the app tells them: their order, the chapter
-// each belongs to, and their words in each state. The words are the ones the user picked
-// in the design review of how setup shows (see AddLinuxHostStep's notes).
+// each belongs to, and their words in each state, after those the user picked in the design
+// review of how setup shows (see AddLinuxHostStep's notes).
 export class HostSetupSteps {
-  // How long the app waits for the host to answer before it says to run the line there,
-  // in seconds: by then, a host that's had the line has answered.
+  // How long the app waits for the host to respond before it says what may be wrong, in
+  // seconds: by then, a host that can be reached has responded.
   private static readonly WAITING_LONG_S = 5;
 
   private static readonly STEPS: Record<SetupStepId, StepDefinition> = {
     reach: {
       chapter: 'connect',
-      summaryName: null,
       name: 'Connection',
-      download: null,
+      summaryName: null,
       words: (step, host) => ({
         pending: { title: `Reach ${host.address}`, detail: '' },
         running: {
           title: `Waiting for ${host.address}`,
-          detail: HostSetupSteps.isWaitingLong(step)
-            ? `Still waiting. Run the line on ${host.address} if you haven't yet, and check that this computer can reach it on port ${host.port}.`
-            : `Connecting on port ${host.port} as ${host.user}`,
+          detail: HostSetupSteps.isWaitingLong(step) && step.problem ? `Still waiting. ${step.problem}` : `Connecting on port ${host.port}`,
         },
-        done: { title: `Reached ${host.address}`, detail: `It answered on port ${host.port}` },
+        done: { title: `Reached ${host.address}`, detail: `It responded on port ${host.port}` },
         failed: { title: `Couldn't reach ${host.address}`, detail: step.problem ?? '' },
       }),
     },
     verify: {
       chapter: 'connect',
-      summaryName: null,
       name: 'Pairing',
-      download: null,
+      summaryName: null,
       words: (step) => ({
-        pending: { title: "Check it's your computer", detail: '' },
-        running: { title: "Checking it's your computer", detail: 'Reading the pairing code' },
-        done: { title: "Checked it's your computer", detail: 'The pairing code matched' },
-        failed: { title: "Couldn't check it's your computer", detail: step.problem ?? '' },
+        pending: { title: 'Verify the host', detail: '' },
+        running: { title: 'Verifying the host', detail: 'Reading the pairing code' },
+        done: { title: 'Verified the host', detail: 'The pairing code matched' },
+        found: { title: 'Verified the host', detail: 'The app trusts its host key already' },
+        failed: { title: "Couldn't verify the host", detail: step.problem ?? '' },
       }),
     },
     system: {
       chapter: 'connect',
+      name: 'Operating system',
       summaryName: null,
-      name: 'System',
-      download: null,
       words: (step) => ({
-        pending: { title: 'Check the system', detail: '' },
-        running: { title: 'Checking the system', detail: 'Linux, processor and systemd' },
-        done: { title: 'Checked the system', detail: step.found ?? '' },
-        failed: { title: "Couldn't check the system", detail: step.problem ?? '' },
+        pending: { title: 'Check the operating system', detail: '' },
+        running: { title: 'Checking the operating system', detail: 'Its architecture, tools and systemd' },
+        done: { title: 'Checked the operating system', detail: step.found ?? '' },
+        failed: { title: 'The operating system check failed', detail: step.problem ?? '' },
       }),
     },
     node: {
       chapter: 'install',
-      summaryName: (version) => `Node.js ${version}`,
       name: 'Node.js',
-      download: { size: 29.8, unit: 'MB' },
+      summaryName: (step) => HostSetupSteps.withVersion('Node.js', step),
       words: (step) => ({
         pending: { title: 'Install Node.js', detail: '' },
         running: { title: HostSetupSteps.withVersion('Installing Node.js', step), detail: HostSetupSteps.downloaded(step) },
@@ -90,22 +84,20 @@ export class HostSetupSteps {
     },
     server: {
       chapter: 'install',
-      summaryName: (version) => `the host server ${version}`,
       name: 'Host server',
-      download: { size: 96, unit: 'KB' },
+      summaryName: () => 'the host server',
       words: (step) => ({
         pending: { title: 'Install the host server', detail: '' },
-        running: { title: HostSetupSteps.withVersion('Installing the host server', step), detail: HostSetupSteps.downloaded(step) },
-        done: { title: HostSetupSteps.withVersion('Installed the host server', step), detail: 'In ~/.floqix' },
-        found: { title: HostSetupSteps.withVersion('The host server', step, 'is already installed'), detail: 'In ~/.floqix' },
+        running: { title: 'Installing the host server', detail: 'Sent from this app' },
+        done: { title: 'Installed the host server', detail: 'In ~/.floqix' },
+        found: { title: 'The host server is already installed', detail: 'In ~/.floqix' },
         failed: { title: "Couldn't install the host server", detail: step.problem ?? '' },
       }),
     },
     claude: {
       chapter: 'install',
-      summaryName: (version) => `Claude Code ${version}`,
       name: 'Claude Code',
-      download: null,
+      summaryName: (step) => HostSetupSteps.withVersion('Claude Code', step),
       words: (step) => ({
         pending: { title: 'Install Claude Code', detail: '' },
         running: step.checking ? { title: 'Looking for Claude Code', detail: '' } : { title: 'Installing Claude Code', detail: "With Anthropic's installer" },
@@ -114,49 +106,64 @@ export class HostSetupSteps {
         failed: { title: "Couldn't install Claude Code", detail: step.problem ?? '' },
       }),
     },
-    signin: {
-      chapter: 'finish',
-      summaryName: null,
-      name: 'Sign-in',
-      download: null,
-      words: (step, host) => ({
-        pending: { title: 'Sign Claude in', detail: '' },
-        running: { title: "Checking Claude's sign-in", detail: '' },
-        needs: {
-          title: `Sign Claude in on ${host.address}`,
-          detail: "Run this there, and follow its sign-in. The app carries on by itself once you're signed in.",
-        },
-        done: { title: 'Claude is signed in', detail: 'With your Claude account' },
-        found: { title: 'Claude is already signed in', detail: 'With your Claude account' },
-        failed: { title: "Couldn't check Claude's sign-in", detail: step.problem ?? '' },
-      }),
-    },
     service: {
       chapter: 'finish',
+      name: 'Service',
       summaryName: null,
-      name: 'Start by itself',
-      download: null,
       words: (step, host) => ({
-        pending: { title: 'Make the server start by itself', detail: '' },
-        running: { title: 'Making the server start by itself', detail: `A systemd service for ${host.user}` },
-        done: { title: 'The server starts by itself', detail: `Now, and each time ${host.address} starts` },
-        warning: { title: 'The server runs until you log out', detail: `To keep it running after you log out of ${host.address}, run this there:` },
-        failed: { title: "Couldn't make the server start by itself", detail: step.problem ?? '' },
+        pending: { title: 'Start the host server', detail: '' },
+        running: { title: 'Starting the host server', detail: 'As a systemd service' },
+        done: { title: 'Started the host server', detail: `It also starts each time ${host.address} boots` },
+        failed: { title: "Couldn't start the host server", detail: step.problem ?? '' },
+      }),
+    },
+    signin: {
+      chapter: 'finish',
+      name: 'Sign-in',
+      summaryName: null,
+      words: (step, host) => ({
+        pending: { title: 'Sign in to Claude', detail: '' },
+        running: { title: 'Checking whether Claude is signed in', detail: '' },
+        needs: { title: `Sign in to Claude on ${host.address}`, detail: '' },
+        done: { title: 'Signed in to Claude', detail: step.found === null ? '' : `As ${step.found}` },
       }),
     },
   };
 
-  // Every step, in the order it runs.
-  static readonly ORDER: readonly SetupStepId[] = ['reach', 'verify', 'system', 'node', 'server', 'claude', 'signin', 'service'];
+  // The steps the main process runs, in the order it runs them.
+  static readonly ORDER: readonly LinuxSetupStepId[] = ['reach', 'verify', 'system', 'node', 'server', 'claude', 'service'];
+
+  // The step named id before it starts.
+  static pending<Id extends SetupStepId>(id: Id): Omit<LinuxSetupStep, 'id'> & { id: Id } {
+    return { id, state: 'pending', checking: false, version: null, found: null, problem: null, progress: null, size: null, started: null, ended: null, output: [] };
+  }
+
+  // Signing in to Claude there, the last step: where the app's sign-in on the host has got to
+  // (state, see HostSignIns), or undefined until the host has been added, as there's nothing
+  // to sign in on before. It has no time of its own, as it takes as long as the user does.
+  static signIn(state: SignInState | undefined): SetupStep {
+    const step = { ...HostSetupSteps.pending('signin'), elapsed: 0 };
+    if (state === undefined) return step;
+    if (state.step === 'checking') return { ...step, state: 'running' };
+    if (state.step === 'signed-in') return { ...step, state: 'done', found: state.account ?? null };
+    return { ...step, state: 'needs' };
+  }
+
+  // steps as they are at seconds after the setup started, each with how long it has taken.
+  static at(steps: readonly LinuxSetupStep[], seconds: number): SetupStep[] {
+    return steps.map((step) => ({ ...step, elapsed: step.started === null ? 0 : Math.max(0, (step.ended ?? seconds) - step.started) }));
+  }
 
   // A step's line, for the host it sets up, as it is now.
   static title(step: SetupStep, host: LinuxHost) {
     return HostSetupSteps.words(step, host).title;
   }
 
-  // The line under a step's, or beside it: what it found, did or is doing, or what went
-  // wrong; empty when there's nothing to say.
+  // The line under a step's, or beside it: what it found, did or is doing, what keeps it from
+  // going on, or what went wrong; empty when there's nothing to say. Reaching the host says
+  // what keeps it in its own words, once it has waited a while.
   static detail(step: SetupStep, host: LinuxHost) {
+    if (step.state === 'running' && step.id !== 'reach' && step.problem !== null) return step.problem;
     return HostSetupSteps.words(step, host).detail;
   }
 
@@ -170,25 +177,29 @@ export class HostSetupSteps {
     return HostSetupSteps.STEPS[id].name;
   }
 
-  // What a step installed or found, with its version, as a chapter's summary names it,
-  // such as "Node.js 24.13.0", or null for a step a summary doesn't name.
+  // What a step installed or found, as a chapter's summary names it, such as "Node.js
+  // 24.24.0", or null for a step a summary doesn't name.
   static summaryName(step: SetupStep) {
-    const name = HostSetupSteps.STEPS[step.id].summaryName;
-    return name && step.version ? name(step.version) : null;
+    return HostSetupSteps.STEPS[step.id].summaryName?.(step) ?? null;
   }
 
-  // The command a step asks the user to run on the host, or null: claude, to sign Claude
-  // in, while the sign-in waits on them, and the one that keeps the server running after
-  // they log out, when it can't do that itself.
-  static command(step: SetupStep, host: LinuxHost) {
-    if (step.id === 'signin' && step.state === 'needs') return 'claude';
-    if (step.id === 'service' && step.state === 'warning') return `sudo loginctl enable-linger ${host.user}`;
-    return null;
+  // Whether a step has output to show, what it ran on the host: once it has started, but for
+  // signing in, which goes on in Claude's own pages.
+  static hasOutput(step: SetupStep) {
+    return step.id !== 'signin' && step.state !== 'pending';
   }
 
-  // Whether the app has waited long enough for the host to answer that it should say to
-  // run the line there.
-  static isWaitingLong(step: SetupStep) {
+  // Whether a step asks for the command that authorizes the app to be run on the host, once
+  // more or at last: once the app has waited a while for the host to respond, as the command
+  // says what the host lacks, such as an SSH server; and when the app couldn't verify the
+  // host, as when the command hasn't run there yet.
+  static asksForAccess(step: SetupStep) {
+    return HostSetupSteps.isWaitingLong(step) || (step.id === 'verify' && step.state === 'failed');
+  }
+
+  // Whether the app has waited long enough for the host to respond that it should say what
+  // may be wrong.
+  private static isWaitingLong(step: SetupStep) {
     return step.id === 'reach' && step.state === 'running' && step.elapsed >= HostSetupSteps.WAITING_LONG_S;
   }
 
@@ -204,11 +215,10 @@ export class HostSetupSteps {
     return [what, step.version, after].filter(Boolean).join(' ');
   }
 
-  // How much of a step's download has come, such as "12.4 of 29.8 MB".
+  // How much of a step's download has come, such as "12.4 of 55.8 MB".
   private static downloaded(step: SetupStep) {
-    const download = HostSetupSteps.STEPS[step.id].download;
-    if (!download || step.progress === null) return '';
-    const got = step.progress * download.size;
-    return download.unit === 'MB' ? `${got.toFixed(1)} of ${download.size} MB` : `${Math.round(got)} of ${download.size} KB`;
+    if (step.progress === null || step.size === null) return '';
+    const megabytes = step.size / (1024 * 1024);
+    return `${(step.progress * megabytes).toFixed(1)} of ${megabytes.toFixed(1)} MB`;
   }
 }

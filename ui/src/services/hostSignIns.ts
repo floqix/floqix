@@ -1,9 +1,9 @@
 // Signing Claude in on each host the app has (see Host in bridge.ts), for what shows it:
-// Add a container, once it has reached one, and a chat that finds Claude signed out there.
-// The main process runs the sign-in itself (see HostSignIns in hostSignIns.main.ts), and
-// says how each stands, then each time one moves on, which this keeps for the page. So
-// every part of the page that shows a host's sign-in shows the same one, and you can start
-// it in one and finish it in another.
+// Add a container and Add a host, once they've reached one, and a chat that finds Claude
+// signed out there. The main process runs the sign-in itself (see HostSignIns in
+// hostSignIns.main.ts), and says how each stands, then each time one moves on, which this
+// keeps for the page. So every part of the page that shows a host's sign-in shows the same
+// one, and you can start it in one and finish it in another.
 //
 // One HostSignIns keeps it for the whole page, a service that components are handed rather
 // than import: renderer.tsx makes it as the page loads and provides it

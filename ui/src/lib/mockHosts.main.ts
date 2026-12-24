@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts): mocks of hosts, in an app started with
 // --mock-hosts, which reaches no real one, as few machines can show what comes once a host
 // is reached. A mock claude (--mock-claude) works in their chats (see ClaudeInput.main.ts).
-// A host that Add a container has set up since the app started (reached) connects to a mock
-// of its host server (MockHostServer) after a moment, as a host that answers would, where
-// Claude isn't signed in yet, as on a new one. Any other stays offline, as a host that
-// doesn't answer would.
+// A host that Add a container or Add a host has set up since the app started (reached)
+// connects to a mock of its host server (MockHostServer) after a moment, as a host that
+// answers would, where Claude isn't signed in yet, as on a new one. Any other stays
+// offline, as a host that doesn't answer would.
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -28,12 +28,13 @@ export class MockHosts {
   // trimmed, as the app keeps it.
   private static readonly hosts = new Map<string, MockHost>();
 
-  // Whether Add a container has set up the host line says how to reach.
+  // Whether Add a container or Add a host has set up the host line says how to reach.
   static has(line: string) {
     return MockHosts.hosts.has(line.trim());
   }
 
-  // Add a container has set up the host line says how to reach, so it answers from now on.
+  // Add a container or Add a host has set up the host line says how to reach, so it answers
+  // from now on.
   static async reached(line: string) {
     const key = line.trim();
     if (MockHosts.has(key)) return;
@@ -46,12 +47,12 @@ export class MockHosts {
   }
 
   // What joins the app to the mock host server of the host line says how to reach, in place
-  // of docker or ssh, after a moment, when Add a container has set it up since the app
-  // started, or else a rejection, as for a host that doesn't answer.
+  // of docker or ssh, after a moment, when it has been set up since the app started, or else
+  // a rejection, as for a host that doesn't answer.
   static async command(line: string): Promise<ConnectCommand> {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
-    if (!host) throw new Error("A mock container doesn't answer until Add a container has set it up.");
+    if (!host) throw new Error("A mock host doesn't answer until Add a container or Add a host has set it up.");
     return new MockHostServer(host);
   }
 

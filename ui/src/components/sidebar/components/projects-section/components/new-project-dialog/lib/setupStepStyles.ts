@@ -1,7 +1,7 @@
 // Where a step of a setup has got to, such as one of a Linux host's (see HostSetupSteps):
 // not started; under way; done, or found already there, which needed nothing done; waiting
-// on the user; done, with something the user should know; or stopped on a problem.
-export type SetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'warning' | 'failed';
+// on the user; or stopped on a problem.
+export type SetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'failed';
 
 // How a step's line looks by where it has got to, beside its icon (StepStatusIcon), in
 // every setup New project shows: grey before it starts, medium-weight while it runs, and
@@ -14,7 +14,6 @@ export class SetupStepStyles {
     done: 'text-foreground',
     found: 'text-foreground',
     needs: 'font-medium text-needs-input',
-    warning: 'font-medium text-caution-heading',
     failed: 'font-medium text-destructive-heading',
   };
 }

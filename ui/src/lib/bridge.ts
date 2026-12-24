@@ -256,9 +256,10 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// The container on a remote host that Add a container waits for (see RemoteSetup in
-// remoteSetup.main.ts): the address and port the app reaches its SSH server at, as they
-// were given, and the one-time pairing code that the command to run there pipes it.
+// A host that New project pairs with: the address and port of its SSH server, as they were
+// given, which is the container's in Add a container (see RemoteSetup in
+// remoteSetup.main.ts) and the host's own in Add a host (see LinuxSetup in
+// linuxSetup.main.ts), and the one-time pairing code in the command to run there.
 export type PairingRequest = { address: string; port: number; code: string };
 
 // Where getting the container running on the local machine has got to (see LocalSetup in
@@ -299,6 +300,20 @@ export type RemoteSetupState =
   | { step: 'pair' }
   | { step: 'connected'; reach: string }
   | { step: 'failed'; problem: HostProblem };
+
+// The steps of setting up a Linux host, in the order they run (see LinuxSetup in
+// add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
+// command ran on it; checking its operating system; installing Node.js, the host server and
+// Claude Code; and starting the host server as a service.
+export type LinuxSetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'service';
+
+// Where such a step has got to: not started; under way; done, or found already there, which
+// needed nothing done; or stopped on a problem.
+export type LinuxSetupStepState = 'pending' | 'running' | 'done' | 'found' | 'failed';
+
+export type { LinuxSetupOutputLine } from './interfaces/LinuxSetupOutputLine.ts';
+export type { LinuxSetupStep } from './interfaces/LinuxSetupStep.ts';
+export type { LinuxSetupState } from './interfaces/LinuxSetupState.ts';
 
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and

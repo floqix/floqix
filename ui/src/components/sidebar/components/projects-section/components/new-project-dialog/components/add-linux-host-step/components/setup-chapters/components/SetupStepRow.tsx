@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { MeterBar } from '@/components/common/MeterBar';
@@ -9,9 +10,10 @@ import type { LinuxHost } from '@/components/sidebar/components/projects-section
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
 import { SetupTime } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/lib/setupTime';
 import { SetupStepStyles, type SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles';
+import type { LinuxSetupOutputLine } from '@/lib/bridge';
 
 // How each kind of line the step ran shows in its output.
-const OUTPUT_LINE = {
+const OUTPUT_LINE: Record<LinuxSetupOutputLine['kind'], string> = {
   command: 'text-foreground',
   output: 'text-muted-foreground',
   error: 'text-destructive',
@@ -19,41 +21,45 @@ const OUTPUT_LINE = {
 };
 
 // One step of a chapter of a host's setup, as the user picked in a design review (see
-// AddLinuxHostStep's notes): its mark, its line in 13px with what it found, did or is
+// AddLinuxHostStep's notes): its indicator, its title in 13px with what it found, did or is
 // doing after it in 12px grey, how long it has taken at the right in 11px figures, and a
 // chevron. The row is a button that opens what the step ran on the host under it, in
 // 12px mono in a well, each command after a grey $, its errors in red; one that failed
 // opens it by itself, and either way it stays as the user leaves it until the step moves
-// on. A step that hasn't started is grey and opens nothing.
+// on. A step with nothing to open, one that hasn't started or signing in to Claude, has no
+// chevron, and isn't a button.
 //
-// Under the row, whatever it is, what the step asks of the user: a download's thin bar;
-// the line to run on the host again, while the app has waited a while for the host to
-// answer; claude to run there while the sign-in waits on the user, with the app saying
-// it checks again every 5 seconds; the command that keeps the server running, with the
-// warning; and Try again once it failed, which takes the focus, with Fix with Claude
-// beside it when there's somewhere for it to go (onFixWithClaude).
+// Under the row, whatever its state, what goes with the step: a download's thin bar; the
+// command that authorizes the app, to run on the host again, once the app has waited a while
+// for the host to respond, or couldn't verify it; what signs Claude in there, while the step
+// waits on the user (ClaudeSignInPanel), which takes the focus; and Try again once it failed,
+// which takes the focus too, with Fix with Claude beside it when there's somewhere for it to
+// go (onFixWithClaude).
 interface SetupStepRowProps {
   step: SetupStep;
   host: LinuxHost;
-  // The line that lets the app in, to run on the host again while the app waits for it.
-  line: string | undefined;
+  // The host's ID, once it has been added, to sign Claude in on.
+  hostId: number | undefined;
+  // The command that authorizes the app there, to run again.
+  accessCommand: string | undefined;
   onRetry: () => void;
   onFixWithClaude?: (step: SetupStep) => void;
 }
 
-export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: SetupStepRowProps) {
+export function SetupStepRow({ step, host, hostId, accessCommand, onRetry, onFixWithClaude }: SetupStepRowProps) {
   const outputId = useId();
   const retryRef = useRef<HTMLButtonElement>(null);
   // Whether the user opened or closed the output, and in which state of the step.
   const [toggled, setToggled] = useState<{ state: SetupStepState; open: boolean } | null>(null);
-  const open = step.state !== 'pending' && (toggled?.state === step.state ? toggled.open : step.state === 'failed');
+  const opens = HostSetupSteps.hasOutput(step);
+  const open = opens && (toggled?.state === step.state ? toggled.open : step.state === 'failed');
   const detail = HostSetupSteps.detail(step, host);
-  const command = HostSetupSteps.command(step, host);
   const time = step.started === null ? '' : SetupTime.format(step.elapsed);
   // How much of a download has come, while one does.
   const downloaded = step.state === 'running' ? step.progress : null;
-  const waitingLong = HostSetupSteps.isWaitingLong(step);
-  const hasMore = downloaded !== null || (waitingLong && line !== undefined) || command !== null || open || step.state === 'failed';
+  const asksForAccess = accessCommand !== undefined && HostSetupSteps.asksForAccess(step);
+  const signsIn = step.state === 'needs';
+  const hasMore = downloaded !== null || asksForAccess || signsIn || open || step.state === 'failed';
 
   // A step that failed takes the focus, for Try again.
   useEffect(() => {
@@ -83,9 +89,7 @@ export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: Set
 
   return (
     <li className="flex flex-col">
-      {step.state === 'pending' ? (
-        <div className="grid grid-cols-[16px_minmax(0,1fr)_auto_14px] items-start gap-x-2.5 rounded-md px-2 py-[3px]">{row}</div>
-      ) : (
+      {opens ? (
         <button
           type="button"
           aria-expanded={open}
@@ -98,18 +102,14 @@ export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: Set
             <CollapseChevron open={open} tone="muted" />
           </span>
         </button>
+      ) : (
+        <div className="grid grid-cols-[16px_minmax(0,1fr)_auto_14px] items-start gap-x-2.5 rounded-md px-2 py-[3px]">{row}</div>
       )}
       {hasMore && (
         <div className="flex flex-col gap-2 pt-1 pr-2 pb-2 pl-[34px]">
           {downloaded !== null && <MeterBar parts={[{ value: downloaded, tone: 'passive' }]} total={1} size="small" />}
-          {waitingLong && line !== undefined && <HostCommand command={line} computer={host.address} copyLabel="Copy the line" />}
-          {command !== null && <HostCommand command={command} computer={host.address} copyLabel="Copy the command" />}
-          {step.state === 'needs' && (
-            <p className="flex items-center gap-1.5 text-small text-muted-foreground">
-              <StepStatusIcon state="running" />
-              Checking again every 5 seconds
-            </p>
-          )}
+          {asksForAccess && <HostCommand command={accessCommand} host={host.address} />}
+          {signsIn && <ClaudeSignInPanel hostId={hostId} focusOnArrival />}
           {open && (
             <div
               id={outputId}

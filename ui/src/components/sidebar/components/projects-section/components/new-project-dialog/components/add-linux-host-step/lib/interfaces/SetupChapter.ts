@@ -6,8 +6,8 @@ import type { SetupStep } from './SetupStep.ts';
 // steps, where it has got to, the step it's on, and how long it has taken.
 export interface SetupChapter {
   id: SetupChapterId;
-  // From its steps: failed, waiting on you or running while one of them is; done, or
-  // done with a warning, once all are; pending before any starts.
+  // From its steps: failed, waiting on you or running while one of them is; done once all
+  // are; pending before any starts.
   state: SetupStepState;
   steps: SetupStep[];
   // The step that's running, waiting on you or failed, or null while none is.

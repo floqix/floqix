@@ -33,10 +33,6 @@ export class App {
   // that's reloading is marked first (see reload), so it's never taken for the new one.
   private static readonly MOUNTED = `!window.e2eReloading && Object.keys(document.getElementById('root') ?? {}).some((key) => key.startsWith('__reactContainer$'))`;
 
-  // Resolves in the page once it has drawn a whole frame: the second it asks for starts
-  // only after the first has ended, with all that's done as a frame is drawn.
-  private static readonly FRAME_DRAWN = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))';
-
   private readonly process: AppProcess;
   private readonly page: DevTools;
   private readonly elements: PageElements;
@@ -156,7 +152,7 @@ export class App {
   // where it will be.
   async resize(width: number, height: number) {
     await this.drawAt(width, height);
-    await this.until(`the page to draw at ${width} by ${height}`, `innerWidth === ${width} && innerHeight === ${height} && ${App.FRAME_DRAWN}`);
+    await this.until(`the page to draw at ${width} by ${height}`, `innerWidth === ${width} && innerHeight === ${height} && ${PageElements.FRAME_DRAWN}`);
   }
 
   // Types text into what has the focus, as one input, as a keyboard's input method does.

@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too.
+What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, the app installs the same host server without the container, with the scripts in `linux/` (see "On a Linux host"), so a message that both send names neither.
 
 ## The container
 
@@ -22,12 +22,13 @@ The host server runs claude for the app, each claude a process the app names, an
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more, such as those left when it last quit (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other machines that use the host too.
 - Every event of a process, a piece of its output, an error or its end, gets a sequence number, from 1, and is kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process has a sequence number too, so the app can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it. Given no folder, it runs claude in the home folder.
-- When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as the container has none, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
+- When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as you're at the local machine, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
-- `main.ts`: the `host-server` command. `host-server` serves, `host-server connect` joins its input and output to the server, `host-server setup` sets a host up, `host-server authorize` authorizes an app's key, as setup runs it in the container, and `host-server open-link` hands the server a page that claude opens in a browser.
+- `main.ts`: the `host-server` command. `host-server` serves, `host-server connect` joins its input and output to the server, `host-server setup` sets a host up, `host-server authorize` authorizes an app's key, as setup runs it in the container, `host-server open-link` hands the server a page that claude opens in a browser, and `host-server run` runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
 - `server/`: the socket, and the requests each connection sends (`server.ts`), with the classes only it uses:
   - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in, as `server.ts` takes its requests.
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
@@ -79,6 +80,66 @@ The SSH server (`sshd_config`, `src/ssh.ts`):
 - Its host key and the keys it authorizes are in `/var/lib/host-server/ssh`, in the `floqix-server` volume, so they stay when the container is recreated, with the pairing codes not yet proved, in `pairing/`, which only `claude` can read. The image has no SSH keys of its own: the server generates its host key the first time a key is authorized.
 - Docker's socket is root on the host, so only `setup`'s own container, which goes when it ends, has it, never the `floqix` container.
 
+## On a Linux host
+
+New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, which authorizes the app (`site/host.sh`, with its notes in `site/CLAUDE.md`), and the app does the rest over SSH, a step at a time (see `LinuxSetup` in the app's `add-linux-host-step/lib/linux-setup/`), with the scripts in `linux/`. It installs this same host server there, and runs it on a Node of its own.
+
+What's on the host, all of it the user's:
+
+- `~/.floqix` holds what the app installs: `bin/floqix`, the command that runs the rest (`linux/floqix`), and beside it `floqix-browser`, which claude runs as its browser as the app signs it in (`linux/floqix-browser`); `server/`, which has this folder's `package.json`, `src/` and `linux/`, and in `build` a hash of them all; `node/`, the Node it runs on; `data/`, the server's records; and `pairing`, the pairing code from the last command that ran.
+- `~/.config/systemd/user/floqix.service` (`linux/floqix.service`) runs the server as a systemd service of the user's, from boot, as the command turned lingering on for them. So it runs whether they're logged in or not, and systemd starts it again if it stops.
+- Claude Code is the user's own, in `~/.local/bin` when the app installed it, with Anthropic's installer, which has it update itself.
+
+To take it all off a host but Claude Code: `systemctl --user disable --now floqix`, then `rm -rf ~/.floqix ~/.config/systemd/user/floqix.service`, and for the app's user, the commands at the top of `site/host.sh`.
+
+How it differs from the container:
+
+- The server listens at `/run/user/<uid>/floqix.sock`, in a folder only that user can open.
+- A systemd service starts with almost none of the user's environment, so the server first asks their shell what a login sets, and takes that on (`LoginEnvironment`), for claude to find the same programs and variables as in their terminal. It asks once, as it starts, so a change to their startup files reaches Claude once `systemctl --user restart floqix` has run.
+- `~/.floqix/bin/floqix connect` joins the app to the server. The line that authorizes the app's key runs it (see `site/host.sh`), on every host set up so far, so it has to stay there and keep working.
+- The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
+
+The scripts in `linux/`:
+
+- The app sends each as one command: `setup.sh`, which has what they share, then the script's variables, which are the app's own, never text someone typed, and then the script (see `HostFiles` in the app). `/bin/sh` runs it as the user, so keep them to POSIX sh. A checkout on Windows gives them Windows' line endings, which the app takes out as it sends them.
+- The app shows what a script prints as the output of its step. Two kinds of line it reads: `floqix$ <command>`, a command the script ran, and `floqix: <name> <value>`, a value for the app. A script that can't go on says why, and what to do about it, on the last line of its stderr, which the app shows as the reason the step failed.
+- Each can run again: it says `floqix: found`, and changes nothing, when what it installs is there already.
+- Each takes an SSH connection of its own, and some firewalls limit those, such as `ufw limit ssh`, which refuses the sixth within 30 seconds from one machine. The app then waits until the host accepts them again, saying so, but keep them few: a script that waits for something waits on the host, as `service.sh` does for the server to start, rather than have the app connect to ask.
+- None needs root, so none installs anything with the host's package manager. A tool that's missing, such as curl, stops the setup, which says which one to install.
+
+The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the script checks. It's a release of Node 24, the long-term support version, as nodejs.org's builds of 26, the container's, need `libatomic.so.1`, which Ubuntu and Debian don't install by default. To move to another release, change its version in `nodeRelease.main.ts`, in the app's `add-linux-host-step/lib/linux-setup/`, with the size and SHA-256 of `node-v<version>-linux-x64.tar.gz` and `-arm64.tar.gz`, from `https://nodejs.org/dist/v<version>/` and its `SHASUMS256.txt`.
+
+To check a change to `linux/` or `site/host.sh`, set up a host for real, as the tests use a mock of one (`ScriptedHost`, in the app). A container that runs systemd will do. This makes one from a Dockerfile, with an SSH server, a user `dev` who may use `sudo`, and nothing else:
+
+```dockerfile
+FROM ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      systemd systemd-sysv libpam-systemd dbus openssh-server sudo curl ca-certificates \
+ && useradd --create-home --shell /bin/bash dev && echo 'dev ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/dev \
+ && systemctl enable ssh
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]
+```
+
+```sh
+docker build -t floqix-linux-host .
+docker run -d --name floqix-linux-host --privileged --cgroupns=private \
+  --tmpfs /run --tmpfs /run/lock --tmpfs /tmp -p 127.0.0.1:2201:22 floqix-linux-host
+```
+
+Then add it in a hidden copy of the app (see the `run-floqix` skill), at 127.0.0.1 and port 2201, and run the app's command there, with your copy of `host.sh` in place of the published one:
+
+```sh
+docker exec -i -u dev floqix-linux-host sh -c 'tr -d "\r" >~/host.sh' <site/host.sh
+docker exec -it -u dev -w /home/dev floqix-linux-host bash
+# There, with the code and the key from the app's command:
+echo <code> | sudo sh -c "$(cat host.sh)" floqix '<public key>'
+```
+
+- To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to `dev`'s `~/.profile` before the setup starts the host server, which reads it once: claude then says that it's signed in, whatever the key.
+- Check a second distribution too, such as Fedora, as its packages and its `sshd` differ. A container can't check SELinux, which Fedora enforces, or a real boot: for those, boot its cloud image in QEMU, which itself runs in a container, and without hardware virtualization (`-accel tcg`) takes a few minutes.
+- `docker rm -f floqix-linux-host` removes it, and `docker image rm floqix-linux-host` its image.
+
 ## Working on the server
 
 In this folder, `npm install`, then `npm test` and `npm run typecheck`.
@@ -117,7 +178,7 @@ docker exec -it floqix claude
 
 GitHub publishes the image as `ghcr.io/floqix/floqix`, named after the repository, through `.github/workflows/host-image.yml`. As the user asked, it does so with each merge that changes this folder, by hand when the user asks for a release of the container, and with each version, and versions each image so that its major and minor versions are always those of the app's version it goes with:
 
-- With each merge that changes this folder, as a release of the container alone, with the newest version's number and its patch version incremented each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the versions already published from the image's tags in the registry. A merge that changes only notes (`*.md`) publishes nothing, as they aren't in the image, and a new image has the app's command recreate a host's container, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one.
+- With each merge that changes this folder, as a release of the container alone, with the newest version's number and its patch version incremented each time: after v1.4.0, 1.4.1, then 1.4.2. It reads the versions already published from the image's tags in the registry. A merge that changes only notes (`*.md`), or what the app installs on a Linux host (`linux/`), publishes nothing, as they aren't in the image, and a new image has the app's command recreate a host's container, which ends the claude processes running in it. Nor does a merge that changes only the workflow, so that changing how images are published doesn't publish one.
 - By hand, when the user asks for a release of the container, such as one after a merge that published nothing: `gh workflow run host-image.yml --repo floqix/floqix --ref main`, or Run workflow on the workflow's Actions page. It gets the next patch version, as a merge's image does, and is built from `main` as it is then. Started on any other branch, it publishes nothing, so no branch's image becomes `latest`. A release of the container isn't a version: it makes no tag, and the app gets no release.
 - With each version, when its tag, such as `v1.5.0`, is pushed (see "Versions" in the repository's `CLAUDE.md`), as that version, 1.5.0, as `.github/workflows/release.yml` runs it before it makes the version's release. A version increments the minor version, so the merges after v1.5.0 publish 1.5.1, 1.5.2 and so on.
 
@@ -139,19 +200,21 @@ As a merge publishes `latest`, it reaches every host set up from then on before 
 
 Claude signs in once on each host, with a sign-in of its own: the local machine's is never copied there. The user asked whether the app could copy it in, as the container is their own: Anthropic's terms say developers "may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow", whoever's machine it is, so the app doesn't (see "Authentication and credential use" at https://code.claude.com/docs/en/legal-and-compliance). They do let the user sign in to the unmodified `claude` there with their own subscription.
 
-As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay in the container. It passes on one thing, the one-time authorization code that the page redirects the browser with, straight to claude, and neither keeps it nor logs it:
+As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay there. It passes on one thing, the one-time authorization code that the page redirects the browser with, straight to claude, and neither keeps it nor logs it:
 
-- claude opens its page in the browser that `BROWSER` names, which the host server sets to `host-server-browser` (see `Dockerfile`) for a process started with `links`. That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
-- The page then redirects the browser to claude's OAuth callback, on a port of `localhost` that claude picked and listens on in the container. The app listens on that port on the local machine, and has the server go to the callback for the browser (`visit`), which goes only to a redirect URI that a page of that process named. It's what forwarding the port over SSH would do, which the container's SSH server doesn't allow.
+- claude opens its page in the browser that `BROWSER` names, which for a process started with `links` the host server sets to `host-server-browser` (see `Dockerfile`), or on a Linux host, to `linux/floqix-browser`, as `linux/floqix` tells it to (`HOST_SERVER_BROWSER`). That hands the page to the server, which sends it to the app, and the app opens it in the browser on the local machine.
+- The page then redirects the browser to claude's OAuth callback, on a port of `localhost` that claude picked and listens on there. The app listens on that port on the local machine, and has the server go to the callback for the browser (`visit`), which goes only to a redirect URI that a page of that process named. It's what forwarding the port over SSH would do, which neither the container's SSH server nor the app's key on a Linux host allows.
 - Where the browser can't come back, as with a container from before `links`, or when the port is already in use on the local machine, the page shows a code instead, which you paste into the app, and it writes that to claude.
 
 The terms don't say whether an app may pass that code on, so ask Anthropic before a version that signs Claude in this way goes out.
 
-Any one of these signs it in without the app:
+Any one of these signs it in without the app, in the container:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any machine, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
 - Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
+
+On a Linux host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise the app signs it in there in the same way, as Add a host's last step or from a chat, or they run `claude auth login` there themselves.
 
 ## Keep in mind
 

@@ -138,10 +138,10 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
      "In development" under Add a container or host while it's disabled),
-     host-kind-list/components/ChoiceTile.tsx (each thing a kind of host means), and in its
-     Add a container, in add-host-step/components/: NumberedStep.tsx (each step's number,
-     semibold, with tabular-nums) and AddressFields.tsx (what the app found at the
-     address), and in the side
+     host-kind-list/components/ChoiceTile.tsx (each thing a kind of host means),
+     NumberedStep.tsx (the number of each step to add a container or a host, semibold,
+     with tabular-nums) and add-host-step/components/AddressFields.tsx (what the app found
+     at the address), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
      commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
@@ -384,9 +384,9 @@
      src/components/skills-page/components/SkillDetails.tsx
      (a skill's instructions, in font-mono, as a code block in a reply), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
-     AddLinuxHostStep.tsx (the line beside its buttons, and the hint under the line to
-     run), components/ConnectionFields.tsx (the hint or the problem under its fields),
-     components/HostCommand.tsx (a command to run, in font-mono) and
+     AddLinuxHostStep.tsx (the line beside its buttons, and what it says under the command
+     to run), components/ConnectionFields.tsx (its fields' description, or the problem with
+     one), components/HostCommand.tsx (a command to run, in font-mono) and
      components/setup-chapters/components/SetupStepRow.tsx
      (what a step ran on the host, in font-mono). */
   --text-small-relaxed: 12px;
@@ -438,11 +438,12 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold) and, beside it,
      components/MachineList.tsx (the name of each place a project's sessions can run,
-     medium) and components/host-kind-list/components/ChoiceTile.tsx (the name of each
-     kind of host, medium), and in its Add a container, in
+     medium), components/host-kind-list/components/ChoiceTile.tsx (the name of each kind
+     of host, medium) and components/NumberedStep.tsx (the title of each step to add a
+     container or a host, semibold), and in its Add a container, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     NumberedStep.tsx (each step's title, semibold), StepLine.tsx (each thing the app does
-     in a step) and AddressFields.tsx (the labels over the address and port, semibold),
+     StepLine.tsx (each thing the app does in a step) and AddressFields.tsx (the labels
+     over the address and port, semibold),
      src/components/claude-input/components/agent-map/AgentMap.tsx
      (a row's name, medium, or the conversation's, semibold),
      src/components/claude-input/components/agent-map/components/AgentCard.tsx

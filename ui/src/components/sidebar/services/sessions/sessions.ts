@@ -460,26 +460,21 @@ export class Sessions {
   };
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
-  // from its Add a host ({ name, address, linux }), given back with its ID, for New project
-  // to pick it. A container the app has already, such as the local machine's when Add a
-  // container starts it again, stays the one it was, with its projects, and takes the line
-  // that reaches it now.
+  // from its Add a host ({ name, address, reach, linux }), given back with its ID, for New
+  // project to pick it. One the app has already stays the one it was, with its projects, and
+  // takes how the app reaches it now: a container, such as the local machine's when Add a
+  // container starts it again, or a Linux host, as when Add a host sets it up again.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
     const { hosts } = this.now;
-    const known = hosts.find((each) => each.reach !== undefined && reach !== undefined && HostLine.reachSame(each.reach, reach));
-    if (known) {
-      const host = { ...known, reach };
-      this.change({ hosts: hosts.map((each) => (each === known ? host : each)) });
-      return host;
-    }
+    const known = hosts.find((each) => (linux ? Sessions.isLinuxHostAt(each, address, linux.port) : Sessions.isContainerAt(each, reach)));
     const host: Host = {
-      id: this.hostIdSource.newId(),
+      id: known?.id ?? this.hostIdSource.newId(),
       name: Sessions.titleFrom(name),
       address: address.trim(),
       ...(reach && { reach }),
       ...(linux && { linux: { user: linux.user, port: linux.port } }),
     };
-    this.change({ hosts: [...hosts, host] });
+    this.change({ hosts: known ? hosts.map((each) => (each === known ? host : each)) : [...hosts, host] });
     return host;
   };
 
@@ -783,6 +778,17 @@ export class Sessions {
       typeof project.path === 'string' &&
       (project.hostId === undefined || Number.isSafeInteger(project.hostId))
     );
+  }
+
+  // Whether host is a container that the app reaches where the line reach does (see
+  // HostLine).
+  private static isContainerAt(host: Host, reach: string | undefined) {
+    return !host.linux && host.reach !== undefined && reach !== undefined && HostLine.reachSame(host.reach, reach);
+  }
+
+  // Whether host is a Linux host whose SSH server is at address, on port.
+  private static isLinuxHostAt(host: Host, address: string, port: number) {
+    return host.linux?.port === port && host.address.toLowerCase() === address.trim().toLowerCase();
   }
 
   // Whether something saved as a host is one: { id, name, address }, with reach, or for a

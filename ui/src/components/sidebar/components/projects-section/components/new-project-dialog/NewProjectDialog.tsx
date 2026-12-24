@@ -55,14 +55,13 @@ type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'project';
 // asks which kind to add (HostKindList): a container, which goes straight on to setting it
 // up at the address you give, the local machine's or a remote host's, as the user asked
 // (AddHostStep); or an SSH host, which goes on to setting a Linux host up
-// (AddLinuxHostStep). The real setup over SSH isn't built yet, so that step plays a mock of
-// it (see HostSetupRuns), and says so under its title. Once either has reached the host and
-// added it, it's picked, and the step goes on to the project there. Picking a machine goes
-// on to the project's name, and on the local machine or a Linux host the folder it's in.
-// While there's nowhere to run it but the local machine, as no host has been added and
-// Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens straight on the
-// name and folder, as it asks nothing of the machine. It opens on the name on the host
-// whose ID is initialHostId when it opens from that host's row.
+// (AddLinuxHostStep). Once either has reached the host and added it, it's picked, and the
+// step goes on to the project there. Picking a machine goes on to the project's name, and on
+// the local machine or a Linux host the folder it's in. While there's nowhere to run it but
+// the local machine, as no host has been added and Containers and hosts is off (see
+// FeaturesInDevelopment.HOSTS), it opens straight on the name and folder, as it asks nothing
+// of the machine. It opens on the name on the host whose ID is initialHostId when it opens
+// from that host's row.
 //
 // On the local machine, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty, names
@@ -81,14 +80,14 @@ type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'project';
 // before its title, as a dialog over another has (see Dialog), which goes back a step,
 // keeping the name, as Escape and a click outside do, and Back in Add a container or Add a
 // host: from either of those to which kind to add, and from the others to where the
-// project runs. Once Add a container has added its container, there's nothing to go back
-// from, so the arrow goes, and Escape closes the dialog. Cancel, the ✕, and Escape or a
-// click outside on the first step close it through onOpenChange(false), and setting up what
-// hasn't been added stops with it. The keyboard goes to the first row or field of each step
-// as it shows. Once it has handed over a project, which starts with a session of its own
-// (see Sessions), focus goes to that session's text box as it closes, as the user asked,
-// rather than back to the + that opened it; when it closes without one after it has added a
-// host, focus goes to focusOnHostAdded, that host's row in the sidebar.
+// project runs. Once Add a container or Add a host has added one, there's nothing to go
+// back from, so the arrow goes, and Escape closes the dialog. Cancel, the ✕, and Escape or
+// a click outside on the first step close it through onOpenChange(false), and setting up
+// what hasn't been added stops with it. The keyboard goes to the first row or field of each
+// step as it shows. Once it has handed over a project, which starts with a session of its
+// own (see Sessions), focus goes to that session's text box as it closes, as the user
+// asked, rather than back to the + that opened it; when it closes without one after it has
+// added a host, focus goes to focusOnHostAdded, that host's row in the sidebar.
 //
 // It is the app's dialog (Dialog), 560px wide, titled New project, or for the steps that
 // add a host, Add a container or host, then Add a container or Add a host. The fields are
@@ -114,8 +113,8 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   const [step, setStep] = useState<Step>('project');
   // Whether it has gone on from the step it opened on, which then fades in.
   const [stepped, setStepped] = useState(false);
-  // Whether the container that Add a container sets up has been added.
-  const [containerAdded, setContainerAdded] = useState(false);
+  // Whether the step it's on, Add a container or Add a host, has added one.
+  const [hostAdded, setHostAdded] = useState(false);
   // The host the project is on, by its ID, or undefined for the local machine.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const [name, setName] = useState('');
@@ -138,14 +137,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
   // Whether the step it's on goes back to one before it (see above).
-  const goesBack = asksWhere && step !== 'machine' && !containerAdded;
+  const goesBack = asksWhere && step !== 'machine' && !hostAdded;
 
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
     setStep(initialHostId === undefined && asksWhere ? 'machine' : 'project');
     setStepped(false);
-    setContainerAdded(false);
+    setHostAdded(false);
     setHostId(initialHostId);
     setName('');
     setFolder('');
@@ -178,7 +177,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   function goTo(next: Step) {
     setStep(next);
     setStepped(true);
-    setContainerAdded(false);
+    setHostAdded(false);
   }
 
   function close() {
@@ -225,14 +224,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   // stays added however the dialog goes on.
   function handleHostAdded(reached: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) {
     const added = onAddHost(reached);
+    setHostAdded(true);
     setAddedHostId(added.id);
     pickMachine(added.id);
     return added;
-  }
-
-  function handleContainerAdded(reached: Pick<Host, 'name' | 'address' | 'reach'>) {
-    setContainerAdded(true);
-    return handleHostAdded(reached);
   }
 
   function handleHostContinue() {
@@ -299,8 +294,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
     description = 'For your local machine, enter localhost. On a remote host, you run one command.';
   } else if (step === 'linux-host') {
     title = 'Add a host';
-    description =
-      "A Linux host you reach over SSH, where Claude runs as you, with its own tools and files. Setup isn't built yet: this only shows how it will go, and changes nothing on the host. Sessions can't run there yet.";
+    description = 'A Linux host you reach over SSH, where Claude runs as you, with its own tools and files.';
   }
   const stepLook = stepped ? STEP_FADING_IN : STEP;
 
@@ -330,7 +324,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
       )}
       {step === 'container' && (
         <div key="container" className={stepLook}>
-          <AddHostStep addressRef={addressRef} onBack={handleBack} onAdd={handleContainerAdded} onContinue={handleHostContinue} />
+          <AddHostStep addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
         </div>
       )}
       {step === 'linux-host' && (

@@ -14,20 +14,22 @@ import { SetupTime } from './lib/setupTime';
 // A host's setup, told in three chapters, Connect, Install and Finish, as the user picked
 // in a design review (see AddLinuxHostStep's notes), one under another. The chapter under
 // way is open, with its steps; one that has finished folds to a line of what it achieved;
-// one still to come says what's in it. A chapter that waits on the user, failed or ended
-// with a warning opens by itself, to bring what to do forward, and once the host is
-// ready, the rest fold. The user can open or fold any chapter, which stays as they left
-// it until the chapter moves on.
+// one still to come says what's in it. A chapter that waits on the user, or failed, opens
+// by itself, to bring what to do forward, and once the host is ready, they all fold. The
+// user can open or fold any chapter, which stays as they left it until the chapter moves
+// on.
 interface SetupChaptersProps {
   steps: readonly SetupStep[];
   host: LinuxHost;
-  // The line that lets the app in, for a step to show again while the app waits.
-  line: string | undefined;
+  // The host's ID, once it has been added.
+  hostId: number | undefined;
+  // The command that authorizes the app there, for a step to show again.
+  accessCommand: string | undefined;
   onRetry: () => void;
   onFixWithClaude?: (step: SetupStep) => void;
 }
 
-export function SetupChapters({ steps, host, line, onRetry, onFixWithClaude }: SetupChaptersProps) {
+export function SetupChapters({ steps, host, hostId, accessCommand, onRetry, onFixWithClaude }: SetupChaptersProps) {
   // Each chapter the user opened or folded, and in which of its states.
   const [toggled, setToggled] = useState<Partial<Record<SetupChapterId, { state: SetupStepState; open: boolean }>>>({});
   const chapters = HostSetupChapters.of(steps);
@@ -37,7 +39,7 @@ export function SetupChapters({ steps, host, line, onRetry, onFixWithClaude }: S
   // Whether a chapter is open by itself: one that asks something of the user, and while
   // the host isn't ready, the first that hasn't finished.
   function opensByItself(chapter: SetupChapter) {
-    if (chapter.state === 'needs' || chapter.state === 'failed' || chapter.state === 'warning') return true;
+    if (chapter.state === 'needs' || chapter.state === 'failed') return true;
     return !ready && chapter === underWay;
   }
 
@@ -57,8 +59,9 @@ export function SetupChapters({ steps, host, line, onRetry, onFixWithClaude }: S
           key={chapter.id}
           chapter={chapter}
           host={host}
+          hostId={hostId}
           open={isOpen(chapter)}
-          line={line}
+          accessCommand={accessCommand}
           onToggle={() => handleToggle(chapter)}
           onRetry={onRetry}
           onFixWithClaude={onFixWithClaude}
@@ -71,27 +74,29 @@ export function SetupChapters({ steps, host, line, onRetry, onFixWithClaude }: S
 // One of the three chapters of a host's setup (see SetupChapters): a heading that's a
 // button, which opens or folds it, and while open, its steps under the heading, the
 // whole chapter in a well, the canvas's grey with a hairline and 8px corners. The heading
-// has the chapter's mark; its title, 14px semibold, grey before it starts, with what's in
+// has the chapter's indicator; its title, 14px semibold, grey before it starts, with what's in
 // it under it in 12px grey while it's folded; or, once it has finished, the line that
-// says what it achieved, in 13px, with what it found already there under it; at the
-// right, which of its steps it's on, "2 of 3", or "Needs you" in amber or "Failed" in
-// red, and how long it has taken, in 11px figures; and the chevron.
+// says what it achieved, in 13px, with what else there's to say under it, such as what it
+// found already there; at the right, which of its steps it's on, "2 of 3", or "Needs you" in
+// amber or "Failed" in red, and how long it has taken, in 11px figures; and the chevron.
 interface SetupChapterSectionProps {
   chapter: SetupChapter;
   host: LinuxHost;
+  // The host's ID, once it has been added.
+  hostId: number | undefined;
   open: boolean;
-  // The line that lets the app in, for a step to show again while the app waits.
-  line: string | undefined;
+  // The command that authorizes the app there, for a step to show again.
+  accessCommand: string | undefined;
   onToggle: () => void;
   onRetry: () => void;
   onFixWithClaude?: (step: SetupStep) => void;
 }
 
-function SetupChapterSection({ chapter, host, open, line, onToggle, onRetry, onFixWithClaude }: SetupChapterSectionProps) {
+function SetupChapterSection({ chapter, host, hostId, open, accessCommand, onToggle, onRetry, onFixWithClaude }: SetupChapterSectionProps) {
   const stepsId = useId();
   const finished = HostSetupChapters.isFinished(chapter);
   const summary = finished ? HostSetupChapters.summary(chapter, host) : null;
-  const under = summary ? summary.alreadyThere : chapter.state === 'pending' && !open ? HostSetupChapters.contents(chapter) : null;
+  const under = summary ? summary.under : chapter.state === 'pending' && !open ? HostSetupChapters.contents(chapter) : null;
   const position = HostSetupChapters.position(chapter);
 
   return (
@@ -129,7 +134,7 @@ function SetupChapterSection({ chapter, host, open, line, onToggle, onRetry, onF
       {open && (
         <ol id={stepsId} aria-label={HostSetupChapters.heading(chapter.id, host)} className="flex flex-col gap-px pr-3 pb-2.5 pl-[30px]">
           {chapter.steps.map((step) => (
-            <SetupStepRow key={step.id} step={step} host={host} line={line} onRetry={onRetry} onFixWithClaude={onFixWithClaude} />
+            <SetupStepRow key={step.id} step={step} host={host} hostId={hostId} accessCommand={accessCommand} onRetry={onRetry} onFixWithClaude={onFixWithClaude} />
           ))}
         </ol>
       )}
