@@ -50,8 +50,13 @@ export class HostSignIns {
   }
 
   // Asks claude on the host numbered id whether it's signed in, unless it's being signed in
-  // now.
+  // now. What it said last time counts no more until it has answered.
   check(id: number) {
+    const last = this.states.get(id)?.step;
+    if (last === 'signed-in' || last === 'signed-out') {
+      this.states.set(id, { step: 'checking' });
+      this.changed();
+    }
     void window.hosts.checkSignIn(id);
   }
 

@@ -113,6 +113,19 @@ test('signs Claude in on the host once the browser comes back from its page', as
   assert.deepEqual([...new Set(steps)], ['opening', 'browser', 'finishing', 'signed-in']);
 });
 
+test('opens the page once when you press twice before it has come', async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t);
+
+  // When
+  signIn.signIn('browser');
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // Then
+  assert.equal(opened.length, 1);
+});
+
 test("the browser goes on to Anthropic's page that says you've signed in", async (t) => {
   // Given
   const { opened, signIn } = await signInOn(t);

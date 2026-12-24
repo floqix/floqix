@@ -20,15 +20,18 @@ import { BrowserReturn } from './browserReturn.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
 
+// A press on a way to sign in: the way, and the run of claude's sign-in it's for.
+type SignInPress = { way: SignInWay; login: ClaudeLogin };
+
 export class ClaudeSignIn {
   // The app's connection to the host.
   readonly connection: HostConnection;
   private readonly openPage: (url: string) => void;
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
-  // claude's sign-in there, while it runs, and the way you last asked to sign in.
+  // claude's sign-in there, while it runs, and what you pressed last.
   private login: ClaudeLogin | undefined;
-  private way: SignInWay = 'browser';
+  private pressed: SignInPress | undefined;
   // What waits for the browser to come back from claude's page, once it's to be opened.
   private back: Promise<BrowserReturn | undefined> | undefined;
 
@@ -59,11 +62,12 @@ export class ClaudeSignIn {
 
   // Signs Claude in the way you asked: opens claude's page in the browser, which comes back
   // by itself (browser), or the one that shows a code (code). Asked again, it opens the
-  // page again.
+  // page again; asked again before the page has come, as with a double click, it opens it
+  // once.
   signIn(way: SignInWay) {
-    this.way = way;
-    const login = this.login ?? this.start();
-    void (way === 'browser' ? this.openForBrowser(login) : this.openForCode(login));
+    const press = { way, login: this.login ?? this.start() };
+    this.pressed = press;
+    void (way === 'browser' ? this.openForBrowser(press) : this.openForCode(press));
   }
 
   // Gives claude the code its page showed you.
@@ -97,10 +101,10 @@ export class ClaudeSignIn {
 
   // Opens the page that sends the browser back, once claude has opened it, or else the one
   // that shows a code, when there's none or the app can't wait for the browser.
-  private async openForBrowser(login: ClaudeLogin) {
-    const page = await login.browserPage();
-    const back = page && (await this.waitForBrowser(login, page));
-    if (!this.stillAsked(login, 'browser')) return;
+  private async openForBrowser(press: SignInPress) {
+    const page = await press.login.browserPage();
+    const back = page && (await this.waitForBrowser(press.login, page));
+    if (!this.isLatest(press)) return;
     if (!page || !back) {
       this.signIn('code');
       return;
@@ -109,9 +113,9 @@ export class ClaudeSignIn {
     this.tell({ step: 'browser' });
   }
 
-  private async openForCode(login: ClaudeLogin) {
-    const page = await login.codePage();
-    if (!this.stillAsked(login, 'code')) return;
+  private async openForCode(press: SignInPress) {
+    const page = await press.login.codePage();
+    if (!this.isLatest(press)) return;
     this.openPage(page.url);
     this.tell({ step: 'code' });
   }
@@ -141,12 +145,12 @@ export class ClaudeSignIn {
   // claude there says what's wrong with the code you gave (problem), and waits for another.
   // What else it says on its errors isn't about a code.
   private codeRejected(problem: string) {
-    if (this.way === 'code' && this.now.step === 'finishing') this.tell({ step: 'code', problem });
+    if (this.pressed?.way === 'code' && this.now.step === 'finishing') this.tell({ step: 'code', problem });
   }
 
-  // Whether login is still the sign-in under way, and way still how you want to sign in.
-  private stillAsked(login: ClaudeLogin, way: SignInWay) {
-    return this.login === login && this.way === way;
+  // Whether press is what you pressed last, and the sign-in it's for still under way.
+  private isLatest(press: SignInPress) {
+    return this.pressed === press && this.login === press.login;
   }
 
   // claude's sign-in has ended there, signed in, or with problem.
