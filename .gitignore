@@ -11,9 +11,9 @@ dist/
 # The app's installers, from npm run installers (see "Installers" in ui/CLAUDE.md)
 ui/release/
 
-# The design reviews built into a file each, from npm run build-review (see "Design
-# reviews" in ui/src/pages/CLAUDE.md)
-ui/reviews/
+# The pages Claude made for the user to look at, such as design reviews (see "Artifacts" in
+# CLAUDE.md)
+/artifacts/
 
 # The e2e tests' new screenshots, from a run that failed (see e2e/CLAUDE.md)
 e2e/results/

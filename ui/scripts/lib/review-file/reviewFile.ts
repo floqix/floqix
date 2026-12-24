@@ -9,14 +9,13 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build, type Rolldown } from 'vite';
 import viteConfig from '../../../vite.config.ts';
+import { ArtifactsFolder } from './artifactsFolder.ts';
 import { InlinePage } from './inlinePage.ts';
 
 export class ReviewFile {
-  // The app's folder, ui/, with the reviews in src/pages/, and the files they're built into
-  // in reviews/, which git ignores: not in dist/, which each build of the app empties.
+  // The app's folder, ui/, with the reviews in src/pages/.
   private static readonly ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
   private static readonly PAGES = path.join(ReviewFile.ROOT, 'src', 'pages');
-  private static readonly BUILT = path.join(ReviewFile.ROOT, 'reviews');
 
   // The end of the name of a review's main file, which is in a folder of its own in
   // src/pages/ (see ReviewPage).
@@ -33,11 +32,13 @@ export class ReviewFile {
   }
 
   // Builds the review named name into its file, in place of the one from its last build,
-  // and resolves with the file's absolute path.
+  // and resolves with the file's absolute path. The file goes with the project's other
+  // artifacts, where the user can still open it once the review's code, and the worktree
+  // it's built in, are gone.
   static async build(name: string) {
     const parts = await ReviewFile.bundle();
-    const file = path.join(ReviewFile.BUILT, `${name}.html`);
-    mkdirSync(ReviewFile.BUILT, { recursive: true });
+    const file = path.join(ArtifactsFolder.of(ReviewFile.ROOT), `${name}.html`);
+    mkdirSync(path.dirname(file), { recursive: true });
     writeFileSync(file, InlinePage.html(name, ReviewFile.script(parts), ReviewFile.styles(parts)));
     return file;
   }
