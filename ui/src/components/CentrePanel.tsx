@@ -1,4 +1,4 @@
-import { Activity, Profiler, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -31,17 +31,18 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // what's written so far (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They
 // report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
 // props after it, show the projects a task can be for (projects), and find the session that
-// works on a task, if one does, with sessionOf. A task's page has a button that opens the
-// chat of that session, through onOpenTab. Every tab in tabs has its own chat
-// (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes for
-// it is there when you go back. Each picks up its conversation where it was saved
-// (restored), works in its tab's folder (folderOf) on its host (hostOf), asks Claude to
-// pick up its tab's task when it's at To do (taskPromptOf), saves its conversation as it
-// changes, and reports on its tab, by the tab's ID, through onTabTaskPromptSent and the
-// props after it. In a project (projectOf) with a limit on its concurrent sessions, it asks
-// whether its session may run before Claude works on anything (onTabRunOrWait), says where
-// the session is in line while it waits its turn (positionInLineOf) and when nothing of it
-// waits any more (onTabLeaveLine, onTabStoppedWaiting), and can change the limit
+// works on a task, if one does, with sessionOf. A task's row on the Tasks page and the
+// task's own page each have a button that opens the chat of that session, through
+// onOpenTab. Every tab in tabs has its own chat (ClaudeInput), which stays open, hidden,
+// while another shows, so a reply that comes for it is there when you go back. Each picks
+// up its conversation where it was saved (restored), works in its tab's folder (folderOf)
+// on its host (hostOf), asks Claude to pick up its tab's task when it's at To do
+// (taskPromptOf), saves its conversation as it changes, and reports on its tab, by the
+// tab's ID, through onTabTaskPromptSent and the props after it. In a project (projectOf)
+// with a limit on its concurrent sessions, it asks whether its session may run before
+// Claude works on anything (onTabRunOrWait), says where the session is in line while it
+// waits its turn (positionInLineOf) and when nothing of it waits any more
+// (onTabLeaveLine, onTabStoppedWaiting), and can change the limit
 // (onSaveProjectSettings). A chat's + menu can open the Skills page (onOpenSkills; see
 // AddMenu), and its usage-limit indicator Settings' Usage tab (onOpenUsage; see
 // UsageLimitIndicator). A crash in a chat or a page takes only its own place (see
@@ -150,6 +151,10 @@ export function CentrePanel({
   const { recordRender } = PagePerformance.usePagePerformance();
   // Where each chat saves its conversation (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
+  // Whether the Tasks page, or a page it opens in its place, has been open yet.
+  const onTasks = page === 'tasks' || page === 'task' || page === 'new-task';
+  const [tasksOpened, setTasksOpened] = useState(onTasks);
+  if (onTasks && !tasksOpened) setTasksOpened(true);
 
   return (
     <main style={CENTRE_HOME} className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-background">
@@ -216,10 +221,10 @@ export function CentrePanel({
             </Profiler>
           </ErrorBoundary>
         )}
-        {/* While a page opened from it shows in its place, React keeps the Tasks page but
-            shows none of it, so going back finds it as you left it, sorted, grouped,
-            searched and scrolled. */}
-        {(page === 'tasks' || page === 'task' || page === 'new-task') && (
+        {/* Once the Tasks page has been open, React keeps it but shows none of it while a
+            chat or another page shows in its place, so coming back finds it as you left it,
+            sorted, grouped, searched and scrolled. */}
+        {tasksOpened && (
           <Activity mode={page === 'tasks' ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
               <Profiler id="tasks" onRender={recordRender}>
@@ -227,9 +232,11 @@ export function CentrePanel({
                   tasks={tasks}
                   projects={projects}
                   sessionOf={sessionOf}
+                  positionInLineOf={positionInLineOf}
                   onNewTask={onNewTask}
                   onCreateTask={onCreateTaskNamed}
                   onOpenTask={onOpenTask}
+                  onOpenSession={onOpenTab}
                   onChangeTasks={onChangeTasks}
                   onMoveTask={onMoveTask}
                   onDeleteTasks={onDeleteTasks}

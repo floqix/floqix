@@ -26,7 +26,7 @@ Other apps also run several Claude Code sessions side by side in Git worktrees, 
 
 ## Operating Context
 
-It runs on the developer's local machine, beside their editor and terminal, and runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or the one on their `PATH`. It needs Claude Code installed and signed in, and Git to fork sessions. Install it from a release, or run it from source (Node.js 22.18 or later, then `npm install` and `npm start` in `ui/`). *(inferred)*
+It runs on the developer's local machine, beside their editor and terminal, and runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or the one on their `PATH`. It needs Claude Code installed and signed in, and Git to fork a session in a Git repository. Install it from a release, or run it from source (Node.js 22.18 or later, then `npm install` and `npm start` in `ui/`). *(inferred)*
 
 ## Capabilities and Constraints
 

@@ -131,6 +131,43 @@ test("as it connects, ends this copy of the app's processes there that nothing r
   ]);
 });
 
+test('hands on what the host server answers a request', async (t) => {
+  // Given
+  const { connection, told } = await hostConnection(t);
+  connection.connect();
+  await Testing.waitFor(() => told.includes('connected'));
+
+  // When
+  const answer = await connection.request('list', {});
+
+  // Then
+  assert.deepEqual(answer, { processes: [] });
+});
+
+test('rejects a request while the host is offline, saying so', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+
+  // When
+  const answer = connection.request('list', {});
+
+  // Then
+  await assert.rejects(answer, /^Error: build-box is offline\.$/);
+});
+
+test('says once it has connected, to what waits for that', async (t) => {
+  // Given
+  const { connection } = await hostConnection(t);
+  const waiting = connection.untilConnected().then(() => connection.status());
+
+  // When
+  connection.connect();
+  const status = await waiting;
+
+  // Then
+  assert.equal(status, 'connected');
+});
+
 test("closing ends the app's processes on the host", async (t) => {
   // Given
   const { server, connection } = await hostConnection(t);

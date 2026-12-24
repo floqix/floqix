@@ -1,8 +1,9 @@
-import type { Project, Task } from '../../../lib/bridge.ts';
+import type { Project, Tab, Task } from '../../../lib/bridge.ts';
+import { SessionStates, type SessionState } from '../../../lib/sessionStates.ts';
 import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
-export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'created';
+export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'session';
 
 // How the table is sorted: by a column, one way or the other.
 export type TaskSort = { column: SortColumn; ascending: boolean };
@@ -18,10 +19,17 @@ export type TaskGroup = { key: string; tasks: Task[] } & (
   | { by: 'project'; projectId: number | null }
 );
 
+// What finds the session that works on a task, if one does (see Sessions.sessionOf).
+type SessionOf = (task: Task) => Tab | undefined;
+
 // Which tasks the Tasks page's table shows, in what order and under which headings: those
 // its search finds, sorted as you clicked a column header, and grouped as Group by says.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
 export class TaskRows {
+  // The states of a session as the Session column sorts them: what waits on you, then what
+  // Claude works on, then what waits its turn, then what has nothing new.
+  private static readonly SESSION_STATES: SessionState[] = ['asking', 'failed', 'unread', 'working', 'waiting', 'read'];
+
   // The tasks whose name or description has the words typed into the search (query), in
   // any case; all of them while it's empty.
   static found<T extends Pick<Task, 'name' | 'description'>>(tasks: T[], query: string) {
@@ -31,12 +39,13 @@ export class TaskRows {
   }
 
   // The tasks sorted as sort says: for the Project column by the projects' names
-  // (projects), with the tasks in no project after them, and for Priority from the most
-  // urgent down, the other way round when it's not ascending. Tasks alike there keep
-  // their order.
-  static sorted(tasks: Task[], sort: TaskSort, projects: Project[]) {
+  // (projects), with the tasks in no project after them; for Priority from the most urgent
+  // down; and for Session by the state of the session that works on each (sessionOf), with
+  // the tasks that none does after them; the other way round when it's not ascending. Tasks
+  // alike there keep their order.
+  static sorted(tasks: Task[], sort: TaskSort, projects: Project[], sessionOf: SessionOf) {
     const sign = sort.ascending ? 1 : -1;
-    return [...tasks].sort((a, b) => sign * TaskRows.compare(a, b, sort.column, projects));
+    return [...tasks].sort((a, b) => sign * TaskRows.compare(a, b, sort.column, projects, sessionOf));
   }
 
   // The tasks in groups, as grouping says: a group for each status, or for each project
@@ -74,7 +83,7 @@ export class TaskRows {
     return ids.slice(Math.min(from, to), Math.max(from, to) + 1);
   }
 
-  private static compare(a: Task, b: Task, column: SortColumn, projects: Project[]) {
+  private static compare(a: Task, b: Task, column: SortColumn, projects: Project[], sessionOf: SessionOf) {
     switch (column) {
       case 'id':
         return a.id - b.id;
@@ -90,9 +99,15 @@ export class TaskRows {
         return TaskRows.place(TaskFields.STATUSES, a.status) - TaskRows.place(TaskFields.STATUSES, b.status);
       case 'priority':
         return TaskRows.place(TaskFields.PRIORITIES, a.priority) - TaskRows.place(TaskFields.PRIORITIES, b.priority);
-      case 'created':
-        return a.createdAt - b.createdAt;
+      case 'session':
+        return TaskRows.sessionPlace(sessionOf(a)) - TaskRows.sessionPlace(sessionOf(b));
     }
+  }
+
+  // Where a task comes when the table is sorted by session: where its session's state does
+  // in SESSION_STATES, or after them all while no session works on it.
+  private static sessionPlace(session: Tab | undefined) {
+    return session ? TaskRows.SESSION_STATES.indexOf(SessionStates.of(session)) : TaskRows.SESSION_STATES.length;
   }
 
   // Where value comes in options, as its menu lists them.

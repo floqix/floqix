@@ -1,6 +1,6 @@
-// Forking a session at a reply, into a git worktree of its own, and rolling a
-// conversation back to before a message (see ui/src/components/claude-input/components/
-// message-list/components/reply-actions/ and ui/src/components/sidebar/).
+// Forking a session at a reply, into a git worktree of its own in a git repository, and
+// rolling a conversation back to before a message (see ui/src/components/claude-input/
+// components/message-list/components/reply-actions/ and ui/src/components/sidebar/).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,17 +21,26 @@ function sessionRow(title: string) {
 const FORK = { name: /^Fork this session/, nth: -1 };
 const ROLL_BACK = { name: 'Roll back to here', nth: -1 };
 
+// What the project's folder holds.
+const NOTES = 'The community garden opened in April.\n';
+
 // An app with a project, Garden, a git repository, holding a session whose message has
-// had Claude's reply, and the project's folder. A fork's claude starts its turns afresh,
-// so every message gets the one reply.
+// had Claude's reply, and the project's folder.
 async function answered(t: TestContext) {
   const folders = AppFolders.make(t);
-  const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
+  const folder = folders.repository('garden', { 'notes.txt': NOTES });
+  return { app: await answeredIn(folders, folder), folder };
+}
+
+// An app started in folders with a project, Garden, in folder, holding a session whose
+// message has had Claude's reply. A fork's claude starts its turns afresh, so every message
+// gets the one reply.
+async function answeredIn(folders: AppFolders, folder: string) {
   folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: [new Turn().thinking().reply('Done.').lines] });
   await app.send('Water the beds');
   await app.find({ name: /^Worked for \d+s$/ });
-  return { app, folder };
+  return app;
 }
 
 // The same, forked at the reply, with the fork open.
@@ -64,6 +73,20 @@ test("a fork works in a git worktree of its own, in the repository's .claude/wor
 
   // Then
   assert.equal(fs.existsSync(path.join(folder, '.claude', 'worktrees', 'fork-1', 'notes.txt')), true);
+});
+
+test("a fork of a session whose folder isn't in a git repository opens without a worktree", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const folder = path.dirname(folders.write(['garden', 'notes.txt'], NOTES));
+  const app = await answeredIn(folders, folder);
+
+  // When
+  await app.click(FORK);
+  await app.find(sessionRow('Fork of Water the beds'));
+
+  // Then
+  assert.deepEqual(fs.readdirSync(folder), ['notes.txt']);
 });
 
 test("a fork's first message carries on the conversation from where it was forked", { timeout: TIMEOUT }, async (t) => {

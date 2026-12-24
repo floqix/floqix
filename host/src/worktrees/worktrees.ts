@@ -1,14 +1,24 @@
-// Runs in the main process (see the top of main.ts): the git worktrees that forked sessions
-// work in, so that a fork and the session it came from never change each other's files.
-// forks.main.ts beside this file answers the page with them. It needs nothing of
-// Electron's, so the tests beside it can load it.
+// The git worktrees that forked sessions work in, so that a fork and the session it came
+// from never change each other's files. A session whose folder isn't in a git repository
+// forks without one, and the fork works in that folder too (see make).
+//
+// They're made where the session's folder is, by this one file, so a session forks the same
+// way wherever it runs: the host server makes them on a host, as the app asks (makeWorktree
+// in Requests), and the app makes them on the local machine itself, as it runs this file
+// too (see forks.main.ts in ui/src/components/sidebar/lib/forks/). So its messages, which
+// Fork's tooltip shows, don't say where.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { MadeWorktree } from '../../../../lib/bridge.ts';
-import { NameCandidates } from '../../../../lib/nameCandidates.main.ts';
+import { Refusal } from '../refusal.ts';
+import { ForkNames } from './forkNames.ts';
+
+// The worktree made for a fork: the folder the fork works in (folder), its copy of the one
+// its session works in (from); or neither, for a session whose folder isn't in a git
+// repository, whose fork works in that folder too.
+export type MadeWorktree = { folder: string; from: string } | { folder?: undefined; from?: undefined };
 
 // git exiting with a code other than 0 (code), saying why on stderr (message), or not
 // starting at all (missing, when it isn't installed).
@@ -23,9 +33,11 @@ class GitError extends Error {
 }
 
 export class Worktrees {
-  // What the page is told when a fork can't have a worktree.
-  private static readonly NOT_A_REPOSITORY = 'Forking needs a Git repository.';
-  private static readonly NO_GIT = "Forking needs Git, which the app couldn't find.";
+  // What git says of a folder that's in no worktree: in no repository, whether it has looked
+  // up to the root or up to where the folder's file system is mounted, or in one with no
+  // files checked out there, such as a bare one. It says something else of a repository that
+  // it finds but can't use, such as another user's.
+  private static readonly IN_NO_WORKTREE = /not a git repository \(or any|must be run in a work tree/i;
 
   // Who the commit of a fork's files is by (see filesCommit): no one's own, as it's only
   // how the files get to the fork, and no branch keeps it.
@@ -47,9 +59,10 @@ export class Worktrees {
   // files in source's worktree as they are now, ignored ones aside (see filesCommit),
   // uncommitted in it as they were there, on a new branch from the same commit. It
   // resolves with the folder the fork works in, the same one as source in the new worktree
-  // (folder), and source (from); or, when it can't, with what to say (error), such as when
-  // source isn't in a git repository. The worktree goes beside Claude Code's own, as
-  // fork-<n> (see freeName), in the repository's main checkout, even for a fork of a fork.
+  // (folder), and source (from); or with neither, having made nothing, when source isn't in
+  // a git repository (see worktreeOf); or rejects with why it couldn't make one. The
+  // worktree goes beside Claude Code's own, as fork-<n> (see freeName), in the repository's
+  // main checkout, even for a fork of a fork.
   static make(source: string): Promise<MadeWorktree> {
     const made = Worktrees.making.then(() => Worktrees.create(source));
     Worktrees.making = made.catch(() => {});
@@ -80,8 +93,9 @@ export class Worktrees {
     await Worktrees.git(main, ['branch', '--quiet', '-d', `worktree-${path.basename(root)}`]).catch(() => {});
   }
 
-  // git's environment: the app's, without the variables that would point git at another
-  // repository or index than the folder it runs in, as a git hook or a terminal can set.
+  // git's environment: that of the program running this, without the variables that would
+  // point git at another repository or index than the folder it runs in, as a git hook or a
+  // terminal can set.
   private static environment() {
     return Object.fromEntries(
       Object.entries(process.env).filter(
@@ -108,6 +122,49 @@ export class Worktrees {
         else reject(new GitError(errors.trim().split(/\r?\n/)[0] || `git ${args[0]} exited with code ${code}`, code));
       });
     });
+  }
+
+  // The worktree that the folder source is in, the main checkout or another, by its folder
+  // (top), with source's path in it (prefix, '' for top itself). Undefined when git keeps
+  // nothing of source for another worktree to have: source is in none (see IN_NO_WORKTREE),
+  // or git ignores it, such as a folder in node_modules. Rejects when source is in a
+  // repository that git can't use, or that there's no git to use, as its fork is to have a
+  // worktree, not work in source.
+  private static async worktreeOf(source: string) {
+    let found: string;
+    try {
+      // In English, whatever the user's language, for IN_NO_WORKTREE to match.
+      found = await Worktrees.git(source, ['rev-parse', '--show-toplevel', '--show-prefix'], { LC_ALL: 'C' });
+    } catch (error) {
+      if (!(error instanceof GitError)) throw error;
+      if (Worktrees.IN_NO_WORKTREE.test(error.message)) return undefined;
+      if (!error.missing) throw error;
+      if (!Worktrees.hasGitEntry(source)) return undefined;
+      throw new Refusal("Forking a session in a Git repository needs Git, which isn't installed, or isn't on the PATH.");
+    }
+    if (await Worktrees.isIgnored(source, ['.'])) return undefined;
+    const [top, prefix = ''] = found.split(/\r?\n/);
+    return { top: path.resolve(top), prefix };
+  }
+
+  // Whether folder, or one above it, has a .git, as a repository's checkout does: how to tell
+  // that it's in one when there's no git to ask.
+  private static hasGitEntry(folder: string): boolean {
+    const above = path.dirname(folder);
+    return fs.existsSync(path.join(folder, '.git')) || (above !== folder && Worktrees.hasGitEntry(above));
+  }
+
+  // Whether git, run in the folder cwd, ignores a path there, given as the last of args,
+  // after any options for git check-ignore.
+  private static async isIgnored(cwd: string, args: string[]) {
+    try {
+      await Worktrees.git(cwd, ['check-ignore', '--quiet', ...args]);
+      return true;
+    } catch (error) {
+      // 1 says the path isn't ignored; anything else is a failure.
+      if (error instanceof GitError && error.code === 1) return false;
+      throw error;
+    }
   }
 
   // The folder of the repository's main checkout, from the folder top of one of its
@@ -149,13 +206,7 @@ export class Worktrees {
   // fork came from would see the fork's files as new files of its own, and so would the
   // next fork, which would take them in.
   private static async leaveOutWorktrees(main: string) {
-    try {
-      await Worktrees.git(main, ['check-ignore', '--quiet', '--no-index', '.claude/worktrees/fork-1']);
-      return;
-    } catch (error) {
-      // 1 says the path isn't ignored; anything else is a failure.
-      if (!(error instanceof GitError) || error.code !== 1) throw error;
-    }
+    if (await Worktrees.isIgnored(main, ['--no-index', '.claude/worktrees/fork-1'])) return;
     const exclude = path.resolve(main, await Worktrees.git(main, ['rev-parse', '--git-path', 'info/exclude']));
     await fs.promises.mkdir(path.dirname(exclude), { recursive: true });
     await fs.promises.appendFile(exclude, '\n# Floqix: the worktrees of forked sessions\n/.claude/worktrees/\n');
@@ -201,9 +252,9 @@ export class Worktrees {
   // are both free: the branch is named worktree-fork-<n>, as Claude Code names the branches
   // of its own worktrees after them.
   private static async freeName(main: string) {
-    const candidates = new NameCandidates((n) => `fork-${n}`);
+    const names = new ForkNames();
     while (true) {
-      const name = candidates.next();
+      const name = names.next();
       const folder = path.join(Worktrees.worktreesFolder(main), name);
       const branch = `worktree-${name}`;
       if (fs.existsSync(folder)) continue;
@@ -215,36 +266,33 @@ export class Worktrees {
     }
   }
 
-  // Makes the worktree for make, once the forks before it are made.
+  // Makes the worktree for make, once the forks before it are made, when source is in a
+  // repository.
   private static async create(source: string): Promise<MadeWorktree> {
-    if (!fs.existsSync(source)) return { error: `The session's folder isn't there any more: ${source}` };
-    let top: string;
-    let prefix: string;
+    if (!fs.existsSync(source)) throw new Refusal(`The session's folder isn't there any more: ${source}`);
     try {
-      top = path.resolve(await Worktrees.git(source, ['rev-parse', '--show-toplevel']));
-      prefix = await Worktrees.git(source, ['rev-parse', '--show-prefix']);
+      const worktree = await Worktrees.worktreeOf(source);
+      return worktree ? { folder: await Worktrees.copyWorktree(worktree.top, worktree.prefix), from: source } : {};
     } catch (error) {
-      return { error: error instanceof GitError && error.missing ? Worktrees.NO_GIT : Worktrees.NOT_A_REPOSITORY };
+      if (error instanceof Refusal) throw error;
+      throw new Error(`Couldn't fork this session: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
-    try {
-      const main = await Worktrees.mainCheckout(top);
-      await Worktrees.leaveOutWorktrees(main);
-      const head = await Worktrees.headOf(top);
-      const files = await Worktrees.filesCommit(top, head);
-      const { folder, branch } = await Worktrees.freeName(main);
-      await Worktrees.git(top, ['worktree', 'add', '--quiet', '-b', branch, folder, files]);
-      // Back on the session's commit, the files stay as they were in it: uncommitted.
-      if (head) await Worktrees.git(folder, ['reset', '--quiet', head]);
-      // A session in a folder that git ignores, such as one in node_modules, has nothing of
-      // it copied, so it can't be forked.
-      const forked = path.resolve(folder, prefix);
-      if (!fs.existsSync(forked)) {
-        await Worktrees.remove(folder);
-        return { error: "Forking needs the session's folder to be one that Git tracks, not one it ignores." };
-      }
-      return { folder: forked, from: source };
-    } catch (error) {
-      return { error: `Couldn't fork this session: ${(error as Error).message}` };
-    }
+  }
+
+  // Adds a worktree for a fork to the repository, with the files of the one at top, as make
+  // says, and resolves with the folder at prefix in it.
+  private static async copyWorktree(top: string, prefix: string) {
+    const main = await Worktrees.mainCheckout(top);
+    await Worktrees.leaveOutWorktrees(main);
+    const head = await Worktrees.headOf(top);
+    const files = await Worktrees.filesCommit(top, head);
+    const { folder, branch } = await Worktrees.freeName(main);
+    await Worktrees.git(top, ['worktree', 'add', '--quiet', '-b', branch, folder, files]);
+    // Back on the session's commit, the files stay as they were in it: uncommitted.
+    if (head) await Worktrees.git(folder, ['reset', '--quiet', head]);
+    const forked = path.resolve(folder, prefix);
+    // git keeps no empty folder, so when the session works in one, the worktree lacks it.
+    await fs.promises.mkdir(forked, { recursive: true });
+    return forked;
   }
 }

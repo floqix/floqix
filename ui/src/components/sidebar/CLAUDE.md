@@ -29,7 +29,7 @@ The Settings row, the last at the sidebar's foot, under the Performance row, whi
 
 ## Forks
 
-A fork of a session opens as a session right under it, and works in a git worktree of its own, which `lib/forks/worktrees.main.ts` makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+A fork of a session opens as a session right under it, and in a git repository, works in a git worktree of its own, made and removed on the machine the session runs on, by the host server on a host and by the app on the local machine, with the same code (`host/src/worktrees/`, at the repository's root). Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
 
 ## Notifications when Claude is done
 
@@ -38,5 +38,5 @@ When Claude is done in a session and waits for you while the app's window isn't 
 It also comes when Claude waits on you to allow or deny something before it goes on (see `PermissionPrompt`), such as "Session 3 needs your permission" over "Do you want to make this edit to CLAUDE.md?", as Claude Code tells you when it needs your permission; and when it waits on your answer to the questions it asks you (see `QuestionStep`), "Session 3 has a question for you" over the first of them.
 
 - Our files: `notifications.main.ts` in this folder; `services/sessions/notifications.ts`, and in `sessions.ts` beside it, `notifyTabDone` and `notifyTabPermission`, which each chat's `onDone` and `onPermission` call, and the listener that opens a session; and `onDone` and `onPermission` in `src/components/claude-input/ClaudeInput.tsx`.
-- The app's `harness` skill tells Claude that no notification comes while what it started works on in the background, so it ends that before it needs you (see `plugin/CLAUDE.md` in the app's folder). Change the two together.
+- The app tells Claude that no notification comes while what it started works on in the background, so it ends that before it needs you, or when that has to go on, such as a sign-in that ends only once you approve it, asks you with a question, whose notification comes all the same. The instructions of the app's MCP server say so in every session (`src/lib/app-mcp-server/`), and its `harness` skill says more, but not in a session on a host, which starts without it (see `plugin/CLAUDE.md` in the app's folder). Change the three together.
 - On Windows, which shows notifications only from an app with a Start Menu shortcut, Electron makes one for the app, `floqix`, the first time it shows a notification. It starts electron.exe on its own, so opened from the Start Menu it shows Electron's welcome window rather than the app.

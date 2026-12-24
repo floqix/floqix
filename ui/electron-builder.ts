@@ -65,7 +65,10 @@ export default {
   // copies to a Linux host as it sets one up, the host server and the setup's scripts, from
   // the repository's host folder (see HostFiles in hostFiles.main.ts), and the app's
   // license and the notices of what the app takes from other projects, which their
-  // licenses ask any build of it to carry (see THIRD_PARTY_NOTICES.md).
+  // licenses ask any build of it to carry (see THIRD_PARTY_NOTICES.md). The main process
+  // also runs some of the host server's code itself, to give forks their worktrees (see
+  // forks.main.ts), so host has to be beside app.asar, as host/ is beside ui/, where its
+  // import finds it.
   extraResources: [
     { from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] },
     { from: '../host', to: 'host', filter: ['package.json', 'linux/**/*', 'src/**/*.ts', '!src/**/*.test.ts'] },

@@ -3,8 +3,9 @@
 // tool to report what it has made in the session, for the side panel to show (see
 // ReportArtifactTool in reportArtifactTool.main.ts); and in a session that works on a
 // task, tools to read the task and to set its status, for the Tasks page to show (see
-// GetTaskTool and SetTaskStatusTool, beside it), with what they're for in the server's
-// instructions, which claude tells Claude from the start (see TASK_INSTRUCTIONS).
+// GetTaskTool and SetTaskStatusTool, beside it). Its instructions, which claude tells
+// Claude from the start, say how to reach you while something runs in the background (see
+// ATTENTION_INSTRUCTIONS), and what the tools for a task are for (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent
 // SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
@@ -49,10 +50,21 @@ export class AppMcpServer {
     { name: SetTaskStatusTool.NAME, description: SetTaskStatusTool.DESCRIPTION },
   ];
 
-  // What the server tells the Claude of a session that works on a task, as claude starts:
-  // that it does, and to keep the task's status true. Which status the task is at isn't in
+  // What the server tells every session's Claude, as claude starts: that the app doesn't
+  // tell you that Claude needs you while a command or subagent works on in the background
+  // (see "Notifications when Claude is done" in src/components/sidebar/CLAUDE.md), so to
+  // end those first, or when one has to go on, such as a sign-in that ends only once you
+  // approve it, to ask you with a question, which the app tells you of whatever else runs.
+  // The app's harness skill says so at more length, but a session on a host starts without
+  // it, and Claude there ended its turn on such a sign-in, which left you with a spinner.
+  private static readonly ATTENTION_INSTRUCTIONS =
+    'Floqix, the app you run in, tells the user when you end a turn, but not while a command or subagent you started in the background is still running, as the session then counts as still at work. So when you need something from the user, first stop what you no longer need, and wait for what will end by itself. When something has to keep running meanwhile, such as a sign-in that waits for them or a dev server they asked for, ask with AskUserQuestion, which reaches them all the same.';
+
+  // What the server tells the Claude of a session that works on a task as well: that it
+  // does, and to keep the task's status true, unless you ask otherwise (see "What the app
+  // tells Claude" in CLAUDE.md in the app's folder). Which status the task is at isn't in
   // it, as that changes.
-  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
+  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so unless they ask otherwise, keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
@@ -63,13 +75,14 @@ export class AppMcpServer {
   private static readonly PROTOCOL_VERSION = '2025-06-18';
 
   private readonly tools: AppMcpTool[];
-  private readonly instructions: string | undefined;
+  private readonly instructions: string;
 
   // The server for a session, which hands report each artifact Claude reports in it, and
-  // gives Claude the tools for the task the session works on (task), when it works on one.
+  // gives Claude the tools and the instructions for the task the session works on (task),
+  // when it works on one.
   constructor(report: (artifact: Artifact) => void, task?: SessionTask) {
     this.tools = [new ReportArtifactTool(report), ...(task ? [new GetTaskTool(task), new SetTaskStatusTool(task)] : [])];
-    this.instructions = task && AppMcpServer.TASK_INSTRUCTIONS;
+    this.instructions = [AppMcpServer.ATTENTION_INSTRUCTIONS, ...(task ? [AppMcpServer.TASK_INSTRUCTIONS] : [])].join('\n\n');
   }
 
   // Whether request, one that claude made of the app, is an MCP message for a server the
@@ -118,7 +131,7 @@ export class AppMcpServer {
         protocolVersion: typeof asked === 'string' && asked ? asked : AppMcpServer.PROTOCOL_VERSION,
         capabilities: { tools: {} },
         serverInfo: { name: AppMcpServer.NAME, version: AppMcpServer.VERSION },
-        ...(this.instructions && { instructions: this.instructions }),
+        instructions: this.instructions,
       });
     }
     if (method === 'tools/list') return AppMcpServer.result(id, { tools: this.tools.map((tool) => tool.definition) });

@@ -17,8 +17,9 @@ export type ChosenWidths = Partial<Widths>;
 export class ColumnLayout {
   // The narrowest each column goes: room for its column header, with the arrow that shows
   // while the table is sorted by it well clear of the next one, about 11px, or it would
-  // look like that one's, and for a few words of a name.
-  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 68, status: 64, priority: 68, created: 68 };
+  // look like that one's; for a few words of a name; and for the Open button in Session,
+  // which has no words to give up.
+  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 68, status: 64, priority: 68, session: 80 };
 
   // Each column's width, 0 for one that's hidden. Such a column stays in the
   // table, as the rows that span all of it would make an empty column in its place.
@@ -92,15 +93,22 @@ export class ColumnLayout {
 
   // Each column's default width in a table this wide, the names' yet to be worked out.
   // Each leaves the same gap, about 19px, between its longest text, such as In progress,
-  // and the next column's, and Created holds a date with its year. Where the table is
-  // narrower than 42rem, ID and Created are hidden, as their cells are (see TaskRow and
-  // FieldCells), and narrower than 36rem, Status and Priority are at their narrowest, with
-  // room for their icons alone, so the names have room to be read.
+  // and the next column's, but for Session, which is as wide as its button takes. So that
+  // the names have room to be read, ID is hidden where the table is narrower than 42rem,
+  // Status and Priority are at their narrowest, with room for their icons alone, where it's
+  // narrower than 40rem, and Priority is hidden where it's narrower than 30rem. The cells
+  // of a column hide where it does (see TaskRow and FieldCells).
   private static defaults(table: number): Widths {
-    const shows = table >= 672;
-    const words = table >= 576;
-    const { status, priority } = ColumnLayout.NARROWEST;
-    return { id: shows ? 48 : 0, name: 0, project: 96, status: words ? 100 : status, priority: words ? 96 : priority, created: shows ? 84 : 0 };
+    const words = table >= 640;
+    const { status, priority, session } = ColumnLayout.NARROWEST;
+    return {
+      id: table >= 672 ? 48 : 0,
+      name: 0,
+      project: 96,
+      status: words ? 100 : status,
+      priority: words ? 96 : table >= 480 ? priority : 0,
+      session,
+    };
   }
 
   // This layout with column widened to the width to, as far as the others (from) can make

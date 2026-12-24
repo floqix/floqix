@@ -3,15 +3,22 @@
 # (see e2e/CLAUDE.md). Each run also measures how much of the app's code the tests ran,
 # and each merge's run updates the README's coverage badge for each system (see "Coverage"
 # in e2e/CLAUDE.md).
+#
+# As the user asked, macOS runs only once Windows and Linux have, and on a branch only if
+# the screenshots change, as GitHub is often short of macOS runners.
 name: e2e
 
 on:
-  # Each merge, as the repository is private and GitHub counts each minute on macOS as
-  # ten of its free ones.
+  # Each merge.
   push:
     branches: [main]
   # And on any branch, from its Actions page or with gh workflow run e2e.yml --ref <branch>.
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Run on macOS even if no screenshot changes
+        type: boolean
+        default: false
 
 # A newer run on the same branch cancels the one before it.
 concurrency:
@@ -29,7 +36,7 @@ jobs:
       matrix:
         # Pinned versions rather than -latest, so the screenshots change only when we
         # change these, not when GitHub moves -latest to a newer system.
-        os: [windows-2025, macos-15, ubuntu-24.04]
+        os: [windows-2025, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     # As the user asked, 30 minutes: over twice what a run takes on macOS, the slowest
     # system, so a slow run still finishes, and one that hangs stops long before GitHub's
@@ -37,7 +44,8 @@ jobs:
     # itself cancels a job that no runner picks up after about 15 minutes:
     # mac-shortage-retry.yml then asks for a macOS runner again.
     timeout-minutes: 30
-    steps:
+    # The macOS job, below, has the same steps.
+    steps: &steps
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
@@ -110,12 +118,74 @@ jobs:
           name: coverage-${{ runner.os }}
           path: e2e/coverage/
 
+  # Whether to run on macOS: always on main, so each merge is tested on all three systems,
+  # and on a branch, if the run was started with macos, or if the screenshots change. They
+  # do if a test on Windows or Linux found one that differs from its reference screenshot,
+  # or that has none, as macOS then needs a new one too, or if the branch changes macOS's
+  # reference screenshots, which only macOS can check.
+  macos-needed:
+    needs: e2e
+    # Also when tests failed, as they do when a screenshot changes.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.decide.outputs.needed }}
+    steps:
+      # With every branch's history, to compare this one with main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The results/ of each system whose tests failed, if any did.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: e2e-*
+          path: ${{ runner.temp }}/results
+
+      # A new screenshot ends in its system's name, such as chat-reply-linux.png, unlike a
+      # diff image (-diff.png) and what the page showed when a test timed out (-failed.png).
+      - id: decide
+        name: Decide whether to run on macOS
+        env:
+          ASKED: ${{ inputs.macos }}
+          RESULTS: ${{ runner.temp }}/results
+        run: |
+          mkdir -p "$RESULTS"
+          new=$(find "$RESULTS" -name '*-win32.png' -o -name '*-linux.png')
+          changed=$(git diff --name-only origin/main...HEAD -- 'e2e/screenshots/*-darwin.png')
+          needed=true
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            reason='Runs on macOS, as each merge does.'
+          elif [ "$ASKED" = true ]; then
+            reason='Runs on macOS, as the run was started with macos.'
+          elif [ -n "$new" ]; then
+            reason='Runs on macOS, as screenshots changed on Windows or Linux.'
+          elif [ -n "$changed" ]; then
+            reason="Runs on macOS, as the branch changes macOS's reference screenshots."
+          else
+            needed=false
+            reason='Skips macOS, as no screenshot changes. The run on main tests it there.'
+          fi
+          echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
+  macos:
+    name: e2e (macos-15)
+    needs: macos-needed
+    # Also when the tests failed on Windows or Linux.
+    if: ${{ !cancelled() && needs.macos-needed.outputs.needed == 'true' }}
+    # Pinned, and with the same time limit, as the other systems are.
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps: *steps
+
   # The README's badges, after each merge whose tests pass everywhere: the share of the
   # app's lines that the tests ran on each system. They go in the badges branch, which
   # holds nothing else, as e2e-coverage-windows.json, e2e-coverage-macos.json and
   # e2e-coverage-linux.json, which shields.io draws the badges from.
   badge:
-    needs: e2e
+    needs: [e2e, macos]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5

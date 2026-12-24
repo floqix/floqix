@@ -78,7 +78,7 @@ export class Turn {
   // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
   // tells it to, in the call with the ID id (see appTool).
   report(id: string, request: string, artifact: object) {
-    return this.appTool(id, request, 'report_artifact', artifact, 'Done: it shows in the side panel beside the chat.');
+    return this.appTool(id, request, 'report_artifact', artifact, 'Done: it is listed in the side panel beside the chat.');
   }
 
   // Claude setting the status of the task its session works on (status, as the Tasks page
