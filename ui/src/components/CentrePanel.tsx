@@ -1,4 +1,4 @@
-import { Activity, Profiler, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -142,6 +142,10 @@ export function CentrePanel({
   const { recordRender } = PagePerformance.usePagePerformance();
   // Where each chat saves its conversation (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
+  // Whether the Tasks page, or a page it opens in its place, has been open yet.
+  const onTasks = page === 'tasks' || page === 'task' || page === 'new-task';
+  const [tasksOpened, setTasksOpened] = useState(onTasks);
+  if (onTasks && !tasksOpened) setTasksOpened(true);
 
   return (
     <main style={CENTRE_HOME} className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] bg-background">
@@ -208,10 +212,10 @@ export function CentrePanel({
             </Profiler>
           </ErrorBoundary>
         )}
-        {/* While a page opened from it shows in its place, React keeps the Tasks page but
-            shows none of it, so going back finds it as you left it, sorted, grouped,
-            searched and scrolled. */}
-        {(page === 'tasks' || page === 'task' || page === 'new-task') && (
+        {/* Once the Tasks page has been open, React keeps it but shows none of it while a
+            chat or another page shows in its place, so coming back finds it as you left it,
+            sorted, grouped, searched and scrolled. */}
+        {tasksOpened && (
           <Activity mode={page === 'tasks' ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
               <Profiler id="tasks" onRender={recordRender}>

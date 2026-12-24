@@ -38,8 +38,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
 // one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
 // the rows are sorted, grouped and searched, which are selected and how far the table is
-// scrolled last while the page is open, and while a page opened from it is, so going back
-// from one finds the table as you left it (see CentrePanel).
+// scrolled last until the app closes, so coming back to the page, such as from a session or
+// a task's own page, finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
