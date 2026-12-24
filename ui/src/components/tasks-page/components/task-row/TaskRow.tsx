@@ -5,6 +5,7 @@ import { ItemReorder } from '@/components/common/lib/itemReorder';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
+import { ToDoNote } from '@/lib/toDoNote';
 import { FieldCells } from './components/FieldCells';
 import { TaskMenu } from './components/TaskMenu';
 
@@ -126,7 +127,7 @@ export function TaskRow({ task, session, projects, selected, onSelect, onOpen, o
           {task.name.trim() || 'New task'}
         </button>
       </td>
-      <FieldCells task={task} projects={projects} onChange={onChange} />
+      <FieldCells task={task} toDoNote={ToDoNote.of(task, session)} projects={projects} onChange={onChange} />
       <td>
         <span className="flex justify-center">
           {reordering ? <ReorderGrip /> : <TaskMenu task={task} onOpen={onOpen} onChange={onChange} onDelete={onDelete} />}

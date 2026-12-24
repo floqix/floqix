@@ -4,6 +4,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { ToDoNote } from '@/lib/toDoNote';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
 import { CreateTaskRow } from './components/CreateTaskRow';
 import { FieldMenu } from './components/FieldMenu';
@@ -79,8 +80,9 @@ export function TasksPage({
   const [selected, setSelected] = useState<number[]>([]);
   const found = TaskRows.found(tasks, query);
   const shown = sort ? TaskRows.sorted(found, sort, projects) : found;
-  // The rows selected, of those shown, as the search may hide some.
-  const selectedShown = shown.filter((task) => selected.includes(task.id)).map((task) => task.id);
+  // The tasks whose rows are selected, of those shown, as the search may hide some.
+  const selectedTasks = shown.filter((task) => selected.includes(task.id));
+  const selectedIds = selectedTasks.map((task) => task.id);
 
   // A task's name, for screen readers as it's dragged.
   function nameOf(id: number) {
@@ -106,11 +108,11 @@ export function TasksPage({
   }
 
   function handleChangeSelected(changes: Partial<Omit<Task, 'id'>>) {
-    onChangeTasks(selectedShown, changes);
+    onChangeTasks(selectedIds, changes);
   }
 
   function handleDeleteSelected() {
-    onDeleteTasks(selectedShown);
+    onDeleteTasks(selectedIds);
     setSelected([]);
   }
 
@@ -159,7 +161,7 @@ export function TasksPage({
       <div className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
-            <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
+            <ColumnHeaders shown={shown.length} selected={selectedIds.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
             {/* The rows of a group are in a tbody of their own, which they're dragged within. */}
             {TaskRows.grouped(shown, grouping, projects).map((group) => (
               <Fragment key={group.key}>
@@ -176,7 +178,7 @@ export function TasksPage({
                         task={task}
                         session={sessionOf(task)}
                         projects={projects}
-                        selected={selectedShown.includes(task.id)}
+                        selected={selectedIds.includes(task.id)}
                         onSelect={handleSelect}
                         onOpen={onOpenTask}
                         onChange={onChangeTasks}
@@ -205,9 +207,10 @@ export function TasksPage({
           </table>
         </div>
       </div>
-      {selectedShown.length > 0 && (
+      {selectedTasks.length > 0 && (
         <SelectionBar
-          count={selectedShown.length}
+          count={selectedTasks.length}
+          toDoNote={ToDoNote.ofAll(selectedTasks, sessionOf)}
           projects={projects}
           onChange={handleChangeSelected}
           onDelete={handleDeleteSelected}

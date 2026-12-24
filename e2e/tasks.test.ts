@@ -173,10 +173,10 @@ const WATERING = new Turn()
   .setTaskStatus('status-1', 'request-1', 'Review')
   .reply('I watered each bed by the shed until the soil was damp all the way down.').lines;
 
-// Sets T-1, at No status, to To do, from its menu.
+// Sets T-1, at No status, to To do, from its menu, where To do also says what Claude does.
 async function setToDo(app: App) {
   await app.click({ selector: 'button', name: 'Status of T-1: No status' });
-  await app.click({ selector: '[role="menuitemradio"]', name: 'To do' });
+  await app.click({ selector: '[role="menuitemradio"]', name: /^To do/ });
 }
 
 // Widens the window so that the Tasks page's table shows every column, and waits until it

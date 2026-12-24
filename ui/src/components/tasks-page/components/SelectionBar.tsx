@@ -10,22 +10,24 @@ import type { Project, Task } from '@/lib/bridge';
 
 // The bar that comes up while rows of the Tasks page's table are selected (count), as
 // Jira's list and NN/g's guidelines for bulk actions put one: how many are selected, then
-// Status, Priority and Project (from projects), each a menu whose pick changes every
-// selected task (onChange), Delete, which asks first and then deletes them (onDelete), and
-// an ✕ that clears the selection (onClear).
+// Status, which says what To do has Claude do with them (toDoNote, see ToDoNote), Priority
+// and Project (from projects), each a menu whose pick changes every selected task
+// (onChange), Delete, which asks first and then deletes them (onDelete), and an ✕ that
+// clears the selection (onClear).
 //
 // Its look: a white bar floating 16px over the page's foot, in its middle, with a card's
 // hairline, 10px corners and a soft shadow; the count in 12px medium near-black, then the
 // menus and Delete as quiet buttons, 4px apart.
 interface SelectionBarProps {
   count: number;
+  toDoNote: string;
   projects: Project[];
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
   onDelete: () => void;
   onClear: () => void;
 }
 
-export function SelectionBar({ count, projects, onChange, onDelete, onClear }: SelectionBarProps) {
+export function SelectionBar({ count, toDoNote, projects, onChange, onDelete, onClear }: SelectionBarProps) {
   const [confirming, setConfirming] = useState(false);
 
   function handleStatusChange(status: Task['status']) {
@@ -60,7 +62,7 @@ export function SelectionBar({ count, projects, onChange, onDelete, onClear }: S
       className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-[10px] border border-border bg-popover py-1.5 pr-1.5 pl-3 shadow-popover"
     >
       <span className="pr-2 text-small font-medium whitespace-nowrap text-foreground tabular-nums">{count} selected</span>
-      <StatusMenu label="Set the status of the selected tasks" status={undefined} onChange={handleStatusChange}>
+      <StatusMenu label="Set the status of the selected tasks" status={undefined} toDoNote={toDoNote} onChange={handleStatusChange}>
         Status
       </StatusMenu>
       <PriorityMenu label="Set the priority of the selected tasks" priority={undefined} onChange={handlePriorityChange}>
