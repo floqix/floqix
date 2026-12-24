@@ -61,7 +61,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    // The menu would take letters for its own type-to-find, and arrows for its rows.
+    // The menu would take letters for its own typeahead, and arrows for its rows.
     event.stopPropagation();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();

@@ -55,7 +55,7 @@ export class AnswerSheet {
 
   // Picks the option labelled label for the question at index question: in place of what
   // was picked, Other too, or, where you may pick more than one, beside it, where picking
-  // it again unpicks it.
+  // it again deselects it.
   pick(question: number, label: string) {
     if (!this.isMultiSelect(question)) {
       this.change({
@@ -75,7 +75,7 @@ export class AnswerSheet {
   }
 
   // Picks Other for the question at index question, in place of what was picked, or,
-  // where you may pick more than one, beside it, where picking it again unpicks it.
+  // where you may pick more than one, beside it, where picking it again deselects it.
   pickOther(question: number) {
     if (!this.isMultiSelect(question)) {
       this.change({

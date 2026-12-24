@@ -60,10 +60,10 @@ export class SpeechProcess {
     this.idle = setTimeout(this.stop, SpeechProcess.IDLE_MS);
   }
 
-  // Ends the process, for fail to see to, when the model it's loading isn't whole: a damaged
-  // one can load all the same, and transcribe words nobody said.
+  // Ends the process, for fail to see to, when the model it's loading isn't intact: a
+  // corrupted one can load all the same, and transcribe words nobody said.
   private async checkModel() {
-    if (!(await SpeechModel.isWhole())) this.child.kill();
+    if (!(await SpeechModel.isIntact())) this.child.kill();
   }
 
   // Stops it, which takes a moment.
@@ -74,12 +74,12 @@ export class SpeechProcess {
     this.refuse();
   };
 
-  // It ended by itself, as it does when it can't load the model, or checkModel ended it. If
-  // the model's damaged, it's removed before anyone hears that there's no transcription,
-  // so that they're offered another.
+  // It ended by itself, as it does when it can't load the model, or checkModel ended it.
+  // If the model's corrupted, it's removed before anyone hears that there's no
+  // transcription, so that they're offered another.
   private readonly fail = async () => {
     this.retire();
-    await SpeechModel.removeDamaged().catch((error: unknown) => console.error("Couldn't check the speech model:", error));
+    await SpeechModel.removeCorrupted().catch((error: unknown) => console.error("Couldn't check the speech model:", error));
     this.refuse();
   };
 

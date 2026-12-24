@@ -93,14 +93,14 @@ export class SpeechModel {
 
   // Whether all of it is there, as it was downloaded, which takes a few tenths of a second
   // to find out.
-  static async isWhole() {
-    const damaged = await ModelDownload.damaged(SpeechModel.folder(), SpeechModel.FILES);
-    return damaged.length === 0 && SpeechModel.isThere();
+  static async isIntact() {
+    const corrupted = await ModelDownload.corrupted(SpeechModel.folder(), SpeechModel.FILES);
+    return corrupted.length === 0 && SpeechModel.isThere();
   }
 
-  // Removes what's damaged of it, so that the page offers to download that again.
-  static async removeDamaged() {
-    await ModelDownload.removeDamaged(SpeechModel.folder(), SpeechModel.FILES);
+  // Removes what's corrupted of it, so that the page offers to download that again.
+  static async removeCorrupted() {
+    await ModelDownload.removeCorrupted(SpeechModel.folder(), SpeechModel.FILES);
     SpeechModel.tellWindows();
   }
 
