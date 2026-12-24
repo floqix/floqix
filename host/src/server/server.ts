@@ -3,6 +3,7 @@
 // the processes it follows, a line of JSON each (see protocol.ts).
 import fs from 'node:fs';
 import net from 'node:net';
+import os from 'node:os';
 import { IncomingLines } from './incomingLines.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Pairing } from '../pairing.ts';
@@ -28,7 +29,7 @@ export class Server {
 
   // Listens for connections at socketPath, a Unix socket's path (a named pipe's in the
   // tests on Windows), and serves processes to each, and the pairing codes the app's
-  // snippets left (pairing), when there are any to prove. A socket file left by a server
+  // commands left (pairing), when there are any to prove. A socket file left by a server
   // that was killed would keep it from listening, so it goes first, unless a server
   // answers there.
   static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}, pairing?: Pairing) {
@@ -127,6 +128,11 @@ class Connection implements Listener {
     return value;
   }
 
+  // The same, or undefined when the request leaves it out.
+  private static textIfAny(params: Params, name: string) {
+    return params[name] === undefined ? undefined : Connection.text(params, name);
+  }
+
   private static texts(params: Params, name: string) {
     const value = params[name];
     if (!Array.isArray(value) || !value.every((each) => typeof each === 'string')) throw new Refusal(`${name} has to be a list of text.`);
@@ -198,8 +204,9 @@ class Connection implements Listener {
     const { processes } = this;
     switch (method) {
       case 'start': {
+        const cwd = Connection.textIfAny(params, 'cwd') ?? os.homedir();
         const links = Connection.flag(params, 'links');
-        const started = processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), this, { links });
+        const started = processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), cwd, this, { links });
         return this.reply({ id, result: started });
       }
       case 'attach': {

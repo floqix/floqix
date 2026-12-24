@@ -165,7 +165,7 @@ test("the browser is told to try again while the app can't reach the host", asyn
 
   // Then
   const came = { status: answer.status, says: await answer.text(), state: signIn.state() };
-  const says = "Floqix couldn't reach the container to finish signing Claude in. Once it's connected again, reload this page.";
+  const says = "Floqix couldn't reach Claude there to finish signing it in. Once it's connected again, reload this page.";
   assert.deepEqual(came, { status: 502, says, state: { step: 'browser' } });
 });
 

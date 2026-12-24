@@ -21,7 +21,7 @@ export class AuthStatus {
   // as one that can't be asked does.
   private static printed(connection: HostConnection) {
     return new Promise<string>((resolve, reject) => {
-      const claude = new HostClaudeCli(connection, connection.newProcessName('authstatus'), ['auth', 'status'], HostClaudeCli.WORKSPACE);
+      const claude = new HostClaudeCli(connection, connection.newProcessName('authstatus'), ['auth', 'status'], HostClaudeCli.folderOn(connection.host));
       let printed = '';
       let errors = '';
       claude.on('stdout', (text) => (printed += text));

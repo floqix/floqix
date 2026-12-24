@@ -3,9 +3,10 @@
 // server there runs (see host/CLAUDE.md, at the repository's root), through the app's
 // connection to the host (HostConnection). A chat whose session is on a host works with one
 // (see TabClaude in tabClaude.main.ts), and another signs Claude in there (see
-// ClaudeSignIn). It starts claude with args in the folder cwd on the host, as the process
-// named name, writes it what it's given, and tells what claude prints and how it ends, as
-// RealClaudeCli does for the claude on this computer.
+// ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
+// folder there when there's none, as the process named name, writes it what it's given, and
+// tells what claude prints and how it ends, as RealClaudeCli does for the claude on this
+// computer.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can send that browser back to claude,
@@ -20,6 +21,7 @@
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
 import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
+import type { Host } from '../bridge.ts';
 import { ClaudeCli } from '../claudeCli.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
@@ -33,7 +35,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   readonly name: string;
   private readonly connection: HostConnection;
   private readonly args: string[];
-  private readonly cwd: string;
+  private readonly cwd: string | undefined;
   private readonly links: boolean;
   private readonly inputs = new HostInputs();
   // The connection the app has to the host, which claude was last started or taken up on.
@@ -49,10 +51,10 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Set once claude has ended, or couldn't start, after which nothing is written to it.
   private over = false;
 
-  // Starts claude with args, in the folder cwd on the host connection reaches, as the
-  // process named name, as soon as the app can reach the host; with links, for the app to
-  // open the pages it opens in a browser (see above).
-  constructor(connection: HostConnection, name: string, args: string[], cwd: string, { links = false }: { links?: boolean } = {}) {
+  // Starts claude with args, in the folder cwd on the host connection reaches, or in the
+  // home folder there, as the process named name, as soon as the app can reach the host;
+  // with links, for the app to open the pages it opens in a browser (see above).
+  constructor(connection: HostConnection, name: string, args: string[], cwd: string | undefined, { links = false }: { links?: boolean } = {}) {
     super();
     this.connection = connection;
     this.name = name;
@@ -60,6 +62,13 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.cwd = cwd;
     this.links = links;
     connection.run(this);
+  }
+
+  // The folder for a claude on host that isn't at work in a project, such as one that signs
+  // Claude in: the projects' own in a container, or, as undefined, the home folder on a
+  // computer that Claude runs on directly.
+  static folderOn(host: Host) {
+    return host.linux ? undefined : HostClaudeCli.WORKSPACE;
   }
 
   write(text: string) {
@@ -128,7 +137,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.startAsked = true;
     let started;
     try {
-      started = await server.request('start', { process: this.name, args: this.args, cwd: this.cwd, ...(this.links ? { links: true } : {}) });
+      const { name, args, cwd, links } = this;
+      started = await server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}) });
     } catch (error) {
       if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
       return;

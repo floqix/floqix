@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../host/src/testing.ts';
@@ -48,15 +49,16 @@ class ClaudeRecording {
 }
 
 // A host server, the app's connection to it, connected, and a claude started there in
-// folder, or in the server's own folder, and with links, for the app to open its pages,
-// with what it does recorded; all ended once the test is done.
-async function hostClaude(t: TestContext, { folder, links }: { folder?: string; links?: boolean } = {}) {
+// folder, or in the server's own folder, or in no folder it's given (homely), and with
+// links, for the app to open its pages, with what it does recorded; all ended once the test
+// is done.
+async function hostClaude(t: TestContext, { folder, homely = false, links }: { folder?: string; homely?: boolean; links?: boolean } = {}) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
   const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), NAMES);
   t.after(() => connection.close());
   connection.connect();
-  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], folder ?? server.folder, { links });
+  const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], homely ? undefined : (folder ?? server.folder), { links });
   const recording = new ClaudeRecording(claude);
   return { server, claude, recording };
 }
@@ -90,6 +92,29 @@ test('starts claude on the host, with its arguments, in its folder there', async
   const [started] = recording.lines as [{ args: string[]; cwd: string }];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });
+});
+
+test('starts claude in the home folder there when it’s given no folder', async (t) => {
+  // Given
+  const { recording } = await hostClaude(t, { homely: true });
+
+  // When
+  await Testing.waitFor(() => recording.lines.length > 0);
+
+  // Then
+  const [started] = recording.lines as [{ cwd: string }];
+  assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
+});
+
+test('a claude at no project works in the projects’ folder of a container, and in the home folder of a host', () => {
+  // Given
+  const linux: Host = { id: 2, name: 'dev-box', address: 'dev-box', linux: { user: 'dev', port: 22 } };
+
+  // When
+  const folders = [HOST, linux].map((host) => HostClaudeCli.folderOn(host));
+
+  // Then
+  assert.deepEqual(folders, ['/workspace', undefined]);
 });
 
 test('writes claude what the chat writes', async (t) => {

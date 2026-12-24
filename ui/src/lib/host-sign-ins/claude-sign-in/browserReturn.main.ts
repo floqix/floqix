@@ -16,9 +16,9 @@ export class BrowserReturn {
   private static readonly IPV4 = '127.0.0.1';
   private static readonly IPV6 = '::1';
 
-  // What the browser shows when the container couldn't be asked, and when it has nothing
-  // more to go to.
-  private static readonly FAILED = "Floqix couldn't reach the container to finish signing Claude in. Once it's connected again, reload this page.";
+  // What the browser shows when the host couldn't be asked, and when it has nothing more to
+  // go to.
+  private static readonly FAILED = "Floqix couldn't reach Claude there to finish signing it in. Once it's connected again, reload this page.";
   private static readonly FINISHED = 'You can close this page and go back to Floqix.';
 
   // Where the page sends the browser, without what it brings, and the value that shows it
@@ -105,7 +105,7 @@ export class BrowserReturn {
     else BrowserReturn.show(response, answer.status, answer.text, answer.type);
   }
 
-  // Shows text in the browser, which runs nothing in it, as it may come from the container.
+  // Shows text in the browser, which runs nothing in it, as it may come from the host.
   private static show(response: http.ServerResponse, status: number, text: string, type = 'text/plain; charset=utf-8') {
     response
       .writeHead(status, { 'content-type': type, 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", connection: 'close' })

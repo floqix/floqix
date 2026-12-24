@@ -36,7 +36,8 @@ export class ClaudeLogin {
   // takes another.
   constructor(connection: HostConnection, onRejectedCode: (problem: string) => void) {
     this.onRejectedCode = onRejectedCode;
-    this.claude = new HostClaudeCli(connection, connection.newProcessName('signin'), ['auth', 'login'], HostClaudeCli.WORKSPACE, { links: true });
+    const folder = HostClaudeCli.folderOn(connection.host);
+    this.claude = new HostClaudeCli(connection, connection.newProcessName('signin'), ['auth', 'login'], folder, { links: true });
     this.claude.on('link', (url) => this.takePage(url, (page) => this.forBrowser.resolve(page)));
     this.claude.on('noLinks', () => this.forBrowser.resolve(undefined));
     this.claude.on('stdout', (text) => this.readPrinted(text));

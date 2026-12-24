@@ -9,11 +9,12 @@ export interface Requests {
   // Says which protocol the app speaks (see Protocol.VERSION). It comes before any
   // other request.
   hello: { params: { protocol: number }; result: { protocol: number } };
-  // Starts claude with args in the folder cwd, as a new process with the given name. The
-  // connection gets its events from the first on, as if it had attached. With links, each
-  // page that claude opens in a browser comes as an event, for the app to open on its own
-  // computer, as the container has no browser.
-  start: { params: { process: string; args: string[]; cwd: string; links?: boolean }; result: StartedProcess };
+  // Starts claude with args in the folder cwd, or without one, in the home folder of the
+  // user the server runs as, as a new process with the given name. The connection gets its
+  // events from the first on, as if it had attached. With links, each page that claude
+  // opens in a browser comes as an event, for the app to open on its own computer, as the
+  // container has no browser.
+  start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
   // Sends the connection the process's events after the one numbered after: those it
   // has had at once, just after the answer, and then each as it comes.
   attach: { params: { process: string; after: number }; result: ProcessState };
@@ -38,8 +39,8 @@ export interface Requests {
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.
   forget: { params: { process: string }; result: Empty };
-  // Proves that this host knows the one-time code the app's snippet gave it for the app's
-  // key (key, as the snippet has it), for the app's nonce, with a proof tied to the SSH
+  // Proves that this host knows the one-time code the app's command gave it for the app's
+  // key (key, as the command has it), for the app's nonce, with a proof tied to the SSH
   // server's key (see Pairing), and spends the code.
   pair: { params: { key: string; nonce: string }; result: { proof: string } };
 }

@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Pairing } from '../pairing.ts';
@@ -317,6 +318,31 @@ test('answers a start with where the new process has got to', async (t) => {
   assert.deepEqual(response, { id: response.id, result: { seq: 0, input: 0, running: true } });
 });
 
+test('starts a process in the home folder when the app names no folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  await app.request('start', { process: 'homely', args: [] });
+  await app.until((events) => Testing.printed(events).length === 1);
+
+  // Then
+  // The stand-in for claude prints how it was started, with its folder, as its first line.
+  const [started] = Testing.printed(app.events) as [{ cwd: string }];
+  assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
+});
+
+test('turns down a folder that isn’t text', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.raw('{"id": 13, "method": "start", "params": {"process": "x", "args": [], "cwd": 7}}', 13);
+
+  // Then
+  assert.ok(turnedDown(response, /cwd has to be text/), JSON.stringify(response));
+});
+
 test('sends a connection no events of a process it doesn’t follow', async (t) => {
   // Given
   const at = await startServer(t);
@@ -477,7 +503,7 @@ test('listens where a server that was killed left its socket file', async (t) =>
   assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
 });
 
-// An app's key, a pairing code its snippet left for it, the app's nonce, and the SSH
+// An app's key, a pairing code its command left for it, the app's nonce, and the SSH
 // server's key, as pairing.test.ts has them.
 const APP_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
@@ -497,7 +523,7 @@ async function greetedWithCode(t: TestContext) {
   return app;
 }
 
-test('proves the pairing code an app’s snippet left for its key', async (t) => {
+test('proves the pairing code an app’s command left for its key', async (t) => {
   // Given
   const app = await greetedWithCode(t);
 
