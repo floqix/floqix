@@ -19,7 +19,7 @@ export type TaskGroup = { key: string; tasks: Task[] } & (
 );
 
 // Which tasks the Tasks page's table shows, in what order and under which headings: those
-// its search finds, sorted as you clicked a column's heading, and grouped as Group by says.
+// its search finds, sorted as you clicked a column header, and grouped as Group by says.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
 export class TaskRows {
   // The tasks whose name or description has the words typed into the search (query), in

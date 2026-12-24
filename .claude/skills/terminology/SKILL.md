@@ -121,6 +121,8 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | banner | strip, bar | A message across the top of a panel or over the text box. |
 | indicator, badge | sign | An icon that shows a state, and a small label or count. |
 | sidebar, side panel, tab, title bar | | A tab is one of a row that switches what a panel shows. |
+| resize handle | splitter, sash, grip | What you drag to resize a panel or a table's column. It lies on the edge, and it's the edge that moves. |
+| column header | column heading, title | The cell at the top of a table's column, with its name, which sorts by it. |
 | switch, checkbox, radio button, text field, placeholder | | |
 | unread | unseen | A session with an answer you haven't seen, as in a mail app. |
 | system notification | popup | One that the operating system shows. |
