@@ -1,16 +1,17 @@
 // Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
 // shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task;
-// a row's cells, which change a task's status from a menu; the resize handles between the
+// a row's cells, which change a task's status from a menu, and the ⋮ at its end, whose
+// menu edits the task, marks it as done or deletes it; the resize handles between the
 // column headers, which resize the columns; Group by; the bar that comes up for the rows
 // selected, which changes or deletes them; the row that adds tasks by name; New task,
-// which opens a new task's page; a task's page, which keeps what you type and goes back to
-// the Tasks page, where a task left blank is gone; and a task set to To do, which Claude
-// picks up in a session of its own, setting its status as it goes (see
-// ui/src/components/tasks-page/ and ui/src/components/task-page/, and the notes in their
-// folders). Tasks is a feature in development, off until it's turned on in Settings' In
-// development tab, as a user does (see FeaturesInDevelopment in
-// ui/src/services/features-in-development/). So every other test's sidebar ends with
-// Projects.
+// which opens a new task's page; a task's page, which opens ready to type on at the end of
+// its description, keeps what you type and goes back to the Tasks page, as you left it, but
+// for a task left blank, which is gone; and a task set to To do, which Claude picks up in a
+// session of its own, setting its status as it goes (see ui/src/components/tasks-page/ and
+// ui/src/components/task-page/, and the notes in their folders). Tasks is a feature in
+// development, off until it's turned on in Settings' In development tab, as a user does
+// (see FeaturesInDevelopment in ui/src/services/features-in-development/). So every other
+// test's sidebar ends with Projects.
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -40,8 +41,17 @@ function taskRow(name: string) {
   return { selector: 'tr', name: new RegExp(name) };
 }
 
-// The resize handle on the edge between two column headers, Project's and Status's.
+// The resize handle on the edge between two column headers, Project's and Status's, and how
+// far the tests drag it: no further than Status can make room for by itself, so that
+// putting those two columns back to their widths puts back the whole table.
 const RESIZE_HANDLE = { selector: '.cursor-col-resize', within: { selector: 'th', name: 'Project' } };
+const RESIZE_BY = { x: 30, y: 0 };
+
+// The ⋮ at the end of T-1's row, and an item of the menu it opens, by its words.
+const ROW_MENU = { selector: 'button', name: 'Actions for T-1' };
+function menuItem(name: string) {
+  return { selector: '[role="menuitem"]', name };
+}
 
 // A task's name in its row, which opens its page.
 function taskName(name: string) {
@@ -136,6 +146,14 @@ async function setToDo(app: App) {
   await app.click({ selector: '[role="menuitemradio"]', name: 'To do' });
 }
 
+// Widens the window so that the Tasks page's table shows every column, and waits until it
+// has: ID steps aside in a narrower one. An edge dragged any sooner may be missed, as the
+// table still moves it, or start from the narrower table's widths.
+async function showEveryColumn(app: App) {
+  await app.resize(1000, 600);
+  await app.find({ selector: 'th', name: 'ID' });
+}
+
 // Points at the row of the task named name, which shows its checkbox, and selects it.
 async function selectTask(app: App, name: string, id: string) {
   await app.hover(taskRow(name));
@@ -175,10 +193,10 @@ test('Tasks opens a page with a row to each task, its project, status, priority 
 test('dragging the edge between two column headers resizes the columns on both sides of it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
-  await app.resize(1000, 600);
+  await showEveryColumn(app);
 
   // When
-  await app.drag(RESIZE_HANDLE, { x: 50, y: 0 });
+  await app.drag(RESIZE_HANDLE, RESIZE_BY);
 
   // Then
   Screenshots.check({ 'tasks-columns-resized': await app.screenshot() });
@@ -187,8 +205,8 @@ test('dragging the edge between two column headers resizes the columns on both s
 test('double-clicking the edge puts them back to their default widths', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
-  await app.resize(1000, 600);
-  await app.drag(RESIZE_HANDLE, { x: 50, y: 0 });
+  await showEveryColumn(app);
+  await app.drag(RESIZE_HANDLE, RESIZE_BY);
 
   // When
   await app.click(RESIZE_HANDLE, { count: 2 });
@@ -202,9 +220,9 @@ test('the columns are as wide as you left them when the app starts again', { tim
   // Given
   const folders = garden(t, GARDEN_TASKS);
   const first = await tasksOn(folders);
-  await first.resize(1000, 600);
   await first.click(TASKS_ROW);
-  await first.drag(RESIZE_HANDLE, { x: 50, y: 0 });
+  await showEveryColumn(first);
+  await first.drag(RESIZE_HANDLE, RESIZE_BY);
   await first.close();
 
   // When
@@ -242,6 +260,46 @@ test("picking a status in a task's menu changes it", { timeout: TIMEOUT }, async
 
   // Then
   Screenshots.check({ 'tasks-status-changed': await app.screenshot() });
+});
+
+test("a task's ⋮ opens a menu that edits it, marks it as done or deletes it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+
+  // When
+  await app.click(ROW_MENU);
+  await app.find(menuItem('Edit'));
+
+  // Then
+  Screenshots.check({ 'tasks-row-menu': await app.screenshot() });
+});
+
+test("Mark as done in a task's menu puts it at Done", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(ROW_MENU);
+
+  // When
+  await app.click(menuItem('Mark as done'));
+  await app.find({ selector: 'button', name: 'Status of T-1: Done' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // Then
+  // The page looks as it does once Done is picked in the status's own menu.
+  Screenshots.check({ 'tasks-status-changed': await app.screenshot() });
+});
+
+test("Delete task in a task's menu asks before it deletes the task", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(ROW_MENU);
+
+  // When
+  await app.click(menuItem('Delete task'));
+  await app.find('Are you sure you want to delete this task?');
+
+  // Then
+  Screenshots.check({ 'tasks-row-delete-asks': await app.screenshot() });
 });
 
 test('Group by Status puts the rows under their statuses', { timeout: TIMEOUT }, async (t) => {
@@ -385,11 +443,43 @@ test("a task's name opens its page, as it was saved, with Tasks over it", { time
   Screenshots.check({ 'tasks-opened': await app.screenshot() });
 });
 
+test("Edit in a task's menu opens its page, to type on at the end of its description", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(ROW_MENU);
+
+  // When
+  await app.click(menuItem('Edit'));
+  await app.waitForFocus(DESCRIPTION);
+  await app.type(' The long hose reaches them all.');
+
+  // Then
+  Screenshots.check({ 'tasks-edited': await app.screenshot() });
+});
+
+test('going back from a task finds the Tasks page as you left it, with its rows grouped', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click({ selector: 'button', name: 'Group by' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Status' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+  await app.click(taskName('Water the new beds'));
+  await app.waitForFocus(DESCRIPTION);
+
+  // When
+  await app.click(BACK);
+  await app.find({ selector: 'td', name: /^In progress/ });
+
+  // Then
+  // The page looks as it did once the rows were grouped.
+  Screenshots.check({ 'tasks-grouped': await app.screenshot() });
+});
+
 test('a task set to To do is picked up by Claude in a session of its own, which sets its status', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t, { claude: [WATERING] });
   // Wide enough for each status in words, which a narrower window shows as its icon.
-  await app.resize(1000, 600);
+  await showEveryColumn(app);
 
   // When
   await setToDo(app);

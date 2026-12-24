@@ -1,10 +1,10 @@
 // How the app's menus look, for Radix's ContextMenu and DropdownMenu alike: a tab's
-// right-click menu (TabMenu), a project's "⋯" menu (ProjectMenu), the menu of more ways
-// to allow under a permission prompt's Allow (PermissionPrompt) and a commit's menu in
-// the chat's side panel (CommitRow). Tailwind only
-// finds class names written out in full, so keep them whole. A panel is PANEL, or
-// PANEL_EDGED over the chat. A row takes MENU_ROW and one of its colours, joined with a
-// space; none of them sets what another does.
+// right-click menu (TabMenu), a project's "⋯" menu (ProjectMenu), a task's (TaskMenu),
+// the menu of more ways to allow under a permission prompt's Allow (PermissionPrompt) and
+// a commit's menu in the chat's side panel (CommitRow). Tailwind only finds class names
+// written out in full, so keep them whole. A panel is PANEL, or PANEL_EDGED over the chat.
+// A row takes MENU_ROW and one of its colours, joined with a space; none of them sets what
+// another does.
 export class MenuStyles {
   // The panel, but for its edge's colour: white, 192px wide, with 10px corners, a 1px
   // edge and a soft shadow, 4px of padding and 1px between rows. It grows in from 98% and

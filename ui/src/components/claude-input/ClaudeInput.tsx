@@ -119,9 +119,10 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
 // it has gone.
 //
-// onMessage(text) says what you said to Claude as you send it, but not a slash
-// command, so the sidebar can name the tab after it. onRename(title) says the name a
-// /rename gave the session, once claude reports it. onWorkingChange(working, at) says
+// onMessage(text) says what you said to Claude as you send it, or as it goes again (see
+// sendAgain), but not a slash command, so the sidebar can name the session after it, and
+// put the task the session works on in progress. onRename(title) says the name a /rename
+// gave the session, once claude reports it. onWorkingChange(working, at) says
 // when Claude starts working on a message you sent (true, when you sent it) and when
 // it's done, as onDone below has it (false, when its answer came), so the sidebar can
 // show it: an answer with a queued message to go next leaves Claude at work, and so, as
@@ -444,13 +445,13 @@ export function ClaudeInput({
     const sentAt = Date.now();
     const id = crypto.randomUUID();
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
-    if (!SlashCommand.matches(text)) onMessage?.(text);
     void ask(id, sentAt, text, permissionMode, files, pick);
   }
 
   // Sends a prompt in the conversation to the claude CLI (see ClaudeInput.main.ts), with
   // the files for Claude to read, in a new run with the ID id, from sentAt (a Date.now()
-  // time). What comes of it comes as run events (see below).
+  // time), and tells the sidebar (onMessage, onWorkingChange). What comes of it comes as
+  // run events (see below).
   async function ask(id: string, sentAt: number, text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     sentWith.current = { permissionMode, pick };
     runIdNow.current = id;
@@ -459,6 +460,7 @@ export function ClaudeInput({
     setPermissions([]);
     setStopping(false);
     setWorkingSince(sentAt);
+    if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
     const started = await BridgeRequest.result(() =>
       window.claude.ask({

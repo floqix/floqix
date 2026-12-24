@@ -1,9 +1,10 @@
-import { useId, type ChangeEvent } from 'react';
+import { useId, useState, type ChangeEvent } from 'react';
 import { ChevronLeft } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { Project, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { ProjectSelect } from './components/ProjectSelect';
+import { DescriptionCursor } from './lib/descriptionCursor';
 import { TaskDraft } from './lib/taskDraft';
 
 // The longest name a task takes, in characters, as long as a session's.
@@ -15,10 +16,10 @@ const MAX_NAME = 100;
 // description, which grows as you write. What you type or pick goes to onChange, with
 // nothing to save, as Linear's and Notion's pages keep theirs: a project as you pick it,
 // and the name and description once you stop typing for a moment, as you leave the field,
-// and as the page closes (see TaskDraft), so that a key draws only this page. A task with
-// no name yet, as one New task has just made, opens with the cursor in its name. Tasks,
-// over the page, goes back to the Tasks page (onBack). The page is made afresh for each
-// task (see CentrePanel).
+// and as the page closes (see TaskDraft), so that a key draws only this page. It opens
+// with the cursor at the end of the description (DescriptionCursor), or, for a task with
+// no name yet, as one New task has just made, in the name. Tasks, over the page, goes back
+// to the Tasks page (onBack). The page is made afresh for each task (see CentrePanel).
 //
 // Its look: Tasks is a quiet button with a chevron before it, in a 40px bar across the
 // top, 8px in. Under it, the page scrolls on its own, with a thin scrollbar, in the
@@ -40,6 +41,9 @@ interface TaskPageProps {
 export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
   const projectFieldId = useId();
   const draft = TaskDraft.useTaskDraft(task, onChange);
+  // Whether the task had a name as the page opened, which says where the cursor starts.
+  // Naming a new task later leaves the cursor where it is.
+  const [named] = useState(task.name !== '');
 
   function handleNameChange(event: ChangeEvent<HTMLInputElement>) {
     draft.type({ name: event.target.value });
@@ -80,7 +84,7 @@ export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
             <div className="flex flex-col gap-1.5">
               <p className="text-small font-medium text-muted-foreground">Task</p>
               <input
-                autoFocus={!task.name}
+                autoFocus={!named}
                 aria-label="Name"
                 value={draft.name()}
                 onChange={handleNameChange}
@@ -99,6 +103,7 @@ export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
             </div>
             <div className="h-px bg-divider" />
             <textarea
+              ref={named ? DescriptionCursor.ref : undefined}
               aria-label="Description"
               value={draft.description()}
               onChange={handleDescriptionChange}

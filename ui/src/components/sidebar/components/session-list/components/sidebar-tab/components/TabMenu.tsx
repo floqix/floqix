@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from 'react';
 import { Pencil, Trash } from '@mynaui/icons-react';
 import { ContextMenu } from 'radix-ui';
+import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/menuStyles';
-import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
 // The menu a right-click on a tab's row opens (children, the row): Rename, then below a
 // line, Delete session. Choosing one calls onRename or onDelete; SidebarTab turns the

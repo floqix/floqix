@@ -2,8 +2,8 @@ import { Pencil, Trash } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
+import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/menuStyles';
-import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
 // The ⋯ on a project's row and the menu it opens: Rename, then below a line, Delete
 // project. Choosing one calls onRename or onDelete; ProjectItem turns the name into a

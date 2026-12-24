@@ -8,7 +8,7 @@ import { CreateTaskRow } from './components/CreateTaskRow';
 import { FieldMenu } from './components/FieldMenu';
 import { GroupHeadingRow } from './components/GroupHeadingRow';
 import { SelectionBar } from './components/SelectionBar';
-import { TaskRow } from './components/TaskRow';
+import { TaskRow } from './components/task-row/TaskRow';
 import { TasksHeader } from './components/TasksHeader';
 import { TaskColumns } from './lib/taskColumns';
 import { TaskRows, type Grouping, type SortColumn, type TaskSort } from './lib/taskRows';
@@ -24,20 +24,24 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), and the day it was
-// made. A click on a column header sorts the rows by it, and dragging the edge between two
+// status and its priority, each changed in its cell (onChangeTasks), the day it was made,
+// and a ⋮ whose menu opens its page too, marks it as done or deletes it (onDeleteTasks).
+// A click on a column header sorts the rows by it, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or
 // their project (GroupHeadingRow). Selecting rows brings up a bar that changes them all at
-// once or deletes them (SelectionBar, onDeleteTasks), and the last row adds tasks by name,
-// one after another (CreateTaskRow, onCreateTask). New task makes a task and opens its
-// page (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
-// the rows are sorted and grouped lasts while the page is open.
+// once or deletes them (SelectionBar), and the last row adds tasks by name, one after
+// another (CreateTaskRow, onCreateTask). New task makes a task and opens its page
+// (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
+// rows are sorted, grouped and searched, which are selected and how far the table is
+// scrolled last while the page is open, and while a task's page is, so going back from one
+// finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
 // the table scrolls on its own, with a thin scrollbar, its column headers staying put as
-// it does. The bar floats over the page's foot, so the table leaves 80px under its last
-// row.
+// it does. All that's in the table lines up on its columns (see TaskColumns), and its
+// edges with the header's: "Tasks" at its left and New task at its right. The bar floats
+// over the page's foot, so the table leaves 80px under its last row.
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
@@ -87,27 +91,38 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
     setQuery('');
   }
 
+  // The search goes as a new task is made: it might not find what you name it, and the
+  // task you had just written would be missing from the table when you go back.
+  function handleNewTask() {
+    setQuery('');
+    onNewTask();
+  }
+
   return (
     <div ref={ColumnArea.ref} className="relative flex h-full min-h-0 flex-col">
-      <div className="centre-column shrink-0 px-4 pt-6 pb-3">
-        <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={onNewTask} />
+      {/* Keeps room for a scrollbar at its right, as the table under it does, so both end at
+          the same place in a window too narrow for the whole column. */}
+      <div className="shrink-0 overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]">
+        <div className="centre-column px-4 pt-6 pb-3">
+          <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={handleNewTask} />
+        </div>
+        <div className="centre-column flex items-center gap-2 px-6 pb-2">
+          <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
+            <span className="text-muted-foreground">Group by</span>
+            {GROUPINGS.find((each) => each.value === grouping)?.label}
+            <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
+          </FieldMenu>
+          <span className="ml-auto truncate text-caption text-passive">Click a task to edit it, or its project, status or priority to change it here.</span>
+        </div>
       </div>
-      <div className="centre-column flex shrink-0 items-center gap-2 px-6 pb-2">
-        <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
-          <span className="text-muted-foreground">Group by</span>
-          {GROUPINGS.find((each) => each.value === grouping)?.label}
-          <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
-        </FieldMenu>
-        <span className="ml-auto truncate text-caption text-passive">Click a project, status or priority to change it.</span>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
             <tbody>
               {TaskRows.grouped(shown, grouping, projects).map((group) => (
                 <Fragment key={group.key}>
-                  {group.by !== 'none' && <GroupHeadingRow group={group} projects={projects} columns={TaskColumns.SPAN} />}
+                  {group.by !== 'none' && <GroupHeadingRow group={group} projects={projects} />}
                   {group.tasks.map((task) => (
                     <TaskRow
                       key={task.id}
@@ -117,6 +132,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                       onSelect={(on) => handleSelect(task.id, on)}
                       onOpen={() => onOpenTask(task.id)}
                       onChange={(changes) => onChangeTasks([task.id], changes)}
+                      onDelete={() => onDeleteTasks([task.id])}
                     />
                   ))}
                 </Fragment>
@@ -133,7 +149,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                   </td>
                 </tr>
               )}
-              <CreateTaskRow columns={TaskColumns.SPAN} onCreate={onCreateTask} />
+              <CreateTaskRow onCreate={onCreateTask} />
             </tbody>
           </table>
         </div>

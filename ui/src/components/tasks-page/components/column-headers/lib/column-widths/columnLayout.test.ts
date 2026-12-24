@@ -16,7 +16,7 @@ test('each column has a default width of its own, and the names take what the ot
   const layout = ColumnLayout.fitting(table, {});
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 56, name: 260, project: 96, status: 112, priority: 96, created: 64 });
+  assert.deepEqual(widthsIn(layout), { id: 48, name: 232, project: 96, status: 100, priority: 96, created: 84 });
 });
 
 test('in a table narrower than 42rem, ID and Created are hidden', () => {
@@ -27,7 +27,7 @@ test('in a table narrower than 42rem, ID and Created are hidden', () => {
   const layout = ColumnLayout.fitting(table, {});
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 0, name: 331, project: 96, status: 112, priority: 96, created: 0 });
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 315, project: 96, status: 100, priority: 96, created: 0 });
 });
 
 test('in a table narrower than 36rem, Status and Priority default to room for their icons alone', () => {
@@ -38,7 +38,7 @@ test('in a table narrower than 36rem, Status and Priority default to room for th
   const layout = ColumnLayout.fitting(table, {});
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 0, name: 260, project: 96, status: 56, priority: 56, created: 0 });
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 212, project: 96, status: 64, priority: 68, created: 0 });
 });
 
 test("a column is as wide as you chose, but for one that's hidden", () => {
@@ -49,7 +49,7 @@ test("a column is as wide as you chose, but for one that's hidden", () => {
   const layout = ColumnLayout.fitting(504, chosen);
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 0, name: 182, project: 150, status: 80, priority: 56, created: 0 });
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 142, project: 150, status: 80, priority: 68, created: 0 });
 });
 
 test('when the names have too little room, the columns nearest them give up width first', () => {
@@ -60,7 +60,7 @@ test('when the names have too little room, the columns nearest them give up widt
   const layout = ColumnLayout.fitting(504, chosen);
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 0, name: 80, project: 64, status: 268, priority: 56, created: 0 });
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 80, project: 68, status: 224, priority: 68, created: 0 });
 });
 
 test('an edge dragged to the right widens its column into the next one', () => {
@@ -71,7 +71,7 @@ test('an edge dragged to the right widens its column into the next one', () => {
   const chosen = layout.dragged('project', 116);
 
   // Then
-  assert.deepEqual(chosen, { project: 116, status: 92 });
+  assert.deepEqual(chosen, { project: 116, status: 80 });
 });
 
 test('once the next column is at its narrowest, the one after it makes room', () => {
@@ -79,10 +79,10 @@ test('once the next column is at its narrowest, the one after it makes room', ()
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('project', 166);
+  const chosen = layout.dragged('project', 146);
 
   // Then
-  assert.deepEqual(chosen, { project: 166, status: 56, priority: 82 });
+  assert.deepEqual(chosen, { project: 146, status: 64, priority: 82 });
 });
 
 test('when no column after the edge can make room, the names do', () => {
@@ -104,7 +104,7 @@ test('however far an edge is dragged to the right, the names keep room to be rea
   const chosen = layout.dragged('project', 5000);
 
   // Then
-  assert.deepEqual(chosen, { project: 276 });
+  assert.deepEqual(chosen, { project: 228 });
 });
 
 test('an edge dragged to the left widens the next column into its own', () => {
@@ -115,7 +115,7 @@ test('an edge dragged to the left widens the next column into its own', () => {
   const chosen = layout.dragged('project', 76);
 
   // Then
-  assert.deepEqual(chosen, { project: 76, status: 132 });
+  assert.deepEqual(chosen, { project: 76, status: 120 });
 });
 
 test('dragged past its own narrowest, it takes the rest from the names, then from the columns before them', () => {
@@ -126,7 +126,7 @@ test('dragged past its own narrowest, it takes the rest from the names, then fro
   const chosen = layout.dragged('project', -5000);
 
   // Then
-  assert.deepEqual(chosen, { id: 40, project: 64, status: 340 });
+  assert.deepEqual(chosen, { id: 40, project: 68, status: 288 });
 });
 
 test("dragging the names' edge chooses the width of the column after them", () => {
@@ -134,10 +134,10 @@ test("dragging the names' edge chooses the width of the column after them", () =
   const layout = ColumnLayout.fitting(720, {});
 
   // When
-  const chosen = layout.dragged('name', 230);
+  const chosen = layout.dragged('name', 198);
 
   // Then
-  assert.deepEqual(chosen, { project: 126 });
+  assert.deepEqual(chosen, { project: 130 });
 });
 
 test("dragging the edge before the names chooses that column's width alone", () => {

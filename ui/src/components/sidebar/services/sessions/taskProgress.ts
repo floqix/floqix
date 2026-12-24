@@ -1,11 +1,11 @@
 import type { Tab, Task } from '../../../../lib/bridge.ts';
 
 // What happens in a session that can move the status of the task it works on (see
-// TaskProgress): Claude is asked to pick the task up (picked-up); you send it a message
-// (message); it's at work, as once you've answered what it asked, or as it goes on by
-// itself (working); it waits on you to allow something or to answer its questions (asking);
-// it's done, and waits for you (done); its work ended in an error (failed); or you delete
-// the session (deleted).
+// TaskProgress): Claude is asked to pick the task up (picked-up); you send it a message, or
+// one goes again once Claude is signed in on its host (message); it's at work, as once
+// you've answered what it asked, or as it goes on by itself (working); it waits on you to
+// allow something or to answer its questions (asking); it's done, and waits for you (done);
+// its work ended in an error (failed); or you delete the session (deleted).
 export type TaskEvent = 'picked-up' | 'message' | 'working' | 'asking' | 'done' | 'failed' | 'deleted';
 
 // How a task's status follows the session that works on it, so the Tasks page tells you

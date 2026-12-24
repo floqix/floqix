@@ -1,4 +1,4 @@
-import { Profiler, type CSSProperties, type ReactNode } from 'react';
+import { Activity, Profiler, type CSSProperties, type ReactNode } from 'react';
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
@@ -170,20 +170,25 @@ export function CentrePanel({
             </Profiler>
           </ErrorBoundary>
         )}
-        {page === 'tasks' && (
-          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
-            <Profiler id="tasks" onRender={recordRender}>
-              <TasksPage
-                tasks={tasks}
-                projects={projects}
-                onNewTask={onNewTask}
-                onCreateTask={onCreateTask}
-                onOpenTask={onOpenTask}
-                onChangeTasks={onChangeTasks}
-                onDeleteTasks={onDeleteTasks}
-              />
-            </Profiler>
-          </ErrorBoundary>
+        {/* While a task's page shows in its place, React keeps the Tasks page but shows none
+            of it, so going back finds it as you left it, sorted, grouped, searched and
+            scrolled. */}
+        {(page === 'tasks' || page === 'task') && (
+          <Activity mode={page === 'tasks' ? 'visible' : 'hidden'}>
+            <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+              <Profiler id="tasks" onRender={recordRender}>
+                <TasksPage
+                  tasks={tasks}
+                  projects={projects}
+                  onNewTask={onNewTask}
+                  onCreateTask={onCreateTask}
+                  onOpenTask={onOpenTask}
+                  onChangeTasks={onChangeTasks}
+                  onDeleteTasks={onDeleteTasks}
+                />
+              </Profiler>
+            </ErrorBoundary>
+          </Activity>
         )}
         {/* Made afresh for each task, so a task with no name yet takes the cursor as it
             opens (see TaskPage). */}
