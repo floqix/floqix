@@ -19,8 +19,8 @@ import type { Project, Task } from '@/lib/bridge';
 // the name in 13px medium near-black, underlined while you point at it, and the cells in
 // 12px with their icons. A selected row keeps a 7% tint; pointing at another tints it 4%.
 // Where the table is narrower than 42rem, the ID and the day hide, their columns
-// narrowed to nothing, and narrower than 36rem, the status and the priority show their
-// icons alone, as the table's headings say (see TasksPage).
+// narrowed to nothing (see ColumnLayout), and the status and the priority each show their
+// icon alone while their column is narrower than 72px, too narrow for a word beside it.
 interface TaskRowProps {
   task: Task;
   projects: Project[];
@@ -81,16 +81,20 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
         </ProjectMenu>
       </td>
       <td>
-        <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
-          <StatusIcon status={task.status} />
-          <span className="truncate @max-xl:hidden">{statusLabel}</span>
-        </StatusMenu>
+        <div className="@container">
+          <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
+            <StatusIcon status={task.status} />
+            <span className="truncate @max-[4.5rem]:hidden">{statusLabel}</span>
+          </StatusMenu>
+        </div>
       </td>
       <td>
-        <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
-          <PriorityIcon priority={task.priority} />
-          <span className="truncate @max-xl:hidden">{priorityLabel}</span>
-        </PriorityMenu>
+        <div className="@container">
+          <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
+            <PriorityIcon priority={task.priority} />
+            <span className="truncate @max-[4.5rem]:hidden">{priorityLabel}</span>
+          </PriorityMenu>
+        </div>
       </td>
       <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
     </tr>

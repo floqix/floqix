@@ -163,7 +163,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 - Speaking a prompt in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.
 - What each subagent and each command takes of the CPU and memory, in the side panel's Performance tab, which shows the session as a whole for now.
-- Tasks, tickets you write for Claude to work on. They're still in development: once you turn Tasks on in Settings' In development tab, Tasks in the sidebar, under Projects, opens a page in the chat's place with every task in a table, a row to each, where you write tasks down, change a task's project, status or priority in its row, and open a task's own page for its description, but Claude doesn't work on them yet.
+- Tasks, tickets you write for Claude to work on. They're still in development: once you turn Tasks on in Settings' In development tab, Tasks in the sidebar, under Projects, opens a page in the chat's place with every task in a table, a row to each and columns you can resize, where you write tasks down, change a task's project, status or priority in its row, and open a task's own page for its description, but Claude doesn't work on them yet.
 - Adding and signing in to MCP servers from the Skills page, and listing a project's own: for now, Claude Code's `claude mcp` and `/mcp` do those.
 - Installing an update, or an earlier version, from inside the app on a Mac, which needs the app signed with an Apple Developer ID: for now, Update and Go back open the release on GitHub there, to download the installer.
 
