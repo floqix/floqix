@@ -76,15 +76,15 @@ export class Turn {
   }
 
   // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
-  // tells it to: its call to the app's own tool, as the call with the ID id; claude handing
-  // the app the MCP message for it, in a request with the ID request, which the turn waits
-  // on until the app answers (see ArtifactServer in ui/src/lib/artifactServer.main.ts);
-  // and what the tool answered.
+  // tells it to, in the call with the ID id (see appTool).
   report(id: string, request: string, artifact: object) {
-    const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'report_artifact', arguments: artifact } };
-    return this.call(id, 'mcp__floqix__report_artifact', artifact)
-      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
-      .result(id, 'Done: it shows in the side panel beside the chat.');
+    return this.appTool(id, request, 'report_artifact', artifact, 'Done: it shows in the side panel beside the chat.');
+  }
+
+  // Claude setting the status of the task its session works on (status, as the Tasks page
+  // names it), in the call with the ID id (see appTool).
+  setTaskStatus(id: string, request: string, status: string) {
+    return this.appTool(id, request, 'set_task_status', { status }, `T-1 is at ${status} now. It was at In progress.`);
   }
 
   // How close the account is to its usage limit, as claude reports it during a turn:
@@ -125,6 +125,17 @@ export class Turn {
   // for (see MockClaudeCli.play).
   exit(code: number) {
     return this.add({ type: 'exit', code });
+  }
+
+  // Claude calling one of the app's own tools (name) with input, as the call with the ID
+  // id: claude hands the app the MCP message for it, in a request with the ID request, which
+  // the turn waits on until the app answers (see AppMcpServer in ui/src/lib/app-mcp-server/),
+  // and Claude is told answer.
+  private appTool(id: string, request: string, name: string, input: object, answer: string) {
+    const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } };
+    return this.call(id, `mcp__floqix__${name}`, input)
+      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
+      .result(id, answer);
   }
 
   // A message of Claude's with content, from the subagent started by the call parent

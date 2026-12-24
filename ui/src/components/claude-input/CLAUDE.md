@@ -3,6 +3,7 @@
 A chat with Claude: the conversation, and the text box under it, which sits in the middle of the panel until the first message.
 
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
+- In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/reply-actions/CLAUDE.md`.
 - Every session on the local machine has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
@@ -23,7 +24,7 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 
 ## What Claude made: artifacts
 
-As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
+As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/app-mcp-server/`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
 
 - Claude uses the tool without asking you, as it changes nothing in the repository, on GitHub or in the file.
 - As the user asked, Claude shows you a page by reporting it as a preview, which you open from the side panel, rather than opening a window or a browser itself, which with several sessions at once left you to tell whose window was whose. The tool's own description tells Claude so.

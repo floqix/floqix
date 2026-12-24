@@ -25,18 +25,19 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
 // (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
 // (TasksPage), which lists the tasks (tasks) and opens a task's page in its place
-// (TaskPage, openTask), whose Tasks goes back to it (onOpenTasks). Both report what you
-// do to the tasks, by their IDs, through onNewTask and the props after it, and both show
-// the projects a task can be for (projects). Every tab in tabs has its own chat
-// (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes for
-// it is there when you go back. Each picks up its conversation where it was saved
-// (restored), works in its tab's folder (folderOf) on its host (hostOf), saves its
-// conversation as it changes, and reports on its tab, by the tab's ID, through
-// onTabMessage and the props after it. A chat's + menu can open the Skills page
-// (onOpenSkills; see AddMenu), and its usage-limit indicator Settings' Usage tab
-// (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page takes only its own
-// place (see ErrorBoundary), and React's Profilers time each one for the Performance page
-// (see recordRender). Over them all, at the top of the panel, is what the page puts there
+// (TaskPage, openTask), whose Tasks goes back to it (onOpenTasks). Both report what you do
+// to the tasks, by their IDs, through onNewTask and the props after it, and both show the
+// projects a task can be for (projects). Every tab in tabs has its own chat (ClaudeInput),
+// which stays open, hidden, while another shows, so a reply that comes for it is there
+// when you go back. Each picks up its conversation where it was saved (restored), works in
+// its tab's folder (folderOf) on its host (hostOf), asks Claude to pick up its tab's task
+// when it's at To do (taskPromptOf), saves its conversation as it changes, and reports on
+// its tab, by the tab's ID, through onTabTaskPromptSent and the props after it. A chat's +
+// menu can open the Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator
+// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page
+// takes only its own place (see ErrorBoundary), and React's Profilers time each one for
+// the Performance page (see recordRender). Over them all, at the top of the panel, is what
+// the page puts there
 // (banner), such as the banner that says a newer version of the app is out (see
 // UpdateBanner), which moves them down while it shows.
 //
@@ -61,6 +62,8 @@ interface CentrePanelProps {
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   hostOf: (tab: Tab) => Host | undefined;
+  taskPromptOf: (tab: Tab) => string | undefined;
+  onTabTaskPromptSent: (id: number) => void;
   onTabMessage: (id: number, text: string) => void;
   onRenameTab: (id: number, name: string) => void;
   onTabWorkingChange: (id: number, working: boolean, at: number) => void;
@@ -92,6 +95,8 @@ export function CentrePanel({
   restored,
   folderOf,
   hostOf,
+  taskPromptOf,
+  onTabTaskPromptSent,
   onTabMessage,
   onRenameTab,
   onTabWorkingChange,
@@ -127,6 +132,8 @@ export function CentrePanel({
                 host={hostOf(tab)}
                 formerFolders={tab.formerFolders}
                 restored={restored?.[tab.id]}
+                taskPrompt={taskPromptOf(tab)}
+                onTaskPromptSent={() => onTabTaskPromptSent(tab.id)}
                 onMessage={(text) => onTabMessage(tab.id, text)}
                 onRename={(name) => onRenameTab(tab.id, name)}
                 onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}

@@ -12,7 +12,7 @@ export class PreviewPages {
   private static readonly MOST_BYTES = 20 * 1024 * 1024;
 
   // The end of a page's file's name: .html or .htm, in any case, as Claude reports it (see
-  // ArtifactServer in src/lib/artifactServer.main.ts).
+  // ReportArtifactTool in src/lib/app-mcp-server/).
   private static readonly PAGE = /\.html?$/i;
 
   // Whether file, which comes from the page, is an absolute path to a page.

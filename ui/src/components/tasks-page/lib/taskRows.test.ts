@@ -77,15 +77,23 @@ test('sorting by project goes by the names of the projects, with the tasks in no
   assert.deepEqual(ids(sorted), [3, 2, 1, 4]);
 });
 
-test('sorting by status goes from to do to done', () => {
+test('sorting by status goes from no status, through to do, in progress, blocked, user input and review, to done', () => {
   // Given
-  const tasks = [task(1, 'A', { status: 'done' }), task(2, 'B', { status: 'todo' }), task(3, 'C', { status: 'doing' })];
+  const tasks = [
+    task(1, 'A', { status: 'done' }),
+    task(2, 'B', { status: 'input' }),
+    task(3, 'C', { status: 'todo' }),
+    task(4, 'D', { status: 'review' }),
+    task(5, 'E', { status: 'none' }),
+    task(6, 'F', { status: 'blocked' }),
+    task(7, 'G', { status: 'doing' }),
+  ];
 
   // When
   const sorted = TaskRows.sorted(tasks, { column: 'status', ascending: true }, PROJECTS);
 
   // Then
-  assert.deepEqual(ids(sorted), [2, 3, 1]);
+  assert.deepEqual(ids(sorted), [5, 3, 7, 6, 2, 4, 1]);
 });
 
 test('grouping by status puts the tasks under each status in turn, leaving out a status with none', () => {

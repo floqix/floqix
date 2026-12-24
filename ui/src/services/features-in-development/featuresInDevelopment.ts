@@ -28,11 +28,11 @@ export class FeaturesInDevelopment {
 
   // Tasks, tickets you write for Claude, as the user asked: until it's on, the sidebar has
   // no Tasks row under Projects (see TasksRow), which opens the Tasks page, where you write
-  // tasks down, as Claude doesn't work on them yet.
+  // tasks down and have Claude pick them up.
   static readonly TASKS: FeatureInDevelopment = {
     id: 'tasks',
     name: 'Tasks',
-    what: 'Show Tasks in the sidebar, under Projects, which opens a page of the tasks you write down for Claude.',
+    what: 'Show Tasks in the sidebar, under Projects: a page of the tasks you write down for Claude, which picks up the ones you set to To do.',
   };
 
   // Each feature merged before it's finished, which the In development tab lists. Add one

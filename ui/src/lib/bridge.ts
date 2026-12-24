@@ -166,8 +166,8 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   turn for at once. As the user asked, the tab counts as at work until none is left, so
 //   it isn't done while anything works on in the background.
 // - 'replayed': all the main process has of the tab's runs has been told.
-// - 'artifact': something Claude made, as it reported it (see ArtifactServer in
-//   artifactServer.main.ts, beside this file), with when, for the chat to keep and its
+// - 'artifact': something Claude made, as it reported it (see ReportArtifactTool in
+//   app-mcp-server/, beside this file), with when, for the chat to keep and its
 //   side panel to show: as Claude reports it, and again for a chat taking up its
 //   runs (see 'claude:replay-runs'), which takes in one it already has in place of the
 //   one it has.
@@ -190,7 +190,7 @@ export type RunEvent =
   | { type: 'replayed' }
   | { type: 'artifact'; artifact: ReportedArtifact };
 
-// ---- What Claude made in a chat (see ArtifactServer in artifactServer.main.ts) ---------
+// ---- What Claude made in a chat (see ReportArtifactTool in app-mcp-server/) ------------
 
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';

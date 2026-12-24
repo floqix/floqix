@@ -42,7 +42,7 @@
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
 //   each still at work has ended with it, and is told as stopped.
 // - { type: 'artifact', artifact } for each thing Claude reports it made, such as a
-//   commit, through the app's own tool (see ArtifactServer in artifactServer.main.ts),
+//   commit, through the app's own MCP server (see AppMcpServer in appMcpServer.main.ts),
 //   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
 //   reportedArtifacts.main.ts).
 //
@@ -106,12 +106,15 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
 import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
+import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { MockHosts } from '../../../../lib/mockHosts.main.ts';
+import { SessionStore } from '../../../../lib/sessionStore.main.ts';
+import { SessionTask } from '../../../../lib/sessionTask.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -120,7 +123,6 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ModelSettings } from '../../modelSettings.main.ts';
 import { FileLinks } from '../../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
-import { ArtifactServer } from '../../../../lib/artifactServer.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
@@ -213,6 +215,8 @@ export class TabClaude {
   private readonly host: HostConnection | undefined;
   // What you've allowed for the tab's session (see grants above).
   private readonly tabGrants: ClaudePermissions;
+  // The app's own MCP server, which this claude starts with (see args).
+  private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
   // MOCK_CLAUDE above).
   private readonly cli: ClaudeCli;
@@ -299,6 +303,7 @@ export class TabClaude {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = TabClaude.grantsOf(tabId);
+    this.appServer = new AppMcpServer(this.reportArtifact, SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus));
     this.cli = this.startCli(this.args(permissionMode, pick, sessionId, forkFrom));
     this.requests = new ControlRequests(this.cli);
     this.page = sender;
@@ -510,12 +515,13 @@ export class TabClaude {
   // the model and effort level picked for the message, when either is (see
   // ModelPicks.args), which holds for a session it resumes too, as claude would otherwise
   // resume it on the model it was saved on. Every claude starts with the app's own MCP
-  // server, whose tool Claude reports what it made with, such as a commit, for the chat's
-  // side panel, allowed without asking you (see ArtifactServer in artifactServer.main.ts),
-  // which the app answers through claude's own input and output, so a claude on a host has
-  // it too. claude on the local machine also starts with the folders it may read without
-  // asking and the rest that depends on the local machine's files (see localArgs), and
-  // one on a host without it (see hostArgs).
+  // server, whose tools Claude reports what it made with, such as a commit, for the chat's
+  // side panel, and reads the task its session works on and sets its status with, when it
+  // works on one, allowed without asking you (see AppMcpServer in appMcpServer.main.ts).
+  // The app answers it through claude's own input and output, so a claude on a host has it
+  // too. claude on the local machine also starts with the folders it may read without
+  // asking and the rest that depends on the local machine's files (see localArgs), and one
+  // on a host without it (see hostArgs).
   private args(permissionMode: PermissionMode, pick: ModelPick, sessionId: string | null, forkFrom: ForkPoint | null) {
     return [
       '-p',
@@ -527,7 +533,7 @@ export class TabClaude {
       ...ModelPicks.args(pick),
       '--allow-dangerously-skip-permissions',
       '--permission-prompt-tool', 'stdio',
-      ...ArtifactServer.args(),
+      ...this.appServer.args(),
       ...(this.host ? this.hostArgs() : this.localArgs()),
       ...ClaudeSession.args(sessionId, forkFrom),
     ];
@@ -1039,14 +1045,14 @@ export class TabClaude {
 
   // Handles a request claude makes of the app (see claudePermissions.main.ts): one to use
   // a tool waits on you, unless the app answers it itself, as for a call you've allowed
-  // for the session; an MCP message for the app's own server, which Claude reports what it
-  // made through, the server answers (see ArtifactServer in artifactServer.main.ts); and
-  // any other kind is refused, as nothing here would answer it.
+  // for the session; an MCP message for the app's own server, whose tools Claude calls, the
+  // server answers (see AppMcpServer in appMcpServer.main.ts); and any other kind is
+  // refused, as nothing here would answer it.
   private handleRequest(message: StreamMessage) {
     const id = message.request_id;
     if (typeof id !== 'string') return;
-    if (ArtifactServer.handles(message.request)) {
-      this.cli.write(ArtifactServer.answer(id, message.request, this.reportArtifact));
+    if (AppMcpServer.handles(message.request)) {
+      this.cli.write(this.appServer.answer(id, message.request));
       return;
     }
     if (message.request?.subtype !== 'can_use_tool') {
@@ -1100,8 +1106,8 @@ export class TabClaude {
     return true;
   };
 
-  // Tells the page of something Claude reported it made (artifact; see ArtifactServer in
-  // artifactServer.main.ts), with when, for the chat to keep and its side panel to show,
+  // Tells the page of something Claude reported it made (artifact; see AppMcpServer in
+  // appMcpServer.main.ts), with when, for the chat to keep and its side panel to show,
   // and keeps it for a chat that starts over (see ReportedArtifacts).
   private readonly reportArtifact = (artifact: Artifact) => {
     ClaudeRuns.tell(this.page, this.tabId, { type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });

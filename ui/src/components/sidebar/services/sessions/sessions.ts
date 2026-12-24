@@ -52,8 +52,8 @@
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
 // teammate: { id, name, description, projectId, status, priority, createdAt }, projectId
-// being the project it's for, or null for none, status where it stands (to do, in
-// progress or done), priority how much it matters, and createdAt when it was made. A name
+// being the project it's for, or null for none, status where it stands (see Task), none
+// for a new one, priority how much it matters, and createdAt when it was made. A name
 // typed into the page's last row adds a task there (addTaskNamed); its New task makes one
 // with no name and opens the task's page in the page's place (page 'task', openTaskId), as
 // a click on a task's name opens its page, whose back button goes back to the Tasks page.
@@ -65,7 +65,14 @@
 // rows selected (deleteTasks). Leaving a task's page deletes the task if it has neither a
 // name nor a description, as one New task made and nothing was typed into; so does
 // closing the app on it. Deleting a project, or the host it's on, leaves its tasks in no
-// project. Claude doesn't work on tasks yet.
+// project.
+//
+// Setting a task to To do has an agent pick it up, as the user asked: it gets a tab of its
+// own, in its project, named after it, whose chat asks Claude to work on it (taskId,
+// taskPromptOf), while you stay on the page you're on. A task has one tab at a time, so one
+// set to To do again goes to the tab it has, once Claude is done there, unless you've put
+// it in another project since. Its status then follows what happens in the tab (see
+// TaskProgress), and Claude sets it too.
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
@@ -88,6 +95,8 @@ import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { Notifications } from './notifications';
+import { TaskProgress, type TaskEvent } from './taskProgress';
+import { TaskPrompt } from './taskPrompt';
 import type { Page } from '../../Sidebar';
 
 // The sessions as they are at one moment: the tabs, the projects, the hosts and the
@@ -163,6 +172,12 @@ export class Sessions {
     // does so for as long as the page is open, as the page has one Sessions all along.
     Notifications.onOpen((id) => {
       if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
+    });
+    // The status Claude sets for the task its session works on (see SetTaskStatusTool in
+    // src/lib/app-mcp-server/) is the task's from then on, unless you've just set the task
+    // to To do.
+    store.onTaskStatus((id, status) => {
+      if (this.now.tasks.some((task) => task.id === id && task.status !== 'todo')) this.changeTasks([id], { status });
     });
   }
 
@@ -244,6 +259,14 @@ export class Sessions {
     return hostId === undefined ? undefined : this.now.hosts.find((host) => host.id === hostId);
   };
 
+  // The message a tab's chat asks Claude to pick up the tab's task with, as soon as Claude
+  // isn't at work there, or undefined while there's no task to pick up: the tab works on
+  // none, or the one it works on isn't at To do.
+  readonly taskPromptOf = (tab: Tab) => {
+    const task = this.now.tasks.find((each) => each.id === tab.taskId);
+    return task?.status === 'todo' ? TaskPrompt.of(task, tab.lastMessageAt !== undefined) : undefined;
+  };
+
   // A fork of the tab with the ID id, as its chat hands it over (chat, see fork in
   // ClaudeInput): a new tab right under it, in its project, named "Fork of" its name and
   // then after the messages you send it, as a new tab is, and selected. It works in a git
@@ -314,9 +337,17 @@ export class Sessions {
   };
 
   // What you type or pick for the tasks with the IDs ids, in their rows, in the bar for
-  // the rows selected, or on a task's page, which changes each of them alike.
+  // the rows selected, or on a task's page, which changes each of them alike. Those at To
+  // do then have a tab each, for the agent in it to pick them up.
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
-    this.change({ tasks: this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task)) });
+    const tasks = this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
+    this.change({ tasks, tabs: this.withTabsOn(tasks.filter((task) => ids.includes(task.id) && task.status === 'todo')) });
+  };
+
+  // The task of the tab whose ID is id is picked up, as the tab's chat has just asked Claude
+  // to work on it (see taskPromptOf).
+  readonly updatePickedUp = (id: number) => {
+    this.change({ tasks: this.tasksAfter('picked-up', id) });
   };
 
   // The tasks with the IDs ids go. Deleting the one whose page is open goes back to the
@@ -353,12 +384,16 @@ export class Sessions {
     this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, title, renamed: true } : tab)) });
   };
 
-  // A tab you haven't renamed takes each message you send in it as its name. A message
-  // of only files leaves the name as it was.
-  readonly nameAfterMessage = (id: number, text: string) => {
+  // What you say to a tab's agent, as its chat reports it: a tab you haven't renamed takes
+  // each message you send in it as its name. A message of only files leaves the name as it
+  // was.
+  readonly updateAfterMessage = (id: number, text: string) => {
+    const { tabs } = this.now;
     const title = Sessions.titleFrom(text);
-    if (!title) return;
-    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) });
+    this.change({
+      tabs: title ? tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) : tabs,
+      tasks: this.tasksAfter('message', id),
+    });
   };
 
   // The tab goes, with its chat. Deleting the tab you're in takes you to the one below
@@ -370,17 +405,18 @@ export class Sessions {
     const { tabs, selectedId } = this.now;
     const gone = tabs.find((tab) => tab.id === id);
     Sessions.removeWorktreeOf(gone?.folder);
+    const tasks = this.tasksAfter('deleted', id);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
       const tab = this.newTab(gone?.projectId ?? null);
-      this.change({ tabs: [tab], selectedId: tab.id });
+      this.change({ tasks, tabs: [tab], selectedId: tab.id });
       return;
     }
     if (id !== selectedId) {
-      this.change({ tabs: rest });
+      this.change({ tasks, tabs: rest });
       return;
     }
-    this.change({ tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
+    this.change({ tasks, tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
   };
 
   // A project from the New project dialog ({ name, path, hostId }), on the local machine,
@@ -461,19 +497,25 @@ export class Sessions {
   readonly updateAsking = (id: number, asking: boolean) => {
     const { tabs } = this.now;
     if (!tabs.some((tab) => tab.id === id && Boolean(tab.asking) !== asking)) return;
-    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, asking } : tab)) });
+    this.change({
+      tabs: tabs.map((tab) => (tab.id === id ? { ...tab, asking } : tab)),
+      tasks: this.tasksAfter(asking ? 'asking' : 'working', id),
+    });
   };
 
   // What a tab's agent is doing, as its chat reports it: working from when you send it
   // a message (at) until it's done, through any queued messages (at, when its answer
   // came), which leaves the tab unread unless you're in its chat (see above).
   readonly updateWorking = (id: number, working: boolean, at: number) => {
+    const { tabs } = this.now;
     const openTabId = this.openTabId;
+    const failed = tabs.find((tab) => tab.id === id)?.failed;
     this.change({
-      tabs: this.now.tabs.map((tab) => {
+      tabs: tabs.map((tab) => {
         if (tab.id !== id) return tab;
         return working ? { ...tab, working, lastMessageAt: at } : { ...tab, working, answeredAt: at, unseen: id !== openTabId };
       }),
+      tasks: this.tasksAfter(working ? 'working' : failed ? 'failed' : 'done', id),
     });
   };
 
@@ -551,10 +593,31 @@ export class Sessions {
     return { id, title: `Session ${id}`, projectId };
   }
 
-  // A new task named name, with the next ID: to do, with no description, project or
+  // A new task named name, with the next ID: with no description, project, status or
   // priority, made now.
   private newTask(name: string): Task {
-    return { id: this.taskIdSource.newId(), name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: Date.now() };
+    return { id: this.taskIdSource.newId(), name, description: '', projectId: null, status: 'none', priority: 'none', createdAt: Date.now() };
+  }
+
+  // The tabs, with a new one after the others for each of tasks that has none in its
+  // project, named after the task (see above). A tab that a task has in another project, from
+  // before you put the task in this one, stays there, no longer on the task.
+  private withTabsOn(tasks: Task[]): Tab[] {
+    let { tabs } = this.now;
+    for (const task of tasks) {
+      const had = tabs.find((tab) => tab.taskId === task.id);
+      if (had && had.projectId === task.projectId) continue;
+      const tab = this.newTab(task.projectId);
+      const title = Sessions.titleFrom(task.name) || Sessions.titleFrom(task.description) || tab.title;
+      tabs = [...tabs.map((each) => (each === had ? { ...each, taskId: undefined } : each)), { ...tab, title, renamed: true, taskId: task.id }];
+    }
+    return tabs;
+  }
+
+  // The tasks, once event has happened in the tab whose ID is id (see TaskProgress).
+  private tasksAfter(event: TaskEvent, id: number) {
+    const { tabs, tasks } = this.now;
+    return TaskProgress.after(event, tabs.filter((tab) => tab.id === id), tasks);
   }
 
   // The projects, with the one whose ID is projectId opened if it's folded, to show a new
@@ -582,7 +645,7 @@ export class Sessions {
       Sessions.removeWorktreeOf(tab.folder);
     }
     const left = projects.filter((project) => !ids.includes(project.id));
-    const tasks = Sessions.withProjectsGone(this.now.tasks, ids);
+    const tasks = Sessions.withProjectsGone(TaskProgress.after('deleted', gone, this.now.tasks), ids);
     if (rest.length === 0) {
       const tab = this.newTab(null);
       return { projects: left, tasks, tabs: [tab], selectedId: tab.id };
@@ -740,8 +803,11 @@ export class Sessions {
   // named as they are now, Session 3. A project on a host that's gone is gone too, and a
   // tab or a task in a project that's gone is in none. A task left blank, as when the app
   // closed on its page, is gone, but for the one whose page opens again after a reload
-  // (openTaskId). One saved before tasks had a status, a priority and a time they were
-  // made is to do, with no priority, made now.
+  // (openTaskId). One saved before tasks had a status, a priority and a time they were made
+  // has neither a status nor a priority, and was made now. One at To do that no tab works
+  // on, from before that had an agent pick it up, has no status either, so no agent starts
+  // on it as the app opens. A task whose tab was cut short is left as an error in the tab
+  // leaves it (see TaskProgress).
   private static openingTabs(saved: SavedSessions | undefined, openTaskId: number | null): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(Sessions.isHost);
     const hostIds = new Set(hosts.map((host) => host.id));
@@ -761,17 +827,20 @@ export class Sessions {
     });
     const selectedId = saved && tabs.some((tab) => tab.id === saved.selectedId) ? saved.selectedId : tabs[0].id;
     const now = Date.now();
-    const tasks = (saved?.tasks ?? [])
+    const withTab = new Set(tabs.map((tab) => tab.taskId));
+    const savedTasks = (saved?.tasks ?? [])
       .filter((task) => Sessions.isTask(task) && (!Sessions.isBlank(task) || task.id === openTaskId))
       .map(
         (task): Task => ({
           ...task,
           projectId: task.projectId === null || projectIds.has(task.projectId) ? task.projectId : null,
-          status: task.status ?? 'todo',
+          status: task.status === undefined || (task.status === 'todo' && !withTab.has(task.id)) ? 'none' : task.status,
           priority: task.priority ?? 'none',
           createdAt: task.createdAt ?? now,
         }),
       );
+    const cutShort = tabs.filter((tab) => saved?.chats?.[tab.id]?.cutShort);
+    const tasks = TaskProgress.after('failed', cutShort, savedTasks);
     const nextId = Math.max(saved?.nextId ?? 0, ...tabs.map((tab) => tab.id + 1));
     const nextProjectId = Math.max(saved?.nextProjectId ?? 0, 1, ...projects.map((project) => project.id + 1));
     const nextHostId = Math.max(saved?.nextHostId ?? 0, 1, ...hosts.map((host) => host.id + 1));

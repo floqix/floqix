@@ -43,7 +43,7 @@ After Linear, Azure Boards, Plane, Notion and Jira.
 | ID | key, number | What tells a task from the others, such as T-12. In code, `displayId` for T-12 and `id` for its 12. Only Jira calls it a key. |
 | name | | The task's one line in the list. Trackers split between name and title: this app says name. |
 | description | | What Claude is to do. |
-| status: To do, In progress, Done | state, stage | Where the task stands. |
+| status: No status, To do, In progress, Blocked, User input, Review, Done | state, stage | Where the task stands. |
 | priority: Urgent, High, Medium, Low, No priority | importance | How much the task matters. |
 | group by, sort, filter, search | | What a view does with its tasks. |
 
@@ -214,6 +214,7 @@ These hold even where other products say something else:
 - What Add a container adds is a **container**, never a host, and New project says **container or host** rather than one word for both.
 - **Roll back**, on a reply, where Claude Code says rewind.
 - **In development**, for features that aren't finished, rather than experimental or beta.
+- **Blocked**, **User input** and **Review**, for where a task stands, where GitHub says In review for the last.
 - **System** skills, for those the app comes with.
 
 ## What keeps its name

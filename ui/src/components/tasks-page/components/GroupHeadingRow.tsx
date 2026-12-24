@@ -1,8 +1,8 @@
 import { Folder, FolderOff } from '@mynaui/icons-react';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
-import { TaskFields } from '@/components/tasks-page/lib/taskFields';
 import type { TaskGroup } from '@/components/tasks-page/lib/taskRows';
 import type { Project } from '@/lib/bridge';
+import { TaskFields } from '@/lib/taskFields';
 
 // The heading over a group of the Tasks page's rows (group), across every column
 // (columns), as Jira's list heads a group: its status, with its icon, or its project

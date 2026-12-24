@@ -3,8 +3,9 @@
 // a row's cells, which change a task's status from a menu; the resize handles between the
 // column headers, which resize the columns; Group by; the bar that comes up for the rows
 // selected, which changes or deletes them; the row that adds tasks by name; New task,
-// which opens a new task's page; and a task's page, which keeps what you type and goes
-// back to the Tasks page, where a task left blank is gone (see
+// which opens a new task's page; a task's page, which keeps what you type and goes back to
+// the Tasks page, where a task left blank is gone; and a task set to To do, which Claude
+// picks up in a session of its own, setting its status as it goes (see
 // ui/src/components/tasks-page/ and ui/src/components/task-page/, and the notes in their
 // folders). Tasks is a feature in development, off until it's turned on in Settings' In
 // development tab, as a user does (see FeaturesInDevelopment in
@@ -13,7 +14,9 @@
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import type { AppOptions } from './lib/interfaces/AppOptions.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
+import { Turn } from './lib/turn.ts';
 
 const TIMEOUT = 300_000;
 
@@ -55,10 +58,11 @@ function daysBefore(days: number) {
   return App.NOW - days * 86_400_000;
 }
 
-// Starts the app in folders, turns Tasks on in Settings' In development tab, as a user
-// does, and goes back to the chat of Session 1, the session it opened on.
-async function tasksOn(folders: AppFolders) {
-  const app = await folders.startApp();
+// Starts the app in folders, as options say (see AppOptions), turns Tasks on in Settings'
+// In development tab, as a user does, and goes back to the chat of Session 1, the session
+// it opened on.
+async function tasksOn(folders: AppFolders, options: AppOptions = {}) {
+  const app = await folders.startApp(options);
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
@@ -93,7 +97,7 @@ const GARDEN_TASKS = [
     name: 'Water the new beds',
     description: 'The beds by the shed were planted on Monday. Water each one until the soil is damp all the way down.',
     projectId: 1,
-    status: 'todo',
+    status: 'none',
     priority: 'high',
     createdAt: daysBefore(7),
   },
@@ -109,13 +113,27 @@ const GARDEN_TASKS = [
   { id: 3, name: "Fix the shed's door", description: '', projectId: 1, status: 'done', priority: 'low', createdAt: daysBefore(2) },
 ];
 
-// An app with Garden, as above, and its three tasks, with Tasks turned on and its page
-// open.
-async function gardenTasks(t: TestContext): Promise<App> {
-  const app = await tasksOn(garden(t, GARDEN_TASKS));
+// An app with Garden, as above, and its three tasks, started as options say (see
+// AppOptions), with Tasks turned on and its page open.
+async function gardenTasks(t: TestContext, options: AppOptions = {}): Promise<App> {
+  const app = await tasksOn(garden(t, GARDEN_TASKS), options);
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
   return app;
+}
+
+// Claude working on T-1 once it has picked it up: it reads the garden's notes, sets the
+// task's status to Review, and says what it did.
+const WATERING = new Turn()
+  .call('read-1', 'Read', { file_path: 'notes.txt' })
+  .result('read-1', 'The community garden opened in April.')
+  .setTaskStatus('status-1', 'request-1', 'Review')
+  .reply('I watered each bed by the shed until the soil was damp all the way down.').lines;
+
+// Sets T-1, at No status, to To do, from its menu.
+async function setToDo(app: App) {
+  await app.click({ selector: 'button', name: 'Status of T-1: No status' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'To do' });
 }
 
 // Points at the row of the task named name, which shows its checkbox, and selects it.
@@ -365,4 +383,33 @@ test("a task's name opens its page, as it was saved, with Tasks over it", { time
 
   // Then
   Screenshots.check({ 'tasks-opened': await app.screenshot() });
+});
+
+test('a task set to To do is picked up by Claude in a session of its own, which sets its status', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  // Wide enough for each status in words, which a narrower window shows as its icon.
+  await app.resize(1000, 600);
+
+  // When
+  await setToDo(app);
+  await app.find({ selector: 'button', name: 'Status of T-1: Review' });
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // Then
+  Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
+});
+
+test('the session Claude picks a task up in shows its name and description as the message', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  await setToDo(app);
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // When
+  await app.click(sessionRow('Water the new beds'));
+  await app.find('Worked for 2s');
+
+  // Then
+  Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
 });

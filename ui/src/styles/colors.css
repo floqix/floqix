@@ -367,8 +367,10 @@
      allow an edit: the amber with 20% of near-black, as the user picked in a design
      review, which holds 4.1:1 on the sidebar and 3.6:1 on a selected row, where the
      amber itself holds 2.9:1. Also the hand on a step of setting a container or a host
-     up that waits on you, with its words, and its chapter's Needs you.
+     up that waits on you, with its words, and its chapter's Needs you, and the icons of
+     a task that needs your input or your review.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     src/components/tasks-page/components/StatusIcon.tsx,
      and in src/components/sidebar/components/projects-section/components/new-project-dialog/:
      components/StepStatusIcon.tsx, lib/setupStepStyles.ts and
      components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx. */
