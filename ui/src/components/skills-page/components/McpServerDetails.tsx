@@ -4,7 +4,7 @@ import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // Where the panel's width is remembered between runs: the same as a skill's details', as
 // both open in the same place.

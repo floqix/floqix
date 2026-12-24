@@ -5,17 +5,17 @@ import { ProjectsSection } from './components/projects-section/ProjectsSection';
 import { SessionsSection } from './components/sessions-section/SessionsSection';
 import { SettingsRow } from './components/SettingsRow';
 import { SkillsRow } from './components/SkillsRow';
-import { TasksSection } from './components/tasks-section/TasksSection';
+import { TasksRow } from './components/TasksRow';
 
 // What the panel beside the sidebar shows: the chat of the session you're in, a page
-// that one of the rows at the sidebar's foot opened in its place, or a task's page.
-export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'task';
+// that one of the sidebar's rows opened in its place, or a task's page, which the Tasks
+// page opens in its own place.
+export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 'task';
 
-// The sidebar: its three sections, Sessions, then Projects, then Tasks (TasksSection),
-// which holds the tasks, each written down for Claude, opens a task's page through
-// onOpenTask(id), the one whose page is open being openTaskId, and adds and deletes them
-// through onAddTask and onDeleteTask. It shows only while Tasks, a feature in
-// development, is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
+// The sidebar: its two sections, Sessions, then Projects, and under them the Tasks row
+// (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
+// while it or a task's page is open; it shows only while Tasks, a feature in development,
+// is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
 // the sessions in no project, and its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them through onAddProject, onToggleProject,
@@ -51,8 +51,8 @@ const MAX_WIDTH = 420;
 const WIDTH_KEY = 'sidebar-width';
 
 // What Projects takes, but for all the tabs, and a new session's project, or null for
-// none; what Tasks takes; and what the panel shows, with what opens a page there.
-interface SidebarProps extends Omit<ComponentProps<typeof ProjectsSection>, 'onAddTab'>, ComponentProps<typeof TasksSection> {
+// none; and what the panel shows, with what opens a page there.
+interface SidebarProps extends Omit<ComponentProps<typeof ProjectsSection>, 'onAddTab'> {
   onAddTab: (projectId: number | null) => void;
   page: Page;
   onOpenPage: (page: Exclude<Page, 'chat' | 'task'>) => void;
@@ -70,11 +70,6 @@ export function Sidebar({
   onDeleteProject,
   onAddHost,
   onRemoveHost,
-  tasks,
-  openTaskId,
-  onAddTask,
-  onOpenTask,
-  onDeleteTask,
   page,
   onOpenPage,
   ...listProps
@@ -108,7 +103,7 @@ export function Sidebar({
             onRemoveHost={onRemoveHost}
             {...listProps}
           />
-          <TasksSection tasks={tasks} openTaskId={openTaskId} onAddTask={onAddTask} onOpenTask={onOpenTask} onDeleteTask={onDeleteTask} />
+          <TasksRow selected={page === 'tasks' || page === 'task'} onOpen={() => onOpenPage('tasks')} />
         </div>
         <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
         <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />

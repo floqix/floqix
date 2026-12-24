@@ -7,6 +7,7 @@ import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/
 import { SettingsPage, type SettingsTab } from '@/components/settings-page/SettingsPage';
 import { SkillsPage } from '@/components/skills-page/SkillsPage';
 import { TaskPage } from '@/components/task-page/TaskPage';
+import { TasksPage } from '@/components/tasks-page/TasksPage';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task } from '@/lib/bridge';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
@@ -22,9 +23,11 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), the
 // Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
-// (settingsTab), which picking another changes through onOpenSettings, or the page of a
-// task (TaskPage, openTask), for one of the projects (projects), which reports what you
-// type there through onChangeTask(id, changes). Every tab in tabs
+// (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
+// (TasksPage), which lists the tasks (tasks) and opens a task's page in its place
+// (TaskPage, openTask), whose Tasks goes back to it (onOpenTasks). Both report what you do
+// to the tasks, by their numbers, through onNewTask and the props after it, and both show
+// the projects a task can be for (projects). Every tab in tabs
 // has its own chat (ClaudeInput), which stays open, hidden, while another shows, so a
 // reply that comes for it is there when you go back. Each picks up its conversation
 // where it was saved (restored), works in its tab's folder (folderOf) on its host
@@ -46,9 +49,15 @@ interface CentrePanelProps {
   openTabId: number | null;
   page: Page;
   settingsTab: SettingsTab;
+  tasks: Task[];
   openTask: Task | undefined;
   projects: Project[];
-  onChangeTask: (id: number, changes: Partial<Omit<Task, 'id'>>) => void;
+  onNewTask: () => void;
+  onCreateTask: (name: string) => void;
+  onOpenTask: (id: number) => void;
+  onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
+  onDeleteTasks: (ids: number[]) => void;
+  onOpenTasks: () => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   hostOf: (tab: Tab) => Host | undefined;
@@ -71,9 +80,15 @@ export function CentrePanel({
   openTabId,
   page,
   settingsTab,
+  tasks,
   openTask,
   projects,
-  onChangeTask,
+  onNewTask,
+  onCreateTask,
+  onOpenTask,
+  onChangeTasks,
+  onDeleteTasks,
+  onOpenTasks,
   restored,
   folderOf,
   hostOf,
@@ -148,12 +163,27 @@ export function CentrePanel({
             </Profiler>
           </ErrorBoundary>
         )}
+        {page === 'tasks' && (
+          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+            <Profiler id="tasks" onRender={recordRender}>
+              <TasksPage
+                tasks={tasks}
+                projects={projects}
+                onNewTask={onNewTask}
+                onCreateTask={onCreateTask}
+                onOpenTask={onOpenTask}
+                onChangeTasks={onChangeTasks}
+                onDeleteTasks={onDeleteTasks}
+              />
+            </Profiler>
+          </ErrorBoundary>
+        )}
         {/* Made afresh for each task, so a task with no name yet takes the cursor as it
             opens (see TaskPage). */}
         {page === 'task' && openTask && (
           <ErrorBoundary key={openTask.id} fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="task" onRender={recordRender}>
-              <TaskPage task={openTask} projects={projects} onChange={(changes) => onChangeTask(openTask.id, changes)} />
+              <TaskPage task={openTask} projects={projects} onChange={(changes) => onChangeTasks([openTask.id], changes)} onBack={onOpenTasks} />
             </Profiler>
           </ErrorBoundary>
         )}

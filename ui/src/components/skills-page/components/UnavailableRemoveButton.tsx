@@ -1,6 +1,6 @@
 import { Trash } from '@mynaui/icons-react';
 import { Tooltip } from 'radix-ui';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // Why what comes with Floqix can't be removed, as the tooltip says.
 const WHY_NOT_REMOVED = "It comes with Floqix, so it can't be removed.";

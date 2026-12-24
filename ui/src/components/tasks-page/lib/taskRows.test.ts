@@ -1,0 +1,143 @@
+// Tests for which tasks the Tasks page's table shows, in what order and under which
+// headings (taskRows.ts). npm test runs them.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Project, Task } from '../../../lib/bridge.ts';
+import { TaskRows, type TaskGroup } from './taskRows.ts';
+
+// A task numbered id, named name, with what's given; to do, with no project, description
+// or priority otherwise.
+function task(id: number, name: string, fields: Partial<Omit<Task, 'id' | 'name'>> = {}): Task {
+  return { id, name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
+}
+
+function project(id: number, name: string): Project {
+  return { id, name, path: `/projects/${name}`, open: true };
+}
+
+const PROJECTS = [project(1, 'Website'), project(2, 'Garden')];
+
+const ids = (tasks: Task[]) => tasks.map((each) => each.id);
+
+// Each group as its key and the numbers of the tasks in it.
+const groupIds = (groups: TaskGroup[]) => groups.map((group) => [group.key, ids(group.tasks)]);
+
+test('the search finds the words in a name or a description, in any case', () => {
+  // Given
+  const tasks = [task(1, 'Fix the login page'), task(2, 'Water the beds', { description: 'Check the LOGIN of the timer too.' }), task(3, 'Order compost')];
+
+  // When
+  const found = TaskRows.found(tasks, ' login ');
+
+  // Then
+  assert.deepEqual(ids(found), [1, 2]);
+});
+
+test('an empty search finds every task', () => {
+  // Given
+  const tasks = [task(1, 'Fix the login page'), task(2, 'Order compost')];
+
+  // When
+  const found = TaskRows.found(tasks, '   ');
+
+  // Then
+  assert.deepEqual(ids(found), [1, 2]);
+});
+
+test('sorting by priority puts the most urgent first, and tasks alike keep their order', () => {
+  // Given
+  const tasks = [task(1, 'A', { priority: 'low' }), task(2, 'B', { priority: 'urgent' }), task(3, 'C', { priority: 'none' }), task(4, 'D', { priority: 'low' }), task(5, 'E', { priority: 'high' })];
+
+  // When
+  const sorted = TaskRows.sorted(tasks, { column: 'priority', ascending: true }, PROJECTS);
+
+  // Then
+  assert.deepEqual(ids(sorted), [2, 5, 1, 4, 3]);
+});
+
+test('sorting the other way puts the least urgent first', () => {
+  // Given
+  const tasks = [task(1, 'A', { priority: 'low' }), task(2, 'B', { priority: 'urgent' }), task(3, 'C', { priority: 'high' })];
+
+  // When
+  const sorted = TaskRows.sorted(tasks, { column: 'priority', ascending: false }, PROJECTS);
+
+  // Then
+  assert.deepEqual(ids(sorted), [1, 3, 2]);
+});
+
+test('sorting by project goes by the names of the projects, with the tasks in no project after them', () => {
+  // Given
+  const tasks = [task(1, 'A', { projectId: null }), task(2, 'B', { projectId: 1 }), task(3, 'C', { projectId: 2 }), task(4, 'D', { projectId: 9 })];
+
+  // When
+  const sorted = TaskRows.sorted(tasks, { column: 'project', ascending: true }, PROJECTS);
+
+  // Then
+  assert.deepEqual(ids(sorted), [3, 2, 1, 4]);
+});
+
+test('sorting by status goes from to do to done', () => {
+  // Given
+  const tasks = [task(1, 'A', { status: 'done' }), task(2, 'B', { status: 'todo' }), task(3, 'C', { status: 'doing' })];
+
+  // When
+  const sorted = TaskRows.sorted(tasks, { column: 'status', ascending: true }, PROJECTS);
+
+  // Then
+  assert.deepEqual(ids(sorted), [2, 3, 1]);
+});
+
+test('grouping by status puts the tasks under each status in turn, leaving out a status with none', () => {
+  // Given
+  const tasks = [task(1, 'A', { status: 'done' }), task(2, 'B', { status: 'todo' }), task(3, 'C', { status: 'done' })];
+
+  // When
+  const groups = TaskRows.grouped(tasks, 'status', PROJECTS);
+
+  // Then
+  assert.deepEqual(groupIds(groups), [
+    ['todo', [2]],
+    ['done', [1, 3]],
+  ]);
+});
+
+test("grouping by project puts the tasks under each project in the sidebar's order, then those in none", () => {
+  // Given
+  const tasks = [task(1, 'A', { projectId: 2 }), task(2, 'B', { projectId: null }), task(3, 'C', { projectId: 1 }), task(4, 'D', { projectId: 2 })];
+
+  // When
+  const groups = TaskRows.grouped(tasks, 'project', PROJECTS);
+
+  // Then
+  assert.deepEqual(groupIds(groups), [
+    ['1', [3]],
+    ['2', [1, 4]],
+    ['null', [2]],
+  ]);
+});
+
+test("a task whose project is gone goes under No project", () => {
+  // Given
+  const tasks = [task(1, 'A', { projectId: 9 }), task(2, 'B', { projectId: 1 })];
+
+  // When
+  const groups = TaskRows.grouped(tasks, 'project', PROJECTS);
+
+  // Then
+  assert.deepEqual(groupIds(groups), [
+    ['1', [2]],
+    ['null', [1]],
+  ]);
+});
+
+test('with no grouping, every task is in one group', () => {
+  // Given
+  const tasks = [task(1, 'A', { status: 'done' }), task(2, 'B', { projectId: 1 })];
+
+  // When
+  const groups = TaskRows.grouped(tasks, 'none', PROJECTS);
+
+  // Then
+  assert.deepEqual(groupIds(groups), [['all', [1, 2]]]);
+});
