@@ -52,7 +52,6 @@ export interface Requests {
   'hosts:stop-check': (check: string) => void;
   'hosts:statuses': () => [id: number, status: HostStatus][];
   'hosts:connect': (id: number) => void;
-  'hosts:pretending': () => boolean;
   'skills:load': () => Skill[];
   'skills:load-system-skills': () => Skill[];
   'skills:save': (paths: string[]) => void;

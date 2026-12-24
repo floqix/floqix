@@ -138,8 +138,7 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
      "In development" under Add a container or host while it's greyed out),
-     HostKindList.tsx ("In development" after a kind of host's name, and each thing a
-     kind means), and in its Add a container,
+     HostKindList.tsx (each thing a kind of host means), and in its Add a container,
      add-host-step/components/new-host-steps/NewHostSteps.tsx (each step's
      number, semibold, with tabular-nums) and
      add-host-step/components/new-host-steps/components/SetupSnippet.tsx (the shell's

@@ -7,13 +7,14 @@
 // a project in a container the app can't reach, in the sidebar and in its chat; and Add a
 // host, from its SSH host tile, which sets a Linux host up and goes on to a project there
 // (see ui/src/components/sidebar/components/projects-section/ and the notes in its
-// folders). The containers and hosts are stand-ins (--mock-hosts): the app's check of a
-// container, and its pairing with a new one, pass every step at once, without docker or
-// ssh, a container it has checked or paired with connects, while any other stays
-// offline, and Add a host plays a stand-in setup. A chat in a container works with the
-// stand-in for claude, as any chat in the tests does. Adding containers is a feature in
-// development, off until it's turned on in Settings' In development tab, which the tests
-// that add one turn it on in, as a user does (see FeaturesInDevelopment in
+// folders). The containers are stand-ins (--mock-hosts): the app's check of a container,
+// and its pairing with a new one, pass every step at once, without docker or ssh, and a
+// container it has checked or paired with connects, while any other stays offline. Add a
+// host plays a stand-in setup in every copy of the app until the real one is built, so its
+// tests start the app without --mock-hosts, as a user does. A chat in a container works
+// with the stand-in for claude, as any chat in the tests does. Adding containers and hosts
+// is a feature in development, off until it's turned on in Settings' In development tab,
+// which the tests that add one turn it on in, as a user does (see FeaturesInDevelopment in
 // ui/src/services/features-in-development/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -40,15 +41,15 @@ const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux computer/ }
 const LINUX_HOST_ADDRESS_FIELD = { selector: 'input', name: 'IP address or name' };
 const LINUX_HOST_USER_FIELD = { selector: 'input', name: 'Your user there' };
 
-// An app started with the stand-in containers, and with options, such as a stand-in for
-// claude, with Containers turned on in Settings' In development tab, then back on the chat
-// it opened on.
+// An app started with the stand-in containers, unless options give other args, and with
+// options, such as a stand-in for claude, with Containers and hosts turned on in Settings'
+// In development tab, then back on the chat it opened on.
 async function hostsOn(t: TestContext, options: AppOptions = {}) {
-  const app = await AppFolders.make(t).startApp({ ...options, args: MOCK_HOSTS });
+  const app = await AppFolders.make(t).startApp({ args: MOCK_HOSTS, ...options });
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
-  await app.click({ selector: '[role="switch"]', name: 'Containers' });
-  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers' });
+  await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
+  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
   await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return app;
@@ -56,7 +57,7 @@ async function hostsOn(t: TestContext, options: AppOptions = {}) {
 
 // An app with New project open on Add a container, on its Existing container tab, started
 // with the stand-in containers, and with options, such as a stand-in for claude, with
-// Containers turned on.
+// Containers and hosts turned on.
 async function addingHost(t: TestContext, options: AppOptions = {}) {
   const app = await hostsOn(t, options);
   await app.click('New project');
@@ -66,10 +67,10 @@ async function addingHost(t: TestContext, options: AppOptions = {}) {
   return app;
 }
 
-// An app with New project open on Add a host, started with the stand-in hosts, whose SSH
-// host plays a stand-in setup, with Containers turned on.
+// An app with New project open on Add a host, started without the stand-in containers, as
+// a user starts it, with Containers and hosts turned on.
 async function addingLinuxHost(t: TestContext) {
-  const app = await hostsOn(t);
+  const app = await hostsOn(t, { args: [] });
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
@@ -120,7 +121,7 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-test("New project's Add a container or host is greyed out, as Containers is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
+test("New project's Add a container or host is greyed out, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
   // New project asks where a project runs while there's a container to pick.
   const app = await offlineHost(t);
@@ -133,7 +134,7 @@ test("New project's Add a container or host is greyed out, as Containers is in d
   Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
 });
 
-test('New project asks first where the project runs: this computer, a container, or Add a container or host, once Containers is turned on', { timeout: TIMEOUT }, async (t) => {
+test('New project asks first where the project runs: this computer, a container, or Add a container or host, once Containers and hosts is turned on', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await hostsOn(t);
 
@@ -172,9 +173,9 @@ test("Container, in Add a container or host, goes on to Add a container's tabs, 
   Screenshots.check({ 'hosts-add': await app.screenshot() });
 });
 
-test('SSH host, in Add a container or host, goes on to Add a host, with where the app reaches the computer and the line to run there', { timeout: TIMEOUT }, async (t) => {
+test('SSH host, in Add a container or host, goes on to Add a host once Containers and hosts is turned on, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await hostsOn(t);
+  const app = await hostsOn(t, { args: [] });
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
 
