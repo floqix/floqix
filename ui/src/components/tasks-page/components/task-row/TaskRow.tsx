@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, type PointerEvent } from 'react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
@@ -7,11 +7,12 @@ import type { Project, Tab, Task } from '@/lib/bridge';
 import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { TaskFields } from '@/lib/taskFields';
-import { FieldCells } from './components/FieldCells';
+import { ToDoNote } from '@/lib/toDoNote';
+import { FieldCells } from './components/field-cells/FieldCells';
 import { OpenSessionButton } from './components/open-session-button/OpenSessionButton';
 import { TaskMenu } from './components/TaskMenu';
 
-// How long after a task was created its row is new, in ms: as long as ArrivalGlow plays.
+// How long after a task was created its row is new, in ms: about as long as it lights up.
 const NEW_FOR_MS = 1200;
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
@@ -31,7 +32,9 @@ const NEW_FOR_MS = 1200;
 //
 // The row of a task just created lights up once (ArrivalGlow), and its name takes the
 // focus, which brings the row into view, wherever sorting and grouping put it. While you
-// add tasks by name, the focus stays in the last row instead (see CreateTaskRow).
+// add tasks by name, the focus stays in the last row instead (see CreateTaskRow). The row
+// also lights up as Claude starts on the task in its session (session, if it has one),
+// together with the session's row in the sidebar (see SidebarTab).
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
@@ -80,9 +83,8 @@ export function TaskRow({
     },
     [dragRef],
   );
-  const [glowed, setGlowed] = useState(false);
   // The clock may have been set back since, which puts the task's time ahead of now.
-  const isNew = !glowed && Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
+  const isNew = Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
 
   useEffect(() => {
     if (isNew && document.activeElement === document.body) nameRef.current?.focus();
@@ -107,10 +109,6 @@ export function TaskRow({
     onOpen(task.id);
   }
 
-  function handleGlowEnd() {
-    setGlowed(true);
-  }
-
   // The row is relative only while it has the glow, which fills it and goes once it has
   // played, or while it's dragged, to be over the others though under the column headers,
   // as Chromium draws the lines around a selected row lighter when the row is.
@@ -119,15 +117,14 @@ export function TaskRow({
       {...item}
       onPointerDown={handlePointerDown}
       className={[
-        'group/row h-10 border-b border-divider',
-        isNew || reordering ? 'relative' : '',
-        reordering ? 'z-1 opacity-60' : '',
+        'group/row h-10 border-b border-divider has-[[data-arrival-glow]]:relative',
+        reordering ? 'relative z-1 opacity-60' : '',
         reorderable ? 'cursor-grab select-none active:cursor-grabbing' : '',
         selected ? 'bg-interactive-active' : reordering ? 'bg-interactive-hover' : 'hover:bg-interactive-hover',
       ].join(' ')}
     >
       <td>
-        {isNew && <ArrivalGlow onEnd={handleGlowEnd} />}
+        <ArrivalGlow at={Math.max(task.createdAt, session?.taskStartedAt ?? 0)} />
         <span className={`flex justify-center ${selected || reordering ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
@@ -150,7 +147,7 @@ export function TaskRow({
           {task.name.trim() || 'New task'}
         </button>
       </td>
-      <FieldCells task={task} projects={projects} onChange={onChange} />
+      <FieldCells task={task} toDoNote={ToDoNote.of(task, session)} projects={projects} onChange={onChange} />
       <td className="pl-1.5">
         {session && (
           <span className="flex">

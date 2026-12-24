@@ -50,11 +50,12 @@ With its top bar. It shows the chat of the session you're in, and while the Skil
 
 ## NewTaskPage: the page you write a new task on
 
-New task, on the Tasks page, opens it in that page's place: laid out as a task's own page (see `src/components/task-editor/CLAUDE.md`), with the cursor in the name, and ending in Cancel and Create task. There's no task until you press Create task, or Ctrl+Enter (Cmd+Enter on a Mac) anywhere on the page, which takes you back to the Tasks page.
+New task, on the Tasks page, opens it in that page's place: laid out as a task's own page (see `src/components/task-editor/CLAUDE.md`), with the cursor in the name, and ending in Cancel, Create and start, and Create task. There's no task until you press one of the last two, or Ctrl+Enter (Cmd+Enter on a Mac) anywhere on the page, which does what Create task does. Each takes you back to the Tasks page.
 
 - As the user picked from a design review, a new task has a button that creates it. New task used to create the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
 - Leave it any other way, such as for a session, and what you wrote is there when New task opens it again, even once the app has restarted. Only Cancel discards it.
-- Create task is never disabled: without a name, it asks for one, under the name, and puts the cursor there.
+- Create and start also has Claude start on the task at once, as Start does on the Tasks page, as the user picked from the design review that added Start (see `src/components/tasks-page/CLAUDE.md`).
+- Neither of the two is ever disabled: without a name, each asks for one, under the name, and puts the cursor there.
 
 ## ClaudeSignInPanel: signing Claude in on a host
 

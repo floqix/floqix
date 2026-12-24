@@ -9,8 +9,10 @@
 // which asks for a name first, and what you've written stays until you create it or
 // cancel; a task's page, which opens ready to type on at the end of its description, keeps
 // what you type and goes back to the Tasks page, as you left it, as you do from a session;
-// and a task set to To do, which Claude picks up in a session of its own, setting its
-// status as it goes, and which Open, in the task's row, opens (see
+// and a task set to To do, from that menu or with Start, which its row, its page and the
+// bar have while it has no status, or created there with Create and start, which Claude
+// picks up in a session of its own, setting its status as it goes, and which Open, in the
+// task's row, and Open session, on its page, open (see
 // ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
 // ui/src/components/, and their notes). Tasks is a feature in development, off until it's
 // turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
@@ -49,6 +51,11 @@ const ROW_NAME = { selector: 'input', name: "New task's name" };
 // The bar that comes up for the rows selected.
 const SELECTION_BAR = { selector: '[role="toolbar"]', name: 'Selected tasks' };
 
+// Start, in the bar and on a task's page, and what it turns into there once a session works
+// on the task. In a task's row, it goes by the task's ID too, such as "Start T-1".
+const START = { selector: 'button', name: 'Start' };
+const OPEN_SESSION = { selector: 'button', name: 'Open session' };
+
 // A task's row in the table, by its name.
 function taskRow(name: string) {
   return { selector: 'tr', name: new RegExp(name) };
@@ -80,7 +87,7 @@ function taskName(name: string) {
 
 // The button in a task's row, by the task's ID, that opens the session Claude picked it up
 // in. Its name goes on to say what Claude is doing there.
-function openSession(id: string) {
+function openInRow(id: string) {
   return { selector: 'button', name: new RegExp(`^Open the session on ${id}:`) };
 }
 
@@ -193,10 +200,10 @@ const WATERING = new Turn()
   .setTaskStatus('status-1', 'request-1', 'Review')
   .reply('I watered each bed by the shed until the soil was damp all the way down.').lines;
 
-// Sets T-1, at No status, to To do, from its menu.
+// Sets T-1, at No status, to To do, from its menu, where To do also says what Claude does.
 async function setToDo(app: App) {
   await app.click({ selector: 'button', name: 'Status of T-1: No status' });
-  await app.click({ selector: '[role="menuitemradio"]', name: 'To do' });
+  await app.click({ selector: '[role="menuitemradio"]', name: /^To do/ });
 }
 
 // Widens the window so that the Tasks page's table shows every column, and waits until it
@@ -735,6 +742,84 @@ test('a task set to To do is picked up by Claude in a session of its own, which 
   Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
 });
 
+test("Start in a task's row has Claude pick the task up", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  await showEveryColumn(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Start T-1' });
+  await app.find({ selector: 'button', name: 'Status of T-1: Review' });
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // Then
+  // The page looks as it does once To do is picked in the status's menu.
+  Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
+});
+
+test("the bar's Start has Claude pick up only the tasks selected that have no status", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  await showEveryColumn(app);
+  await selectTask(app, 'Water the new beds', 'T-1');
+  await selectTask(app, 'Find a compost supplier', 'T-2');
+
+  // When
+  await app.click({ ...START, within: SELECTION_BAR });
+  await app.find({ selector: 'button', name: 'Status of T-1: Review' });
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // Then
+  // The page looks as it does once To do is picked in T-1's menu, with no bar.
+  Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
+});
+
+test("Start on a task's page has Claude pick the task up, and turns into Open session", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  await app.click(taskName('Water the new beds'));
+  await app.waitForFocus(DESCRIPTION);
+
+  // When
+  await app.click(START);
+  await app.find(OPEN_SESSION);
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // Then
+  Screenshots.check({ 'tasks-started-on-page': await app.screenshot() });
+});
+
+test("Open session on a task's page opens the session Claude picked it up in", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  await app.click(taskName('Water the new beds'));
+  await app.waitForFocus(DESCRIPTION);
+  await app.click(START);
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // When
+  await app.click(OPEN_SESSION);
+  await app.find('Worked for 2s');
+
+  // Then
+  // The chat looks as it does when you open it from the sidebar.
+  Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
+});
+
+test('Create and start creates the task you wrote and has Claude pick it up', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t), { claude: [WATERING] });
+  await writeTask(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Create and start' });
+  await app.find({ selector: 'button', name: 'Status of T-1: Review' });
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // Then
+  Screenshots.check({ 'tasks-created-and-started': await app.screenshot() });
+});
+
 test('the session Claude picks a task up in shows its name and description as the message', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t, { claude: [WATERING] });
@@ -758,7 +843,7 @@ test("Open in a task's row opens the session Claude picked it up in, and unfolds
   await app.waitUntilGone(sessionRow('Water the new beds'));
 
   // When
-  await app.click(openSession('T-1'));
+  await app.click(openInRow('T-1'));
   await app.find('Worked for 2s');
 
   // Then
@@ -772,7 +857,7 @@ test('pointing at Open says what its icon means, and how long ago you last sent 
   await app.click(TASKS_ROW);
 
   // When
-  await app.hover(openSession('T-3'));
+  await app.hover(openInRow('T-3'));
   await app.find('Last message 3h ago');
 
   // Then

@@ -70,10 +70,12 @@ export function MainPage({ saved }: MainPageProps) {
           openTask={sessions.openTask}
           taskDraft={sessions.taskDraft}
           projects={sessions.projects}
+          sessionOf={sessions.sessionOf}
           onNewTask={() => sessions.openPage('new-task')}
           onChangeTaskDraft={sessions.changeTaskDraft}
           onDiscardTaskDraft={sessions.discardTaskDraft}
           onCreateTask={sessions.createTask}
+          onCreateAndStartTask={sessions.createAndStartTask}
           onCreateTaskNamed={sessions.createTaskNamed}
           onOpenTask={sessions.selectTask}
           onChangeTasks={sessions.changeTasks}

@@ -19,6 +19,9 @@ export type TaskGroup = { key: string; tasks: Task[] } & (
   | { by: 'project'; projectId: number | null }
 );
 
+// What finds the session that works on a task, if one does (see Sessions.sessionOf).
+type SessionOf = (task: Task) => Tab | undefined;
+
 // Which tasks the Tasks page's table shows, in what order and under which headings: those
 // its search finds, sorted as you clicked a column header, and grouped as Group by says.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
@@ -26,12 +29,6 @@ export class TaskRows {
   // The states of a session as the Session column sorts them: what waits on you, then what
   // Claude works on, then what waits its turn, then what has nothing new.
   private static readonly SESSION_STATES: SessionState[] = ['asking', 'failed', 'unread', 'working', 'waiting', 'read'];
-
-  // The session that has picked task up, among the open ones (tabs), or undefined while
-  // none has. A task has one at a time (see Sessions).
-  static sessionOn(task: Task, tabs: Tab[]) {
-    return tabs.find((tab) => tab.taskId === task.id);
-  }
 
   // The tasks whose name or description has the words typed into the search (query), in
   // any case; all of them while it's empty.
@@ -43,12 +40,12 @@ export class TaskRows {
 
   // The tasks sorted as sort says: for the Project column by the projects' names
   // (projects), with the tasks in no project after them; for Priority from the most urgent
-  // down; and for Session by the state of the session that picked each up, among tabs, with
-  // the tasks that none has after them; the other way round when it's not ascending. Tasks
+  // down; and for Session by the state of the session that works on each (sessionOf), with
+  // the tasks that none does after them; the other way round when it's not ascending. Tasks
   // alike there keep their order.
-  static sorted(tasks: Task[], sort: TaskSort, projects: Project[], tabs: Tab[]) {
+  static sorted(tasks: Task[], sort: TaskSort, projects: Project[], sessionOf: SessionOf) {
     const sign = sort.ascending ? 1 : -1;
-    return [...tasks].sort((a, b) => sign * TaskRows.compare(a, b, sort.column, projects, tabs));
+    return [...tasks].sort((a, b) => sign * TaskRows.compare(a, b, sort.column, projects, sessionOf));
   }
 
   // The tasks in groups, as grouping says: a group for each status, or for each project
@@ -75,7 +72,7 @@ export class TaskRows {
     return [{ key: 'all', by: 'none', tasks }];
   }
 
-  private static compare(a: Task, b: Task, column: SortColumn, projects: Project[], tabs: Tab[]) {
+  private static compare(a: Task, b: Task, column: SortColumn, projects: Project[], sessionOf: SessionOf) {
     switch (column) {
       case 'id':
         return a.id - b.id;
@@ -92,14 +89,13 @@ export class TaskRows {
       case 'priority':
         return TaskRows.place(TaskFields.PRIORITIES, a.priority) - TaskRows.place(TaskFields.PRIORITIES, b.priority);
       case 'session':
-        return TaskRows.sessionPlace(a, tabs) - TaskRows.sessionPlace(b, tabs);
+        return TaskRows.sessionPlace(sessionOf(a)) - TaskRows.sessionPlace(sessionOf(b));
     }
   }
 
-  // Where task comes when the table is sorted by session: where its session's state does in
-  // SESSION_STATES, or after them all while it has none.
-  private static sessionPlace(task: Task, tabs: Tab[]) {
-    const session = TaskRows.sessionOn(task, tabs);
+  // Where a task comes when the table is sorted by session: where its session's state does
+  // in SESSION_STATES, or after them all while no session works on it.
+  private static sessionPlace(session: Tab | undefined) {
     return session ? TaskRows.SESSION_STATES.indexOf(SessionStates.of(session)) : TaskRows.SESSION_STATES.length;
   }
 

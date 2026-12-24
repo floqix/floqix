@@ -30,17 +30,19 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // (TaskPage, openTask), and the page New task opens to write one on (NewTaskPage), with
 // what's written so far (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They
 // report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
-// props after it, and show the projects a task can be for (projects). The Tasks page also
-// opens the tab that Claude picked a task up in (onOpenTab). Every tab in tabs has its own
-// chat (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes
-// for it is there when you go back. Each picks up its conversation where it was saved
-// (restored), works in its tab's folder (folderOf) on its host (hostOf), asks Claude to pick
-// up its tab's task when it's at To do (taskPromptOf), saves its conversation as it changes,
-// and reports on its tab, by the tab's ID, through onTabTaskPromptSent and the props after
-// it. In a project (projectOf) with a limit on its concurrent sessions, it asks whether its
-// session may run before Claude works on anything (onTabRunOrWait), says where the session
-// is in line while it waits its turn (positionInLineOf) and when nothing of it waits any
-// more (onTabLeaveLine, onTabStoppedWaiting), and can change the limit
+// props after it, show the projects a task can be for (projects), and find the session that
+// works on a task, if one does, with sessionOf. A task's row on the Tasks page and the
+// task's own page each have a button that opens the chat of that session, through
+// onOpenTab. Every tab in tabs has its own chat (ClaudeInput), which stays open, hidden,
+// while another shows, so a reply that comes for it is there when you go back. Each picks
+// up its conversation where it was saved (restored), works in its tab's folder (folderOf)
+// on its host (hostOf), asks Claude to pick up its tab's task when it's at To do
+// (taskPromptOf), saves its conversation as it changes, and reports on its tab, by the
+// tab's ID, through onTabTaskPromptSent and the props after it. In a project (projectOf)
+// with a limit on its concurrent sessions, it asks whether its session may run before
+// Claude works on anything (onTabRunOrWait), says where the session is in line while it
+// waits its turn (positionInLineOf) and when nothing of it waits any more
+// (onTabLeaveLine, onTabStoppedWaiting), and can change the limit
 // (onSaveProjectSettings). A chat's + menu can open the Skills page (onOpenSkills; see
 // AddMenu), and its usage-limit indicator Settings' Usage tab (onOpenUsage; see
 // UsageLimitIndicator). A crash in a chat or a page takes only its own place (see
@@ -62,10 +64,12 @@ interface CentrePanelProps {
   openTask: Task | undefined;
   taskDraft: TaskDraft;
   projects: Project[];
+  sessionOf: (task: Task) => Tab | undefined;
   onNewTask: () => void;
   onChangeTaskDraft: (changes: Partial<TaskDraft>) => void;
   onDiscardTaskDraft: () => void;
   onCreateTask: () => void;
+  onCreateAndStartTask: () => void;
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
@@ -107,10 +111,12 @@ export function CentrePanel({
   openTask,
   taskDraft,
   projects,
+  sessionOf,
   onNewTask,
   onChangeTaskDraft,
   onDiscardTaskDraft,
   onCreateTask,
+  onCreateAndStartTask,
   onCreateTaskNamed,
   onOpenTask,
   onChangeTasks,
@@ -225,7 +231,7 @@ export function CentrePanel({
                 <TasksPage
                   tasks={tasks}
                   projects={projects}
-                  tabs={tabs}
+                  sessionOf={sessionOf}
                   positionInLineOf={positionInLineOf}
                   onNewTask={onNewTask}
                   onCreateTask={onCreateTaskNamed}
@@ -247,6 +253,7 @@ export function CentrePanel({
                 projects={projects}
                 onChange={onChangeTaskDraft}
                 onCreate={onCreateTask}
+                onCreateAndStart={onCreateAndStartTask}
                 onCancel={onDiscardTaskDraft}
                 onBack={onOpenTasks}
               />
@@ -257,7 +264,14 @@ export function CentrePanel({
         {page === 'task' && openTask && (
           <ErrorBoundary key={openTask.id} fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="task" onRender={recordRender}>
-              <TaskPage task={openTask} projects={projects} onChange={(changes) => onChangeTasks([openTask.id], changes)} onBack={onOpenTasks} />
+              <TaskPage
+                task={openTask}
+                session={sessionOf(openTask)}
+                projects={projects}
+                onChange={(changes) => onChangeTasks([openTask.id], changes)}
+                onOpenSession={onOpenTab}
+                onBack={onOpenTasks}
+              />
             </Profiler>
           </ErrorBoundary>
         )}

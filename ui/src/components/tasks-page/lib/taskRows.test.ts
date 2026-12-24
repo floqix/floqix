@@ -15,10 +15,15 @@ function project(id: number, name: string): Project {
   return { id, name, path: `/projects/${name}`, open: true };
 }
 
-// An open session that has picked up the task with the ID taskId, with what's given; with
-// nothing new in it otherwise.
+// The session that works on the task with the ID taskId, with what's given; with nothing
+// new in it otherwise.
 function session(taskId: number, fields: Partial<Tab> = {}): Tab {
   return { id: 100 + taskId, title: `Session ${taskId}`, projectId: null, taskId, ...fields };
+}
+
+// Finds the session that works on a task among sessions, as Sessions does.
+function among(sessions: Tab[]) {
+  return (each: Task) => sessions.find((one) => one.taskId === each.id);
 }
 
 const PROJECTS = [project(1, 'Website'), project(2, 'Garden')];
@@ -50,34 +55,12 @@ test('an empty search finds every task', () => {
   assert.deepEqual(ids(found), [1, 2]);
 });
 
-test("a task's session is the open one started on it", () => {
-  // Given
-  const tabs = [{ id: 1, title: 'Session 1', projectId: null }, session(2), session(3)];
-
-  // When
-  const found = TaskRows.sessionOn(task(3, 'A'), tabs);
-
-  // Then
-  assert.equal(found, tabs[2]);
-});
-
-test('a task that no session has picked up has none', () => {
-  // Given
-  const tabs = [{ id: 1, title: 'Session 1', projectId: null }, session(2)];
-
-  // When
-  const found = TaskRows.sessionOn(task(3, 'A'), tabs);
-
-  // Then
-  assert.equal(found, undefined);
-});
-
 test('sorting by priority puts the most urgent first, and tasks alike keep their order', () => {
   // Given
   const tasks = [task(1, 'A', { priority: 'low' }), task(2, 'B', { priority: 'urgent' }), task(3, 'C', { priority: 'none' }), task(4, 'D', { priority: 'low' }), task(5, 'E', { priority: 'high' })];
 
   // When
-  const sorted = TaskRows.sorted(tasks, { column: 'priority', ascending: true }, PROJECTS, []);
+  const sorted = TaskRows.sorted(tasks, { column: 'priority', ascending: true }, PROJECTS, among([]));
 
   // Then
   assert.deepEqual(ids(sorted), [2, 5, 1, 4, 3]);
@@ -88,7 +71,7 @@ test('sorting the other way puts the least urgent first', () => {
   const tasks = [task(1, 'A', { priority: 'low' }), task(2, 'B', { priority: 'urgent' }), task(3, 'C', { priority: 'high' })];
 
   // When
-  const sorted = TaskRows.sorted(tasks, { column: 'priority', ascending: false }, PROJECTS, []);
+  const sorted = TaskRows.sorted(tasks, { column: 'priority', ascending: false }, PROJECTS, among([]));
 
   // Then
   assert.deepEqual(ids(sorted), [1, 3, 2]);
@@ -99,7 +82,7 @@ test('sorting by project goes by the names of the projects, with the tasks in no
   const tasks = [task(1, 'A', { projectId: null }), task(2, 'B', { projectId: 1 }), task(3, 'C', { projectId: 2 }), task(4, 'D', { projectId: 9 })];
 
   // When
-  const sorted = TaskRows.sorted(tasks, { column: 'project', ascending: true }, PROJECTS, []);
+  const sorted = TaskRows.sorted(tasks, { column: 'project', ascending: true }, PROJECTS, among([]));
 
   // Then
   assert.deepEqual(ids(sorted), [3, 2, 1, 4]);
@@ -118,7 +101,7 @@ test('sorting by status goes from no status, through to do, in progress, blocked
   ];
 
   // When
-  const sorted = TaskRows.sorted(tasks, { column: 'status', ascending: true }, PROJECTS, []);
+  const sorted = TaskRows.sorted(tasks, { column: 'status', ascending: true }, PROJECTS, among([]));
 
   // Then
   assert.deepEqual(ids(sorted), [5, 3, 7, 6, 2, 4, 1]);
@@ -127,7 +110,7 @@ test('sorting by status goes from no status, through to do, in progress, blocked
 test('sorting by session starts with what waits on you, then what Claude works on, and ends with the tasks that no session has', () => {
   // Given
   const tasks = [1, 2, 3, 4, 5, 6, 7].map((id) => task(id, 'A'));
-  const tabs = [
+  const sessions = [
     session(2),
     session(3, { waiting: { since: 1000, answered: false } }),
     session(4, { working: true }),
@@ -137,7 +120,7 @@ test('sorting by session starts with what waits on you, then what Claude works o
   ];
 
   // When
-  const sorted = TaskRows.sorted(tasks, { column: 'session', ascending: true }, PROJECTS, tabs);
+  const sorted = TaskRows.sorted(tasks, { column: 'session', ascending: true }, PROJECTS, among(sessions));
 
   // Then
   assert.deepEqual(ids(sorted), [7, 6, 5, 4, 3, 2, 1]);
@@ -146,10 +129,10 @@ test('sorting by session starts with what waits on you, then what Claude works o
 test('sorting by session the other way starts with the tasks that no session has', () => {
   // Given
   const tasks = [task(1, 'A'), task(2, 'B'), task(3, 'C')];
-  const tabs = [session(1, { unseen: true }), session(2, { working: true })];
+  const sessions = [session(1, { unseen: true }), session(2, { working: true })];
 
   // When
-  const sorted = TaskRows.sorted(tasks, { column: 'session', ascending: false }, PROJECTS, tabs);
+  const sorted = TaskRows.sorted(tasks, { column: 'session', ascending: false }, PROJECTS, among(sessions));
 
   // Then
   assert.deepEqual(ids(sorted), [3, 2, 1]);

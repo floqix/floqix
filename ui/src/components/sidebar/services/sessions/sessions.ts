@@ -75,19 +75,22 @@
 // New task, on the Tasks page, opens a page to write a task on in its place (page
 // 'new-task'), which ends in Create task, as the user picked in a design review. What you
 // write there is a draft (taskDraft: { name, description, projectId }), and no task until
-// Create task makes it one and goes back to the Tasks page (createTask). Leave the page
-// any other way, and the draft is there when New task opens it again, even once the app
-// has restarted; only the page's Cancel discards it (discardTaskDraft). A name typed into
-// the Tasks page's last row creates a task there at once (createTaskNamed), and leaves the
-// draft alone.
+// Create task makes it one and goes back to the Tasks page (createTask), as does Create and
+// start, which also has Claude pick it up (createAndStartTask). Leave the page any other
+// way, and the draft is there when New task opens it again, even once the app has
+// restarted; only the page's Cancel discards it (discardTaskDraft). A name typed into the
+// Tasks page's last row creates a task there at once (createTaskNamed), and leaves the draft
+// alone.
 //
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
 // taskPromptOf), while you stay on the page you're on. The task's row on the Tasks page
 // then has a button that opens the tab (selectTab). A task has one tab at a time, so one
 // set to To do again goes to the tab it has, once Claude is done there, unless you've put
-// it in another project since. Its status then follows what happens in the tab (see
-// TaskProgress), and Claude sets it too.
+// it in another project since. As Claude starts on it, the task's row on the Tasks page
+// and its tab's in the sidebar light up together (taskStartedAt), so you see which session
+// has it. Its status then follows what happens in the tab (see TaskProgress), and Claude
+// sets it too.
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
@@ -115,6 +118,7 @@ import { Notifications } from './notifications';
 import { TaskOrder } from './taskOrder';
 import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
+import { TaskStarts } from './taskStarts';
 import type { Page } from '../../Sidebar';
 
 // The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
@@ -297,6 +301,12 @@ export class Sessions {
     return this.concurrencyLimitOf(tab).positionOf(tab);
   };
 
+  // The tab whose session works on a task, or undefined while none does: Claude hasn't
+  // started on the task yet, or you've deleted the session since.
+  readonly sessionOf = (task: Task) => {
+    return this.now.tabs.find((tab) => tab.taskId === task.id);
+  };
+
   // The message a tab's chat asks Claude to pick up the tab's task with, as soon as Claude
   // isn't at work there, or undefined while there's no task to pick up: the tab works on
   // none, or the one it works on isn't at To do.
@@ -376,6 +386,13 @@ export class Sessions {
     this.change({ tasks: [...this.now.tasks, task], taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
   };
 
+  // Creates the task you wrote on the page New task opens, at To do, for Claude to start on
+  // it at once, and goes back to the Tasks page.
+  readonly createAndStartTask = () => {
+    const task: Task = { ...this.newTask(this.now.taskDraft), status: 'todo' };
+    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+  };
+
   // Discards what you wrote on the page New task opens, and goes back to the Tasks page.
   readonly discardTaskDraft = () => {
     this.change({ taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
@@ -393,11 +410,13 @@ export class Sessions {
   };
 
   // What you type or pick for the tasks with the IDs ids, in their rows, in the bar for
-  // the rows selected, or on a task's page, which changes each of them alike. Those at To
-  // do then have a tab each, for Claude to pick them up in it.
+  // the rows selected, or on a task's page, which changes each of them alike. Those that
+  // Claude starts on then (see TaskStarts) have a tab each, for Claude to pick them up in
+  // it.
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
-    const tasks = this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
-    this.change({ tasks, tabs: this.withTabsOn(tasks.filter((task) => ids.includes(task.id) && task.status === 'todo')) });
+    const before = this.now.tasks;
+    const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
+    this.change({ tasks, tabs: this.withTabsOn(TaskStarts.of(before, tasks)) });
   };
 
   // The task you dragged, the one with the ID id, to the position of the one with the ID
@@ -710,17 +729,25 @@ export class Sessions {
     return { ...draft, id: this.taskIdSource.newId(), name: draft.name.trim(), status: 'none', priority: 'none', createdAt: Date.now() };
   }
 
-  // The tabs, with a new one after the others for each of tasks that has none in its
-  // project, named after the task (see above). A tab that a task has in another project, from
-  // before you put the task in this one, stays there, no longer on the task.
+  // The tabs, for Claude to start on each of tasks now (taskStartedAt): in the tab it has
+  // in its project, or in a new one after the others, named after the task (see above). A
+  // tab that a task has in another project, from before you put the task in this one, stays
+  // there, no longer on the task.
   private withTabsOn(tasks: Task[]): Tab[] {
+    const taskStartedAt = Date.now();
     let { tabs } = this.now;
     for (const task of tasks) {
       const had = tabs.find((tab) => tab.taskId === task.id);
-      if (had && had.projectId === task.projectId) continue;
+      if (had?.projectId === task.projectId) {
+        tabs = tabs.map((each) => (each === had ? { ...each, taskStartedAt } : each));
+        continue;
+      }
       const tab = this.newTab(task.projectId);
       const title = Sessions.titleFrom(task.name) || Sessions.titleFrom(task.description) || tab.title;
-      tabs = [...tabs.map((each) => (each === had ? { ...each, taskId: undefined } : each)), { ...tab, title, renamed: true, taskId: task.id }];
+      tabs = [
+        ...tabs.map((each) => (each === had ? { ...each, taskId: undefined } : each)),
+        { ...tab, title, renamed: true, taskId: task.id, taskStartedAt },
+      ];
     }
     return tabs;
   }
