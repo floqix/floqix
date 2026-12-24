@@ -17,9 +17,12 @@ export class ReportArtifactTool implements AppMcpTool {
   // The tool, as the server names it.
   static readonly NAME = 'report_artifact';
 
-  // What Claude reads of when and how to call the tool, which the Skills page shows too.
+  // What Claude reads of when and how to call the tool, which the Skills page shows too:
+  // the standard way, which what you prefer comes before (see "What the app tells Claude"
+  // in CLAUDE.md in the app's folder). A session on a host has it without the harness
+  // skill, so it says so itself.
   static readonly DESCRIPTION =
-    "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, a pull request you opened, or a preview, a page you wrote as an HTML file for the user to look at, such as a mockup of a design. Call it once for each, right after git or gh says it's done, with the hash or the URL it printed, or once you've written the page, with its file. To show the user a page, report it as a preview rather than opening it in a browser or a window yourself: they open it from the panel when they're ready. Calling it again for the same commit, pull request or file updates what the panel shows rather than adding another, and shows the page as the file now is. It changes nothing in the repository, on GitHub or in the file.";
+    "Shows the user something you made in this session, in the side panel beside the chat: a git commit, a pull request, or a preview, a page you made as an HTML file for them to look at, such as a mockup of a design. It's the standard way to show these in Floqix, the app you run in: the user opens a page from the panel when they're ready, so there's no need to open it in a browser or a window. When they prefer another way, do it their way. Report each as soon as git or gh has printed its hash or URL, or you've written the page; reporting it again updates what the panel shows. It changes nothing in the repository, on GitHub or in the file.";
 
   // The tool, as the server gives it to claude: its name, what Claude reads of when and
   // how to call it (description), and what it takes (inputSchema), in JSON Schema. Only

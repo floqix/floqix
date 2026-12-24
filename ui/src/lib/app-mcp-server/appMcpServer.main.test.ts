@@ -103,10 +103,16 @@ test('it says who it is and that it has tools, in the version of MCP claude asks
   const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-11-25' } });
 
   // Then
+  // What it tells Claude (instructions) has tests of its own, below.
   const expected = {
     jsonrpc: '2.0',
     id: 0,
-    result: { protocolVersion: '2025-11-25', capabilities: { tools: {} }, serverInfo: { name: 'floqix', version: '1.0.0' } },
+    result: {
+      protocolVersion: '2025-11-25',
+      capabilities: { tools: {} },
+      serverInfo: { name: 'floqix', version: '1.0.0' },
+      instructions: reply?.result?.instructions,
+    },
   };
   assert.deepEqual(reply, expected);
 });
@@ -142,20 +148,28 @@ test('it lists the tools for a task too, loaded from the start, in a session tha
   ]);
 });
 
-test("Claude is told from the start that its session works on a task, and to keep the task's status true", () => {
+test("every session's Claude is told from the start to ask you with a question when something has to keep running in the background", () => {
+  // When
+  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' });
+
+  // Then
+  assert.match(reply?.result?.instructions ?? '', /^Floqix, the app you run in, tells the user when you end a turn, but not while .* in the background is still running.* ask with AskUserQuestion/);
+});
+
+test("the Claude of a session on a task is told that it works on one too, and to keep the task's status true", () => {
   // When
   const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { task: new MockSavedTabs().sessionTask() });
 
   // Then
-  assert.match(reply?.result?.instructions ?? '', /^This session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
+  assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
 });
 
-test('Claude is told from the start that its session is remote, on a host', () => {
+test('the Claude of a session on a host is told to run commands itself, as you may have no terminal there', () => {
   // When
   const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { onHost: true });
 
   // Then
-  assert.match(reply?.result?.instructions ?? '', /^This session is remote: .*They may have no terminal on the host/);
+  assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session is remote: .* may have no terminal there .* run commands yourself /);
 });
 
 test('a session on a host that works on a task is told of both', () => {
@@ -163,7 +177,7 @@ test('a session on a host that works on a task is told of both', () => {
   const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { task: new MockSavedTabs().sessionTask(), onHost: true });
 
   // Then
-  assert.match(reply?.result?.instructions ?? '', /^This session is remote: [^]*\n\nThis session works on a task /);
+  assert.match(reply?.result?.instructions ?? '', /\n\nThis session is remote: .*\n\nThis session works on a task /);
 });
 
 test("what Claude is told fits in the 2,048 characters claude takes of a server's instructions", () => {

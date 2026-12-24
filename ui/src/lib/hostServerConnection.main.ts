@@ -27,8 +27,7 @@ export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'std
 export class HostServerConnection {
   // The version of the host server's protocol that the app speaks, as Protocol.VERSION in
   // host/src/protocol.ts gives it: the server answers hello only when the app speaks its
-  // own. The app's installers can't take that file, so it's copied here: change the two
-  // together.
+  // own. It's a copy, so change the two together.
   static readonly PROTOCOL_VERSION = 1;
 
   // How long open waits for the server to answer hello, in ms, before it times out: the

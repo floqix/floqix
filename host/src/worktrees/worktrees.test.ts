@@ -1,4 +1,4 @@
-// Tests for the git worktrees that forked sessions work in (worktrees.main.ts), on real
+// Tests for the git worktrees that forked sessions work in (worktrees.ts), on real
 // repositories in a temporary folder, with git's global and system settings left out. npm
 // test runs them. They're skipped where git isn't installed.
 import assert from 'node:assert/strict';
@@ -7,8 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { MadeWorktree } from '../../../../lib/bridge.ts';
-import { Worktrees } from './worktrees.main.ts';
+import { type MadeWorktree, Worktrees } from './worktrees.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
@@ -92,13 +91,23 @@ function repository(t: TestContext) {
 }
 
 // A fork of the session that works in source, for a test that starts from one or looks
-// into one. When the fork can't be made, it throws, saying why; the tests of what
-// Worktrees.make gives call that themselves. The fork's worktree is in the repository's
-// folder, so it goes with it once the test is over.
+// into one. When the fork gets no worktree, it throws; the tests of what Worktrees.make
+// gives call that themselves. The fork's worktree is in the repository's folder, so it goes
+// with it once the test is over.
 async function fork(source: string) {
   const made = await Worktrees.make(source);
-  if (made.error !== undefined) throw new Error(made.error);
+  if (made.folder === undefined) throw new Error(`The fork of ${source} got no worktree.`);
   return made;
+}
+
+// Has the test t go on as on a machine without git, which it no longer finds on the PATH
+// until the test is over.
+function withoutGit(t: TestContext) {
+  const { PATH } = process.env;
+  process.env.PATH = scratch(t);
+  t.after(() => {
+    process.env.PATH = PATH;
+  });
 }
 
 // A repository, and a fork of it whose branch has a commit of its own.
@@ -295,7 +304,20 @@ test('a repository with no commit yet forks with its files', { skip: !HAS_GIT },
   assert.deepEqual(files(made.folder), { 'first.txt': 'first\n' });
 });
 
-test("a folder that isn't in a git repository can't be forked", { skip: !HAS_GIT }, async (t) => {
+test("a session in an empty folder forks into the same folder in the worktree, though git keeps no empty folder", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  const empty = path.join(repo, 'empty');
+  fs.mkdirSync(empty);
+
+  // When
+  const made = await fork(empty);
+
+  // Then
+  assert.deepEqual(fs.readdirSync(made.folder), []);
+});
+
+test("a fork of a session whose folder isn't in a git repository gets no worktree", { skip: !HAS_GIT }, async (t) => {
   // Given
   const plain = fs.mkdtempSync(path.join(scratch(t), 'plain-'));
 
@@ -303,7 +325,69 @@ test("a folder that isn't in a git repository can't be forked", { skip: !HAS_GIT
   const made = await Worktrees.make(plain);
 
   // Then
-  assert.deepEqual(made, { error: 'Forking needs a Git repository.' });
+  assert.deepEqual(made, {});
+});
+
+test('a fork of a session in a folder that git ignores gets no worktree, which would have none of its files', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  write(repo, '.gitignore', 'node_modules/\n');
+  write(repo, 'node_modules/lib/index.js', 'one\n');
+
+  // When
+  const made = await Worktrees.make(path.join(repo, 'node_modules', 'lib'));
+
+  // Then
+  assert.deepEqual(made, {});
+});
+
+test('a fork of a session in a bare repository, which has no files checked out, gets no worktree', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const bare = fs.mkdtempSync(path.join(scratch(t), 'bare-'));
+  git(bare, 'init', '--quiet', '--bare');
+
+  // When
+  const made = await Worktrees.make(bare);
+
+  // Then
+  assert.deepEqual(made, {});
+});
+
+test("a repository that git can't use says why, rather than have the fork work in the session's folder", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  // As when the repository that a worktree is of has moved.
+  const broken = fs.mkdtempSync(path.join(scratch(t), 'broken-'));
+  write(broken, '.git', 'gitdir: /no-such-repository/.git/worktrees/broken\n');
+
+  // When
+  const making = Worktrees.make(broken);
+
+  // Then
+  await assert.rejects(making, /^Error: Couldn't fork this session: fatal: not a git repository/);
+});
+
+test("without git, a fork of a session whose folder isn't in a repository gets no worktree", { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const plain = fs.mkdtempSync(path.join(scratch(t), 'plain-'));
+  withoutGit(t);
+
+  // When
+  const made = await Worktrees.make(plain);
+
+  // Then
+  assert.deepEqual(made, {});
+});
+
+test('without git, a session in a repository says that forking it needs Git', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const repo = repository(t);
+  withoutGit(t);
+
+  // When
+  const making = Worktrees.make(path.join(repo, 'sub'));
+
+  // Then
+  await assert.rejects(making, /^Error: Forking a session in a Git repository needs Git/);
 });
 
 test("a folder that's gone can't be forked", { skip: !HAS_GIT }, async (t) => {
@@ -311,10 +395,10 @@ test("a folder that's gone can't be forked", { skip: !HAS_GIT }, async (t) => {
   const gone = path.join(scratch(t), 'gone');
 
   // When
-  const made = await Worktrees.make(gone);
+  const making = Worktrees.make(gone);
 
   // Then
-  assert.match(made.error ?? '', /isn't there any more/);
+  await assert.rejects(making, /isn't there any more/);
 });
 
 test("removing a fork's worktree takes its folder", { skip: !HAS_GIT }, async (t) => {

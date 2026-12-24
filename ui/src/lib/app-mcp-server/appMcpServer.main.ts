@@ -3,9 +3,10 @@
 // tool to report what it has made in the session, for the side panel to show (see
 // ReportArtifactTool in reportArtifactTool.main.ts); and in a session that works on a
 // task, tools to read the task and to set its status, for the Tasks page to show (see
-// GetTaskTool and SetTaskStatusTool, beside it). The server's instructions, which claude
-// tells Claude from the start, say what those are for (see TASK_INSTRUCTIONS), and in a
-// session on a host, that it's on one (see HOST_INSTRUCTIONS).
+// GetTaskTool and SetTaskStatusTool, beside it). Its instructions, which claude tells
+// Claude from the start, say how to reach you while something runs in the background (see
+// ATTENTION_INSTRUCTIONS), in a session on a host, that you may have no terminal there
+// (see HOST_INSTRUCTIONS), and what the tools for a task are for (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent
 // SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
@@ -47,21 +48,28 @@ export class AppMcpServer {
     "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
   static readonly TOOLS: McpTool[] = [{ name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION }];
 
-  // What the server tells the Claude of a session that works on a task, as claude starts:
-  // that it does, and to keep the task's status true. Which status the task is at isn't in
-  // it, as that changes.
-  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
+  // What the server tells every session's Claude, as claude starts: that the app doesn't
+  // tell you that Claude needs you while a command or subagent works on in the background
+  // (see "Notifications when Claude is done" in src/components/sidebar/CLAUDE.md), so to
+  // end those first, or when one has to go on, such as a sign-in that ends only once you
+  // approve it, to ask you with a question, which the app tells you of whatever else runs.
+  // The app's harness skill says so at more length, but a session on a host starts without
+  // it, and Claude there ended its turn on such a sign-in, which left you with a spinner.
+  private static readonly ATTENTION_INSTRUCTIONS =
+    'Floqix, the app you run in, tells the user when you end a turn, but not while a command or subagent you started in the background is still running, as the session then counts as still at work. So when you need something from the user, first stop what you no longer need, and wait for what will end by itself. When something has to keep running meanwhile, such as a sign-in that waits for them or a dev server they asked for, ask with AskUserQuestion, which reaches them all the same.';
 
-  // What the server tells the Claude of a session on a host, as claude starts: that the
-  // user may have no terminal there, so Claude runs what it can itself, and gives them the
-  // URL of what only they can do, to open in their browser. claude cuts a server's
-  // instructions off at 2,048 characters, so these and TASK_INSTRUCTIONS stay under that
-  // together.
-  private static readonly HOST_INSTRUCTIONS = `This session is remote: you run on a host, in a container or on a machine reached over SSH, while the user follows the session in Floqix, usually from another machine. They may have no terminal on the host, and no way to open its files or its localhost URLs.
-- Don't ask the user to run a command when you can run it yourself: run it here, and let the permission prompt ask them when it needs their approval.
-- When a step needs the user, such as a sign-in or approving access, find a way that needs only their browser. Start the command yourself in the background, in the form that prints a URL or a one-time code, such as gh's device flow (gh auth login --web, or gh auth refresh, each with --hostname), and write the full URL and any code in your message. Then ask with AskUserQuestion whether they've finished, as Floqix doesn't notify them of a turn that ends while a background command runs.
-- For a setting on a website, give the URL of the exact page and say what to change there.
-- Never ask for a password or a token in the chat. If only a terminal will do, say that the command has to run on the host, and why you can't run it.`;
+  // What the server tells the Claude of a session that works on a task as well: that it
+  // does, and to keep the task's status true, unless you ask otherwise (see "What the app
+  // tells Claude" in CLAUDE.md in the app's folder). Which status the task is at isn't in
+  // it, as that changes.
+  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so unless they ask otherwise, keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
+
+  // What the server tells the Claude of a session on a host as well: that you may have no
+  // terminal there, so unless you ask otherwise, it runs commands itself, and gives you the
+  // URL of what only you can do, to open in your browser. claude cuts a server's
+  // instructions off at 2,048 characters, so all of them stay under that together.
+  private static readonly HOST_INSTRUCTIONS =
+    "This session is remote: you run on a host, and the user, usually at another machine, may have no terminal there and can't open its localhost URLs. So unless they ask otherwise, run commands yourself rather than ask them to. When a step needs them, such as a sign-in or a setting on a website, give them the full URL to open in their browser, and any code to enter there. For a sign-in, run the command yourself in the background, in a form that prints its URL, such as gh auth login --web or gh auth refresh, each with --hostname.";
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
@@ -72,15 +80,19 @@ export class AppMcpServer {
   private static readonly PROTOCOL_VERSION = '2025-06-18';
 
   private readonly tools: AppMcpTool[];
-  private readonly instructions: string | undefined;
+  private readonly instructions: string;
 
-  // The server for a session, which hands report each artifact Claude reports in it, gives
-  // Claude the tools for the task the session works on (task), when it works on one, and
-  // tells Claude when the session is on a host (onHost).
+  // The server for a session, which hands report each artifact Claude reports in it, and
+  // gives Claude the tools and the instructions for the task the session works on (task),
+  // when it works on one, and the instructions for a session on a host, when it's on one
+  // (onHost).
   constructor(report: (artifact: Artifact) => void, { task, onHost = false }: { task?: SessionTask; onHost?: boolean } = {}) {
     this.tools = [new ReportArtifactTool(report), ...(task ? [new GetTaskTool(task), new SetTaskStatusTool(task)] : [])];
-    const instructions = [...(onHost ? [AppMcpServer.HOST_INSTRUCTIONS] : []), ...(task ? [AppMcpServer.TASK_INSTRUCTIONS] : [])];
-    this.instructions = instructions.join('\n\n') || undefined;
+    this.instructions = [
+      AppMcpServer.ATTENTION_INSTRUCTIONS,
+      ...(onHost ? [AppMcpServer.HOST_INSTRUCTIONS] : []),
+      ...(task ? [AppMcpServer.TASK_INSTRUCTIONS] : []),
+    ].join('\n\n');
   }
 
   // Whether request, one that claude made of the app, is an MCP message for a server the
@@ -129,7 +141,7 @@ export class AppMcpServer {
         protocolVersion: typeof asked === 'string' && asked ? asked : AppMcpServer.PROTOCOL_VERSION,
         capabilities: { tools: {} },
         serverInfo: { name: AppMcpServer.NAME, version: AppMcpServer.VERSION },
-        ...(this.instructions && { instructions: this.instructions }),
+        instructions: this.instructions,
       });
     }
     if (method === 'tools/list') return AppMcpServer.result(id, { tools: this.tools.map((tool) => tool.definition) });

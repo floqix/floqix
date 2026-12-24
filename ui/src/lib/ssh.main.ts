@@ -3,11 +3,11 @@
 //
 // This is where the app depends on the operating system for it, as the user agreed: it runs
 // the ssh that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is
-// (see worktrees.main.ts). Windows 10 and later come with OpenSSH's client
-// (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most Linux systems
-// have it, in openssh-client. Where there's none, it fails to start with ENOENT, which Add
-// a container says (see ContainerProblems). Every system's ssh is OpenSSH, so it takes the
-// same options everywhere and prints the same errors.
+// (see Worktrees in host/src/worktrees/worktrees.ts). Windows 10 and later come with
+// OpenSSH's client (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most
+// Linux systems have it, in openssh-client. Where there's none, it fails to start with
+// ENOENT, which Add a container says (see ContainerProblems). Every system's ssh is
+// OpenSSH, so it takes the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
 
