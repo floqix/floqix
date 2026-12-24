@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
 
@@ -11,6 +12,10 @@ import { UnreadCount } from '@/components/sidebar/components/UnreadCount';
 // (UnreadCount), folded or not, as the user picked in a design review. Screen readers
 // hear the number after the word.
 //
+// While its list is folded away, the heading lights up as Claude starts on a task in one of
+// its sessions (taskStartedAt, when it last did), in place of the session's own row, which
+// doesn't show then (see SidebarTab).
+//
 // Its look: a 32px row of 14px medium text in the grey of an unselected tab's title, 10px
 // in from the row's start and 4px from its end, with a 14px chevron (CollapseChevron) 8px
 // after the word that points down while the list shows and right while it's folded,
@@ -21,11 +26,12 @@ interface SectionHeadingProps {
   label: string;
   open: boolean;
   unread?: number;
+  taskStartedAt?: number;
   onToggle: () => void;
   children?: ReactNode;
 }
 
-export function SectionHeading({ label, open, unread = 0, onToggle, children }: SectionHeadingProps) {
+export function SectionHeading({ label, open, unread = 0, taskStartedAt = 0, onToggle, children }: SectionHeadingProps) {
   function handleClick() {
     onToggle();
   }
@@ -33,8 +39,9 @@ export function SectionHeading({ label, open, unread = 0, onToggle, children }: 
   return (
     <div
       data-section-heading=""
-      className="mx-2 mt-2 flex h-8 shrink-0 items-center gap-2 rounded-lg pr-1 pl-2.5 text-label font-medium text-muted-foreground hover:text-foreground has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
+      className="relative mx-2 mt-2 flex h-8 shrink-0 items-center gap-2 rounded-lg pr-1 pl-2.5 text-label font-medium text-muted-foreground hover:text-foreground has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
     >
+      {!open && <ArrivalGlow at={taskStartedAt} intoView />}
       <button
         type="button"
         aria-expanded={open}

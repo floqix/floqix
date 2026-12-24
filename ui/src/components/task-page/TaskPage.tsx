@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { Message, Play } from '@mynaui/icons-react';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 import { TaskEditor } from '@/components/task-editor/TaskEditor';
 import { TaskText } from '@/components/task-editor/lib/taskText';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project, Tab, Task } from '@/lib/bridge';
+import { ToDoNote } from '@/lib/toDoNote';
 import { SavedNote } from './components/SavedNote';
 
 // A task's page (task), which opens in the Tasks page's place, in the chat's: the task in
@@ -14,14 +17,25 @@ import { SavedNote } from './components/SavedNote';
 // New task created them before it asked for one, in the name. A name you empty comes
 // back. Tasks, over the page, goes back to the Tasks page (onBack). The page is made
 // afresh for each task (see CentrePanel).
+//
+// Across from Tasks is Start, while the task has no status, as in its row on the Tasks page
+// (see StatusCell), which sets it to To do, so Claude starts on it. Once the task has a
+// status, Open session takes its place, and the focus with it, which opens the chat of the
+// session that works on the task (session), if one does, through onOpenSession, with the
+// session's ID.
+//
+// Its look: the editor, with the button at a page's size, 12px after Saved: Start in
+// near-black, as the page's one main action, and Open session in light grey.
 interface TaskPageProps {
   task: Task;
+  session: Tab | undefined;
   projects: Project[];
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
+  onOpenSession: (id: number) => void;
   onBack: () => void;
 }
 
-export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
+export function TaskPage({ task, session, projects, onChange, onOpenSession, onBack }: TaskPageProps) {
   const [saved, setSaved] = useState(false);
   const text = TaskText.useTaskText(task, handleChange, { keepsName: true });
 
@@ -34,6 +48,16 @@ export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
     handleChange({ projectId });
   }
 
+  // What's typed is handed on first, so Claude is asked with all of it.
+  function handleStart() {
+    text.leave();
+    onChange({ status: 'todo' });
+  }
+
+  function handleOpenSession() {
+    if (session) onOpenSession(session.id);
+  }
+
   return (
     <TaskEditor
       label="Task"
@@ -41,7 +65,24 @@ export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
       projects={projects}
       projectId={task.projectId}
       cursorIn={task.name ? 'description' : 'name'}
-      note={<SavedNote saved={saved} />}
+      note={
+        <div className="flex items-center gap-3">
+          <SavedNote saved={saved} />
+          {task.status === 'none' ? (
+            <button type="button" title={ToDoNote.startTooltip(ToDoNote.of(task, session))} onClick={handleStart} className={PageButtons.PRIMARY_SM}>
+              <Play size={16} aria-hidden="true" className="-mx-px" />
+              Start
+            </button>
+          ) : (
+            session && (
+              <button type="button" onClick={handleOpenSession} className={PageButtons.SECONDARY_SM}>
+                <Message size={14} aria-hidden="true" />
+                Open session
+              </button>
+            )
+          )}
+        </div>
+      }
       onProjectChange={handleProjectChange}
       onBack={onBack}
     />

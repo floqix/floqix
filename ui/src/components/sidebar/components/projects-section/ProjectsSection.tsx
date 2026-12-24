@@ -3,6 +3,7 @@ import { Plus } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { SectionHeading } from '@/components/sidebar/components/SectionHeading';
 import { SessionList } from '@/components/sidebar/components/session-list/SessionList';
+import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
@@ -30,7 +31,9 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 //
 // While any of a project's sessions are unread, or wait on you to allow something
 // (asking), the project's name is semibold and says how many, and so does the heading
-// for the sessions in all the projects.
+// for the sessions in all the projects. As Claude starts on a task in one, its row lights
+// up, or while it's folded away, what it's folded under: its project's row, or the heading
+// (see LatestTaskStart).
 //
 // The local machine's projects come first, then each host's, in the order the hosts were
 // added, each with the host's name in a badge. While the app can't reach a host (see
@@ -134,6 +137,7 @@ export function ProjectsSection({
         maxConcurrentSessions={project.maxConcurrentSessions}
         open={project.open}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}
+        taskStartedAt={LatestTaskStart.among(projectTabs)}
         hasForks={projectTabs.some((tab) => tab.folder)}
         onToggle={() => onToggleProject(project.id)}
         onNewSession={() => onAddTab(project.id)}
@@ -152,6 +156,7 @@ export function ProjectsSection({
         label="Projects"
         open={open}
         unread={tabs.filter((tab) => tab.unseen || tab.asking).length}
+        taskStartedAt={LatestTaskStart.among(tabs)}
         onToggle={handleToggle}
       >
         <IconButton label="New project" tooltip="New project" onClick={handleNewProject}>

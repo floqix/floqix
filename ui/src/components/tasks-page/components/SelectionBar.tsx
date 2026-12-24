@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X } from '@mynaui/icons-react';
+import { Play, X } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { PageButtons } from '@/components/common/lib/pageButtons';
@@ -9,24 +9,33 @@ import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
 import type { Project, Task } from '@/lib/bridge';
 
 // The bar that comes up while rows of the Tasks page's table are selected (count), as
-// Jira's list and NN/g's guidelines for bulk actions put one: how many are selected, then
-// Status, Priority and Project (from projects), each a menu whose pick changes every
-// selected task (onChange), Delete, which asks first and then deletes them (onDelete), and
+// Jira's list and NN/g's guidelines for bulk actions put one: how many are selected; Start,
+// while any of them has no status, and so has it in its row (startable), which starts those
+// (onStart); Status, which says what To do has Claude do with them (toDoNote, see
+// ToDoNote), Priority and Project (from projects), each a menu whose pick changes every
+// selected task (onChange); Delete, which asks first and then deletes them (onDelete); and
 // an ✕ that clears the selection (onClear).
 //
 // Its look: a white bar floating 16px over the page's foot, in its middle, with a card's
-// hairline, 10px corners and a soft shadow; the count in 12px medium near-black, then the
-// menus and Delete as quiet buttons, 4px apart.
+// hairline, 10px corners and a soft shadow; the count in 12px medium near-black, then Start
+// in light grey, as in the rows, and the menus and Delete as quiet buttons, 4px apart.
 interface SelectionBarProps {
   count: number;
+  startable: boolean;
+  toDoNote: string;
   projects: Project[];
+  onStart: () => void;
   onChange: (changes: Partial<Omit<Task, 'id'>>) => void;
   onDelete: () => void;
   onClear: () => void;
 }
 
-export function SelectionBar({ count, projects, onChange, onDelete, onClear }: SelectionBarProps) {
+export function SelectionBar({ count, startable, toDoNote, projects, onStart, onChange, onDelete, onClear }: SelectionBarProps) {
   const [confirming, setConfirming] = useState(false);
+
+  function handleStart() {
+    onStart();
+  }
 
   function handleStatusChange(status: Task['status']) {
     onChange({ status });
@@ -60,7 +69,18 @@ export function SelectionBar({ count, projects, onChange, onDelete, onClear }: S
       className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-[10px] border border-border bg-popover py-1.5 pr-1.5 pl-3 shadow-popover"
     >
       <span className="pr-2 text-small font-medium whitespace-nowrap text-foreground tabular-nums">{count} selected</span>
-      <StatusMenu label="Set the status of the selected tasks" status={undefined} onChange={handleStatusChange}>
+      {startable && (
+        <button
+          type="button"
+          title="Sets those with no status to To do, and Claude starts on each in its own session"
+          onClick={handleStart}
+          className={PageButtons.SECONDARY_SM}
+        >
+          <Play size={16} aria-hidden="true" className="-mx-px" />
+          Start
+        </button>
+      )}
+      <StatusMenu label="Set the status of the selected tasks" status={undefined} toDoNote={toDoNote} look="cell" onChange={handleStatusChange}>
         Status
       </StatusMenu>
       <PriorityMenu label="Set the priority of the selected tasks" priority={undefined} onChange={handlePriorityChange}>
