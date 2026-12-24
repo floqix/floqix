@@ -11,7 +11,7 @@ import { Wait } from '../wait.ts';
 
 // The app's process: Electron, running the app from ui/ on what `npm run build` put in
 // ui/dist/, as `npm start` runs it, but hidden (see ui/main.ts), so it never shows a
-// window, here or on GitHub's machines, in the folders a test starts it in (see
+// window, here or on GitHub's runners, in the folders a test starts it in (see
 // AppFolders), with what it prints kept, for when the test fails.
 export class AppProcess {
   private static readonly UI = path.join(import.meta.dirname, '..', '..', '..', '..', 'ui');
@@ -103,9 +103,9 @@ export class AppProcess {
 
   // The app's command line: hidden, with its data in folders, its DevTools on a port that
   // Chromium picks and prints as it starts (port 0), its page's console printed, and
-  // rendering on the CPU, as GitHub's machines have no GPU, and a GPU smooths the edges
+  // rendering on the CPU, as GitHub's runners have no GPU, and a GPU smooths the edges
   // of icons a little differently; with Chromium's fake microphone, which beeps twice a
-  // second, as GitHub's machines have none, and yours would hear the room; then the mock
+  // second, as GitHub's runners have none, and yours would hear the room; then the mock
   // claude and the rest of what options ask for.
   private static commandLine(folders: AppFolders, options: AppOptions) {
     return [
@@ -121,7 +121,7 @@ export class AppProcess {
     ];
   }
 
-  // The switch for the mock claude that options ask for, if any (see AppOptions):
+  // The flag for the mock claude that options ask for, if any (see AppOptions):
   // the app's own, or one that answers with the turns given, from a file in folders.
   private static mockClaude(folders: AppFolders, options: AppOptions) {
     if (options.claude === true) return ['--mock-claude'];

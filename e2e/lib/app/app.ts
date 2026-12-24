@@ -13,7 +13,7 @@ import { Screenshots } from '../screenshots/screenshots.ts';
 import { Wait, type Check } from './wait.ts';
 
 // The app, as a test uses it: started in folders of its own (see AppFolders) and hidden,
-// so it never shows a window, here or on GitHub's machines (see AppProcess), with its
+// so it never shows a window, here or on GitHub's runners (see AppProcess), with its
 // page drawing offscreen at 800 by 600, which the test sees in screenshots and uses as a
 // user would, with the mouse and the keyboard, over Chromium's DevTools protocol. Each of
 // its waits gives up after a minute, saying what it waited for, and leaves what the page

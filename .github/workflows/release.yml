@@ -75,8 +75,8 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       # GitHub's token lasts only minutes, which may be over before the first file is
-      # signed, so this gets Artifact Signing's own token with it now. Azure's command line
-      # keeps that one for an hour, and hands it over for each file the build signs.
+      # signed, so this gets Artifact Signing's own token with it now. The Azure CLI keeps
+      # that one for an hour, and hands it over for each file the build signs.
       - name: Get a token for Artifact Signing
         if: runner.os == 'Windows'
         run: az account get-access-token --resource https://codesigning.azure.net --output none

@@ -13,7 +13,7 @@ on:
   # And on any branch, from its Actions page or with gh workflow run e2e.yml --ref <branch>.
   workflow_dispatch:
 
-# A newer run on the same branch stops the one before it.
+# A newer run on the same branch cancels the one before it.
 concurrency:
   group: e2e-${{ github.ref }}
   cancel-in-progress: true
@@ -34,8 +34,8 @@ jobs:
     # As the user asked, 30 minutes: over twice what a run takes on macOS, the slowest
     # system, so a slow run still finishes, and one that hangs stops long before GitHub's
     # default of six hours. It doesn't count time spent waiting for a runner, and GitHub
-    # gives up by itself after about 15 minutes on a job that no runner takes:
-    # mac-shortage-retry.yml then asks for a Mac again.
+    # gives up by itself after about 15 minutes on a job that no runner picks up:
+    # mac-shortage-retry.yml then asks for a macOS runner again.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -75,7 +75,7 @@ jobs:
         run: npm run coverage
 
       # Electron needs a display on Linux even with its window hidden, and GitHub's
-      # machines have none, so xvfb-run gives it a virtual one.
+      # runners have none, so xvfb-run gives it a virtual one.
       - name: Test
         if: runner.os == 'Linux'
         working-directory: e2e
