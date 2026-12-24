@@ -23,7 +23,13 @@ export function StepLine({ state, title, detail, children }: StepLineProps) {
       <div className="flex min-w-0 flex-col gap-1.5">
         <p className="text-control [overflow-wrap:anywhere]">
           <span className={SetupStepStyles.TITLE[state]}>{title}</span>
-          {detail && <span className="ml-1.5 text-small text-muted-foreground tabular-nums">{detail}</span>}
+          {detail && (
+            <>
+              {/* Only a screen reader gets the comma, without which it runs the two together. */}
+              <span className="sr-only">, </span>
+              <span className="ml-1.5 text-small text-muted-foreground tabular-nums">{detail}</span>
+            </>
+          )}
         </p>
         {children}
       </div>
