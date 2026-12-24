@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type DOMAttributes, type MouseEvent, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
   DndContext,
@@ -12,12 +12,11 @@ import {
   type Modifier,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
+import { ItemReorder } from '@/components/common/lib/itemReorder';
 import { DropClick } from './lib/dropClick';
-import type { ReorderState } from './lib/interfaces/ReorderState';
-import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
-import type { ReorderItemState } from './lib/interfaces/ReorderItemState';
+import type { ReorderItemState } from './lib/ReorderItemState';
 
 // A drag starts once the pointer has moved 8px with the button held, so a click stays a
 // click. Outside the components, as dnd-kit re-renders every item when they change.
@@ -29,25 +28,23 @@ const KEYBOARD_OPTIONS = {
   keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space'] },
 };
 
-// How the other items slide aside when dnd-kit doesn't say.
-const SLIDE = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-
 // A dragged item moves only up and down, and no further than the list's ends.
 function upAndDownInList({ transform, activeNodeRect: item, containerNodeRect: list }: Parameters<Modifier>[0]) {
   if (!item || !list) return { ...transform, x: 0 };
   return { ...transform, x: 0, y: Math.max(list.top - item.top, Math.min(list.bottom - item.bottom, transform.y)) };
 }
 
-const ReorderContext = createContext<ReorderState>({ reorderable: false, droppedId: null, takeDropClick: () => false });
-
-// A list whose items can be dragged into another order, each item in a ReorderItem:
-// press an item and move the pointer 8px to pick it up, or press Space on its handle,
-// then drop it where it goes. ids is the items' IDs in their order, and onReorder(ids)
-// hands over the new order once one is dropped somewhere else; nameOf(id) names an item
-// for screen readers, which hear each pick-up, move and drop. It draws no element of its
-// own around them: put the items' container inside it, sized to the items, as the items
-// move within it. With fewer than two items there's nothing to reorder, and no drag
-// starts.
+// A list whose items can be dragged into another order, each item in a ReorderItem, or
+// moving its own element, as a table's row does (see ItemReorder): press an item and move
+// the pointer 8px to pick it up, or press Space on its handle, then drop it where it goes.
+// ids is the items' IDs in their order, and nameOf(id) names an item for screen readers,
+// which hear each pick-up, move and drop. Once one is dropped somewhere else,
+// onReorder(ids, id, overId) hands over the new order, with the ID of the one dropped (id)
+// and of the one whose position it took (overId), as the list may show only some of what
+// it's kept in. It draws no element of its own around or among them, so it can go in a
+// table: put the items' container inside it, sized to the items, as the items move within
+// it. While it's disabled, such as while something else sorts the items, no drag starts,
+// nor with fewer than two of them, as there's nothing to reorder.
 //
 // While an item is dragged the pointer is a grabbing hand wherever it goes,
 // held by a clear layer the list draws over the whole window, as ResizeHandle's drag
@@ -57,11 +54,12 @@ const ReorderContext = createContext<ReorderState>({ reorderable: false, dropped
 interface ReorderListProps<Id extends UniqueIdentifier> {
   ids: Id[];
   nameOf: (id: Id) => string;
-  onReorder: (ids: Id[]) => void;
+  disabled?: boolean;
+  onReorder: (ids: Id[], id: Id, overId: Id) => void;
   children: ReactNode;
 }
 
-export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorder, children }: ReorderListProps<Id>) {
+export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, disabled = false, onReorder, children }: ReorderListProps<Id>) {
   const sensors = useSensors(useSensor(PointerSensor, POINTER_OPTIONS), useSensor(KeyboardSensor, KEYBOARD_OPTIONS));
   const [reordering, setReordering] = useState(false);
   // The item just dropped, which takes its place without sliding there.
@@ -88,16 +86,20 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
     setReordering(false);
   }
 
+  // The items may have changed during the drag, as a task does when Claude sets its status,
+  // so a drop counts only while both the item and the one it's over are still in the list.
   function handleDragEnd({ active, over }: DragEndEvent) {
     dropClick.dropped(active.id);
-    if (!over || active.id === over.id) {
+    const from = ids.indexOf(own(active.id));
+    const to = over ? ids.indexOf(own(over.id)) : -1;
+    if (from === -1 || to === -1 || from === to) {
       setReordering(false);
       return;
     }
     // The new order goes in before dnd-kit takes its offsets away, or the item would
     // flash back to its old place for a frame.
     flushSync(() => {
-      onReorder(arrayMove(ids, ids.indexOf(own(active.id)), ids.indexOf(own(over.id))));
+      onReorder(arrayMove(ids, from, to), ids[from], ids[to]);
       setReordering(false);
       setDroppedId(active.id);
     });
@@ -109,15 +111,17 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={[upAndDownInList]}
-      accessibility={{ announcements }}
+      // What it has screen readers read goes in the page's body, as it would be out of
+      // place among the items of a table.
+      accessibility={{ announcements, container: document.body }}
       onDragStart={handleDragStart}
       onDragCancel={handleDragCancel}
       onDragEnd={handleDragEnd}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ReorderContext.Provider value={{ reorderable: ids.length > 1, droppedId, takeDropClick: dropClick.take }}>
+        <ItemReorder.Context.Provider value={{ reorderable: !disabled && ids.length > 1, droppedId, takeDropClick: dropClick.take }}>
           {children}
-        </ReorderContext.Provider>
+        </ItemReorder.Context.Provider>
       </SortableContext>
       {/* While an item is dragged, a clear layer over the whole window keeps the
           grabbing hand wherever the pointer goes, off the list too. It's put in the page's
@@ -127,49 +131,20 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
   );
 }
 
+// One item of a ReorderList (id, its ID there). It draws a box around the item, which moves
+// as the item is dragged, and hands children a function's worth of state to draw the item
+// with: children({ reordering, reorderable, handle }) (see ReorderItemState).
 interface ReorderItemProps {
   id: UniqueIdentifier;
   children: (state: ReorderItemState) => ReactNode;
 }
 
 export function ReorderItem({ id, children }: ReorderItemProps) {
-  const { reorderable, droppedId, takeDropClick } = useContext(ReorderContext);
-  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-    disabled: !reorderable,
-  });
-
-  function handleClickCapture(event: MouseEvent<HTMLElement>) {
-    if (!takeDropClick(id)) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  const handle: ReorderHandle = reorderable
-    ? {
-        ref: setActivatorNodeRef,
-        // dnd-kit types its listeners only as functions by event prop name. They're its
-        // sensors' activators, which take React's events: onPointerDown for the pointer
-        // and onKeyDown for the keyboard.
-        ...(listeners as Pick<DOMAttributes<HTMLElement>, 'onPointerDown' | 'onKeyDown'> | undefined),
-        'aria-describedby': attributes['aria-describedby'],
-        onClickCapture: handleClickCapture,
-      }
-    : {};
+  const { item, reordering, reorderable, handle } = ItemReorder.useItemReorder(id);
 
   return (
-    <div
-      ref={setNodeRef}
-      data-reordering={isDragging || undefined}
-      style={{
-        // Only up and down, at whole pixels.
-        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
-        // The dragged item follows the pointer, and the dropped one lands at once.
-        transition: isDragging || droppedId === id ? 'none' : (transition ?? SLIDE),
-      }}
-      className={isDragging ? 'relative z-10 opacity-60' : undefined}
-    >
-      {children({ reordering: isDragging, reorderable, handle })}
+    <div {...item} data-reordering={reordering || undefined} className={reordering ? 'relative z-10 opacity-60' : undefined}>
+      {children({ reordering, reorderable, handle })}
     </div>
   );
 }
