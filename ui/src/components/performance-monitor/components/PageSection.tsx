@@ -33,7 +33,7 @@ export function PageSection({ page, tabs }: PageSectionProps) {
         {PerformanceStats.formatCount(page.animations)}
       </MonitorRow>
       {page.heapUsed !== undefined && page.heapTotal !== undefined && (
-        <MonitorRow label="Memory" detail="The page's JavaScript heap in use, of what it has set aside.">
+        <MonitorRow label="Memory" detail="The page's JavaScript heap in use, of what it has allocated.">
           {PerformanceStats.formatBytes(page.heapUsed)} of {PerformanceStats.formatBytes(page.heapTotal)}
         </MonitorRow>
       )}

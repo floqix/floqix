@@ -30,15 +30,15 @@ export class MonitorTones {
     return ms < slow ? 'warn' : 'bad';
   }
 
-  // The share of the time that went on frames over 50ms, in percent: from 10% the page
-  // stutters, and from 25% it's busy for much of what you do.
-  static slowFrameShare(share: number): Tone {
+  // The share of the time that went on long animation frames, those over 50ms, in
+  // percent: from 10% the page stutters, and from 25% it's busy for much of what you do.
+  static longFrameShare(share: number): Tone {
     if (share >= 25) return 'bad';
     return share >= 10 ? 'warn' : 'normal';
   }
 
-  // How late the main process's event loop ran its work, for all but its slowest 1%, in
-  // ms: a frame's time, 16ms, is worth a look, and from 50ms a key that waits on the main
+  // How late the main process's event loop ran its work, at the 99th percentile, in ms: a
+  // frame's time, 16ms, is worth a look, and from 50ms a key that waits on the main
   // process shows late.
   static eventLoopDelay(ms: number): Tone {
     if (ms >= 50) return 'bad';
@@ -61,19 +61,20 @@ export class MonitorTones {
     return open ? 'warn' : 'normal';
   }
 
-  // What of the page is drawn in software (software, see PerformanceStats.softwareDrawing),
-  // or null when the GPU draws it all: without the GPU, the CPU draws every frame.
-  static drawing(software: string[] | null): Tone {
+  // What of the page is rendered in software (software, see
+  // PerformanceStats.softwareRendering), or null when the GPU renders it all: without the
+  // GPU, the CPU draws every frame.
+  static hardwareAcceleration(software: string[] | null): Tone {
     return software ? 'bad' : 'normal';
   }
 
-  // The Responsiveness tab: how long the slowest 1 in 20 keys took to show, and the time
-  // in slow frames, since the page loaded or was cleared (measures) up to now, a
-  // performance.now() time.
+  // The Responsiveness tab: the 95th percentile of how long the keys took to show, and
+  // the time in long animation frames, since the page loaded or was cleared (measures) up
+  // to now, a performance.now() time.
   static responsiveness(measures: PageMeasures, now: number): Tone {
     const keys = PerformanceStats.keySummary(measures.keys, measures.interactions);
     const frames = PerformanceStats.frameSummary(measures.frames, measures.since, now);
-    return MonitorTones.worst([MonitorTones.keyTime(keys.p95), MonitorTones.slowFrameShare(frames.share)]);
+    return MonitorTones.worst([MonitorTones.keyTime(keys.p95), MonitorTones.longFrameShare(frames.share)]);
   }
 
   // The Processes tab: how late the main process runs, at the latest reading (latest),
@@ -89,8 +90,8 @@ export class MonitorTones {
     const tones = [MonitorTones.elements(page.elements)];
     if (latest) {
       const { setup } = latest;
-      const software = PerformanceStats.softwareDrawing(setup.gpu, setup.hardwareAcceleration);
-      tones.push(MonitorTones.pageFrom(setup.devServer), MonitorTones.devTools(setup.devTools), MonitorTones.drawing(software));
+      const software = PerformanceStats.softwareRendering(setup.gpu, setup.hardwareAcceleration);
+      tones.push(MonitorTones.pageFrom(setup.devServer), MonitorTones.devTools(setup.devTools), MonitorTones.hardwareAcceleration(software));
     }
     return MonitorTones.worst(tones);
   }

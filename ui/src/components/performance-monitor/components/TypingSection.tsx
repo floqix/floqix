@@ -18,22 +18,22 @@ const RANGE_LABELS = [`Under ${FAST} ms`, `${FAST}–${SLOW} ms`, `${SLOW}–${S
 // what it means when it's most of the time.
 const PARTS = [
   {
-    key: 'waiting',
-    label: 'Waiting for the page',
+    key: 'inputDelay',
+    label: 'Input delay',
     tone: 'caution',
-    most: 'Most of it went on waiting: the page was busy with other work when you pressed the key. Slow frames, below, shows that work.',
+    most: 'Most of it was input delay: the page was busy with other work when you pressed the key. Long animation frames, below, shows that work.',
   },
   {
-    key: 'handling',
-    label: 'Handling the key',
+    key: 'processingDuration',
+    label: 'Processing duration',
     tone: 'accent-blue',
-    most: "Most of it went on handling the key: the app's code for it, with the renders it set off. React renders, below, shows which parts rendered.",
+    most: "Most of it was processing: the app's code for the key, with the renders it set off. React renders, below, shows which parts rendered.",
   },
   {
-    key: 'drawing',
-    label: 'Drawing it',
+    key: 'presentationDelay',
+    label: 'Presentation delay',
     tone: 'passive',
-    most: 'Most of it went on drawing it: style, layout and paint, and whatever else ran before the next frame. The more elements the page has, the longer style and layout take.',
+    most: 'Most of it was presentation delay: style, layout and paint, and whatever else ran before the next frame. The more elements the page has, the longer style and layout take.',
   },
 ] as const;
 
@@ -44,14 +44,14 @@ const DOT = 'size-1.5 shrink-0 rounded-full';
 // The Typing section of the Performance page: how long the keys you pressed took to
 // show on the screen, since the page loaded or you last cleared it (measures), as you
 // feel lag when typing: how many keys took how long, in a bar from quick to slow; the
-// typical key and the slowest 1 in 20; what the slow keys' time went on, on average,
-// waiting, handling and drawing (see Interaction), and which of them took most of it;
-// the latest slow keys and clicks, each with what rendered or ran while you waited for
-// it, parts of the app named by partName (see RendersSection); and how many clicks were
-// slow. now is the time of the reading, as performance.now() has it.
+// median and the 95th percentile; what the slow keys' time went on, on average, input
+// delay, processing and presentation delay (see Interaction), and which of them took most
+// of it; the latest slow keys and clicks, each with what rendered or ran while you waited
+// for it, parts of the app named by partName (see RendersSection); and how many clicks
+// were slow. now is the time of the reading, as performance.now() has it.
 //
 // The browser reports only what took 16ms or more, so the rest count as under 50ms, and
-// the typical key as under 16ms when more than half went unreported.
+// the median as under 16ms when more than half went unreported.
 interface TypingSectionProps {
   measures: PageMeasures;
   now: number;
@@ -71,7 +71,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
     .slice(0, 8);
 
   // What rendered while you waited for a key, the longest first, or else the code that
-  // ran longest in the slow frames then.
+  // ran longest in the long animation frames then.
   function whatRan(each: Interaction) {
     const parts = PerformanceStats.rendersBetween(measures.renders, each.at, each.at + each.ms).slice(0, 3);
     if (parts.length) return parts.map((part) => `${partName(part.id)} ${PerformanceStats.formatMs(part.ms)}`).join(', ');
@@ -92,9 +92,9 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
     },
     { header: 'Took', width: 72, cell: (each) => <span className={`font-medium ${TONE_TEXT[MonitorTones.keyTime(each.ms)]}`}>{PerformanceStats.formatMs(each.ms)}</span> },
     {
-      header: 'Waiting, handling, drawing',
+      header: 'Input delay, processing, presentation',
       width: 176,
-      cell: (each) => [each.waiting, each.handling, each.drawing].map((ms) => PerformanceStats.formatMs(ms)).join(' · '),
+      cell: (each) => [each.inputDelay, each.processingDuration, each.presentationDelay].map((ms) => PerformanceStats.formatMs(ms)).join(' · '),
     },
     { header: 'Rendered or ran meanwhile', cell: (each) => <span className="text-muted-foreground">{whatRan(each)}</span> },
   ];
@@ -133,10 +133,10 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
               ))}
             </div>
           </div>
-          <MonitorRow label="A typical key" detail="Half of the keys took this long or less." tone={MonitorTones.keyTime(summary.median)}>
+          <MonitorRow label="Median" detail="Half of the keys took this long or less." tone={MonitorTones.keyTime(summary.median)}>
             {summary.median === null ? 'under 16 ms' : PerformanceStats.formatMs(summary.median)}
           </MonitorRow>
-          <MonitorRow label="The slowest 1 in 20" detail="5% of the keys took this long or longer." tone={MonitorTones.keyTime(summary.p95)}>
+          <MonitorRow label="95th percentile" detail="5% of the keys took this long or longer." tone={MonitorTones.keyTime(summary.p95)}>
             {summary.p95 === null ? 'under 16 ms' : PerformanceStats.formatMs(summary.p95)}
           </MonitorRow>
           {times.count > 0 && (
@@ -149,7 +149,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
               </div>
               <MeterBar
                 parts={PARTS.map((part) => ({ value: times[part.key], tone: part.tone }))}
-                total={times.waiting + times.handling + times.drawing}
+                total={times.inputDelay + times.processingDuration + times.presentationDelay}
               />
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-small tabular-nums text-muted-foreground">
                 {PARTS.map((part) => (

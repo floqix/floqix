@@ -9,16 +9,16 @@ import type { PerformanceReading } from '@/lib/bridge';
 const SWITCHES: Record<string, string> = {
   'enable-logging': "--enable-logging copies the page's console to the terminal.",
   'remote-debugging-port': '--remote-debugging-port lets another program drive the page.',
-  inspect: '--inspect lets a debugger into the main process.',
-  'disable-gpu': '--disable-gpu draws the page without the GPU.',
-  'disable-gpu-compositing': '--disable-gpu-compositing puts the page together without the GPU.',
+  inspect: '--inspect lets a debugger attach to the main process.',
+  'disable-gpu': '--disable-gpu renders the page without the GPU.',
+  'disable-gpu-compositing': '--disable-gpu-compositing composites the page without the GPU.',
   'js-flags': '--js-flags changes how V8 runs JavaScript.',
 };
 
 // The Setup section of the Performance page: how the app runs, as of the latest reading
 // (latest), with what of that costs it speed in orange or red: whether its page comes
 // from the dev server, which runs React's slower development build; whether DevTools are
-// open; whether the GPU draws the page; the switches it was started with that cost
+// open; whether the GPU renders the page; the switches it was started with that cost
 // speed; whether it runs hidden; the window's size and scale; the system; the
 // versions of what it's built on; and how long it has run.
 interface SetupSectionProps {
@@ -27,7 +27,7 @@ interface SetupSectionProps {
 
 export function SetupSection({ latest }: SetupSectionProps) {
   const { setup, system } = latest;
-  const software = PerformanceStats.softwareDrawing(setup.gpu, setup.hardwareAcceleration);
+  const software = PerformanceStats.softwareRendering(setup.gpu, setup.hardwareAcceleration);
   const scale = PerformanceStats.formatPercent(100 * window.devicePixelRatio);
   return (
     <MonitorSection title="Setup" description="How the app runs, and what of that costs it speed.">
@@ -50,11 +50,11 @@ export function SetupSection({ latest }: SetupSectionProps) {
         {setup.devTools ? 'Open' : 'Closed'}
       </MonitorRow>
       <MonitorRow
-        label="Drawing"
-        detail={software ? `Drawn in software: ${software.join(', ')}. Without the GPU, the CPU draws every frame.` : undefined}
-        tone={MonitorTones.drawing(software)}
+        label="Hardware acceleration"
+        detail={software ? `Rendered in software: ${software.join(', ')}. Without the GPU, the CPU draws every frame.` : undefined}
+        tone={MonitorTones.hardwareAcceleration(software)}
       >
-        {software ? 'In software' : 'On the GPU'}
+        {software ? 'Off' : 'On'}
       </MonitorRow>
       {setup.switches.length > 0 && (
         <MonitorRow

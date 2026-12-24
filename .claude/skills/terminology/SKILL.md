@@ -146,6 +146,9 @@ After Electron, Chromium and web.dev.
 | main process, renderer process, GPU process | | Electron's processes. The page runs in the renderer process. |
 | input delay, processing duration, presentation delay | waiting, handling, drawing | The three parts of how long the page takes to respond to a key or a click. |
 | long animation frame | slow frame | A frame that took more than 50 ms, as Chromium reports it. |
+| median, 95th percentile | typical, the slowest 1 in 20 | How long half of the keys took at most, and how long all but the slowest 5% did. |
+| hardware acceleration, software rendering | drawing on the GPU, drawing in software | Whether the GPU renders the page, or the CPU does. |
+| heap used, heap allocated | set aside | A process's JavaScript memory. |
 | system | computer | The whole machine, in a measurement: how busy the system is, beside how busy the app is. |
 
 ### Code and tests

@@ -53,6 +53,9 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 
 - **Input delay, processing duration, presentation delay.** The three parts of an interaction ([Optimize INP](https://web.dev/articles/optimize-inp)).
 - **Long animation frame.** "A long animation frame is when a rendering update is delayed beyond 50 milliseconds" ([Long animation frames](https://developer.chrome.com/docs/web-platform/long-animation-frames)). The Performance page measures them through that API.
+- **Median, 95th percentile.** Node's histograms give "the value at the given percentile" ([Performance measurement APIs](https://nodejs.org/api/perf_hooks.html)), and for INP "a good threshold to measure is the 75th percentile of page loads" ([Interaction to Next Paint](https://web.dev/articles/inp)).
+- **Hardware acceleration.** Electron's `app.isHardwareAccelerationEnabled()` says "whether hardware acceleration is currently enabled" ([app](https://www.electronjs.org/docs/latest/api/app)).
+- **Heap allocated.** Chromium's `totalJSHeapSize` is "The total allocated heap size, in bytes" ([Performance.memory](https://developer.mozilla.org/en-US/docs/Web/API/Performance/memory)).
 - **System.** Electron's `getSystemMemoryInfo()` gives "memory usage statistics about the entire system" ([process](https://www.electronjs.org/docs/latest/api/process)), and Node's `os.totalmem()` "the total amount of system memory" ([OS](https://nodejs.org/api/os.html)).
 - **Main and renderer process.** "you control two types of processes: main and renderer" ([Electron's process model](https://www.electronjs.org/docs/latest/tutorial/process-model)).
 

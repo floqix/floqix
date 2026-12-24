@@ -31,7 +31,7 @@ test("the sidebar's Performance row opens the Performance page, with its section
 
   // Then
   const expected = {
-    responsiveness: ['Typing', 'Slow frames', 'React renders'],
+    responsiveness: ['Typing', 'Long animation frames', 'React renders'],
     processes: ['CPU', 'Processes', 'Main process'],
     setup: ['Setup', 'Page'],
   };

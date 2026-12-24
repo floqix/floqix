@@ -53,22 +53,23 @@ export class PerformanceStats {
   }
 
   // What the time of interactions went on, on average (see TimedInteraction): how many
-  // there were, and their time in all, waiting, handling and drawing, in ms.
+  // there were, and their time in all, their input delay, processing duration and
+  // presentation delay, in ms.
   static averageTimes(list: TimedInteraction[]) {
     const average = (pick: (each: TimedInteraction) => number) =>
       list.length ? list.reduce((sum, each) => sum + pick(each), 0) / list.length : 0;
     return {
       count: list.length,
       ms: average((each) => each.ms),
-      waiting: average((each) => each.waiting),
-      handling: average((each) => each.handling),
-      drawing: average((each) => each.drawing),
+      inputDelay: average((each) => each.inputDelay),
+      processingDuration: average((each) => each.processingDuration),
+      presentationDelay: average((each) => each.presentationDelay),
     };
   }
 
-  // The slow frames, in sum, over the time from since to now (performance.now() times):
-  // how many, their time in all and the longest's, in ms, and the share of the time they
-  // took, in percent.
+  // The long animation frames, in sum, over the time from since to now (performance.now()
+  // times): how many, their time in all and the longest's, in ms, and the share of the
+  // time they took, in percent.
   static frameSummary(frames: Frame[], since: number, now: number) {
     const ms = frames.reduce((sum, frame) => sum + frame.ms, 0);
     return {
@@ -79,10 +80,10 @@ export class PerformanceStats {
     };
   }
 
-  // The code that ran in slow frames, the longest in all first: each function (source,
-  // its name fn in its file), what called it the most (invoker), its time in all, the
-  // number of frames it ran in, and its time spent working out style and layout it
-  // forced, in ms.
+  // The code that ran in long animation frames, the longest in all first: each function
+  // (source, its name fn in its file), what called it the most (invoker), its time in
+  // all, the number of frames it ran in, and its time on style and layout it forced, in
+  // ms.
   static topScripts(frames: Frame[]) {
     const bySource = new Map<string, ScriptTotal>();
     for (const frame of frames) {
@@ -107,8 +108,8 @@ export class PerformanceStats {
       .sort((a, b) => b.ms - a.ms);
   }
 
-  // The code that ran in the slow frames that overlap the time from one time to another,
-  // the longest first (see topScripts).
+  // The code that ran in the long animation frames that overlap the time from one time to
+  // another, the longest first (see topScripts).
   static scriptsBetween(frames: Frame[], from: number, to: number) {
     return PerformanceStats.topScripts(frames.filter((frame) => frame.at <= to && frame.at + frame.ms >= from));
   }
@@ -199,10 +200,10 @@ export class PerformanceStats {
     return `${name}: ${PerformanceStats.CHAT_PARTS[part] ?? part}`;
   }
 
-  // Whether the GPU draws the page, from Chromium's word for each GPU feature (see
-  // PerformanceReading in src/lib/bridge.ts): null when it does, or the features drawn in
-  // software or not at all, such as ['gpu_compositing'].
-  static softwareDrawing(gpu: Record<string, string>, hardwareAcceleration: boolean) {
+  // Whether the GPU renders the page, from Chromium's word for each GPU feature (see
+  // PerformanceReading in src/lib/bridge.ts): null when it does, or the features rendered
+  // in software or not at all, such as ['gpu_compositing'].
+  static softwareRendering(gpu: Record<string, string>, hardwareAcceleration: boolean) {
     const features = ['gpu_compositing', 'rasterization'].filter((feature) => !gpu[feature]?.startsWith('enabled'));
     if (!hardwareAcceleration && features.length === 0) return ['hardware acceleration'];
     return features.length ? features : null;

@@ -30,7 +30,8 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 // on the first:
 // - Responsiveness, what you felt since the page loaded or you cleared it:
 //   - Typing: how long your keys took to show, and what the time went on.
-//   - Slow frames: the frames that kept the page from answering you, and the code in them.
+//   - Long animation frames: the frames that kept the page from responding to you, and
+//     the code in them.
 //   - React renders: how often each part of the app rendered, under the dev server.
 // - Processes, what the app uses, live:
 //   - CPU: how busy the system and the app are, in graphs over two minutes.
