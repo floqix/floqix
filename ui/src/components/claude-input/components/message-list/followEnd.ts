@@ -35,6 +35,10 @@ import type { ChatMessage } from '@/lib/bridge';
 // - Pressing a turn's tick in the minimap (jumping) does the same, but is a jump, not a
 //   nudge: the list doesn't return to the end by itself afterwards, even close to it
 //   while Claude works.
+// - Going to a message you sent, from the bar over the conversation (goTo), glides the
+//   list until the message sits where a pressed tick puts one, cutting to a screen short
+//   of it first when it's further. The list stays there too, unless that's its end, where
+//   it follows again. The wheel stops the glide, whichever way you turn it (wheeled).
 // - Opening something in the conversation, such as a long message you sent (release),
 //   stops a glide and the following where you are, so the list doesn't pull what you
 //   opened away from you.
@@ -99,8 +103,9 @@ export class FollowEnd {
   // list or its content changes size. A message you sent carries data-turn-start, and
   // one that joins the conversation (messages) brings you back to the end. live says
   // whether Claude is working on a reply. The list's own scroll, wheel, touch, key and
-  // pointer handlers call the returned scrolled, scrollEnded, pause and release, the
-  // minimap pause and jumping, and the jump-to-latest button jumpToLatest.
+  // pointer handlers call the returned scrolled, scrollEnded, wheeled, pause and release,
+  // the minimap pause and jumping, the jump-to-latest button jumpToLatest, and the bar
+  // over the conversation goTo, jumpToLatest and pause (see PromptNavigation).
   static useFollowEnd(
     listRef: RefObject<HTMLElement | null>,
     contentRef: RefObject<HTMLElement | null>,
@@ -135,7 +140,7 @@ export class FollowEnd {
 
   // How far below the top of the scrolling list a message you sent parks, in px: where
   // your latest one sits at the end, and where pressing a turn's tick in the minimap puts
-  // that turn's message (see Minimap).
+  // that turn's message (see Minimap), as going to one does (goTo).
   static promptInset(list: HTMLElement) {
     return Math.max(FollowEnd.PROMPT_INSET_MIN_PX, Math.round(list.clientHeight * FollowEnd.PROMPT_INSET_SHARE));
   }
@@ -181,6 +186,14 @@ export class FollowEnd {
     this.intentAt = performance.now();
   };
 
+  // You turned the wheel over the list, by deltaY. Up, that could take you from the end
+  // (see pause). Down, it can only stop a glide to a message you asked for.
+  wheeled(deltaY: number) {
+    if (deltaY < 0) return this.pause();
+    const list = this.getList();
+    if (list && !this.following) this.stopGlide(list);
+  }
+
   // You're about to jump to a turn, by pressing its tick in the minimap: as pause, but
   // the scroll that follows is no nudge, so the list stays where the jump takes it.
   readonly jumping = () => {
@@ -188,6 +201,21 @@ export class FollowEnd {
     this.intentAt = 0;
     this.clearRelatch();
   };
+
+  // To a message you sent, whose top is at top in what the list scrolls, or as near its
+  // place as the list goes. Going down to one that parks at the end is going to the end.
+  goTo(top: number) {
+    const list = this.getList();
+    if (!list) return;
+    const end = FollowEnd.endOf(list);
+    const place = Math.min(end, Math.max(0, top - FollowEnd.promptInset(list)));
+    const from = this.headedFor();
+    if (place > from && end - place < FollowEnd.AWAY_PX) return this.jumpToLatest();
+    this.jumping();
+    this.setFollowing(false);
+    if (FollowEnd.atOnce()) return this.jump(list, place);
+    this.glideLastScreen(list, place, from);
+  }
 
   // You took over without scrolling, by opening something in the conversation: stop
   // following where you are. Scrolling back to the end starts it again.
@@ -212,6 +240,19 @@ export class FollowEnd {
   };
 
   readonly isFollowing = () => this.following;
+
+  // How far down the list is scrolled, or while it glides, will be once it lands.
+  headedFor() {
+    if (this.gliding() && this.sentTo !== null) return this.sentTo;
+    return this.getList()?.scrollTop ?? 0;
+  }
+
+  // Whether the list is at its end, or will be once it lands: it follows the end, or has
+  // nowhere further down to go.
+  atEnd() {
+    const list = this.getList();
+    return this.following || !list || FollowEnd.endOf(list) - this.headedFor() < FollowEnd.OURS_PX;
+  }
 
   // Follows the sizes of the list and its content until the returned function is called.
   // The first size it sees counts as a resize of the list, so it lands at once.
@@ -272,11 +313,18 @@ export class FollowEnd {
     );
   }
 
-  // Whether a glide under way has landed: the list is where it was going, or at its end.
+  // Whether the last glide goes up, to a message you asked for. One to the end goes down.
+  private glidesUp() {
+    return this.glideFrom !== null && this.sentTo !== null && this.sentTo < this.glideFrom;
+  }
+
+  // Whether a glide under way has landed: the list is where it was going, or at its end,
+  // unless the glide goes up, as it can start there.
   private glideLanded(list: HTMLElement) {
     if (this.glideFrom === null) return false;
     const top = list.scrollTop;
-    return (this.sentTo !== null && Math.abs(top - this.sentTo) < FollowEnd.OURS_PX) || FollowEnd.endOf(list) - top < FollowEnd.OURS_PX;
+    if (this.sentTo !== null && Math.abs(top - this.sentTo) < FollowEnd.OURS_PX) return true;
+    return !this.glidesUp() && FollowEnd.endOf(list) - top < FollowEnd.OURS_PX;
   }
 
   // Whether the list went up since the last scroll event, now that one has landed at top.
@@ -354,6 +402,16 @@ export class FollowEnd {
     list.scrollTo({ top, behavior: 'smooth' });
   }
 
+  // Glides to top, cutting to a screen short of it first when it's further than that. from
+  // is where the list was, or was gliding to, until now: when it turns round, the browser
+  // can still report it a little further that way, which is the old glide's doing too.
+  private glideLastScreen(list: HTMLElement, top: number, from: number) {
+    const distance = top - list.scrollTop;
+    if (Math.abs(distance) > list.clientHeight) this.jump(list, top - Math.sign(distance) * list.clientHeight);
+    this.glide(list, top);
+    this.glideFrom = distance < 0 ? Math.max(list.scrollTop, from) : Math.min(list.scrollTop, from);
+  }
+
   // Stops a glide where it is. The browser doesn't: your wheel or touch during a smooth
   // scroll is overridden by it, so this runs as soon as you start to scroll. Two
   // writes, because the browser can skip a write to where it already is instead of
@@ -371,6 +429,8 @@ export class FollowEnd {
   private toEnd(afterSend: boolean) {
     const list = this.getList();
     if (!list) return;
+    const from = this.headedFor();
+    if (this.glidesUp()) this.stopGlide(list);
     this.sizeSpacer(list);
     const end = FollowEnd.endOf(list);
     if (FollowEnd.atOnce()) return this.jump(list, end);
@@ -381,12 +441,9 @@ export class FollowEnd {
       return;
     }
     const distance = end - list.scrollTop;
-    if (distance <= FollowEnd.AT_ONCE_PX) return this.jump(list, end);
-    if (distance > list.clientHeight) {
-      if (!afterSend) return this.jump(list, end);
-      this.jump(list, end - list.clientHeight);
-    }
-    this.glide(list, end);
+    const far = distance > list.clientHeight;
+    if (distance <= FollowEnd.AT_ONCE_PX || (far && !afterSend)) return this.jump(list, end);
+    this.glideLastScreen(list, end, from);
   }
 
   private follow() {
