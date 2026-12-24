@@ -1,0 +1,62 @@
+# Asks GitHub for a Mac again when it had none for the end-to-end tests (e2e.yml). GitHub
+# gives up on a job that no machine has taken after about 15 minutes, which happens often
+# when it's short of Macs, and the run then counts as failed even if every test passed. As
+# the user asked, only that is tried again: never tests that failed, nor a run that was
+# stopped.
+name: mac-shortage-retry
+
+on:
+  # When a run of the tests ends, on any branch. GitHub takes this file from main whatever
+  # the branch, so a change to it counts only once it's merged.
+  workflow_run:
+    workflows: [e2e]
+    types: [completed]
+
+# Enough to read why GitHub ended the Mac's job, and to start it again.
+permissions:
+  checks: read
+  actions: write
+
+jobs:
+  retry:
+    # A run that was stopped, by a newer one or by someone, ends as cancelled, not failed.
+    # Ten tries in all take about two and a half hours, and the longest that GitHub had no
+    # Mac for us in December 2026 was two.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Ask for a Mac again if none came
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          mac=$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" and (.labels | any(startswith("macos")))) | .id')
+          if [ -z "$mac" ]; then
+            echo "The run didn't fail for want of a Mac."
+            exit
+          fi
+
+          # GitHub's own reason, which it writes on the job.
+          reason=$(gh api "repos/$GH_REPO/check-runs/$mac/annotations" --jq '.[].message')
+          echo "$reason"
+          if [[ "$reason" != *"not acquired by Runner"* ]]; then
+            echo "The Mac's job ended for another reason."
+            exit
+          fi
+
+          # Starting an older run again would stop the newer one on its branch, and someone
+          # may have started this one again already.
+          newest=$(gh run list --workflow e2e.yml --branch "$BRANCH" --limit 1 \
+            --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"')
+          if [ "$newest" != "$RUN $ATTEMPT" ]; then
+            echo "The branch has a newer run than this one, or this one has been started again."
+            exit
+          fi
+
+          # Only the Mac's job, and badge after it, so what the other systems found stands.
+          gh run rerun --job "$mac"

@@ -2,7 +2,7 @@ import { Folder, Trash } from '@mynaui/icons-react';
 import { SidePanel, SidePanelSection } from '@/components/common/SidePanel';
 import type { Skill } from '@/lib/bridge';
 import { UnavailableRemoveButton } from '@/components/skills-page/components/UnavailableRemoveButton';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 
 // Where the panel's width is remembered between runs.
 const WIDTH_KEY = 'skill-details-width';

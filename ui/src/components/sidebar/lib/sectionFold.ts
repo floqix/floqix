@@ -1,14 +1,13 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 // The sidebar's sections that fold their lists away under their headings.
-type Section = 'sessions' | 'projects' | 'tasks';
+type Section = 'sessions' | 'projects';
 
-// Whether one of the sidebar's sections, Sessions, Projects or Tasks, shows its list under
-// its heading or has folded it away (see SectionHeading). Folding it or bringing it back
-// from the heading is remembered between runs, in the page's localStorage. It also opens
-// by itself to show something new in it, which isn't remembered: one of its rows selected
-// while it's folded, such as a new session or task, or something added to it, such as a
-// project.
+// Whether one of the sidebar's sections, Sessions or Projects, shows its list under its
+// heading or has folded it away (see SectionHeading). Folding it or bringing it back from
+// the heading is remembered between runs, in the page's localStorage. It also opens by
+// itself to show something new in it, which isn't remembered: one of its rows selected
+// while it's folded, such as a new session, or something added to it, such as a project.
 //
 // One SectionFold folds one section, made by useSectionFold for the section that calls it.
 export class SectionFold {
@@ -16,7 +15,6 @@ export class SectionFold {
   private static readonly KEYS: Record<Section, string> = {
     sessions: 'sidebar-sessions-open',
     projects: 'sidebar-projects-open',
-    tasks: 'sidebar-tasks-open',
   };
 
   private readonly section: Section;
@@ -34,8 +32,8 @@ export class SectionFold {
 
   // The fold of section, for the section that calls it, made once for it, folded or not
   // as it was left when the app last closed, which draws the section again each time it
-  // folds or opens. It opens when one of its rows, its sessions or tasks (rows, by their
-  // numbers), is selected (selectedId) while it's folded.
+  // folds or opens. It opens when one of its rows, its sessions (rows, by their numbers),
+  // is selected (selectedId) while it's folded.
   static useSectionFold(section: Section, rows: { id: number }[], selectedId: number | null) {
     const made = useRef<SectionFold | null>(null);
     made.current ??= new SectionFold(section, selectedId);

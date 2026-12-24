@@ -1,10 +1,12 @@
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 
-// The Skills page's buttons, at the size for a page rather than a popup: 28px tall, 10px
-// in at the sides, 12px text, as the Performance page's Clear is. Tailwind only finds
-// class names written out in full, so keep them whole.
+// The buttons of a page in the chat's place, such as the Skills page's and the Tasks
+// page's, at the size for a page rather than a popup: 28px tall, 10px in at the sides,
+// 12px text, as the Performance page's Clear is. Tailwind only finds class names written
+// out in full, so keep them whole.
 export class PageButtons {
-  // The page's one main action, Add skills: near-black with near-white text.
+  // The page's one main action, such as Add skills or New task: near-black with
+  // near-white text.
   static readonly PRIMARY_SM = DIALOG_BUTTONS_SMALL.primary;
 
   // A second action, such as Show in folder: light grey with black text.

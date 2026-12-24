@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { Dialog, DialogClose, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { RadioItem } from '@/components/common/RadioItem';
-import { PageButtons } from '@/components/skills-page/pageButtons';
+import { PageButtons } from '@/components/common/lib/pageButtons';
 import type { FoundSkill, Skill, SkillSearch } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { FolderSearch } from './lib/folderSearch';

@@ -1,7 +1,6 @@
-import type { SavedTab } from '../bridge.ts';
+import type { SavedTab, SavedTask } from '../bridge.ts';
 import type { Project } from './Project.ts';
 import type { Host } from './Host.ts';
-import type { Task } from './Task.ts';
 
 // The tabs, projects, hosts and tasks as Sessions saves them, with the number of the tab
 // selected and the numbers the next new tab, project, host and task get. Sessions saved
@@ -15,6 +14,6 @@ export interface SavedTabs {
   nextProjectId: number;
   hosts?: Host[];
   nextHostId?: number;
-  tasks?: Task[];
+  tasks?: SavedTask[];
   nextTaskId?: number;
 }
