@@ -42,6 +42,7 @@ A test makes its folders and starts the app in them (`AppFolders.make(t).startAp
 
 - Script claude's turns with `Turn` (`lib/turn.ts`), such as `new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1', '…').reply('…').lines`: each step comes a set time after the one before, so the chat's times, such as "Worked for 2s", are the same in every run.
 - Wait for what the test does before its screenshot, rather than for a time: a screenshot waits only for the page to stop changing, which it also does between two steps of a turn.
+- Don't count on a click coming in the moment between Claude's reply and the end of its turn, which is less than a second: a click waits for the page to draw, which can take a few tenths of a second on GitHub's macOS runners. What a test does while Claude works, such as leaving the session, goes right after the message is sent, or into a turn with a `wait()`.
 - Mask what changes from one run to the next (see "Screenshots that hold still"), and run the test a few times to see that its screenshot doesn't.
 
 The classes in `lib/` that the tests use have tests of their own beside them, such as `lib/png/pngRows.test.ts`, for what the app's tests can't show: the screenshot's test decodes the reference screenshot and the new one with the same code, so it can't tell a PNG read wrongly in both. They don't start the app, and `npm test` runs them too.

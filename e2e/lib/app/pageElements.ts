@@ -155,11 +155,18 @@ export class PageElements {
   }
 
   // Where what target points at is, as locate says it, once the page has drawn another
-  // frame. What's animated moves only as a frame is drawn, and where few are, as on
-  // GitHub's macOS runners, it would otherwise seem still between two of them.
-  private async locateInNewFrame(target: Target, options?: { scroll?: boolean }) {
-    await this.page.evaluate(PageElements.FRAME_DRAWN);
-    return this.locate(target, options);
+  // frame since the last look of this kind. What's animated moves only as a frame is drawn,
+  // and where few are, as on GitHub's macOS runners, it would otherwise seem still between
+  // two of them. Each look asks the page for the frame that the next one waits for, which
+  // is mostly drawn by then, so only a page that draws slowly makes the next one later.
+  private async locateInNewFrame(target: Target, { scroll = false }: { scroll?: boolean } = {}) {
+    const look = `(window.e2eFrameDrawn ?? Promise.resolve()).then(() => {
+      const found = ${PageElements.pageFind(target, scroll, false)};
+      window.e2eFrameDrawn = ${PageElements.FRAME_DRAWN};
+      return found;
+    })`;
+    // As PAGE_FIND answers when it isn't counting.
+    return (await this.page.evaluate(look)) as FoundElement | null;
   }
 
   // Whether two finds of an element, or of none (null), have it in the same place.
