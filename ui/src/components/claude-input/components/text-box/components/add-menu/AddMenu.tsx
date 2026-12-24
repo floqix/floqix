@@ -27,10 +27,10 @@ import { SkillLibrary } from './lib/skillLibrary';
 // The menu sits on the text box, 6px above its top edge, as wide as it and lined up
 // with its left edge, whatever width the window takes while it's open (see
 // MenuPlacement): a white panel with 10px corners, a faint edge and a soft shadow, 4px of
-// padding and 1px between rows, headed "Add" in 10px widely spaced grey. It grows in from 98% and fades in over 150ms, and fades out over
-// 100ms. Up and Down move between rows, Enter or a click chooses one, and Escape or a
-// click outside closes it, as with any menu; in the list, Escape goes back to the rows
-// first (see SkillList).
+// padding and 1px between rows, headed "Add" in 10px widely spaced grey. It grows in from
+// 98% and fades in over 150ms, and fades out over 100ms. Up and Down move between rows,
+// Enter or a click chooses one, and Escape or a click outside closes it, as with any menu;
+// in the list, Escape goes back to the rows first (see SkillList).
 interface AddMenuProps {
   folder: string | undefined;
   skills: string[];
