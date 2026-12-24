@@ -81,20 +81,21 @@ What's on the host, all of it the user's:
 - `~/.config/systemd/user/floqix.service` (`linux/floqix.service`) runs the server as a systemd service of the user's, from boot, as the command turned lingering on for them. So it runs whether they're logged in or not, and systemd starts it again if it stops.
 - Claude Code is the user's own, in `~/.local/bin` when the app installed it, with Anthropic's installer, which has it update itself.
 
-To take it all off a host but Claude Code: `systemctl --user disable --now floqix`, then `rm -rf ~/.floqix ~/.config/systemd/user/floqix.service`, and for the app's user, the command at the top of `site/host.sh`.
+To take it all off a host but Claude Code: `systemctl --user disable --now floqix`, then `rm -rf ~/.floqix ~/.config/systemd/user/floqix.service`, and for the app's user, the commands at the top of `site/host.sh`.
 
 How it differs from the container:
 
 - The server listens at `/run/user/<uid>/floqix.sock`, in a folder only that user can open.
 - A systemd service starts with almost none of the user's environment, so the server first asks their shell what a login sets, and takes that on (`LoginEnvironment`), for claude to find the same programs and variables as in their terminal. It asks once, as it starts, so a change to their startup files reaches Claude once `systemctl --user restart floqix` has run.
 - `~/.floqix/bin/floqix connect` joins the app to the server. The line that authorizes the app's key runs it (see `site/host.sh`), on every host set up so far, so it has to stay there and keep working.
-- The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
+- The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
 
 The scripts in `linux/`:
 
 - The app sends each as one command: `setup.sh`, which has what they share, then the script's variables, which are the app's own, never text someone typed, and then the script (see `HostFiles` in the app). `/bin/sh` runs it as the user, so keep them to POSIX sh. A checkout on Windows gives them Windows' line endings, which the app takes out as it sends them.
 - The app shows what a script prints as the output of its step. Two kinds of line it reads: `floqix$ <command>`, a command the script ran, and `floqix: <name> <value>`, a value for the app. A script that can't go on says why, and what to do about it, on the last line of its standard error, which the app shows as the reason the step failed.
 - Each can run again: it says `floqix: found`, and changes nothing, when what it installs is there already.
+- Each takes an SSH connection of its own, and some firewalls limit those, such as `ufw limit ssh`, which refuses the sixth within 30 seconds from one machine. The app then waits until the host accepts them again, saying so, but keep them few: a script that waits for something waits on the host, as `service.sh` does for the server to start, rather than have the app connect to ask. One that may wait for long, as `await-sign-in.sh` does, prints as it waits, which fails once the app has gone, so none is left running there.
 - None needs root, so none installs anything with the host's package manager. A tool that's missing, such as curl, stops the setup, which says which one to install.
 
 The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the script checks. It's a release of Node 24, the long-term support version, as nodejs.org's builds of 26, the container's, need `libatomic.so.1`, which Ubuntu and Debian don't install by default. To move to another release, change its version in `nodeRelease.main.ts`, in the app's `add-linux-host-step/lib/linux-setup/`, with the size and SHA-256 of `node-v<version>-linux-x64.tar.gz` and `-arm64.tar.gz`, from `https://nodejs.org/dist/v<version>/` and its `SHASUMS256.txt`.
@@ -127,7 +128,7 @@ echo <code> | sudo sh -c "$(cat host.sh)" floqix '<public key>'
 ```
 
 - To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to `dev`'s `~/.profile`: `claude auth status` takes any key.
-- Check a second distribution too, such as Fedora, as its packages and its `sshd` differ. No container can check SELinux, which Fedora enforces on a computer.
+- Check a second distribution too, such as Fedora, as its packages and its `sshd` differ. No container can check SELinux, which Fedora enforces on a machine.
 - `docker rm -f floqix-linux-host` removes it, and `docker image rm floqix-linux-host` its image.
 
 ## Working on the server
@@ -193,7 +194,7 @@ A host signs in once, with a sign-in of its own: this computer's is never copied
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
 - Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
 
-On a Linux host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise they run `claude auth login` in a terminal there, which Add a host asks for as its last step, and then checks with `claude auth status` until they have (`linux/sign-in.sh`).
+On a Linux host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise they run `claude auth login` in a terminal there, which Add a host asks for as its last step, and then waits until `claude auth status` says they have (`linux/sign-in.sh` and `linux/await-sign-in.sh`).
 
 ## Keep in mind
 

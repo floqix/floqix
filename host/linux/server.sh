@@ -3,8 +3,16 @@
 # files on standard input, as JSON: each file's text, by its path.
 umask 077
 cd ~/.floqix
+
+# Tells the app when the server that's running started before its files were installed, by
+# its socket, which it makes as it starts: it runs the old ones until it restarts.
+tell_outdated() {
+  if [ -n "$(find server/build -newer "$XDG_RUNTIME_DIR/floqix.sock" 2>/dev/null)" ]; then tell outdated; fi
+}
+
 if [ "$(cat server/build 2>/dev/null || true)" = "$build" ]; then
   tell found
+  tell_outdated
   exit
 fi
 
@@ -30,3 +38,4 @@ rm -rf server
 mv server.new server
 mkdir -p bin
 install -m 700 server/linux/floqix bin/floqix
+tell_outdated

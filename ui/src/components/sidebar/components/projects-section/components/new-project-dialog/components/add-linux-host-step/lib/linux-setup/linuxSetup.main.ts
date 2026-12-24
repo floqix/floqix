@@ -12,10 +12,12 @@
 // - service: the user's systemd runs the host server, now and at each boot, and the app
 //   connects to it, so the page can add the host;
 // - signin: Claude is signed in there, which only the user can do (see "Signing Claude in"
-//   in host/CLAUDE.md, at the repository's root), so it asks them to, and checks until they
+//   in host/CLAUDE.md, at the repository's root), so it asks them to, and waits until they
 //   have.
 // Everything it runs there, it runs through host, with the scripts in the host folder (see
-// HostFiles). A step that fails says why and stops the setup, until you try it again.
+// HostFiles). A step that fails says why and stops the setup, until you try it again. Some
+// firewalls limit how many connections one machine makes, so a step makes as few as it can,
+// and once the host accepts no more, waits until it does (see connecting).
 import timers from 'node:timers/promises';
 import type { LinuxSetupState, LinuxSetupStepId, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
@@ -34,10 +36,16 @@ type StepEnd = 'done' | 'found';
 
 export class LinuxSetup {
   // How long it waits before it tries the host's port again, asks again whether the host
-  // server has started, and checks again whether Claude is signed in, in ms.
+  // server has started, and goes back to waiting for the sign-in once it has lost the
+  // connection, in ms.
   private static readonly PROBE_MS = 2000;
   private static readonly SERVER_MS = 1000;
   private static readonly SIGN_IN_MS = 5000;
+
+  // How long it waits once the host accepts no more connections, in ms: ufw's limit, the
+  // most common, refuses the sixth within 30 seconds, and ends once none has come for that
+  // long.
+  private static readonly LIMIT_MS = 31_000;
 
   // How long the host server has to start, in ms: longer than the user's shell has to print
   // its environment, which the server waits for first (see LoginEnvironment in host/src/).
@@ -54,11 +62,11 @@ export class LinuxSetup {
   private readonly stopping = new AbortController();
   // What the steps so far found, for those after them: the line that says how to reach the
   // host, the user the app's commands run as there, its architecture, and whether the host
-  // server's files are new there.
+  // server that's running there started before the files it's now installed with.
   private reach = '';
   private user = '';
   private arch: string | undefined;
-  private serverIsNew = false;
+  private serverIsOutdated = false;
   // What the page adds the host with, once the app can run Claude there.
   private ready: LinuxSetupState['host'] = null;
 
@@ -178,9 +186,9 @@ export class LinuxSetup {
   }
 
   private async installServer(): Promise<StepEnd> {
-    const end = LinuxSetup.endOf(await this.runScript(this.files.serverScript()));
-    this.serverIsNew = end === 'done';
-    return end;
+    const output = await this.runScript(this.files.serverScript());
+    this.serverIsOutdated = output.told('outdated') !== undefined;
+    return LinuxSetup.endOf(output);
   }
 
   private async installClaude(): Promise<StepEnd> {
@@ -188,21 +196,22 @@ export class LinuxSetup {
   }
 
   // Has the user's systemd run the host server, and waits until it responds. One that's
-  // running already stays as it is, unless its files are new, when it restarts with them,
-  // except while a claude runs on it, which the restart would stop.
+  // running already stays as it is, unless it started before its files were installed, when
+  // it restarts with them, except while a claude runs on it, which the restart would stop.
   private async startServer(): Promise<StepEnd> {
-    const claudes = await this.host.runningClaudes();
-    const restarts = claudes === null || (this.serverIsNew && claudes === 0);
+    const claudes = await this.connecting(() => this.host.runningClaudes());
+    const restarts = claudes === null || (this.serverIsOutdated && claudes === 0);
+    const deadline = Date.now() + LinuxSetup.START_MS;
     await this.runScript(this.files.script('service', { action: restarts ? 'restart' : 'start' }));
-    if (restarts) await this.waitForServer();
+    if (restarts) await this.waitForServer(deadline);
     this.ready = { reach: this.reach, user: this.user };
     return 'done';
   }
 
-  // Resolves once the host server responds, or fails with the end of its log when it doesn't.
-  private async waitForServer() {
-    const deadline = Date.now() + LinuxSetup.START_MS;
-    while ((await this.host.runningClaudes()) === null) {
+  // Resolves once the host server responds, or once it hasn't by deadline, fails with the end
+  // of its log.
+  private async waitForServer(deadline: number) {
+    while ((await this.connecting(() => this.host.runningClaudes())) === null) {
       if (Date.now() >= deadline) {
         await this.runScript(this.files.script('log'));
         throw new SetupFailure(`The host server started on ${this.request.address}, but doesn't respond.`);
@@ -212,22 +221,22 @@ export class LinuxSetup {
   }
 
   // Checks whether Claude is signed in there, and when it isn't, asks the user to sign in,
-  // and checks until they have.
+  // as the user it runs as there, and waits until they have.
   private async signIn(): Promise<StepEnd> {
     const output = await this.runScript(this.files.script('sign-in'));
     if (output.told('signed-in') !== undefined) return 'found';
+    this.progress.say({ found: this.user });
     this.progress.needs(`${output.told('local-bin') === undefined ? '' : '~/.local/bin/'}claude auth login`);
-    do await this.wait(LinuxSetup.SIGN_IN_MS);
-    while (!(await this.isSignedIn()));
+    while (!(await this.hasSignedIn())) await this.wait(LinuxSetup.SIGN_IN_MS);
     return 'done';
   }
 
-  // Whether Claude is signed in there now. A lost connection says nothing of that, so the
-  // setup keeps checking.
-  private async isSignedIn() {
+  // Waits, on the host, until Claude is signed in there, and resolves with whether it is: a
+  // lost connection says nothing of that.
+  private async hasSignedIn() {
     const output = new ScriptOutput();
     try {
-      await this.host.run(this.files.script('sign-in'), output, this.stopping.signal);
+      await this.connecting(() => this.host.run(this.files.script('await-sign-in'), output, this.stopping.signal));
     } catch {
       return false;
     }
@@ -236,10 +245,27 @@ export class LinuxSetup {
 
   // Runs script on the host, showing what it prints as the step's output, and resolves with
   // that once it has ended.
-  private async runScript(script: SetupScript) {
-    const output = new ScriptOutput(this.progress);
-    await this.host.run(script, output, this.stopping.signal);
-    return output;
+  private runScript(script: SetupScript) {
+    return this.connecting(async () => {
+      const output = new ScriptOutput(this.progress);
+      await this.host.run(script, output, this.stopping.signal);
+      return output;
+    });
+  }
+
+  // What connect resolves with, which connects to the host. The host has accepted
+  // connections from the app by then, so when it refuses this one, the app waits as long as a
+  // firewall that limits them would have it, saying so, and tries once more.
+  private async connecting<Result>(connect: () => Promise<Result>): Promise<Result> {
+    try {
+      return await connect();
+    } catch (error) {
+      if (!(error instanceof SetupFailure && error.couldNotConnect)) throw error;
+    }
+    this.progress.waitFor(`${this.request.address} accepts no more connections for now, as a firewall that limits them does. Trying again in 30 seconds.`);
+    await this.wait(LinuxSetup.LIMIT_MS);
+    this.progress.goOn();
+    return connect();
   }
 
   // Resolves in ms, or rejects at once when the setup is stopped. It calls the timer on its

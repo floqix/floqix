@@ -25,10 +25,8 @@ export class MockHost implements SetupHost {
   private static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockHostKeyOfALinuxHostWithMockHosts';
 
   private readonly request: PairingRequest;
-  // Whether its host server runs, and when the setup first asked whether Claude is signed in,
-  // as performance.now() had it.
+  // Whether its host server runs.
   private serverRuns = false;
-  private signInAsked: number | undefined;
 
   // The host at request's address and port, where the app's command has run with its code.
   constructor(request: PairingRequest) {
@@ -41,6 +39,7 @@ export class MockHost implements SetupHost {
   }
 
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {
+    if (script.name === 'await-sign-in') await sleep(MockHost.SIGN_IN_MS, undefined, { signal });
     for (const line of this.printedBy(script)) {
       await sleep(MockHost.LINE_MS, undefined, { signal });
       // curl prints its progress bar to standard error.
@@ -90,13 +89,9 @@ export class MockHost implements SetupHost {
       case 'log':
         return [];
       case 'sign-in':
-        return ['floqix$ claude auth status', ...(this.isSignedIn() ? ['floqix: signed-in'] : []), 'floqix: local-bin'];
+        return ['floqix$ claude auth status', 'floqix: local-bin'];
+      case 'await-sign-in':
+        return ['floqix: signed-in'];
     }
-  }
-
-  // Whether you've signed in to Claude there: a while after the setup first asked.
-  private isSignedIn() {
-    this.signInAsked ??= performance.now();
-    return performance.now() - this.signInAsked >= MockHost.SIGN_IN_MS;
   }
 }

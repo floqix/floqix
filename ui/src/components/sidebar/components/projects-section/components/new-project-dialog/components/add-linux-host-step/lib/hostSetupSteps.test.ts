@@ -69,6 +69,29 @@ test('a host that has kept the app waiting for only a moment says nothing is wro
   assert.equal(detail, 'Connecting on port 22');
 });
 
+test('a step that something keeps from going on says what, in place of what it does', () => {
+  // Given
+  const problem = 'build-box accepts no more connections for now.';
+  const steps = [step('service', { state: 'running' }), step('service', { state: 'running', problem })];
+
+  // When
+  const details = steps.map((each) => HostSetupSteps.detail(each, HOST));
+
+  // Then
+  assert.deepEqual(details, ['As a systemd service', problem]);
+});
+
+test('signing in to Claude says which user on the host to do it as', () => {
+  // Given
+  const signIn = step('signin', { state: 'needs', found: 'dev', command: 'claude auth login' });
+
+  // When
+  const detail = HostSetupSteps.detail(signIn, HOST);
+
+  // Then
+  assert.equal(detail, "Run this command there as dev, and follow its sign-in. The setup continues by itself once you're signed in.");
+});
+
 test("the command that authorizes the app is shown again while the host keeps the app waiting, and when it couldn't be verified", () => {
   // Given
   const steps = [

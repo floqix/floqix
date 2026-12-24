@@ -20,6 +20,8 @@ export interface SetupHost {
   // and gives the line that says how to reach the host (see HostLine).
   trustHostKey(): Promise<string>;
   // How many claude processes run on the host server there, or null when it doesn't respond,
-  // as when it isn't running, or speaks another version of the app's protocol.
+  // as when it isn't running, or speaks another version of the app's protocol. It rejects with
+  // a SetupFailure when the app couldn't connect to the host to ask, which says nothing of
+  // the server.
   runningClaudes(): Promise<number | null>;
 }

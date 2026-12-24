@@ -9,6 +9,7 @@ import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { LinuxSetupState, LinuxSetupStepId, LinuxSetupStepState } from '../../../../../../../../../../lib/bridge.ts';
 import { HostFiles } from '../hostFiles.main.ts';
+import { SetupFailure } from '../setupFailure.main.ts';
 import { LinuxSetup } from './linuxSetup.main.ts';
 import { ScriptedHost } from './scriptedHost.main.ts';
 
@@ -210,9 +211,40 @@ test('Try again runs the step that failed again, and goes on from it', async (t)
   assert.deepEqual(host.asked, ['claude', 'service', 'sign-in']);
 });
 
+test('a host that accepts no more connections is tried again half a minute later, saying so in the meantime', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.prints.node = ['refused', 'floqix$ curl node\n'];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  const expected = [
+    { kind: 'error', text: 'build-box accepts no more connections for now, as a firewall that limits them does. Trying again in 30 seconds.' },
+    { kind: 'command', text: 'curl node' },
+  ];
+  assert.deepEqual(testSetup.step('node').output, expected);
+});
+
+test('a host that still accepts no connections half a minute later stops the setup', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.prints.node = ['refused'];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  assert.equal(testSetup.step('node').problem, 'The host refused the connection.');
+});
+
 test('a host server whose files are new restarts when no claude runs on it', async (t) => {
   // Given
   const host = new ScriptedHost();
+  host.prints.server = ['Wrote 2 files\nfloqix: outdated\n'];
   host.claudes = [0];
   const testSetup = new TestSetup(t, host);
 
@@ -223,9 +255,38 @@ test('a host server whose files are new restarts when no claude runs on it', asy
   assert.match(host.scripts.find((script) => script.name === 'service')?.command ?? '', /action='restart'/);
 });
 
+test('a host server that started before its files were installed restarts, though an earlier setup installed them', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.prints.server = ['floqix: found\nfloqix: outdated\n'];
+  host.claudes = [0];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  assert.match(host.scripts.find((script) => script.name === 'service')?.command ?? '', /action='restart'/);
+});
+
+test('a host server that runs the files it was installed with keeps running', async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.prints.server = ['floqix: found\n'];
+  host.claudes = [0];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  assert.match(host.scripts.find((script) => script.name === 'service')?.command ?? '', /action='start'/);
+});
+
 test('a host server that a claude runs on keeps running, though its files are new', async (t) => {
   // Given
   const host = new ScriptedHost();
+  host.prints.server = ['Wrote 2 files\nfloqix: outdated\n'];
   host.claudes = [1];
   const testSetup = new TestSetup(t, host);
 
@@ -234,6 +295,19 @@ test('a host server that a claude runs on keeps running, though its files are ne
 
   // Then
   assert.match(host.scripts.find((script) => script.name === 'service')?.command ?? '', /action='start'/);
+});
+
+test("a connection lost while the app asks what runs on the host server stops the setup, and leaves the server as it is", async (t) => {
+  // Given
+  const host = new ScriptedHost();
+  host.claudes = [new SetupFailure('The connection was lost.')];
+  const testSetup = new TestSetup(t, host);
+
+  // When
+  await testSetup.run();
+
+  // Then
+  assert.deepEqual([testSetup.step('service').problem, host.asked.at(-1)], ['The connection was lost.', 'claude']);
 });
 
 test("a host server that doesn't respond within half a minute stops the setup, with the end of its log", async (t) => {
@@ -254,23 +328,26 @@ test("a host server that doesn't respond within half a minute stops the setup, w
   assert.deepEqual(testSetup.step('service').output, expected);
 });
 
-test("a host where Claude isn't signed in asks you to sign in there", async (t) => {
+test("a host where Claude isn't signed in asks you to sign in there, as the user it runs as", async (t) => {
   // Given
   const host = new ScriptedHost();
   host.prints['sign-in'] = ['floqix: local-bin\n'];
+  host.prints['await-sign-in'] = ['failed: The connection was lost.'];
   const testSetup = new TestSetup(t, host);
 
   // When
   await testSetup.runUntil('signin', 'needs');
 
   // Then
-  assert.equal(testSetup.step('signin').command, '~/.local/bin/claude auth login');
+  const { found, command } = testSetup.step('signin');
+  assert.deepEqual({ found, command }, { found: 'dev', command: '~/.local/bin/claude auth login' });
 });
 
-test('the setup continues by itself once Claude is signed in, though a check before then lost the connection', async (t) => {
+test('the setup continues by itself once Claude is signed in, though it lost the connection as it waited for that', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.prints['sign-in'] = ['', '', 'failed: The connection was lost.', 'floqix: signed-in\n'];
+  host.prints['sign-in'] = [''];
+  host.prints['await-sign-in'] = ['failed: The connection was lost.', 'floqix: signed-in\n'];
   const testSetup = new TestSetup(t, host);
 
   // When

@@ -64,6 +64,11 @@ export class SetupProgress implements ScriptListener {
     this.onLine({ kind: 'error', text: why });
   }
 
+  // What kept the step under way from going on (see waitFor) no longer does.
+  goOn() {
+    this.set({ ...this.step(), problem: null });
+  }
+
   // The step under way waits on the user, for them to run command on the host.
   needs(command: string) {
     this.set({ ...this.step(), state: 'needs', command });

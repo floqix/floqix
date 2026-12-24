@@ -127,7 +127,7 @@ export class HostSetupSteps {
         running: { title: 'Checking whether Claude is signed in', detail: '' },
         needs: {
           title: `Sign in to Claude on ${host.address}`,
-          detail: "Run this command there, and follow its sign-in. The setup continues by itself once you're signed in.",
+          detail: `Run this command there as ${step.found}, and follow its sign-in. The setup continues by itself once you're signed in.`,
         },
         done: { title: 'Signed in to Claude', detail: '' },
         found: { title: 'Already signed in to Claude', detail: '' },
@@ -154,9 +154,11 @@ export class HostSetupSteps {
     return HostSetupSteps.words(step, host).title;
   }
 
-  // The line under a step's, or beside it: what it found, did or is doing, or what went
-  // wrong; empty when there's nothing to say.
+  // The line under a step's, or beside it: what it found, did or is doing, what keeps it from
+  // going on, or what went wrong; empty when there's nothing to say. Reaching the host says
+  // what keeps it in its own words, once it has waited a while.
   static detail(step: SetupStep, host: LinuxHost) {
+    if (step.state === 'running' && step.id !== 'reach' && step.problem !== null) return step.problem;
     return HostSetupSteps.words(step, host).detail;
   }
 

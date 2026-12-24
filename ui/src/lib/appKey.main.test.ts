@@ -143,6 +143,18 @@ test("hands ssh the app's key and nothing of the user's, trusting only the pinne
   assert.deepEqual(args, expected);
 });
 
+test('has ssh trust only the host keys in the known_hosts file it is given', () => {
+  // Given
+  const knownHosts = '/home/me/known_hosts.setup';
+
+  // When
+  const args = Ssh.args('/home/me', 'ubuntu', '203.0.113.7', 22, knownHosts);
+
+  // Then
+  const trust = args.filter((arg) => /^(StrictHostKeyChecking|UserKnownHostsFile|GlobalKnownHostsFile)=/.test(arg));
+  assert.deepEqual(trust, ['StrictHostKeyChecking=yes', `UserKnownHostsFile="${knownHosts}"`, `GlobalKnownHostsFile="${knownHosts}"`]);
+});
+
 test('doubles a % in a path, which ssh would read as a token', () => {
   // Given
   const folder = '/home/a%d';

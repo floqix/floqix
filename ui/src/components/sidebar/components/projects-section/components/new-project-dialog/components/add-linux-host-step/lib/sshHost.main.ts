@@ -7,7 +7,10 @@
 //
 // Until the setup has verified the host by its pairing code, the app can't tell whose host
 // key it was presented with, so it accepts any, and runs only what reads the code. From then
-// on it trusts that host key, and no other, for the host (trustHostKey).
+// on it trusts that host key, and no other, for the host (trustHostKey). Each connection it
+// makes has a known_hosts file of its own, as the app's own may get the host's old key back
+// meanwhile: the app keeps trying to connect to a host it has already as it reached it
+// before, though the host has a new key since it was installed again (see HostReach).
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import { once } from 'node:events';
@@ -39,6 +42,9 @@ export class SshHost implements SetupHost {
   // Otherwise its exit code is the script's.
   private static readonly SSH_FAILED = 255;
 
+  // What ssh says when the host accepted no connection from it, before why.
+  private static readonly NO_CONNECTION = /^ssh: connect to host /;
+
   private readonly request: PairingRequest;
   private readonly folder: string;
   // The host key that the host presented as the app last connected, such as "ssh-ed25519
@@ -69,15 +75,12 @@ export class SshHost implements SetupHost {
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {
     signal.throwIfAborted();
     const { address, port } = this.request;
-    const presentedKeys = path.join(AppKey.folderIn(this.folder), `known_hosts.setup-${crypto.randomUUID()}`);
-    const ssh = Ssh.run(this.folder, this.trustsHostKey ? undefined : presentedKeys, SshHost.USER, address, port, script.command);
-    try {
+    await this.withKnownHosts(async (knownHosts) => {
+      const ssh = Ssh.run(this.folder, knownHosts, !this.trustsHostKey, SshHost.USER, address, port, script.command);
       const code = await SshHost.exitCode(ssh, script.input, output, signal);
       if (code !== 0) throw this.failureOf(code, output.lastError());
-      if (!this.trustsHostKey) this.hostKey = await SshHost.hostKeyIn(presentedKeys);
-    } finally {
-      await fs.promises.rm(presentedKeys, { force: true });
-    }
+      if (!this.trustsHostKey) this.hostKey = await SshHost.hostKeyIn(knownHosts);
+    });
   }
 
   isHostKeyTrusted() {
@@ -90,16 +93,36 @@ export class SshHost implements SetupHost {
     return HostLine.lineOf(this.target());
   }
 
-  async runningClaudes() {
-    const ssh = Ssh.connect(this.folder, SshHost.USER, this.request.address, this.request.port);
-    // When it can't start, its output closes too, which ends the connection.
-    ssh.on('error', () => {});
+  runningClaudes() {
+    const { address, port } = this.request;
+    return this.withKnownHosts(async (knownHosts) => {
+      const ssh = Ssh.connect(this.folder, SshHost.USER, address, port, knownHosts);
+      // When it can't start, its output closes too, which ends the connection.
+      ssh.on('error', () => {});
+      const closed = once(ssh, 'close').then(
+        ([code]) => code,
+        () => null,
+      );
+      try {
+        const server = await HostServerConnection.open(ssh);
+        const { processes } = await server.request('list', {}).finally(() => server.close());
+        return processes.filter((each) => each.running).length;
+      } catch (error) {
+        if ((await closed) !== SshHost.SSH_FAILED) return null;
+        throw this.failureOf(SshHost.SSH_FAILED, error instanceof Error ? error.message : '');
+      }
+    });
+  }
+
+  // Runs connect with a known_hosts file for its one connection (see the top of this file),
+  // which has the host key the app trusts for the host, once it does, and is empty until then.
+  private async withKnownHosts<Result>(connect: (knownHosts: string) => Promise<Result>) {
+    const file = path.join(AppKey.folderIn(this.folder), `known_hosts.setup-${crypto.randomUUID()}`);
     try {
-      const server = await HostServerConnection.open(ssh);
-      const { processes } = await server.request('list', {}).finally(() => server.close());
-      return processes.filter((each) => each.running).length;
-    } catch {
-      return null;
+      if (this.trustsHostKey) await fs.promises.writeFile(file, `${HostLine.knownHostsLine(this.target())}\n`, { mode: 0o600 });
+      return await connect(file);
+    } finally {
+      await fs.promises.rm(file, { force: true });
     }
   }
 
@@ -110,12 +133,19 @@ export class SshHost implements SetupHost {
   }
 
   // Why a script failed, by the exit code ssh ended with, and the last line of its errors
-  // (said): ssh couldn't authenticate or connect, or the script said why itself.
+  // (said): ssh couldn't authenticate or connect, or the script said why itself. Until the app
+  // trusts the host, that may be anyone's, so what it says there isn't passed on as the app's
+  // own words, beside a command the user is asked to run.
   private failureOf(code: number | null, said: string) {
     const { address } = this.request;
-    if (code !== SshHost.SSH_FAILED) return new SetupFailure(said || `It failed with exit code ${code}.`);
-    if (/permission denied/i.test(said)) return new SetupFailure(`${address} refused the app's SSH key. Run this command there, then try again.`);
-    return new SetupFailure(`The SSH connection to ${address} failed${said ? `: ${said}` : '. Try again.'}`);
+    if (code !== SshHost.SSH_FAILED) {
+      if (!this.trustsHostKey) return new SetupFailure(`Couldn't read the pairing code on ${address}. Run this command there, then try again.`);
+      return new SetupFailure(said || `It failed with exit code ${code}.`);
+    }
+    if (/permission denied/i.test(said)) {
+      return new SetupFailure(`${address} refused the app's SSH key. Run this command there, then try again. If you have, the log of its SSH server says why it refused the key.`);
+    }
+    return new SetupFailure(`The SSH connection to ${address} failed${said ? `: ${said}` : '. Try again.'}`, SshHost.NO_CONNECTION.test(said));
   }
 
   // Sends ssh input, passes what it prints to output, and resolves with its exit code once it

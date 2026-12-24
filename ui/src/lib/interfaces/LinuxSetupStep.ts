@@ -13,7 +13,7 @@ export interface LinuxSetupStep {
   // The version it installed or found, such as Node.js's, or null until it knows.
   version: string | null;
   // What it found on the host, in a few words, such as its operating system and
-  // architecture: "Ubuntu 24.04 · x86-64".
+  // architecture, "Ubuntu 24.04 · x86-64", or the user to sign in to Claude as there.
   found: string | null;
   // Why it failed, in a sentence or two, once it has, or what it waits for, while it does.
   problem: string | null;

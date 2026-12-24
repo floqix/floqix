@@ -17,13 +17,14 @@ export class ScriptedHost implements SetupHost {
   // What the setup asked of it: a probe, a script, by its name, or trusting its host key.
   readonly asked: string[] = [];
   // What each probe finds, in turn, and how many claude processes run there each time the
-  // setup asks: the last one stands for every one after it.
+  // setup asks, or why it couldn't: the last one stands for every one after it.
   probes: ProbeResult[] = ['open'];
-  claudes: (number | null)[] = [null, 0];
+  claudes: (number | null | SetupFailure)[] = [null, 0];
   // Whether the app trusts its host key from an earlier setup.
   trusted = false;
   // What each script prints, by its name, each time it runs, in turn, the last one standing
-  // for every one after it. Text that ends in "failed: why" fails for that reason.
+  // for every one after it. Text that ends in "failed: why" fails for that reason, and
+  // "refused" stands for a connection the host refused.
   readonly prints: Record<ScriptName, string[]> = {
     pairing: [`floqix: code ${ScriptedHost.CODE}\nfloqix: user dev\n`],
     system: ['floqix: arch x64\nfloqix: os Ubuntu 24.04\n'],
@@ -33,6 +34,7 @@ export class ScriptedHost implements SetupHost {
     service: ['floqix$ systemctl --user restart floqix.service\n'],
     log: ['The end of the log\n'],
     'sign-in': ['floqix: signed-in\n'],
+    'await-sign-in': ['floqix: signed-in\n'],
   };
   // The scripts that ran, in order.
   readonly scripts: SetupScript[] = [];
@@ -46,7 +48,9 @@ export class ScriptedHost implements SetupHost {
     signal.throwIfAborted();
     this.asked.push(script.name);
     this.scripts.push(script);
-    const [printed = '', failure] = (ScriptedHost.next(this.prints[script.name]) ?? '').split('failed: ');
+    const text = ScriptedHost.next(this.prints[script.name]) ?? '';
+    if (text === 'refused') throw new SetupFailure('The host refused the connection.', true);
+    const [printed = '', failure] = text.split('failed: ');
     output.print(printed);
     output.end();
     if (failure !== undefined) throw new SetupFailure(failure);
@@ -62,7 +66,9 @@ export class ScriptedHost implements SetupHost {
   }
 
   async runningClaudes() {
-    return ScriptedHost.next(this.claudes) ?? null;
+    const claudes = ScriptedHost.next(this.claudes) ?? null;
+    if (claudes instanceof SetupFailure) throw claudes;
+    return claudes;
   }
 
   // The next of values, or the last again once it's the only one left.
