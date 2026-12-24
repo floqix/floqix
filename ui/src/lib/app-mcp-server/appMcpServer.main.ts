@@ -47,9 +47,10 @@ export class AppMcpServer {
   static readonly TOOLS: McpTool[] = [{ name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION }];
 
   // What the server tells the Claude of a session that works on a task, as claude starts:
-  // that it does, and to keep the task's status true. Which status the task is at isn't in
-  // it, as that changes.
-  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
+  // that it does, and to keep the task's status true, unless you ask otherwise (see "What
+  // the app tells Claude" in CLAUDE.md in the app's folder). Which status the task is at
+  // isn't in it, as that changes.
+  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so unless they ask otherwise, keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
