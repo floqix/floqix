@@ -51,7 +51,7 @@ export class MockDocker {
 
   async create(signal: AbortSignal) {
     await sleep(MockDocker.START_MS, undefined, { signal });
-    await MockHosts.reached(HostLine.LOCAL_MACHINE);
+    MockHosts.reached(HostLine.LOCAL_MACHINE);
   }
 
   // It's never asked for, as the mock's container is never stopped.
