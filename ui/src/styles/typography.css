@@ -51,7 +51,7 @@
      Usually muted, and font-mono with tabular-nums for numbers.
      In this repo:
      src/components/sidebar/components/session-list/components/sidebar-tab/components/MessageAge.tsx
-     (how long since you last sent a tab's agent a message, in the sans font
+     (how long since you last sent a message in a tab, in the sans font
      with tabular-nums) and
      src/components/claude-input/components/message-list/components/user-message/components/SentFiles.tsx
      (a sent file's type tag, and its size with tabular-nums),
@@ -134,10 +134,10 @@
      SkillRow.tsx (what a skill is for, under its name) and
      SkillDetails.tsx (a skill's folder and its other files, in font-mono), and
      src/components/common/dialog/ConfirmDialog.tsx (what kept it from happening, in
-     red), and in the New project popup, in
+     red), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
-     "In development" under Add a container or host while it's greyed out),
+     "In development" under Add a container or host while it's disabled),
      host-kind-list/components/ChoiceTile.tsx (each thing a kind of host means), and in its
      Add a container, in add-host-step/components/: NumberedStep.tsx (each step's number,
      semibold, with tabular-nums) and AddressFields.tsx (what the app found at the
@@ -176,7 +176,7 @@
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
      (what each permission mode does, under its name), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
-     (why a commit's menu can't open it on GitHub yet, under the rows it greys out), and
+     (why a commit's menu can't open it on GitHub yet, under the rows it disables), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/host-kind-list/components/ChoiceTile.tsx
      (what each kind of host is, under its name). */
   --text-caption-snug: 11px;
@@ -205,7 +205,7 @@
      - status pills, such as a session's state (semibold)
      - details in a tooltip, such as how much of the usage limit is used
      In this repo:
-     src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      (how much of the usage limit is used and when it resets, in its tooltip,
      with tabular-nums). */
   --text-detail: 11.5px;
@@ -247,18 +247,18 @@
      src/components/common/IconButton.tsx (its tooltip),
      src/components/sidebar/components/session-list/components/sidebar-tab/components/DeleteButton.tsx
      (its tooltip),
-     src/components/sidebar/components/session-list/components/sidebar-tab/components/MarkUnseenButton.tsx
+     src/components/sidebar/components/session-list/components/sidebar-tab/components/MarkUnreadButton.tsx
      (its tooltip),
      src/components/claude-input/components/chat-side-panel/components/SidePanelTabs.tsx
      (a tab's tooltip),
      src/components/claude-input/components/text-box/components/context-meter/ContextMeter.tsx
      (its tooltip, headed in font-medium, the counts in tabular-nums),
-     src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      (its tooltip, headed in font-medium),
      src/components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.tsx
      ("Show more" and "Show less"),
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
-     (which of your messages the strip over the conversation shows, such as
+     (which of your messages the bar over the conversation shows, such as
      "5 of 6", with tabular-nums),
      src/components/claude-input/components/text-box/components/queued-messages/QueuedMessages.tsx
      (the count of queued messages, in font-medium),
@@ -313,7 +313,7 @@
      in font-medium), and on the Skills page, in src/components/skills-page/:
      pageButtons.ts (its buttons, such as Add skills) and
      components/AddSkillsDialog.tsx (where a skill a search found is, what it's
-     for, and why it starts unchecked), and in the New project popup, in
+     for, and why it starts unchecked), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
      reach it) and, in its Add a container, in add-host-step/components/: StepLine.tsx
@@ -358,7 +358,7 @@
      src/components/claude-input/components/message-list/components/WriteStep.tsx
      (why a change failed, in red),
      src/components/claude-input/components/Diff.tsx
-     (the note under a diff cut short),
+     (the note under a truncated diff),
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (the start of the reply on a turn's card),
      src/components/claude-input/components/text-box/components/queued-messages/components/QueuedRow.tsx
@@ -419,8 +419,8 @@
      - small dialog titles, such as an artifact's name
      - the empty message inside a panel
      - the name on a card (font-medium)
-     - rows in a right-click or ⋯ menu, such as a session's
-     - the line under a confirmation popup's title (muted)
+     - rows in a right-click or ⋮ menu, such as a session's
+     - the line under a confirmation dialog's title (muted)
      Regular; medium for the name of a row or card.
      In this repo:
      src/components/claude-input/components/text-box/components/permission-mode-picker/PermissionModePicker.tsx
@@ -430,11 +430,11 @@
      src/components/claude-input/components/text-box/components/add-menu/components/FilesItem.tsx
      (the add menu's Files row),
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
-     (your last message, in the strip over the conversation),
+     (your last message, in the bar over the conversation),
      src/components/common/menuStyles.ts
-     (the rows of a tab's right-click menu and of a project's ⋯ menu),
+     (the rows of a session's right-click menu and of a project's ⋮ menu),
      src/components/common/dialog/Dialog.tsx
-     (the line under a popup's title),
+     (the line under a dialog's title),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold) and, beside it,
      components/MachineList.tsx (the name of each place a project's sessions can run,
@@ -462,7 +462,7 @@
      under its title, and what it says with no skills, or none that match),
      components/SkillRow.tsx (a skill's name, medium), components/ToolbarSearch.tsx
      (what you type into its search) and components/AddSkillsDialog.tsx (what the
-     popup says while it searches, and when it found nothing), and
+     dialog says while it searches, and when it found nothing), and
      src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
      says when a newer version of the app is out, and its What's new), and
      src/components/settings-page/components/: updates-tab/UpdatesTab.tsx (what
@@ -498,10 +498,10 @@
      - buttons, such as a dialog's Cancel and Delete, and suggestion chips
      - what you type in a field, and a name as you rename it
      - "Worked for 12s" above a reply (muted)
-     - what the agent is doing while it works, such as "Thinking" (muted,
+     - what Claude is doing while it works, such as "Thinking" (muted,
        with a band sweeping across it), and beside it for how long (muted,
        tabular-nums)
-     - how a turn ended without an answer, such as "The agent ran into a
+     - how a turn ended without an answer, such as "Claude ran into a
        problem" (font-medium and text-destructive when it failed)
      - a reply's fifth level of heading, as plain text at this size
      In this repo:
@@ -520,7 +520,7 @@
      src/components/common/RenameField.tsx
      (a tab's or project's name as you rename it),
      src/components/common/dialog/Dialog.tsx
-     (a popup's buttons, such as Cancel and Delete),
+     (a dialog's buttons, such as Cancel and Delete),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (what you type in its fields), and in its Add a container,
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
@@ -530,9 +530,9 @@
      src/components/claude-input/components/message-list/components/WorkedFor.tsx
      ("Worked for 12s"),
      src/components/claude-input/components/message-list/components/TurnError.tsx
-     ("The agent ran into a problem"),
+     ("Claude ran into a problem"),
      src/components/claude-input/components/message-list/components/TurnStopped.tsx
-     ("The agent was interrupted by you", muted),
+     ("You stopped Claude", muted),
      src/components/common/error-boundary/ErrorBoundary.tsx
      ("The app hit an unexpected error." where a part of the app crashed, and
      "Restart the app if this keeps happening." where the page as a whole
@@ -566,10 +566,10 @@
      has no style of its own (see body at the end of this file):
      - body copy in settings, dialogs and pages, and errors that fill a page or
        panel
-     - a popup's title (semibold)
+     - a dialog's title (semibold)
      In this repo: all text with no style of its own,
      src/components/common/dialog/Dialog.tsx
-     (a popup's title, semibold),
+     (a dialog's title, semibold),
      src/pages/ReviewPage.tsx (a design review's text),
      src/components/skills-page/components/SkillDetails.tsx (what a skill's
      details say, such as what it's for) and
@@ -581,7 +581,7 @@
   --text-body: 14px;
   --text-body--line-height: 1.5;
 
-  /* 14px on 1.58 lines: the agent's reply, and in the chat your message
+  /* 14px on 1.58 lines: Claude's reply, and in the chat your message
      bubbles too.
      In this repo:
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css

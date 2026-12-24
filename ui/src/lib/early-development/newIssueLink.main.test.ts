@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NewIssueLink } from './newIssueLink.main.ts';
 
-test("the link to report a problem opens the issue form with the app's version and system filled in", () => {
+test("the link to report a problem opens the issue form with the app's version and operating system filled in", () => {
   // Given
   const version = '1.3.0';
   const system = 'win32 10.0.26300 x64';

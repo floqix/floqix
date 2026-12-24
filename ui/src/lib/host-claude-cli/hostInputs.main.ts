@@ -1,19 +1,20 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what the app writes to a claude on a host (see HostClaudeCli), each numbered
-// from 1 in the order it's written, as the host server takes it (see write and end in
-// host/src/interfaces/Requests.ts), and kept until the host has confirmed it. A connection
-// can drop before the answer to an input comes, so each time the app connects again, it
-// sends every input the host hasn't confirmed again, which the host server writes once.
+// Electron: what the app writes to a claude on a host (see HostClaudeCli), each with a
+// sequence number, from 1 in the order it's written, as the host server takes it (see
+// write and end in host/src/interfaces/Requests.ts), and kept until the host has
+// confirmed it. A connection can drop before the answer to an input comes, so each time
+// the app connects again, it sends every input the host hasn't confirmed again, which the
+// host server writes once.
 
 // An input: text written to claude (data), or the end of what's written (end), with its
-// number.
+// sequence number.
 export type HostInput = { input: number; data: string } | { input: number; end: true };
 
 export class HostInputs {
   // The inputs the host hasn't confirmed, the first written first.
   private readonly unconfirmed: HostInput[] = [];
-  // The number the next input gets, and the number of the last sent on the connection the
-  // app has now.
+  // The sequence number the next input gets, and that of the last sent on the connection
+  // the app has now.
   private nextNumber = 1;
   private sentThrough = 0;
 
@@ -36,7 +37,7 @@ export class HostInputs {
     return unsent;
   }
 
-  // The host has every input up to the one numbered through, which go.
+  // The host has every input up to the one whose sequence number is through, which go.
   confirm(through: number) {
     while (this.unconfirmed[0] && this.unconfirmed[0].input <= through) this.unconfirmed.shift();
   }

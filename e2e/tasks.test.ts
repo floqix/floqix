@@ -54,7 +54,7 @@ function taskRow(name: string) {
 
 // The resize handle on the edge between two column headers, Project's and Status's, and how
 // far the tests drag it: no further than Status can make room for by itself, so that
-// putting those two columns back to their widths puts back the whole table.
+// putting those two columns back to their default widths puts back the whole table.
 const RESIZE_HANDLE = { selector: '.cursor-col-resize', within: { selector: 'th', name: 'Project' } };
 const RESIZE_BY = { x: 30, y: 0 };
 
@@ -80,26 +80,26 @@ function daysBefore(days: number) {
 }
 
 // Starts the app in folders, as options say (see AppOptions), turns Tasks on in Settings'
-// In development tab, as a user does, and goes back to the chat of Tab 1, the session it
-// opened on.
+// In development tab, as a user does, and goes back to the chat of Session 1, the session
+// it opened on.
 async function tasksOn(folders: AppFolders, options: AppOptions = {}) {
   const app = await folders.startApp(options);
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Tasks' });
-  await app.click(sessionRow('Tab 1'));
+  await app.click(sessionRow('Session 1'));
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return app;
 }
 
-// The folders of an app with a project, Garden, holding one session, Tab 1, which is
+// The folders of an app with a project, Garden, holding one session, Session 1, which is
 // open, and the tasks given (tasks).
 function garden(t: TestContext, tasks: object[] = []) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
   folders.sessions({
-    tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
+    tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
     selectedId: 1,
     nextId: 2,
     projects: [{ id: 1, name: 'Garden', path: folder, open: true }],
@@ -172,7 +172,7 @@ async function setToDo(app: App) {
 }
 
 // Widens the window so that the Tasks page's table shows every column, and waits until it
-// has: ID steps aside in a narrower one. An edge dragged any sooner may be missed, as the
+// has: ID is hidden in a narrower one. An edge dragged any sooner may be missed, as the
 // table still moves it, or start from the narrower table's widths.
 async function showEveryColumn(app: App) {
   await app.resize(1000, 600);
@@ -193,7 +193,7 @@ test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' 
 
   // When
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.click(sessionRow('Tab 1'));
+  await app.click(sessionRow('Session 1'));
   await app.find(TASKS_ROW);
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
 
@@ -227,7 +227,7 @@ test('dragging the edge between two column headers resizes the columns on both s
   Screenshots.check({ 'tasks-columns-resized': await app.screenshot() });
 });
 
-test('double-clicking the edge puts them back to the widths they started at', { timeout: TIMEOUT }, async (t) => {
+test('double-clicking the edge puts them back to their default widths', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await showEveryColumn(app);
@@ -371,7 +371,7 @@ test("the bar's Delete asks before it deletes the tasks selected", { timeout: TI
   Screenshots.check({ 'tasks-delete-asks': await app.screenshot() });
 });
 
-test('Delete in the popup deletes the tasks selected', { timeout: TIMEOUT }, async (t) => {
+test('Delete in the dialog deletes the tasks selected', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await selectTask(app, 'Water the new beds', 'T-1');
@@ -411,7 +411,7 @@ test("a name typed into the table's last row is still there when you come back t
   await app.click(ADD_BY_NAME);
   await app.waitForFocus(ROW_NAME);
   await app.type('Order seed potatoes');
-  await app.click(sessionRow('Tab 1'));
+  await app.click(sessionRow('Session 1'));
   await app.find('Prompt');
 
   // When
@@ -486,7 +486,7 @@ test("what you've written of a new task is still there when you come back from a
   // Given
   const app = await tasksOn(garden(t));
   await writeTask(app);
-  await app.click(sessionRow('Tab 1'));
+  await app.click(sessionRow('Session 1'));
   await app.find('Prompt');
 
   // When

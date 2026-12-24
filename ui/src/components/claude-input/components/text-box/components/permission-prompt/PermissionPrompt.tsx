@@ -5,7 +5,7 @@ import { Diff } from '@/components/claude-input/components/Diff';
 import { StopKeys } from '@/components/claude-input/stopKeys';
 import { MenuStyles } from '@/components/common/menuStyles';
 import type { PermissionDecision, PermissionMode, PermissionRequest, SendResult } from '@/lib/bridge';
-import { PermissionCardFocus } from '../../lib/permissionCardFocus';
+import { PermissionPromptFocus } from '../../lib/permissionPromptFocus';
 import { ContentWidth } from './lib/contentWidth';
 
 // What the buttons share: 28px tall, 10px in at the sides, 12px text, a fill
@@ -16,7 +16,7 @@ import { ContentWidth } from './lib/contentWidth';
 const BUTTON =
   'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 border border-button-edge bg-button bg-clip-padding text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
-// Deny: the grey of a popup's Cancel with black text.
+// Deny: the grey of a dialog's Cancel with black text.
 const DENY = `${BUTTON} rounded-full px-2.5 [--button-color:var(--color-secondary)] text-on-light`;
 
 // Allow: the accent blue, with white text. With a menu of more ways to allow, it's the
@@ -48,7 +48,7 @@ interface PermissionPromptProps {
 // bottom edge 6px above the chevron and its right edge lined up with the split pill's,
 // growing out of that corner, over the end of what the card is about. It's as wide as
 // its choices, but no wider than the card's text, measured as it opens; each choice is
-// on one line, cut short with an ellipsis if it's wider still.
+// on one line, truncated with an ellipsis if it's wider still.
 //
 // Deny tells claude no, which stops Claude there, as No does in Claude Code; Escape or
 // Ctrl+C anywhere on the card does the same (see StopKeys.isStopKey), and Escape's key
@@ -78,9 +78,9 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
   const [menuMaxWidth, setMenuMaxWidth] = useState<number>();
 
   // The card takes the focus as it comes, unless something else has it (see
-  // PermissionCardFocus).
+  // PermissionPromptFocus).
   useEffect(() => {
-    if (PermissionCardFocus.isFreeForCard()) cardRef.current?.focus();
+    if (PermissionPromptFocus.isFreeForCard()) cardRef.current?.focus();
   }, []);
 
   async function answer(decision: PermissionDecision) {
@@ -127,7 +127,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
     <div
       ref={cardRef}
       role="group"
-      aria-label="Permission request"
+      aria-label="Permission prompt"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       className="rounded-2xl border bg-card px-4 py-3.5 outline-none"

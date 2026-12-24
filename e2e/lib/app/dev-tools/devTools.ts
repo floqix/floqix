@@ -12,7 +12,7 @@ export class DevTools {
 
   private readonly socket: WebSocket;
   private readonly ids = new IdSource();
-  // The calls sent and not answered yet, by id, each a promise and what settles it.
+  // The calls sent and not answered yet, by ID, each a promise and what settles it.
   private readonly calls = new Map<number, PromiseWithResolvers<unknown>>();
   // What waits for the next of each of the protocol's events, by the event's name, such
   // as Page.fileChooserOpened (see next).
@@ -27,9 +27,9 @@ export class DevTools {
     });
   }
 
-  // The address of the connection to the page that Chromium, its DevTools listening at
-  // address, such as 127.0.0.1:9222, lists, or undefined while it lists none, as before
-  // the app has opened its window.
+  // The WebSocket URL of the page that Chromium, its DevTools listening at address, such
+  // as 127.0.0.1:9222, lists, or undefined while it lists none, as before the app has
+  // opened its window.
   static async pageAt(address: string) {
     const response = await fetch(`http://${address}/json/list`);
     // As Chromium says the list is.

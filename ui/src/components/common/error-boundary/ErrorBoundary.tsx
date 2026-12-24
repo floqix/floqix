@@ -31,7 +31,7 @@ function CrashErrorText({ error, place }: CrashErrorTextProps) {
 // centred, with the error under it (see CrashErrorText), over Try again, which draws the
 // part again (onTryAgain), and Reload, which reloads the page. The app comes through a reload
 // as it was (see src/lib/sessionStore.ts). It fills its place, or in the sidebar's
-// (inSidebar) it's the sidebar's starting width, 240px, and doesn't shrink.
+// (inSidebar) it's the sidebar's default width, 240px, and doesn't shrink.
 interface CrashPanelProps {
   onTryAgain: () => void;
   error?: unknown;
@@ -82,10 +82,9 @@ export function CrashPage({ error }: CrashPageProps) {
 
 // Keeps an error while drawing its children to them, so the rest of the app goes on:
 // in their place it draws fallback(tryAgain, error), such as a CrashPanel, where
-// tryAgain draws them again and error is what was thrown. Under npm run dev, the next
-// change hot-loaded draws them again too, as React Fast Refresh retries a part that
-// crashed, so a fix shows as soon as it's saved. React reports the error itself, on the
-// console.
+// tryAgain draws them again and error is what was thrown. Under npm run dev, the next hot
+// reload draws them again too, as React Fast Refresh retries a part that crashed, so a
+// fix shows as soon as it's saved. React reports the error itself, on the console.
 interface ErrorBoundaryProps {
   fallback: (tryAgain: () => void, error: unknown) => ReactNode;
   children: ReactNode;

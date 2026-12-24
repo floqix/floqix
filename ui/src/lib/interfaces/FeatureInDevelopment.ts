@@ -1,5 +1,5 @@
 // A feature merged before it's finished, which stays off until you turn it on in Settings'
-// In development tab (see FeaturesInDevelopment): its id, which the code that draws it
+// In development tab (see FeaturesInDevelopment): its ID, which the code that draws it
 // asks about, its name, and what it does, in a line (what).
 export interface FeatureInDevelopment {
   id: string;

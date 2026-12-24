@@ -12,13 +12,13 @@ import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
 
 export class Ssh {
-  // How long ssh waits for the host to answer before it gives up, in seconds.
+  // How long ssh waits for the host to answer before it times out, in seconds.
   private static readonly CONNECT_TIMEOUT_S = 10;
 
   // How often ssh checks that the host is still there once it's connected, in seconds, and
-  // how many checks in a row may go unanswered before it gives up: a connection the app
-  // keeps to a host (see HostConnection) can go dead without closing, as when the local
-  // machine sleeps, and then it ends within 45 seconds, so the app connects again.
+  // how many checks in a row may go unanswered before it disconnects: a connection the
+  // app keeps to a host (see HostConnection) can go dead without closing, as when the
+  // local machine sleeps, and then it ends within 45 seconds, so the app connects again.
   private static readonly ALIVE_INTERVAL_S = 15;
   private static readonly ALIVE_COUNT = 3;
 

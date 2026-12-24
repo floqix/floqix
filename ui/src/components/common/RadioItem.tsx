@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { RadioGroup } from 'radix-ui';
 
 // A radio button, one of the choices in a Radix RadioGroup.Root, such as each copy of a
-// skill in the Add skills popup. It takes what Radix's RadioGroup.Item takes, such as
+// skill in the Add skills dialog. It takes what Radix's RadioGroup.Item takes, such as
 // value, disabled and aria-label; wrapped in a label, a click anywhere on the label
 // picks it.
 //

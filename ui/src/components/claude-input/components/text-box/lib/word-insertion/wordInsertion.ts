@@ -1,7 +1,7 @@
 import { WordSpacing } from './wordSpacing';
 
-// Puts the words you said in the text box (see Dictation), at its cursor, or in place of the
-// text you've selected.
+// Inserts the words you dictated into the text box (see Dictation), at its cursor, or in
+// place of the text you've selected.
 export class WordInsertion {
   // Puts words in textarea as if you had typed them, so Ctrl+Z takes them back, and scrolls
   // it to its cursor after them, which it does as it takes the focus, but not for text a

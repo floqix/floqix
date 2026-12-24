@@ -15,7 +15,7 @@ const SQUARES: Record<CommandsSummary['state'], string> = {
   idle: 'bg-status-quiet',
 };
 
-// The button that opens the chat's popup of the commands Claude ran in the background
+// The button that opens the dialog that lists the commands Claude ran in the background
 // (onOpen; see CommandsDialog), after the agents pill, as the user picked from a design
 // review: once the conversation has run a command in the background (commands, see
 // BackgroundCommands.summary), the agents pill's look with a 6px square in place of its

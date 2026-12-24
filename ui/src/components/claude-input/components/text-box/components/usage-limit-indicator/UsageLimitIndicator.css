@@ -1,0 +1,88 @@
+/*
+ * How the usage-limit indicator under the text box and its tooltip look
+ * (UsageLimitIndicator.tsx): amber while a limit of your plan is near, or usage credits pay
+ * past it, red once it's reached, on the icon and the tooltip's heading only.
+ *
+ * Adapted from the reference design's usage-limit indicator, in its light theme; see
+ * THIRD_PARTY_NOTICES.md. Modified from the original: written under our own class
+ * names with the light theme's colours from our palette (src/styles/colors.css),
+ * type from our scale in typography.css, and no pop-in under reduced motion.
+ */
+
+/* The tone, amber or red, and the tooltip heading's darker shade of it. */
+.usage-limit-indicator,
+.usage-limit-tooltip-title {
+  --usage-limit-tone: var(--color-caution);
+  --usage-limit-heading: var(--color-caution-heading);
+}
+.usage-limit-indicator[data-full],
+.usage-limit-tooltip-title[data-full] {
+  --usage-limit-tone: var(--color-destructive);
+  --usage-limit-heading: var(--color-destructive-heading);
+}
+
+.usage-limit-indicator {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: var(--usage-limit-tone);
+  cursor: pointer;
+  outline: none;
+  animation: usage-limit-indicator-in 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* It opens Settings' Usage tab, so it tints as you point at it, as the quiet buttons do. */
+@media (hover: hover) and (pointer: fine) {
+  .usage-limit-indicator:hover {
+    background-color: var(--color-interactive-hover);
+  }
+}
+.usage-limit-indicator:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 1px;
+}
+.usage-limit-indicator > svg {
+  width: 14px;
+  height: 14px;
+}
+
+@keyframes usage-limit-indicator-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .usage-limit-indicator {
+    animation: none;
+  }
+}
+
+/* The tooltip: the heading over the detail, 3px apart. */
+.usage-limit-tooltip {
+  @apply text-small;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.usage-limit-tooltip-title {
+  @apply font-medium;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--usage-limit-heading);
+}
+.usage-limit-tooltip-title > svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--usage-limit-tone);
+}
+.usage-limit-tooltip-meta {
+  @apply text-detail tabular-nums;
+  color: var(--color-muted-foreground);
+}

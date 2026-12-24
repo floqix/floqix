@@ -1,8 +1,8 @@
 // Adapted from the reference design's live row; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: without the details a step opens onto, with each dot's
-// delay worked out here from its place in the trail and its light run with
+// delay worked out here from its index in the trail and its light run with
 // element.animate, with the time outside the status that screen readers announce, and,
-// as the user asked, a file's path wrapped onto more lines rather than cut short.
+// as the user asked, a file's path wrapped onto more lines rather than truncated.
 
 import type { ReactNode } from 'react';
 import { Duration } from '@/components/claude-input/components/message-list/duration';
@@ -28,18 +28,18 @@ const BEAT: Keyframe[] = [
   { offset: 1, opacity: 0.2 },
 ];
 
-// An outer dot, by its place in the trail. Each starts its beat a twelfth of a lap
+// An outer dot, by its index in the trail. Each starts its beat a twelfth of a lap
 // (100ms) after the dot before it, so about four are lit at once and the light travels
 // round the edge. The delays are negative, so the light is already moving on the first
 // frame instead of starting from a dark grid. The beat runs with element.animate rather
 // than as a CSS animation, so it keeps off the page's main thread (see
 // LoopAnimation.useLoopAnimation).
 interface TrailDotProps {
-  place: number;
+  index: number;
 }
 
-function TrailDot({ place }: TrailDotProps) {
-  const beat = LoopAnimation.useLoopAnimation<HTMLSpanElement>(BEAT, { duration: LAP_MS, delay: (place * LAP_MS) / TRAIL.length - LAP_MS });
+function TrailDot({ index }: TrailDotProps) {
+  const beat = LoopAnimation.useLoopAnimation<HTMLSpanElement>(BEAT, { duration: LAP_MS, delay: (index * LAP_MS) / TRAIL.length - LAP_MS });
   return <span ref={beat} className="thinking-dot thinking-dot-outer" />;
 }
 
@@ -94,7 +94,7 @@ function Sweep({ children }: SweepProps) {
 // While Claude runs a tool, the row names that step in place of "Thinking", as its own
 // row would ("Reading a.ts", stepText), with the band sweeping across it; and for the
 // moment a finished step stays on the row (settled), it says what the step did ("Read
-// a.ts") in plain grey. A long name is cut short with an ellipsis, all but a file
+// a.ts") in plain grey. A long name is truncated with an ellipsis, all but a file
 // Claude changes (wraps), which is named by its path, as its own row names it (see
 // WriteStep), as the user asked. A path too long for the line wraps at any character,
 // the row growing a line at a time, and the time follows its end.
@@ -113,12 +113,12 @@ export function ThinkingRow({ startedAt, stepText, settled = false, wraps = fals
       <span aria-hidden="true" className="flex h-5 w-3 shrink-0 items-center justify-start text-chat-muted">
         <span className="thinking-lattice">
           {Array.from({ length: 16 }, (_, dot) => {
-            const place = TRAIL.indexOf(dot);
-            return place < 0 ? <span key={dot} className="thinking-dot" /> : <TrailDot key={dot} place={place} />;
+            const index = TRAIL.indexOf(dot);
+            return index < 0 ? <span key={dot} className="thinking-dot" /> : <TrailDot key={dot} index={index} />;
           })}
         </span>
       </span>
-      {/* The step and the time, side by side with the step cut short, or when it wraps,
+      {/* The step and the time, side by side with the step truncated, or when it wraps,
           one run of text. The same elements either way, so the step's entrance doesn't
           play again when a path comes on the row. */}
       <span className={wraps ? 'min-w-0' : 'flex min-w-0 items-center gap-2'}>

@@ -1,5 +1,5 @@
 // Which features in development are switched on, as FeaturesInDevelopment keeps them in
-// the page's localStorage: a list of their ids, in JSON (saved). Each switch replaces it
+// the page's localStorage: a list of their IDs, in JSON (saved). Each switch replaces it
 // with a new one (with). What's saved there that isn't such a list, such as something
 // written by hand, counts as none switched on.
 export class SwitchedOnFeatures {

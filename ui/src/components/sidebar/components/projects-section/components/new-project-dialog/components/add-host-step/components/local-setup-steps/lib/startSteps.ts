@@ -3,8 +3,9 @@ import type { StartStep } from './StartStep.ts';
 
 // The three steps of getting the app's container running on the local machine, as Add a
 // container shows them, from where the app has got to with it (LocalSetupState): finding
-// Docker, downloading the container and starting it. All three show from the start, so you
-// see what's to come, and each says what it's doing, and then what came of it.
+// Docker, downloading the container's image and starting the container. All three show
+// from the start, so you see what's to come, and each says what it's doing, and then what
+// came of it.
 export class StartSteps {
   // A megabyte, as Docker counts it.
   private static readonly MB = 1_000_000;
@@ -23,23 +24,23 @@ export class StartSteps {
   }
 
   private static download(state: LocalSetupState): StartStep {
-    if (state.step === 'docker') return { id: 'download', state: 'pending', title: 'Download the container' };
+    if (state.step === 'docker') return { id: 'download', state: 'pending', title: "Download the container's image" };
     if (state.step === 'download') {
-      const running: StartStep = { id: 'download', state: 'running', title: 'Downloading the container' };
+      const running: StartStep = { id: 'download', state: 'running', title: "Downloading the container's image" };
       if (state.size === undefined) return running;
       return { ...running, detail: `${StartSteps.megabytes(state.received)} of ${StartSteps.megabytes(state.size)} MB`, progress: state.received / state.size };
     }
-    if (state.step === 'unpack') return { id: 'download', state: 'running', title: 'Unpacking the container', ...StartSteps.sizeOf(state) };
+    if (state.step === 'extract') return { id: 'download', state: 'running', title: "Extracting the container's image", ...StartSteps.sizeOf(state) };
     if (state.step === 'failed' && state.at === 'download') return { id: 'download', state: 'failed', ...StartSteps.wordsOf(state.problem) };
     if (state.size === undefined) return { id: 'download', state: 'found', title: 'The container is already here' };
-    return { id: 'download', state: 'done', title: 'Downloaded the container', ...StartSteps.sizeOf(state) };
+    return { id: 'download', state: 'done', title: "Downloaded the container's image", ...StartSteps.sizeOf(state) };
   }
 
   private static start(state: LocalSetupState): StartStep {
-    if (state.step === 'start') return { id: 'start', state: 'running', title: 'Starting it' };
-    if (state.step === 'connected') return { id: 'start', state: 'done', title: "It's running" };
+    if (state.step === 'start') return { id: 'start', state: 'running', title: 'Starting the container' };
+    if (state.step === 'connected') return { id: 'start', state: 'done', title: 'The container is running' };
     if (state.step === 'failed' && state.at === 'start') return { id: 'start', state: 'failed', ...StartSteps.wordsOf(state.problem) };
-    return { id: 'start', state: 'pending', title: 'Start it' };
+    return { id: 'start', state: 'pending', title: 'Start the container' };
   }
 
   // What keeps a step from going on, as its line, which ends without the sentence's full

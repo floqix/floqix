@@ -13,7 +13,7 @@ import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, 
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { SessionStore } from '@/lib/sessionStore';
 
-// The middle of the panel with the sidebar at its starting width and no side panel
+// The middle of the panel with the sidebar at its default width and no side panel
 // open: half-way between the sidebar's edge there and the panel's right edge, 8px in
 // from the window's (its mr-2). What the panel shows stays centred there in the window,
 // whatever the panels beside it do (see centre-column, in src/styles/centreColumn.css).
@@ -36,11 +36,11 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // (hostOf), asks Claude to pick up its tab's task when it's at To do (taskPromptOf), saves
 // its conversation as it changes, and reports on its tab, by the tab's ID, through
 // onTabTaskPromptSent and the props after it. A chat's + menu can open the
-// Skills page (onOpenSkills; see AddMenu), and its usage-limit sign Settings' Usage tab
-// (onOpenUsage; see UsageLimitSign). A crash in a chat or a page takes only its own place
-// (see ErrorBoundary), and React's Profilers time each one for the Performance page (see
-// recordRender). Over them all, at the top of the panel, is what the page puts there
-// (banner), such as the banner that says a newer version of the app is out (see
+// Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator Settings' Usage
+// tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page takes only its
+// own place (see ErrorBoundary), and React's Profilers time each one for the Performance
+// page (see recordRender). Over them all, at the top of the panel, is what the page puts
+// there (banner), such as the banner that says a newer version of the app is out (see
 // UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,

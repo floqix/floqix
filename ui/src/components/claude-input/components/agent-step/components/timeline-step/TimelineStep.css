@@ -13,8 +13,8 @@
  * subagent: what ends the last entry drops its own margin below too
  * (ENDS_TIMELINE in agent-step/lib/timelineEnd.ts). Where the extension starts each
  * entry 30px in, with its dot 9px in, here the entry starts 20px in and the dot 3px, so
- * the titles line up with the labels of the chat's other steps, whose 12px marks the
- * dots stand in for.
+ * the titles line up with the labels of the chat's other steps, whose 12px icons the
+ * dots take the place of.
  */
 .timeline-step {
   --timeline-entry-top: 8px;

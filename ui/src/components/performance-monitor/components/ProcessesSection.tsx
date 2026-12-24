@@ -11,7 +11,7 @@ import { FigureFormat } from '@/lib/figureFormat';
 // latest reading (latest), the main process, the page and the GPU first and the rest by
 // the memory they hold, then each claude the app started, with everything still running
 // under it, the one that holds the most memory first (see PerformanceStats.processRows),
-// with how busy each was over the last two seconds, as a share of the whole computer,
+// with how busy each was over the last two seconds, as a share of the whole system,
 // and its memory, in figures and in a bar against the largest. The app's in all is at the
 // end of the heading's line.
 interface ProcessesSectionProps {
@@ -49,7 +49,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
   return (
     <MonitorSection
       title="Processes"
-      description="The app's own processes, and each claude it started with everything still running under it: how busy each was over the last 2 s, as a share of the whole computer, and the memory it holds."
+      description="The app's own processes, and each claude it started with all of its child processes: how busy each was over the last 2 s, as a share of the whole system, and the memory it holds."
       action={
         <span className="text-small tabular-nums text-muted-foreground">
           {FigureFormat.percent(PerformanceStats.appCpu(latest))} CPU · {FigureFormat.bytes(memory)}

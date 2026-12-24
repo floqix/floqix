@@ -21,7 +21,7 @@ export class PerformanceStats {
 
   // What the sidebar and each page in the chat's place that React's Profilers time is
   // called (see recordRender in src/services/page-performance/pagePerformance.ts, and its
-  // ids in MainPage and CentrePanel).
+  // IDs in MainPage and CentrePanel).
   private static readonly PAGES: Record<string, string> = {
     sidebar: 'Sidebar',
     performance: 'This page',
@@ -32,7 +32,7 @@ export class PerformanceStats {
     'new-task': 'New task page',
   };
 
-  // What each part of a chat that they time is called (see its ids in CentrePanel and
+  // What each part of a chat that they time is called (see its IDs in CentrePanel and
   // ClaudeInput).
   private static readonly CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
 
@@ -65,22 +65,23 @@ export class PerformanceStats {
   }
 
   // What the time of interactions went on, on average (see TimedInteraction): how many
-  // there were, and their time in all, waiting, handling and drawing, in ms.
+  // there were, and their time in all, their input delay, processing duration and
+  // presentation delay, in ms.
   static averageTimes(list: TimedInteraction[]) {
     const average = (pick: (each: TimedInteraction) => number) =>
       list.length ? list.reduce((sum, each) => sum + pick(each), 0) / list.length : 0;
     return {
       count: list.length,
       ms: average((each) => each.ms),
-      waiting: average((each) => each.waiting),
-      handling: average((each) => each.handling),
-      drawing: average((each) => each.drawing),
+      inputDelay: average((each) => each.inputDelay),
+      processingDuration: average((each) => each.processingDuration),
+      presentationDelay: average((each) => each.presentationDelay),
     };
   }
 
-  // The slow frames, in sum, over the time from since to now (performance.now() times):
-  // how many, their time in all and the longest's, in ms, and the share of the time they
-  // took, in percent.
+  // The long animation frames, in sum, over the time from since to now (performance.now()
+  // times): how many, their time in all and the longest's, in ms, and the share of the
+  // time they took, in percent.
   static frameSummary(frames: Frame[], since: number, now: number) {
     const ms = frames.reduce((sum, frame) => sum + frame.ms, 0);
     return {
@@ -91,10 +92,10 @@ export class PerformanceStats {
     };
   }
 
-  // The code that ran in slow frames, the longest in all first: each function (source,
-  // its name fn in its file), what called it the most (invoker), its time in all, the
-  // number of frames it ran in, and its time spent working out style and layout it
-  // forced, in ms.
+  // The code that ran in long animation frames, the longest in all first: each function
+  // (source, its name fn in its file), what called it the most (invoker), its time in
+  // all, the number of frames it ran in, and its time on style and layout it forced, in
+  // ms.
   static topScripts(frames: Frame[]) {
     const bySource = new Map<string, ScriptTotal>();
     for (const frame of frames) {
@@ -119,8 +120,8 @@ export class PerformanceStats {
       .sort((a, b) => b.ms - a.ms);
   }
 
-  // The code that ran in the slow frames that overlap the time from one time to another,
-  // the longest first (see topScripts).
+  // The code that ran in the long animation frames that overlap the time from one time to
+  // another, the longest first (see topScripts).
   static scriptsBetween(frames: Frame[], from: number, to: number) {
     return PerformanceStats.topScripts(frames.filter((frame) => frame.at <= to && frame.at + frame.ms >= from));
   }
@@ -150,7 +151,7 @@ export class PerformanceStats {
       .sort((a, b) => b.perSecond - a.perSecond || b.count - a.count);
   }
 
-  // How busy the app was in all, as of a reading, as a share of the whole computer, in
+  // How busy the app was in all, as of a reading, as a share of the whole system, in
   // percent: what its own processes and each claude it started, with what runs under it,
   // used of it (see PerformanceReading), added up, as Task Manager counts the processes
   // under an app. Where the claude processes couldn't be measured, its own alone.
@@ -179,41 +180,42 @@ export class PerformanceStats {
     return [...own, ...claudes];
   }
 
-  // What a process is, as the Performance page names it: the main process, the page, or
-  // what Electron calls it. pagePid is the page's own process's ID.
+  // What a process is, as the Performance page names it: the main process, a renderer
+  // process, with the page's own told from any other, the GPU process, or what Electron
+  // calls it. pagePid is the ID of the page's own renderer process.
   static processName(process: ProcessReading, pagePid: number) {
     if (process.type === 'Browser') return 'Main process';
-    if (process.pid === pagePid) return 'Page';
-    if (process.type === 'GPU') return 'GPU';
-    if (process.type === 'Tab') return 'Another page';
+    if (process.pid === pagePid) return 'Renderer process';
+    if (process.type === 'GPU') return 'GPU process';
+    if (process.type === 'Tab') return 'Another renderer process';
     return process.name || process.type;
   }
 
   // The app's processes in the order the Performance page lists them: the main process,
-  // the page (pagePid is its own process's ID) and the GPU first, then the rest, the one
-  // that holds the most memory first.
+  // the page's renderer process (pagePid is its ID) and the GPU process first, then the
+  // rest, the one that holds the most memory first.
   static processesInOrder(processes: ProcessReading[], pagePid: number) {
     const rank = (process: ProcessReading) =>
       process.type === 'Browser' ? 0 : process.pid === pagePid ? 1 : process.type === 'GPU' ? 2 : 3;
     return processes.toSorted((a, b) => rank(a) - rank(b) || b.memory - a.memory);
   }
 
-  // A part of the app that React's Profilers time, by its id, as the Performance page
+  // A part of the app that React's Profilers time, by its ID, as the Performance page
   // names it: the sidebar, a page, or a part of a chat, named after its tab in tabs, such
-  // as 'Tab 3: conversation'.
+  // as 'Session 3: conversation'.
   static partName(id: string, tabs: Tab[]) {
     if (id in PerformanceStats.PAGES) return PerformanceStats.PAGES[id];
     const [part, tabId] = id.split(':');
     const tab = tabs.find((each) => String(each.id) === tabId);
-    const title = tab ? tab.title : `Tab ${tabId}, deleted`;
+    const title = tab ? tab.title : `Session ${tabId}, deleted`;
     const name = title.length > PerformanceStats.NAME_LENGTH ? `${title.slice(0, PerformanceStats.NAME_LENGTH - 1)}…` : title;
     return `${name}: ${PerformanceStats.CHAT_PARTS[part] ?? part}`;
   }
 
-  // Whether the GPU draws the page, from Chromium's word for each GPU feature (see
-  // PerformanceReading in src/lib/bridge.ts): null when it does, or the features drawn in
-  // software or not at all, such as ['gpu_compositing'].
-  static softwareDrawing(gpu: Record<string, string>, hardwareAcceleration: boolean) {
+  // Whether the GPU renders the page, from Chromium's word for each GPU feature (see
+  // PerformanceReading in src/lib/bridge.ts): null when it does, or the features rendered
+  // in software or not at all, such as ['gpu_compositing'].
+  static softwareRendering(gpu: Record<string, string>, hardwareAcceleration: boolean) {
     const features = ['gpu_compositing', 'rasterization'].filter((feature) => !gpu[feature]?.startsWith('enabled'));
     if (!hardwareAcceleration && features.length === 0) return ['hardware acceleration'];
     return features.length ? features : null;
@@ -255,12 +257,12 @@ export class PerformanceStats {
     return `${Math.floor(seconds / 3_600)} h ago`;
   }
 
-  // What the table of processes writes under a claude's name: its process ID, and how many
-  // processes run under it, when any do.
+  // What the table of processes writes under a claude's name: its process ID, and how
+  // many child processes it has, theirs too, when it has any.
   private static claudeDetail({ pid, processes }: ClaudeProcessReading) {
     const under = processes - 1;
     if (under === 0) return `PID ${pid}`;
-    return `PID ${pid}, with ${under} ${under === 1 ? 'process' : 'processes'} under it`;
+    return `PID ${pid}, with ${under} child ${under === 1 ? 'process' : 'processes'}`;
   }
 
   // A key at a percentile (0.5 for the middle) of keys in all, from the slow ones' times

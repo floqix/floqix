@@ -1,4 +1,5 @@
-// The download button for the visitor's system, and links to the newest release.
+// The download button for the visitor's operating system, and links to the latest
+// release.
 (() => {
 
   // The primary button downloads the Windows installer. On a Mac or Linux it names
@@ -10,7 +11,7 @@
     const phone = /android|iphone|ipad|ipod/i.test(ua);
     const os = phone ? 'phone' : /mac/i.test(platform) ? 'mac' : /linux|x11/i.test(platform) ? 'linux' : 'win';
     if (os !== 'win') {
-      const label = { mac: 'Download for macOS', linux: 'Download for Linux', phone: 'Download for your computer' }[os];
+      const label = { mac: 'Download for macOS', linux: 'Download for Linux', phone: 'Download for desktop' }[os];
       get.querySelector('.get-label').textContent = label;
       get.querySelector('.logo-win').remove();
       get.removeAttribute('data-asset');
@@ -18,7 +19,7 @@
     }
   }
 
-  // Point every download at the newest release's files, matched by how their names
+  // Point every download at the latest release's files, matched by how their names
   // end, so the links follow new releases. The links in the HTML are the fallback.
   const ENDINGS = {
     win: /-win-x64\.exe$/,

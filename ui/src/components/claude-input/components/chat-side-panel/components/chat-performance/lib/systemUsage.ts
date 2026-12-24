@@ -1,4 +1,4 @@
-import type { SessionHardwareReading } from '../../../../../../../lib/bridge.ts';
+import type { SessionResourceUsage } from '../../../../../../../lib/bridge.ts';
 
 // How all of the system's CPU, in percent, or its memory, in bytes (total), is taken up:
 // by the session, by the rest of the system, and what's free, which add up to it.
@@ -22,13 +22,13 @@ export class SystemUsage {
   // The CPU's, as of reading, or undefined when how busy the system was isn't known. What's
   // in use is taken as a whole percent, so the three add up to 100 as they're written too
   // (see FigureFormat.percent).
-  static cpu({ session, system }: SessionHardwareReading) {
+  static cpu({ session, system }: SessionResourceUsage) {
     if (system.cpu === null) return undefined;
     return new SystemUsage(session.cpu, Math.round(Math.max(session.cpu, system.cpu)), 100);
   }
 
   // The memory's, as of reading.
-  static memory({ session, system }: SessionHardwareReading) {
+  static memory({ session, system }: SessionResourceUsage) {
     return new SystemUsage(session.memory, system.memory - system.availableMemory, system.memory);
   }
 }

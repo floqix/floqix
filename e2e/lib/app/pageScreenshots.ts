@@ -9,9 +9,9 @@ import type { Check } from './wait.ts';
 // screen's scaling: as it shows now, or for a test to check, once it has stopped changing,
 // with what changes from one run to the next painted over. As Playwright's screenshots
 // do, those leave out the caret, which blinks once the page has the focus, and still what
-// moves: an animation that ends, such as a popup opening, is taken at its end, and one
-// that goes round for as long as something works, such as a spinner, is stopped, so its
-// element shows as it stands, as under reduced motion.
+// moves: an animation that ends, such as a dialog opening, is taken at its end, and an
+// infinite one, such as a spinner, is stopped, so its element shows as it stands, as
+// under reduced motion.
 export class PageScreenshots {
   // The colour of what's painted over: a magenta the app never draws, so it can't be
   // taken for the app.
@@ -25,7 +25,7 @@ export class PageScreenshots {
   private static readonly HIDE_SCROLLBARS = `document.getElementById('e2e-scrollbars') !== null || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'e2e-scrollbars', textContent: '* { scrollbar-color: transparent transparent !important; }' })) !== null`;
   private static readonly SHOW_SCROLLBARS = `document.getElementById('e2e-scrollbars')?.remove() ?? true`;
   // Stills what moves on the page: each animation that ends is taken to its end, and each
-  // that goes round for ever is stopped.
+  // infinite one is stopped.
   private static readonly STILL = `document.getAnimations().forEach((animation) => {
     try {
       if (animation.effect?.getTiming().iterations === Infinity) animation.cancel();

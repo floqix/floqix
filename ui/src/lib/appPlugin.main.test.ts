@@ -70,7 +70,7 @@ async function loadedCommands(args: string[], cwd: string) {
   let timer: NodeJS.Timeout | undefined;
   const answer = new Promise<string[]>((resolve, reject) => {
     timer = setTimeout(() => reject(new Error("claude didn't say which commands it loaded")), ANSWER_MS);
-    child.on('close', () => reject(new Error('claude ended before it said which commands it loaded')));
+    child.on('close', () => reject(new Error('claude exited before it said which commands it loaded')));
     let partial = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {

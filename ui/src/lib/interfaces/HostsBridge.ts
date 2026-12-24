@@ -16,8 +16,8 @@ import type {
 // the sidebar and the chats show (see HostConnections in hostConnections.main.ts); and
 // signing Claude in on each (see HostSignIns in hostSignIns.main.ts).
 export interface HostsBridge {
-  // The app's public key, made the first time it's asked for, or what kept it from
-  // being made.
+  // The app's public key, generated the first time it's asked for, or what kept it from
+  // being generated.
   appKey(): Promise<AppKeyResult>;
   // Gets the container running on the local machine, in place of any setup under way,
   // telling where it has got to under the name setup.

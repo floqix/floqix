@@ -12,7 +12,7 @@ import { TaskFields } from '@/lib/taskFields';
 //
 // Its look: a row of 12px medium grey, 16px under the rows before it, with its count in
 // light grey: the icon centred under the checkboxes, and the words where the rows' IDs
-// start, or their names where the IDs have stepped aside (see TaskColumns).
+// start, or their names where the IDs are hidden (see TaskColumns).
 interface GroupHeadingRowProps {
   group: Exclude<TaskGroup, { by: 'none' }>;
   projects: Project[];

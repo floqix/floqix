@@ -7,7 +7,7 @@
 #
 # Started by hand on a branch, from its Actions page or with gh workflow run release.yml
 # --ref <branch>, it only makes the installers, to try them without making a version, and
-# keeps them with the run.
+# uploads them as the run's artifacts.
 name: Release
 
 on:
@@ -20,9 +20,9 @@ permissions:
   contents: read
 
 jobs:
-  # The host's container image, which host-image.yml checks, then publishes numbered as
-  # the version, 1.5.0 for v1.5.0, as it publishes each merge that changes the host
-  # numbered after the newest version, such as 1.4.1 after v1.4.0 (see "Versions" in
+  # The host's container image, which host-image.yml checks, then publishes as this
+  # version, 1.5.0 for v1.5.0, as it publishes each merge that changes the host as the
+  # newest version's next patch version, such as 1.4.1 after v1.4.0 (see "Versions" in
   # host/CLAUDE.md).
   image:
     if: github.ref_type == 'tag'
@@ -75,8 +75,8 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       # GitHub's token lasts only minutes, which may be over before the first file is
-      # signed, so this gets Artifact Signing's own token with it now. Azure's command line
-      # keeps that one for an hour, and hands it over for each file the build signs.
+      # signed, so this gets Artifact Signing's own token with it now. The Azure CLI keeps
+      # that one for an hour, and hands it over for each file the build signs.
       - name: Get a token for Artifact Signing
         if: runner.os == 'Windows'
         run: az account get-access-token --resource https://codesigning.azure.net --output none

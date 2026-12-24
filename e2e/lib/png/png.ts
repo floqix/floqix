@@ -50,7 +50,7 @@ export class Png {
   }
 
   // A PNG file of image, with alpha. Its rows aren't filtered, which makes a bigger file
-  // than Chromium's but a simpler one, which is fine for a picture of the differences.
+  // than Chromium's but a simpler one, which is fine for a diff image.
   static encode(image: Image) {
     const { width, height, pixels } = image;
     const rowLength = width * 4;

@@ -66,7 +66,7 @@ test('putting a server back takes it off the list, and the list out of the setti
   assert.deepEqual(settingsIn(file), { model: 'opus' });
 });
 
-test('putting a server back keeps the entries for other servers, and those naming a command or an address', (t) => {
+test('putting a server back keeps the entries for other servers, and those naming a command or a URL', (t) => {
   // Given
   const entries = [{ serverName: 'claude.ai Gmail' }, { serverUrl: 'https://mcp.example.com/*' }, { serverName: 'claude.ai Linear' }];
   const file = settingsFile(t, JSON.stringify({ deniedMcpServers: entries }));

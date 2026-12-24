@@ -1,15 +1,15 @@
-// Runs in the main process (see TextBox.main.ts, which answers the page for it): the model
-// that turns what you say into text on this computer (see Transcriber), so what you say
-// never leaves it. It's too big for the app's installers, so the app downloads it once, when
-// you ask for it (see SpeechModelNote), into its data folder, where it stays. One download
-// goes on at a time, for every chat, and the page hears how far it has come.
+// Runs in the main process (see TextBox.main.ts, which answers the page for it): the
+// model that transcribes what you say on the local machine (see Transcriber), so what you
+// say never leaves it. It's too big for the app's installers, so the app downloads it
+// once, when you ask for it (see SpeechModelNote), into its data folder, where it stays.
+// One download goes on at a time, for every chat, and the page hears how far it has come.
 //
 // It's OpenAI's Whisper for English in its second smallest size, base.en, as files for ONNX
 // Runtime, which runs it: those that Xenova on Hugging Face made from OpenAI's, under its
-// license, Apache-2.0. They hold its weights as whole numbers from 0 to 255, which makes
-// them a quarter of the size.
+// license, Apache-2.0. They're quantized: they hold its weights as 8-bit integers, which
+// makes them a quarter of the size.
 //
-// In a copy of the app with a stand-in for it (see MockSpeech), it's always there.
+// In a copy of the app with a mock of it (see MockSpeech), it's always there.
 import path from 'node:path';
 import { app, BrowserWindow, net } from 'electron';
 import type { SpeechModelStatus } from '../../../../../../lib/bridge.ts';
@@ -55,7 +55,7 @@ export class SpeechModel {
   // The download under way, or null for none, and how the model is without one until it's
   // there: still to be downloaded, or what came of the last download.
   private static current: ModelDownload | null = null;
-  private static absent: 'missing' | 'failed' | 'no-room' = 'missing';
+  private static absent: 'missing' | 'failed' | 'no-space' = 'missing';
 
   // Settles once the last download has ended, which a cancelled one takes a moment to do:
   // the next one waits for it, as both would write the same file.
@@ -93,14 +93,14 @@ export class SpeechModel {
 
   // Whether all of it is there, as it was downloaded, which takes a few tenths of a second
   // to find out.
-  static async isWhole() {
-    const damaged = await ModelDownload.damaged(SpeechModel.folder(), SpeechModel.FILES);
-    return damaged.length === 0 && SpeechModel.isThere();
+  static async isIntact() {
+    const corrupted = await ModelDownload.corrupted(SpeechModel.folder(), SpeechModel.FILES);
+    return corrupted.length === 0 && SpeechModel.isThere();
   }
 
-  // Removes what's damaged of it, so that the page offers to download that again.
-  static async removeDamaged() {
-    await ModelDownload.removeDamaged(SpeechModel.folder(), SpeechModel.FILES);
+  // Removes what's corrupted of it, so that the page offers to download that again.
+  static async removeCorrupted() {
+    await ModelDownload.removeCorrupted(SpeechModel.folder(), SpeechModel.FILES);
     SpeechModel.tellWindows();
   }
 
@@ -116,7 +116,7 @@ export class SpeechModel {
   // What a download that ended in error leaves: a full disk says so by this code on every
   // system.
   private static absentAfter(error: NodeJS.ErrnoException) {
-    return error.code === 'ENOSPC' ? 'no-room' : 'failed';
+    return error.code === 'ENOSPC' ? 'no-space' : 'failed';
   }
 
   // Has download be the one under way, or none for null, and absent how the model is

@@ -7,9 +7,9 @@ import { BrowserLinks } from './browserLinks.ts';
 import { Refusal } from '../refusal.ts';
 import { Testing } from '../testing.ts';
 
-// A process that waits for the browser at localhost, as claude does while it's signed in,
-// and sends it on to a page of its own, saying what the browser brought it. Gives the
-// port it waits at. It's closed when the test t ends.
+// A process that waits for an OAuth callback on localhost, as claude does while it's
+// signed in, and redirects the browser on to a page of its own, saying what the browser
+// brought it. Gives the port it listens on. It's closed when the test t ends.
 async function waitingProcess(t: TestContext) {
   const waiting = http.createServer((request, response) => {
     response.writeHead(302, { location: `https://example.com/done?from=${encodeURIComponent(request.url ?? '')}`, 'content-type': 'text/plain' });
@@ -22,26 +22,26 @@ async function waitingProcess(t: TestContext) {
   return (waiting.address() as AddressInfo).port;
 }
 
-// A link to sign in with, which sends the browser back to address.
-function linkBackTo(address: string) {
-  return `https://example.com/sign-in?state=abc&redirect_uri=${encodeURIComponent(address)}`;
+// A link to sign in with, which redirects the browser back to redirectUri.
+function linkBackTo(redirectUri: string) {
+  return `https://example.com/sign-in?state=abc&redirect_uri=${encodeURIComponent(redirectUri)}`;
 }
 
-test('goes to where a link sends the browser back, and gives what the process answered', async (t) => {
+test("goes to where a link redirects the browser back, and gives the process's response", async (t) => {
   // Given
   const port = await waitingProcess(t);
   const links = new BrowserLinks();
   links.add(linkBackTo(`http://localhost:${port}/callback`));
 
   // When
-  const answer = await links.visit(`http://localhost:${port}/callback?code=one-time`);
+  const response = await links.visit(`http://localhost:${port}/callback?code=one-time`);
 
   // Then
   const expected = { status: 302, location: 'https://example.com/done?from=%2Fcallback%3Fcode%3Done-time', type: 'text/plain', text: 'Signed in.' };
-  assert.deepEqual(answer, expected);
+  assert.deepEqual(response, expected);
 });
 
-test('goes nowhere that no link sends the browser back to', () => {
+test('goes nowhere that no link redirects the browser to', () => {
   // Given
   const links = new BrowserLinks();
   links.add(linkBackTo('http://localhost:4000/callback'));
@@ -56,14 +56,14 @@ test('goes nowhere that no link sends the browser back to', () => {
     'https://example.com/callback',
     'http://10.0.0.7:4000/callback',
     'https://example.com/a-page',
-    'not an address',
+    'not a URL',
   ];
 
   // When
-  const turnedDown = elsewhere.filter((address) => Testing.failsWith(() => links.visit(address), Refusal));
+  const rejected = elsewhere.filter((url) => Testing.failsWith(() => links.visit(url), Refusal));
 
   // Then
-  assert.deepEqual(turnedDown, elsewhere);
+  assert.deepEqual(rejected, elsewhere);
 });
 
 test('says so when the process waits there no more, without what the browser brought', async () => {
@@ -85,8 +85,8 @@ test('takes only pages on the web', () => {
   const others = ['file:///etc/passwd', 'javascript:alert(1)', 'example.com', ''];
 
   // When
-  const turnedDown = others.filter((link) => Testing.failsWith(() => links.add(link), Refusal));
+  const rejected = others.filter((link) => Testing.failsWith(() => links.add(link), Refusal));
 
   // Then
-  assert.deepEqual(turnedDown, others);
+  assert.deepEqual(rejected, others);
 });

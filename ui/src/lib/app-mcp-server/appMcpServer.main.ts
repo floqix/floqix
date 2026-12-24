@@ -43,7 +43,7 @@ export class AppMcpServer {
   // for a task aren't among them, as tasks are still in development (see
   // FeaturesInDevelopment in src/services/features-in-development/).
   static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a chat, in the chat's side panel: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
+    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
   static readonly TOOLS: McpTool[] = [{ name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION }];
 
   // What the server tells the Claude of a session that works on a task, as claude starts:

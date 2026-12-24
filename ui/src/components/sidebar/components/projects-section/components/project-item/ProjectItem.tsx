@@ -12,7 +12,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 // row folds the sessions away or brings them back (onToggle). The row shows the chevron
 // that says which, then the project's name (name), whose folder (path) shows when you
 // point at it, and at its end a + that starts a session in the project (onNewSession) and
-// the ⋯ menu (ProjectMenu). Rename there turns the name into a field (RenameField), which
+// the ⋮ menu (ProjectMenu). Rename there turns the name into a field (RenameField), which
 // reports through onRename(name); Delete project asks first (ConfirmDialog), then calls
 // onDelete, and when any of its sessions are forks (hasForks), says their worktrees go
 // too. While any of its sessions are unread, or wait on you to allow something (unread,
@@ -23,7 +23,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 //
 // A project on a host has the host's name (host) in a badge at the end of its name, as
 // the user picked in a design review: a round-ended outline 16px tall, 6px in at the
-// sides, of 10px medium near-black text, taking up to half the row and cut short with …
+// sides, of 10px medium near-black text, taking up to half the row and truncated with …
 // when it's longer. Pointing at the row says the folder is on the host, and so does what
 // screen readers hear.
 //
@@ -32,7 +32,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 // 14px chevron (CollapseChevron) 8px before the name, pointing down while open and right
 // while folded, turning over 150ms. Pointing at the row darkens the name and, with a
 // mouse only, tints the row 4%, at once; keyboard focus in it shows the tint alone, with
-// no focus ring. The + and ⋯ are quiet 24px buttons (IconButton) 4px in from the row's
+// no focus ring. The + and ⋮ are quiet 24px buttons (IconButton) 4px in from the row's
 // end and 2px apart, always there; the name stops short of them. The + says "New session"
 // when you point at it.
 interface ProjectItemProps {
@@ -149,8 +149,8 @@ export function ProjectItem({
         title="Are you sure you want to delete this project?"
         description={
           hasForks
-            ? `Its sessions close, and their conversations go with them, as do the worktrees of its forks, with any changes in them that aren't committed. ${folderStays}`
-            : `Its sessions close, and their conversations go with them. ${folderStays}`
+            ? `Its sessions and their conversations are deleted, as are the worktrees of its forks, with any uncommitted changes in them. ${folderStays}`
+            : `Its sessions and their conversations are deleted. ${folderStays}`
         }
         confirmLabel="Delete"
         onConfirm={handleDeleteConfirm}

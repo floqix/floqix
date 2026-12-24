@@ -1,10 +1,10 @@
 // Skills: the Skills page, which the sidebar's Skills row opens, with the system skills
 // that come with Floqix folded away under a line, Add skills, which searches a folder for
 // skill folders and adds the ones picked, a skill's details beside the list, the search,
-// and Remove; its MCP servers tab, which lists the servers Claude Code has, as the
-// stand-in for claude has them, with those that come with Floqix folded away, a server's
-// details, and removing a server; and the + menu under a chat's text box, which installs
-// a skill from the page in the chat's session (see ui/src/components/skills-page/ and
+// and Remove; its MCP servers tab, which lists the servers Claude Code has, as the mock
+// claude has them, with those that come with Floqix folded away, a server's details, and
+// removing a server; and the + menu under a chat's text box, which installs a skill from
+// the page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -13,8 +13,8 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
 
-// What shows a folder's full path, which holds the test's temporary folder, so it
-// changes from one run to the next, and would show this computer's: a skill's folder in
+// What shows a folder's absolute path, which holds the test's temporary folder, so it
+// changes from one run to the next, and would show this machine's: a skill's folder in
 // its details, and the lines of Add skills and Remove that name a folder.
 const PATHS = { selector: 'p', name: /[\\/]/ };
 
@@ -44,7 +44,7 @@ async function skillsPage(t: TestContext) {
   const folders = AppFolders.make(t);
   const app = await folders.startApp({ args: [`--pick-folder=${library(folders)}`] });
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find('Skills you\'ve found on this computer, each a folder with a SKILL.md in it.');
+  await app.find('Skills you\'ve found on your local machine, each a folder with a SKILL.md in it.');
   return app;
 }
 
@@ -55,7 +55,7 @@ async function addLibrary(app: App) {
   await app.waitUntilGone({ selector: 'button', name: 'Add 3 skills' });
 }
 
-// An app with the stand-in for claude (--mock-claude), which has an MCP server in each
+// An app with the mock claude (--mock-claude), which has an MCP server in each
 // state (see ui/src/components/skills-page/lib/mockMcpServers.main.ts), with the Skills
 // page open on its MCP servers tab, once the tab lists them.
 async function mcpServersTab(t: TestContext) {
@@ -69,7 +69,7 @@ async function mcpServersTab(t: TestContext) {
 // Opens a new chat in app, in a tab of its own, once its text box has taken the focus,
 // as a new chat's does as it opens, which would close a menu opened before it.
 async function newChat(app: App) {
-  await app.click('New tab');
+  await app.click('New session');
   await app.waitForFocus('Prompt');
 }
 
@@ -97,7 +97,7 @@ test('the line under your skills unfolds the system skills, which come with Floq
   Screenshots.check({ 'skills-system': await app.screenshot() });
 });
 
-test("a system skill's Remove is greyed out, and pointing at it says why", { timeout: TIMEOUT }, async (t) => {
+test("a system skill's Remove is disabled, and pointing at it says why", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await app.click({ selector: 'button', name: /system skills?$/ });
@@ -151,7 +151,7 @@ test('Add puts the skills checked on the Skills page, by name', { timeout: TIMEO
   Screenshots.check({ 'skills-added': await app.screenshot() });
 });
 
-test("a skill already on the page is greyed out the next time Add skills finds it", { timeout: TIMEOUT }, async (t) => {
+test("a skill already on the page is disabled the next time Add skills finds it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);
@@ -246,7 +246,7 @@ test('the MCP servers tab lists the servers Claude Code has, each with its tools
   Screenshots.check({ 'skills-mcp-servers': await app.screenshot() });
 });
 
-test("an MCP server's row opens its details, with Check again while it can't connect", { timeout: TIMEOUT }, async (t) => {
+test("an MCP server's row opens its details, with Check again for one that failed to connect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
 
@@ -295,7 +295,7 @@ test("the line under your MCP servers unfolds those that come with Floqix, and f
 
   // When
   await app.click({ selector: 'button', name: /^floqix/ });
-  await app.find("What it's for");
+  await app.find('Description');
 
   // Then
   Screenshots.check({ 'skills-mcp-system': await app.screenshot() });

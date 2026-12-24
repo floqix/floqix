@@ -22,5 +22,5 @@
 @import "../components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.css";
 @import "../components/claude-input/components/message-list/MessageList.css";
 @import "../components/claude-input/components/text-box/components/queued-messages/QueuedMessages.css";
-@import "../components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css";
+@import "../components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css";
 @import "../components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css";

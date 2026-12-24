@@ -1,4 +1,4 @@
-// What the tests share: the stand-in for claude that their processes run, folders and
+// What the tests share: the mock claude that their processes run, folders and
 // socket paths of their own, ways to wait for a process's events and read them, and a way
 // to check many calls that are to fail in one assertion. EventRecorder and RecordingListener, beside
 // this file, record a process's events as they come.
@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import type { ProcessEvent } from './protocol.ts';
 
 export class Testing {
-  // The stand-in for claude, which the tests' processes run with Node (see fakeClaude.ts).
-  static readonly FAKE_CLAUDE = fileURLToPath(new URL('./fakeClaude.ts', import.meta.url));
+  // The mock claude, which the tests' processes run with Node (see mockClaude.ts).
+  static readonly MOCK_CLAUDE = fileURLToPath(new URL('./mockClaude.ts', import.meta.url));
 
   private static sockets = 0;
 
@@ -35,7 +35,7 @@ export class Testing {
     }
   }
 
-  // What a process printed, a line of JSON at a time, as the stand-in for claude prints.
+  // What a process printed, a line of JSON at a time, as the mock claude prints.
   static printed(events: ProcessEvent[]): unknown[] {
     const text = events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
     return text

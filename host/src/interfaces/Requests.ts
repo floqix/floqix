@@ -1,5 +1,5 @@
 import type { Empty, Signal } from '../protocol.ts';
-import type { PageAnswer } from './PageAnswer.ts';
+import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
 import type { StartedProcess } from './StartedProcess.ts';
@@ -15,32 +15,33 @@ export interface Requests {
   // opens in a browser comes as an event, for the app to open on the local machine, as the
   // container has no browser.
   start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
-  // Sends the connection the process's events after the one numbered after: those it
-  // has had at once, just after the answer, and then each as it comes.
+  // Sends the connection the process's events after the one whose sequence number is
+  // after: those it has had at once, just after the answer, and then each as it comes.
   attach: { params: { process: string; after: number }; result: ProcessState };
   // Stops sending the connection the process's events.
   detach: { params: { process: string }; result: Empty };
-  // Writes data to the process's input, as its input numbered input, which is the one
-  // after the last written. An input already written is passed over, as the app sends
-  // again what it isn't sure arrived.
+  // Writes data to the process's input. input is its sequence number, one more than that
+  // of the last written. An input already written is skipped, as the app sends again what
+  // it isn't sure arrived.
   write: { params: { process: string; input: number; data: string }; result: Empty };
-  // Ends the process's input, as its input numbered input (see write).
+  // Ends the process's input, with the sequence number input (see write).
   end: { params: { process: string; input: number }; result: Empty };
   // Sends the process a signal, SIGTERM unless another is given.
   kill: { params: { process: string; signal?: Signal }; result: Empty };
   // Takes a page (url) that the process opens in a browser, for the app to open, as an
   // event of the process. host-server open-link sends it, which claude runs as its browser.
   openLink: { params: { process: string; url: string }; result: Empty };
-  // Goes to url for the browser on the local machine, which a page that the process opened
-  // sent back there: an address at localhost in the container, where the process waits (see
-  // BrowserLinks). Answers with what the process answered, once it has.
-  visit: { params: { process: string; url: string }; result: PageAnswer };
+  // Goes to url for the browser on the local machine, which a page that the process
+  // opened redirected there: the page's OAuth callback, on localhost in the container,
+  // where the process waits (see BrowserLinks). Answers with the process's response, once
+  // it has come.
+  visit: { params: { process: string; url: string }; result: PageResponse };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.
   forget: { params: { process: string }; result: Empty };
-  // Proves that this host knows the one-time code the app's command gave it for the app's
-  // key (key, as the command has it), for the app's nonce, with a proof tied to the SSH
-  // server's key (see Pairing), and spends the code.
+  // Proves that this host knows the one-time pairing code the app's command gave it for
+  // the app's key (key, as the command has it), for the app's nonce, with a proof tied to
+  // the SSH server's host key (see Pairing), and spends the code.
   pair: { params: { key: string; nonce: string }; result: { proof: string } };
 }

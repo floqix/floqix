@@ -1,4 +1,4 @@
-// Tests for telling a slash command from a message to the agent, and /rename from the
+// Tests for telling a slash command from a message to Claude, and /rename from the
 // others (slashCommand.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -15,7 +15,7 @@ test('a slash command runs on its own or with words after it', () => {
   assert.deepEqual(matches, [true, true, true, true]);
 });
 
-test('a path, or a message that only mentions a command, is said to the agent', () => {
+test('a path, or a message that only mentions a command, is said to Claude', () => {
   // Given
   const texts = ['/etc/hosts', 'Run /compact once this is done', '/', ''];
 

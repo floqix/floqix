@@ -75,7 +75,7 @@ test('nothing printed has no last line', () => {
   assert.deepEqual(lines, [undefined, undefined]);
 });
 
-test('a long line is cut short', () => {
+test('a long line is truncated', () => {
   // Given
   const output = 'x'.repeat(500);
 

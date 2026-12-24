@@ -73,11 +73,11 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
   const own = (id: UniqueIdentifier) => id as Id;
   const position = (id: UniqueIdentifier) => `${ids.indexOf(own(id)) + 1} of ${ids.length}`;
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${nameOf(own(active.id))}, in place ${position(active.id)}.`,
-    onDragOver: ({ active, over }) => (over ? `${nameOf(own(active.id))} is in place ${position(over.id)}.` : undefined),
+    onDragStart: ({ active }) => `Picked up ${nameOf(own(active.id))}, in position ${position(active.id)}.`,
+    onDragOver: ({ active, over }) => (over ? `${nameOf(own(active.id))} is in position ${position(over.id)}.` : undefined),
     onDragEnd: ({ active, over }) =>
-      over ? `${nameOf(own(active.id))} dropped in place ${position(over.id)}.` : `${nameOf(own(active.id))} dropped where it was.`,
-    onDragCancel: ({ active }) => `${nameOf(own(active.id))} put back in place ${position(active.id)}.`,
+      over ? `${nameOf(own(active.id))} dropped in position ${position(over.id)}.` : `${nameOf(own(active.id))} dropped where it was.`,
+    onDragCancel: ({ active }) => `${nameOf(own(active.id))} returned to position ${position(active.id)}.`,
   };
 
   function handleDragStart() {
@@ -174,9 +174,9 @@ export function ReorderItem({ id, children }: ReorderItemProps) {
   );
 }
 
-// The grip an item shows while it's being reordered: the look of ReorderButton's,
-// lucide's 14px grip at Myna's 1.5 stroke in the chat's grey (64% of near-black), in a
-// 24px box. Screen readers skip it.
+// The grip icon an item shows while it's being reordered: the look of ReorderButton's,
+// lucide's 14px grip icon at Myna's 1.5 stroke in the chat's grey (64% of near-black), in
+// a 24px box. Screen readers skip it.
 export function ReorderGrip() {
   return (
     <span aria-hidden="true" className="flex size-6 items-center justify-center text-chat-muted">

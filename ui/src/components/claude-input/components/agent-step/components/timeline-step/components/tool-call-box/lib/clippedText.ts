@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// The text of a row in the box under a step (see ToolCallBox), which the row shows cut to its
-// first lines until it's opened: whether it's cut off, measured as it's laid out and again
-// as its size changes, and whether a click on it ends selecting some of it, which leaves
-// the row as it is.
+// The text of a row in the box under a step (see ToolCallBox), which the row truncates to
+// its first lines until it's opened: whether it's truncated, measured as it's laid out
+// and again as its size changes, and whether a click on it ends selecting some of it,
+// which leaves the row as it is.
 export class ClippedText {
   // A ref for the row's text, and whether the text is taller than the row shows of it
   // (clipped), measured while the row is closed (open false), and again as text changes.

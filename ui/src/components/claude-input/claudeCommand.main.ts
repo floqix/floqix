@@ -36,7 +36,7 @@ export class ClaudeCommand {
   //
   // It also has claude keep file checkpoints, as Claude Code does when you use it in a
   // terminal: before Claude first changes a file after each message, claude keeps a copy
-  // of it, so a rollback can put the files back as they were at that message (see
+  // of it, so a rollback can restore the files to how they were at that message (see
   // rewindFiles.main.ts). claude keeps none when it runs for an app (-p) unless asked.
   // Claude Code's own settings still have the last word: one that turns checkpoints off
   // (fileCheckpointingEnabled, or CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING) keeps them off.

@@ -11,7 +11,7 @@
 //   'question' for the one that asks you questions (see AskedQuestions), and 'tool' for
 //   the rest. status is 'running' until its result comes, then 'done', or 'failed' when
 //   claude says the call failed, or 'stopped' when you stopped Claude while it ran (see
-//   stop). input is what Claude called it with, cut down (see inputOf). Once it's done:
+//   stop). input is what Claude called it with, truncated (see inputOf). Once it's done:
 //   - a command has output, what it printed, and exitCode when it exited non-zero
 //     (see commandResult);
 //   - a write has file: { path, added, additions, deletions, patch, patchCut }, the
@@ -125,11 +125,11 @@ export class ClaudeSteps {
   static callPatchLines(call: Record<string, unknown> = {}) {
     const edit = (each: unknown) => {
       const fields = each && typeof each === 'object' ? (each as Record<string, unknown>) : {};
-      return [...ClaudeSteps.markedLines(fields.old_string, '-'), ...ClaudeSteps.markedLines(fields.new_string, '+')];
+      return [...ClaudeSteps.diffLines(fields.old_string, '-'), ...ClaudeSteps.diffLines(fields.new_string, '+')];
     };
     if (Array.isArray(call.edits)) return call.edits.flatMap(edit);
-    if (typeof call.content === 'string') return ClaudeSteps.markedLines(call.content, '+');
-    if (typeof call.new_source === 'string') return ClaudeSteps.markedLines(call.new_source, '+');
+    if (typeof call.content === 'string') return ClaudeSteps.diffLines(call.content, '+');
+    if (typeof call.new_source === 'string') return ClaudeSteps.diffLines(call.new_source, '+');
     return edit(call);
   }
 
@@ -274,7 +274,7 @@ export class ClaudeSteps {
   // The call that started a subagent (the one with the ID parent), as it is now, when the
   // model that wrote the subagent's message (model) is new to it, or else undefined. The
   // model a subagent works with is the one that writes its messages, rather than a
-  // stand-in such as <synthetic> for a message no model wrote.
+  // placeholder such as <synthetic> for a message no model wrote.
   private agentModel(parent: string | undefined, model: string | undefined): ToolStep | undefined {
     const agent = parent === undefined ? undefined : this.calls.get(parent);
     if (!agent?.agent || typeof model !== 'string' || model.startsWith('<') || agent.agent.model === ModelName.of(model)) return undefined;
@@ -464,9 +464,9 @@ export class ClaudeSteps {
   }
 
   // A tool's input or answer as it's kept: itself while it's small enough, or else a
-  // stand-in that says it wasn't kept and how big it was ({ cut: true, size }). An input's
-  // stand-in keeps its short text fields, such as a file's path or a search's pattern, so
-  // the chat can still name the step.
+  // placeholder that says it wasn't kept and how big it was ({ cut: true, size }). An
+  // input's placeholder keeps its short text fields, such as a file's path or a search's
+  // pattern, so the chat can still name the step.
   private static payload<T>(value: T): T | CutPayload {
     const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
     if (size <= ClaudeSteps.MAX_PAYLOAD) return value;
@@ -529,10 +529,11 @@ export class ClaudeSteps {
     };
   }
 
-  // text's lines, each after mark ('+' or '-'), as a diff draws them. None for no text.
-  private static markedLines(text: unknown, mark: string) {
+  // text's lines, each after indicator ('+' or '-'), as a diff has them. None for no
+  // text.
+  private static diffLines(text: unknown, indicator: string) {
     if (typeof text !== 'string' || text === '') return [];
-    return text.replace(/\r?\n$/, '').split(/\r?\n/).map((line) => `${mark}${line}`);
+    return text.replace(/\r?\n$/, '').split(/\r?\n/).map((line) => `${indicator}${line}`);
   }
 
   // The diff a write made, as unified-diff hunks (@@ -1,3 +1,3 @@ and their lines), from
@@ -549,7 +550,7 @@ export class ClaudeSteps {
         ...(hunk.lines ?? []),
       ]);
     } else if (typeof result?.content === 'string') {
-      lines = ClaudeSteps.markedLines(result.content, '+');
+      lines = ClaudeSteps.diffLines(result.content, '+');
     } else {
       lines = ClaudeSteps.callPatchLines(call);
     }

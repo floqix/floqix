@@ -21,21 +21,21 @@ import { QueuedMessages } from './components/queued-messages/QueuedMessages';
 import { SteerMessage } from './components/queued-messages/steerMessage';
 import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
-import { UsageLimitSign } from './components/usage-limit-sign/UsageLimitSign';
+import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';
 import { MessageFiles } from './lib/messageFiles';
-import { PermissionCardFocus } from './lib/permissionCardFocus';
+import { PermissionPromptFocus } from './lib/permissionPromptFocus';
 import { RecentSend } from './lib/recentSend';
 import { SendKeys } from './lib/sendKeys';
 import { TextBoxContents } from './lib/textBoxContents';
 import { WordInsertion } from './lib/word-insertion/wordInsertion';
 
-// What the empty box says while you speak instead of typing, by what the microphone is
-// doing (see Dictation).
-const SPEAKING_HINTS = {
+// What the empty box says while you dictate, by what the microphone is doing (see
+// Dictation).
+const DICTATION_HINTS = {
   off: undefined,
   starting: 'Turning the microphone on…',
   listening: 'Listening…',
-  writing: 'Writing down what you said…',
+  transcribing: 'Transcribing…',
   stuck: undefined,
 };
 
@@ -80,7 +80,7 @@ const SPEAKING_HINTS = {
 // Files attach from the menu of the + at the start of the row under the text (see
 // AddMenu), by dropping them on the box, or by pasting them into it (see handlePaste),
 // and show above the text until the message goes (see AttachedFiles). A message can be
-// files alone. Only files on disk attach, each once: a picture pasted from the clipboard,
+// files alone. Only files on disk attach, each once: an image pasted from the clipboard,
 // such as a screenshot, is saved to disk first. While files are dragged over it, the
 // box's white takes in 6% of the accent blue, mixed in oklch (drop-target), which leaves
 // it a very faint warm white.
@@ -89,30 +89,31 @@ const SPEAKING_HINTS = {
 // Claude's last answer; see ContextMeter), then, once the conversation has started a
 // subagent, the button that opens the chat's map of them, with how many are at work and
 // their state (agents), through onOpenAgentMap (see AgentsPill), and once it has run a
-// command in the background, the button that opens the popup of those, with how many run
-// and their state (commands), through onOpenCommands (see CommandsPill), then the pickers
-// of the model Claude works with and its effort level (see ModelPicker and
+// command in the background, the button that opens the dialog that lists those, with how
+// many run and their state (commands), through onOpenCommands (see CommandsPill), then
+// the pickers of the model Claude works with and its effort level (see ModelPicker and
 // EffortPicker), and then a warning while Claude Code warns of one of your plan's
-// limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
+// limits, which opens Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
-// The microphone beside the send button lets you speak instead of typing (see MicButton),
-// through dictation, which the chat keeps: while you do, a bar with the waveform of your
-// voice takes the row's place (see RecordingBar), the text can't change, and no edit of a
-// queued message can begin or end, so what you say goes in the text you began in. The bar's
-// ✓, or Enter, puts everything you said in the box, at the cursor or in place of the text
-// you've selected (see WordInsertion), and sends nothing; its ✕, or Escape anywhere in the
-// chat (see ClaudeInput), throws it away. What the microphone needs first, or what went
-// wrong, shows over the text (see DictationNote).
+// The microphone beside the send button starts dictation (see MicButton), which the chat
+// keeps: while you dictate, a bar with the waveform of your voice takes the row's place
+// (see RecordingBar), the text can't change, and no edit of a queued message can begin or
+// end, so what you say goes in the text you began in. The bar's ✓, or Enter, inserts
+// everything you said, at the cursor or in place of the text you've selected (see
+// WordInsertion), and sends nothing; its ✕, or Escape anywhere in the chat (see
+// ClaudeInput), cancels it. What the microphone needs first, or what went wrong, shows
+// over the text (see DictationNote).
 //
 // What you're writing, its files, the mode picked, and the model and effort level picked
-// are kept for the chat of the tab numbered tabId as they change (see TextBoxContents),
-// so a box that starts over with its chat, as when a change to its code is hot-loaded
-// under npm run dev, has them still. An edit of a queued message ends then, and leaves
-// the message as it was.
+// are kept for the chat of the tab with the ID tabId as they change (see
+// TextBoxContents), so a box that starts over with its chat, as when a change to its code
+// is hot-reloaded under npm run dev, has them still. An edit of a queued message ends
+// then, and leaves the message as it was.
 //
 // While the chat can't send (unavailable, saying why, such as while its session's host
-// is offline), the box says why in place of its hint, and keeps what you write, but
-// sends nothing: Enter does nothing, the button stays disabled, and nothing is steered.
+// is offline), the box says why in place of its placeholder, and keeps what you write,
+// but sends nothing: Enter does nothing, the button stays disabled, and nothing is
+// steered.
 //
 // While Claude waits on you to allow or deny something in the run it's working on
 // (permissions, the oldest first), the first takes the box's place (PermissionPrompt),
@@ -191,8 +192,8 @@ export function TextBox({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it (see
-  // PermissionCardFocus).
-  PermissionCardFocus.useReturnToBox(asking || signingIn, textareaRef);
+  // PermissionPromptFocus).
+  PermissionPromptFocus.useReturnToBox(asking || signingIn, textareaRef);
   // What's in the box, as its chat last kept it, and the text and files of a queued
   // message while you edit it (see TextBoxContents). An edit beginning or ending puts
   // the cursor in the box.
@@ -207,17 +208,17 @@ export function TextBox({
   // A steer on its way: the box waits for it before taking another.
   const [steering, setSteering] = useState(false);
   // The latest press of Ctrl/Cmd+Enter in the empty box that asked QueuedMessages to steer
-  // the next queued message, 0 before the first: each gets a new id (steerNextIds), so
+  // the next queued message, 0 before the first: each gets a new ID (steerNextIds), so
   // QueuedMessages can tell a press it hasn't acted on yet.
   const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
-  // What you say instead of typing it, which goes in the box once you stop.
+  // What you dictate, which goes in the box once you finish.
   Dictation.useSpokenWords(dictation, !asking, (words) => {
     if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
   });
-  const speaking = dictation.isOn();
+  const dictating = dictation.isOn();
   const dictationNote = dictation.note();
   // Whether something in the row under the text takes some of its pickers' room: a pill, or
   // the longest of the permission modes' names.
@@ -236,7 +237,7 @@ export function TextBox({
   function send() {
     if (!sendable || unavailable !== undefined) return;
     onSend(text, permissionMode, MessageFiles.asSent(files), pick);
-    // The pictures go with the message, which shows them, so they're kept.
+    // The thumbnails go with the message, which shows them, so they're kept.
     contents.clear();
     recentSend.record();
     // A click leaves the focus on the button, which the empty box then
@@ -268,7 +269,7 @@ export function TextBox({
 
   // Turned on with the mouse, the microphone leaves the cursor in the text, where Enter and
   // Escape work the bar; from the keyboard, the bar's ✓ takes the focus (see RecordingBar).
-  function handleSpeak(withMouse: boolean) {
+  function handleDictate(withMouse: boolean) {
     void dictation.start();
     if (withMouse) returnToText();
   }
@@ -297,39 +298,39 @@ export function TextBox({
   }
 
   // Pasting files attaches them, as the Claude Code extension for VS Code does, which the
-  // user asked for: one copied in the system's file manager as if it were dropped, and a
-  // picture from the clipboard, which isn't on disk, once it's saved there (see
-  // MessageFiles.savePicture), from where it goes as a dropped file does. A copy that
-  // holds text as well, as from Excel or Word, pastes its text too, which the user
-  // chose over the extension, where only the files go in. A paste without files pastes
-  // its text as usual. A picture that lands after its message has gone stays in the box,
-  // for the next.
+  // user asked for: one copied in the system's file manager as if it were dropped, and an
+  // image from the clipboard, which isn't on disk, once it's saved there (see
+  // MessageFiles.saveImage), from where it goes as a dropped file does. A copy that holds
+  // text as well, as from Excel or Word, pastes its text too, which the user chose over
+  // the extension, where only the files go in. A paste without files pastes its text as
+  // usual. An image that lands after its message has gone stays in the box, for the next.
   async function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const pasted = Array.from(event.clipboardData.files);
     if (pasted.length === 0) return;
     if (!event.clipboardData.getData('text/plain')) event.preventDefault();
-    const pictures = MessageFiles.notOnDisk(pasted);
-    if (pictures.length < pasted.length) attach(pasted);
-    for (const picture of pictures) {
-      const file = await MessageFiles.savePicture(picture);
+    const images = MessageFiles.notOnDisk(pasted);
+    if (images.length < pasted.length) attach(pasted);
+    for (const image of images) {
+      const file = await MessageFiles.saveImage(image);
       if (file) contents.attach([file]);
     }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     setModifierHeld(SendKeys.holdsSteer(event));
-    // While you speak, Escape is the bar's ✕, which the chat takes, from here as from
+    // While you dictate, Escape is the bar's ✕, which the chat takes, from here as from
     // anywhere else in it.
-    const cancelsEdit = event.key === 'Escape' && editing !== null && !speaking;
+    const cancelsEdit = event.key === 'Escape' && editing !== null && !dictating;
     if (!cancelsEdit && !SendKeys.isSend(event)) return;
     event.preventDefault();
     // Held down, a key does one thing only: otherwise, an Enter still held from the
     // microphone's button or the bar's ✓ would send what you said as soon as it's in the
-    // box, and an Escape still held from the bar's ✕ would end the edit you spoke into.
+    // box, and an Escape still held from the bar's ✕ would end the edit you dictated
+    // into.
     if (event.repeat) return;
     if (cancelsEdit) onCancelEdit();
-    // While you speak, Enter is the bar's ✓, which sends nothing.
-    else if (speaking) void dictation.finish();
+    // While you dictate, Enter is the bar's ✓, which sends nothing.
+    else if (dictating) void dictation.finish();
     else if (editing) saveEdit();
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();
@@ -379,7 +380,7 @@ export function TextBox({
         <QueuedMessages
           messages={queue}
           editingId={editingId}
-          speaking={speaking}
+          dictating={dictating}
           runId={runId}
           steerNextRequest={steerNextRequest}
           onSteered={onSteered}
@@ -414,18 +415,19 @@ export function TextBox({
         className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
         {dictationNote && <DictationNote note={dictationNote} onClose={dictation.closeNote} onReturnToText={returnToText} />}
-        {editing && <EditingQueuedMessage disabled={speaking} onCancel={onCancelEdit} />}
+        {editing && <EditingQueuedMessage disabled={dictating} onCancel={onCancelEdit} />}
         {files.length > 0 && <AttachedFiles files={files} onRemove={contents.remove} />}
         {/* Body text with the text box's line height (see src/styles/typography.css).
-            The text is in near-black (foreground) and the hint in grey (muted-foreground).
-            It starts one line tall and grows with its text up to ten lines (10lh, with
-            its 16px of padding above and below), then scrolls, as the message box of the
-            Claude Code extension for VS Code does, which the user asked for. As there,
-            room for the scrollbar is kept from the start (scrollbar-gutter), so the text
-            doesn't rewrap when the scrollbar appears. The scrollbar is thin, in near-black
-            at 26% (scrollbar), with no track. It sits 12px in from the box's top and side,
-            clear of its rounded corner and in line with the send button, and the padding
-            puts the text 28px in from the side and 20px from the top. */}
+            The text is in near-black (foreground) and the placeholder in grey
+            (muted-foreground). It starts one line tall and grows with its text up to ten
+            lines (10lh, with its 16px of padding above and below), then scrolls, as the
+            message box of the Claude Code extension for VS Code does, which the user
+            asked for. As there, room for the scrollbar is kept from the start
+            (scrollbar-gutter), so the text doesn't rewrap when the scrollbar appears. The
+            scrollbar is thin, in near-black at 26% (scrollbar), with no track. It sits
+            12px in from the box's top and side, clear of its rounded corner and in line
+            with the send button, and the padding puts the text 28px in from the side and
+            20px from the top. */}
         <textarea
           ref={textareaRef}
           autoFocus
@@ -435,22 +437,22 @@ export function TextBox({
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
           onPaste={handlePaste}
-          readOnly={speaking}
-          placeholder={SPEAKING_HINTS[dictation.phase()] ?? unavailable ?? placeholder}
+          readOnly={dictating}
+          placeholder={DICTATION_HINTS[dictation.phase()] ?? unavailable ?? placeholder}
           className="mx-3 mt-3 block max-h-[calc(10lh+16px)] w-[calc(100%-24px)] resize-none bg-transparent px-4 py-2 text-prompt text-foreground outline-none field-sizing-content [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] placeholder:text-muted-foreground"
         />
         {/* The row under the text, 12px in from the box's corners: the message tools,
             the + and 2px on the context meter, the model and effort pickers and the
-            usage-limit sign, then the permission mode picker, the microphone and the
+            usage-limit indicator, then the permission mode picker, the microphone and the
             send button, 6px apart. It's a container, so the pickers take less room in a
             narrow one (see PickerButton), as beside an open preview, where their names
             fit only that way, and it says when something takes some of their room
             (data-crowded). The send button stays disabled while there's nothing to send,
             or while a steer is on its way; as Stop, while Claude is stopping. While you
-            speak, it's hidden rather than left out, so its pickers keep all they hold,
+            dictate, it's hidden rather than left out, so its pickers keep all they hold,
             but the microphone goes, and the focus with it (see RecordingBar). */}
-        {speaking && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
-        <div hidden={speaking} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
+        {dictating && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
+        <div hidden={dictating} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
           <div role="group" aria-label="Message tools" className="flex min-w-0 flex-1 items-center gap-0.5">
             <AddMenu folder={folder} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
             <ContextMeter context={context} />
@@ -458,10 +460,10 @@ export function TextBox({
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
             <ModelPicker model={pick.model} onChange={contents.setModel} />
             <EffortPicker model={pick.model} effort={pick.effort} onChange={contents.setEffort} />
-            <UsageLimitSign onOpenUsage={onOpenUsage} />
+            <UsageLimitIndicator onOpenUsage={onOpenUsage} />
           </div>
           <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
-          {!speaking && <MicButton onSpeak={handleSpeak} />}
+          {!dictating && <MicButton onDictate={handleDictate} />}
           <SendButton
             disabled={stops ? stopping : !sendable || steering || unavailable !== undefined}
             steer={steers}

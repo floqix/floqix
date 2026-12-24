@@ -33,7 +33,8 @@ const CONTAINER_TILE = { selector: 'button', name: /^Container The app's contain
 const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux host/ };
 
 // Add a container's field for the host's address, and the command to run on a remote host,
-// which holds the app's own key and a one-time code, both generated afresh in each test.
+// which holds the app's own key and a one-time pairing code, both generated afresh in each
+// test.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const COMMAND = { selector: 'code' };
 
@@ -71,7 +72,7 @@ async function hostsOn(t: TestContext, { held = [], ...options }: HostOptions = 
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-  await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
+  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
   return { app, events };
 }
@@ -144,7 +145,7 @@ async function signedOutChat(t: TestContext) {
 // The sessions of an app with a project, Site, in a container, build-box, which the app
 // hasn't reached since it started, as it hasn't, and a session in it, which is open.
 const OFFLINE_HOST_SESSIONS = {
-  tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
+  tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
   selectedId: 1,
   nextId: 2,
   projects: [{ id: 1, name: 'Site', path: '/home/gardener/site', open: true, hostId: 1 }],
@@ -156,7 +157,7 @@ const OFFLINE_HOST_SESSIONS = {
 // The sessions of an app with an SSH host, build-box, where Claude runs as me, and nothing
 // on it yet.
 const LINUX_HOST_SESSIONS = {
-  tabs: [{ id: 1, title: 'Tab 1' }],
+  tabs: [{ id: 1, title: 'Session 1' }],
   selectedId: 1,
   nextId: 2,
   projects: [],
@@ -179,7 +180,7 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-test("New project's Add a container or host is greyed out, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
+test("New project's Add a container or host is disabled, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
   // New project asks where a project runs while there's a container to pick.
   const app = await offlineHost(t);
@@ -244,7 +245,7 @@ test("on the local machine, Add a container says when Docker isn't running, and 
   Screenshots.check({ 'hosts-docker-stopped': await app.screenshot() });
 });
 
-test('on the local machine, Add a container downloads the container by itself, saying how much of it has come', { timeout: TIMEOUT }, async (t) => {
+test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await addingContainer(t, { held: ['downloaded'] });
 

@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the MCP servers your own Claude Code settings block by name, in their
-// deniedMcpServers list, which Claude Code reads in every session on this computer: it
-// loads no server named there. The Skills page blocks a server there that it can't take
-// out of where it comes from, such as a connector on your claude.ai account, and stops
-// blocking it to put it back (see McpServerRemoval). Only the list changes, and of it only
-// the entries that name a server (serverName), as others name a command or an address:
+// deniedMcpServers list, which Claude Code reads in every session on the local machine:
+// it loads no server named there. The Skills page blocks a server there that it can't
+// take out of where it comes from, such as a connector on your claude.ai account, and
+// stops blocking it to put it back (see McpServerRemoval). Only the list changes, and of
+// it only the entries that name a server (serverName), as others name a command or a URL:
 // the rest of the settings are written back as they were.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -101,7 +101,7 @@ export class DeniedMcpServers {
   }
 
   // The name of the server entry blocks, or undefined for an entry that names a command
-  // or an address instead.
+  // or a URL instead.
   private static nameIn(entry: unknown) {
     return typeof entry === 'object' && entry !== null && 'serverName' in entry && typeof entry.serverName === 'string' ? entry.serverName : undefined;
   }

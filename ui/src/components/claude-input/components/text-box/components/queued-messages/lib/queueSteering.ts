@@ -30,7 +30,7 @@ export class QueueSteering {
   // which draws the queue again each time a steer starts or ends. Claude works on the
   // claude run with the ID runId, null while it works on none, and onSteered takes each
   // message once it's on its way. It steers the next message once for each press of
-  // Ctrl/Cmd+Enter in the empty text box, which TextBox gives a new id, in
+  // Ctrl/Cmd+Enter in the empty text box, which TextBox gives a new ID, in
   // steerNextRequest.
   static useQueueSteering(messages: QueuedMessage[], runId: string | null, steerNextRequest: number, onSteered: OnSteered): QueueSteering {
     const made = useRef<QueueSteering | null>(null);
@@ -83,7 +83,7 @@ export class QueueSteering {
     this.change({ ...this.now, errors: {} });
   }
 
-  // Whether a press of Ctrl/Cmd+Enter, by its id (press), is one the queue hasn't steered
+  // Whether a press of Ctrl/Cmd+Enter, by its ID (press), is one the queue hasn't steered
   // for yet, which it now has.
   private isNewPress(press: number): boolean {
     if (press === this.steeredNextFor) return false;

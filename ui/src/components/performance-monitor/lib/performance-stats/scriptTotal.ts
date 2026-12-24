@@ -1,12 +1,13 @@
 import type { Frame } from './interfaces/Frame.ts';
 
-// A run of code in a slow frame, as Frame has it.
+// A run of code in a long animation frame, as Frame has it.
 type Script = Frame['scripts'][number];
 
-// One function's runs in slow frames, added up as they're recorded, for the Performance
-// page's list of the code that ran longest in them (see PerformanceStats.topScripts): the
-// function (source, its name fn in its file), its time in all, the frames it ran in, its
-// time spent working out style and layout it forced, in ms, and what called it the most.
+// One function's runs in long animation frames, added up as they're recorded, for the
+// Performance page's list of the code that ran longest in them (see
+// PerformanceStats.topScripts): the function (source, its name fn in its file), its time
+// in all, the frames it ran in, its time on style and layout it forced, in ms, and what
+// called it the most.
 export class ScriptTotal {
   private readonly source: string;
   private readonly fn: string;

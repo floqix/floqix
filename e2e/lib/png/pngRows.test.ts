@@ -1,7 +1,7 @@
-// Tests for PngRows (pngRows.ts). The screenshot's test decodes the kept screenshot and the
-// new one alike, so it can't tell rows undone wrongly in both, and Chromium's screenshots
-// have no alpha and no row without a filter: these check each filter, and each kind of
-// pixel, against rows worked out by hand.
+// Tests for PngRows (pngRows.ts). The screenshot's test decodes the reference screenshot
+// and the new one alike, so it can't tell rows undone wrongly in both, and Chromium's
+// screenshots have no alpha and no row without a filter: these check each filter, and
+// each kind of pixel, against rows worked out by hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PngRows } from './pngRows.ts';
@@ -90,7 +90,7 @@ test('undoes Paeth, from whichever of left, above and above left is closest to l
   assert.deepEqual(image, expected);
 });
 
-test('turns down a row with a filter it doesn’t know', () => {
+test('rejects a row with a filter it doesn’t know', () => {
   // Given
   const rows = new PngRows(Buffer.from([5, 10, 20, 30]), 1, 3);
 

@@ -42,13 +42,13 @@ test("the changes are the notes' list lines, without who made them, or the new c
 
 test('notes written by hand keep their list lines as they are', () => {
   // Given
-  const notes = 'Fixes:\n- The sidebar keeps its width\n- Pasted pictures show at once\n\nThanks!';
+  const notes = 'Fixes:\n- The sidebar keeps its width\n- Pasted images show at once\n\nThanks!';
 
   // When
   const changes = ReleaseCheck.changes(notes);
 
   // Then
-  assert.deepEqual(changes, ['The sidebar keeps its width', 'Pasted pictures show at once']);
+  assert.deepEqual(changes, ['The sidebar keeps its width', 'Pasted images show at once']);
 });
 
 test('empty notes list no changes', () => {

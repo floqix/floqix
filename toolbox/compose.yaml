@@ -13,10 +13,11 @@ services:
     volumes:
       # The repository: the folder above this one.
       - ..:/repo
-      # This computer's Docker, which builds and runs what the toolbox asks for.
+      # This machine's Docker socket, whose daemon builds and runs what the toolbox asks
+      # for.
       - /var/run/docker.sock:/var/run/docker.sock
-      # The host server's packages, for Linux, in place of the repository's, which are this
-      # computer's: a volume of each run's own, empty to start with.
+      # The host server's packages, for Linux, in place of the repository's, which are
+      # this machine's: an anonymous volume, a new one for each run, empty to start with.
       - /repo/host/node_modules
       # npm's cache, kept from run to run, so each run's install is quick.
       - npm-cache:/root/.npm

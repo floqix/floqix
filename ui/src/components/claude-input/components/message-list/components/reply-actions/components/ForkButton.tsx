@@ -13,12 +13,12 @@ const PULSE: Keyframe[] = [{ opacity: 1, easing: PULSE_EASE }, { opacity: 0.5, o
 
 // What the button says, as its tooltip and to screen readers: what it does, under the
 // latest answer and under an earlier reply, whose fork gets the files as they are now
-// rather than as they were then, and while the agent works, when the fork gets them
-// partway through its changes; that it's forking; and what to say when a fork fails
-// without saying why.
+// rather than as they were then, and while Claude works, when the fork gets them partway
+// through its changes; that it's forking; and what to say when a fork fails without
+// saying why.
 const LABEL = 'Fork this session into a new one';
 const LABEL_EARLIER = 'Fork this session into a new one, with the files as they are now';
-const WORKING = 'Fork this session into a new one, with the files as they are now, while the agent is still changing them';
+const WORKING = 'Fork this session into a new one, with the files as they are now, while Claude is still changing them';
 const FORKING = 'Forking…';
 const FAILED = "Couldn't fork this session";
 
@@ -26,10 +26,10 @@ const FAILED = "Couldn't fork this session";
 // conversation up to here, in a git worktree of its own with the project's files as they
 // are now, opens right under this one in the sidebar (see Sessions). Under a reply
 // before the latest answer (latest), its tooltip says so. As the user asked, it doesn't
-// wait for the agent: while the agent works (working), it forks all the same, with the
-// files partway through the agent's changes, and its tooltip says so. While the worktree
-// is made, its icon pulses, and a fork that fails says why in its tooltip, which shows at
-// once, until the pointer leaves.
+// wait for Claude: while Claude works (working), it forks all the same, with the files
+// partway through Claude's changes, and its tooltip says so. While the worktree is made,
+// its icon pulses, and a fork that fails says why in its tooltip, which shows at once,
+// until the pointer leaves.
 //
 // Its look is the copy button's beside it (CopyButton), a quiet 28px icon button:
 // lucide's 14px git-fork icon, as Myna has none, at Myna's 1.5 stroke, in the chat's

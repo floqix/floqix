@@ -11,7 +11,7 @@ import { MaxWarning } from './components/MaxWarning';
 // What the effort menu says when the CLAUDE_CODE_EFFORT_LEVEL environment variable sets
 // the level, which outranks any level picked, so none can be.
 const PINNED_NOTE =
-  "CLAUDE_CODE_EFFORT_LEVEL, in your Claude Code settings or the app's environment, sets the effort level for every chat, so one picked here wouldn't take.";
+  "CLAUDE_CODE_EFFORT_LEVEL, in your Claude Code settings or the app's environment, sets the effort level for every session, so one picked here wouldn't take.";
 
 // The effort picker beside the model picker: how hard Claude works from the next message
 // on, effort being the level picked, or null to leave it to Claude Code's settings, for

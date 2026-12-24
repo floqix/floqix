@@ -23,10 +23,10 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // onAddTab(id). Projects also shows the hosts that projects can be on (hosts), and adds
 // and removes them through onAddHost and onRemoveHost. A session's row reports the same
 // in both, through what else the sidebar is given (listProps: onSelectTab, onRenameTab,
-// onDeleteTab, onTabSeenChange and onReorderTabs; see SessionList). Drag the sidebar's
+// onDeleteTab, onTabReadChange and onReorderTabs; see SessionList). Drag the sidebar's
 // right edge to resize it (see ResizablePanel).
 //
-// Each tab in tabs is a session, in the project numbered projectId or in none (see
+// Each tab in tabs is a session, in the project with the ID projectId or in none (see
 // SessionList for the rest); selectedId is the one you're in, or null while a page is
 // open in the chat's place (page), so no session's row is selected then. The sections
 // scroll as one list, with no scrollbar: Windows draws it as a grey bar along the
@@ -42,9 +42,9 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // 7% when selected (interactive-active). Tailwind only finds class names written out in
 // full, so don't build them from variables.
 
-// The width in px: 240 to start with, and from 200 to 420 by dragging the edge.
+// The width in px: 240 by default, and from 200 to 420 by dragging the edge.
 // It's remembered between runs under WIDTH_KEY. The panel beside the sidebar keeps its
-// content where it would be with the sidebar at its starting width (see CentrePanel).
+// content where it would be with the sidebar at its default width (see CentrePanel).
 export const DEFAULT_WIDTH = 240;
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 420;
@@ -81,7 +81,7 @@ export function Sidebar({
       maxWidth={MAX_WIDTH}
       storageKey={WIDTH_KEY}
     >
-      <nav aria-label="Tabs" className="flex h-full flex-col bg-sidebar">
+      <nav aria-label="Sidebar" className="flex h-full flex-col bg-sidebar">
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:none]">
           <SessionsSection
             tabs={tabs.filter((tab) => tab.projectId == null)}

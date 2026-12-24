@@ -44,7 +44,7 @@ test('makes the app its own ed25519 key', { skip: !hasKeygen && 'ssh-keygen is n
   assert.match(key, /^ssh-ed25519 [A-Za-z0-9+/]+=* floqix-app$/);
 });
 
-test("makes the app's key in its data folder", { skip: !hasKeygen && 'ssh-keygen is not installed' }, async (t) => {
+test("generates the app's key in its data folder", { skip: !hasKeygen && 'ssh-keygen is not installed' }, async (t) => {
   // Given
   const folder = dataFolder(t, 'floqix-key-');
 
@@ -55,7 +55,7 @@ test("makes the app's key in its data folder", { skip: !hasKeygen && 'ssh-keygen
   assert.ok(fs.existsSync(AppKey.keyFile(folder)));
 });
 
-test("makes the app's key once, and gives the same one after", { skip: !hasKeygen && 'ssh-keygen is not installed' }, async (t) => {
+test("generates the app's key once, and gives the same one after", { skip: !hasKeygen && 'ssh-keygen is not installed' }, async (t) => {
   // Given
   const folder = dataFolder(t, 'floqix-key-');
   const first = await AppKey.publicKey(folder);

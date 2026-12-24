@@ -4,15 +4,15 @@ import { IconButton } from '@/components/common/IconButton';
 import { SpeechModelNote } from './components/SpeechModelNote';
 
 // What each note says went wrong, and what to do about it.
-const WENT_WRONG: Record<Exclude<DictationNoteKind, 'model' | 'model-damaged'>, string> = {
+const WENT_WRONG: Record<Exclude<DictationNoteKind, 'model' | 'model-corrupted'>, string> = {
   'no-microphone': 'No microphone found. Plug one in, then click the microphone again.',
-  blocked: "Floqix isn't allowed to use the microphone. Allow it in your computer's privacy settings, then click the microphone again.",
+  blocked: "Floqix isn't allowed to use the microphone. Allow it in your operating system's privacy settings, then click the microphone again.",
   'microphone-failed': "Couldn't turn on the microphone. Another app may be using it. Try again in a moment.",
-  'no-words': 'No words came through. Check that your microphone is on, then try again.',
-  'not-written': "Couldn't turn what you said into text. Press ✓ to try again.",
+  'no-speech': 'No speech detected. Check that your microphone is on, then try again.',
+  'not-transcribed': "Couldn't transcribe what you said. Press ✓ to try again.",
 };
 
-// The line over the text when there's something to say about speaking your prompt (note, see
+// The line over the text when there's something to say about dictation (note, see
 // Dictation), where "Editing queued message" goes: the speech model it needs first (see
 // SpeechModelNote), or in red, what went wrong, with an ✕ that closes it (onClose). Its
 // buttons go once they're pressed, so each hands the focus to the text (onReturnToText).
@@ -28,8 +28,8 @@ export function DictationNote({ note, onClose, onReturnToText }: DictationNotePr
     onReturnToText();
   }
 
-  if (note === 'model' || note === 'model-damaged') {
-    return <SpeechModelNote damaged={note === 'model-damaged'} onClose={handleClose} onReturnToText={onReturnToText} />;
+  if (note === 'model' || note === 'model-corrupted') {
+    return <SpeechModelNote corrupted={note === 'model-corrupted'} onClose={handleClose} onReturnToText={onReturnToText} />;
   }
 
   return (

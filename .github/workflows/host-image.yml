@@ -1,19 +1,19 @@
 # Publishes the host's container image to GitHub's container registry, named after the
 # repository, as ghcr.io/floqix/floqix (see "Versions" in host/CLAUDE.md). As the user
 # asked, each merge that changes the host publishes it as a release of the container
-# alone, numbered after the newest version with its last number one more each time: 1.4.1,
-# then 1.4.2, after v1.4.0, and so does a run started by hand on main, when the user asks
-# for a release of the container. Each version's tag has release.yml publish it too,
-# numbered as the version, 1.5.0 for v1.5.0, before it makes the version's release, so an
-# image's first two numbers are always those of the app's version it goes with.
+# alone, with the newest version's number and its patch version incremented each time:
+# 1.4.1, then 1.4.2, after v1.4.0, and so does a run started by hand on main, when the
+# user asks for a release of the container. Each version's tag has release.yml publish it
+# too, as that version, 1.5.0 for v1.5.0, before it makes the version's release, so an
+# image's major and minor versions are always those of the app's version it goes with.
 name: Host image
 
 on:
   # Each merge that changes the host, but not one that changes only notes (*.md), which
-  # aren't in the image: a new image has the app's command make a host's container again
-  # the next time it runs there, which ends the claude processes running in it. Nor one
-  # that changes only this workflow, so that changing how images are published doesn't
-  # publish one.
+  # aren't in the image: a new image has the app's command recreate a host's container the
+  # next time it runs there, which ends the claude processes running in it. Nor one that
+  # changes only this workflow, so that changing how images are published doesn't publish
+  # one.
   push:
     branches: [main]
     paths: ['host/**', '!host/**/*.md']
@@ -27,18 +27,20 @@ permissions:
   contents: read
 
 jobs:
-  # It checks the image first, in the toolbox, as on any computer (see toolbox/CLAUDE.md),
-  # and publishes nothing if that fails. Then it builds the image for both kinds of
-  # processor a host may have, x86 (amd64) and ARM (arm64), and pushes it, tagged with its
-  # number, its first two numbers, its first one, and latest, such as 1.4.1, 1.4, 1 and
-  # latest: a host can stay on that one image, or follow the newest that goes with the
-  # app's 1.4, the newest 1.x.x, or the newest of all, which the app and its command pull.
+  # It checks the image first, in the toolbox, as on any machine (see toolbox/CLAUDE.md),
+  # and publishes nothing if that fails. Then it builds the image for both CPU
+  # architectures a host may have, x86 (amd64) and ARM (arm64), and pushes it, tagged with
+  # its version, its major and minor version, its major version, and latest, such as
+  # 1.4.1, 1.4, 1 and latest: a host can stay on that one image, or follow the latest that
+  # goes with the app's 1.4, the latest 1.x.x, or the latest of all, which the app and its
+  # command pull.
   image:
     # Started by hand, it publishes only from main, so no branch's image becomes latest.
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # A newer run on main, a merge's or one started by hand, stops the one before it, so an
-    # older image can't end up as latest by finishing last. Each version's run is on its own.
+    # A newer run on main, a merge's or one started by hand, cancels the one before it, so
+    # an older image can't end up as latest by finishing last. Each version's run is on
+    # its own.
     concurrency:
       group: host-image-${{ github.ref }}
       cancel-in-progress: true
@@ -55,7 +57,7 @@ jobs:
       - name: Check the image
         run: docker compose -f toolbox/compose.yaml run --rm toolbox check
 
-      # QEMU runs the ARM build on GitHub's x86 computer, and Buildx builds for both at once.
+      # QEMU runs the ARM build on GitHub's x86 runner, and Buildx builds for both at once.
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 
@@ -65,15 +67,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # The image's number. A version's tag gives its own, 1.5.0 for v1.5.0. A merge's, and
-      # a run's started by hand, is the newest version's first two numbers, then one more
-      # than the highest last number among the images published with them, or than the
-      # version's, if there are none. The numbers already out are the image's tags in the
-      # registry, which hands them out a page at a time, each page's Link header naming the
-      # next. The newest version is the highest of the repository's version tags (see
-      # "Versions" in CLAUDE.md).
+      # The image's version. A version's tag gives its own, 1.5.0 for v1.5.0. A merge's,
+      # and a run's started by hand, has the newest version's major and minor versions,
+      # then a patch version one more than the highest among the images published with
+      # them, or than the version's, if there are none. The versions already published are
+      # the image's tags in the registry, which lists them a page at a time, each page's
+      # Link header naming the next. The newest version is the highest of the repository's
+      # version tags (see "Versions" in CLAUDE.md).
       - id: version
-        name: Number the image
+        name: Work out the image's version
         shell: bash
         env:
           IMAGE: ${{ github.repository }}
@@ -84,7 +86,7 @@ jobs:
           fi
           newest=$(git ls-remote --tags --refs origin | sed -n 's|.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$|\1|p' | sort -V | tail -n 1)
           if [ -z "$newest" ]; then
-            echo "::error::There's no version yet, such as v1.0.0, to number the image after."
+            echo "::error::There's no version yet, such as v1.0.0, to take the image's version from."
             exit 1
           fi
           line=${newest%.*}
@@ -99,8 +101,8 @@ jobs:
           last=$(sed -n "s/^${line//./\\.}\.\([0-9]*\)$/\1/p" <<< "$tags" | sort -n | tail -n 1)
           echo "version=$line.$(( ${last:-${newest##*.}} + 1 ))" >> "$GITHUB_OUTPUT"
 
-      # The image's name and tags, from its number, and the labels that say where it came
-      # from, which give the number as its version.
+      # The image's name and tags, from its version, and the labels that say where it came
+      # from, which give the version too.
       - id: meta
         uses: docker/metadata-action@v6
         with:
@@ -112,8 +114,8 @@ jobs:
             type=semver,pattern={{major}},value=${{ steps.version.outputs.version }}
             type=raw,value=latest
 
-      # Built afresh, so Claude Code in it is the newest on Anthropic's stable channel (see
-      # "Keep in mind" in host/CLAUDE.md).
+      # Built without the build cache, so Claude Code in it is the latest on Anthropic's
+      # stable channel (see "Keep in mind" in host/CLAUDE.md).
       - uses: docker/build-push-action@v7
         with:
           context: host

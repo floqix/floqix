@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a download of an image, asked of Docker over its API, which says how much of
 // each layer has come (see PullLine), as docker pull does only in a terminal. docker system
-// dial-stdio joins the app to the API, over its input and output, wherever the docker
+// dial-stdio joins the app to the API, over its stdin and stdout, wherever the docker
 // command itself finds it, which differs from one system to another, such as Docker
 // Desktop's pipe on Windows, so the app needn't know.
 import { spawn } from 'node:child_process';
@@ -37,8 +37,8 @@ export class ImagePull {
   }
 
   // Downloads image, at tag, as run does, from the Docker whose API is at the other end of
-  // connection. What keeps the image from coming, Docker says in place of an answer, or
-  // partway through one.
+  // connection. What keeps the image from coming, Docker says in place of its response,
+  // or partway through it.
   static async over(connection: Duplex, image: string, tag: string, onLine: (line: PullLine) => void) {
     const response = await ImagePull.ask(connection, `/images/create?fromImage=${encodeURIComponent(image)}&tag=${encodeURIComponent(tag)}`);
     if (response.statusCode !== 200) throw new Error(ImagePull.refusalIn(await text(response)));
@@ -52,7 +52,7 @@ export class ImagePull {
     }
   }
 
-  // The answer to a POST to path, over connection, once it starts to come.
+  // The response to a POST to path, over connection, once it starts to come.
   private static ask(connection: Duplex, path: string) {
     const answered = Promise.withResolvers<http.IncomingMessage>();
     const request = http.request({ method: 'POST', path, headers: { Host: 'docker' }, createConnection: () => connection }, answered.resolve);

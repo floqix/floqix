@@ -8,7 +8,7 @@ export class RecordingSetupBridge implements SetupBridge {
   // The setups it was asked to start, in order: of the container on the local machine, or
   // of the one on the remote host that a request names.
   readonly started: ('local' | PairingRequest)[] = [];
-  // The setups it was asked to stop, each by its place among those started.
+  // The setups it was asked to stop, each by its index in started.
   readonly stopped: number[] = [];
 
   // The name each setup was started with, in the same order, and what follows them.
@@ -44,13 +44,13 @@ export class RecordingSetupBridge implements SetupBridge {
     };
   }
 
-  // Says that the setup started as number place, from 0, on the local machine or on a
-  // remote host, has got to state.
-  tellLocal(place: number, state: LocalSetupState) {
-    this.onLocal?.(this.names[place] ?? '', state);
+  // Says that the setup at index in started, on the local machine or on a remote host, has
+  // got to state.
+  tellLocal(index: number, state: LocalSetupState) {
+    this.onLocal?.(this.names[index] ?? '', state);
   }
 
-  tellRemote(place: number, state: RemoteSetupState) {
-    this.onRemote?.(this.names[place] ?? '', state);
+  tellRemote(index: number, state: RemoteSetupState) {
+    this.onRemote?.(this.names[index] ?? '', state);
   }
 }

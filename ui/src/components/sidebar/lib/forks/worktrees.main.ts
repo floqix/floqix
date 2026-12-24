@@ -24,8 +24,8 @@ class GitError extends Error {
 
 export class Worktrees {
   // What the page is told when a fork can't have a worktree.
-  private static readonly NOT_A_REPOSITORY = 'Forking needs a git repository.';
-  private static readonly NO_GIT = "Forking needs git, which the app couldn't find.";
+  private static readonly NOT_A_REPOSITORY = 'Forking needs a Git repository.';
+  private static readonly NO_GIT = "Forking needs Git, which the app couldn't find.";
 
   // Who the commit of a fork's files is by (see filesCommit): no one's own, as it's only
   // how the files get to the fork, and no branch keeps it.
@@ -61,7 +61,7 @@ export class Worktrees {
   // nothing else has (git branch -d). A folder that isn't in a fork's worktree, such as a
   // project's own, is left alone, and so is one that's no worktree of git's, whose .git
   // isn't a file. When git can't remove the worktree, as while a claude that's ending
-  // still works in it, its folder is deleted, with a few tries, and git forgets it.
+  // still works in it, its folder is deleted, with a few retries, and git forgets it.
   static async remove(folder: string) {
     const root = Worktrees.FORK_WORKTREE.exec(path.resolve(folder))?.[1];
     if (!root) return;
@@ -134,7 +134,7 @@ export class Worktrees {
 
   // Removes the fork's worktree at root from the main checkout main, with any changes in
   // it. When git can't, as while a claude that's ending still works in it, its folder is
-  // deleted, with a few tries, for git to forget it after.
+  // deleted, with a few retries, for git to forget it after.
   private static async deleteWorktree(main: string, root: string) {
     try {
       await Worktrees.git(main, ['worktree', 'remove', '--force', root]);
@@ -240,7 +240,7 @@ export class Worktrees {
       const forked = path.resolve(folder, prefix);
       if (!fs.existsSync(forked)) {
         await Worktrees.remove(folder);
-        return { error: "Forking needs the session's folder to be one that git keeps, not one it ignores." };
+        return { error: "Forking needs the session's folder to be one that Git tracks, not one it ignores." };
       }
       return { folder: forked, from: source };
     } catch (error) {

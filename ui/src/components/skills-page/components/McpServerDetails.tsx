@@ -15,7 +15,7 @@ const WIDTH_KEY = 'skill-details-width';
 // to resize it, with its ✕ (onClose): its name and where it comes from; what it's for, for
 // one that comes with Floqix; whether Claude Code connects to it, and if not why; where
 // Claude has it; its tools, with what each does when the app knows; and how it runs, with
-// its command or address. A removed server's say only that it's removed, as claude says
+// its command or URL. A removed server's say only that it's removed, as claude says
 // nothing more of it.
 //
 // Its buttons, by the server: for one of yours, Check again while Claude Code doesn't
@@ -23,7 +23,7 @@ const WIDTH_KEY = 'skill-details-width';
 // Checking… until it has (checking), then Remove (onRemove), which asks first, as a
 // skill's does, as the user picked from a design review; for a removed one, Put back
 // (onPutBack), which says Putting back… while it's under way, and, when it couldn't be
-// done, why, in red, over the rest; and for one that comes with Floqix, Remove greyed out,
+// done, why, in red, over the rest; and for one that comes with Floqix, Remove disabled,
 // saying why.
 //
 // Its look is SidePanel's, with the page's grey buttons for Check again and Put back and
@@ -101,7 +101,7 @@ export function McpServerDetails({ server, checking, onCheckAgain, onRemove, onP
         </p>
       )}
       {server.description && (
-        <SidePanelSection title="What it's for">
+        <SidePanelSection title="Description">
           <p className="text-body text-foreground">{server.description}</p>
         </SidePanelSection>
       )}

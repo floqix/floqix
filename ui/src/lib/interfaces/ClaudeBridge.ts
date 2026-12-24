@@ -42,10 +42,10 @@ export interface ClaudeBridge {
   // RollbackPreview), without changing anything.
   previewRollback(request: FileCheckpoint): Promise<RollbackPreview>;
   // Rolls a chat back (see RollbackRequest): its claude ends, with anything it runs in
-  // the background, the main process forgets the tab's runs, and the files go back as
-  // they were when restoreFiles asks. Resolves with {} once that's done, after which the
-  // chat drops the exchange and what came after it, or with { error } when it couldn't
-  // be, such as while Claude works or when the files couldn't be put back.
+  // the background, the main process forgets the tab's runs, and the files are restored
+  // when restoreFiles asks. Resolves with {} once that's done, after which the chat drops
+  // the turn and what came after it, or with { error } when it couldn't be, such as while
+  // Claude works or when the files couldn't be restored.
   rollback(request: RollbackRequest): Promise<SendResult>;
   // Calls listener(tabId, event) for each thing that happens in a tab's runs (see
   // RunEvent).
@@ -53,7 +53,7 @@ export interface ClaudeBridge {
   // Asks for all the main process has of the tab's runs, which comes as run events, for a
   // chat that's starting over to take them up.
   replayRuns(tabId: number): Promise<void>;
-  // The numbers of the tabs whose runs the main process still has, or whose claude still
+  // The IDs of the tabs whose runs the main process still has, or whose claude still
   // has work under way, such as a command in the background.
   runningTabs(): Promise<number[]>;
   // The model and effort level Claude Code's settings give, and the models claude offers

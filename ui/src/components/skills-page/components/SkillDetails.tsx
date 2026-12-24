@@ -18,11 +18,11 @@ function whereClaudeUsesIt(skill: Skill) {
 // The details of the skill picked in the Skills page's list, in a side panel beside it
 // (SidePanel), whose left edge you drag to resize it: its name and where it is, its ✕
 // (onClose), Show in folder, which opens its folder in the system's file manager, and
-// Remove (onRemove), which asks first; then what it's for, where Claude uses it, its
-// instructions, the rest of its SKILL.md as written, its folder and the other files in
-// it. For a skill whose folder is gone, it says so, with Remove alone. A system skill,
-// which comes with the app, can't be removed: its Remove is greyed out, and says why
-// (see UnavailableRemoveButton).
+// Remove (onRemove), which asks first; then its description, where Claude uses it, its
+// instructions, the rest of its SKILL.md as written, its folder and its supporting files,
+// the other files in it. For a skill whose folder is gone, it says so, with Remove alone.
+// A system skill, which comes with the app, can't be removed: its Remove is disabled,
+// and says why (see UnavailableRemoveButton).
 //
 // Its look is SidePanel's, with a grey Show in folder and a quiet Remove with a trash
 // icon. The instructions are in a white box with the hairline edge and 8px corners, in
@@ -76,7 +76,7 @@ export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
       ) : (
         <>
           {skill.description && (
-            <SidePanelSection title="What it's for">
+            <SidePanelSection title="Description">
               <p className="text-body text-foreground">{skill.description}</p>
             </SidePanelSection>
           )}
@@ -94,7 +94,7 @@ export function SkillDetails({ skill, onClose, onRemove }: SkillDetailsProps) {
             <p className="font-mono text-caption break-all text-foreground">{skill.path}</p>
           </SidePanelSection>
           {skill.files.length > 0 && (
-            <SidePanelSection title="Other files">
+            <SidePanelSection title="Supporting files">
               <ul className="flex flex-col">
                 {skill.files.map((file) => (
                   <li key={file} className="font-mono text-caption text-foreground">

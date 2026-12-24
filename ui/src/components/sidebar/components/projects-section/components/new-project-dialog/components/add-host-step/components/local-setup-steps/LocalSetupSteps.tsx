@@ -6,10 +6,10 @@ import { StartSteps } from './lib/startSteps';
 
 // Getting the container running on the local machine, in Add a container's second step,
 // which the app does all by itself: where it has got to (setup), as a line for each thing
-// it does (StepLine): finding Docker, downloading the container, with a thin bar and how
-// much of it has come, and starting it. While Docker isn't there, its line says what to do,
-// and goes on by itself once it is; what fails says why, with Try again (onRetry). A
-// container that runs here already is connected to in a moment.
+// it does (StepLine): finding Docker, downloading the container's image, with a thin
+// progress bar and how much of it has come, and starting the container. While Docker isn't
+// there, its line says what to do, and goes on by itself once it is; what fails says why,
+// with Try again (onRetry). A container that runs here already is connected to in a moment.
 interface LocalSetupStepsProps {
   setup: LocalSetupState;
   onRetry: () => void;

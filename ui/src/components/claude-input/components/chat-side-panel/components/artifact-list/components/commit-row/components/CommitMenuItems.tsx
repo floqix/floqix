@@ -5,16 +5,16 @@ import { CommitPageNote } from '@/components/claude-input/components/chat-side-p
 import type { CommitPage } from '@/lib/bridge';
 
 // The rows of the menu of a commit's line in the chat's side panel (see CommitRow), in
-// either kind of menu it opens in (menu), the ⋯'s or a right-click's: Open on GitHub, which
+// either kind of menu it opens in (menu), the ⋮'s or a right-click's: Open on GitHub, which
 // opens the commit's page (page) in your browser, or Open in browser, for a page on another
-// site than GitHub's, and Copy link, which copies the page's address; then, below a line,
+// site than GitHub's, and Copy link, which copies the page's URL; then, below a line,
 // Copy hash, which copies the commit's hash (sha), as Claude gave it. Until the page is
-// found, the first two are greyed out, as the user picked from a design review, with why
+// found, the first two are disabled, as the user picked from a design review, with why
 // under them, such as that the commit isn't pushed yet, or that the app can't check in a
 // chat on a host (host, its name; see CommitPageNote).
 //
 // Its look, as the app's other menus (see menuStyles): Myna's 15px icons 10px before
-// 13px words, the greyed-out rows in light grey, and the note in 11px light grey on snug
+// 13px words, the disabled rows in light grey, and the note in 11px light grey on snug
 // lines, as it may wrap, lined up with the words.
 interface CommitMenuItemsProps {
   menu: typeof ContextMenu | typeof DropdownMenu;

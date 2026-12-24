@@ -1,6 +1,6 @@
 # UpdateBanner
 
-The banner at the top of the centre panel that offers the latest version of the app: "Floqix 1.2.0 is available.", with What's new, which opens a popup of what changed, as the release's notes on GitHub list it, Update, and a ✕. As the user asked, it shows whenever the latest release is a version other than the one running, whether newer or older, over the chat or the page the sidebar opened.
+The banner at the top of the centre panel that offers the latest version of the app: "Floqix 1.2.0 is available.", with What's new, which opens a dialog of what changed, as the release's notes on GitHub list it, Update, and a ✕. As the user asked, it shows whenever the latest release is a version other than the one running, whether newer or older, over the chat or the page the sidebar opened.
 
 - The user picked this design in a design review, over a row at the sidebar's foot, a pill in the title bar and the app's version turning into the button.
 - As the user asked, the ✕ hides the banner, even after the app restarts, until a version newer than the one you closed it on is out: neither that version nor an older one shows it again. Settings' Updates tab still shows the one you closed (see `src/components/settings-page/components/updates-tab/CLAUDE.md`). Going back to an earlier version from the Updates tab keeps the banner closed for the version you left in the same way.

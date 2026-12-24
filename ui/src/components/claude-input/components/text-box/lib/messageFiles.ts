@@ -3,8 +3,8 @@ import type { SavedPaste, SentFile } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 
 // The files attached to the message you're writing in the text box (see TextBox), each
-// with the box's own ID for it and, for an image, its picture (preview, an object URL):
-// made from the files you pick or drop, and from a picture pasted from the clipboard once
+// with the box's own ID for it and, for an image, its thumbnail (preview, an object URL):
+// made from the files you pick or drop, and from an image pasted from the clipboard once
 // it's saved to disk; handed over as a message carries them; and let go of as they're
 // taken off. Only files on disk attach, each once.
 export class MessageFiles {
@@ -36,32 +36,32 @@ export class MessageFiles {
     return added;
   }
 
-  // The files pasted (pasted) that aren't on disk: pictures from the clipboard, such as a
-  // screenshot, which attach once they're saved there (see savePicture).
+  // The files pasted (pasted) that aren't on disk: images from the clipboard, such as a
+  // screenshot, which attach once they're saved there (see saveImage).
   static notOnDisk(pasted: File[]): File[] {
     return pasted.filter((file) => !window.files.pathOf(file));
   }
 
-  // Saves a picture pasted from the clipboard to disk (see window.files.savePasted), and
+  // Saves an image pasted from the clipboard to disk (see window.files.savePasted), and
   // gives it as the box attaches it, from there, as a dropped file. When it can't be
   // saved, the console says why, and it gives undefined.
-  static async savePicture(picture: File): Promise<AttachedFile | undefined> {
+  static async saveImage(image: File): Promise<AttachedFile | undefined> {
     let saved: SavedPaste;
     try {
-      saved = await window.files.savePasted(picture);
+      saved = await window.files.savePasted(image);
     } catch (error) {
       saved = { error: error instanceof Error ? error.message : String(error) };
     }
     if (saved.error !== undefined) {
-      console.error(`Couldn't attach the pasted ${picture.name}: ${saved.error}`);
+      console.error(`Couldn't attach the pasted ${image.name}: ${saved.error}`);
       return undefined;
     }
-    return { id: crypto.randomUUID(), name: saved.name, size: picture.size, path: saved.path, preview: URL.createObjectURL(picture) };
+    return { id: crypto.randomUUID(), name: saved.name, size: image.size, path: saved.path, preview: URL.createObjectURL(image) };
   }
 
   // A queued message's files (files) as the box holds them while you edit it: each with
-  // an ID of the box's own, and marked queued, as its picture is the queued message's, so
-  // taking it off mustn't throw the picture away (see release).
+  // an ID of the box's own, and marked queued, as its thumbnail is the queued message's,
+  // so taking it off mustn't throw the thumbnail away (see release).
   static forEditing(files: SentFile[]): AttachedFile[] {
     return files.map((file) => ({ ...file, id: crypto.randomUUID(), queued: true }));
   }
@@ -71,7 +71,7 @@ export class MessageFiles {
     return files.map(({ name, size, path, preview }) => ({ name, size, path, preview }));
   }
 
-  // Lets go of a file's picture as it's taken off the message, unless it's a queued
+  // Lets go of an image's thumbnail as it's taken off the message, unless it's a queued
   // message's, which still shows it.
   static release(file: AttachedFile) {
     if (file.preview && !file.queued) URL.revokeObjectURL(file.preview);

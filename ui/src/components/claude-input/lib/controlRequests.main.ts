@@ -43,7 +43,7 @@ export class ControlRequests {
 
   // claude has ended: what waits on an answer gets an error, as none will come.
   end() {
-    for (const then of this.waiting.values()) then({ subtype: 'error', error: 'claude ended.' });
+    for (const then of this.waiting.values()) then({ subtype: 'error', error: 'claude exited.' });
     this.waiting.clear();
   }
 

@@ -1,13 +1,13 @@
-// A tab in the sidebar, each with its own chat, in the project numbered projectId or in
-// none (null). renamed once you've named it yourself; unseen from when its agent is done
-// while you're out of its chat until you open it; failed while its latest answer is an
-// error; working while its agent works on a message you sent at lastMessageAt, or on the
-// messages queued after it; asking while its agent waits on you to allow or deny
-// something before it goes on (see PermissionRequest); answeredAt when the answer it was
-// last done with came (Date.now() times). A fork's tab has folder, the folder its chat
-// works in, in a git worktree of its own (see MadeWorktree), rather than its project's,
-// and formerFolders, the folders its conversation worked in before it was forked into
-// folder. A session started on a task has the task's ID (taskId). See Sessions.
+// A tab in the sidebar, each with its own chat, in the project with the ID projectId or
+// in none (null). renamed once you've named it yourself; unseen from when Claude is done
+// in it while you're out of its chat until you open it; failed while its latest answer is
+// an error; working while Claude works on a message you sent at lastMessageAt, or on the
+// messages queued after it; asking while Claude waits on you to allow or deny something
+// before it goes on (see PermissionRequest); answeredAt when the answer it was last done
+// with came (Date.now() times). A fork's tab has folder, the folder its chat works in, in
+// a git worktree of its own (see MadeWorktree), rather than its project's, and
+// formerFolders, the folders its conversation worked in before it was forked into folder.
+// A session started on a task has the task's ID (taskId). See Sessions.
 export interface Tab {
   id: number;
   title: string;

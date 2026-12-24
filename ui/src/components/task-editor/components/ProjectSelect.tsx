@@ -30,7 +30,7 @@ export function ProjectSelect({ id, projects, projectId, onChange }: ProjectSele
   const project = projects.find((each) => each.id === projectId);
   const Icon = project ? Folder : FolderOff;
 
-  // Radix hands back the value of the row picked: "none" or a project's number.
+  // Radix hands back the value of the row picked: "none" or a project's ID.
   function handleValueChange(value: string) {
     if (value === 'none') onChange(null);
     else if (projects.some((each) => String(each.id) === value)) onChange(Number(value));

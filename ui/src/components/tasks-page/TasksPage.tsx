@@ -24,15 +24,15 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), the day it was made,
-// and a ⋮ whose menu opens its page too, marks it as done or deletes it (onDeleteTasks).
-// A click on a column header sorts the rows by it, and dragging the edge between two
-// resizes their columns (ColumnHeaders); Group by puts the rows under their status or
-// their project (GroupHeadingRow). Selecting rows brings up a bar that changes them all at
-// once or deletes them (SelectionBar), and the last row creates tasks by name, one after
-// another (CreateTaskRow, onCreateTask). New task opens a page to write one on
-// (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
-// rows are sorted, grouped and searched, which are selected and how far the table is
+// status and its priority, each changed in its cell (onChangeTasks), the day it was
+// created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
+// (onDeleteTasks). A click on a column header sorts the rows by it, and dragging the edge
+// between two resizes their columns (ColumnHeaders); Group by puts the rows under their
+// status or their project (GroupHeadingRow). Selecting rows brings up a bar that changes
+// them all at once or deletes them (SelectionBar), and the last row creates tasks by
+// name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
+// one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
+// the rows are sorted, grouped and searched, which are selected and how far the table is
 // scrolled last while the page is open, and while a page opened from it is, so going back
 // from one finds the table as you left it (see CentrePanel).
 //

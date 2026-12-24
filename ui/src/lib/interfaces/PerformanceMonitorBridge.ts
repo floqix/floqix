@@ -1,6 +1,6 @@
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
-import type { SessionHardwareReading } from './SessionHardwareReading.ts';
+import type { SessionResourceUsage } from './SessionResourceUsage.ts';
 
 // What the main process measures of the app's speed, for the Performance page (see
 // PerformanceMonitor.main.ts), and of a session's CPU and memory usage, for its side
@@ -12,7 +12,7 @@ export interface PerformanceMonitorBridge {
   // What has passed between the page and the main process so far (see ChannelTraffic),
   // without the rest of a reading, which takes measuring.
   traffic(): Promise<ChannelTraffic[]>;
-  // The usage of the session whose ID is tabId, as of now (see SessionHardwareReading), or
+  // The usage of the session whose ID is tabId, as of now (see SessionResourceUsage), or
   // null when the system's processes couldn't be read.
-  readSession(tabId: number): Promise<SessionHardwareReading | null>;
+  readSession(tabId: number): Promise<SessionResourceUsage | null>;
 }

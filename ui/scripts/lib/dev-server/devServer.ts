@@ -38,7 +38,7 @@ export class DevServer {
   // Vite's dev server for the page in root, with config, the one in vite.config.ts as
   // dev.ts read it. Vite is given the config rather than the file (configFile: false), as
   // given the file it restarts itself when the file changes, which reloads the page. Only
-  // this computer can reach the page, on Vite's own port, or the next one that's free
+  // the local machine can reach the page, on Vite's own port, or the next one that's free
   // when another copy of the app has it.
   static create(root: string, config: UserConfig): Promise<ViteDevServer> {
     const devServer = new DevServer(root);

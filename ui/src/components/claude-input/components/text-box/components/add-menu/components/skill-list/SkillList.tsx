@@ -61,7 +61,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    // The menu would take letters for its own type-to-find, and arrows for its rows.
+    // The menu would take letters for its own typeahead, and arrows for its rows.
     event.stopPropagation();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -187,7 +187,7 @@ export function SkillList({ library, failed, installed, recent, onToggle, onBack
   );
 }
 
-// A skill in the list: its name, and what it's for after it, cut short to fit. At its
+// A skill in the list: its name, and what it's for after it, truncated to fit. At its
 // right end, a check once it's installed, or Always on, for one Claude has anyway, which
 // can't be picked; on the active row, what Enter or a click does, Install or Uninstall,
 // in its place. A click (onPick) picks it; pointing at it (onPoint) makes it the active

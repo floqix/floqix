@@ -1,4 +1,4 @@
-// Tests for handing out new ids (idSource.ts). npm test runs them.
+// Tests for handing out new IDs (idSource.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { IdSource } from './idSource.ts';

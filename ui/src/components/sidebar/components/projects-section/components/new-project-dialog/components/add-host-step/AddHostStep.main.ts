@@ -18,8 +18,8 @@ import { RemoteHost } from './lib/remote-setup/remoteHost.main.ts';
 import { RemoteSetup } from './lib/remote-setup/remoteSetup.main.ts';
 import { SetupUnderWay } from './lib/setupUnderWay.main.ts';
 
-// The app's public key, made the first time it's asked for, or what kept it from being
-// made.
+// The app's public key, generated the first time it's asked for, or what kept it from
+// being generated.
 Bridge.handle('hosts:app-key', async () => {
   try {
     return { key: await AppKey.publicKey(app.getPath('userData')) };

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-// An image attached to the message you're writing (name, and src, its picture): a 56px
-// square of the picture, cropped to fill it, with 10px corners and a faint border.
+// An image attached to the message you're writing (name, and src, its URL): a 56px square
+// thumbnail of it, cropped to fill the square, with 10px corners and a faint border.
 // children is its remove button.
 interface ImageTileProps {
   name: string;

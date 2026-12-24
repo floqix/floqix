@@ -11,9 +11,9 @@ import { SavedNote } from './components/SavedNote';
 // typing for a moment, as you leave the field, and as the page closes (see TaskText), so
 // that a key draws only this page. Once it has handed on a change, it says so (SavedNote).
 // It opens with the cursor at the end of the description, or, for a task with no name, as
-// New task made them before it asked for one, in the name. A name you empty comes back.
-// Tasks, over the page, goes back to the Tasks page (onBack). The page is made afresh for
-// each task (see CentrePanel).
+// New task created them before it asked for one, in the name. A name you empty comes
+// back. Tasks, over the page, goes back to the Tasks page (onBack). The page is made
+// afresh for each task (see CentrePanel).
 interface TaskPageProps {
   task: Task;
   projects: Project[];

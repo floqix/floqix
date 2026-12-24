@@ -10,7 +10,7 @@ The app's own Claude Code plugin, which every chat's claude starts with, so ever
 
 ## harness
 
-As the user asked, it tells Claude that it runs inside a harness, Floqix, which tells you when Claude needs you, with nothing for Claude to do, but not while a command or subagent Claude started in the background is still running (see "Notifications when an agent is done" in `src/components/sidebar/CLAUDE.md`). So when Claude wants your attention, it first makes sure none of those is still running. The skill has it stop what it no longer needs and wait for the rest, and leave running what you asked it to keep running, such as a dev server, as what you asked comes first.
+As the user asked, it tells Claude that it runs inside a harness, Floqix, which tells you when Claude needs you, with nothing for Claude to do, but not while a command or subagent Claude started in the background is still running (see "Notifications when Claude is done" in `src/components/sidebar/CLAUDE.md`). So when Claude wants your attention, it first makes sure none of those is still running. The skill has it stop what it no longer needs and wait for the rest, and leave running what you asked it to keep running, such as a dev server, as what you asked comes first.
 
 As the user asked, it also has Claude report each commit it makes and each pull request it opens, right after it makes them, with the tool the app gives it for that, so the chat's side panel lists them (see "What Claude made: artifacts" in `src/components/claude-input/CLAUDE.md`). Its description names commits and pull requests, so Claude reads the skill when it makes one.
 

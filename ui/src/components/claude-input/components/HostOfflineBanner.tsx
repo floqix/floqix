@@ -1,12 +1,12 @@
 import { Refresh, WifiOff } from '@mynaui/icons-react';
 import type { Host, HostStatus } from '@/lib/bridge';
 
-// The small grey button: 28px tall, 10px in at the sides, 12px text, with the popup
+// The small grey button: 28px tall, 10px in at the sides, 12px text, with the dialog
 // buttons' fill, edge and shading (see Dialog). Kept whole for Tailwind to find.
 const SMALL_BUTTON =
   'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-button-edge bg-button bg-clip-padding px-2.5 text-small font-normal whitespace-nowrap text-on-light shadow-control outline-none [--button-color:var(--color-secondary)] transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
-// The strip across the top of a chat whose session runs on a host the app can't reach
+// The banner across the top of a chat whose session runs on a host the app can't reach
 // (host, while status says so): "build-box is offline", then, once the chat has a
 // conversation (saved), that what's below is the copy the app saved, and Retry, which
 // tries to reach the host again (onRetry) and says Connecting while it does. Pointing at

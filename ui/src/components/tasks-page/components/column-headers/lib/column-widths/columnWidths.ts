@@ -89,7 +89,7 @@ export class ColumnWidths {
     this.change();
   };
 
-  // Puts the columns on both sides of column's edge back to the widths they start at.
+  // Puts the columns on both sides of column's edge back to their default widths.
   reset(column: SortColumn) {
     const chosen = { ...this.chosen };
     for (const each of [column, this.drawn.layout.next(column)]) {

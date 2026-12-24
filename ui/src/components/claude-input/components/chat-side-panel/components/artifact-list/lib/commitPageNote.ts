@@ -3,7 +3,7 @@
 import type { CommitPage } from '../../../../../../../lib/bridge.ts';
 
 // Why a commit's page can't be opened, in the few words that go with what would open it,
-// greyed out: in the menu of the commit's line, and in the row of actions in its own view.
+// disabled: in the menu of the commit's line, and in the row of actions in its own view.
 export class CommitPageNote {
   // By why the main process found no page (see CommitPage).
   private static readonly UNAVAILABLE = {

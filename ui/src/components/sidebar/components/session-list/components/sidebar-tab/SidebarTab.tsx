@@ -5,30 +5,30 @@ import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import { IdSource } from '@/lib/idSource';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
-import { MarkUnseenButton } from './components/MarkUnseenButton';
+import { MarkUnreadButton } from './components/MarkUnreadButton';
 import { MessageAge } from './components/message-age/MessageAge';
-import { StatusMark } from './components/status-mark/StatusMark';
+import { StatusIndicator } from './components/status-indicator/StatusIndicator';
 import { TabMenu } from './components/TabMenu';
 
-// One tab in the sidebar: what its agent is doing (StatusMark: working, waiting on you to
-// allow or deny something (asking), whether its latest answer was an error, failed, or
-// is unread), the tab's title, and how long since you last sent it a message
+// One tab in the sidebar: what Claude is doing in it (StatusIndicator: working, waiting
+// on you to allow or deny something (asking), whether its latest answer was an error,
+// failed, or is unread), the tab's title, and how long since you last sent it a message
 // (lastMessageAt, a Date.now() time, or undefined before the first; see MessageAge). A
-// click selects the tab through onSelect, which also marks it seen; the page keeps which
-// tab is selected, and what each agent is doing.
+// click selects the tab through onSelect, which also marks it read; the page keeps which
+// tab is selected, and what Claude is doing in each.
 //
 // Pointing at the row shows a trash button at its end in the time's place
 // (DeleteButton, SidebarTab.css), and a right-click opens a menu with Rename and Delete
 // session (TabMenu). The right-click also selects the tab, as a click does, so the
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
-// first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the popup
+// first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
 // says its worktree goes too.
-// Once the tab is seen, unless its agent is at work, its status mark is also a button
-// (MarkUnseenButton, laid over it) that marks it unseen again through onMarkUnseen;
-// pointing at it turns the dot into the mark the tab would get, the green check, while
-// the red alert of a tab whose latest answer was an error stays as it is, as it shows
-// whether the tab is seen or not (see StatusMark). An unseen tab's mark is only a mark,
-// so a click on it, as anywhere else on the row, selects the tab.
+// Once the tab is read, unless Claude is at work in it, its status indicator is also a
+// button (MarkUnreadButton, laid over it) that marks it unread again through
+// onMarkUnread; pointing at it turns the dot into the indicator the tab would get, the
+// green check, while the red alert of a tab whose latest answer was an error stays as it
+// is, as it shows whether the tab is read or not (see StatusIndicator). An unread tab's
+// indicator is no button, so a click on it, as anywhere else on the row, selects the tab.
 // Renaming turns the title into a field to type the new name into (RenameField), once
 // the menu has faded out (TabMenu), and calls onRename(name) once you've given it one.
 // The row then lights up in the blue that selected the name and fades back over a
@@ -38,7 +38,7 @@ import { TabMenu } from './components/TabMenu';
 // The row's button is also where a drag to reorder the tabs starts (dragHandle, the
 // props SessionList's ReorderList hands it). While there are others to move it past
 // (reorderable), the pointer over it is an open hand, closing while pressed; and while
-// it's being dragged (reordering), its grip (ReorderGrip) shows at the row's end in
+// it's being dragged (reordering), its grip icon (ReorderGrip) shows at the row's end in
 // place of the time and the trash, and the row keeps the look of one you point at, the
 // 4% tint and the dark title, as the pointer stays on it while it moves (ReorderList's
 // layer takes the pointer meanwhile).
@@ -52,11 +52,11 @@ import { TabMenu } from './components/TabMenu';
 // in a design review, so an answer you haven't opened stands out in a long list, as
 // unread conversations do in Element's and Mattermost's sidebars. The project and the
 // section it's in are semibold meanwhile too, and say how many of theirs are unread
-// (ProjectItem, SectionHeading). So is it, and so do they, while its agent waits on you
-// to allow or deny something (asking), as the user asked, so a question you'd miss
-// behind a spinner stands out as a finished tab does.
+// (ProjectItem, SectionHeading). So is it, and so do they, while Claude waits on you to
+// allow or deny something (asking), as the user asked, so a question you'd miss behind a
+// spinner stands out as a finished tab does.
 //
-// While its agent works, nothing sweeps across the title, as the user asked. With a time
+// While Claude works, nothing sweeps across the title, as the user asked. With a time
 // to show, the title stops 36px short of the row's end, so the two never meet, and the
 // same while the trash shows. The time is part of the row's button, so a click on it
 // selects the tab too. Screen readers hear just the title.
@@ -75,7 +75,7 @@ interface SidebarTabProps {
   onSelect: () => void;
   onRename: (name: string) => void;
   onDelete: () => void;
-  onMarkUnseen: () => void;
+  onMarkUnread: () => void;
 }
 
 export function SidebarTab({
@@ -93,17 +93,18 @@ export function SidebarTab({
   onSelect,
   onRename,
   onDelete,
-  onMarkUnseen,
+  onMarkUnread,
 }: SidebarTabProps) {
   const [renaming, setRenaming] = useState(false);
-  // The glow of the latest name the tab was given here, until it fades, numbered so that
-  // each new one lights the row up afresh (glowIdSource).
+  // The glow of the latest name the tab was given here, until it fades, with an ID of its
+  // own, so each new one lights the row up again (glowIdSource).
   const glowIdSource = IdSource.useIdSource();
   const [glowId, setGlowId] = useState<number | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const selectRef = useRef<HTMLButtonElement>(null);
   const { ref: dragRef, ...dragProps } = dragHandle;
-  // The row's button is both where the delete popup returns focus and where a drag starts.
+  // The row's button is both where the delete dialog returns focus and where a drag
+  // starts.
   const setSelectRef = useCallback(
     (node: HTMLButtonElement | null) => {
       selectRef.current = node;
@@ -158,7 +159,7 @@ export function SidebarTab({
   if (renaming) {
     return (
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
-        <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
+        <StatusIndicator working={working} asking={asking} failed={failed} unread={unread} />
         <RenameField
           currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
@@ -197,17 +198,17 @@ export function SidebarTab({
             ].join(' ')}
           >
             {/* Hidden while the button over it is pointed at or has keyboard focus. */}
-            <span className="flex group-has-[[data-seen-mark]:hover]/tab:opacity-0 group-has-[[data-seen-mark]_:focus-visible]/tab:opacity-0">
-              <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
+            <span className="flex group-has-[[data-read-mark]:hover]/tab:opacity-0 group-has-[[data-read-mark]_:focus-visible]/tab:opacity-0">
+              <StatusIndicator working={working} asking={asking} failed={failed} unread={unread} />
             </span>
             <span className={`min-w-0 flex-1 truncate ${needsYou ? 'font-semibold text-foreground' : ''}`}>{title}</span>
             {lastMessageAt && <MessageAge at={lastMessageAt} />}
           </button>
           {!working && !needsYou && (
-            <span data-seen-mark="" className="absolute top-1 left-1 flex">
-              <MarkUnseenButton onMarkUnseen={onMarkUnseen}>
-                <StatusMark working={false} failed={failed} unread />
-              </MarkUnseenButton>
+            <span data-read-mark="" className="absolute top-1 left-1 flex">
+              <MarkUnreadButton onMarkUnread={onMarkUnread}>
+                <StatusIndicator working={false} failed={failed} unread />
+              </MarkUnreadButton>
             </span>
           )}
           {reordering ? (
@@ -227,7 +228,7 @@ export function SidebarTab({
         title="Are you sure you want to delete this session?"
         description={
           isFork
-            ? "Its conversation goes with it, and so does its worktree, with any changes in it that aren't committed. This can't be undone."
+            ? "Its conversation goes with it, and so does its worktree, with any uncommitted changes in it. This can't be undone."
             : "Its conversation goes with it, and this can't be undone."
         }
         confirmLabel="Delete"

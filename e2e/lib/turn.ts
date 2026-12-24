@@ -1,21 +1,21 @@
 import type { TurnLine } from './interfaces/TurnLine.ts';
 
-// A turn for claude's stand-in to answer a message with (see AppOptions.claude): what
+// A turn for the mock claude to answer a message with (see AppOptions.claude): what
 // claude prints, in stream-json, as Claude works and answers, written a step at a time,
 // such as new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1',
 // '…').reply('…'). Each step comes STEP after the one before, from START, unless wait()
 // moves the time on. The turn ends (see end) three tenths of a second past a whole second
 // (LEEWAY), so the chat says "Worked for 2s" of a turn of a few steps even when the app
-// takes up to seven tenths of a second more than the stand-in to see it through.
+// takes up to seven tenths of a second more than the mock to see it through.
 export class Turn {
-  // When a turn's first step comes, in milliseconds after the stand-in takes in the
+  // When a turn's first step comes, in milliseconds after the mock takes in the
   // message: once it has opened the turn, with its start and its echo of the message, at
   // 1683 ms (see MockClaudeCli.ECHO_AT).
   private static readonly START = 1800;
   private static readonly STEP = 50;
   private static readonly LEEWAY = 300;
 
-  // The model the stand-in works with, as it names it (see MockClaudeCli.MODEL), which a
+  // The model the mock works with, as it names it (see MockClaudeCli.MODEL), which a
   // turn's usage is reported under.
   private static readonly MODEL = 'claude-opus-5-5';
 
@@ -121,7 +121,7 @@ export class Turn {
   }
 
   // claude exiting with code, as when it fails, rather than printing the rest of the turn,
-  // whether its answer has come or not: the stand-in's own line, which it prints nothing
+  // whether its answer has come or not: the mock's own line, which it prints nothing
   // for (see MockClaudeCli.play).
   exit(code: number) {
     return this.add({ type: 'exit', code });

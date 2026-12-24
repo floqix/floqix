@@ -12,7 +12,7 @@ const LINK = 'https://example.com/sign-in?redirect_uri=http%3A%2F%2Flocalhost%3A
 // claude, followed by listener. The app opens its links, or doesn't (links). Both are ended
 // when the test t ends.
 async function signingIn(t: TestContext, { links }: { links: boolean }) {
-  const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
+  const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
   const at = Testing.socketPath();
   const server = await Server.listen(at, processes);
   t.after(async () => {
@@ -36,7 +36,7 @@ test('hands the server a link, which the app gets as an event of the process', a
   assert.deepEqual(opened, [LINK]);
 });
 
-test('says why the server turned a link down', async (t) => {
+test('says why the server rejected a link', async (t) => {
   // Given
   const { at } = await signingIn(t, { links: false });
 

@@ -30,7 +30,7 @@ function committing(sha: string, title: string) {
 const FIX = committing('3f2a9c1', 'Fix the sign-in redirect');
 const FIX_TEST = committing('b71e04d', 'Test the sign-in redirect');
 
-// The strip along the side panel's left edge that resizes it, the last on the page,
+// The resize handle along the side panel's left edge, the last on the page,
 // after the sidebar's.
 const EDGE = { selector: '.cursor-col-resize', nth: -1 };
 
@@ -57,7 +57,7 @@ async function opened(t: TestContext, wide = false) {
 
 // The sessions of an app with one, in a project, Shop, in folder.
 function shopSessions(folder: string) {
-  return { tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 };
+  return { tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 };
 }
 
 // Where the shop's repository is on the web.
@@ -111,7 +111,7 @@ async function shop(t: TestContext, width = 800) {
 }
 
 // Waits until app's page shows the preview's page, in a frame named for the preview's
-// title, or for its picture on its card.
+// title, or for its thumbnail on its card.
 function pageShown(app: App, title: string) {
   return app.until(`the frame of ${title}`, `document.querySelector(${JSON.stringify(`aside iframe[title="${title}"]`)}) !== null`);
 }
@@ -172,7 +172,7 @@ test("Open on GitHub, under an open commit's title, opens the commit's page once
   await app.click({ name: 'Start', within: { selector: 'aside[aria-label="Side panel"]' } });
 
   // When
-  // It's greyed out until git has said that the commit is pushed.
+  // It's disabled until git has said that the commit is pushed.
   await app.click({ selector: 'button:enabled', name: 'Open on GitHub' });
   const line = await app.waitForPrinted(/Hidden, so not opening/);
 
@@ -220,7 +220,7 @@ test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, asy
   Screenshots.check({ 'side-panel-wider': await app.screenshot() });
 });
 
-test("double-clicking the side panel's edge takes it back to its starting width", { timeout: TIMEOUT }, async (t) => {
+test("double-clicking the side panel's edge takes it back to its default width", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await opened(t, true);
   await app.drag(EDGE, { x: -80, y: 0 });
@@ -232,7 +232,7 @@ test("double-clicking the side panel's edge takes it back to its starting width"
   Screenshots.check({ 'side-panel-reset': await app.screenshot() });
 });
 
-test('a page Claude reports as a preview shows on a card in the side panel, with a picture of it', { timeout: TIMEOUT }, async (t) => {
+test('a page Claude reports as a preview shows on a card in the side panel, with a thumbnail of it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await shop(t);
 
@@ -241,7 +241,7 @@ test('a page Claude reports as a preview shows on a card in the side panel, with
   await panel(app, true);
   await app.find(PREVIEWED);
   await app.find(FILE);
-  await pageShown(app, 'A picture of Pricing page, three plans');
+  await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
   Screenshots.check({ 'side-panel-preview': await app.screenshot() });
@@ -273,7 +273,7 @@ test("a preview's back arrow goes back to the list, and the panel to its width",
   // When
   await app.click('Back to the artifacts');
   await app.find('Open');
-  await pageShown(app, 'A picture of Pricing page, three plans');
+  await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
   Screenshots.check({ 'side-panel-preview-back': await app.screenshot() });

@@ -11,7 +11,7 @@ import { AccountUsage } from '@/services/accountUsage';
 // in 40m.", in Claude Code's own words, then Details, which opens Settings' Usage tab
 // (onOpenUsage), and a ✕, which hides it until a limit is reached again. It goes once the
 // limit resets. A limit that usage credits pay past brings no banner, as work goes on:
-// the sign under the text box says so.
+// the indicator under the text box says so.
 //
 // Its look is the update banner's (see UpdateBanner): a white card at the top of the
 // panel's column (centre-column), 12px down, 44px tall, with the hairline edge, 10px

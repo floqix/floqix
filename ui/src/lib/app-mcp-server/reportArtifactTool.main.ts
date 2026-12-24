@@ -44,7 +44,7 @@ export class ReportArtifactTool implements AppMcpTool {
         },
         sha: {
           type: 'string',
-          description: 'For a commit: its hash, as git printed it, in full or its first 7 characters or more.',
+          description: 'For a commit: its hash, as git printed it, in full or abbreviated to 7 characters or more.',
         },
         url: {
           type: 'string',
@@ -53,7 +53,7 @@ export class ReportArtifactTool implements AppMcpTool {
         file: {
           type: 'string',
           description:
-            "For a preview: the page's HTML file, as an absolute path, such as /home/me/project/mockups/pricing.html. The panel shows that file alone, not the files beside it, so keep its styles, scripts and pictures in it, or take them from the web.",
+            "For a preview: the page's HTML file, as an absolute path, such as /home/me/project/mockups/pricing.html. The panel shows that file alone, not the files beside it, so keep its styles, scripts and images in it, or take them from the web.",
         },
         title: {
           type: 'string',
@@ -87,7 +87,7 @@ export class ReportArtifactTool implements AppMcpTool {
   private static readonly NOT_AN_OBJECT = 'Report what you made as an object, with its kind.';
   private static readonly NO_KIND = "kind must be 'commit', 'pull_request' or 'preview'.";
   private static readonly NO_SHA =
-    'A commit needs its sha: its hash, as git printed it, in full or its first 7 characters or more, such as 3f2a9c1.';
+    'A commit needs its sha: its hash, as git printed it, in full or abbreviated to 7 characters or more, such as 3f2a9c1.';
   private static readonly NO_URL =
     'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.';
   private static readonly NO_FILE =
@@ -98,7 +98,7 @@ export class ReportArtifactTool implements AppMcpTool {
   private static readonly PAGE = /\.html?$/i;
 
   // A commit's hash, in full (40 characters, or 64 in a repository that uses SHA-256) or
-  // cut short to 7 or more, as git prints it.
+  // abbreviated to 7 or more, as git prints it.
   private static readonly SHA = /^[0-9a-f]{7,64}$/;
 
   // The number in a pull request's URL: after pull/ on GitHub, merge_requests/ on
@@ -106,7 +106,7 @@ export class ReportArtifactTool implements AppMcpTool {
   private static readonly NUMBER = /\/(?:pull|merge_requests|pull-requests|pullrequest)\/(\d+)(?:\/|$)/i;
 
   // The longest a title, a branch's name or a path to a folder or a file may be, in
-  // characters. A longer title is cut short with an ellipsis; a branch's name is never as
+  // characters. A longer title is truncated with an ellipsis; a branch's name is never as
   // long, as git takes at most 255 bytes, nor is a path, as no system takes one so long.
   private static readonly TITLE_MAX = 300;
   private static readonly NAME_MAX = 255;
@@ -177,7 +177,7 @@ export class ReportArtifactTool implements AppMcpTool {
     return ReportArtifactTool.NO_KIND;
   }
 
-  // value's first line, without control characters or the spaces around it, cut short to
+  // value's first line, without control characters or the spaces around it, truncated to
   // max characters with an ellipsis, counting an emoji as one; or undefined when it isn't
   // text, or nothing's left.
   private static line(value: unknown, max: number) {

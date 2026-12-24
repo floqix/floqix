@@ -1,6 +1,6 @@
 export class SlashCommand {
   // Text that runs one of Claude Code's slash commands, such as /compact or /rename,
-  // rather than saying something to the agent. A path such as /etc/hosts isn't one.
+  // rather than saying something to Claude. A path such as /etc/hosts isn't one.
   private static readonly PATTERN = /^\/[\w:-]+(?:\s|$)/;
 
   // Claude Code's /rename, which names the session: as you say, or as it makes up.

@@ -17,7 +17,7 @@ function modelFolder(t: TestContext) {
   return folder;
 }
 
-// A file of a model that holds content, at an address named after it.
+// A file of a model that holds content, at a URL named after it.
 function fileOf(name: string, content: string): ModelFile {
   return { name, url: `https://models.test/${name}`, bytes: content.length, sha256: crypto.createHash('sha256').update(content).digest('hex') };
 }
@@ -30,7 +30,7 @@ function contents(folder: string) {
 const ENCODER = fileOf('encoder.onnx', 'what hears');
 const DECODER = fileOf('decoder.onnx', 'what writes');
 
-// Answers an address with the file there.
+// Answers a request for a URL with the file there.
 async function get(url: string) {
   return new Response({ [ENCODER.url]: 'what hears', [DECODER.url]: 'what writes' }[url]);
 }
@@ -61,27 +61,27 @@ test('counts what has come, with what was there already', async (t) => {
   assert.deepEqual(counts, [10, 21]);
 });
 
-test('finds the files that have been damaged', async (t) => {
+test('finds the files that are corrupted', async (t) => {
   // Given
   const folder = modelFolder(t);
   fs.writeFileSync(path.join(folder, 'encoder.onnx'), 'what hears');
   fs.writeFileSync(path.join(folder, 'decoder.onnx'), 'what wri');
 
   // When
-  const damaged = await ModelDownload.damaged(folder, [ENCODER, DECODER]);
+  const corrupted = await ModelDownload.corrupted(folder, [ENCODER, DECODER]);
 
   // Then
-  assert.deepEqual(damaged, [DECODER]);
+  assert.deepEqual(corrupted, [DECODER]);
 });
 
-test('removes a file that has been damaged', async (t) => {
+test('removes a file that is corrupted', async (t) => {
   // Given
   const folder = modelFolder(t);
   fs.writeFileSync(path.join(folder, 'encoder.onnx'), 'what hears');
   fs.writeFileSync(path.join(folder, 'decoder.onnx'), 'what wri');
 
   // When
-  await ModelDownload.removeDamaged(folder, [ENCODER, DECODER]);
+  await ModelDownload.removeCorrupted(folder, [ENCODER, DECODER]);
 
   // Then
   assert.deepEqual(contents(folder), { 'encoder.onnx': 'what hears' });
@@ -92,20 +92,20 @@ test("finds nothing to remove of a model that isn't there", async (t) => {
   const folder = path.join(modelFolder(t), 'speech-model');
 
   // When
-  await ModelDownload.removeDamaged(folder, [ENCODER, DECODER]);
+  await ModelDownload.removeCorrupted(folder, [ENCODER, DECODER]);
 
   // Then
   assert.equal(fs.existsSync(folder), false);
 });
 
-test('keeps the files that come while it looks for damaged ones', async (t) => {
+test('keeps the files that come while it looks for corrupted ones', async (t) => {
   // Given
   const folder = modelFolder(t);
   const files = Array.from({ length: 50 }, (_, index) => fileOf(`${index}.onnx`, 'what hears'));
 
   // When
   // They come one after another while it looks for them all, as a download's do.
-  const looking = files.map((file) => ModelDownload.removeDamaged(folder, [file]));
+  const looking = files.map((file) => ModelDownload.removeCorrupted(folder, [file]));
   for (const file of files) {
     fs.writeFileSync(path.join(folder, file.name), 'what hears');
     await setImmediate();
@@ -153,7 +153,7 @@ test("keeps nothing of a file that isn't the one it should be", async (t) => {
   assert.deepEqual(contents(folder), {});
 });
 
-test('fails when the address has no file', async (t) => {
+test('fails when the URL has no file', async (t) => {
   // Given
   const download = new ModelDownload(modelFolder(t), [ENCODER], async () => new Response('Not found', { status: 404 }), () => {});
 

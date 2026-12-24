@@ -57,8 +57,8 @@
   padding-right: 36px;
 }
 
-/* While the row is dragged to another place (data-reordering, from ReorderList), its
-   grip takes the time's place, and the title stops short of it, as of the trash. */
+/* While the row is dragged to another position (data-reordering, from ReorderList), its
+   grip icon takes the time's place, and the title stops short of it, as of the trash. */
 [data-reordering] [data-tab-select] {
   padding-right: 36px;
 }

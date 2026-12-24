@@ -30,7 +30,7 @@ export function UsageTab() {
         <h2 className="text-label font-medium text-foreground">Usage</h2>
         <p className="text-control text-pretty text-muted-foreground">
           How much of your Claude plan is used, as Claude reported it in its latest answer. The limits are shared with
-          claude.ai and Claude's apps, on every computer signed in to your account.
+          claude.ai and Claude's apps, on every device signed in to your account.
         </p>
       </div>
       {usage ? (
@@ -56,8 +56,8 @@ export function UsageTab() {
         <div className="rounded-md bg-card px-4 py-2.5">
           <p className="text-label text-foreground">No reading yet</p>
           <p className="mt-0.5 text-control text-pretty text-muted-foreground">
-            Claude reports how much of your plan is used as it answers, in any chat. Signed in with an API key, it has no
-            plan limits to report.
+            Claude reports how much of your plan is used as it answers, in any session. Signed in with an API key, it has
+            no plan limits to report.
           </p>
         </div>
       )}

@@ -6,7 +6,7 @@ import type { Modifiers } from './interfaces/Modifiers.ts';
 type Key = { key: string; code: string; keyCode: number; text?: string };
 
 // The page's keyboard, as the DevTools protocol works it: keys pressed by name, with
-// others held, text typed as a keyboard's input method types it, and a picture pasted.
+// others held, text typed as a keyboard's input method types it, and an image pasted.
 export class Keyboard {
   // The keys the tests press by name, as Chromium's own US layout has them.
   private static readonly KEYS: Record<string, Key> = {
@@ -48,11 +48,11 @@ export class Keyboard {
     await this.page.send('Input.insertText', { text });
   }
 
-  // Pastes a picture into what has the focus, as when a screenshot on the clipboard is
-  // pasted: name, its file's name, and png, the picture. What has the focus gets it as
-  // the paste event a paste would send, made in the page, as the DevTools protocol can't
-  // put a picture on the clipboard without putting it on this computer's.
-  async pastePicture(name: string, png: Buffer) {
+  // Pastes an image into what has the focus, as when a screenshot on the clipboard is
+  // pasted: name, its file's name, and png, the image. What has the focus gets it as the
+  // paste event a paste would send, made in the page, as the DevTools protocol can't put
+  // an image on the clipboard without putting it on the system's.
+  async pasteImage(name: string, png: Buffer) {
     await this.page.evaluate(`(() => {
       const bytes = Uint8Array.from(atob(${JSON.stringify(png.toString('base64'))}), (character) => character.charCodeAt(0));
       const data = new DataTransfer();

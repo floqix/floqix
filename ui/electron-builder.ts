@@ -8,7 +8,7 @@ import type { Configuration } from 'electron-builder';
 // that isn't signed (see "Installers" in CLAUDE.md). Only the release workflow signs: it
 // signs in to Azure, then names the Artifact Signing account to sign with in these
 // variables, which it takes from its release environment. Anywhere else, such as npm run
-// installers on your own computer, they're unset, and the installer comes out unsigned.
+// installers on your local machine, they're unset, and the installer comes out unsigned.
 const {
   ARTIFACT_SIGNING_ENDPOINT: endpoint,
   ARTIFACT_SIGNING_ACCOUNT: codeSigningAccountName,
@@ -28,7 +28,7 @@ const windowsSigning =
 
 export default {
   // The app's id with each system: its bundle's id on macOS, and on Windows what ties the
-  // installer's Start menu shortcut to the app. A new id would make it another app to
+  // installer's Start menu shortcut to the app. A new ID would make it another app to
   // each system, which an earlier version's installer wouldn't update. It's in the form
   // io.github.<owner>.<repository>, as for an app on GitHub.
   appId: 'io.github.floqix.floqix',
@@ -98,8 +98,8 @@ export default {
   // asking for an administrator, and adds it to the Start menu and the desktop. The
   // release workflow's is signed, as are the programs and libraries in it (see above).
   win: { target: 'nsis', icon: 'build/icon.ico', ...windowsSigning },
-  // macOS: a disk image to drag the app from into Applications, one for Macs with Apple's
-  // processors and one for Intel's. Without an Apple Developer ID, the app is signed only
+  // macOS: a disk image to drag the app from into Applications, one for Macs with Apple
+  // silicon and one for Intel Macs. Without an Apple Developer ID, the app is signed only
   // ad hoc ('-'), which macOS opens once you allow it under System Settings → Privacy &
   // Security; left unsigned, it would call the app damaged and offer no way to open it.
   // Signed ad hoc, the hardened runtime would stop the app loading Electron's own
@@ -111,7 +111,7 @@ export default {
     icon: 'build/icon.icns',
     identity: '-',
     hardenedRuntime: false,
-    extendInfo: { NSMicrophoneUsageDescription: 'Floqix listens while you speak a prompt, and turns it into text on this Mac.' },
+    extendInfo: { NSMicrophoneUsageDescription: 'Floqix listens while you dictate a prompt, and transcribes it on this Mac.' },
   },
   // Linux: a .deb for Debian and Ubuntu, and an AppImage, a single file that runs on most
   // other distributions. A .deb must name who maintains it.

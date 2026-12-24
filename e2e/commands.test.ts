@@ -1,6 +1,6 @@
 // A command Claude leaves running in the background: the line under its step with the
 // last line it printed, then how it ended, the commands pill under the text box, and the
-// popup of the chat's commands it opens, with each command's card; and one cut off as
+// Background commands dialog it opens, with each command's card; and one cut off as
 // claude ends or the app closes, which marks the session failed (see
 // ui/src/components/claude-input/ and its components' notes).
 import { test, type TestContext } from 'node:test';
@@ -29,8 +29,8 @@ function devServerExiting() {
 }
 
 // What changes each second while the command runs: how long it has run, as its card says
-// it, on a line of its own. The card is the last popup on the page, over the popup of
-// commands, whose own such line it hides.
+// it, on a line of its own. The card is the last dialog on the page, over the Background
+// commands dialog, whose own such line it hides.
 const RUN_TIME = { name: /^Running · (\d+m )?\d+s$/, within: { selector: '[role="dialog"]', nth: -1 } };
 
 // An app in which Claude has started the dev server, which still runs and has printed
@@ -54,7 +54,7 @@ test('a command running in the background shows the last line it printed, and th
   Screenshots.check({ 'commands-running': await app.screenshot() });
 });
 
-test('the commands pill opens the popup of the commands Claude ran in the background', { timeout: TIMEOUT }, async (t) => {
+test('the commands pill opens a dialog that lists the commands Claude ran in the background', { timeout: TIMEOUT }, async (t) => {
   // Given
   // One that has ended, as how long a running one has run, counting up, moves its row's
   // end each second.
@@ -67,7 +67,7 @@ test('the commands pill opens the popup of the commands Claude ran in the backgr
   await app.find('Background commands');
 
   // Then
-  Screenshots.check({ 'commands-popup': await app.screenshot() });
+  Screenshots.check({ 'commands-dialog': await app.screenshot() });
 });
 
 test("a command's row opens its card, with what it has printed", { timeout: TIMEOUT }, async (t) => {

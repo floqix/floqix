@@ -296,7 +296,7 @@ test('an agent that a subagent starts has no steps of its own', () => {
   assert.deepEqual(read, []);
 });
 
-test('a long prompt is cut short, and says so', () => {
+test('a long prompt is truncated, and says so', () => {
   // Given
   const steps = new ClaudeSteps();
   const long = 'x'.repeat(9000);

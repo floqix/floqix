@@ -2,12 +2,12 @@ import type { SentFile } from '@/lib/bridge';
 import { Attachments } from '@/components/claude-input/lib/attachments/attachments';
 
 // The files you sent with a message, in a row above its bubble, ending where the bubble
-// does: 8px apart, each 64px tall. An image is its picture, between 64px and 128px wide,
-// cropped to fill, with 8px corners and a faint border. Any other file is a 128px card
-// with 8px corners, a faint border and a 4% fill: its name in 11px near-black, up to two
-// lines, and under it its type as a small bordered tag ("PDF") and its size, both 10px
-// in the chat's grey. Each file is { name, size, path, preview }, where preview is an
-// image's picture.
+// does: 8px apart, each 64px tall. An image shows as a thumbnail, between 64px and 128px
+// wide, cropped to fill, with 8px corners and a faint border. Any other file is a 128px
+// card with 8px corners, a faint border and a 4% fill: its name in 11px near-black, up to
+// two lines, and under it its type as a small bordered tag ("PDF") and its size, both
+// 10px in the chat's grey. Each file is { name, size, path, preview }, where preview is
+// an image's thumbnail.
 interface SentFilesProps {
   files: SentFile[];
 }

@@ -36,7 +36,7 @@ export function startingPermissionMode(): PermissionMode {
 // darkens the name. The chevron turns over while the menu is open. There is no
 // focus ring. In a narrow box, it has no chevron and less room at its sides, just when
 // the pickers beside it do (see PickerButton), and in one too narrow for them all, its
-// name is cut short.
+// name is truncated.
 //
 // The menu opens 6px above the button, lined up with its right edge: a white panel
 // 320px wide with 10px corners, a faint edge and a soft shadow. It fades in from 98%

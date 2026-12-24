@@ -49,9 +49,9 @@ import { TurnPlaces } from './lib/turnPlaces';
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
 // went wrong when Claude couldn't answer (see TurnError), with what signs it in when it's
 // signed out on the chat's host (see SignInCard), and where you stopped Claude before it
-// answered (see TurnStopped). Its scrollbar is the turn minimap at its right
-// edge (see TurnMinimap), and a strip over it keeps your last message in view once it has
-// scrolled away (see LastPromptBar).
+// answered (see TurnStopped). Its scrollbar is the turn minimap at its right edge (see
+// TurnMinimap), and a bar over it keeps your last message in view once it has scrolled
+// away (see LastPromptBar).
 //
 // Between your message and the answer come the steps Claude took on the way (see
 // turnItems): its tool calls, back-to-back ones folded into one line (StepRun), each
@@ -318,7 +318,7 @@ const Turn = memo(function Turn({
 // is the folder Claude works in, the project's, if the chat is in one. A reply, or a
 // turn you stopped, that the conversation can be rolled back to before (see
 // Rollback.points) has a Roll back button, which asks for the rollback through
-// onRollback(index), with the turn's place in messages; it's disabled while Claude works.
+// onRollback(index), with the turn's index in messages; it's disabled while Claude works.
 // One that says where the conversation can be forked at it (forkPoint) has a Fork
 // button, which asks for the fork through onFork(index) and shows what that resolves
 // with. It forks while Claude works too, and says when the fork gets the files as they
@@ -374,7 +374,7 @@ export function MessageList({
   const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
   // Where the minimap's ticks go and which turn you're reading.
   const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns);
-  // Which of your messages the strip over the list shows, and what takes you to one.
+  // Which of your messages the bar over the list shows, and what takes you to one.
   const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);

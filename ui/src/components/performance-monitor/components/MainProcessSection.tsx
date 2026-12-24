@@ -24,19 +24,19 @@ const COLUMNS: MonitorColumn<ChannelRow>[] = [
       </>
     ),
   },
-  { header: 'A second', width: 80, cell: (row) => formatRate(row.perSecond) },
-  { header: 'In all', width: 72, cell: (row) => PerformanceStats.formatCount(row.count) },
+  { header: 'Per second', width: 96, cell: (row) => formatRate(row.perSecond) },
+  { header: 'Total', width: 72, cell: (row) => PerformanceStats.formatCount(row.count) },
   { header: 'Busy', width: 72, cell: (row) => <span className="font-medium">{PerformanceStats.formatMs(row.busyMs)}</span> },
   { header: 'To answer', width: 96, cell: (row) => (row.direction === 'request' ? PerformanceStats.formatMs(row.answerMs) : '—') },
 ];
 
 // The Main process section of the Performance page: the process that runs Node, which
 // saves the sessions, runs claude and answers the page. How late its event loop ran its
-// work over the last two seconds, at worst and for all but the slowest 1% (latest, the
-// latest reading), and its memory; and the messages between the page and it on each
-// channel since the page loaded or you last cleared it (from trafficStart), how many
-// there were a second between the reading before (previous) and the latest, and its
-// time on each, busy and until it answered, the busiest first.
+// work over the last two seconds, at worst and at the 99th percentile (latest, the latest
+// reading), and its memory; and the IPC messages between the page and it on each channel
+// since the page loaded or you last cleared it (from trafficStart), how many there were a
+// second between the reading before (previous) and the latest, and its time on each, busy
+// and until it answered, the busiest first.
 interface MainProcessSectionProps {
   latest: PerformanceReading;
   previous: PerformanceReading | undefined;
@@ -57,22 +57,22 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
         label="Event loop delay"
         detail={
           delay
-            ? `How late it ran its work over the last ${Math.round(seconds) || 2} s, for all but the slowest 1%. At worst ${PerformanceStats.formatMs(delay.max)}.`
+            ? `How late it ran its work over the last ${Math.round(seconds) || 2} s, at the 99th percentile. At worst ${PerformanceStats.formatMs(delay.max)}.`
             : 'How late it ran its work. Measuring…'
         }
         tone={delay ? MonitorTones.eventLoopDelay(delay.p99) : 'normal'}
       >
         {delay ? PerformanceStats.formatMs(delay.p99) : '—'}
       </MonitorRow>
-      <MonitorRow label="Memory" detail={`Node's heap in use, of what it has set aside. ${FigureFormat.bytes(latest.main.rss)} in all.`}>
+      <MonitorRow label="Memory" detail={`Node's heap in use, of what it has allocated. ${FigureFormat.bytes(latest.main.rss)} in all.`}>
         {FigureFormat.bytes(latest.main.heapUsed)} of {FigureFormat.bytes(latest.main.heapTotal)}
       </MonitorRow>
       <MonitorTable
-        label="Messages between the page and the main process"
+        label="IPC messages between the page and the main process"
         columns={COLUMNS}
         rows={rows}
         rowKey={(row) => `${row.direction} ${row.channel}`}
-        empty="No messages between the page and the main process since then."
+        empty="No IPC messages between the page and the main process since then."
       />
     </MonitorSection>
   );

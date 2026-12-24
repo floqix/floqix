@@ -10,7 +10,7 @@ import type { ModelFile } from './ModelFile.main.ts';
 // that's there is whole, whatever stopped a download before, such as the app quitting.
 // Those there already aren't downloaded again.
 //
-// get asks for an address, as fetch does, and onProgress is called each time more comes.
+// get requests a URL, as fetch does, and onProgress is called each time more comes.
 export class ModelDownload {
   private readonly folder: string;
   private readonly files: ModelFile[];
@@ -32,21 +32,22 @@ export class ModelDownload {
     return files.every((file) => fs.existsSync(path.join(folder, file.name)));
   }
 
-  // Those of files that are in folder but aren't whole any more, as when the disk has
-  // damaged one. One that isn't there may be on its way.
-  static async damaged(folder: string, files: ModelFile[]) {
-    const damaged: ModelFile[] = [];
+  // Those of files that are in folder but corrupted, as when the disk is failing: their
+  // SHA-256 is no longer the one the model came with. One that isn't there may be on its
+  // way.
+  static async corrupted(folder: string, files: ModelFile[]) {
+    const corrupted: ModelFile[] = [];
     for (const file of files) {
       if (!ModelDownload.isComplete(folder, [file])) continue;
       const sha256 = await ModelDownload.sha256Of(path.join(folder, file.name)).catch(() => 'unreadable');
-      if (sha256 !== file.sha256) damaged.push(file);
+      if (sha256 !== file.sha256) corrupted.push(file);
     }
-    return damaged;
+    return corrupted;
   }
 
   // Removes those from folder, so that the next download gets them again.
-  static async removeDamaged(folder: string, files: ModelFile[]) {
-    for (const file of await ModelDownload.damaged(folder, files)) await fs.promises.rm(path.join(folder, file.name), { force: true });
+  static async removeCorrupted(folder: string, files: ModelFile[]) {
+    for (const file of await ModelDownload.corrupted(folder, files)) await fs.promises.rm(path.join(folder, file.name), { force: true });
   }
 
   receivedBytes() {
@@ -93,7 +94,7 @@ export class ModelDownload {
         this.count(chunk.byteLength);
       }
       // All of it is on the disk before it takes its name, or a power cut could leave the
-      // name to a file that isn't whole.
+      // name to a file that isn't complete.
       await file.sync();
     } finally {
       await file.close();

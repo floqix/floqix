@@ -21,7 +21,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 // What each tab has the page say under its title, and what its search says.
 const TABS = {
   skills: {
-    line: "Skills you've found on this computer, each a folder with a SKILL.md in it.",
+    line: "Skills you've found on your local machine, each a folder with a SKILL.md in it.",
     search: 'Search skills',
   },
   servers: {
@@ -36,12 +36,12 @@ const TABS = {
 // it lists under the page's title, and has its own search (ToolbarSearch), which keeps its
 // words from one tab to the other.
 //
-// Skills: the skills you've found on this computer, each a folder with a SKILL.md in it,
-// kept in the app's data folder (see SkillsPage.main.ts) and read from their folders each
-// time the page opens. They're listed by name (SkillRow); a click on one opens its
+// Skills: the skills you've found on your local machine, each a folder with a SKILL.md in
+// it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
+// each time the page opens. They're listed by name (SkillRow); a click on one opens its
 // details beside the list (SkillDetails), whose Remove asks first and then takes it off
 // the list, leaving its folder as it is. Add skills opens the system's folder picker,
-// then the popup that searches the folder picked and lets you choose which of its skills
+// then the dialog that searches the folder picked and lets you choose which of its skills
 // to add (AddSkillsDialog). With no skills yet, the page says how to add some. After
 // yours come the skills that come with the app, its system skills, folded away under a
 // line until you ask for them (SystemSkills); the search finds them too, and their
@@ -51,8 +51,8 @@ const TABS = {
 // opens, each connected, failed or waiting for you to sign in (McpServerList, see
 // McpServerLists), with those removed, which Claude Code's settings now block, and those
 // that come with the app, its system MCP servers, each folded away as the system skills
-// are. While one of yours needs a look, its tab has a mark. A click on one opens its
-// details beside the list (McpServerDetails), whose Remove asks first, saying what
+// are. While one of yours needs a look, its tab has an indicator. A click on one opens
+// its details beside the list (McpServerDetails), whose Remove asks first, saying what
 // removing it does (RemoveMcpServerDialog), and then removes it from Claude Code, for
 // every session; a removed one's Put back has Claude Code load it again. Those that come
 // with the app can't be removed.
@@ -80,13 +80,13 @@ export function SkillsPage() {
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
-  // The folder being searched, numbered so each search starts afresh (searchIdSource), and
-  // whether its popup is open.
+  // The folder being searched, with an ID of its own, so each search starts afresh
+  // (searchIdSource), and whether its dialog is open.
   const searchIdSource = IdSource.useIdSource();
   const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  // The skill whose Remove was clicked, and whether the popup asking about it is open; and
-  // the same for an MCP server.
+  // The skill whose Remove was clicked, and whether the dialog asking about it is open;
+  // and the same for an MCP server.
   const [removing, setRemoving] = useState<Skill | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
@@ -158,7 +158,8 @@ export function SkillsPage() {
     setConfirmingServer(true);
   }
 
-  // Removes server, once the popup's Remove is clicked, closing its details once it's done.
+  // Removes server, once the dialog's Remove is clicked, closing its details once it's
+  // done.
   async function handleRemoveServer(server: McpServer) {
     const change = await mcp.remove(server);
     if (!change.problem) setSelectedServerKey(null);

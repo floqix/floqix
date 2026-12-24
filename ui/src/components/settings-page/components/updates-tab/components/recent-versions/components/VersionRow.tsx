@@ -5,17 +5,17 @@ import type { AppRelease } from '@/lib/bridge';
 
 // A recent version's row in the Updates tab's list (release): "Floqix 1.3.0", with "You
 // have this" after it while the app runs it (mine), or "Skipped" while the update banner
-// stays closed for it (skipped); the day it came out, when GitHub says, and What's new,
-// which shows what it changed (onNotes); and on the right, for a version older than the
-// one running (older), Go back, which asks first (onGoBack), or for a newer one, Update
-// (UpdateButton), which installs it in place of the one running where this copy can, and
-// opens its release on GitHub otherwise. While the version is on its way to being
-// installed (installing), its button says how far that has come, whether it's older or
-// newer, as Update does.
+// stays closed for it (skipped); the day it was released, when GitHub says, and What's
+// new, which shows what it changed (onNotes); and on the right, for a version older than
+// the one running (older), Go back, which asks first (onGoBack), or for a newer one,
+// Update (UpdateButton), which installs it in place of the one running where this copy
+// can, and opens its release on GitHub otherwise. While the version is on its way to
+// being installed (installing), its button says how far that has come, whether it's older
+// or newer, as Update does.
 //
-// Its look is the Updates card's row (SettingsCardRow): the version in 14px with its mark in
-// 12px grey after it, the day in 13px grey with What's new as a link, and a popup's
-// smaller grey button.
+// Its look is the Updates card's row (SettingsCardRow): the version in 14px with its
+// label in 12px grey after it, the day in 13px grey with What's new as a link, and a
+// dialog's smaller grey button.
 interface VersionRowProps {
   release: AppRelease;
   divided: boolean;
@@ -36,8 +36,8 @@ export function VersionRow({ release, divided, mine, skipped, older, installing,
     onGoBack(release);
   }
 
-  const mark = mine ? 'You have this' : skipped ? 'Skipped' : null;
-  const day = cameOut(release.publishedAt);
+  const label = mine ? 'You have this' : skipped ? 'Skipped' : null;
+  const day = releaseDay(release.publishedAt);
 
   return (
     <SettingsCardRow
@@ -45,12 +45,12 @@ export function VersionRow({ release, divided, mine, skipped, older, installing,
       label={
         <span className="flex flex-wrap items-baseline gap-x-2">
           Floqix {release.version}
-          {mark && <span className="text-small text-muted-foreground">{mark}</span>}
+          {label && <span className="text-small text-muted-foreground">{label}</span>}
         </span>
       }
       detail={
         <span className="flex flex-wrap items-baseline gap-x-2">
-          {day && <span>Came out on {day}.</span>}
+          {day && <span>Released on {day}.</span>}
           <button
             type="button"
             onClick={handleNotes}
@@ -73,9 +73,9 @@ export function VersionRow({ release, divided, mine, skipped, older, installing,
   );
 }
 
-// The day a release came out (publishedAt), such as "December 20, 2026" in US English, or
-// null when GitHub didn't say.
-function cameOut(publishedAt: string) {
+// The day a version was released (publishedAt), such as "December 20, 2026" in US
+// English, or null when GitHub didn't say.
+function releaseDay(publishedAt: string) {
   const published = new Date(publishedAt);
   if (Number.isNaN(published.getTime())) return null;
   return published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });

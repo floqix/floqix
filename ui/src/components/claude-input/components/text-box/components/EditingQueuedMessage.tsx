@@ -1,6 +1,6 @@
 // The line over the text while the box holds a queued message you're editing: "Editing
-// queued message", and at its end "Cancel edit", which calls onCancel, and waits while you
-// speak into the box (disabled), so that what you say goes in the message you're editing.
+// queued message", and at its end "Cancel edit", which calls onCancel, and waits while
+// you dictate (disabled), so that what you say goes in the message you're editing.
 //
 // Its look: 12px text in the chat's grey (64% of near-black), 12px in from the box's
 // corner. "Cancel edit" is a quiet 24px button: 12px text in that grey, turning
