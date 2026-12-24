@@ -428,20 +428,6 @@
      In this repo: CpuGraph.tsx (see meter-track). */
   --color-graph-app-fill: color-mix(in oklch, var(--color-primary) 10%, transparent);
 
-  /* The bands of a graph split by what takes each share, such as a session's CPU by
-     agent, and the square beside each one's name: blue, teal, amber, pink and olive, in
-     this order, each thing keeping its own as the figures change. What comes after the
-     fifth, and what isn't an agent's, is passive. Any two of them can be told apart by
-     someone colour-blind, though not the amber or the pink from the white by contrast
-     alone, so each band is named in words too.
-     In this repo: src/pages/session-hardware-review/components/split-graph-demo/, a
-     design review. */
-  --color-share-1: #338ad3;
-  --color-share-2: #0f8a74;
-  --color-share-3: #e0a11a;
-  --color-share-4: #e58bb4;
-  --color-share-5: #6d8f2c;
-
   /* ---- Accent, links and code ---- */
 
   /* The accent blue: the context meter's ring while there's room, the fill of a
