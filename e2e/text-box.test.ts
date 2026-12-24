@@ -1,7 +1,7 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
 // them with a message, dictates a message instead of typing it, and picks the permission
-// mode Claude works in, and its row of tools in the narrowest window (see
-// ui/src/components/claude-input/components/text-box/ and the notes in its folders).
+// mode Claude works in and its effort level, and its row of tools in the narrowest window
+// (see ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -130,11 +130,11 @@ test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) =>
   Screenshots.check({ 'text-box-removed': await app.screenshot() });
 });
 
-// An app with a mock speech model, which hears "and the pots" in whatever its
-// microphone picks up (see MockSpeech in the text box's lib/), and with the turns of
-// the mock claude when the test sends a message.
-async function withMicrophone(t: TestContext, claude?: TurnLine[][]) {
-  return AppFolders.make(t).startApp({ args: ['--mock-speech=and the pots'], claude });
+// An app with a mock speech model, which hears "and the pots", or the words given, in
+// whatever its microphone picks up (see MockSpeech in the text box's lib/), and with the
+// turns of the mock claude when the test sends a message.
+async function withMicrophone(t: TestContext, claude?: TurnLine[][], words = 'and the pots') {
+  return AppFolders.make(t).startApp({ args: [`--mock-speech=${words}`], claude });
 }
 
 // An app with that microphone, in which Claude runs the tests and two messages are queued,
@@ -205,6 +205,20 @@ test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, 
 
   // Then
   Screenshots.check({ 'text-box-dictated': await app.screenshot() });
+});
+
+test('a dictation in which nothing was said says so, and what to check', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withMicrophone(t, undefined, '');
+  await app.click('Dictate your prompt');
+  await app.find('0:01');
+
+  // When
+  await app.click('Finish dictation');
+  await app.find(/^No speech detected/);
+
+  // Then
+  Screenshots.check({ 'text-box-no-speech': await app.screenshot() });
 });
 
 test('while you dictate, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
@@ -289,6 +303,21 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
 
   // Then
   Screenshots.check({ 'text-box-mode-kept': await app.screenshot() });
+});
+
+test('the effort picker lists the effort levels, each with what it is for', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines] });
+  // The picker shows from the first answer on, once claude has said which level it works at.
+  await app.send('Tidy the notes');
+  await app.find('The notes are tidy.');
+
+  // When
+  await app.click('Effort: Max');
+  await app.find({ selector: '[role="menuitemradio"]', name: /^Max/ });
+
+  // Then
+  Screenshots.check({ 'text-box-efforts': await app.screenshot() });
 });
 
 test('in the narrowest window, the row under the text box leaves out words, then wraps when it holds too much for that', { timeout: TIMEOUT }, async (t) => {

@@ -128,6 +128,19 @@ test("in the narrowest window, an option's preview shows under the options", { t
   Screenshots.check({ 'questions-preview-narrow': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
+test('Other, under the options, takes an answer of your own', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await asking(t);
+
+  // When
+  await app.click({ selector: 'label', name: /^Other/ });
+  await app.waitForFocus('Your own answer');
+  await app.type('By email, with a sheet on the noticeboard for the gardeners who have none');
+
+  // Then
+  Screenshots.check({ 'questions-own-answer': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
 test('in the card, a number key picks an option and Enter goes on', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await asking(t);

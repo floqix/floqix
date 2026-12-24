@@ -2,11 +2,12 @@
 // open and close, which opens by itself as Claude reports a new commit until you close
 // it, whose tabs, beside its button, switch between Artifacts and Performance, the
 // session's CPU and memory usage, whose left edge resizes it, which opens a commit in a
-// view of its own, which shows the pages Claude makes for you to look at, widening for
-// one, and which opens in the chat's place in a window too narrow for both (see
+// view of its own, with its whole message, which shows a pull request on a card, and the
+// pages Claude makes for you to look at, widening for one, and which opens in the chat's
+// place in a window too narrow for both (see
 // ui/src/components/claude-input/components/chat-side-panel/). What the Performance tab
-// shows is what it measures as the test runs, so its test checks what it's made of rather
-// than a screenshot.
+// shows is what it measures as the test runs, so its tests check what it's made of, and
+// how that's laid out, rather than a screenshot.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -35,13 +36,45 @@ function committing(sha: string, title: string) {
 const FIX = committing('3f2a9c1', 'Fix the sign-in redirect');
 const FIX_TEST = committing('b71e04d', 'Test the sign-in redirect');
 
+// A commit's title, too long for its line in the side panel, and its whole message, with a
+// paragraph, whose lines git keeps to 72 characters, a list and a trailer.
+const COMMIT_TITLE = "Send people back to the page they were on once they've signed in";
+const COMMIT_MESSAGE = `${COMMIT_TITLE}
+
+Signing in always led to the home page, so anyone who had followed a link
+to an order had to find the order again. The sign-in form now keeps the
+page they came from.
+
+- A page of the shop, such as /orders/1042, is where they go back to.
+- Any other address leads to the home page, as it could take them to
+  another site.
+
+Co-Authored-By: Claude <noreply@anthropic.com>`;
+
+// A turn in which Claude opens a pull request, with a title and a branch as long as they
+// get, for two commits it made on that branch, and reports all three.
+const PULL_REQUEST = new Turn()
+  .report('report-1', 'mcp-1', { kind: 'commit', sha: '3f2a9c1', title: COMMIT_TITLE, branch: 'worktree-send-people-back-to-the-page-they-were-on' })
+  .report('report-2', 'mcp-2', { kind: 'commit', sha: 'b71e04d', title: 'Test the sign-in redirect', branch: 'worktree-send-people-back-to-the-page-they-were-on' })
+  .report('report-3', 'mcp-3', {
+    kind: 'pull_request',
+    url: 'https://github.com/acme/shop/pull/128',
+    title: `${COMMIT_TITLE}, and test it`,
+    branch: 'worktree-send-people-back-to-the-page-they-were-on',
+    base: 'main',
+  })
+  .reply('I opened pull request 128, with the fix and a test for it.').lines;
+
 // The resize handle along the side panel's left edge, the last on the page,
 // after the sidebar's.
 const EDGE = { selector: '.cursor-col-resize', nth: -1 };
 
+// The side panel, for what shows in the conversation beside it too.
+const SIDE_PANEL = { selector: 'aside[aria-label="Side panel"]' };
+
 // The side panel's Performance tab, an icon in its top right corner, named for screen
 // readers as the sidebar's Performance row is named by its text.
-const PERFORMANCE_TAB = { name: 'Performance', within: { selector: 'aside[aria-label="Side panel"]' } };
+const PERFORMANCE_TAB = { name: 'Performance', within: SIDE_PANEL };
 
 // Waits until app's side panel is open, or closed. Closed, it waits past the chat's
 // right edge, 8px in from the window's, where the chat hides it; open, it has slid in
@@ -60,6 +93,16 @@ async function opened(t: TestContext, width = BESIDE) {
   return app;
 }
 
+// An app with its side panel open beside the chat, in which Claude has committed a fix, so
+// there's a claude at work for its Performance tab to measure.
+async function fixed(t: TestContext) {
+  const app = await AppFolders.make(t).startApp({ claude: [FIX] });
+  await app.resize(BESIDE, 600);
+  await app.send('Fix the sign-in redirect, and commit it');
+  await app.find('Committed 3f2a9c1.');
+  return app;
+}
+
 // The sessions of an app with one, in a project, Shop, in folder.
 function shopSessions(folder: string) {
   return { tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Shop', path: folder, open: true }], nextProjectId: 2 };
@@ -67,6 +110,21 @@ function shopSessions(folder: string) {
 
 // Where the shop's repository is on the web.
 const ON_GITHUB = 'https://github.com/acme/shop';
+
+// An app in that project whose side panel, beside the chat, lists the commit Claude has
+// reported: the shop's latest, with COMMIT_MESSAGE as its message. The shop's repository has
+// no remote, so nothing can open the commit on the web, which what would open it says.
+async function committed(t: TestContext) {
+  const folders = AppFolders.make(t);
+  const folder = folders.repository('shop', { 'notes.txt': 'The shop opens in May.\n' }, COMMIT_MESSAGE);
+  folders.sessions(shopSessions(folder));
+  const app = await folders.startApp({ claude: [committing(folders.latestCommit(folder), COMMIT_TITLE)] });
+  await app.resize(BESIDE, 600);
+  await app.send("Send people back to where they were once they've signed in");
+  await panel(app, true);
+  await app.find(/^Committed /);
+  return app;
+}
 
 // A page Claude made for you to look at, as a mockup: a pricing page's three plans, its
 // styles in it, as the app's report_artifact tool tells Claude to keep them.
@@ -185,7 +243,7 @@ test("Open on GitHub, under an open commit's title, opens the commit's page once
   const app = await folders.startApp({ claude: [committing(hash, 'Start')] });
   await app.resize(BESIDE, 600);
   await app.send('Start the shop, then commit and push it');
-  await app.click({ name: 'Start', within: { selector: 'aside[aria-label="Side panel"]' } });
+  await app.click({ name: 'Start', within: SIDE_PANEL });
 
   // When
   // It's disabled until git has said that the commit is pushed.
@@ -194,6 +252,46 @@ test("Open on GitHub, under an open commit's title, opens the commit's page once
 
   // Then
   assert.equal(line.trim().split(' ').at(-1), `${ON_GITHUB}/commit/${hash}`);
+});
+
+test("a commit's line opens its whole message in the side panel, with what you can do with the commit", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await committed(t);
+
+  // When
+  await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL });
+  await app.find(/^Co-Authored-By/);
+  await app.find('No remote to open it on');
+
+  // Then
+  Screenshots.check({ 'side-panel-commit': await app.screenshot() });
+});
+
+test("a right-click on a commit's line opens its menu, which says why the commit can't be opened on the web", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await committed(t);
+
+  // When
+  await app.click({ name: COMMIT_TITLE, within: SIDE_PANEL }, { button: 'right' });
+  await app.find('No remote to open it on');
+
+  // Then
+  Screenshots.check({ 'side-panel-commit-menu': await app.screenshot() });
+});
+
+test('a pull request Claude reports shows on a card in the side panel, with how many of its commits are on it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [PULL_REQUEST] });
+  await app.resize(BESIDE, 600);
+
+  // When
+  await app.send('Open a pull request for the fix');
+  await panel(app, true);
+  await app.find(/^I opened pull request 128/);
+  await app.find('2 commits');
+
+  // Then
+  Screenshots.check({ 'side-panel-pull-request': await app.screenshot() });
 });
 
 test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {
@@ -210,10 +308,7 @@ test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {
 
 test("the side panel's Performance tab shows the session's CPU and memory usage", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ claude: [FIX] });
-  await app.resize(BESIDE, 600);
-  await app.send('Fix the sign-in redirect, and commit it');
-  await app.find('Committed 3f2a9c1.');
+  const app = await fixed(t);
 
   // When
   await app.click(PERFORMANCE_TAB);
@@ -224,6 +319,20 @@ test("the side panel's Performance tab shows the session's CPU and memory usage"
   // The figures are the app's own usage as the test runs, so each reads as 0 here.
   const written = bars.map((bar) => bar.replace(/<?\d+%/g, '0%').replace(/[\d.]+ [KMGT]B/g, '0 GB'));
   assert.deepEqual(written, ['CPU 0% free This session 0% Rest 0%', 'Memory 0 GB free This session 0 GB Rest 0 GB']);
+});
+
+test("the side panel's Performance tab is laid out right, in the narrowest window too", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await fixed(t);
+
+  // When
+  await app.click(PERFORMANCE_TAB);
+  await app.find(/^\d+ processes$/);
+  // Its figures change all the time, and are painted over, so that the page holds still.
+  const { problems, narrowest } = await app.screenshot({ mask: [SIDE_PANEL] });
+
+  // Then
+  assert.deepEqual({ problems, narrowest: narrowest?.problems }, { problems: [], narrowest: [] });
 });
 
 test("dragging the side panel's left edge resizes it", { timeout: TIMEOUT }, async (t) => {
