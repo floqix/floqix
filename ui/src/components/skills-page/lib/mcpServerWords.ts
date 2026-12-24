@@ -29,7 +29,7 @@ export class McpServerWords {
   // or what stops it.
   static status(server: McpServer) {
     if (server.status === 'needs-sign-in') return 'Needs sign-in';
-    if (server.status === 'failed') return 'Failed';
+    if (server.status === 'failed') return 'Failed to connect';
     if (server.status === 'connecting') return 'Connecting…';
     if (server.status === 'disabled') return 'Disabled';
     if (server.status === 'removed') return 'Removed';
