@@ -11,7 +11,9 @@ import type { WaitInLine } from './WaitInLine.ts';
 // git worktree of its own (see MadeWorktree), has folder, the folder its chat works in
 // there, rather than its project's, and formerFolders, the folders its conversation worked
 // in before it was forked into folder. A session started on a task has the task's ID
-// (taskId). See Sessions.
+// (taskId), and when Claude was last set to start on it there (taskStartedAt, a Date.now()
+// time), as the task was set to To do, which its row in the sidebar lights up for. See
+// Sessions.
 export interface Tab {
   id: number;
   title: string;
@@ -27,4 +29,5 @@ export interface Tab {
   folder?: string;
   formerFolders?: string[];
   taskId?: number;
+  taskStartedAt?: number;
 }

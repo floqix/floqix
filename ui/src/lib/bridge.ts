@@ -38,10 +38,11 @@ export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
 export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
-// A tab as it's saved, without whether Claude is working or asking in it (see
-// SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you
-// last left it, and the first tab of the app's first start has no projectId.
-export type SavedTab = Omit<Tab, 'working' | 'asking' | 'projectId'> & { projectId?: number | null; seenAt?: number };
+// A tab as it's saved, without whether Claude is working or asking in it, or when it last
+// started on its task (see SessionStore.saveTabs). One saved before tabs kept unseen has
+// seenAt instead, when you last left it, and the first tab of the app's first start has no
+// projectId.
+export type SavedTab = Omit<Tab, 'working' | 'asking' | 'taskStartedAt' | 'projectId'> & { projectId?: number | null; seenAt?: number };
 
 // A task as it's saved. One saved before tasks had a status, a priority and a time they
 // were made has none of them.

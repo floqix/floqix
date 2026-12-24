@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
@@ -37,6 +38,11 @@ import { TabMenu } from './components/TabMenu';
 // second (SidebarTab.css), as the user picked in a design review, so you see the new
 // name took; keeping the old one, with Escape, doesn't.
 //
+// The row lights up in that blue as Claude starts on the session's task too (taskStartedAt,
+// when it last did), together with the task's own row on the Tasks page, and comes into
+// view (ArrivalGlow), as the user picked in a design review, so you see which session has
+// the task.
+//
 // The row's button is also where a drag to reorder the tabs starts (dragHandle, the
 // props SessionList's ReorderList hands it). While there are others to move it past
 // (reorderable), the pointer over it is an open hand, closing while pressed; and while
@@ -71,6 +77,7 @@ interface SidebarTabProps {
   failed?: boolean;
   unread?: boolean;
   lastMessageAt?: number;
+  taskStartedAt?: number;
   hasWorktree?: boolean;
   reordering?: boolean;
   reorderable?: boolean;
@@ -90,6 +97,7 @@ export function SidebarTab({
   failed,
   unread,
   lastMessageAt,
+  taskStartedAt = 0,
   hasWorktree = false,
   reordering = false,
   reorderable = false,
@@ -184,8 +192,9 @@ export function SidebarTab({
           onContextMenu={handleContextMenu}
           className={`group/tab relative flex h-8 w-full shrink-0 rounded-lg ${tint}`}
         >
-          {/* Under the row's button, which is placed over it, so the title stays as it is. */}
+          {/* Under the row's button, which is placed over them, so the title stays as it is. */}
           {glowId !== null && <span key={glowId} aria-hidden="true" className="tab-renamed-glow" onAnimationEnd={handleGlowEnd} />}
+          <ArrivalGlow at={taskStartedAt} intoView />
           <button
             ref={setSelectRef}
             type="button"

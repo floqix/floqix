@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Plus } from '@mynaui/icons-react';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
@@ -25,6 +26,10 @@ import { ProjectMenu } from './components/ProjectMenu';
 // shows after it, before the + (UnreadCount), folded or not, as the user picked in a design
 // review. Screen readers hear the number after the name.
 //
+// While the project is folded, its row lights up as Claude starts on a task in one of its
+// sessions (taskStartedAt, when it last did), in place of the session's own, which doesn't
+// show then (see SidebarTab).
+//
 // A project on a host has the host's name (host) in a badge at the end of its name, as
 // the user picked in a design review: a round-ended outline 16px tall, 6px in at the
 // sides, of 10px medium near-black text, taking up to half the row and truncated with …
@@ -46,6 +51,7 @@ interface ProjectItemProps {
   maxConcurrentSessions?: number;
   open: boolean;
   unread?: number;
+  taskStartedAt?: number;
   hasWorktrees?: boolean;
   onToggle: () => void;
   onNewSession: () => void;
@@ -62,6 +68,7 @@ export function ProjectItem({
   maxConcurrentSessions,
   open,
   unread = 0,
+  taskStartedAt = 0,
   hasWorktrees = false,
   onToggle,
   onNewSession,
@@ -122,6 +129,7 @@ export function ProjectItem({
         data-project-row=""
         className="group/project relative flex h-8 w-full shrink-0 rounded-lg has-[:focus-visible]:bg-interactive-hover [@media(hover:hover)_and_(pointer:fine)]:hover:bg-interactive-hover"
       >
+        {!open && <ArrivalGlow at={taskStartedAt} intoView />}
         {renaming ? (
           <div className="flex h-8 min-w-0 flex-1 items-center gap-2 pr-1 pl-2.5 text-foreground">
             <CollapseChevron open={open} />

@@ -6,25 +6,29 @@ import type { Project, TaskDraft } from '@/lib/bridge';
 
 // The page New task opens in the Tasks page's place, in the chat's, to write a task on, as
 // the user picked from a design review: laid out as a task's page is (TaskEditor), headed
-// "New task", and ending in Cancel and Create task. What you write (draft) is no task yet:
-// it goes to onChange as a task's page hands on what you type (see TaskText), and is there
-// when you come back, however you leave, such as with Tasks, over the page (onBack), with
-// the cursor at the end of the description, or of the name until there is one.
+// "New task", and ending in Cancel, Create and start, and Create task. What you write
+// (draft) is no task yet: it goes to onChange as a task's page hands on what you type (see
+// TaskText), and is there when you come back, however you leave, such as with Tasks, over
+// the page (onBack), with the cursor at the end of the description, or of the name until
+// there is one.
 // Create task, or Ctrl+Enter or Cmd+Enter anywhere on the page, creates the task
-// (onCreate), once it has a name, which the editor asks for. Cancel discards what you
-// wrote (onCancel). Both go back to the Tasks page.
+// (onCreate), once it has a name, which the editor asks for. So does Create and start, which
+// has Claude start on the task at once too (onCreateAndStart). Cancel discards what you
+// wrote (onCancel). They all go back to the Tasks page.
 //
-// Its look: the editor, with the two buttons at a page's size in its foot.
+// Its look: the editor, with the three buttons at a page's size in its foot, Create task the
+// near-black one.
 interface NewTaskPageProps {
   draft: TaskDraft;
   projects: Project[];
   onChange: (changes: Partial<TaskDraft>) => void;
   onCreate: () => void;
+  onCreateAndStart: () => void;
   onCancel: () => void;
   onBack: () => void;
 }
 
-export function NewTaskPage({ draft, projects, onChange, onCreate, onCancel, onBack }: NewTaskPageProps) {
+export function NewTaskPage({ draft, projects, onChange, onCreate, onCreateAndStart, onCancel, onBack }: NewTaskPageProps) {
   const text = TaskText.useTaskText(draft, onChange);
 
   function handleProjectChange(projectId: number | null) {
@@ -43,11 +47,15 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCancel, onB
   }
 
   // What's typed is handed on first, here and in Cancel, so that none of it is left to be
-  // handed on as the page closes, which would bring back the draft that has just gone.
+  // handed on as the page closes, which would bring back the draft that has just gone. The
+  // keys submit the form with no button, and so only create the task.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     text.save();
-    onCreate();
+    const { nativeEvent } = event;
+    const starts = nativeEvent instanceof SubmitEvent && nativeEvent.submitter?.getAttribute('name') === 'start';
+    if (starts) onCreateAndStart();
+    else onCreate();
   }
 
   function handleCancel() {
@@ -67,6 +75,14 @@ export function NewTaskPage({ draft, projects, onChange, onCreate, onCancel, onB
           <>
             <button type="button" onClick={handleCancel} className={PageButtons.SECONDARY_SM}>
               Cancel
+            </button>
+            <button
+              type="submit"
+              name="start"
+              title="Creates it at To do, and Claude starts on it in a new session"
+              className={PageButtons.SECONDARY_SM}
+            >
+              Create and start
             </button>
             <button type="submit" title="Create task (Ctrl+Enter)" className={PageButtons.PRIMARY_SM}>
               Create task

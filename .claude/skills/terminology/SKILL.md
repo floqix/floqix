@@ -45,6 +45,7 @@ After Linear, Azure Boards, Plane, Notion and Jira.
 | description | | What Claude is to do. |
 | draft | | What you've written of a new task you haven't created yet. |
 | status: No status, To do, In progress, Blocked, User input, Review, Done | state, stage | Where the task stands. |
+| start | launch, run, kick off | What has Claude work on a task: Start, which sets it to To do, or Create and start, which creates it there. |
 | priority: Urgent, High, Medium, Low, No priority | importance | How much the task matters. |
 | group by, sort, filter, search | | What a view does with its tasks. |
 
@@ -155,6 +156,7 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | drag handle | grip | What you drag an item by to another position in its list. |
 | column header | column heading, title | The cell at the top of a table's column, with its name, which sorts by it. |
 | switch, checkbox, radio button, text field | | |
+| split button | | A button in two parts, one that acts at once and an arrow that opens a menu, such as Start in a task's row. |
 | placeholder | hint | The text an empty field shows. |
 | disabled | greyed out | Said of a control that can't be used for now. |
 | accessible name | name for screen readers | What a screen reader calls a control. |
