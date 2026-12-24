@@ -13,8 +13,8 @@ const LINE = { left: 'inset-y-[min(1.25rem,16%)]', right: 'inset-y-[min(1.75rem,
 // left one. The element has a position, for the handle to lie on its edge, and keeps its
 // own size. A press on the handle starts a drag (onStart), each move of the pointer after
 // it says how far across the window it is (onMove), as an EdgeDrag asks for both, and the
-// drag ends (onEnd) once you let go. A double-click asks for the size it started at
-// (onReset). resizing says that the handle is being dragged.
+// drag ends (onEnd) once you let go. A double-click asks for its default size (onReset).
+// resizing says that the handle is being dragged.
 //
 // Its look: a 12px wide hit target centred on the edge. At rest it draws nothing; on
 // hover, and while you drag it, a soft 2px line fades in, from 90% to its full height,

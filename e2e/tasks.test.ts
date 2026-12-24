@@ -166,7 +166,7 @@ test('dragging the edge between two column headers resizes the columns on both s
   Screenshots.check({ 'tasks-columns-resized': await app.screenshot() });
 });
 
-test('double-clicking the edge puts them back to the widths they started at', { timeout: TIMEOUT }, async (t) => {
+test('double-clicking the edge puts them back to their default widths', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await app.resize(1000, 600);

@@ -13,10 +13,10 @@ import { ColumnWidths } from './lib/column-widths/columnWidths';
 //
 // On the edge between two headers is a resize handle (ResizeHandle), as on a panel's:
 // drag it to resize the columns on both sides of it, or double-click it to put the two
-// back to the widths they start at. The table goes on fitting the page, so one column
-// widens into the others' room, and the widths are remembered between runs (see
-// ColumnWidths). They're kept here rather than in the page, so a drag draws only the
-// column headers again, however many rows there are.
+// back to their default widths. The table goes on fitting the page, so one column widens
+// into the others' room, and the widths are remembered between runs (see ColumnWidths).
+// They're kept here rather than in the page, so a drag draws only the column headers
+// again, however many rows there are.
 //
 // Its look: 36px tall over a hairline, staying at the table's top as the rows scroll.
 interface ColumnHeadersProps {
