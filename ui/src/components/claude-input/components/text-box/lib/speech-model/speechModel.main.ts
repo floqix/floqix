@@ -6,8 +6,8 @@
 //
 // It's OpenAI's Whisper for English in its second smallest size, base.en, as files for ONNX
 // Runtime, which runs it: those that Xenova on Hugging Face made from OpenAI's, under its
-// license, Apache-2.0. They hold its weights as whole numbers from 0 to 255, which makes
-// them a quarter of the size.
+// license, Apache-2.0. They're quantized: they hold its weights as 8-bit integers, which
+// makes them a quarter of the size.
 //
 // In a copy of the app with a mock of it (see MockSpeech), it's always there.
 import path from 'node:path';

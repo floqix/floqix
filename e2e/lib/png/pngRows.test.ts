@@ -90,7 +90,7 @@ test('undoes Paeth, from whichever of left, above and above left is closest to l
   assert.deepEqual(image, expected);
 });
 
-test('turns down a row with a filter it doesn’t know', () => {
+test('rejects a row with a filter it doesn’t know', () => {
   // Given
   const rows = new PngRows(Buffer.from([5, 10, 20, 30]), 1, 3);
 

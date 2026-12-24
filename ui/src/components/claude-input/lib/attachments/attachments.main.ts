@@ -107,7 +107,7 @@ export class Attachments {
   // attached to it (the copies' paths; see stage) inside it, ahead of the text, as
   // messageContent puts them. claude there can't read a file on the local machine, so the
   // images go without their paths, and a message with any other file, or with more images
-  // than go inside one, is turned down, saying which files can't go.
+  // than go inside one, is rejected, saying which files can't go.
   static async hostMessageContent(prompt: string, copies: string[]): Promise<MessageContent> {
     const { images, others } = await Attachments.imagesAndOthers(copies);
     if (others.length > 0) {
