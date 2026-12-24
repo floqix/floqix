@@ -26,9 +26,9 @@ export class LayoutProblems {
     this.parts = page.all();
   }
 
-  // Everything that's wrong, each thing in a sentence.
+  // Everything that's wrong, each thing in a sentence, what has to be scrolled to included.
   all() {
-    return [...new Set([...this.cutOff(), ...this.truncated(), ...this.outsideControl(), ...this.squeezed(), ...this.drawnOver()])];
+    return [...new Set([...this.cutOff(), ...this.truncated(), ...this.outsideControl(), ...this.squeezed(), ...this.drawnOver(), ...this.drawnOverOutOfSight()])];
   }
 
   // What the side of something around it cuts off, such as a panel's, or the window's own
@@ -41,7 +41,7 @@ export class LayoutProblems {
       if (across > LayoutProblems.PAST && !part.scrollsAcross && !(part.text && this.page.truncates(part.element))) {
         problems.push(`${PageParts.describe(part)} is cut off at the side, with ${Math.round(across)}px of it out of sight`);
       }
-      if (down > LayoutProblems.OVER.down && !part.scrollsDown) {
+      if (down > LayoutProblems.OVER.down && !part.scroller) {
         problems.push(`${PageParts.describe(part)} goes ${Math.round(down)}px past the window's top or bottom`);
       }
     }
@@ -63,7 +63,7 @@ export class LayoutProblems {
     for (const part of this.parts) {
       const control = part.text && PageParts.controlOf(part.element);
       if (!control || this.page.styleOf(control).display === 'inline') continue;
-      const { across, down } = LayoutProblems.past(part.shown, control.getBoundingClientRect());
+      const { across, down } = LayoutProblems.past(part.reachable, control.getBoundingClientRect());
       if (across > LayoutProblems.PAST || down > LayoutProblems.OVER.down) {
         problems.push(`${PageParts.describe(part)} goes ${Math.round(Math.max(across, down))}px past its edges`);
       }
@@ -85,22 +85,42 @@ export class LayoutProblems {
   // What's drawn over something else, other than what floats there on purpose, such as a
   // menu, which hides what's under it.
   private drawnOver() {
-    // What the pointer goes through isn't found where it is (see topmostFirst).
-    const reachable = document.head.appendChild(document.createElement('style'));
-    reachable.textContent = '*, *::before, *::after { pointer-events: auto !important; }';
-    const above = [...this.parts, ...this.page.surfaces()];
-    const problems = this.parts.flatMap((below) =>
-      above.filter((each) => this.isDrawnOver(each, below)).map((each) => `${PageParts.describe(each)} is drawn over ${PageParts.describe(below)}`),
-    );
-    reachable.remove();
+    // What the pointer goes through isn't found where it is (see depthIn).
+    const pointedAt = document.head.appendChild(document.createElement('style'));
+    pointedAt.textContent = '*, *::before, *::after { pointer-events: auto !important; }';
+    const inSight = this.parts.filter(({ shown }) => shown.bottom - shown.top >= 1);
+    const above = [...inSight, ...this.page.surfaces()];
+    const problems = inSight.flatMap((below) => above.filter((each) => this.isDrawnOver(each, below)).map((each) => LayoutProblems.over(each, below)));
+    pointedAt.remove();
     return problems;
   }
 
+  // The same of what has to be scrolled to. There's no asking which of two things is the
+  // topmost out of sight, but two that scroll together are as far apart there as they'll be
+  // in sight, and where they overlap, one is drawn over the other, whichever it is.
+  private drawnOverOutOfSight() {
+    const problems: string[] = [];
+    for (const [scroller, parts] of Map.groupBy(this.parts, (part) => part.scroller)) {
+      if (!scroller) continue;
+      let above: PagePart[] = [];
+      for (const part of parts.toSorted((one, other) => one.reachable.top - other.reachable.top)) {
+        above = above.filter((each) => each.reachable.bottom > part.reachable.top);
+        problems.push(...above.filter((each) => this.overlapOutOfSight(each, part)).map((each) => LayoutProblems.over(part, each)));
+        above.push(part);
+      }
+    }
+    return problems;
+  }
+
+  private overlapOutOfSight(one: PagePart, other: PagePart) {
+    if (!LayoutProblems.overlapTooMuch(one, other, PageParts.overlap(one.reachable, other.reachable))) return false;
+    if (LayoutProblems.overlapTooMuch(one, other, PageParts.overlap(one.shown, other.shown))) return false;
+    return !this.floatsOver(one.element, other.element) && !this.floatsOver(other.element, one.element);
+  }
+
   private isDrawnOver(above: Pick<PagePart, 'element' | 'text' | 'shown'>, below: PagePart) {
-    if (above.element.contains(below.element) || below.element.contains(above.element)) return false;
     const both = PageParts.overlap(above.shown, below.shown);
-    const down = above.text && below.text ? LayoutProblems.OVER.downLines : LayoutProblems.OVER.down;
-    if (both.right - both.left <= LayoutProblems.OVER.across || both.bottom - both.top <= down) return false;
+    if (!LayoutProblems.overlapTooMuch(above, below, both)) return false;
     const stack = document.elementsFromPoint((both.left + both.right) / 2, (both.top + both.bottom) / 2);
     const [depth, depthBelow] = [above.element, below.element].map((element) => LayoutProblems.depthIn(stack, element));
     if (depth >= depthBelow) return false;
@@ -117,6 +137,19 @@ export class LayoutProblems {
       if (/absolute|fixed|sticky/.test(this.page.styleOf(node).position)) return true;
     }
     return false;
+  }
+
+  // Whether one and other overlap by more than a little, both being where they do, and
+  // neither holds the other.
+  private static overlapTooMuch(one: Pick<PagePart, 'element' | 'text'>, other: Pick<PagePart, 'element' | 'text'>, both: Box) {
+    if (one.element.contains(other.element) || other.element.contains(one.element)) return false;
+    const down = one.text && other.text ? LayoutProblems.OVER.downLines : LayoutProblems.OVER.down;
+    return both.right - both.left > LayoutProblems.OVER.across && both.bottom - both.top > down;
+  }
+
+  // What's wrong when above is drawn over below.
+  private static over(above: Pick<PagePart, 'element' | 'text'>, below: PagePart) {
+    return `${PageParts.describe(above)} is drawn over ${PageParts.describe(below)}`;
   }
 
   // How far down element is in stack, the elements at a point of the page, the topmost

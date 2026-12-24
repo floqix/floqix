@@ -25,6 +25,7 @@ As the user asked, every UI component is tested at smaller widths. So each time 
 
 - The reference screenshots can't tell this, as they show only that the app looks as it did. The text box had its buttons drawn over one another in the window's default size, and the screenshots of it passed.
 - A component is checked once a test's screenshot shows it, so have one show it with all that it can hold at once, such as a long name and every button of a row.
+- What has to be scrolled to is checked too, so a page that scrolls needs no taller window. Out of sight, there's no asking which of two things that overlap is on top, so whichever it is, the check says that the lower one is drawn over the other.
 - What floats over the page on purpose isn't wrong: something opaque that's placed `absolute`, `fixed` or `sticky`, such as a menu, a dialog or a header that stays as what's under it scrolls. Nor is text that ends in an ellipsis, or what scrolls sideways.
 - Where a component changes in a narrow window, such as a side panel that covers the chat there, a test draws the page that narrow itself (`app.resize(App.NARROWEST, 600)`), for a reference screenshot of how it should look.
 

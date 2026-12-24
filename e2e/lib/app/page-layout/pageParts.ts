@@ -16,9 +16,9 @@ export class PageParts {
   // The styles read so far, by their elements, as the same few are read over and over.
   private readonly styles = new Map<Element, CSSStyleDeclaration>();
 
-  // Every part that shows, or some of it.
+  // Every part that shows, or some of it, now or once it's scrolled to.
   all() {
-    return [...this.lines(), ...this.solids()].filter(PageParts.isInSight);
+    return [...this.lines(), ...this.solids()].filter(PageParts.isReachable);
   }
 
   // Every other element that nothing shows through, with what of it shows: what could hide
@@ -26,7 +26,7 @@ export class PageParts {
   surfaces() {
     return [...document.body.querySelectorAll('*')]
       .filter((element) => !this.isSolid(element) && this.isOpaque(element) && PageParts.shows(element))
-      .map((element) => ({ element, shown: PageParts.overlap(element.getBoundingClientRect(), this.clipOf(element.parentElement, this.styleOf(element).position)) }));
+      .map((element) => ({ element, shown: PageParts.overlap(element.getBoundingClientRect(), this.clipOf(element.parentElement, this.styleOf(element).position).clip) }));
   }
 
   styleOf(element: Element) {
@@ -114,17 +114,19 @@ export class PageParts {
 
   // The part that element draws in box, placed as position says in the element around.
   private part(element: Element, box: Box, position: string, around: Element | null, text?: Text): PagePart {
-    const { scrollsAcross, scrollsDown, ...clip } = this.clipOf(around, position);
-    return { element, text, box, clip, shown: PageParts.overlap(box, clip), scrollsAcross, scrollsDown };
+    const { clip, reach, scrollsAcross, scroller } = this.clipOf(around, position);
+    return { element, text, box, clip, shown: PageParts.overlap(box, clip), reachable: PageParts.overlap(box, reach), scrollsAcross, scroller };
   }
 
-  // Where something in around, placed as position says, can show: the window, less what
-  // each element around it clips off, and whether one of those scrolls to the rest. What's
-  // placed absolutely isn't clipped by an element that isn't positioned.
+  // Where something in around, placed as position says, can show now: the window, less what
+  // each element around it clips off (clip); the same once it's scrolled up or down to
+  // (reach); and which of those elements scroll to the rest. What's placed absolutely isn't
+  // clipped by an element that isn't positioned.
   private clipOf(around: Element | null, position: string) {
     let clip: Box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    let reach: Box = { left: 0, top: -Infinity, right: innerWidth, bottom: Infinity };
     let scrollsAcross = false;
-    let scrollsDown = false;
+    let scroller: Element | null = null;
     let placed = position;
     for (let node = around; node && node !== document.documentElement; node = node.parentElement) {
       const style = this.styleOf(node);
@@ -133,13 +135,16 @@ export class PageParts {
       if (placed === 'absolute' && style.position === 'static' && !holdsAll) continue;
       placed = style.position;
       if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
-      const { left, top } = node.getBoundingClientRect();
-      const inside = { left: left + node.clientLeft, top: top + node.clientTop };
-      clip = PageParts.overlap(clip, { ...inside, right: inside.left + node.clientWidth, bottom: inside.top + node.clientHeight });
+      const box = node.getBoundingClientRect();
+      const [left, top] = [box.left + node.clientLeft, box.top + node.clientTop];
+      const inside = { left, top, right: left + node.clientWidth, bottom: top + node.clientHeight };
+      clip = PageParts.overlap(clip, inside);
       if (/auto|scroll/.test(style.overflowX) && node.scrollWidth > node.clientWidth + 1) scrollsAcross = true;
-      if (/auto|scroll/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) scrollsDown = true;
+      if (/auto|scroll/.test(style.overflowY) && node.scrollHeight > node.clientHeight + 1) scroller ??= node;
+      // What scrolls brings all that it holds into sight, so from it on, only the sides clip.
+      reach = PageParts.overlap(reach, scroller ? { ...inside, top: -Infinity, bottom: Infinity } : inside);
     }
-    return { ...clip, scrollsAcross, scrollsDown };
+    return { clip, reach: scroller ? reach : clip, scrollsAcross, scroller };
   }
 
   // Whether element shows: it isn't hidden or see-through, or under a panel that covers it,
@@ -148,10 +153,10 @@ export class PageParts {
     return element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !element.closest('[inert]');
   }
 
-  // Whether part has a size, and is where some of it can show, rather than scrolled out of
-  // sight, folded away, or there for screen readers alone.
-  private static isInSight({ box, clip, shown }: PagePart) {
-    return box.right - box.left >= 1 && box.bottom - box.top >= 1 && clip.right - clip.left >= 2 && shown.bottom - shown.top >= 1;
+  // Whether part has a size, and is where some of it shows, if only once it's scrolled to,
+  // rather than folded away, or there for screen readers alone.
+  private static isReachable({ box, clip, reachable }: PagePart) {
+    return box.right - box.left >= 1 && box.bottom - box.top >= 1 && clip.right - clip.left >= 2 && reachable.bottom - reachable.top >= 1;
   }
 
   // element in words: what it is, and its name.
