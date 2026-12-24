@@ -41,14 +41,15 @@ const OUTPUT_LINE = {
 // the line to run on the host again, while the app has waited a while for the host to
 // answer; claude to run there while the sign-in waits on the user, with the app saying
 // it checks again every 5 seconds; the command that keeps the server running, with the
-// warning; and Try again and Fix with Claude once it failed, which takes the focus.
+// warning; and Try again once it failed, which takes the focus, with Fix with Claude
+// beside it when there's somewhere for it to go (onFixWithClaude).
 interface SetupStepRowProps {
   step: SetupStep;
   host: LinuxHost;
   // The line that lets the app in, to run on the host again while the app waits for it.
   line: string | undefined;
   onRetry: () => void;
-  onFixWithClaude: (step: SetupStep) => void;
+  onFixWithClaude?: (step: SetupStep) => void;
 }
 
 export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: SetupStepRowProps) {
@@ -75,7 +76,7 @@ export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: Set
   }
 
   function handleFix() {
-    onFixWithClaude(step);
+    onFixWithClaude?.(step);
   }
 
   const row = (
@@ -141,9 +142,11 @@ export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: Set
               <button ref={retryRef} type="button" onClick={onRetry} className={DIALOG_BUTTONS_SMALL.primary}>
                 Try again
               </button>
-              <button type="button" onClick={handleFix} className={DIALOG_BUTTONS_SMALL.secondary}>
-                Fix with Claude
-              </button>
+              {onFixWithClaude && (
+                <button type="button" onClick={handleFix} className={DIALOG_BUTTONS_SMALL.secondary}>
+                  Fix with Claude
+                </button>
+              )}
             </div>
           )}
         </div>

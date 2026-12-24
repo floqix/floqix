@@ -1,6 +1,6 @@
 # AddHostStep
 
-Add a container, the step the New project popup goes on to from Add a container on its first step, titled Add a container, with a back arrow (see `NewProjectDialog`). As the user asked, it calls what it adds a container, never a host (see "Projects in a container" in `ProjectsSection`'s notes). From a design review, the user picked two tabs across its top, Existing container and New container:
+Add a container, the step the New project popup goes on to from Container, in Add a container or host, titled Add a container, with a back arrow that goes back there, as Back does (see `NewProjectDialog`). As the user asked, it calls what it adds a container, never a host (see "Projects in a container" in `ProjectsSection`'s notes). From a design review, the user picked two tabs across its top, Existing container and New container:
 
 - Existing container takes `localhost`, for the app's container on this computer. It still takes a line an older container's snippet printed, but doesn't ask for one, as New container lets the app in to any other computer. What it's given names the container too, as it has no name field.
 - New container walks through setting a computer up, as the user asked, in three numbered steps on one page: where the app reaches it, its address and port; the computer's system, Linux, macOS or Windows; and the snippet that shows for that system, to run on the computer, which starts the container, with its SSH server on that port, and lets the app in. The address names the container.

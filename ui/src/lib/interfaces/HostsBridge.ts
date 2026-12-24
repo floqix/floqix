@@ -32,4 +32,8 @@ export interface HostsBridge {
   // Calls listener with a host's number and its status each time its status changes, and
   // when a try to reach it that you asked for ends.
   onStatus(listener: (id: number, status: HostStatus) => void): Unsubscribe;
+  // Whether the hosts are stand-ins, as in an app started with --mock-hosts (see
+  // PretendHosts), where New project's Add a host plays a stand-in setup, as the real one
+  // over SSH isn't built yet.
+  pretending(): Promise<boolean>;
 }

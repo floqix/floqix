@@ -23,7 +23,7 @@ interface SetupChaptersProps {
   // The line that lets the app in, for a step to show again while the app waits.
   line: string | undefined;
   onRetry: () => void;
-  onFixWithClaude: (step: SetupStep) => void;
+  onFixWithClaude?: (step: SetupStep) => void;
 }
 
 export function SetupChapters({ steps, host, line, onRetry, onFixWithClaude }: SetupChaptersProps) {
@@ -83,7 +83,7 @@ interface SetupChapterSectionProps {
   line: string | undefined;
   onToggle: () => void;
   onRetry: () => void;
-  onFixWithClaude: (step: SetupStep) => void;
+  onFixWithClaude?: (step: SetupStep) => void;
 }
 
 function SetupChapterSection({ chapter, host, open, line, onToggle, onRetry, onFixWithClaude }: SetupChapterSectionProps) {

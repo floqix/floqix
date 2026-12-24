@@ -398,10 +398,17 @@ export class Sessions {
     });
   };
 
-  // A host from New project's Add a container ({ name, address, reach }), given back with
-  // its number, for New project to pick it.
-  readonly addHost = ({ name, address, reach }: Pick<Host, 'name' | 'address' | 'reach'>): Host => {
-    const host: Host = { id: this.hostIdSource.newId(), name: Sessions.titleFrom(name), address: address.trim(), ...(reach && { reach }) };
+  // A host from New project's Add a container ({ name, address, reach }), or a Linux host
+  // from its Add a host ({ name, address, linux }), given back with its number, for New
+  // project to pick it.
+  readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+    const host: Host = {
+      id: this.hostIdSource.newId(),
+      name: Sessions.titleFrom(name),
+      address: address.trim(),
+      ...(reach && { reach }),
+      ...(linux && { linux: { user: linux.user, port: linux.port } }),
+    };
     this.change({ hosts: [...this.now.hosts, host] });
     return host;
   };
@@ -688,13 +695,15 @@ export class Sessions {
     );
   }
 
-  // Whether something saved as a host is one: { id, name, address }.
+  // Whether something saved as a host is one: { id, name, address }, with reach, or for a
+  // Linux host, linux: { user, port }.
   private static isHost(host: Host) {
     return (
       Number.isSafeInteger(host?.id) &&
       typeof host.name === 'string' &&
       typeof host.address === 'string' &&
-      (host.reach === undefined || typeof host.reach === 'string')
+      (host.reach === undefined || typeof host.reach === 'string') &&
+      (host.linux === undefined || (typeof host.linux?.user === 'string' && Number.isSafeInteger(host.linux?.port)))
     );
   }
 
