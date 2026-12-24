@@ -1,8 +1,8 @@
 // Adapted from the reference design's confirmation for rolling a conversation back to
 // before one of its turns; see THIRD_PARTY_NOTICES.md. Modified from the original: the
-// files are put back from the copies claude keeps of them, so the list names each file
-// without saying how it changes, and the words say what those copies leave out, changes
-// made by commands; and nothing is said of commits.
+// files are restored from the checkpoints claude keeps of them, so the list names each
+// file without saying how it changes, and the words say what those checkpoints leave out,
+// changes made by commands; and nothing is said of commits.
 
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { RollbackPreview } from '@/lib/bridge';

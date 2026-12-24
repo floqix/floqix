@@ -746,15 +746,15 @@ export function ClaudeInput({
   // process what the rollback would do to the files, from claude's checkpoints in the
   // conversation's latest session. Not while Claude works, nor before the chat knows
   // whether it does (caughtUp). On a host, the files are left as they are, as the app
-  // can't put them back there yet, and the confirmation says so.
+  // can't restore them there yet, and the confirmation says so.
   async function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || !caughtUp) return;
     const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
     const session = claudeSession.latest();
-    let preview: RollbackPreview = { unavailable: 'the agent has no session to put them back from' };
-    if (host) preview = { unavailable: `they're on ${host.name}, where the app can't put files back yet` };
+    let preview: RollbackPreview = { unavailable: 'the agent has no session to restore them from' };
+    if (host) preview = { unavailable: `they're on ${host.name}, where the app can't restore files yet` };
     else if (session) {
       preview = await BridgeRequest.answer(
         () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),

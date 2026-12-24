@@ -36,10 +36,10 @@ export class RewindFiles {
   // the model, as asked on its stdin (a rewind_files control request; see OneOffClaude),
   // and exits once stdin closes. claude keeps a checkpoint before Claude first changes each
   // file after each message you send (see ClaudeCommand.environment in
-  // claudeCommand.main.ts), and puts back every file it has a checkpoint of: one Claude
+  // claudeCommand.main.ts), and restores every file it has a checkpoint of: one Claude
   // created since goes, and one it changed gets its contents back. A file changed only by
-  // a command Claude ran isn't one of them. A file in the session's folder is put back in
-  // cwd, as claude keeps its path from the folder, so a fork's rollback puts back its own
+  // a command Claude ran isn't one of them. A file in the session's folder is restored in
+  // cwd, as claude keeps its path from the folder, so a fork's rollback restores its own
   // worktree's copies.
   static async rewind({ sessionId, messageId, cwd, dryRun }: { sessionId: string; messageId: string; cwd: string | undefined; dryRun: boolean }): Promise<Rewind> {
     if (!RewindFiles.UUID.test(sessionId) || !RewindFiles.UUID.test(messageId)) {
@@ -86,12 +86,12 @@ export class RewindFiles {
   }
 
   // What the rollback's confirmation says of the files (see RollbackPreview), from what a
-  // dry run came to (rewind), in the session's folder: the files it would put back, each
+  // dry run came to (rewind), in the session's folder: the files it would restore, each
   // by its path from the folder, or by its absolute path when it's anywhere else; or why
-  // none can be put back, in words that follow "Files can't be restored: ".
+  // none can be restored, in words that follow "Files can't be restored: ".
   static previewOf(rewind: Rewind, folder: string): RollbackPreview {
     if (rewind.error === undefined) return { files: rewind.files.map((file) => RewindFiles.shownPath(file, folder)) };
-    if (rewind.error === RewindFiles.NO_CHECKPOINT) return { unavailable: 'the agent kept no copy of them from before this exchange' };
+    if (rewind.error === RewindFiles.NO_CHECKPOINT) return { unavailable: 'the agent kept no checkpoint of them from before this exchange' };
     if (rewind.error === RewindFiles.CHECKPOINTS_OFF) return { unavailable: "file checkpointing is turned off in Claude Code's settings" };
     return { unavailable: rewind.error };
   }

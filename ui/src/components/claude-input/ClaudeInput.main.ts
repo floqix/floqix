@@ -216,7 +216,7 @@ SessionStore.onChatDeleted((tabId) => {
 // which leaves both to Claude Code's settings.
 Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId }) => {
   if (typeof runId !== 'string' || !UUID.test(runId) || runs.has(runId)) return { error: "The app couldn't tell which run this is." };
-  if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab the message is in." };
+  if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session the message is in." };
   if (forkFrom != null && !isForkPoint(forkFrom)) return { error: "The app couldn't tell where the session was forked from." };
   const picked = pick ?? ModelPicks.NONE;
   const unknownPick = ModelPicks.problemWith(picked);
@@ -323,17 +323,17 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 // came after it, or with { error } when nothing was rolled back. Not while Claude works.
 // The tab's claude ends first, with any command or subagent it runs in the background,
 // so nothing it does later lands in the conversation rolled back or changes the files
-// put back (see TabClaude.exit); the chat's next message starts another, on the
-// conversation as it was before the exchange. Then the files go back as they were, when
+// restored (see TabClaude.exit); the chat's next message starts another, on the
+// conversation as it was before the exchange. Then the files are restored, when
 // restoreFiles asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's
 // runs are forgotten, so a chat that starts over doesn't take up the answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
-  if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab to roll back." };
+  if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session to roll back." };
   if ([...runs.values()].some((run) => run.tabId === tabId && !run.finished)) {
     return { error: 'The agent is working. Stop it before rolling back.' };
   }
   if (restoreFiles) {
-    if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to put back." };
+    if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to restore." };
     const problem = cwd === null ? undefined : await ClaudeSession.folderProblem(cwd);
     if (problem) return { error: problem };
   }
@@ -341,7 +341,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   if (claude && !(await claude.exit())) return { error: "Claude didn't stop in time, so nothing was rolled back. Try again." };
   if (restoreFiles && typeof sessionId === 'string') {
     const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: false });
-    if (rewind.error !== undefined) return { error: `The files couldn't be put back, so nothing was rolled back: ${rewind.error}` };
+    if (rewind.error !== undefined) return { error: `The files couldn't be restored, so nothing was rolled back: ${rewind.error}` };
   }
   for (const [runId, run] of runs) {
     if (run.tabId === tabId) runs.delete(runId);

@@ -35,7 +35,7 @@ export function ReplyActions({ text, at, onRollback, onFork, working = false, la
 
   return (
     <div className={`-ml-1.5 flex h-7 items-center gap-0.5 ${stopped ? '-mt-1' : 'mt-1'}`}>
-      {text?.trim() && <CopyButton text={text} label="Copy message as markdown" />}
+      {text?.trim() && <CopyButton text={text} label="Copy message as Markdown" />}
       {onRollback && <RollbackButton onRollback={onRollback} disabled={working} />}
       {onFork && <ForkButton onFork={onFork} working={working} latest={latest} />}
       {when && at !== undefined && (
