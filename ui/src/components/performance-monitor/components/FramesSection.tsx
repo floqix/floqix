@@ -4,6 +4,7 @@ import { MonitorTable } from '@/components/performance-monitor/components/Monito
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
+import { FigureFormat } from '@/lib/figureFormat';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 
 type Script = ReturnType<typeof PerformanceStats.topScripts>[number];
@@ -62,7 +63,7 @@ export function FramesSection({ measures, now }: FramesSectionProps) {
             detail={`${PerformanceStats.formatCount(summary.count)} ${summary.count === 1 ? 'frame' : 'frames'} over 50 ms, the longest ${PerformanceStats.formatMs(summary.longest)}.`}
             tone={MonitorTones.longFrameShare(summary.share)}
           >
-            {PerformanceStats.formatPercent(summary.share)} of the time
+            {FigureFormat.percent(summary.share)} of the time
           </MonitorRow>
           <MonitorRow label="Style, layout and paint in them" detail="The rest of their time went on the code below.">
             {PerformanceStats.formatMs(drawing)} of {PerformanceStats.formatMs(summary.ms)}

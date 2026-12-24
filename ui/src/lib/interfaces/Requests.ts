@@ -20,6 +20,7 @@ import type { SkillSearch } from './SkillSearch.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
+import type { SessionResourceUsage } from './SessionResourceUsage.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
@@ -90,6 +91,7 @@ export interface Requests {
   'window:is-maximized': () => boolean;
   'performance:read': () => PerformanceReading;
   'performance:traffic': () => ChannelTraffic[];
+  'performance:read-session': (tabId: number) => SessionResourceUsage | null;
   'updates:status': () => UpdateStatus;
   'updates:check': () => UpdateStatus;
   'updates:install': (version: string) => UpdateStatus;

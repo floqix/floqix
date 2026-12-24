@@ -5,6 +5,7 @@ import { MonitorTable } from '@/components/performance-monitor/components/Monito
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
+import { FigureFormat } from '@/lib/figureFormat';
 import type { Interaction } from '@/lib/interfaces/Interaction';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 
@@ -128,7 +129,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
               {summary.counts.map((count, index) => (
                 <span key={RANGE_LABELS[index]} className="inline-flex items-center gap-1.5">
                   <span aria-hidden="true" className={`${DOT} ${METER_FILLS[RANGE_TONES[index]]}`} />
-                  {RANGE_LABELS[index]} <span className="text-foreground">{PerformanceStats.formatPercent((100 * count) / summary.keys)}</span>
+                  {RANGE_LABELS[index]} <span className="text-foreground">{FigureFormat.percent((100 * count) / summary.keys)}</span>
                 </span>
               ))}
             </div>

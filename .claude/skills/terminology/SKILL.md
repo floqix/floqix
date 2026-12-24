@@ -108,7 +108,7 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | queue, steer, stop | | What you do with a message while Claude works, and how you end the turn. |
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
-| connected, connecting, needs sign-in, failed, disabled | on, waiting, broken, off | An MCP server's states. In a sentence, it failed to connect. |
+| connected, connecting, needs sign-in, failed to connect, disabled | on, waiting, broken, off | An MCP server's states. |
 | user, project, local and managed scope | | Where an MCP server or a setting comes from: your own settings, a project's, your own for one project, or your organization's. |
 | in-process MCP server | | One that runs inside the app rather than in a process of its own. |
 | description, supporting files | what it's for, other files | What a skill's `SKILL.md` says it's for, and the files beside it in its folder. |
@@ -193,6 +193,7 @@ After Electron, Chromium and web.dev.
 | hardware acceleration, software rendering | drawing on the GPU, drawing in software | Whether the GPU renders the page, or the CPU does. |
 | DOM elements | elements | How big the page is. |
 | heap used, heap allocated | set aside | A process's JavaScript memory. |
+| resource usage: CPU usage, memory usage | hardware usage | How much of the system's CPU and memory a session, a process or the app uses. |
 | system | computer | The whole machine, in a measurement: how busy the system is, beside how busy the app is. |
 
 ### Code and tests

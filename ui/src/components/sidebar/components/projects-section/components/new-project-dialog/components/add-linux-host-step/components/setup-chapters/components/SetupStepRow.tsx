@@ -107,7 +107,7 @@ export function SetupStepRow({ step, host, hostId, accessCommand, onRetry, onFix
       )}
       {hasMore && (
         <div className="flex flex-col gap-2 pt-1 pr-2 pb-2 pl-[34px]">
-          {downloaded !== null && <MeterBar thin parts={[{ value: downloaded, tone: 'passive' }]} total={1} />}
+          {downloaded !== null && <MeterBar parts={[{ value: downloaded, tone: 'passive' }]} total={1} size="small" />}
           {asksForAccess && <HostCommand command={accessCommand} host={host.address} />}
           {signsIn && <ClaudeSignInPanel hostId={hostId} focusOnArrival />}
           {open && (
