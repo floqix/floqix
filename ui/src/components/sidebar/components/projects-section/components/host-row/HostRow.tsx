@@ -18,14 +18,14 @@ import { HostMenu } from './components/HostMenu';
 // and then onGlowEnd. Under reduced motion it doesn't light up. ref is its button, which
 // the dialogs that added the host give focus to as they close.
 //
-// Its ⋯ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
+// Its ⋮ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
 // go too when it has any (hasProjects), then calls onRemove. Nothing on the host changes.
 //
 // Its look: a 36px row, 10px in, of 14px grey text that darkens as you point at it, with
 // the 4% tint, a 14px icon 8px before the name, a warning triangle while it's offline, a
 // folder while it connects, or once reached, a box for a container or servers for a
 // Linux host, and the 12px state
-// at the row's end. The ⋯, there as the app has no settings to remove a host in, is a
+// at the row's end. The ⋮, there as the app has no settings to remove a host in, is a
 // quiet 24px button 4px in from the row's end, as on a project's row.
 interface HostRowProps {
   ref?: Ref<HTMLButtonElement>;

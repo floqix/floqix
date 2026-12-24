@@ -396,12 +396,12 @@ test('writes each input once, however often it comes, and in order', async (t) =
   processes.write('typing', 1, 'a\n');
   // Sent again, as the app sends what it isn't sure arrived.
   processes.write('typing', 1, 'a\n');
-  // Turned down, as it comes before input 2, and so never written.
+  // Rejected, as it comes before input 2, and so never written.
   ignoringRejection(() => processes.write('typing', 3, 'c\n'));
   processes.write('typing', 2, 'b\n');
   processes.end('typing', 3);
   processes.end('typing', 3);
-  // Turned down, as the input has ended.
+  // Rejected, as the input has ended.
   ignoringRejection(() => processes.write('typing', 4, 'd\n'));
   await listener.until(Testing.ended);
   // After the line that says how it was started.

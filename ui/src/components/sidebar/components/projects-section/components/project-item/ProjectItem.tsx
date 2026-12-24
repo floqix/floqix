@@ -12,7 +12,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 // row folds the sessions away or brings them back (onToggle). The row shows the chevron
 // that says which, then the project's name (name), whose folder (path) shows when you
 // point at it, and at its end a + that starts a session in the project (onNewSession) and
-// the ⋯ menu (ProjectMenu). Rename there turns the name into a field (RenameField), which
+// the ⋮ menu (ProjectMenu). Rename there turns the name into a field (RenameField), which
 // reports through onRename(name); Delete project asks first (ConfirmDialog), then calls
 // onDelete, and when any of its sessions are forks (hasForks), says their worktrees go
 // too. While any of its sessions are unread, or wait on you to allow something (unread,
@@ -32,7 +32,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 // 14px chevron (CollapseChevron) 8px before the name, pointing down while open and right
 // while folded, turning over 150ms. Pointing at the row darkens the name and, with a
 // mouse only, tints the row 4%, at once; keyboard focus in it shows the tint alone, with
-// no focus ring. The + and ⋯ are quiet 24px buttons (IconButton) 4px in from the row's
+// no focus ring. The + and ⋮ are quiet 24px buttons (IconButton) 4px in from the row's
 // end and 2px apart, always there; the name stops short of them. The + says "New session"
 // when you point at it.
 interface ProjectItemProps {

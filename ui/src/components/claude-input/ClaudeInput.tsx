@@ -122,12 +122,12 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // onMessage(text) says what you said to Claude as you send it, or as it goes again (see
 // sendAgain), but not a slash command, so the sidebar can name the session after it, and
 // put the task the session works on in progress. onRename(title) says the name a /rename
-// gave the session, once claude reports it. onWorkingChange(working, at) says
-// when Claude starts working on a message you sent (true, when you sent it) and when
-// it's done, as onDone below has it (false, when its answer came), so the sidebar can
-// show it: an answer with a queued message to go next leaves Claude at work, and so, as
-// the user asked, do commands and subagents that work on in the background of an
-// answer, until they've ended and Claude has answered what came of them.
+// gave the session, once claude reports it. onWorkingChange(working, at) says when Claude
+// starts working on a message you sent (true, when you sent it) and when it's done, as
+// onDone below has it (false, when its answer came), so the sidebar can show it: an
+// answer with a queued message to go next leaves Claude at work, and so, as the user
+// asked, do commands and subagents that work on in the background of an answer, until
+// they've ended and Claude has answered what came of them.
 // onFailedChange(failed) says whether Claude's latest answer was an error, or a note
 // that none came, as the chat opens and whenever that changes; the next message you
 // send clears it. onDone(failed) says when Claude is done and waits for you: its answer

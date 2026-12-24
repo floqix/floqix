@@ -5,10 +5,10 @@ import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/menuStyles';
 
-// The ⋯ on a host's row and the menu it opens, with one row, Remove container, or Remove
+// The ⋮ on a host's row and the menu it opens, with one row, Remove container, or Remove
 // host for a Linux host where Claude runs directly (kind), which calls onRemove; HostRow
 // asks before removing it. name names it for screen readers, as "Container actions for
-// build-box". It looks and works as a project's ⋯ menu does (ProjectMenu).
+// build-box". It looks and works as a project's ⋮ menu does (ProjectMenu).
 interface HostMenuProps {
   name: string;
   kind: 'container' | 'host';
@@ -20,7 +20,7 @@ export function HostMenu({ name, kind, onRemove }: HostMenuProps) {
     onRemove();
   }
 
-  // Once the menu has gone, Radix puts focus back on the ⋯ a moment later. The choice
+  // Once the menu has gone, Radix puts focus back on the ⋮ a moment later. The choice
   // may have moved it on by then, to the dialog that asks before removing the host, so it
   // stays there.
   function handleCloseAutoFocus(event: Event) {

@@ -5,7 +5,7 @@ import { CommitPageNote } from '@/components/claude-input/components/chat-side-p
 import type { CommitPage } from '@/lib/bridge';
 
 // The rows of the menu of a commit's line in the chat's side panel (see CommitRow), in
-// either kind of menu it opens in (menu), the ⋯'s or a right-click's: Open on GitHub, which
+// either kind of menu it opens in (menu), the ⋮'s or a right-click's: Open on GitHub, which
 // opens the commit's page (page) in your browser, or Open in browser, for a page on another
 // site than GitHub's, and Copy link, which copies the page's URL; then, below a line,
 // Copy hash, which copies the commit's hash (sha), as Claude gave it. Until the page is

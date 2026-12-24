@@ -345,7 +345,7 @@ async function main() {
     for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SETUP_CONTAINER, hostKey, file).status, 0, file);
   });
 
-  await check('pairs with an app whose command pipes setup a one-time code, which the host proves once', () => {
+  await check('pairs with an app whose command pipes setup a one-time pairing code, which the host proves once', () => {
     const keyC = generateAppKey('/tmp/app_c');
     const code = randomBytes(16).toString('hex');
     const ran = setup(keyC, SETUP_CONTAINER, '0', code);

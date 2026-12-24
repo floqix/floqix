@@ -5,7 +5,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/menuStyles';
 
-// The ⋯ on a project's row and the menu it opens: Rename, then below a line, Delete
+// The ⋮ on a project's row and the menu it opens: Rename, then below a line, Delete
 // project. Choosing one calls onRename or onDelete; ProjectItem turns the name into a
 // field to type the new one into, or asks before deleting. name names the project for
 // screen readers, as "Project actions for Website".
@@ -30,7 +30,7 @@ export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
     onDelete();
   }
 
-  // Once the menu has gone, Radix puts focus back on the ⋯ a moment later. A choice may
+  // Once the menu has gone, Radix puts focus back on the ⋮ a moment later. A choice may
   // have moved it on by then, to the field to rename the project in or the dialog that
   // asks before deleting it, so it stays there.
   function handleCloseAutoFocus(event: Event) {

@@ -25,7 +25,7 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // Sessions, which selectedId and what else it's given (listProps: onSelectTab,
 // onRenameTab, onDeleteTab, onTabReadChange and onReorderTabs) go to. A project's row
 // folds its sessions away (onToggleProject(id)), its + starts a session in it
-// (onAddTab(id)), and its ⋯ renames it (onRenameProject(id, name)) or deletes it
+// (onAddTab(id)), and its ⋮ renames it (onRenameProject(id, name)) or deletes it
 // (onDeleteProject(id)).
 //
 // While any of a project's sessions are unread, or wait on you to allow something
@@ -35,7 +35,7 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // The local machine's projects come first, then each host's, in the order the hosts were
 // added, each with the host's name in a badge. While the app can't reach a host (see
 // HostStatuses), a row over its projects says so (HostRow), even when it has none, where
-// a click tries again and its ⋯ removes the host (onRemoveHost(id)). A host the app has
+// a click tries again and its ⋮ removes the host (onRemoveHost(id)). A host the app has
 // reached has that row only while it has no projects, where a click opens the New project
 // dialog on it. A host the New project dialog adds, once Add a container has reached it,
 // is marked reached, the section opening to show it, and the dialog goes on to the

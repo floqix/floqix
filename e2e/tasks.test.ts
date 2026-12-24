@@ -43,7 +43,7 @@ function taskRow(name: string) {
 
 // The resize handle on the edge between two column headers, Project's and Status's, and how
 // far the tests drag it: no further than Status can make room for by itself, so that
-// putting those two columns back to their widths puts back the whole table.
+// putting those two columns back to their default widths puts back the whole table.
 const RESIZE_HANDLE = { selector: '.cursor-col-resize', within: { selector: 'th', name: 'Project' } };
 const RESIZE_BY = { x: 30, y: 0 };
 
@@ -147,7 +147,7 @@ async function setToDo(app: App) {
 }
 
 // Widens the window so that the Tasks page's table shows every column, and waits until it
-// has: ID steps aside in a narrower one. An edge dragged any sooner may be missed, as the
+// has: ID is hidden in a narrower one. An edge dragged any sooner may be missed, as the
 // table still moves it, or start from the narrower table's widths.
 async function showEveryColumn(app: App) {
   await app.resize(1000, 600);

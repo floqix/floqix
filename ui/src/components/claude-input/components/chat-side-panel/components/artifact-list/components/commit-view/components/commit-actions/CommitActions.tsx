@@ -5,7 +5,7 @@ import { CommitPageNote } from '@/components/claude-input/components/chat-side-p
 import { CopyAction } from './components/CopyAction';
 
 // What you can do with the commit a commit's own view shows (see CommitView), in a row
-// under its title rather than behind a ⋯, as the user picked from a design review: Open on
+// under its title rather than behind a ⋮, as the user picked from a design review: Open on
 // GitHub, which opens the commit's page in your browser, or Open in browser, for a page on
 // another site than GitHub's; then, as icons, Copy link, which copies the page's URL,
 // Copy hash, which copies the commit's hash (sha), as Claude gave it, and Copy message,

@@ -1,14 +1,14 @@
-// The one-time codes that let an app check, the first time it reaches the container's SSH
-// server, that it reached this container and not something answering in its place,
-// before it trusts the server's host key (see "Setting a host up" in CLAUDE.md, beside
-// src/). The app's command hands setup a random code with the app's key, which authorize
-// keeps here, beside the server's keys, for that key alone (offer). The first time the
-// app logs in, it asks the host server to prove it knows the code (prove), for a random
-// value of the app's own (its nonce), with a proof tied to the server's host key, which
-// the app checks against the one ssh showed it. Something in the server's place knows
-// neither the code nor the server's host key, so it can't make the proof. A code is spent
-// once it has proved, and expires 15 minutes after it was kept, so one read later, as
-// from a shell's history, is of no use.
+// The one-time pairing codes that let an app check, the first time it reaches the
+// container's SSH server, that it reached this container and not something answering in
+// its place, before it trusts the server's host key (see "Setting a host up" in
+// CLAUDE.md, beside src/). The app's command hands setup a random code with the app's
+// key, which authorize keeps here, beside the server's keys, for that key alone (offer).
+// The first time the app logs in, it asks the host server to prove it knows the code
+// (prove), for a random value of the app's own (its nonce), with a proof tied to the
+// server's host key, which the app checks against the one ssh showed it. Something in the
+// server's place knows neither the code nor the server's host key, so it can't make the
+// proof. A code is spent once it has proved, and expires 15 minutes after it was kept, so
+// one read later, as from a shell's history, is of no use.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

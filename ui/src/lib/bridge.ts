@@ -257,7 +257,7 @@ export type HostProblem = { what: string; fix: string };
 
 // The container on a remote host that Add a container waits for (see RemoteSetup in
 // remoteSetup.main.ts): the address and port the app reaches its SSH server at, as they
-// were given, and the one-time code that the command to run there pipes it.
+// were given, and the one-time pairing code that the command to run there pipes it.
 export type PairingRequest = { address: string; port: number; code: string };
 
 // Where getting the container running on the local machine has got to (see LocalSetup in

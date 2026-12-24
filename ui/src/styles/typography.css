@@ -414,7 +414,7 @@
      - small dialog titles, such as an artifact's name
      - the empty message inside a panel
      - the name on a card (font-medium)
-     - rows in a right-click or ⋯ menu, such as a session's
+     - rows in a right-click or ⋮ menu, such as a session's
      - the line under a confirmation dialog's title (muted)
      Regular; medium for the name of a row or card.
      In this repo:
@@ -427,7 +427,7 @@
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
      (your last message, in the bar over the conversation),
      src/components/common/menuStyles.ts
-     (the rows of a session's right-click menu and of a project's ⋯ menu),
+     (the rows of a session's right-click menu and of a project's ⋮ menu),
      src/components/common/dialog/Dialog.tsx
      (the line under a dialog's title),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx

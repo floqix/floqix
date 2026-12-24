@@ -77,6 +77,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | public key, private key, key pair | | What the app authenticates to a host with. |
 | host key, fingerprint | the server's key, the container's key | What an SSH server proves itself with on every connection, checked against the one saved the first time, and the hash of it that a person compares. |
 | authorize a key | let a key in | Add a public key to `authorized_keys`. |
+| pairing code | one-time code | The code in the app's command, which the host proves once that it was given, so the app knows it reached the right one. |
 | log in, authenticate | sign in | What a user does over SSH. People sign in to Claude and GitHub. |
 | expire | lapse, run out | What a pairing code, a token or a sign-in does. |
 | allow inbound connections, inbound rule | let the port in | What a firewall does: "allow inbound connections on port 2222". |

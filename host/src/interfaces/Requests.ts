@@ -40,8 +40,8 @@ export interface Requests {
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.
   forget: { params: { process: string }; result: Empty };
-  // Proves that this host knows the one-time code the app's command gave it for the app's
-  // key (key, as the command has it), for the app's nonce, with a proof tied to the SSH
-  // server's host key (see Pairing), and spends the code.
+  // Proves that this host knows the one-time pairing code the app's command gave it for
+  // the app's key (key, as the command has it), for the app's nonce, with a proof tied to
+  // the SSH server's host key (see Pairing), and spends the code.
   pair: { params: { key: string; nonce: string }; result: { proof: string } };
 }

@@ -19,7 +19,7 @@ const SHORT_SHA = 7;
 // see ArrivalGlow). The line is a button, which lineRef gets, and a click on it, or
 // Enter, opens the commit's own view (onOpen), as the user picked from a design review.
 //
-// Its menu, as the user picked from a design review, opens from the ⋯ at the line's end,
+// Its menu, as the user picked from a design review, opens from the ⋮ at the line's end,
 // which shows while you point at the line or reach it with the keyboard, and from a
 // right-click anywhere on the line: Open on GitHub and Copy link, once the commit is
 // pushed, and Copy hash (see CommitMenuItems). Whether it's pushed, git says, in the
@@ -30,10 +30,10 @@ const SHORT_SHA = 7;
 //
 // Its look: a 32px line with 8px corners and the 4% tint while pointed at, or while its
 // right-click menu is open, as a sidebar row has; the hash in the 11px mono font in grey,
-// the title in 13px, the time in 11px light grey, and the arrow 12px in light grey; the ⋯
+// the title in 13px, the time in 11px light grey, and the arrow 12px in light grey; the ⋮
 // the quiet 24px icon button of a project's row, fading in over 150ms and staying while
 // its menu is open; and the menus with the hairline edge of a menu over the chat, the
-// ⋯'s under it, lined up with its right edge, and the right-click's where the pointer is.
+// ⋮'s under it, lined up with its right edge, and the right-click's where the pointer is.
 interface CommitRowProps {
   commit: CommitArtifact & { reportedAt: number };
   folders: string[];

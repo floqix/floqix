@@ -35,7 +35,8 @@ const LOCAL_MACHINE_TILE = { selector: 'button', name: /^Local machine The app s
 const REMOTE_HOST_TILE = { selector: 'button', name: /^Remote host You run one command/ };
 
 // Add a container's field for a remote host's address, and the command to run there, which
-// holds the app's own key and a one-time code, both generated afresh in each test.
+// holds the app's own key and a one-time pairing code, both generated afresh in each
+// test.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const COMMAND = { selector: 'code' };
 
