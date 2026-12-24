@@ -2,13 +2,13 @@ import { useCallback, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
+import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
 import { IdSource } from '@/lib/idSource';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnreadButton } from './components/MarkUnreadButton';
 import { MessageAge } from './components/message-age/MessageAge';
-import { StatusIndicator } from './components/status-indicator/StatusIndicator';
 import { TabMenu } from './components/TabMenu';
 
 // One tab in the sidebar: what Claude is doing in it (StatusIndicator: working, waiting
