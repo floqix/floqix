@@ -41,9 +41,9 @@ stop() {
 check_command() {
   [ "$(id -u)" = 0 ] || stop 'Run the whole command, with its sudo.'
   case $key in
-    *[!A-Za-z0-9+/=\ -]*) stop "The SSH key in the command isn't valid. Copy the command from Floqix again." ;;
+    *[!A-Za-z0-9+/=\ -]*) stop "The public key in the command isn't valid. Copy the command from Floqix again." ;;
     'ssh-ed25519 AAAA'*' floqix-app') ;;
-    *) stop "The SSH key in the command isn't valid. Copy the command from Floqix again." ;;
+    *) stop "The public key in the command isn't valid. Copy the command from Floqix again." ;;
   esac
   case $code in
     *[!0-9a-f]*) stop "The pairing code in the command isn't valid. Copy the command from Floqix again." ;;
