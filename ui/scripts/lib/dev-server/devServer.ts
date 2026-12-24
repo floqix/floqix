@@ -2,9 +2,10 @@
 // config in vite.config.ts, which keeps the open page as it is once the code that the app
 // reads only as it starts has changed.
 //
-// That code is the main process's, main.ts, preload.ts and the .main.ts files beside the
-// page's parts (see the top of main.ts), and vite.config.ts, which dev.ts reads as it
-// starts and hands over here (see DevServer.create). Once any of it changes, the page's
+// That code is the main process's, main.ts, preload.ts, the .main.ts files beside the
+// page's parts (see the top of main.ts) and what it runs of the host server's (see
+// hostCode), and vite.config.ts, which dev.ts reads as it starts and hands over here (see
+// DevServer.create). Once any of it changes, the page's
 // code from then on may need what the open app doesn't have, such as a new call through
 // preload.ts, so the page takes in no more changes: Vite neither swaps in a change nor
 // reloads the page, as it otherwise does when it can't swap one in, such as for a change
@@ -88,8 +89,10 @@ export class DevServer {
   }
 
   // Checks whether the code the app read as it started has changed (see changed) each time
-  // server sees one of that code's files change, so that it's said at once.
+  // server sees one of that code's files change, so that it's said at once. Vite watches
+  // only the root by itself.
   private watchCodeReadAtStart(server: ViteDevServer) {
+    server.watcher.add(DevServer.hostCode(this.root).map((file) => path.join(this.root, file)));
     server.watcher.on('all', (_event, file) => {
       if (DevServer.readAtStart(path.relative(this.root, file))) this.changed();
     });
@@ -113,15 +116,21 @@ export class DevServer {
     }) as typeof hot.send;
   }
 
-  // Whether the file at name, from the root, holds code that the app reads only as it
-  // starts (see the top of this file).
+  // Whether the file at name, from the root, may hold code that the app reads only as it
+  // starts (see the top of this file), as one watched outside the root does.
   private static readAtStart(name: string) {
-    return name === 'main.ts' || name === 'preload.ts' || name === 'vite.config.ts' || name.endsWith('.main.ts');
+    return name === 'main.ts' || name === 'preload.ts' || name === 'vite.config.ts' || name.endsWith('.main.ts') || name.startsWith('..');
   }
 
-  // That code in the root as it is now, each file's name and what's in it.
+  // The host server's code that the main process runs too, for the worktrees of forks on
+  // the local machine (see forks.main.ts): each file's path from the root.
+  private static hostCode(root: string) {
+    return fs.globSync('../host/src/{refusal,worktrees/*}.ts', { cwd: root }).filter((file) => !file.endsWith('.test.ts'));
+  }
+
+  // That code as it is now, for the app in root, each file's name and what's in it.
   private static codeReadAtStart(root: string) {
-    const files = ['main.ts', 'preload.ts', 'vite.config.ts', ...fs.globSync('src/**/*.main.ts', { cwd: root })].sort();
+    const files = ['main.ts', 'preload.ts', 'vite.config.ts', ...fs.globSync('src/**/*.main.ts', { cwd: root }), ...DevServer.hostCode(root)].sort();
     return files
       .map((file) => {
         try {

@@ -7,11 +7,11 @@ import type { PermissionMode } from '../bridge.ts';
 // is null for a new one, which starts as a fork of another session when forkFrom says
 // where (see ForkPoint), or else empty. It goes in the permission mode picked for it,
 // with the model and effort level picked for it (pick). files are the paths on disk of
-// the files attached to it, and cwd the folder of the session's project, or of its own
-// worktree for a fork, or null to start claude where the app started. formerFolders are
-// the folders a fork's conversation worked in before it was forked into cwd, and empty
-// for any other. hostId is the ID of the host the session's project is on, whose claude
-// answers, with cwd a folder there, or null for a session on the local machine.
+// the files attached to it, and cwd the folder of the session's project, or of a fork's own
+// worktree, or null to start claude where the app started. formerFolders are, for a fork
+// with a worktree, the folders its conversation worked in before it was forked into cwd,
+// and empty for any other. hostId is the ID of the host the session's project is on, whose
+// claude answers, with cwd a folder there, or null for a session on the local machine.
 export interface AskRequest {
   runId: string;
   tabId: number;

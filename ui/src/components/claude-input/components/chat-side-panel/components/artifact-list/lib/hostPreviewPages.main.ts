@@ -8,8 +8,8 @@ import type { HostConnection } from '../../../../../../../lib/host-connection/ho
 
 export class HostPreviewPages {
   // What a host server from before it could read pages says of the request for one, as it
-  // says of any method it doesn't have.
-  private static readonly OUTDATED = /has no method called/;
+  // says of any method it doesn't have, which has been worded in two ways.
+  private static readonly OUTDATED = /has no (?:method|request) called/;
 
   // The page in file on the host that connection reaches, or why it can't be shown. The
   // host server says itself what's wrong with a file, so a request that fails means the

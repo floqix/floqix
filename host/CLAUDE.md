@@ -18,7 +18,7 @@ The host server runs claude for the app, each claude a process the app names, an
 
 - The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on a remote host, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the local machine, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The first time an app connects, it asks the server to prove the one-time pairing code the app's command gave setup (`pair`), before it trusts the SSH server's host key (see "Setting a host up").
-- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION`, as the app's installers can't take this folder (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. The app's code imports this folder's types alone, which Node removes as it loads it, and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
+- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION` (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. Of this folder, the app's code imports only types, which Node removes as it loads it, and `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more, such as those left when it last quit (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other machines that use the host too.
 - Every event of a process, a piece of its output, an error or its end, gets a sequence number, from 1, and is kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process has a sequence number too, so the app can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it. Given no folder, it runs claude in the home folder.
@@ -43,6 +43,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `refusal.ts`: the error a request is rejected with, saying why, which `server.ts` and `processes.ts` throw.
 - `openedLink.ts`: a page that claude opens in a browser, handed to the server, which `main.ts` does for `host-server open-link`.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
+- `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the class only it uses:
+  - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
 - `ssh.ts`: the container's SSH server, and the keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
@@ -54,6 +56,13 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code, which `main.ts` reads for it.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
+
+## Forks' worktrees
+
+As the user asked, the app forks a session by one rule wherever it runs: when the session's folder is in a git repository, the fork gets a git worktree of its own, and otherwise it only forks the conversation, and works in the same folder. `Worktrees`, in `src/worktrees/`, is where that rule is, and where the worktrees are made and removed. What a fork gets is in `ui/src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+
+- The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostWorktrees` in the app's `src/components/sidebar/lib/forks/`).
+- The app runs the same code itself for sessions on the local machine (see `forks.main.ts` there), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
 
 ## Setting a host up
 

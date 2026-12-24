@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 
-// The git repositories the tests make for a project's folder, so a session in it can be
-// forked, or a commit in it opened on the web (see AppFolders.repository and
-// AppFolders.push).
+// The git repositories the tests make for a project's folder, so that a fork of a session
+// in it gets a worktree, or a commit in it can be opened on the web (see
+// AppFolders.repository and AppFolders.push).
 export class GitRepository {
   // Makes folder a git repository, on main, with everything in it committed.
   static create(folder: string) {

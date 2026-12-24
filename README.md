@@ -53,7 +53,7 @@ When Claude needs you to choose, such as between two layouts, it asks in the con
 
 ### Fork and roll back
 
-Fork turns any reply into a new session that carries on from there in a Git worktree of its own, so the two never change each other's files. Roll back takes the conversation back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
+Fork turns any reply into a new session that carries on from there. In a Git repository, the fork gets a worktree of its own, so the two never change each other's files; anywhere else, it works in the same folder. It's the same for a session in a container or on an SSH host. Roll back takes the conversation back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
 
 ![The "Roll back to this point?" dialog, listing the three files that will go back to how they were before the turn.](docs/images/roll-back.png)
 
@@ -97,14 +97,14 @@ Setting a container up is one page of steps that tick themselves off, and starts
 
 The app keeps a connection to each container, and reconnects by itself whenever it drops. A project in a container asks for no folder: its sessions run there, in `/workspace`, and when the app reconnects, the chat catches up on what Claude did meanwhile. The pages Claude makes there for you to look at open in the side panel, or in your browser, with no copy saved on your local machine. Claude has `sudo` there, so it can install what a project needs, such as a package with apt. The container keeps `/workspace`, Claude's sign-in and history, and its home folder in Docker volumes, so none of them is lost when it's recreated from a newer image. What Claude installed with `sudo` is, and has to be installed again.
 
-An SSH host is a Linux host where Claude runs directly rather than in a container, as you, with the host's own tools and files, and can use all of it. You give the app its address and run one command there, which asks for `sudo`, as it creates a user on the host for the app: the app logs in as that user with an SSH key of its own, so it needs neither your username nor your password, and everything it runs there runs as you. It checks with a one-time pairing code in the command that it reached that host before it trusts it, and then installs what's missing over SSH: the host server, with a Node.js of its own, in `~/.floqix`, and Claude Code, unless you have it there. If Claude isn't signed in there, you sign it in on Claude's own page, in your browser, as in a container. The host needs systemd and an SSH server. Its sessions go on while your laptop sleeps or goes offline, as a container's do.
+An SSH host is a Linux host where Claude runs directly rather than in a container, as you, with the host's own tools and files, and can use all of it. You give the app its address and run one command there, which asks for `sudo`, as it creates a user on the host for the app: the app logs in as that user with an SSH key of its own, so it needs neither your username nor your password, and everything it runs there runs as you. It checks with a one-time pairing code in the command that it reached that host before it trusts it, and then installs what's missing over SSH: the host server, with a Node.js of its own, in `~/.floqix`, and Claude Code, unless you have it there. If Claude isn't signed in there, you sign it in on Claude's own page, in your browser, as in a container. The host needs systemd and an SSH server, and Git to fork a session in a Git repository. Its sessions go on while your laptop sleeps or goes offline, as a container's do.
 
 ## Getting started
 
 You need:
 
 - [Claude Code](https://github.com/anthropics/claude-code), installed and signed in. The app runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or else the one on your `PATH`, with your own sign-in and settings.
-- [Git](https://git-scm.com/), to fork sessions, to tell when a commit is on GitHub, and to read a commit's whole message.
+- [Git](https://git-scm.com/), to fork a session in a Git repository, to tell when a commit is on GitHub, and to read a commit's whole message.
 
 Then download Floqix for your system from the [latest release](https://github.com/floqix/floqix/releases/latest):
 
@@ -165,7 +165,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- In a container or on an SSH host: forking a session, restoring the files in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
+- In a container or on an SSH host: restoring the files in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
 - Previews of a page that a server serves, such as a dev server's: for now, a page Claude shows you is one it wrote in a file.
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.

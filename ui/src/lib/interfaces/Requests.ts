@@ -72,8 +72,8 @@ export interface Requests {
   'skills:load-removed-mcp-servers': () => McpServer[];
   'skills:remove-mcp-server': (server: McpServer) => McpServerChange;
   'skills:put-back-mcp-server': (name: string) => McpServerChange;
-  'forks:make-worktree': (folder: string | null) => MadeWorktree;
-  'forks:remove-worktree': (folder: string) => void;
+  'forks:make-worktree': (folder: string | null, hostId: number | undefined) => MadeWorktree;
+  'forks:remove-worktree': (folder: string, hostId: number | undefined) => void;
   'artifacts:commit-page': (request: CommitRequest) => CommitPage;
   'artifacts:commit-message': (request: CommitRequest) => CommitMessageResult;
   'artifacts:preview-page': (request: PreviewRequest) => PreviewPage;

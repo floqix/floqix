@@ -4,7 +4,7 @@ A session's row in the sidebar.
 
 ## Deleting a session
 
-The trash that takes the time's place on the row while you point at it, and the dialog that asks first. For a fork, the dialog says its worktree goes too.
+The trash that takes the time's place on the row while you point at it, and the dialog that asks first. For a fork with a worktree, the dialog says that goes too.
 
 ## A session's right-click menu, and renaming in place
 
