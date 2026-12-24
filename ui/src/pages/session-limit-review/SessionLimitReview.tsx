@@ -1,133 +1,137 @@
 import type { Review } from '@/lib/interfaces/Review';
-import { AdvancedMenuDemo } from './components/advanced-menu-demo/AdvancedMenuDemo';
-import { MarksDemo } from './components/marks-demo/MarksDemo';
-import { ProjectsTabDemo } from './components/projects-tab-demo/ProjectsTabDemo';
-import { SettingsPopupDemo } from './components/settings-popup-demo/SettingsPopupDemo';
+import { LimitCheckboxDemo } from './components/limit-checkbox-demo/LimitCheckboxDemo';
+import { LimitFieldDemo } from './components/limit-field-demo/LimitFieldDemo';
+import { LimitRadioGroupDemo } from './components/limit-radio-group-demo/LimitRadioGroupDemo';
+import { UnlimitedCheckboxDemo } from './components/unlimited-checkbox-demo/UnlimitedCheckboxDemo';
 
-// How many of a project's sessions may run at once: where you set it, and how a session
-// that waits its turn looks.
+// How you limit a project's concurrent sessions, under Advanced in the project's settings:
+// with a checkbox, radio buttons, or a number field alone.
 export const review: Review = {
-  title: 'Limiting how many of a project’s sessions run at once',
+  title: 'Limiting a project’s concurrent sessions',
   intro:
-    'A project can have a limit on how many of its sessions run at the same time. There’s none until you set one under Advanced, which starts hidden. There are two things to pick: where Advanced goes (A, B or C), and the mark on a session that waits its turn (1, 2 or 3). Your rule is the same in every demo: only a running session counts, so one that’s done or needs you leaves its place to the next in line. To show that, the second session asks you something after four seconds. Nothing real runs.',
+    'You picked the hourglass, so this is about the setting itself. Each demo below is the Project settings dialog, which opens from a project’s ⋮ menu. Advanced starts collapsed in the app, and is expanded here to save you a click. In all four, there’s no limit until you set one. The number starts at 3 and goes from 1 to 99, and the up and down arrow keys change it by one. Nothing you save here changes your own projects.',
   research: [
     {
-      name: 'Claude’s desktop app',
-      what: 'By a user’s report, it runs at most 3 scheduled tasks at once, and one that waits for your permission keeps its place. One night, three of those held every place, and 4,290 runs were skipped. Your rule prevents that.',
-      url: 'https://github.com/anthropics/claude-code/issues/91387',
+      name: 'MOVEit Transfer',
+      what: 'Like A, your idea. “Maximum Total User Count for this Organization is Unlimited” starts checked. Unchecking it shows number fields.',
+      url: 'https://www.progress.com/moveit-transfer/documentation/admin-webui-help-pages/-sysadmin-org-dashboard/change-maximum-user-count',
     },
     {
-      name: 'Trigger.dev',
-      what: 'Has your rule too: a run that waits for something doesn’t count, and needs a place again before it goes on.',
-      url: 'https://trigger.dev/docs/queue-concurrency',
+      name: 'Shopify',
+      what: 'Like B, the other way around. You check “Limit number of times this discount can be used in total” to set the number.',
+      url: 'https://help.shopify.com/en/manual/discounts/discount-types/percentage-fixed-amount',
     },
     {
-      name: 'Inngest',
-      what: 'The same: a run that goes on again “must wait for a free slot if the limit is full”.',
-      url: 'https://www.inngest.com/docs/guides/concurrency',
+      name: 'Jenkins',
+      what: 'Like B. To limit a project’s concurrent builds, you check Throttle Concurrent Builds, and the number fields open under it.',
+      url: 'https://github.com/jenkinsci/throttle-concurrent-builds-plugin/blob/master/src/main/resources/hudson/plugins/throttleconcurrents/ThrottleJobProperty/config.jelly',
     },
     {
-      name: 'Claude Code’s Remote Control',
-      what: 'Takes 32 sessions at once. Past that, a user found, new requests went silently into whichever session was open last. So here, a session that’s held back says so, and why.',
-      url: 'https://github.com/anthropics/claude-code/issues/80452',
+      name: 'Transmission, on a Mac',
+      what: 'Like B, for active downloads: a checkbox, “Download with maximum of:”, with the number on the same line, grey until you check it.',
+      url: 'https://github.com/transmission/transmission/blob/main/macosx/Base.lproj/PrefsWindow.xib',
     },
     {
-      name: 'Vercel',
-      what: 'Gives a build that waits a Start Building Now, which runs it whatever it was waiting for. Start now does the same here.',
-      url: 'https://vercel.com/docs/builds/managing-builds',
+      name: 'Scion, from Google',
+      what: 'Like C. It runs AI agents, and “Max concurrent agents” is two radio buttons: the inherited limit, or Custom, which brings up a number field.',
+      url: 'https://github.com/GoogleCloudPlatform/scion/blob/main/web/src/components/pages/broker-area-configure.ts',
     },
     {
-      name: 'Buildkite',
-      what: 'Warns that raising a limit can leave the jobs already waiting stuck. So here, a new limit applies to them at once.',
-      url: 'https://buildkite.com/docs/pipelines/controlling-concurrency',
+      name: 'Windows',
+      what: 'Like C. A shared folder’s user limit is “Maximum allowed”, or “Allow this number of users” and a number.',
+      url: 'https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc753521(v=ws.10)',
     },
     {
-      name: 'Nielsen Norman Group',
-      what: 'Advises keeping settings few people need one level down, and no deeper.',
-      url: 'https://www.nngroup.com/articles/progressive-disclosure/',
+      name: 'Drupal',
+      what: 'Like C. A module adds radio buttons for Unlimited or a number, so that forms needn’t ask you to leave a field empty, or type 0 or -1, for unlimited.',
+      url: 'https://www.drupal.org/project/unlimited_number',
     },
     {
-      name: 'Microsoft, on hidden settings',
-      what: 'Warns that people “may assume that if they can’t see something, it doesn’t exist”. So a folded Advanced says when a limit is set, and a session that waits can take you to it.',
-      url: 'https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-progressive-disclosure-controls',
+      name: 'OpenASE',
+      what: 'Like D. It runs coding agents, and has this very setting for each project: a number field, Max concurrent agents, that says Unlimited while it’s empty.',
+      url: 'https://github.com/PacificStudio/openase/blob/main/web/src/lib/features/settings/components/general-settings.svelte',
     },
     {
-      name: 'Microsoft, on numbers',
-      what: 'Says to show a word rather than a number with a special meaning. So the setting says Unlimited, not 0.',
-      url: 'https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-spin-controls',
+      name: 'GitHub Projects',
+      what: 'Like D. A column’s limit is one field, and “to remove the limit, clear the entry”.',
+      url: 'https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/customizing-the-board-layout',
     },
     {
-      name: 'VS Code',
-      what: 'Marks a test that waits to run with a clock.',
-      url: 'https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/testing/browser/icons.ts',
+      name: 'Aperant',
+      what: 'Runs coding sessions in parallel, with a number field for each project that starts at 3 and goes from 1 to 10. It can’t be unlimited.',
+      url: 'https://github.com/AndyMik90/Aperant/blob/develop/apps/desktop/src/renderer/components/QueueSettingsModal.tsx',
     },
     {
-      name: 'AWS',
-      what: 'Marks what’s pending with a clock in a ring, in grey.',
-      url: 'https://github.com/cloudscape-design/components/blob/main/src/icon/icons/status-pending.svg',
+      name: 'Automaker',
+      what: 'Runs coding agents, with a slider, Max Concurrent Agents, from 1 to 10. It can’t be unlimited either.',
+      url: 'https://github.com/AutoMaker-Org/automaker/blob/main/apps/ui/src/components/views/board-view/dialogs/auto-mode-settings-popover.tsx',
+    },
+    {
+      name: 'Microsoft, on checkboxes',
+      what: 'Advises against a label where checking the box means not doing something. It also says that typing in a number field should select the option it belongs to, as C does.',
+      url: 'https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-check-boxes',
+    },
+    {
+      name: 'Nielsen Norman Group, on checkboxes',
+      what: 'Says the label should make clear what happens when you check the box.',
+      url: 'https://www.nngroup.com/articles/checkboxes-vs-radio-buttons/',
+    },
+    {
+      name: 'Nielsen Norman Group, on switches',
+      what: 'Says a switch should take effect at once, with no Save. This dialog has a Save, so none of the options is a switch.',
+      url: 'https://www.nngroup.com/articles/toggle-switch-guidelines/',
+    },
+    {
+      name: 'GOV.UK',
+      what: 'Shows a related question when you check a box, so you see it only when it matters.',
+      url: 'https://design-system.service.gov.uk/components/checkboxes/',
     },
   ],
-  wide: true,
   options: [
     {
       letter: 'A',
-      name: 'Project settings, with Advanced folded',
-      summary:
-        'A project’s ⋮ gets Project settings: a popup with its name, its folder, and Advanced, folded. Once a limit is set, the folded row says so. New project, which asks for the same name and folder, could have the same Advanced.',
-      Demo: SettingsPopupDemo,
-      pros: [
-        'On the project itself, where you’d look for it.',
-        'Room to say what the limit does and what counts.',
-        'The next setting a project gets has a place already.',
-        'A session that waits can take you there, with Change limit.',
-      ],
-      cons: ['The most clicks: six, with Save.', 'Adds a row to the ⋮ menu, which you asked to have only Rename and Delete project.'],
-      basis: 'New project, which it looks like',
+      name: 'An Unlimited checkbox, your idea',
+      summary: 'Unlimited starts checked. Uncheck it, and a number field appears beside it, ready to type over.',
+      Demo: UnlimitedCheckboxDemo,
+      pros: ['Says Unlimited in plain sight from the start.', 'No number to see until you want one.'],
+      cons: ['Backwards from most: unchecking the box is what turns the limit on.', 'With a limit set, the line still says Unlimited, only unchecked.'],
+      basis: 'MOVEit Transfer',
     },
     {
       letter: 'B',
-      name: 'Advanced in the ⋮ menu',
-      summary: 'A project’s ⋮ gets Advanced, which opens a second menu with the limits. The one you pick applies at once.',
-      Demo: AdvancedMenuDemo,
-      pros: ['The quickest: two clicks, and no popup.', 'The least to build.'],
-      cons: [
-        'No room to say what the limit does or what counts.',
-        'A session that waits can say what holds it back, but can’t take you there.',
-        'A menu inside a menu gets crowded once there are more settings.',
-        'Adds a row to the ⋮ menu, as A does.',
+      name: 'A Limit checkbox, the same idea turned around',
+      summary: 'It starts unchecked. Check it, and the number field finishes the line: Limit concurrent sessions to 3.',
+      Demo: LimitCheckboxDemo,
+      pros: [
+        'The label says what checking it does, so the setting needs no title.',
+        'The shortest, and with a limit set, it reads as a sentence.',
+        'The usual way around: checking turns it on.',
       ],
+      cons: ['Only the small line under it says Unlimited.'],
+      basis: 'Shopify, Jenkins, Transmission and GOV.UK',
     },
     {
       letter: 'C',
-      name: 'A Projects tab in Settings',
-      summary: 'Settings gets a Projects tab, with every project and its own Advanced, folded. The limit applies as you pick it, as Settings’ switches do.',
-      Demo: ProjectsTabDemo,
-      pros: ['Every project’s limit in one place.', 'The ⋮ menu keeps its two rows.', 'Room to explain, and a session that waits can take you there, as in A.'],
-      cons: [
-        'Far from the project: you leave the chat, then find the project again in a list.',
-        'Settings has been about the whole app so far, so you may not look for a project’s there.',
-        'A long page once you have many projects.',
-      ],
+      name: 'Two radio buttons',
+      summary: 'Unlimited, or At most and a number, which is grey until you select it. Clicking or typing in it selects it for you.',
+      Demo: LimitRadioGroupDemo,
+      pros: ['Both options are spelled out, so there’s nothing to guess.', 'Nothing appears or goes away as you choose.'],
+      cons: ['The tallest, for a setting most people will leave alone.'],
+      basis: 'Scion, Windows and Drupal',
     },
     {
-      letter: '1, 2 or 3',
-      name: 'The mark on a session that waits its turn',
-      summary:
-        'The same moment three times, with a limit of 2: two sessions run, one needs you and so frees its place, and two wait. The mark is grey in all three, as a session that waits needs nothing from you. Point at one to see why it waits. To see a mark come and go, pick it over any demo above.',
-      Demo: MarksDemo,
-      pros: [
-        '1, the clock, is a ring like the ?, ! and ✓, and reads as waiting at this size.',
-        '2, the hourglass, can’t be taken for any other mark in the sidebar.',
-        '3, the number, says how far along the line a session is, without pointing at it.',
-      ],
+      letter: 'D',
+      name: 'One number field',
+      summary: 'It says Unlimited in grey while it’s empty. Type a number to set a limit, and empty it to go back.',
+      Demo: LimitFieldDemo,
+      pros: ['Nothing to check or select first: you just type.', 'What OpenASE does for the same setting.'],
       cons: [
-        '1: the app has a clock already, a red one, for a usage limit you’ve reached.',
-        '2: the app’s icon set has none, so it comes from another, and has no ring as the others do.',
-        '3: a grey number looks like a count, as the number of unread sessions on the project’s row is one.',
+        'Only the line under it tells you that emptying it goes back to unlimited.',
+        'The grey Unlimited can look like an example of what to type, rather than what’s set.',
       ],
-      basis: 'VS Code and AWS, for the clock',
+      basis: 'OpenASE and GitHub Projects',
     },
   ],
   recommendation:
-    'A with 1. A keeps the limit with its project, has room to say what it does, and gives later settings a place. The clock is what others use for the same thing. One rule to settle, whichever you pick: when you answer a session while the project is full, here it waits its turn, first in line, so that no more than your limit ever run at once. It could go on at once instead, one over the limit. And a session that left something running, such as a dev server, still shows the spinner, so it counts as running.',
+    'B. It’s your idea turned around, so that checking the box is what turns the limit on. Shopify, Jenkins and Transmission do it that way, and it fits Microsoft’s and Nielsen Norman Group’s advice that a label should say what checking the box does. If you’d rather have the word Unlimited in plain sight, A works well too.',
 };
