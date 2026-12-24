@@ -80,6 +80,7 @@ export function MainPage({ saved }: MainPageProps) {
           onMoveTask={sessions.moveTask}
           onDeleteTasks={sessions.deleteTasks}
           onOpenTasks={() => sessions.openPage('tasks')}
+          onOpenTab={sessions.selectTab}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           projectOf={sessions.projectOf}

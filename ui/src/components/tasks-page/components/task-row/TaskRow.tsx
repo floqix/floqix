@@ -3,25 +3,31 @@ import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project, Tab, Task } from '@/lib/bridge';
+import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { TaskFields } from '@/lib/taskFields';
 import { FieldCells } from './components/FieldCells';
+import { OpenSessionButton } from './components/open-session-button/OpenSessionButton';
 import { TaskMenu } from './components/TaskMenu';
 
 // How long after a task was created its row is new, in ms: as long as ArrivalGlow plays.
 const NEW_FOR_MS = 1200;
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
-// them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
-// while it has none, which opens its page (onOpen), its other fields, most of which you
-// change in their cells (FieldCells, from projects, onChange), and a ⋮ whose menu edits the
-// task, marks it as done or deletes it (TaskMenu, onDelete). What you do is reported with
-// the task's ID.
+// them: a checkbox that selects it (selected, onSelect), its ID, which says the day the
+// task was created when you point at it, its name, or "New task" while it has none, which
+// opens its page (onOpen), its other fields, which you change in their cells (FieldCells,
+// from projects, onChange), then, once Claude has picked the task up in a session (session),
+// a button that opens that session (OpenSessionButton, onOpenSession), which says where it
+// is in line while it waits its turn (positionInLine), and a ⋮ whose menu edits the task,
+// marks it as done or deletes it (TaskMenu, onDelete). What you do is reported with the
+// task's ID, or the session's.
 //
 // The row is dragged to another position in the ReorderList around it: press it anywhere
-// but on the checkbox, a cell that opens a menu or the ⋮, and move the pointer 8px, or
-// press Space on its name and move it with the arrow keys. A click on the name still opens
-// the task, as does Enter.
+// but on the checkbox, a cell that opens a menu, the button that opens the session or the
+// ⋮, and move the pointer 8px, or press Space on its name and move it with the arrow keys.
+// A click on the name still opens the task, as does Enter.
 //
 // The row of a task just created lights up once (ArrivalGlow), and its name takes the
 // focus, which brings the row into view, wherever sorting and grouping put it. While you
@@ -39,14 +45,28 @@ const NEW_FOR_MS = 1200;
 interface TaskRowProps {
   task: Task;
   projects: Project[];
+  session: Tab | undefined;
+  positionInLine: PositionInLine | undefined;
   selected: boolean;
   onSelect: (id: number, selected: boolean) => void;
   onOpen: (id: number) => void;
+  onOpenSession: (id: number) => void;
   onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
   onDelete: (ids: number[]) => void;
 }
 
-export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, onDelete }: TaskRowProps) {
+export function TaskRow({
+  task,
+  projects,
+  session,
+  positionInLine,
+  selected,
+  onSelect,
+  onOpen,
+  onOpenSession,
+  onChange,
+  onDelete,
+}: TaskRowProps) {
   const displayId = TaskFields.displayId(task);
   const { item, reordering, reorderable, handle } = ItemReorder.useItemReorder(task.id);
   const { ref: dragRef, onPointerDown: startDrag, ...dragProps } = handle;
@@ -112,11 +132,12 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      {/* A span in the cell clips the text, here and under Created (FieldCells), rather than
-          the cell: Chromium draws the line under a cell that clips its own text lighter than
-          under the rest of the row. */}
+      {/* A span in the cell clips the text, rather than the cell: Chromium draws the line
+          under a cell that clips its own text lighter than under the rest of the row. */}
       <td className="pl-1.5 @max-2xl:invisible">
-        <span className="block truncate text-small text-muted-foreground tabular-nums">{displayId}</span>
+        <span title={`Created ${TaskFields.createdLabel(task)}`} className="block truncate text-small text-muted-foreground tabular-nums">
+          {displayId}
+        </span>
       </td>
       <td className="pr-3 pl-1.5">
         <button
@@ -130,6 +151,18 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
         </button>
       </td>
       <FieldCells task={task} projects={projects} onChange={onChange} />
+      <td className="pl-1.5">
+        {session && (
+          <span className="flex">
+            <OpenSessionButton
+              displayId={displayId}
+              session={session}
+              inLine={positionInLine && ConcurrencyLimitWords.inLine(positionInLine)}
+              onOpen={onOpenSession}
+            />
+          </span>
+        )}
+      </td>
       <td>
         <span className="flex justify-center">
           {reordering ? <ReorderGrip /> : <TaskMenu task={task} onOpen={onOpen} onChange={onChange} onDelete={onDelete} />}

@@ -2,8 +2,9 @@ import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project, Tab, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
 import { CreateTaskRow } from './components/CreateTaskRow';
 import { FieldMenu } from './components/FieldMenu';
@@ -25,21 +26,23 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), the day it was
-// created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
-// (onDeleteTasks). The rows are in the order you drag them into (ReorderList, onMoveTask).
-// A click on a column header sorts them by it instead, and dragging the edge between two
-// resizes their columns (ColumnHeaders); Group by puts the rows under their status or their
-// project (GroupHeadingRow), each group with an order of its own, so a row is dragged only
-// among those under its heading. While a column sorts the rows, they can't be dragged, as
-// the column says what order they're in, until a third click on it puts them back in
-// yours. The line over the table says so. Selecting rows brings up a bar that changes
-// them all at once or deletes them (SelectionBar), and the last row creates tasks by
-// name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
-// one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
-// the rows are sorted, grouped and searched, which are selected and how far the table is
-// scrolled last until the app closes, so coming back to the page, such as from a session or
-// a task's own page, finds the table as you left it (see CentrePanel).
+// status and its priority, each changed in its cell (onChangeTasks), a button that opens
+// the session Claude picked it up in (onOpenSession), which is one of the open ones
+// (tabs) and may be waiting its turn (positionInLineOf), and a ⋮ whose menu opens its
+// page too, marks it as done or deletes it (onDeleteTasks). The rows are in the order you
+// drag them into (ReorderList, onMoveTask). A click on a column header sorts them by it
+// instead, and dragging the edge between two resizes their columns (ColumnHeaders); Group
+// by puts the rows under their status or their project (GroupHeadingRow), each group with
+// an order of its own, so a row is dragged only among those under its heading. While a
+// column sorts the rows, they can't be dragged, as the column says what order they're in,
+// until a third click on it puts them back in yours. The line over the table says so.
+// Selecting rows brings up a bar that changes them all at once or deletes them
+// (SelectionBar), and the last row creates tasks by name, one after another
+// (CreateTaskRow, onCreateTask). New task opens a page to write one on (onNewTask), and
+// the search keeps the rows its words find (see TasksHeader). How the rows are sorted,
+// grouped and searched, which are selected and how far the table is scrolled last until
+// the app closes, so coming back to the page, such as from a session or a task's own
+// page, finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
@@ -51,21 +54,36 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
+  tabs: Tab[];
+  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
   onNewTask: () => void;
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
+  onOpenSession: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
 }
 
-export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask, onChangeTasks, onMoveTask, onDeleteTasks }: TasksPageProps) {
+export function TasksPage({
+  tasks,
+  projects,
+  tabs,
+  positionInLineOf,
+  onNewTask,
+  onCreateTask,
+  onOpenTask,
+  onOpenSession,
+  onChangeTasks,
+  onMoveTask,
+  onDeleteTasks,
+}: TasksPageProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TaskSort | null>(null);
   const [grouping, setGrouping] = useState<Grouping>('none');
   const [selected, setSelected] = useState<number[]>([]);
   const found = TaskRows.found(tasks, query);
-  const shown = sort ? TaskRows.sorted(found, sort, projects) : found;
+  const shown = sort ? TaskRows.sorted(found, sort, projects, tabs) : found;
   // The rows selected, of those shown, as the search may hide some.
   const selectedShown = shown.filter((task) => selected.includes(task.id)).map((task) => task.id);
 
@@ -157,18 +175,24 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                 )}
                 <ReorderList ids={group.tasks.map((task) => task.id)} nameOf={nameOf} disabled={sort !== null} onReorder={handleReorder}>
                   <tbody>
-                    {group.tasks.map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        task={task}
-                        projects={projects}
-                        selected={selectedShown.includes(task.id)}
-                        onSelect={handleSelect}
-                        onOpen={onOpenTask}
-                        onChange={onChangeTasks}
-                        onDelete={onDeleteTasks}
-                      />
-                    ))}
+                    {group.tasks.map((task) => {
+                      const session = TaskRows.sessionOn(task, tabs);
+                      return (
+                        <TaskRow
+                          key={task.id}
+                          task={task}
+                          projects={projects}
+                          session={session}
+                          positionInLine={session && positionInLineOf(session)}
+                          selected={selectedShown.includes(task.id)}
+                          onSelect={handleSelect}
+                          onOpen={onOpenTask}
+                          onOpenSession={onOpenSession}
+                          onChange={onChangeTasks}
+                          onDelete={onDeleteTasks}
+                        />
+                      );
+                    })}
                   </tbody>
                 </ReorderList>
               </Fragment>

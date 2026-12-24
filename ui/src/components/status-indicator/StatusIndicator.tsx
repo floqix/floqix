@@ -12,7 +12,10 @@ const ICON = { size: 12, viewBox: '1.2 1.2 21.6 21.6', stroke: 1.35 };
 // The pop an indicator comes in with.
 const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none';
 
-// What Claude is doing in a session (state; see SessionStates), at the start of its row.
+// What Claude is doing in a session (state; see SessionStates), at the start of its row in
+// the sidebar, and in the button that opens it from its task's row on the Tasks page (see
+// OpenSessionButton).
+//
 // While Claude works (working), Myna's spinner in the light theme's working blue (working),
 // turning once a second (see LoopAnimation.useSpin), and holding still under reduced
 // motion. While it waits on you to allow or deny something before it goes on (asking),

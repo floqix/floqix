@@ -30,23 +30,24 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // (TaskPage, openTask), and the page New task opens to write one on (NewTaskPage), with
 // what's written so far (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They
 // report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
-// props after it, and show the projects a task can be for (projects). Every tab in tabs
-// has its own chat (ClaudeInput), which stays open, hidden, while another shows, so a
-// reply that comes for it is there when you go back. Each picks up its conversation
-// where it was saved (restored), works in its tab's folder (folderOf) on its host
-// (hostOf), asks Claude to pick up its tab's task when it's at To do (taskPromptOf), saves
-// its conversation as it changes, and reports on its tab, by the tab's ID, through
-// onTabTaskPromptSent and the props after it. In a project (projectOf) with a limit on its
-// concurrent sessions, it asks whether its session may run before Claude works on anything
-// (onTabRunOrWait), says where the session is in line while it waits its turn
-// (positionInLineOf) and when nothing of it waits any more (onTabLeaveLine,
-// onTabStoppedWaiting), and can change the limit (onSaveProjectSettings). A chat's + menu
-// can open the Skills page (onOpenSkills; see AddMenu), and its usage-limit indicator
-// Settings' Usage tab (onOpenUsage; see UsageLimitIndicator). A crash in a chat or a page
-// takes only its own place (see ErrorBoundary), and React's Profilers time each one for the
-// Performance page (see recordRender). Over them all, at the top of the panel, is what the
-// page puts there (banner), such as the banner that says a newer version of the app is out
-// (see UpdateBanner), which moves them down while it shows.
+// props after it, and show the projects a task can be for (projects). The Tasks page also
+// opens the tab that Claude picked a task up in (onOpenTab). Every tab in tabs has its own
+// chat (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes
+// for it is there when you go back. Each picks up its conversation where it was saved
+// (restored), works in its tab's folder (folderOf) on its host (hostOf), asks Claude to pick
+// up its tab's task when it's at To do (taskPromptOf), saves its conversation as it changes,
+// and reports on its tab, by the tab's ID, through onTabTaskPromptSent and the props after
+// it. In a project (projectOf) with a limit on its concurrent sessions, it asks whether its
+// session may run before Claude works on anything (onTabRunOrWait), says where the session
+// is in line while it waits its turn (positionInLineOf) and when nothing of it waits any
+// more (onTabLeaveLine, onTabStoppedWaiting), and can change the limit
+// (onSaveProjectSettings). A chat's + menu can open the Skills page (onOpenSkills; see
+// AddMenu), and its usage-limit indicator Settings' Usage tab (onOpenUsage; see
+// UsageLimitIndicator). A crash in a chat or a page takes only its own place (see
+// ErrorBoundary), and React's Profilers time each one for the Performance page (see
+// recordRender). Over them all, at the top of the panel, is what the page puts there
+// (banner), such as the banner that says a newer version of the app is out (see
+// UpdateBanner), which moves them down while it shows.
 //
 // Its look: 8px in from the title bar above it and the window's right and bottom edges,
 // 12px corners, in the background colour, with no edge, so nothing separates it from the
@@ -71,6 +72,7 @@ interface CentrePanelProps {
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
+  onOpenTab: (id: number) => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   projectOf: (tab: Tab) => Project | undefined;
@@ -115,6 +117,7 @@ export function CentrePanel({
   onMoveTask,
   onDeleteTasks,
   onOpenTasks,
+  onOpenTab,
   restored,
   folderOf,
   projectOf,
@@ -222,9 +225,12 @@ export function CentrePanel({
                 <TasksPage
                   tasks={tasks}
                   projects={projects}
+                  tabs={tabs}
+                  positionInLineOf={positionInLineOf}
                   onNewTask={onNewTask}
                   onCreateTask={onCreateTaskNamed}
                   onOpenTask={onOpenTask}
+                  onOpenSession={onOpenTab}
                   onChangeTasks={onChangeTasks}
                   onMoveTask={onMoveTask}
                   onDeleteTasks={onDeleteTasks}
