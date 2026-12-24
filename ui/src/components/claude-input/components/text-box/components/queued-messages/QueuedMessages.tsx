@@ -13,7 +13,9 @@ import { QueueSteering } from './lib/queueSteering';
 // "2 Queued Messages", with "· editing" while you edit one (editingId). Each row is a
 // message with its actions (see QueuedRow): Edit and Delete report through onEdit(id)
 // and onDelete(id), and dragging rows into another order reports the new order of IDs
-// through onReorder(ids).
+// through onReorder(ids). While you speak into the text box (speaking), what you say has
+// to go where you began, so no edit can begin, nor can the one under way end by its
+// message's Delete.
 //
 // Steering a message into the turn Claude is working on happens here. While Claude works
 // on a run (runId, null while it doesn't), Steer on a row, except the one being edited,
@@ -36,6 +38,7 @@ import { QueueSteering } from './lib/queueSteering';
 interface QueuedMessagesProps {
   messages: QueuedMessage[];
   editingId: string | null;
+  speaking: boolean;
   runId: string | null;
   steerNextRequest: number;
   onSteered: (message: QueuedMessage & { at: number }) => void;
@@ -47,6 +50,7 @@ interface QueuedMessagesProps {
 export function QueuedMessages({
   messages,
   editingId,
+  speaking,
   runId,
   steerNextRequest,
   onSteered,
@@ -136,6 +140,8 @@ export function QueuedMessages({
                     message={message}
                     next={index === 0}
                     canSteer={canSteer && message.id !== editingId}
+                    canEdit={!speaking}
+                    canDelete={!speaking || message.id !== editingId}
                     steering={steering.isUnderWay(message.id)}
                     error={steering.errorOf(message.id)}
                     showGrip={count > 1}
