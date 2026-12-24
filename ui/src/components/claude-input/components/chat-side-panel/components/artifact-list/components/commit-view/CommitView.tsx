@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp } from '@mynaui/icons-react';
+import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { CommitPageFinder } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageFinder';
@@ -31,10 +32,10 @@ const SHORT_SHA = 7;
 // the view or reach it with the keyboard, as Claude may have pushed the commit since.
 //
 // Its look: it slides in from the right over 200ms as it opens, but not under reduced
-// motion. Its top is as the panel's, clear of the panel's button, with the quiet 24px icon
-// buttons, named by the system's own tooltip, as a popup's back arrow is, so Escape goes
-// back at once rather than first closing a tooltip, and "Commit" in 12px grey, the hash in
-// the mono font. Under it, 16px in and
+// motion. Its top is as the panel's, clear of the panel's tabs and button (see
+// SidePanelCorner), with the quiet 24px icon buttons, named by the system's own tooltip,
+// as a popup's back arrow is, so Escape goes back at once rather than first closing a
+// tooltip, and "Commit" in 12px grey, the hash in the mono font. Under it, 16px in and
 // scrolling on its own with a thin scrollbar, the title in 15px semibold, wrapping, the
 // line under it in 11px grey, the hash and branch in the mono font, the row of what you
 // can do, then a hairline and the body, or what the view says in its place in 14px grey.
@@ -127,7 +128,7 @@ export function CommitView({ commit, folders, host, finder, backArrow, onNewer, 
       onFocus={handleFocus}
       className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none"
     >
-      <header className="flex shrink-0 items-center gap-1 pt-2.5 pr-12 pb-1 pl-2">
+      <header className={`flex shrink-0 items-center gap-1 pt-2.5 pb-1 pl-2 ${SidePanelCorner.CLEAR}`}>
         <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
           <ArrowLeft size={14} aria-hidden="true" />
         </IconButton>
