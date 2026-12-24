@@ -36,12 +36,9 @@ const REMOTE_HOST_TILE = { selector: 'button', name: /^Remote host You run one c
 
 // The field for a remote host's address in Add a container, and for an SSH host's in Add a
 // host; and the command to run there, in each, which holds the app's own key and a one-time
-// code, both generated afresh in each test. Add a host's shows once the app has generated
-// its key, and the dialog grows with it, which moves the field, so a test waits for it, or
-// for the focus the field gets, rather than clicks the field.
+// code, both generated afresh in each test.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const COMMAND = { selector: 'code' };
-const LINUX_HOST_COMMAND = { selector: '[role="dialog"] pre' };
 
 // The buttons that sign Claude in, once they can be pressed.
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
@@ -119,7 +116,7 @@ async function setUpLinuxHost(app: App) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await app.waitForFocus(ADDRESS_FIELD);
+  await app.click(ADDRESS_FIELD);
   await app.type('build-box');
   await app.click({ selector: 'button', name: 'Connect' });
   await app.find(LINUX_HOST_READY);
@@ -425,10 +422,10 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
 
   // When
   await app.click(SSH_HOST_TILE);
-  await app.find(LINUX_HOST_COMMAND);
+  await app.find({ ...COMMAND, name: /sudo sh/ });
 
   // Then
-  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [LINUX_HOST_COMMAND] }) });
+  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [COMMAND] }) });
 });
 
 test('Add a host sets the Linux host up, and says what each part of the setup achieved', { timeout: TIMEOUT }, async (t) => {

@@ -138,8 +138,11 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
               />
             </NumberedStep>
             <NumberedStep number={2} title={`Run this on ${hostName}`} last>
-              {appKey?.error !== undefined && <p className="text-small-relaxed text-destructive">{appKey.error}</p>}
-              {accessCommand !== undefined && <HostCommand command={accessCommand} host={hostName} copyLabel="Copy the command" />}
+              {appKey?.error === undefined ? (
+                <HostCommand command={accessCommand} host={hostName} copyLabel="Copy the command" />
+              ) : (
+                <p className="text-small-relaxed text-destructive">{appKey.error}</p>
+              )}
               <p className="text-small-relaxed text-muted-foreground">
                 Run it as the user you want Claude to run as. It uses sudo to create a system user, floqix, which the app logs in as with its own SSH key. Then press Connect.
               </p>
