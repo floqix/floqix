@@ -78,6 +78,7 @@ expose('hosts', {
   statuses: invoke('hosts:statuses'),
   connect: invoke('hosts:connect'),
   onStatus: subscribe('hosts:status'),
+  pretending: invoke('hosts:pretending'),
 });
 
 expose('skills', {
