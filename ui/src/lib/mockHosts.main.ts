@@ -5,8 +5,6 @@
 // connects to a mock of its host server (MockHostServer) after a moment, as a host that
 // answers would, where Claude isn't signed in yet, as on a new one. Any other stays
 // offline, as a host that doesn't answer would.
-import { once } from 'node:events';
-import net, { type AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
@@ -35,10 +33,10 @@ export class MockHosts {
 
   // Add a container or Add a host has set up the host line says how to reach, so it answers
   // from now on.
-  static async reached(line: string) {
+  static reached(line: string) {
     const key = line.trim();
     if (MockHosts.has(key)) return;
-    MockHosts.hosts.set(key, { account: new MockAccount(), port: await MockHosts.freePort(), paceMs: MockHosts.PACE_MS });
+    MockHosts.hosts.set(key, { account: new MockAccount(), paceMs: MockHosts.PACE_MS });
   }
 
   // Whether Claude is signed in on the host line says how to reach.
@@ -54,15 +52,5 @@ export class MockHosts {
     const host = MockHosts.hosts.get(line.trim());
     if (!host) throw new Error("A mock host doesn't answer until Add a container or Add a host has set it up.");
     return new MockHostServer(host);
-  }
-
-  // A port on localhost that nothing listens at now, for a mock host's claude to have the
-  // browser come back to.
-  private static async freePort() {
-    const server = net.createServer().listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const { port } = server.address() as AddressInfo;
-    server.close();
-    return port;
   }
 }

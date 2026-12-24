@@ -54,7 +54,7 @@ export class MockSshHost implements SetupHost {
   async trustHostKey() {
     const { address, port } = this.request;
     const line = HostLine.lineOf({ kind: 'ssh', user: MockSshHost.APP_USER, addresses: [{ host: address, port }], hostKey: MockSshHost.HOST_KEY });
-    await MockHosts.reached(line);
+    MockHosts.reached(line);
     return line;
   }
 
