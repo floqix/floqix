@@ -6,7 +6,7 @@ import type { Host } from '@/lib/bridge';
 import { AddHostButtonLabel } from './components/AddHostButtonLabel';
 import { HostAddressField } from './components/HostAddressField';
 import { NewHostSteps, type NewHostProblem } from './components/new-host-steps/NewHostSteps';
-import { AppKey } from './lib/appKey';
+import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
 import { ConnectionCheck } from './lib/connectionCheck';
 import { HostLine } from '@/lib/hostLine';
 import { HostSetup, type HostSystem } from './lib/hostSetup';

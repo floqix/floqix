@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { ArrowLeft, ChevronDown, ChevronUp } from '@mynaui/icons-react';
+import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { CommitArtifact } from '@/lib/bridge';
@@ -26,7 +27,8 @@ const SHORT_SHA = 7;
 // top. What the commit changed is to come here too, under its message.
 //
 // Its look: it slides in from the right over 200ms as it opens, but not under reduced
-// motion. Its top is as the panel's, clear of the panel's button, with the quiet 24px icon
+// motion. Its top is as the panel's, clear of the panel's tabs and button (see
+// SidePanelCorner), with the quiet 24px icon
 // buttons, named by the system's own tooltip, as a popup's back arrow is, so Escape goes
 // back at once rather than first closing a tooltip, and "Commit" in 12px grey, the hash in
 // the mono font. Under it, 16px in and
@@ -95,7 +97,7 @@ export function CommitView({ commit, folders, host, backArrow, onNewer, onOlder,
 
   return (
     <div onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
-      <header className="flex shrink-0 items-center gap-1 pt-2.5 pr-12 pb-1 pl-2">
+      <header className={`flex shrink-0 items-center gap-1 pt-2.5 pb-1 pl-2 ${SidePanelCorner.CLEAR}`}>
         <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
           <ArrowLeft size={14} aria-hidden="true" />
         </IconButton>

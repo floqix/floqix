@@ -271,6 +271,9 @@ export function ClaudeInput({
   // you've closed it, from the first time it opens, and closed until then (see
   // SidePanelOpening).
   const [sidePanel, setSidePanel] = useState(() => sessionStore.kept(tabId, 'sidePanel'));
+  // The side panel's tab you last opened (see ChatSidePanel), from the first time you
+  // change it, and Artifacts until then.
+  const [sidePanelTab, setSidePanelTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
   // What you're saying into the text box instead of typing it, which the chat keeps for its
@@ -583,10 +586,15 @@ export function ClaudeInput({
     sessionStore.keep(tabId, 'queue', queue);
   }, [queue]);
 
-  // So is whether the side panel is open, from the first time it opens.
+  // So is whether the side panel is open, from the first time it opens, and its tab,
+  // from the first time you change it.
   useEffect(() => {
     if (sidePanel) sessionStore.keep(tabId, 'sidePanel', sidePanel);
   }, [sidePanel]);
+
+  useEffect(() => {
+    if (sidePanelTab) sessionStore.keep(tabId, 'sidePanelTab', sidePanelTab);
+  }, [sidePanelTab]);
 
   function toggleSidePanel() {
     setSidePanel(SidePanelOpening.toggled);
@@ -891,10 +899,12 @@ export function ClaudeInput({
             <ChatSidePanel
               open={SidePanelOpening.isOpen(sidePanel)}
               active={active}
+              tab={sidePanelTab ?? 'artifacts'}
               artifacts={artifacts}
               cwd={cwd}
               host={host}
               onToggle={toggleSidePanel}
+              onTabChange={setSidePanelTab}
             />
           </div>
         </div>
