@@ -18,7 +18,17 @@ export class LoginEnvironment {
 
   // The variables that say how the shell itself was started, and how this program was, which
   // are nothing to what runs after them.
-  private static readonly LEFT_OUT = ['_', 'SHLVL', 'PWD', 'OLDPWD', 'HOST_SERVER_SOCKET', 'HOST_SERVER_DATA', 'HOST_SERVER_BROWSER', 'HOST_SERVER_LOGIN'];
+  private static readonly LEFT_OUT = [
+    '_',
+    'SHLVL',
+    'PWD',
+    'OLDPWD',
+    'HOST_SERVER_SOCKET',
+    'HOST_SERVER_DATA',
+    'HOST_SERVER_BROWSER',
+    'HOST_SERVER_LOGIN',
+    'HOST_SERVER_UPDATE_CLAUDE',
+  ];
 
   // Takes on the user's environment in place of this program's own, for all it runs from now
   // on. When their shell doesn't say what that is, it keeps its own, so claude still runs.

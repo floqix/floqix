@@ -26,8 +26,11 @@
 // linux/floqix set them. The container leaves them to the defaults, below and in Processes.
 // HOST_SERVER_LOGIN, which linux/floqix sets too, has the server, and what it runs, take on
 // the environment of a terminal of the user's (see LoginEnvironment).
+// HOST_SERVER_UPDATE_CLAUDE, which the container sets, has the server update Claude Code as
+// it starts (see ClaudeUpdate). A Linux host's is the user's own, for them to update.
 import { spawn } from 'node:child_process';
 import net from 'node:net';
+import { ClaudeUpdate } from './claudeUpdate.ts';
 import { LoginEnvironment } from './loginEnvironment.ts';
 import { OpenedLink } from './openedLink.ts';
 import { Pairing } from './pairing.ts';
@@ -43,6 +46,7 @@ const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
 const BROWSER = process.env.HOST_SERVER_BROWSER || undefined;
 const LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
+const UPDATE_CLAUDE = Boolean(process.env.HOST_SERVER_UPDATE_CLAUDE);
 
 // What the server does goes to stderr, which docker logs shows.
 function log(message: string) {
@@ -51,14 +55,15 @@ function log(message: string) {
 
 // Runs the server until it's told to stop, as docker stop does, with SIGTERM. Then it ends
 // every process it runs, which records how each ended, before it goes. In the container,
-// it runs the SSH server too, once a key has been authorized, and proves the pairing
-// codes that apps' commands left.
+// it runs the SSH server too, once a key has been authorized, proves the pairing codes
+// that apps' commands left, and updates Claude Code.
 async function serve() {
   if (LOGIN) await LoginEnvironment.enter();
   const processes = new Processes({ dataDir: DATA, browser: BROWSER, log });
   const server = await Server.listen(SOCKET, processes, log, new Pairing(DATA));
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
   const ssh = Ssh.start(DATA, log);
+  if (UPDATE_CLAUDE) ClaudeUpdate.start(log);
   StopSignals.onStop(async (signal) => {
     log(`${signal}: ending every process`);
     ssh?.stop();

@@ -272,7 +272,7 @@ test("on the local machine, Add a container downloads the container's image by i
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find('197 of 296 MB');
+  await app.find('87 of 131 MB');
 
   // Then
   Screenshots.check({ 'hosts-downloading': await app.screenshot() });
