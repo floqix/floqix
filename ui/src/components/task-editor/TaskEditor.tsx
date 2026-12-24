@@ -29,18 +29,19 @@ const NOT_BLANK = '.*\\S.*';
 // asks for it instead, in red under the name, with the cursor there, until you type one.
 //
 // Its look: Tasks is a quiet button with a chevron before it, in a 40px bar across the
-// top, 8px in, with the note at its other end, 16px in. Under it, the page scrolls on its own, with a thin scrollbar, in the
-// panel's column (centre-column), which stays put as the panels beside it change (see
-// ColumnArea.ref), 40px in at the sides, 32px from the bar and, without a foot, 48px from
-// its end. The name is in the pages' 21px semibold heading, with "Task name" in light grey
-// while it's empty, 6px under the label; Project, in 13px grey, sits 12px before its 28px
-// button; and the description is in the 14px body text, ten lines tall at least, with its
-// placeholder in light grey. They're 20px apart, with a hairline between the project and
-// the description. The fields have no box, so the page reads as the task itself; text is
-// selected in the light selection blue, as a renamed session's name is. The foot is a bar
-// 20px under the description, with a hairline over it and its buttons at the right, 8px
-// apart, as a dialog has them. It stays at the page's bottom edge while a long
-// description scrolls behind it, and the line you type on stays clear of it.
+// top, 8px in, with the note at its other end, 16px in. Under it, the page scrolls on its
+// own, with a thin scrollbar, in the panel's column (centre-column), which stays put as
+// the panels beside it change (see ColumnArea.ref), 40px in at the sides, 32px from the
+// bar and, without a foot, 48px from its end. The name is in the pages' 21px semibold
+// heading, with "Task name" in light grey while it's empty, 6px under the label; Project,
+// in 13px grey, sits 12px before its 28px button; and the description is in the 14px body
+// text, ten lines tall at least, with its placeholder in light grey. They're 20px apart,
+// with a hairline between the project and the description. The fields have no box, so the
+// page reads as the task itself; text is selected in the light selection blue, as a
+// renamed session's name is. The foot is a bar 20px under the description, with a hairline
+// over it and its buttons at the right, 8px apart, as a dialog has them. It stays at the
+// page's bottom edge while a long description scrolls behind it, and the line you type on
+// stays clear of it.
 interface TaskEditorProps {
   label: string;
   text: TaskText;
