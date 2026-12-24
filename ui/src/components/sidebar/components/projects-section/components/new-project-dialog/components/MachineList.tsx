@@ -19,17 +19,18 @@ const ROW =
 // HostKindList), so this step asks only where. A click on a row picks it, through onPick,
 // with the host's number, or none for this computer, or for Add a container or host, asks
 // for the step that adds one (onAddHost). A host the app can't reach says Offline at its
-// row's end (see HostStatuses), and can still be picked. As the user asked, adding
-// containers and hosts is a feature in development (see FeaturesInDevelopment.HOSTS):
-// until it's turned on (canAddHost), Add a container or host is greyed out, takes no
-// clicks, and the keyboard passes over it, with "In development" under its name. firstRef
+// row's end (see HostStatuses), and can still be picked. A Linux host that was never set up
+// says Not set up there, and to add it again under its name, and can't be, as a project on
+// it couldn't run. As the user asked, adding containers and hosts is a feature in
+// development (see FeaturesInDevelopment.HOSTS): until it's turned on (canAddHost), Add a
+// container or host can't be picked either, with "In development" under its name. firstRef
 // is This computer's row, for the popup to focus.
 //
 // Its look: the rows 6px apart, 20px in from the popup's sides, each with a 16px grey icon,
 // a monitor, a box for a container, servers for a Linux host, or a +, its name in 13px
 // medium near-black over a line in 11px grey, and at its end, after Offline in 12px grey
-// where it says so, a 12px grey chevron. Add a container or host, while it can't be
-// picked, is light grey, icon and all, with no chevron.
+// where it says so, a 12px grey chevron. A row that can't be picked is light grey, icon and
+// all, but for Not set up, with no chevron, takes no clicks, and the keyboard passes over it.
 interface MachineListProps {
   hosts: Host[];
   canAddHost: boolean;
@@ -41,6 +42,18 @@ interface MachineListProps {
 export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: MachineListProps) {
   const hostStatuses = HostStatuses.useHostStatuses();
 
+  // What a host's row says under its name: how the app runs Claude there.
+  function noteOf(host: Host) {
+    if (HostStatuses.neverSetUp(host)) return 'SSH host · Add it again, at the same address, to set it up';
+    return host.linux ? 'SSH host · Claude can use the whole computer' : 'Container · Claude sees only the container';
+  }
+
+  // What it says at its end, while the app can't run Claude there.
+  function stateOf(host: Host) {
+    if (HostStatuses.neverSetUp(host)) return 'Not set up';
+    return hostStatuses.statusOf(host.id) === 'connected' ? undefined : 'Offline';
+  }
+
   return (
     <div className="flex flex-col gap-1.5 px-5 pt-1 pb-2">
       <MachineRow
@@ -50,22 +63,21 @@ export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: 
         note="In Floqix · Claude can use this computer"
         onClick={() => onPick(undefined)}
       />
-      {hosts.map((host) => (
-        <MachineRow
-          key={host.id}
-          icon={
-            host.linux ? (
-              <Servers size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-            ) : (
-              <Box size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-            )
-          }
-          name={host.name}
-          note={host.linux ? 'SSH host · Claude can use the whole computer' : 'Container · Claude sees only the container'}
-          offline={hostStatuses.statusOf(host.id) !== 'connected'}
-          onClick={() => onPick(host.id)}
-        />
-      ))}
+      {hosts.map((host) => {
+        const HostIcon = host.linux ? Servers : Box;
+        const notSetUp = HostStatuses.neverSetUp(host);
+        return (
+          <MachineRow
+            key={host.id}
+            icon={<HostIcon size={16} aria-hidden="true" className={`shrink-0 ${notSetUp ? 'text-passive' : 'text-muted-foreground'}`} />}
+            name={host.name}
+            note={noteOf(host)}
+            state={stateOf(host)}
+            unavailable={notSetUp}
+            onClick={() => onPick(host.id)}
+          />
+        );
+      })}
       <MachineRow
         icon={<Plus size={16} aria-hidden="true" className={`shrink-0 ${canAddHost ? 'text-muted-foreground' : 'text-passive'}`} />}
         name="Add a container or host"
@@ -77,8 +89,8 @@ export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: 
   );
 }
 
-// One of the rows: its icon, its name over its note, and at its end Offline while the
-// app can't reach its container (offline), and the chevron, opening what it's for on a
+// One of the rows: its icon, its name over its note, and at its end why the app can't run
+// Claude there now, such as Offline (state), and the chevron, opening what it's for on a
 // click (onClick). While it can't be picked (unavailable), it's greyed out, with no
 // chevron, and takes no clicks.
 interface MachineRowProps {
@@ -86,12 +98,12 @@ interface MachineRowProps {
   icon: ReactNode;
   name: string;
   note: string;
-  offline?: boolean;
+  state?: string;
   unavailable?: boolean;
   onClick: () => void;
 }
 
-function MachineRow({ ref, icon, name, note, offline = false, unavailable = false, onClick }: MachineRowProps) {
+function MachineRow({ ref, icon, name, note, state, unavailable = false, onClick }: MachineRowProps) {
   function handleClick() {
     onClick();
   }
@@ -103,7 +115,7 @@ function MachineRow({ ref, icon, name, note, offline = false, unavailable = fals
         <span className={`truncate text-control font-medium ${unavailable ? 'text-passive' : 'text-foreground'}`}>{name}</span>
         <span className={`truncate text-caption ${unavailable ? 'text-passive' : 'text-muted-foreground'}`}>{note}</span>
       </span>
-      {offline && <span className="shrink-0 text-small text-muted-foreground">Offline</span>}
+      {state !== undefined && <span className="shrink-0 text-small text-muted-foreground">{state}</span>}
       {!unavailable && <ChevronRight size={12} stroke={2} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
     </button>
   );

@@ -109,24 +109,25 @@ const OFFLINE_HOST_SESSIONS = {
 };
 
 // The sessions of an app with a Linux host, build-box, where Claude runs as me, and
-// nothing on it yet. The app doesn't know how to reach it, as it was added before Add a host
-// set hosts up.
+// nothing on it yet. The app hasn't reached it since it started.
 const LINUX_HOST_SESSIONS = {
   tabs: [{ id: 1, title: 'Tab 1' }],
   selectedId: 1,
   nextId: 2,
   projects: [],
   nextProjectId: 1,
-  hosts: [{ id: 1, name: 'build-box', address: 'build-box', linux: { user: 'me', port: 22 } }],
+  hosts: [{ id: 1, name: 'build-box', address: 'build-box', reach: 'floqix@build-box:22 ssh-ed25519 AAAA', linux: { user: 'me', port: 22 } }],
   nextHostId: 2,
 };
 
-// The same, with a project on that host, Site, and the session in it.
-const LINUX_HOST_PROJECT_SESSIONS = {
+// The same, but the host was added before Add a host set hosts up, so the app doesn't know
+// how to reach it, and it has a project, Site, with the session in it.
+const LINUX_HOST_NOT_SET_UP_SESSIONS = {
   ...LINUX_HOST_SESSIONS,
   tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
   projects: [{ id: 1, name: 'Site', path: '/home/gardener/site', open: true, hostId: 1 }],
   nextProjectId: 2,
+  hosts: [{ id: 1, name: 'build-box', address: 'build-box', linux: { user: 'me', port: 22 } }],
 };
 
 // An app started with OFFLINE_HOST_SESSIONS.
@@ -234,7 +235,7 @@ test("a host that Add a host has set up goes on to a project there, which asks f
 test("a project on a host that was never set up says so in its chat, and to add the host again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
-  folders.sessions(LINUX_HOST_PROJECT_SESSIONS);
+  folders.sessions(LINUX_HOST_NOT_SET_UP_SESSIONS);
 
   // When
   const app = await folders.startApp({ args: MOCK_HOSTS });
@@ -247,7 +248,7 @@ test("a project on a host that was never set up says so in its chat, and to add 
 test('Add a host, given a host the app has already, sets it up and keeps its projects', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
-  folders.sessions(LINUX_HOST_PROJECT_SESSIONS);
+  folders.sessions(LINUX_HOST_NOT_SET_UP_SESSIONS);
   const app = await folders.startApp({ args: MOCK_HOSTS });
   await turnOnHosts(app);
 
@@ -273,6 +274,20 @@ test("New project lists a Linux host as an SSH host, saying Claude can use the w
 
   // Then
   Screenshots.check({ 'hosts-ssh-where': await app.screenshot() });
+});
+
+test("New project lists a host that was never set up, but can't run a project there, and says to add it again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  folders.sessions(LINUX_HOST_NOT_SET_UP_SESSIONS);
+  const app = await folders.startApp({ args: MOCK_HOSTS });
+
+  // When
+  await app.click('New project');
+  await app.find('SSH host · Add it again, at the same address, to set it up');
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-where-not-set-up': await app.screenshot() });
 });
 
 test('Add container checks that the app reaches the container, adds it, and goes on to the project in it, which asks only for its name', { timeout: TIMEOUT }, async (t) => {

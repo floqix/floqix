@@ -1,5 +1,6 @@
 import { Refresh, WifiOff } from '@mynaui/icons-react';
 import type { Host, HostStatus } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
 
 // The small grey button: 28px tall, 10px in at the sides, 12px text, with the popup
 // buttons' fill, edge and shading (see Dialog). Kept whole for Tailwind to find.
@@ -10,9 +11,8 @@ const SMALL_BUTTON =
 // (host, while status says so): "build-box is offline", then, once the chat has a
 // conversation (saved), that what's below is the copy the app saved, and Retry, which
 // tries to reach the host again (onRetry) and says Connecting while it does. Pointing at
-// the name says more. For a Linux host that was added before the app could set one up, which
-// it has no way to reach (see Host), it says that it hasn't been set up, and to add it again,
-// in place of a Retry that would do nothing.
+// the name says more. For a Linux host that was never set up (see HostStatuses.neverSetUp),
+// it says so, and to add it again, in place of a Retry that would do nothing.
 //
 // Its look: on white, with the hairline under it, 16px in at the sides and 8px from top
 // and bottom, in 12px text: a 13px wifi-off and the words in the orange of what needs a
@@ -26,7 +26,7 @@ interface HostOfflineBannerProps {
 }
 
 export function HostOfflineBanner({ host, status, saved, onRetry }: HostOfflineBannerProps) {
-  const notSetUp = host.linux !== undefined && host.reach === undefined;
+  const notSetUp = HostStatuses.neverSetUp(host);
   let note = saved ? 'Showing the copy saved here' : undefined;
   if (notSetUp) note = 'Add it again from New project, at the same address';
 

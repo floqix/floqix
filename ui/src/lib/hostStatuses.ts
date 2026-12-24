@@ -11,7 +11,7 @@
 // (HostStatuses.Context), and a component that shows a host's status gets it with
 // HostStatuses.useHostStatuses.
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import type { HostStatus } from './bridge';
+import type { Host, HostStatus } from './bridge';
 
 export class HostStatuses {
   // Hands the one HostStatuses down from renderer.tsx to every part of the page. It holds
@@ -43,6 +43,12 @@ export class HostStatuses {
     if (!statuses) throw new Error('useHostStatuses found no HostStatuses.Context above it (see renderer.tsx).');
     useSyncExternalStore(statuses.subscribe, statuses.getVersion);
     return statuses;
+  }
+
+  // Whether host is an SSH host that was never set up: one added before the app could set
+  // one up (see Host), which it has no way to reach until it's added again.
+  static neverSetUp(host: Host): boolean {
+    return host.linux !== undefined && host.reach === undefined;
   }
 
   // Whether the app can reach the host numbered id.

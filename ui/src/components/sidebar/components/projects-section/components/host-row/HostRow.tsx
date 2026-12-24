@@ -2,6 +2,7 @@ import { useRef, useState, type Ref } from 'react';
 import { Box, DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Host, HostStatus } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
 import { HostMenu } from './components/HostMenu';
 
 // The row of a host in the Projects section, over its projects. While the app can't reach
@@ -12,9 +13,9 @@ import { HostMenu } from './components/HostMenu';
 // the row is there only while it has no projects (see ProjectsSection): the host's name,
 // and at its end New project, which a click opens on the host (onNewProject).
 //
-// A Linux host that was added before the app could set one up, which it has no way to reach
-// (see Host), says Not set up in place of Retry, as trying again would do nothing, and
-// takes no clicks. Pointing at it says to add it again, which sets it up.
+// A Linux host that was never set up (see HostStatuses.neverSetUp) says Not set up in
+// place of Retry, as trying again would do nothing, and takes no clicks. Pointing at it
+// says to add it again, which sets it up.
 //
 // A host just added (justAdded) lights up in the blue a session's row lights up in once
 // it's renamed (renamed-glow, see SidebarTab.css): at full strength for 150ms, then
@@ -45,7 +46,7 @@ interface HostRowProps {
 export function HostRow({ ref, host, status, hasProjects, justAdded = false, onRetry, onNewProject, onRemove, onGlowEnd }: HostRowProps) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const rowRef = useRef<HTMLButtonElement | null>(null);
-  const notSetUp = host.linux !== undefined && host.reach === undefined;
+  const notSetUp = HostStatuses.neverSetUp(host);
   const offline = status === 'offline';
   const reached = status === 'connected';
 
