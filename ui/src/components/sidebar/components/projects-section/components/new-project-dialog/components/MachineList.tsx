@@ -20,10 +20,10 @@ const ROW =
 // with the host's number, or none for this computer, or for Add a container or host, asks
 // for the step that adds one (onAddHost). A host the app can't reach says Offline at its
 // row's end (see HostStatuses), and can still be picked. As the user asked, adding
-// containers is a feature in development (see FeaturesInDevelopment.HOSTS): until it's
-// turned on (canAddHost), Add a container or host is greyed out, takes no clicks, and the
-// keyboard passes over it, with "In development" under its name. firstRef is This
-// computer's row, for the popup to focus.
+// containers and hosts is a feature in development (see FeaturesInDevelopment.HOSTS):
+// until it's turned on (canAddHost), Add a container or host is greyed out, takes no
+// clicks, and the keyboard passes over it, with "In development" under its name. firstRef
+// is This computer's row, for the popup to focus.
 //
 // Its look: the rows 6px apart, 20px in from the popup's sides, each with a 16px grey icon,
 // a monitor, a box for a container, servers for a Linux host, or a +, its name in 13px

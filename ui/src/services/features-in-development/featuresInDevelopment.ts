@@ -14,16 +14,16 @@ import type { FeatureInDevelopment } from '@/lib/interfaces/FeatureInDevelopment
 import { SwitchedOnFeatures } from './switchedOnFeatures';
 
 export class FeaturesInDevelopment {
-  // Containers, the app's container on this computer or another, which a project's
-  // sessions run in, as the user asked: until it's on, New project's Add a container or
-  // host, on its first step, is greyed out, and New project skips that step while no
-  // container has been added (see NewProjectDialog). Containers already added work either
-  // way. Its id keeps the name the code gives them, hosts, so a switch turned on before
-  // stays on.
+  // Containers and hosts, the app's container on this computer or another, and a Linux
+  // computer the app reaches over SSH, which a project's sessions run on, both behind one
+  // switch, as the user asked: until it's on, New project's Add a container or host, on
+  // its first step, is greyed out, and New project skips that step while neither has been
+  // added (see NewProjectDialog). Those already added stay either way. Its id keeps the
+  // name the code gives both, hosts, so a switch turned on before stays on.
   static readonly HOSTS: FeatureInDevelopment = {
     id: 'hosts',
-    name: 'Containers',
-    what: "Add a container from New project, to run a project's sessions in the app's container, on this computer or another.",
+    name: 'Containers and hosts',
+    what: "Add a container or an SSH host from New project, to run a project's sessions in the app's container or directly on a Linux computer.",
   };
 
   // Tasks, tickets you write for Claude, as the user asked: until it's on, the sidebar has

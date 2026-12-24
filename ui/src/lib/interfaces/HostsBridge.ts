@@ -47,8 +47,4 @@ export interface HostsBridge {
   // Calls listener with a host's number and where signing Claude in there has got to, each
   // time it moves on.
   onSignIn(listener: (id: number, state: SignInState) => void): Unsubscribe;
-  // Whether the hosts are stand-ins, as in an app started with --mock-hosts (see
-  // PretendHosts), where New project's Add a host plays a stand-in setup, as the real one
-  // over SSH isn't built yet.
-  pretending(): Promise<boolean>;
 }

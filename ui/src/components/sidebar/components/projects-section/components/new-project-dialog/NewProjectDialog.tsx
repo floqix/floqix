@@ -8,7 +8,6 @@ import { HostKindList } from './components/HostKindList';
 import { MachineList } from './components/MachineList';
 import { HostFolder } from './lib/hostFolder';
 import type { Problems } from './lib/Problems';
-import { SshHostSetup } from './lib/sshHostSetup';
 
 // The longest name a project takes, in characters, as long as a tab's (see RenameField).
 const MAX_NAME = 100;
@@ -55,14 +54,14 @@ type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'project';
 // (MachineList): This computer, one of the hosts (hosts), or Add a container or host,
 // which asks which kind to add (HostKindList): a container, which goes on to adding one
 // (AddHostStep), or an SSH host, which goes on to setting a Linux computer up
-// (AddLinuxHostStep), where the hosts are stand-ins (see SshHostSetup), as the real setup
-// over SSH isn't built yet. Once either has reached the host and added it, it's picked,
-// and the step goes on to the project there. Picking a machine goes on to the project's
-// name, and on this computer or a Linux host the folder it's in. While there's nowhere to
-// run it but this computer, as no host has been added and Containers is off (see
-// FeaturesInDevelopment.HOSTS), it opens straight on the name and folder, as it asks
-// nothing of the machine. It opens on the name on the host numbered initialHostId when it
-// opens from that host's row.
+// (AddLinuxHostStep). The real setup over SSH isn't built yet, so that step plays a
+// stand-in for it (see HostSetupRuns), and says so under its title. Once either has
+// reached the host and added it, it's picked, and the step goes on to the project there.
+// Picking a machine goes on to the project's name, and on this computer or a Linux host
+// the folder it's in. While there's nowhere to run it but this computer, as no host has
+// been added and Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens
+// straight on the name and folder, as it asks nothing of the machine. It opens on the name
+// on the host numbered initialHostId when it opens from that host's row.
 //
 // On this computer, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty,
@@ -106,7 +105,6 @@ interface NewProjectDialogProps {
 export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
   const features = FeaturesInDevelopment.useFeaturesInDevelopment();
   const canAddHost = features.isOn(FeaturesInDevelopment.HOSTS.id);
-  const canAddSshHost = SshHostSetup.useAvailable();
   // Whether it asks where the project's sessions run: while there's anywhere to run them
   // but this computer.
   const asksWhere = hosts.length > 0 || canAddHost;
@@ -283,7 +281,8 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
     description = "The app's container, on this computer or another, for your projects' sessions.";
   } else if (step === 'linux-host') {
     title = 'Add a host';
-    description = 'A Linux computer you reach over SSH, where Claude runs as you, with its own tools and files.';
+    description =
+      "A Linux computer you reach over SSH, where Claude runs as you, with its own tools and files. Setup isn't built yet: this only shows how it will go, and changes nothing on the computer. Sessions can't run there yet.";
   }
   const stepLook = stepped ? STEP_FADING_IN : STEP;
 
@@ -312,12 +311,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
       )}
       {step === 'kind' && (
         <div key="kind" className={stepLook}>
-          <HostKindList
-            canAddSshHost={canAddSshHost}
-            firstRef={firstKindRef}
-            onAddContainer={handleAddContainer}
-            onAddSshHost={handleAddSshHost}
-          />
+          <HostKindList firstRef={firstKindRef} onAddContainer={handleAddContainer} onAddSshHost={handleAddSshHost} />
           <div className="flex shrink-0 items-center justify-end gap-2 p-4 pt-3">
             <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>
               Cancel

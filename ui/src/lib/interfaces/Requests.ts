@@ -56,7 +56,6 @@ export interface Requests {
   'hosts:check-sign-in': (id: number) => void;
   'hosts:sign-in': (id: number, way: SignInWay) => void;
   'hosts:give-sign-in-code': (id: number, code: string) => void;
-  'hosts:pretending': () => boolean;
   'skills:load': () => Skill[];
   'skills:load-system-skills': () => Skill[];
   'skills:save': (paths: string[]) => void;

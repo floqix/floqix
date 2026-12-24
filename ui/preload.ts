@@ -83,7 +83,6 @@ expose('hosts', {
   signIn: invoke('hosts:sign-in'),
   giveSignInCode: invoke('hosts:give-sign-in-code'),
   onSignIn: subscribe('hosts:sign-in'),
-  pretending: invoke('hosts:pretending'),
 });
 
 expose('skills', {

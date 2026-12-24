@@ -1,17 +1,10 @@
 // Runs in the main process (see the top of main.ts): what the New project popup beside it
 // (NewProjectDialog.tsx) asks for through window.projects (see preload.ts): the system's
-// folder picker, and whether a folder typed in is there; and through window.hosts, whether
-// the hosts are stand-ins, for its Add a host.
+// folder picker, and whether a folder typed in is there.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
-import { PretendHosts } from '../../../../../../lib/pretendHosts.main.ts';
-
-// Whether the hosts are stand-ins, as in an app started with --mock-hosts: only then can
-// Add a host set a Linux host up, with a stand-in setup, until the real one over SSH is
-// built.
-Bridge.handle('hosts:pretending', () => PretendHosts.ON);
 
 // Opens the system's folder picker over the window that asked, in the folder typed so far
 // (start) when there is one, and resolves with the folder picked, or null.
