@@ -5,13 +5,16 @@
 // fails, it tries again by itself, after a wait that grows while the host doesn't answer
 // (see ReconnectDelay), and at once when you ask (connect), as Retry does.
 //
-// It says whether the app can reach the host (status), and runs the app's processes there
+// It says whether the app can reach the host (status), asks the host server for what the
+// app needs there, such as a fork's worktree (request), and runs the app's processes there
 // (run): each is told of every connection made (HostProcess.connected), to start its
 // process the first time or take it up again after a drop, and handed its events as they
 // come (HostProcess.take). The host server keeps a process running while the app is away,
 // so each time it connects, it ends those of this copy of the app's there that nothing
 // here runs any more, such as one left when the app last quit while the host couldn't be
 // reached (see sweep).
+import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
+import type { Method } from '../../../../host/src/protocol.ts';
 import type { Host, HostStatus } from '../bridge.ts';
 import type { HostProcessNames } from '../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
@@ -74,6 +77,27 @@ export class HostConnection {
     if (asked) this.asked = true;
     if (!this.trying) void this.tryToConnect();
     this.tellStatus();
+  }
+
+  // Resolves once the app has a connection to the host: now, or as the next one is made.
+  untilConnected() {
+    return new Promise<void>((resolve) => {
+      if (this.server) return resolve();
+      const listener = (status: HostStatus) => {
+        if (status !== 'connected') return;
+        this.statusListeners.delete(listener);
+        resolve();
+      };
+      this.statusListeners.add(listener);
+    });
+  }
+
+  // Sends the host server a request (see HostServerConnection.request), and resolves with
+  // its answer, or rejects with why it has none, such as that the host is offline, while
+  // the app has no connection to it.
+  request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {
+    if (!this.server) return Promise.reject(new Error(`${this.host.name} is offline.`));
+    return this.server.request(method, params);
   }
 
   // A name for a new process of the app's on the host, which says what it's for (see

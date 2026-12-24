@@ -26,8 +26,9 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // StatusIndicator). positionInLineOf(tab) says where a session that waits its turn to run
 // is in its project's line (see ConcurrencyLimit), and its row then says how long the
 // message it waits with has. One that works on a task has when Claude last started on it
-// (taskStartedAt), for which its row lights up. A fork's tab has the folder of its own
-// worktree, which deleting it removes, as its row says before it goes.
+// (taskStartedAt), for which its row lights up. The tab of a fork with a worktree has the
+// folder it works in there, and deleting it removes the worktree, as its row says before it
+// goes.
 interface SessionListProps {
   tabs: Tab[];
   selectedId: number | null;
@@ -74,7 +75,7 @@ export function SessionList({
                 unread={Boolean(tab.unseen)}
                 lastMessageAt={tab.waiting && !tab.waiting.answered ? tab.waiting.since : tab.lastMessageAt}
                 taskStartedAt={tab.taskStartedAt}
-                isFork={Boolean(tab.folder)}
+                hasWorktree={Boolean(tab.folder)}
                 reordering={reordering}
                 reorderable={reorderable}
                 dragHandle={handle}

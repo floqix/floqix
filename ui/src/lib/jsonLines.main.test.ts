@@ -38,3 +38,15 @@ test('the last line, which ended without a line break, comes at the end', () => 
   // Then
   assert.deepEqual(last, [{ n: 2 }]);
 });
+
+test('a line that comes in many pieces is read whole, and the line after it too', () => {
+  // Given
+  const lines = new JsonLines<{ n: number }>();
+  for (const piece of ['{"n"', ':', '1']) lines.read(piece);
+
+  // When
+  const read = [...lines.read('2}\n{"n":'), ...lines.read('3}\n')];
+
+  // Then
+  assert.deepEqual(read, [{ n: 12 }, { n: 3 }]);
+});

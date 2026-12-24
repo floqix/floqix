@@ -61,12 +61,12 @@ test('a commit Claude reports is handed on, its hash in lower case and its title
   assert.deepEqual(reported, expected);
 });
 
-test('Claude is told that what it reported shows in the side panel', () => {
+test('Claude is told that what it reported is listed in the side panel', () => {
   // When
   const { answer } = report({ kind: 'commit', sha: '3f2a9c1' });
 
   // Then
-  assert.deepEqual(answer, { text: 'Done: it shows in the side panel beside the chat.' });
+  assert.deepEqual(answer, { text: 'Done: it is listed in the side panel beside the chat.' });
 });
 
 test('a pull request Claude reports is handed on, with its number read from its URL', () => {

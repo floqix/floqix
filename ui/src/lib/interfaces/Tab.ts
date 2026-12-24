@@ -7,12 +7,13 @@ import type { WaitInLine } from './WaitInLine.ts';
 // messages queued after it; asking while Claude waits on you to allow or deny something
 // before it goes on (see PermissionRequest); waiting while its session waits its turn to
 // run, as its project runs as many as it may already (see WaitInLine); answeredAt when the
-// answer it was last done with came (Date.now() times). A fork's tab has folder, the folder
-// its chat works in, in a git worktree of its own (see MadeWorktree), rather than its
-// project's, and formerFolders, the folders its conversation worked in before it was forked
-// into folder. A session started on a task has the task's ID (taskId), and when Claude was
-// last set to start on it there (taskStartedAt, a Date.now() time), as the task was set to
-// To do, which its row in the sidebar lights up for. See Sessions.
+// answer it was last done with came (Date.now() times). A fork's tab, when the fork has a
+// git worktree of its own (see MadeWorktree), has folder, the folder its chat works in
+// there, rather than its project's, and formerFolders, the folders its conversation worked
+// in before it was forked into folder. A session started on a task has the task's ID
+// (taskId), and when Claude was last set to start on it there (taskStartedAt, a Date.now()
+// time), as the task was set to To do, which its row in the sidebar lights up for. See
+// Sessions.
 export interface Tab {
   id: number;
   title: string;
