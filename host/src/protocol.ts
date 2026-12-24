@@ -5,13 +5,13 @@
 //
 // The app sends requests, { id, method, params }, and the server answers each with
 // { id, result } or { id, error: { message } }, in the order they came, but for those that
-// wait for something else: visit, for a process's own answer, and makeWorktree and
-// removeWorktree, for git. What a process does comes as events, { method: 'event', params },
-// each with a sequence number (seq), from 1 for each process. The server keeps every event
-// on disk, so after a reconnect the app can ask for the ones it missed (see attach in
-// Requests). What the app writes to a process has a sequence number too (input), so after a
-// reconnect it can send again whatever it isn't sure arrived, and the server writes each
-// just once.
+// wait for something else: visit, for a process's own answer, previewPage, for a file, and
+// makeWorktree and removeWorktree, for git. What a process does comes as events,
+// { method: 'event', params }, each with a sequence number (seq), from 1 for each process.
+// The server keeps every event on disk, so after a reconnect the app can ask for the ones
+// it missed (see attach in Requests). What the app writes to a process has a sequence
+// number too (input), so after a reconnect it can send again whatever it isn't sure
+// arrived, and the server writes each just once.
 import type { Exit } from './interfaces/Exit.ts';
 import type { Requests } from './interfaces/Requests.ts';
 
@@ -37,6 +37,14 @@ export type ProcessEventBody =
   | ({ type: 'exit' } & Exit);
 
 export type ProcessEvent = { process: string; seq: number } & ProcessEventBody;
+
+// A page Claude made on the host for you to look at, as its file holds it now: the page's
+// HTML (html); or why it can't be shown (unavailable): there's no such file (not-found),
+// the file isn't a page, one whose name ends in .html or .htm (not-a-page), or it's bigger
+// than the app shows (too-big).
+export type PreviewPage =
+  | { html: string; unavailable?: undefined }
+  | { unavailable: 'not-found' | 'not-a-page' | 'too-big'; html?: undefined };
 
 export class Protocol {
   // The protocol's version, which changes whenever a message changes in a way the other

@@ -2,17 +2,23 @@ import type { KeyboardEvent, RefObject } from 'react';
 import { ArrowLeft, ExternalLink, Refresh } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
-import type { PreviewArtifact, PreviewPage } from '@/lib/bridge';
+import type { Host, PreviewArtifact, PreviewPage } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
 import { PreviewFiles } from '../lib/previewFiles';
 import { PreviewPageReader } from '../lib/previewPageReader';
 import { PreviewFrame } from './PreviewFrame';
 
 // What the view says in place of a page it can't show (page), of the file it reads
-// (shown, as the view names it).
-function unshownNote(page: PreviewPage | undefined, shown: string) {
+// (shown, as the view names it), on host when the chat works on one.
+function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | undefined) {
   if (page?.unavailable === 'not-found') return `Can't find ${shown}: Claude may have moved or deleted it.`;
-  if (page?.unavailable === 'too-big') return `${shown} is over 20 MB, too big to show here. Open it in your browser instead.`;
+  if (page?.unavailable === 'too-big') return `${shown} is over 20 MB, too big to show here.${host ? '' : ' Open it in your browser instead.'}`;
   if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
+  if (page?.unavailable === 'offline' && host) return `Can't show ${shown} while ${host.name} is offline. It shows here once ${host.name} connects.`;
+  if (page?.unavailable === 'outdated' && host) {
+    const update = host.linux ? 'Add it again from New project, at the same address, to update it.' : 'Recreate its container from the latest image to update it.';
+    return `Can't show pages on ${host.name} yet, as its host server is from an older version of Floqix. ${update}`;
+  }
   return undefined;
 }
 
@@ -24,8 +30,8 @@ function unshownNote(page: PreviewPage | undefined, shown: string) {
 // PreviewFiles); Reload, which reads the file again and draws the page afresh, and Open
 // in browser; and under them the page, filling the panel while it shows (shown; see
 // PreviewFrame), drawn again as Claude reports it anew, once it has changed it. When the
-// page can't show, the view says why, as for a chat on a host (host, its name), whose
-// files the app can't read yet.
+// page can't show, the view says why. In a chat on a host (host), the page is read from
+// there, so Reload and Open in browser are disabled while the app can't reach it.
 //
 // Its look: a commit's view's header, clear of the panel's tabs and button in its top
 // right corner (see SidePanelCorner), the title in 12px medium near-black over the file
@@ -35,29 +41,31 @@ function unshownNote(page: PreviewPage | undefined, shown: string) {
 interface PreviewViewProps {
   preview: PreviewArtifact & { reportedAt: number };
   folder: string | undefined;
-  host?: string;
+  host?: Host;
   shown: boolean;
   backArrow: RefObject<HTMLButtonElement | null>;
   onBack: () => void;
 }
 
 export function PreviewView({ preview, folder, host, shown, backArrow, onBack }: PreviewViewProps) {
-  const reader = PreviewPageReader.usePreviewPageReader(preview.file, preview.reportedAt, shown && !host);
+  const reader = PreviewPageReader.usePreviewPageReader(preview.file, host, preview.reportedAt, shown);
+  const hostStatuses = HostStatuses.useHostStatuses();
+  const unreachable = host !== undefined && hostStatuses.statusOf(host.id) !== 'connected';
   const page = reader.page();
   const title = preview.title ?? PreviewFiles.nameOf(preview.file);
   const file = PreviewFiles.fromFolder(preview.file, folder);
-  const note = host ? `Can't show pages on ${host} yet, as the app can't read its files.` : unshownNote(page, file);
+  const note = unshownNote(page, file, host);
 
   function handleBack() {
     onBack();
   }
 
   function handleReload() {
-    reader.read(preview.file);
+    reader.read(preview.file, host?.id);
   }
 
   function handleOpenInBrowser() {
-    void window.artifacts.openPreview(preview.file);
+    void window.artifacts.openPreview({ file: preview.file, hostId: host?.id });
   }
 
   // Escape goes back to the list, unless something in the view took it first; and the
@@ -78,10 +86,10 @@ export function PreviewView({ preview, folder, host, shown, backArrow, onBack }:
           <p className="truncate text-small font-medium text-foreground">{title}</p>
           <p className="truncate font-mono text-caption text-muted-foreground">{file}</p>
         </div>
-        <IconButton label="Reload" tooltip="Reload" disabled={host !== undefined} onClick={handleReload}>
+        <IconButton label="Reload" tooltip="Reload" disabled={unreachable} onClick={handleReload}>
           <Refresh size={14} aria-hidden="true" />
         </IconButton>
-        <IconButton label="Open in browser" tooltip="Open in browser" disabled={host !== undefined} onClick={handleOpenInBrowser}>
+        <IconButton label="Open in browser" tooltip="Open in browser" disabled={unreachable} onClick={handleOpenInBrowser}>
           <ExternalLink size={14} aria-hidden="true" />
         </IconButton>
       </header>
