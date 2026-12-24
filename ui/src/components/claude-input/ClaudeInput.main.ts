@@ -67,8 +67,8 @@ function isForkPoint(value: unknown): value is ForkPoint {
 // being deleted does.
 const runs = new Map<string, Run>();
 
-// Has the chat of the tab numbered tabId's claude answer a message (prompt), with any
-// files attached to it (their paths on disk; images go inside the message, see
+// Has the claude of the tab with the ID tabId answer a message (prompt) in its chat, with
+// any files attached to it (their paths on disk; images go inside the message, see
 // Attachments.messageContent in attachments.main.ts), in the given permission mode, with
 // the model and effort level picked (pick), in a run with the page's ID runId (see runs
 // above). What comes of it goes to the page (sender), as TabClaude says.
@@ -211,7 +211,7 @@ SessionStore.onChatDeleted((tabId) => {
 // session that isn't in a project: then claude starts where the app did. forkFrom is
 // null, or missing, from a session that isn't a fork waiting for its first message, and
 // formerFolders empty, or missing, from one that isn't a fork in a worktree of its own.
-// hostId is the number of the host the session is on, and null, or missing, from one on
+// hostId is the ID of the host the session is on, and null, or missing, from one on
 // the local machine. pick is missing from a page that doesn't know of picking a model,
 // which leaves both to Claude Code's settings.
 Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId }) => {
@@ -285,7 +285,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
 });
 
 // Reads the end of what a command in the background has printed (see TaskOutput), by
-// its task's ID (taskId), from the claude of the tab numbered tabId, which ran it
+// its task's ID (taskId), from the claude of the tab with the ID tabId, which ran it
 // whichever answer started it: claude reads it from the file the command writes to,
 // without asking the model, while the command runs and after it has ended, until claude
 // itself ends.
@@ -297,9 +297,9 @@ Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
 });
 
 // Stops a command in the background, by its task's ID (taskId), as Stop agent stops a
-// subagent, through the claude of the tab numbered tabId, which runs it whichever answer
-// started it. Resolves with {} once claude has been asked, or with { error } when it has
-// ended, and the command with it.
+// subagent, through the claude of the tab with the ID tabId, which runs it whichever
+// answer started it. Resolves with {} once claude has been asked, or with { error } when
+// it has ended, and the command with it.
 Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
@@ -318,7 +318,7 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
   return RewindFiles.previewOf(rewind, cwd ?? process.cwd());
 });
 
-// Rolls the chat of the tab numbered tabId back (see RollbackRequest in
+// Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
 // src/lib/bridge.ts), and resolves with {} once the page can drop the exchange and what
 // came after it, or with { error } when nothing was rolled back. Not while Claude works.
 // The tab's claude ends first, with any command or subagent it runs in the background,
@@ -350,7 +350,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
 });
 
 // Tells the page, as run events in the order they'd have come, all it may not have of
-// the runs of the tab numbered tabId: for each, { type: 'run', runId, finished,
+// the runs of the tab with the ID tabId: for each, { type: 'run', runId, finished,
 // stopping, turnStartedAt, steps, permissions, answers }, with its answers that the
 // tab's conversation hasn't been saved with, and for one still working, whether you've
 // stopped it, when claude started on what it's answering now, its steps on that so far
@@ -372,7 +372,7 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
   ClaudeRuns.tell(event.sender, tabId, { type: 'replayed' });
 });
 
-// The numbers of the tabs with a run the main process still keeps, one still working or
+// The IDs of the tabs with a run the main process still keeps, one still working or
 // one whose last answer hasn't been saved with the tab's conversation yet, and of those
 // whose claude has other work under way, such as a command in the background (see
 // TabClaude.busy): the chats Claude still works on, which a page that reloads takes up

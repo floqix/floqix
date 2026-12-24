@@ -20,7 +20,7 @@ export class PerformanceStats {
   static readonly KEY_THRESHOLDS_MS = [50, 100, 200];
 
   // What each part of a chat that React's Profilers time is called (see recordRender in
-  // src/services/page-performance/pagePerformance.ts, and its ids in CentrePanel and
+  // src/services/page-performance/pagePerformance.ts, and its IDs in CentrePanel and
   // ClaudeInput).
   private static readonly CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
 
@@ -186,7 +186,7 @@ export class PerformanceStats {
     return processes.toSorted((a, b) => rank(a) - rank(b) || b.memory - a.memory);
   }
 
-  // A part of the app that React's Profilers time, by its id, as the Performance page
+  // A part of the app that React's Profilers time, by its ID, as the Performance page
   // names it: the sidebar, the page itself, or a part of a chat, named after its tab in
   // tabs, such as 'Tab 3: conversation'.
   static partName(id: string, tabs: Tab[]) {

@@ -80,8 +80,8 @@ export function SkillsPage() {
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
-  // The folder being searched, numbered so each search starts afresh (searchIdSource), and
-  // whether its dialog is open.
+  // The folder being searched, with an ID of its own, so each search starts afresh
+  // (searchIdSource), and whether its dialog is open.
   const searchIdSource = IdSource.useIdSource();
   const [folderSearch, setFolderSearch] = useState<{ folder: string; id: number } | null>(null);
   const [addDialogOpen, setAddDialogOpen] = useState(false);

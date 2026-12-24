@@ -124,7 +124,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // came, or what went wrong (failed), no queued message goes next, and nothing works on
 // in the background.
 //
-// The chat is the one of the tab numbered tabId. It starts from the conversation saved
+// The chat is the one of the tab with the ID tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills,
 // artifacts }; see Chat), when there is one, and the next message continues its claude
 // session. onConversationChange (conversation) hands over the conversation in that form

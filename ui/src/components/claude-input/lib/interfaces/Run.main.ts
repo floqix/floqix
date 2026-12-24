@@ -4,7 +4,7 @@ import type { AnswerNumbering } from '../answerNumbering.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
 
 // A claude run whose answers the page hasn't all saved yet (see runs in
-// ClaudeInput.main.ts). tabId is the number of the tab whose chat it's for; turnStartedAt
+// ClaudeInput.main.ts). tabId is the ID of the tab whose chat it's for; turnStartedAt
 // is when claude started on what it's answering now, and steps what it has done on that
 // so far (see claudeSteps.main.ts); permissions are what it waits on you to allow or
 // deny, the oldest first (see claudePermissions.main.ts); answers are what it has

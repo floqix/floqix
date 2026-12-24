@@ -12,26 +12,25 @@
 import type { Artifact, ReportedArtifact } from '../../../lib/bridge.ts';
 
 export class ReportedArtifacts {
-  // What Claude has reported in each tab's chat, the first report first, by the tab's
-  // number.
+  // What Claude has reported in each tab's chat, the first report first, by the tab's ID.
   private static readonly reports = new Map<number, ReportedArtifact[]>();
 
-  // Keeps an artifact that Claude has just reported in the chat of the tab numbered tabId,
-  // and gives it back with when it came, as the chat keeps it.
+  // Keeps an artifact that Claude has just reported in the chat of the tab with the ID
+  // tabId, and gives it back with when it came, as the chat keeps it.
   static keep(tabId: number, artifact: Artifact): ReportedArtifact {
     const reported = { ...artifact, reportedAt: Date.now() };
     ReportedArtifacts.reports.set(tabId, [...ReportedArtifacts.of(tabId), reported]);
     return reported;
   }
 
-  // What Claude has reported in the chat of the tab numbered tabId since the app started,
-  // the first report first.
+  // What Claude has reported in the chat of the tab with the ID tabId since the app
+  // started, the first report first.
   static of(tabId: number): ReportedArtifact[] {
     return ReportedArtifacts.reports.get(tabId) ?? [];
   }
 
-  // Forgets what Claude reported in the chat of the tab numbered tabId, as when the tab is
-  // deleted.
+  // Forgets what Claude reported in the chat of the tab with the ID tabId, as when the
+  // tab is deleted.
   static forget(tabId: number) {
     ReportedArtifacts.reports.delete(tabId);
   }

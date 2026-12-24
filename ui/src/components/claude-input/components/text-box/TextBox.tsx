@@ -105,10 +105,10 @@ const SPEAKING_HINTS = {
 // wrong, shows over the text (see DictationNote).
 //
 // What you're writing, its files, the mode picked, and the model and effort level picked
-// are kept for the chat of the tab numbered tabId as they change (see TextBoxContents),
-// so a box that starts over with its chat, as when a change to its code is hot-loaded
-// under npm run dev, has them still. An edit of a queued message ends then, and leaves
-// the message as it was.
+// are kept for the chat of the tab with the ID tabId as they change (see
+// TextBoxContents), so a box that starts over with its chat, as when a change to its code
+// is hot-loaded under npm run dev, has them still. An edit of a queued message ends then,
+// and leaves the message as it was.
 //
 // While the chat can't send (unavailable, saying why, such as while its session's host
 // is offline), the box says why in place of its hint, and keeps what you write, but
@@ -201,7 +201,7 @@ export function TextBox({
   // A steer on its way: the box waits for it before taking another.
   const [steering, setSteering] = useState(false);
   // The latest press of Ctrl/Cmd+Enter in the empty box that asked QueuedMessages to steer
-  // the next queued message, 0 before the first: each gets a new id (steerNextIds), so
+  // the next queued message, 0 before the first: each gets a new ID (steerNextIds), so
   // QueuedMessages can tell a press it hasn't acted on yet.
   const steerNextIds = IdSource.useIdSource();
   const [steerNextRequest, setSteerNextRequest] = useState(0);

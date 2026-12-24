@@ -24,12 +24,12 @@ export interface HostsBridge {
   pairedLine(check: string, request: PairingRequest): Promise<string | null>;
   // Ends the step under way of the check named check, if any.
   stopCheck(check: string): Promise<void>;
-  // Whether the app can reach each host it has, by the host's number.
+  // Whether the app can reach each host it has, by the host's ID.
   statuses(): Promise<[id: number, status: HostStatus][]>;
-  // Tries to reach the host numbered id now, as Retry asks, and as a host just added
+  // Tries to reach the host with the ID id now, as Retry asks, and as a host just added
   // needs.
   connect(id: number): Promise<void>;
-  // Calls listener with a host's number and its status each time its status changes, and
+  // Calls listener with a host's ID and its status each time its status changes, and
   // when a try to reach it that you asked for ends.
   onStatus(listener: (id: number, status: HostStatus) => void): Unsubscribe;
 }

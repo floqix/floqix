@@ -28,7 +28,7 @@ const windowsSigning =
 
 export default {
   // The app's id with each system: its bundle's id on macOS, and on Windows what ties the
-  // installer's Start menu shortcut to the app. A new id would make it another app to
+  // installer's Start menu shortcut to the app. A new ID would make it another app to
   // each system, which an earlier version's installer wouldn't update. It's in the form
   // io.github.<owner>.<repository>, as for an app on GitHub.
   appId: 'io.github.floqix.floqix',

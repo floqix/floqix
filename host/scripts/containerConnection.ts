@@ -16,7 +16,7 @@ export class ContainerConnection extends EventRecorder {
   private static readonly ANSWER_MS = 30000;
 
   private readonly child: ChildProcessWithoutNullStreams;
-  // What's done with the answer to each request sent, by its id.
+  // What's done with the answer to each request sent, by its ID.
   private readonly answers = new Map<number, (response: Response) => void>();
   private readonly ids = new IdSource();
   // What has come of a line that hasn't ended yet.

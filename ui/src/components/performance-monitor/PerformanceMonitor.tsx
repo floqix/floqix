@@ -66,7 +66,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
     figures.clear();
   }
 
-  // A part of the app that React's Profilers time, by its id, named after its tab when
+  // A part of the app that React's Profilers time, by its ID, named after its tab when
   // it's a part of a chat (see PerformanceStats.partName).
   function partName(id: string) {
     return PerformanceStats.partName(id, tabs);

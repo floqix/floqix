@@ -3,9 +3,9 @@ import type { Project } from './Project.ts';
 import type { Host } from './Host.ts';
 import type { Task } from './Task.ts';
 
-// The tabs, projects, hosts and tasks as Sessions keeps them, with the number of the tab
-// selected (selectedId) and the numbers the next new tab, project, host and task get
-// (nextId, nextProjectId, nextHostId, nextTaskId).
+// The tabs, projects, hosts and tasks as Sessions keeps them, with the ID of the tab
+// selected (selectedId) and the IDs the next new tab, project, host and task get (nextId,
+// nextProjectId, nextHostId, nextTaskId).
 export interface OpenTabs {
   tabs: Tab[];
   selectedId: number;

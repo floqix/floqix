@@ -43,7 +43,7 @@ export class HostServerConnection {
   // What the server sends: the answers to requests, and the events of the processes the
   // connection follows, a line each.
   private readonly received = new JsonLines<Response | EventMessage>();
-  // The requests sent that haven't been answered yet, by their ids.
+  // The requests sent that haven't been answered yet, by their IDs.
   private readonly unanswered = new Map<string, PromiseWithResolvers<unknown>>();
   private readonly eventListeners = new Set<(event: ProcessEvent) => void>();
   private readonly closeListeners = new Set<() => void>();

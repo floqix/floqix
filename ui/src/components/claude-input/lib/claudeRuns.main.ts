@@ -10,7 +10,7 @@ import type { Run } from './interfaces/Run.main.ts';
 
 export class ClaudeRuns {
   // A run with the ID runId before claude has started on it (see Run), for the chat of the
-  // tab numbered tabId.
+  // tab with the ID tabId.
   static newRun(runId: string, tabId: number): Run {
     return {
       tabId,
@@ -50,7 +50,7 @@ export class ClaudeRuns {
     ClaudeRuns.tell(sender, run.tabId, { type: 'answer', runId, answer });
   }
 
-  // Tells the page (sender) something about the runs of the tab numbered tabId, as a
+  // Tells the page (sender) something about the runs of the tab with the ID tabId, as a
   // 'claude:run-event' (see RunEvent in src/lib/bridge.ts). Everything about runs goes the
   // one way, so the page has it in the order it happened.
   static tell(sender: WebContents, tabId: number, event: RunEvent) {

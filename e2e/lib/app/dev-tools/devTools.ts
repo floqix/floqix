@@ -12,7 +12,7 @@ export class DevTools {
 
   private readonly socket: WebSocket;
   private readonly ids = new IdSource();
-  // The calls sent and not answered yet, by id, each a promise and what settles it.
+  // The calls sent and not answered yet, by ID, each a promise and what settles it.
   private readonly calls = new Map<number, PromiseWithResolvers<unknown>>();
   // What waits for the next of each of the protocol's events, by the event's name, such
   // as Page.fileChooserOpened (see next).

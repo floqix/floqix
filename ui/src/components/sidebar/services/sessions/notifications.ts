@@ -26,8 +26,9 @@ export class Notifications {
     });
   }
 
-  // Calls listener(id) each time you click a notification about the tab numbered id, which
-  // has brought the app's window forward. It returns a function that stops the calls.
+  // Calls listener(id) each time you click a notification about the tab with the ID id,
+  // which has brought the app's window forward. It returns a function that stops the
+  // calls.
   static onOpen(listener: (id: number) => void) {
     return window.notifications.onOpen(listener);
   }

@@ -19,7 +19,7 @@ export class Notifications {
   // of the app showed a notification last, such as one in a worktree about to be deleted.
   private static readonly HIDDEN = app.commandLine.hasSwitch('hidden');
 
-  // The notification on show for each tab, by the tab's number. Each is kept until you
+  // The notification on show for each tab, by the tab's ID. Each is kept until you
   // click it or the tab's next one takes its place, because Electron stops passing on the
   // click of a notification it has let go of. On Windows that includes one you click in
   // the notification centre, where it goes once it leaves the screen.
@@ -30,8 +30,8 @@ export class Notifications {
 
   // Answers the page from the moment main.ts imports this file.
   static {
-    // Shows the notification about the tab numbered tabId (title, body), in place of the
-    // tab's earlier one. Not while the app's window is focused: the sidebar shows it
+    // Shows the notification about the tab with the ID tabId (title, body), in place of
+    // the tab's earlier one. Not while the app's window is focused: the sidebar shows it
     // then. Clicking it brings the window forward and has the page open the tab
     // ('notifications:open'). Meanwhile the app draws your eye (attract).
     Bridge.handle('notifications:show', (event, tabId, title, body) => {
@@ -54,9 +54,9 @@ export class Notifications {
     });
   }
 
-  // Shows the system's notification (title, body) about the tab numbered tabId, where the
-  // system can show one, in place of the tab's earlier one (see shown), and calls onClick
-  // when it's clicked.
+  // Shows the system's notification (title, body) about the tab with the ID tabId, where
+  // the system can show one, in place of the tab's earlier one (see shown), and calls
+  // onClick when it's clicked.
   private static show(tabId: number, title: string, body: string, onClick: () => void) {
     if (!Notification.isSupported()) return;
     Notifications.shown.get(tabId)?.close();
@@ -69,8 +69,8 @@ export class Notifications {
     notification.show();
   }
 
-  // Brings win forward and has its page open the tab numbered tabId, unless the window has
-  // gone.
+  // Brings win forward and has its page open the tab with the ID tabId, unless the window
+  // has gone.
   private static openTab(win: BrowserWindow, tabId: number) {
     if (win.isDestroyed()) return;
     if (win.isMinimized()) win.restore();

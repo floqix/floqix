@@ -46,10 +46,10 @@ export class TextBoxContents {
     };
   }
 
-  // What's in the box of the chat of the tab numbered tabId, made once for the text box
-  // that calls it, which draws the box again each time it changes. editing is the queued
-  // message you're editing, or null, and onEditChange is called once an edit beginning or
-  // ending has swapped what the box holds.
+  // What's in the box of the chat of the tab with the ID tabId, made once for the text
+  // box that calls it, which draws the box again each time it changes. editing is the
+  // queued message you're editing, or null, and onEditChange is called once an edit
+  // beginning or ending has swapped what the box holds.
   static useTextBoxContents(tabId: number, editing: QueuedMessage | null, onEditChange: () => void): TextBoxContents {
     // Where the box keeps what's in it.
     const sessionStore = SessionStore.useSessionStore();

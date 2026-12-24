@@ -96,8 +96,8 @@ export function SidebarTab({
   onMarkUnseen,
 }: SidebarTabProps) {
   const [renaming, setRenaming] = useState(false);
-  // The glow of the latest name the tab was given here, until it fades, numbered so that
-  // each new one lights the row up afresh (glowIdSource).
+  // The glow of the latest name the tab was given here, until it fades, with an ID of its
+  // own, so each new one lights the row up again (glowIdSource).
   const glowIdSource = IdSource.useIdSource();
   const [glowId, setGlowId] = useState<number | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);

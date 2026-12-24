@@ -184,7 +184,7 @@ export class TabClaude {
   // it answering as without one, and says why.
   private static readonly MOCK_SCRIPT = TabClaude.mockScript();
 
-  // The claude each tab's chat works with, by the tab's number, while it's there.
+  // The claude each tab's chat works with, by the tab's ID, while it's there.
   private static readonly claudes = new Map<number, TabClaude>();
 
   // Whether the app is quitting, which ends every chat's claude with it (see gone).
@@ -196,7 +196,7 @@ export class TabClaude {
     });
   }
 
-  // What you've allowed for the rest of each tab's session, by the tab's number (see
+  // What you've allowed for the rest of each tab's session, by the tab's ID (see
   // ClaudePermissions in claudePermissions.main.ts): it holds for the tab's chat until the
   // tab is deleted or the app quits, beyond the claude the chat works with now, which
   // forgets what its session was allowed when it ends.
@@ -305,11 +305,11 @@ export class TabClaude {
     this.listen();
   }
 
-  // Starts a claude for the chat of the tab numbered tabId (see the top of this file), in
-  // the folder cwd, on the host the connection host reaches when the session is on one,
-  // with the model and effort level picked (pick), which the chat then works with, in
-  // place of any it worked with before. keepRun keeps a turn it starts by itself as a run
-  // of its own (see adopt).
+  // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
+  // in the folder cwd, on the host the connection host reaches when the session is on
+  // one, with the model and effort level picked (pick), which the chat then works with,
+  // in place of any it worked with before. keepRun keeps a turn it starts by itself as a
+  // run of its own (see adopt).
   static start(
     tabId: number,
     sender: WebContents,
@@ -326,30 +326,30 @@ export class TabClaude {
     return claude;
   }
 
-  // The numbers of the tabs whose chat's claude has work under way (see busy).
+  // The IDs of the tabs whose chat's claude has work under way (see busy).
   static busyTabs() {
     return [...TabClaude.claudes].filter(([, claude]) => claude.busy()).map(([tabId]) => tabId);
   }
 
-  // The claude the chat of the tab numbered tabId works with, while it has one.
+  // The claude the chat of the tab with the ID tabId works with, while it has one.
   static of(tabId: number) {
     return TabClaude.claudes.get(tabId);
   }
 
-  // The folder the app keeps in its data folder for the chat of the tab numbered tabId,
-  // which the skills installed in the chat's session are linked into for its claude to load
-  // (see SessionSkills in sessionSkills.main.ts).
+  // The folder the app keeps in its data folder for the chat of the tab with the ID
+  // tabId, which the skills installed in the chat's session are linked into for its
+  // claude to load (see SessionSkills in sessionSkills.main.ts).
   static skillsFolderOf(tabId: number) {
     return path.join(app.getPath('userData'), 'chat-skills', String(tabId));
   }
 
-  // Forgets what you've allowed for the session of the tab numbered tabId (see grants
+  // Forgets what you've allowed for the session of the tab with the ID tabId (see grants
   // above), as when the tab is deleted.
   static forgetGrants(tabId: number) {
     TabClaude.grants.delete(tabId);
   }
 
-  // The grants of the tab numbered tabId, kept from the first.
+  // The grants of the tab with the ID tabId, kept from the first.
   private static grantsOf(tabId: number) {
     let tabGrants = TabClaude.grants.get(tabId);
     if (!tabGrants) {

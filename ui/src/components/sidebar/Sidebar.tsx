@@ -26,7 +26,7 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // onDeleteTab, onTabSeenChange and onReorderTabs; see SessionList). Drag the sidebar's
 // right edge to resize it (see ResizablePanel).
 //
-// Each tab in tabs is a session, in the project numbered projectId or in none (see
+// Each tab in tabs is a session, in the project with the ID projectId or in none (see
 // SessionList for the rest); selectedId is the one you're in, or null while a page is
 // open in the chat's place (page), so no session's row is selected then. The sections
 // scroll as one list, with no scrollbar: Windows draws it as a grey bar along the

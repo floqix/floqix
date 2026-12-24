@@ -36,7 +36,8 @@ export class TaskFields {
     return TaskFields.PRIORITIES.find((each) => each.value === priority)?.label ?? '';
   }
 
-  // The name of the project numbered projectId among projects, or "No project" for none.
+  // The name of the project with the ID projectId among projects, or "No project" for
+  // none.
   static projectName(projectId: number | null, projects: Project[]) {
     return projects.find((project) => project.id === projectId)?.name ?? 'No project';
   }

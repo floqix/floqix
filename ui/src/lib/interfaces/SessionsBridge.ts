@@ -9,8 +9,8 @@ export interface SessionsBridge {
   load(): Promise<SavedSessions | undefined>;
   // Saves the list of tabs and projects.
   saveTabs(tabs: SavedTabs): Promise<void>;
-  // Saves the conversation of the tab numbered id.
+  // Saves the conversation of the tab with the ID id.
   saveChat(id: number, chat: Chat): Promise<void>;
-  // Removes the conversation of the tab numbered id.
+  // Removes the conversation of the tab with the ID id.
   deleteChat(id: number): Promise<void>;
 }

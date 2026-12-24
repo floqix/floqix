@@ -17,7 +17,7 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // list (ReorderList), within the list's box, which is only as tall as its rows, and
 // hands the list's IDs in their new order to onReorderTabs(ids).
 //
-// Each tab has its id and title, and from its chat: whether its agent is working,
+// Each tab has its ID and title, and from its chat: whether its agent is working,
 // whether it waits on you to allow or deny something (asking), whether its latest answer
 // was an error (failed), when you last sent it a message (lastMessageAt), and whether an
 // answer has come that you haven't opened (unseen).

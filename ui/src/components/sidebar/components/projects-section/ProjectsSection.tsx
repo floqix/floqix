@@ -21,7 +21,7 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // which isn't remembered (see SectionFold).
 //
 // Each project is a ProjectItem, with its sessions (those of tabs, the sessions in
-// projects, whose projectId is its id) under it while it's open, a SessionList as under
+// projects, whose projectId is its ID) under it while it's open, a SessionList as under
 // Sessions, which selectedId and what else it's given (listProps: onSelectTab,
 // onRenameTab, onDeleteTab, onTabSeenChange and onReorderTabs) go to. A project's row
 // folds its sessions away (onToggleProject(id)), its + starts a session in it
