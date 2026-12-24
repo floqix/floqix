@@ -131,7 +131,7 @@ echo <code> | sudo sh -c "$(cat host.sh)" floqix '<public key>'
 ```
 
 - To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to `dev`'s `~/.profile` before the setup starts the host server, which reads it once: claude then says that it's signed in, whatever the key.
-- Check a second distribution too, such as Fedora, as its packages and its `sshd` differ. No container can check SELinux, which Fedora enforces on a machine.
+- Check a second distribution too, such as Fedora, as its packages and its `sshd` differ. A container can't check SELinux, which Fedora enforces, or a real boot: for those, boot its cloud image in QEMU, which itself runs in a container, and without hardware virtualization (`-accel tcg`) takes a few minutes.
 - `docker rm -f floqix-linux-host` removes it, and `docker image rm floqix-linux-host` its image.
 
 ## Working on the server
