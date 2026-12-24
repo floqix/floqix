@@ -62,6 +62,29 @@ test('a conversation cut short opens with Claude no longer at work', () => {
   assert.equal(chat.atWork, false);
 });
 
+test('a conversation cut short opens with the message that waited for its turn to run back in the queue', () => {
+  // Given
+  const later: QueuedMessage = { ...WAITING, id: 'q2', text: 'Then push' };
+  const chat = saved([ASKED, ANSWERED], { atWork: true, queue: [{ ...WAITING, sentAt: 4_000 }, later] });
+
+  // When
+  const { queue } = RestoredChats.opened(chat, false);
+
+  // Then
+  assert.deepEqual(queue, [WAITING, later]);
+});
+
+test('a conversation closed while its next message waited for its turn to run opens with it still waiting', () => {
+  // Given
+  const waiting: QueuedMessage = { ...WAITING, sentAt: 4_000 };
+
+  // When
+  const { queue } = RestoredChats.opened(saved([ASKED, ANSWERED], { queue: [waiting] }), false);
+
+  // Then
+  assert.deepEqual(queue, [waiting]);
+});
+
 test('a conversation cut short says what the app was closed on, as an error, under its last message', () => {
   // Given
   const chats = [

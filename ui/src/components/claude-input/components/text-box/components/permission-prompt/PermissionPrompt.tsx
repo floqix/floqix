@@ -25,15 +25,14 @@ const ALLOW = `${BUTTON} px-2.5 [--button-color:var(--color-accent-blue)] text-o
 const ALLOW_MENU = `${BUTTON} w-7 rounded-r-full border-l-split-line [--button-color:var(--color-accent-blue)] text-on-dark`;
 
 interface PermissionPromptProps {
-  runId: string;
   request: PermissionRequest;
   more: number;
+  onAnswer: (decision: PermissionDecision) => Promise<SendResult>;
   onModeChange?: (mode: PermissionMode) => void;
 }
 
 // What Claude waits on you to allow or deny before it goes on (request; see
-// PermissionRequest in src/lib/bridge.ts), in the run with the ID runId, shown in the
-// text box's place.
+// PermissionRequest in src/lib/bridge.ts), shown in the text box's place.
 // more says how many more wait behind it, each shown once this one is answered.
 //
 // It asks the question, with why claude asks under it when claude says, such as an ask
@@ -53,9 +52,10 @@ interface PermissionPromptProps {
 // Deny tells claude no, which stops Claude there, as No does in Claude Code; Escape or
 // Ctrl+C anywhere on the card does the same (see StopKeys.isStopKey), and Escape's key
 // shows on the button. Allow once, or a row of the menu, lets the call go ahead.
-// Whichever you pick goes to claude through window.claude.answerPermission, and the card
-// goes once claude has it (see ClaudeInput.main.ts). If it can't go, such as when claude
-// has stopped waiting, the reason shows in red over the buttons. When allowing it for the
+// Whichever you pick goes to onAnswer, and the card goes once claude has it, or once it
+// waits for the session's turn to run (see giveAnswer in ClaudeInput.tsx). If it can't go, such
+// as when claude has stopped waiting, onAnswer resolves with the reason, which shows in red
+// over the buttons. When allowing it for the
 // session switches Claude to another permission mode, such as Accept Edits for every
 // edit, that mode goes to onModeChange, for the chat's later messages to go in it too.
 //
@@ -67,7 +67,7 @@ interface PermissionPromptProps {
 // unless something else has it, so Escape and Ctrl+C reach it. Enter doesn't allow: the
 // card takes the text box's place, often while you're typing in it, so a press meant for
 // the box mustn't allow anything. A click or Space on Allow does.
-export function PermissionPrompt({ runId, request, more, onModeChange }: PermissionPromptProps) {
+export function PermissionPrompt({ request, more, onAnswer, onModeChange }: PermissionPromptProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   // Whether an answer is on its way, and why the last one couldn't go.
   const [busy, setBusy] = useState(false);
@@ -87,12 +87,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
     if (busy) return;
     setBusy(true);
     setError(undefined);
-    let result: SendResult;
-    try {
-      result = await window.claude.answerPermission({ runId, requestId: request.id, decision });
-    } catch (caught) {
-      result = { error: caught instanceof Error ? caught.message : String(caught) };
-    }
+    const result = await onAnswer(decision);
     // Once claude has the answer, the card goes, so it stays busy until then.
     if (result.error) {
       setError(result.error);

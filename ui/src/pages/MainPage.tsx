@@ -42,6 +42,7 @@ export function MainPage({ saved }: MainPageProps) {
               projects={sessions.projects}
               hosts={sessions.hosts}
               selectedId={sessions.openTabId}
+              positionInLineOf={sessions.positionInLineOf}
               onAddTab={sessions.addTab}
               onSelectTab={sessions.selectTab}
               onRenameTab={sessions.renameTab}
@@ -51,6 +52,7 @@ export function MainPage({ saved }: MainPageProps) {
               onAddProject={sessions.addProject}
               onToggleProject={sessions.toggleProject}
               onRenameProject={sessions.renameProject}
+              onSaveProjectSettings={sessions.saveProjectSettings}
               onDeleteProject={sessions.deleteProject}
               onAddHost={sessions.addHost}
               onRemoveHost={sessions.removeHost}
@@ -80,7 +82,13 @@ export function MainPage({ saved }: MainPageProps) {
           onOpenTasks={() => sessions.openPage('tasks')}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
+          projectOf={sessions.projectOf}
           hostOf={sessions.hostOf}
+          positionInLineOf={sessions.positionInLineOf}
+          onTabRunOrWait={sessions.runOrWait}
+          onTabLeaveLine={sessions.leaveLine}
+          onTabStoppedWaiting={sessions.updateStoppedWaiting}
+          onSaveProjectSettings={sessions.saveProjectSettings}
           taskPromptOf={sessions.taskPromptOf}
           onTabTaskPromptSent={sessions.updatePickedUp}
           onTabMessage={sessions.updateAfterMessage}

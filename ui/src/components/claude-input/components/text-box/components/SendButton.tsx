@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { ArrowUp, CornerUpRight, Spinner, Square } from '@mynaui/icons-react';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
@@ -33,8 +34,13 @@ interface SendButtonProps {
 export function SendButton({ disabled, steer = false, stop = false, stopping = false, label = 'Send message', onStop }: SendButtonProps) {
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
-  function handleClick() {
-    if (stop) onStop();
+  // Stopping can put text back in the box, which turns this same button into the one that
+  // sends before the browser has done what a click on it does, so a press that stops must
+  // not submit the form too.
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    if (!stop) return;
+    event.preventDefault();
+    onStop();
   }
 
   let icon = <ArrowUp size={14} aria-hidden="true" />;

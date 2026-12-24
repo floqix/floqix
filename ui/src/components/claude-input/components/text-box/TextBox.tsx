@@ -2,7 +2,16 @@ import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEve
 import { Dictation } from '@/components/claude-input/lib/dictation/dictation';
 import type { CommandsSummary } from '@/components/claude-input/lib/interfaces/CommandsSummary';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
-import type { ContextReading, ModelPick, PermissionMode, PermissionRequest, SentFile } from '@/lib/bridge';
+import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
+import type {
+  ContextReading,
+  ModelPick,
+  PermissionAnswer,
+  PermissionMode,
+  PermissionRequest,
+  SendResult,
+  SentFile,
+} from '@/lib/bridge';
 import { IdSource } from '@/lib/idSource';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { AddMenu } from './components/add-menu/AddMenu';
@@ -57,6 +66,12 @@ const DICTATION_HINTS = {
 // instead: pressing it calls onStop, and until Claude has stopped (stopping) the button
 // spins and takes no more presses. Typing turns it back into the button that queues, so
 // you can still say something else instead.
+//
+// It's the same while a message you sent waits for the session's turn to run (waiting; see
+// ConcurrencyLimit): what you send then is queued behind it, and Stop takes it back, which
+// puts it in the box again (takenBack), before anything you've written since. While an
+// answer of yours to what Claude asked waits, Claude is in the middle of its turn, so the
+// button stops that.
 //
 // Ctrl/Cmd+Enter, or a click on the button with Ctrl/Cmd held, steers what you've typed
 // into the turn Claude is working on (the run with the ID runId; see SteerMessage.send)
@@ -117,15 +132,16 @@ const DICTATION_HINTS = {
 //
 // While Claude waits on you to allow or deny something in the run it's working on
 // (permissions, the oldest first), the first takes the box's place (PermissionPrompt),
-// under the queue. The box keeps what you were writing meanwhile, and comes back with it
-// once they're all answered, with the cursor in it unless something else took the focus.
-// Allowing one for the session can switch the box's permission mode, such as to Accept
-// Edits for every edit, for the chat's later messages; unlike a pick, it isn't saved for
-// the next chat.
+// under the queue, and your answer goes to onAnswer. The box keeps what you were writing
+// meanwhile, and comes back with it once they're all answered, with the cursor in it
+// unless something else took the focus. Allowing one for the session can switch the box's
+// permission mode, such as to Accept Edits for every edit, for the chat's later messages;
+// unlike a pick, it isn't saved for the next chat.
 //
 // While the conversation ends in the card that signs Claude in on the chat's host
 // (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
-// card has gone, unless something else took the focus.
+// card has gone, unless something else took the focus, as it does once the session no
+// longer waits its turn, whose row has buttons too (see WaitingRow).
 interface TextBoxProps {
   tabId: number;
   folder: string | undefined;
@@ -133,10 +149,12 @@ interface TextBoxProps {
   placeholder: string;
   unavailable?: string;
   working: boolean;
+  waiting?: 'message' | 'answer';
   stopping: boolean;
   runId: string | null;
   queue: QueuedMessage[];
   editing: QueuedMessage | null;
+  takenBack: TakenBackMessage | null;
   permissions: PermissionRequest[];
   signingIn: boolean;
   dictation: Dictation;
@@ -147,6 +165,7 @@ interface TextBoxProps {
   onOpenCommands: () => void;
   onSend: (text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) => void;
   onStop: () => void;
+  onAnswer: (answer: PermissionAnswer) => Promise<SendResult>;
   onSteered: (message: { id: string; text: string; files: SentFile[]; at: number }) => void;
   onEditQueued: (id: string) => void;
   onDeleteQueued: (id: string) => void;
@@ -165,10 +184,12 @@ export function TextBox({
   placeholder,
   unavailable,
   working,
+  waiting,
   stopping,
   runId,
   queue,
   editing,
+  takenBack,
   permissions,
   signingIn,
   dictation,
@@ -179,6 +200,7 @@ export function TextBox({
   onOpenCommands,
   onSend,
   onStop,
+  onAnswer,
   onSteered,
   onEditQueued,
   onDeleteQueued,
@@ -191,13 +213,15 @@ export function TextBox({
 }: TextBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const asking = permissions.length > 0;
-  // Once nothing waits on you, the box is back, and so is the cursor in it (see
-  // PermissionPromptFocus).
+  // Once nothing waits on you, the box is back, and so is the cursor in it, as it is once
+  // the session no longer waits its turn (see PermissionPromptFocus). Apart, as an answer of
+  // yours can begin to wait its turn just as the card you gave it on goes.
   PermissionPromptFocus.useReturnToBox(asking || signingIn, textareaRef);
-  // What's in the box, as its chat last kept it, and the text and files of a queued
-  // message while you edit it (see TextBoxContents). An edit beginning or ending puts
-  // the cursor in the box.
-  const contents = TextBoxContents.useTextBoxContents(tabId, editing, () => textareaRef.current?.focus());
+  PermissionPromptFocus.useReturnToBox(waiting !== undefined, textareaRef);
+  // What's in the box, as its chat last kept it, the text and files of a queued message
+  // while you edit it, and those of a message you take back (see TextBoxContents). Each
+  // puts the cursor in the box as it comes, and so does an edit ending.
+  const contents = TextBoxContents.useTextBoxContents(tabId, editing, takenBack, () => textareaRef.current?.focus());
   const draft = contents.draft();
   const files = contents.files();
   const permissionMode = contents.permissionMode();
@@ -225,12 +249,15 @@ export function TextBox({
   const crowded = skills.length > 0 || agents !== undefined || commands !== undefined || permissionMode === 'bypassPermissions';
   const text = draft.trim();
   const sendable = text !== '' || files.length > 0;
-  const stops = working && !sendable && !editing;
+  // Whether what you send is queued, as Claude works, or something you sent already waits.
+  const queues = working || waiting !== undefined;
+  const stops = queues && !sendable && !editing;
   const steers = working && modifierHeld && !editing;
   const editingId = editing?.id ?? null;
   // What the button does, for screen readers.
-  let buttonLabel = working ? 'Queue message' : 'Send message';
-  if (stops) buttonLabel = stopping ? 'Stopping turn' : 'Stop turn';
+  let buttonLabel = queues ? 'Queue message' : 'Send message';
+  if (stops && waiting === 'message') buttonLabel = 'Stop waiting';
+  else if (stops) buttonLabel = stopping ? 'Stopping turn' : 'Stop turn';
   else if (editing) buttonLabel = 'Save edit';
   else if (steers) buttonLabel = 'Steer message';
 
@@ -392,9 +419,9 @@ export function TextBox({
       {asking && runId && (
         <PermissionPrompt
           key={permissions[0].id}
-          runId={runId}
           request={permissions[0]}
           more={permissions.length - 1}
+          onAnswer={(decision) => onAnswer({ runId, requestId: permissions[0].id, decision })}
           onModeChange={contents.setPermissionMode}
         />
       )}

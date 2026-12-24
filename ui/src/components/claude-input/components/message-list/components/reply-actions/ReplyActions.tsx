@@ -8,7 +8,8 @@ import { RollbackButton } from './components/RollbackButton';
 // stopped (see TurnStopped): a button that copies the reply as Markdown (CopyButton),
 // when there's text to copy (text); one that rolls the conversation back to before the
 // turn (RollbackButton, which asks through onRollback, and is disabled while Claude
-// works), when it can be rolled back; one that forks the conversation at the turn
+// works, or is about to once it's the session's turn to run (waiting)), when it can be
+// rolled back; one that forks the conversation at the turn
 // (ForkButton, which asks through onFork; working says whether Claude is working, and
 // latest whether the turn is the conversation's latest answer, for what it says of the
 // fork's files), when it can be forked; then when the reply came (at, a Date.now() time;
@@ -26,17 +27,27 @@ interface ReplyActionsProps {
   onRollback?: () => void;
   onFork?: () => Promise<ForkResult | undefined>;
   working?: boolean;
+  waiting?: boolean;
   latest?: boolean;
   stopped?: boolean;
 }
 
-export function ReplyActions({ text, at, onRollback, onFork, working = false, latest = true, stopped = false }: ReplyActionsProps) {
+export function ReplyActions({
+  text,
+  at,
+  onRollback,
+  onFork,
+  working = false,
+  waiting = false,
+  latest = true,
+  stopped = false,
+}: ReplyActionsProps) {
   const when = at === undefined ? '' : ChatTime.format(at);
 
   return (
     <div className={`-ml-1.5 flex h-7 items-center gap-0.5 ${stopped ? '-mt-1' : 'mt-1'}`}>
       {text?.trim() && <CopyButton text={text} label="Copy message as Markdown" />}
-      {onRollback && <RollbackButton onRollback={onRollback} disabled={working} />}
+      {onRollback && <RollbackButton onRollback={onRollback} disabled={working || waiting} />}
       {onFork && <ForkButton onFork={onFork} working={working} latest={latest} />}
       {when && at !== undefined && (
         <time

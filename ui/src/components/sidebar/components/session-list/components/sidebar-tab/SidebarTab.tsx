@@ -3,6 +3,7 @@ import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import { IdSource } from '@/lib/idSource';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnreadButton } from './components/MarkUnreadButton';
@@ -11,7 +12,8 @@ import { StatusIndicator } from './components/status-indicator/StatusIndicator';
 import { TabMenu } from './components/TabMenu';
 
 // One tab in the sidebar: what Claude is doing in it (StatusIndicator: working, waiting
-// on you to allow or deny something (asking), whether its latest answer was an error,
+// on you to allow or deny something (asking), waiting its turn to run while its project
+// runs as many sessions as it may (waiting), whether its latest answer was an error,
 // failed, or is unread), the tab's title, and how long since you last sent it a message
 // (lastMessageAt, a Date.now() time, or undefined before the first; see MessageAge). A
 // click selects the tab through onSelect, which also marks it read; the page keeps which
@@ -23,11 +25,11 @@ import { TabMenu } from './components/TabMenu';
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
 // first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
 // says its worktree goes too.
-// Once the tab is read, unless Claude is at work in it, its status indicator is also a
-// button (MarkUnreadButton, laid over it) that marks it unread again through
-// onMarkUnread; pointing at it turns the dot into the indicator the tab would get, the
-// green check, while the red alert of a tab whose latest answer was an error stays as it
-// is, as it shows whether the tab is read or not (see StatusIndicator). An unread tab's
+// Once the tab is read, unless Claude is at work in it or it waits its turn, its status
+// indicator is also a button (MarkUnreadButton, laid over it) that marks it unread again
+// through onMarkUnread; pointing at it turns the dot into the indicator the tab would get,
+// the green check, while the red alert of a tab whose latest answer was an error stays as
+// it is, as it shows whether the tab is read or not (see StatusIndicator). An unread tab's
 // indicator is no button, so a click on it, as anywhere else on the row, selects the tab.
 // Renaming turns the title into a field to type the new name into (RenameField), once
 // the menu has faded out (TabMenu), and calls onRename(name) once you've given it one.
@@ -65,6 +67,7 @@ interface SidebarTabProps {
   selected: boolean;
   working?: boolean;
   asking?: boolean;
+  waiting?: PositionInLine;
   failed?: boolean;
   unread?: boolean;
   lastMessageAt?: number;
@@ -83,6 +86,7 @@ export function SidebarTab({
   selected,
   working,
   asking,
+  waiting,
   failed,
   unread,
   lastMessageAt,
@@ -159,7 +163,7 @@ export function SidebarTab({
   if (renaming) {
     return (
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
-        <StatusIndicator working={working} asking={asking} failed={failed} unread={unread} />
+        <StatusIndicator working={working} asking={asking} waiting={waiting} failed={failed} unread={unread} />
         <RenameField
           currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
@@ -199,12 +203,12 @@ export function SidebarTab({
           >
             {/* Hidden while the button over it is pointed at or has keyboard focus. */}
             <span className="flex group-has-[[data-read-mark]:hover]/tab:opacity-0 group-has-[[data-read-mark]_:focus-visible]/tab:opacity-0">
-              <StatusIndicator working={working} asking={asking} failed={failed} unread={unread} />
+              <StatusIndicator working={working} asking={asking} waiting={waiting} failed={failed} unread={unread} />
             </span>
             <span className={`min-w-0 flex-1 truncate ${needsYou ? 'font-semibold text-foreground' : ''}`}>{title}</span>
             {lastMessageAt && <MessageAge at={lastMessageAt} />}
           </button>
-          {!working && !needsYou && (
+          {!working && !waiting && !needsYou && (
             <span data-read-mark="" className="absolute top-1 left-1 flex">
               <MarkUnreadButton onMarkUnread={onMarkUnread}>
                 <StatusIndicator working={false} failed={failed} unread />
