@@ -84,7 +84,7 @@ export function TaskEditor({ label, text, projects, projectId, cursorIn, foot, o
   // Leaving a field hands on what was typed in it at once, before whatever took the focus
   // goes on, such as a click on another row of the sidebar.
   function handleBlur() {
-    text.save();
+    text.leave();
   }
 
   function handleBack() {

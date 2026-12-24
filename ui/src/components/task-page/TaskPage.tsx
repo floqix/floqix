@@ -9,6 +9,7 @@ import type { Project, Task } from '@/lib/bridge';
 // typing for a moment, as you leave the field, and as the page closes (see TaskText), so
 // that a key draws only this page. It opens with the cursor at the end of the description,
 // or, for a task with no name, as New task made them before it asked for one, in the name.
+// A name you empty comes back.
 // Tasks, over the page, goes back to the Tasks page (onBack). The page is made afresh for
 // each task (see CentrePanel).
 interface TaskPageProps {
@@ -19,7 +20,7 @@ interface TaskPageProps {
 }
 
 export function TaskPage({ task, projects, onChange, onBack }: TaskPageProps) {
-  const text = TaskText.useTaskText(task, onChange);
+  const text = TaskText.useTaskText(task, onChange, { keepsName: true });
 
   function handleProjectChange(projectId: number | null) {
     onChange({ projectId });
