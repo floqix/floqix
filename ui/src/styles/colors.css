@@ -291,8 +291,9 @@
      back, and what a tab of New project's Add a container holds, and its snippet. */
   --color-scrollbar: color-mix(in oklch, var(--color-foreground) 26%, transparent);
 
-  /* The line a resize handle draws while you point at it, on the edge of the sidebar or
-     a side panel, 28% of near-black, fading out at both ends.
+  /* The line a resize handle draws while you point at it, on the edge of the sidebar, a
+     side panel or a column of the Tasks page's table, 28% of near-black, fading out at
+     both ends.
      In this repo: src/components/common/ResizeHandle.tsx. */
   --color-resize-line: color-mix(in oklch, var(--color-foreground) 28%, transparent);
 

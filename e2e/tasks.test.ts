@@ -1,9 +1,10 @@
 // Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
 // shows once Tasks is turned on; the Tasks page it opens, a table with a row to each task;
-// a row's cells, which change a task's status from a menu; Group by; the bar that comes
-// up for the rows selected, which changes or deletes them; the row that adds tasks by
-// name; New task, which opens a new task's page; and a task's page, which keeps what you
-// type and goes back to the Tasks page, where a task left blank is gone (see
+// a row's cells, which change a task's status from a menu; the resize handles between the
+// column headers, which resize the columns; Group by; the bar that comes up for the rows
+// selected, which changes or deletes them; the row that adds tasks by name; New task,
+// which opens a new task's page; and a task's page, which keeps what you type and goes
+// back to the Tasks page, where a task left blank is gone (see
 // ui/src/components/tasks-page/ and ui/src/components/task-page/, and the notes in their
 // folders). Tasks is a feature in development, off until it's turned on in Settings' In
 // development tab, as a user does (see FeaturesInDevelopment in
@@ -35,6 +36,9 @@ const SELECTION_BAR = { selector: '[role="toolbar"]', name: 'Selected tasks' };
 function taskRow(name: string) {
   return { selector: 'tr', name: new RegExp(name) };
 }
+
+// The resize handle on the edge between two column headers, Project's and Status's.
+const RESIZE_HANDLE = { selector: '.cursor-col-resize', within: { selector: 'th', name: 'Project' } };
 
 // A task's name in its row, which opens its page.
 function taskName(name: string) {
@@ -148,6 +152,52 @@ test('Tasks opens a page with a row to each task, its project, status, priority 
 
   // Then
   Screenshots.check({ 'tasks-page': await app.screenshot() });
+});
+
+test('dragging the edge between two column headers resizes the columns on both sides of it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.resize(1000, 600);
+
+  // When
+  await app.drag(RESIZE_HANDLE, { x: 50, y: 0 });
+
+  // Then
+  Screenshots.check({ 'tasks-columns-resized': await app.screenshot() });
+});
+
+test('double-clicking the edge puts them back to the widths they started at', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.resize(1000, 600);
+  await app.drag(RESIZE_HANDLE, { x: 50, y: 0 });
+
+  // When
+  await app.click(RESIZE_HANDLE, { count: 2 });
+
+  // Then
+  // The page looks as it did when it opened.
+  Screenshots.check({ 'tasks-page': await app.screenshot() });
+});
+
+test('the columns are as wide as you left them when the app starts again', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = garden(t, GARDEN_TASKS);
+  const first = await tasksOn(folders);
+  await first.resize(1000, 600);
+  await first.click(TASKS_ROW);
+  await first.drag(RESIZE_HANDLE, { x: 50, y: 0 });
+  await first.close();
+
+  // When
+  const again = await folders.startApp();
+  await again.resize(1000, 600);
+  await again.click(TASKS_ROW);
+  await again.find(taskRow("Fix the shed's door"));
+
+  // Then
+  // The page looks as it did once the columns were resized.
+  Screenshots.check({ 'tasks-columns-resized': await again.screenshot() });
 });
 
 test("a task's status opens a menu of statuses in its cell", { timeout: TIMEOUT }, async (t) => {

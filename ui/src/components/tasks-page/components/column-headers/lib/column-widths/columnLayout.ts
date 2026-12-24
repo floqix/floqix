@@ -1,0 +1,138 @@
+import { TaskColumns } from '../../../../lib/taskColumns.ts';
+import type { SortColumn } from '../../../../lib/taskRows.ts';
+
+// A width in px for each column of the Tasks page's table.
+type Widths = Record<SortColumn, number>;
+
+// The widths you've chosen, by dragging the edges between the column headers. A column
+// without one is as wide as it starts, and the names' never has one, as it takes what's
+// left.
+export type ChosenWidths = Partial<Widths>;
+
+// How the Tasks page's table shares out its width among its columns, so that it always
+// fits the page: each is as wide as you've chosen, or as it starts, and the tasks' names
+// take what the others leave. When that's too little to read a name, the others give
+// width back to the names, from the nearest to them on. It also works out what a drag of
+// the edge between two column headers chooses (dragged).
+export class ColumnLayout {
+  // The narrowest each column goes: room for its column header, with the arrow that shows
+  // while the table is sorted by it, clear of the next one, and for a few words of a name.
+  private static readonly NARROWEST: Widths = { key: 40, name: 80, project: 64, status: 56, priority: 60, created: 56 };
+
+  // Each column's width, 0 for one that has stepped aside. Such a column stays in the
+  // table, as the rows that span all of it would make an empty column in its place.
+  private readonly widths: Widths;
+
+  private constructor(widths: Widths) {
+    this.widths = widths;
+  }
+
+  // The layout of a table this wide (table), with the widths you've chosen (chosen).
+  static fitting(table: number, chosen: ChosenWidths) {
+    const widths = ColumnLayout.starting(table);
+    for (const { column } of TaskColumns.ALL) {
+      if (widths[column] > 0) widths[column] = chosen[column] ?? widths[column];
+    }
+    const others = Object.values(widths).reduce((sum, width) => sum + width, TaskColumns.CHECKBOX_WIDTH);
+    const layout = new ColumnLayout({ ...widths, name: Math.floor(table - others) });
+    return layout.widened('name', ColumnLayout.NARROWEST.name, [...layout.after('name'), ...layout.before('name')]);
+  }
+
+  // The widths chosen as saved, the text localStorage holds, or none for null. What's
+  // there may be anything, so only what can be a column's width is taken.
+  static chosenIn(saved: string | null): ChosenWidths {
+    const chosen: ChosenWidths = {};
+    try {
+      const parsed: unknown = JSON.parse(saved ?? '{}');
+      const entries = new Map<string, unknown>(Object.entries(parsed ?? {}));
+      for (const { column } of TaskColumns.ALL) {
+        const width = entries.get(column);
+        if (column === 'name' || typeof width !== 'number') continue;
+        if (Number.isInteger(width) && width >= ColumnLayout.NARROWEST[column]) chosen[column] = width;
+      }
+    } catch {
+      // It isn't JSON, so it holds no widths.
+    }
+    return chosen;
+  }
+
+  widthOf(column: SortColumn) {
+    return this.widths[column];
+  }
+
+  // Whether the table shows column, rather than it having stepped aside. The names always
+  // show, however little room there is.
+  shows(column: SortColumn) {
+    return column === 'name' || this.widths[column] > 0;
+  }
+
+  // The column after column's edge, or undefined when it has no edge to drag: the last one
+  // shown, whose edge is the table's own, and one that has stepped aside.
+  next(column: SortColumn): SortColumn | undefined {
+    return this.shows(column) ? this.after(column)[0] : undefined;
+  }
+
+  // The widths that dragging the edge after column chooses, once the pointer has taken the
+  // column to the width to: those of the columns it changes. The edge goes with the
+  // pointer. On its way right, the columns after it make room for the column, from the
+  // nearest on, each down to its narrowest, and when they have none left to give, the
+  // names do. On its way left, the next column widens, into the room of the column first,
+  // then of the names, then of the columns before it.
+  dragged(column: SortColumn, to: number): ChosenWidths {
+    const next = this.next(column);
+    if (!next) return {};
+    const by = to - this.widths[column];
+    const moved =
+      by > 0
+        ? this.widened(column, to, [...this.after(column), 'name'])
+        : this.widened(next, this.widths[next] - by, [column, 'name', ...this.before(column)]);
+    return moved.changedFrom(this);
+  }
+
+  // How wide each column starts in a table this wide, the names' yet to be worked out.
+  // Where the table is narrower than 42rem, Key and Created step aside, as their cells do
+  // (see TaskRow), and narrower than 36rem, Status and Priority keep room for their icons
+  // alone, so the names have room to be read. Priority is the last column there, with no
+  // column header after it to keep clear of, so it starts under its narrowest.
+  private static starting(table: number): Widths {
+    const shows = table >= 672;
+    const words = table >= 576;
+    return { key: shows ? 56 : 0, name: 0, project: 96, status: words ? 112 : 56, priority: words ? 96 : 56, created: shows ? 64 : 0 };
+  }
+
+  // This layout with column widened to the width to, as far as the others (from) can make
+  // room for it: each gives what it has over its narrowest, one after another.
+  private widened(column: SortColumn, to: number, from: SortColumn[]) {
+    const widths = { ...this.widths };
+    for (const each of from) {
+      const given = Math.max(0, Math.min(to - widths[column], widths[each] - ColumnLayout.NARROWEST[each]));
+      widths[each] -= given;
+      widths[column] += given;
+    }
+    return new ColumnLayout(widths);
+  }
+
+  // The widths here that aren't as they were in before, but for the names'.
+  private changedFrom(before: ColumnLayout): ChosenWidths {
+    const changed: ChosenWidths = {};
+    for (const { column } of TaskColumns.ALL) {
+      if (column !== 'name' && this.widths[column] !== before.widths[column]) changed[column] = this.widths[column];
+    }
+    return changed;
+  }
+
+  // The columns shown after column, and before it, the nearest first.
+  private after(column: SortColumn) {
+    const shown = this.shown();
+    return shown.slice(shown.indexOf(column) + 1);
+  }
+
+  private before(column: SortColumn) {
+    const shown = this.shown();
+    return shown.slice(0, shown.indexOf(column)).reverse();
+  }
+
+  private shown() {
+    return TaskColumns.ALL.map((each) => each.column).filter((column) => this.shows(column));
+  }
+}
