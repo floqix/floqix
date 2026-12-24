@@ -153,6 +153,20 @@ test("a browser that doesn't come from claude's page signs no one in", async (t)
   assert.deepEqual(came, { status: 404, signedIn: false, state: { step: 'browser' } });
 });
 
+test("answers a request for an address it can't read as any other that isn't from claude's page", async (t) => {
+  // Given
+  const port = await freePort(t);
+  const { signIn } = await signInOn(t, { port });
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  const answer = await fetch(`http://localhost:${port}//`);
+
+  // Then
+  assert.equal(answer.status, 404);
+});
+
 test("the browser is told to try again while the app can't reach the host", async (t) => {
   // Given
   const { servers, opened, signIn } = await signInOn(t);
@@ -277,6 +291,20 @@ test('takes a code instead, when you ask while it waits for the browser', async 
 
   // Then
   assert.deepEqual(opened.map((url) => new URL(url).hostname), ['claude.com', 'claude.ai']);
+});
+
+test('waits for no browser when you ask for a code before its page has come', async (t) => {
+  // Given
+  const port = await freePort(t);
+  const { signIn } = await signInOn(t, { port });
+
+  // When
+  signIn.signIn('browser');
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // Then
+  await assert.rejects(fetch(`http://localhost:${port}/callback`));
 });
 
 test("the browser finds nothing to come back to once you've stopped signing in", async (t) => {
