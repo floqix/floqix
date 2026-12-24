@@ -20,6 +20,10 @@ type PageQuery = {
 
 // Finds what a test points at on the app's page (see Target), and says where it is.
 export class PageElements {
+  // Resolves in the page once it has drawn a whole frame: the second it asks for starts
+  // only after the first has ended, with all that's done as a frame is drawn.
+  static readonly FRAME_DRAWN = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))';
+
   // Finds what a query points at on the page (see Target), and says where it is
   // (FoundElement), or null when nothing that shows has it; or, for count, how many
   // things it points at. Brought into view first when scroll asks and it's out of view.
@@ -117,11 +121,11 @@ export class PageElements {
   }
 
   // A check for a wait (see Wait.until), which finds what target points at once it has
-  // stopped moving: where it is now is where it was the time before.
+  // stopped moving: where it is now is where it was a frame or more before.
   stopped(target: Target): Check<FoundElement> {
     const stillness = new Stillness(2, PageElements.samePlace);
     return async () => {
-      const found = await this.locate(target);
+      const found = await this.locateInNewFrame(target);
       stillness.see(found);
       return stillness.isStill() && found;
     };
@@ -133,7 +137,7 @@ export class PageElements {
   inReach(target: Target): Check<FoundElement> {
     const stillness = new Stillness(2, PageElements.samePlace);
     return async () => {
-      const found = await this.locate(target, { scroll: true });
+      const found = await this.locateInNewFrame(target, { scroll: true });
       if (found?.covered) throw new Error(`It's covered by ${found.covered}.`);
       stillness.see(found);
       return stillness.isStill() && found;
@@ -148,6 +152,21 @@ export class PageElements {
     if (target.nth !== undefined) parts.push(`(number ${target.nth})`);
     if (target.within !== undefined) parts.push(`in ${PageElements.describe(target.within)}`);
     return parts.filter(Boolean).join(' ');
+  }
+
+  // Where what target points at is, as locate says it, once the page has drawn another
+  // frame since the last look of this kind. What's animated moves only as a frame is drawn,
+  // and where few are, as on GitHub's macOS runners, it would otherwise seem still between
+  // two of them. Each look asks the page for the frame that the next one waits for, which
+  // is mostly drawn by then, so only a page that draws slowly makes the next one later.
+  private async locateInNewFrame(target: Target, { scroll = false }: { scroll?: boolean } = {}) {
+    const look = `(window.e2eFrameDrawn ?? Promise.resolve()).then(() => {
+      const found = ${PageElements.pageFind(target, scroll, false)};
+      window.e2eFrameDrawn = ${PageElements.FRAME_DRAWN};
+      return found;
+    })`;
+    // As PAGE_FIND answers when it isn't counting.
+    return (await this.page.evaluate(look)) as FoundElement | null;
   }
 
   // Whether two finds of an element, or of none (null), have it in the same place.

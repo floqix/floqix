@@ -4,6 +4,8 @@
 // and `claude auth login`, which signs it in. It prints what claude 2.1.352 printed in a
 // container of the app's in December 2026, but for the links, which are made up, and takes
 // any code that's whole (see write).
+import { once } from 'node:events';
+import net, { type AddressInfo } from 'node:net';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
@@ -45,7 +47,7 @@ export class MockClaudeAuth {
   // browser.
   start(args: string[], links: boolean) {
     if (args[1] === 'status') this.sayStatus();
-    else this.openPages(links);
+    else void this.openPages(links);
   }
 
   // Takes text you gave it: a code, which it signs Claude in with, unless it isn't whole,
@@ -78,9 +80,14 @@ export class MockClaudeAuth {
     this.tell({ type: 'exit', code: signedIn ? 0 : 1, signal: null });
   }
 
-  private openPages(links: boolean) {
+  // Opens the page that redirects the browser back to claude, and prints the link to the
+  // one that shows a code. As the real one does, it picks the port the browser comes back
+  // to only now: one picked any sooner could be another program's by the time the app
+  // listens on it.
+  private async openPages(links: boolean) {
+    const port = this.host.port ?? (await MockClaudeAuth.freePort());
     this.tell({ type: 'stdout', data: 'Opening browser to sign in…\n' });
-    if (links) this.tell({ type: 'link', url: MockClaudeAuth.pageAt(this.host.page ?? MockClaudeAuth.BROWSER_PAGE, `http://localhost:${this.host.port}/callback`) });
+    if (links) this.tell({ type: 'link', url: MockClaudeAuth.pageAt(this.host.page ?? MockClaudeAuth.BROWSER_PAGE, `http://localhost:${port}/callback`) });
     const codePage = MockClaudeAuth.pageAt(MockClaudeAuth.CODE_PAGE, 'https://platform.claude.com/oauth/code/callback');
     this.tell({ type: 'stdout', data: `If the browser didn't open, visit:\n${codePage}\nPaste code here if prompted > ` });
   }
@@ -101,6 +108,17 @@ export class MockClaudeAuth {
 
   private tell(body: ProcessEventBody) {
     this.onEvent({ process: this.name, seq: ++this.events, ...body });
+  }
+
+  // A port on localhost that nothing listens on.
+  private static async freePort() {
+    const server = net.createServer().listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    // As it listens on a port rather than a pipe.
+    const { port } = server.address() as AddressInfo;
+    server.close();
+    await once(server, 'close');
+    return port;
   }
 
   // claude's page at address, which redirects the browser to redirectUri.

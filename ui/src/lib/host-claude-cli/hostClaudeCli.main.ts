@@ -196,14 +196,20 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   }
 
   // claude has ended (exit): the chat is told how, and the host server forgets it. A claude
-  // whose end the host server didn't see, as its container was killed, ended with it.
+  // whose end the host server didn't see, as its container was killed, or on a Linux host,
+  // the server itself, ended with it.
   private ended(exit: Exit) {
     this.over = true;
     this.connection.drop(this);
-    if (exit.lost) this.emit('error', new Error(`claude exited as the app's container on ${this.connection.host.name} stopped.`));
+    if (exit.lost) this.emit('error', new Error(`claude exited as ${this.whatRanIt()} on ${this.connection.host.name} stopped.`));
     // The host server names the signal as Node names it there.
     this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});
+  }
+
+  // What ran claude on the host, by the kind of host it is (see Host).
+  private whatRanIt() {
+    return this.connection.host.linux ? "Floqix's host server" : "the app's container";
   }
 
   // claude couldn't start, or the host has no record of it any more (why): the chat is told

@@ -56,6 +56,11 @@ export class HostConnection {
     return this.trying && this.asked ? 'connecting' : 'offline';
   }
 
+  // Whether claude runs as root there, as on an SSH host that was set up as root.
+  runsAsRoot() {
+    return this.host.linux?.user === 'root';
+  }
+
   // Calls listener with the status each time it changes.
   onStatus(listener: (status: HostStatus) => void) {
     this.statusListeners.add(listener);

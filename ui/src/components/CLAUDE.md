@@ -60,7 +60,7 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 
 ## ClaudeSignInPanel: signing Claude in on a host
 
-Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
+Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and of Add a host, and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
 
 - The page opens only when you press the button, so no browser window comes up over what you're doing.
 - Wherever a host's sign-in shows, it's the same one, so signing in at one place goes on at the others.
