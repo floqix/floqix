@@ -84,7 +84,7 @@ class TestSetup {
   }
 }
 
-test('a new host is reached, verified and trusted, gets what it needs to run Claude, and is asked about its sign-in, in that order', async (t) => {
+test('a new host is reached, verified and trusted, and gets what it needs to run Claude, in that order', async (t) => {
   // Given
   const host = new ScriptedHost();
   const testSetup = new TestSetup(t, host);
@@ -93,10 +93,10 @@ test('a new host is reached, verified and trusted, gets what it needs to run Cla
   await testSetup.run();
 
   // Then
-  assert.deepEqual(host.asked, ['probe', 'pairing', 'trust', 'system', 'node', 'server', 'claude', 'service', 'sign-in']);
+  assert.deepEqual(host.asked, ['probe', 'pairing', 'trust', 'system', 'node', 'server', 'claude', 'service']);
 });
 
-test('each step of a new host ends done, or found there', async (t) => {
+test('each step of a new host ends done', async (t) => {
   // Given
   const testSetup = new TestSetup(t, new ScriptedHost());
 
@@ -104,7 +104,7 @@ test('each step of a new host ends done, or found there', async (t) => {
   await testSetup.run();
 
   // Then
-  assert.deepEqual(testSetup.states(), ['done', 'done', 'done', 'done', 'done', 'done', 'done', 'found']);
+  assert.deepEqual(testSetup.states(), ['done', 'done', 'done', 'done', 'done', 'done', 'done']);
 });
 
 test('the host can be added once its server responds, with how to reach it and the user Claude runs as', async (t) => {
@@ -208,7 +208,7 @@ test('Try again runs the step that failed again, and goes on from it', async (t)
   await testSetup.retry();
 
   // Then
-  assert.deepEqual(host.asked, ['claude', 'service', 'sign-in']);
+  assert.deepEqual(host.asked, ['claude', 'service']);
 });
 
 test('a host that accepts no more connections is tried again half a minute later, saying so in the meantime', async (t) => {
@@ -326,35 +326,6 @@ test("a host server that doesn't respond within half a minute stops the setup, w
     { kind: 'error', text: "The host server started on build-box, but doesn't respond." },
   ];
   assert.deepEqual(testSetup.step('service').output, expected);
-});
-
-test("a host where Claude isn't signed in asks you to sign in there, as the user it runs as", async (t) => {
-  // Given
-  const host = new ScriptedHost();
-  host.prints['sign-in'] = ['floqix: local-bin\n'];
-  host.prints['await-sign-in'] = ['failed: The connection was lost.'];
-  const testSetup = new TestSetup(t, host);
-
-  // When
-  await testSetup.runUntil('signin', 'needs');
-
-  // Then
-  const { found, command } = testSetup.step('signin');
-  assert.deepEqual({ found, command }, { found: 'dev', command: '~/.local/bin/claude auth login' });
-});
-
-test('the setup continues by itself once Claude is signed in, though it lost the connection as it waited for that', async (t) => {
-  // Given
-  const host = new ScriptedHost();
-  host.prints['sign-in'] = [''];
-  host.prints['await-sign-in'] = ['failed: The connection was lost.', 'floqix: signed-in\n'];
-  const testSetup = new TestSetup(t, host);
-
-  // When
-  await testSetup.run();
-
-  // Then
-  assert.equal(testSetup.step('signin').state, 'done');
 });
 
 test('a setup that was stopped says nothing more', async (t) => {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import { test, type TestContext } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import { Testing } from '../../../../../host/src/testing.ts';
 import type { Host, SignInState } from '../../bridge.ts';
 import { HostConnection } from '../../host-connection/hostConnection.main.ts';
@@ -96,6 +97,26 @@ test('says which account Claude is signed in with on the host', async (t) => {
 
   // Then
   assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test("tries at once to reach a host the app can't reach, to ask whether Claude is signed in there", async (t) => {
+  // Given
+  let tries = 0;
+  const open = () => {
+    tries++;
+    return Promise.reject(new Error('Nothing answered.'));
+  };
+  const connection = new HostConnection(HOST, open, NAMES);
+  t.after(() => connection.close());
+  connection.connect();
+  await setImmediate();
+  const signIn = new ClaudeSignIn(connection, () => {}, () => {});
+
+  // When
+  signIn.check();
+
+  // Then
+  assert.equal(tries, 2);
 });
 
 test('signs Claude in on the host once the browser comes back from its page', async (t) => {

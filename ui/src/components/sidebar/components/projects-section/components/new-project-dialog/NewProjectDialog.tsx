@@ -82,8 +82,8 @@ type Step = 'machine' | 'kind' | 'place' | 'container' | 'linux-host' | 'project
 // before its title, as a dialog over another has (see Dialog), which goes back a step,
 // keeping the name, as Escape and a click outside do, and Back in Add a container or Add a
 // host: from setting a container up to where it runs, from there and from Add a host to
-// which kind to add, and from the others to where the project runs. Once Add a container
-// has added its container, there's nothing to go back from, so the arrow goes, and Escape
+// which kind to add, and from the others to where the project runs. Once Add a container or
+// Add a host has added one, there's nothing to go back from, so the arrow goes, and Escape
 // closes the dialog. Cancel, the ✕, and Escape or a click outside on the first step close
 // it through onOpenChange(false), and setting up what hasn't been added stops with it. The
 // keyboard goes to the first row or field of each step as it shows. Once it has handed over
@@ -116,9 +116,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   const [step, setStep] = useState<Step>('project');
   // Whether it has gone on from the step it opened on, which then fades in.
   const [stepped, setStepped] = useState(false);
-  // Where the container that Add a container sets up runs, and whether it has been added.
+  // Where the container that Add a container sets up runs.
   const [place, setPlace] = useState<ContainerPlace>('local');
-  const [containerAdded, setContainerAdded] = useState(false);
+  // Whether the step it's on, Add a container or Add a host, has added one.
+  const [hostAdded, setHostAdded] = useState(false);
   // The host the project is on, by its ID, or undefined for the local machine.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const [name, setName] = useState('');
@@ -142,14 +143,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
   // Whether the step it's on goes back to one before it (see above).
-  const goesBack = asksWhere && step !== 'machine' && !containerAdded;
+  const goesBack = asksWhere && step !== 'machine' && !hostAdded;
 
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
     setStep(initialHostId === undefined && asksWhere ? 'machine' : 'project');
     setStepped(false);
-    setContainerAdded(false);
+    setHostAdded(false);
     setHostId(initialHostId);
     setName('');
     setFolder('');
@@ -187,7 +188,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   function goTo(next: Step) {
     setStep(next);
     setStepped(true);
-    setContainerAdded(false);
+    setHostAdded(false);
   }
 
   function close() {
@@ -239,14 +240,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   // stays added however the dialog goes on.
   function handleHostAdded(reached: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) {
     const added = onAddHost(reached);
+    setHostAdded(true);
     setAddedHostId(added.id);
     pickMachine(added.id);
     return added;
-  }
-
-  function handleContainerAdded(reached: Pick<Host, 'name' | 'address' | 'reach'>) {
-    setContainerAdded(true);
-    return handleHostAdded(reached);
   }
 
   function handleHostContinue() {
@@ -347,7 +344,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
       )}
       {step === 'container' && (
         <div key="container" className={stepLook}>
-          <AddHostStep place={place} addressRef={addressRef} onBack={handleBack} onAdd={handleContainerAdded} onContinue={handleHostContinue} />
+          <AddHostStep place={place} addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
         </div>
       )}
       {step === 'linux-host' && (

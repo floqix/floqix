@@ -2,7 +2,7 @@
 // with --mock-hosts, which connects to none and runs no ssh (see MockHosts), for Add a
 // host's setup (LinuxSetup). Whatever its address, it's a new host where the app's command
 // has run: every step has something to do, takes a moment, and prints what it would on
-// Ubuntu, and you sign in to Claude there a few seconds after the setup asks you to.
+// Ubuntu.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
@@ -13,11 +13,9 @@ import type { ScriptOutput } from './script-output/scriptOutput.main.ts';
 import type { ProbeResult } from './sshHost.main.ts';
 
 export class MockSshHost implements SetupHost {
-  // How long a probe takes, a line of a script's output, and until you've signed in to
-  // Claude, in ms.
+  // How long a probe takes, and a line of a script's output, in ms.
   private static readonly PROBE_MS = 1200;
   private static readonly LINE_MS = 250;
-  private static readonly SIGN_IN_MS = 4000;
 
   // The app's user there, the user its command ran as, and the host key.
   private static readonly APP_USER = 'floqix';
@@ -39,7 +37,6 @@ export class MockSshHost implements SetupHost {
   }
 
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {
-    if (script.name === 'await-sign-in') await sleep(MockSshHost.SIGN_IN_MS, undefined, { signal });
     for (const line of this.printedBy(script)) {
       await sleep(MockSshHost.LINE_MS, undefined, { signal });
       // curl prints its progress bar to standard error.
@@ -88,10 +85,6 @@ export class MockSshHost implements SetupHost {
         return ['floqix$ systemctl --user enable floqix.service', 'floqix$ systemctl --user restart floqix.service'];
       case 'log':
         return [];
-      case 'sign-in':
-        return ['floqix$ claude auth status', 'floqix: local-bin'];
-      case 'await-sign-in':
-        return ['floqix: signed-in'];
     }
   }
 }

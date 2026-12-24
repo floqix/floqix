@@ -4,11 +4,13 @@ import { AccessCommand } from '@/components/sidebar/components/projects-section/
 import { ConnectionDetails, type ConnectionProblem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/connectionDetails';
 import { HostSetupRun } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupRun';
 import { HostSetupStatus } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupStatus';
+import { HostSetupSteps } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
 import type { LinuxHost } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/LinuxHost';
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
 import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
 import type { Host } from '@/lib/bridge';
+import { HostSignIns } from '@/services/hostSignIns';
 import { ConnectionFields } from './components/ConnectionFields';
 import { HostCommand } from './components/HostCommand';
 import { SetupChapters } from './components/setup-chapters/SetupChapters';
@@ -36,22 +38,28 @@ function noSubscription() {
 //
 // The host is added (onAdd), as the app keeps hosts, named by its address, with how the app
 // reaches it, the user Claude runs as there and its SSH port, as soon as the app can run
-// Claude there, so it stays added whatever comes after. A step that fails can be fixed with
-// Claude (onFixWithClaude), which works on it from the local machine, once there's somewhere
-// for it to go; until then the step offers Try again alone. Stop, while it runs, or Back,
-// once a step has failed, goes back to the fields, as they were. Once it's ready, New project
-// on the host goes on to a project there (onContinue), and takes the focus. Back, before
-// Connect, goes back a step (onBack).
+// Claude there, so it stays added whatever comes after. Then claude there is asked whether
+// it's signed in, and when it isn't, the last step signs it in, as Add a container's does
+// (see HostSignIns). A step that fails can be fixed with Claude (onFixWithClaude), which
+// works on it from the local machine, once there's somewhere for it to go; until then the
+// step offers Try again alone.
+//
+// Back, before Connect, goes back a step (onBack). Stop, while the setup runs, or Back, once
+// a step has failed, goes back to the fields, as they were. Once the host is added there's
+// nothing to go back from, and Sign in later goes on to a project there (onContinue) without
+// signing Claude in, which a chat there asks for when it needs it. Once Claude is signed in,
+// New project on the host takes its place, and the focus.
 interface AddLinuxHostStepProps {
   addressRef?: Ref<HTMLInputElement>;
   onBack: () => void;
-  onAdd: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => void;
+  onAdd: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
   onFixWithClaude?: (host: LinuxHost, step: SetupStep) => void;
   onContinue: () => void;
 }
 
 export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
   const appKey = AppKey.useAppKey();
+  const signIns = HostSignIns.useHostSignIns();
   // The pairing code in the command, made once for each time the step opens.
   const [code] = useState(AccessCommand.newCode);
   const [address, setAddress] = useState('');
@@ -59,11 +67,13 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
   const [problem, setProblem] = useState<ConnectionProblem | undefined>(undefined);
   // The setup under way, from Connect until Stop or Back.
   const [setup, setSetup] = useState<{ host: LinuxHost; run: HostSetupRun } | null>(null);
-  const steps = useSyncExternalStore(setup ? setup.run.subscribe : noSubscription, setup ? setup.run.steps : noSteps);
+  const ran = useSyncExternalStore(setup ? setup.run.subscribe : noSubscription, setup ? setup.run.steps : noSteps);
   // How the app reaches the host, and who it runs Claude as there, once it can.
   const reached = setup?.run.host() ?? null;
-  // The setup whose host has been added, so it's added once.
-  const added = useRef<HostSetupRun | null>(null);
+  // The host's ID, once it has been added.
+  const [hostId, setHostId] = useState<number | undefined>(undefined);
+  const signIn = hostId === undefined ? undefined : (signIns.stateOf(hostId) ?? { step: 'checking' });
+  const steps = [...ran, HostSetupSteps.signIn(signIn)];
   const continueRef = useRef<HTMLButtonElement>(null);
   const accessCommand = appKey?.key === undefined ? undefined : AccessCommand.of(appKey.key, code);
   const ready = setup !== null && HostSetupStatus.isReady(steps);
@@ -71,13 +81,14 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
   // The host, as the words around the command name it, before its address is typed too.
   const hostName = address.trim() || 'the host';
 
-  // The host is in once the app can run Claude there.
+  // The host is added once the app can run Claude there.
   useEffect(() => {
-    if (!setup || !reached || added.current === setup.run) return;
-    added.current = setup.run;
+    if (!setup || !reached || hostId !== undefined) return;
     const { address, port } = setup.host;
-    onAdd({ name: address, address, reach: reached.reach, linux: { user: reached.user, port } });
-  }, [setup, reached, onAdd]);
+    const { id } = onAdd({ name: address, address, reach: reached.reach, linux: { user: reached.user, port } });
+    signIns.check(id);
+    setHostId(id);
+  }, [reached]);
 
   useEffect(() => {
     if (ready) continueRef.current?.focus();
@@ -121,6 +132,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
           <SetupChapters
             steps={steps}
             host={setup.host}
+            hostId={hostId}
             accessCommand={accessCommand}
             onRetry={handleRetry}
             onFixWithClaude={onFixWithClaude ? handleFixWithClaude : undefined}
@@ -139,7 +151,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
             </NumberedStep>
             <NumberedStep number={2} title={`Run this on ${hostName}`} last>
               {appKey?.error === undefined ? (
-                <HostCommand command={accessCommand} host={hostName} copyLabel="Copy the command" />
+                <HostCommand command={accessCommand} host={hostName} />
               ) : (
                 <p className="text-small-relaxed text-destructive">{appKey.error}</p>
               )}
@@ -165,9 +177,14 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
               </button>
             </>
           )}
-          {setup && !ready && (
+          {setup && hostId === undefined && (
             <button type="button" onClick={handleStop} className={DIALOG_BUTTONS.secondary}>
               {failed ? 'Back' : 'Stop'}
+            </button>
+          )}
+          {hostId !== undefined && !ready && (
+            <button type="button" onClick={handleContinue} className={DIALOG_BUTTONS.secondary}>
+              Sign in later
             </button>
           )}
           {setup && ready && (

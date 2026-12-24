@@ -2,17 +2,17 @@
 // each has got to, and what a finished one says it achieved. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { LinuxSetupStepId } from '../../../../../../../../../lib/bridge.ts';
 import { HostSetupChapters } from './hostSetupChapters.ts';
-import { HostSetupSteps } from './hostSetupSteps.ts';
+import { HostSetupSteps, type SetupStepId } from './hostSetupSteps.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
 const HOST: LinuxHost = { address: 'build-box', port: 22 };
 
 // Every step, each one that hasn't started unless the test gives it more.
-function steps(fields: Partial<Record<LinuxSetupStepId, Partial<SetupStep>>>): SetupStep[] {
-  return HostSetupSteps.ORDER.map((id) => ({ ...HostSetupSteps.pending(id), elapsed: 0, ...fields[id] }));
+function steps(fields: Partial<Record<SetupStepId, Partial<SetupStep>>>): SetupStep[] {
+  const ids: SetupStepId[] = [...HostSetupSteps.ORDER, 'signin'];
+  return ids.map((id) => ({ ...HostSetupSteps.pending(id), elapsed: 0, ...fields[id] }));
 }
 
 // The chapter of steps named id.
@@ -52,7 +52,7 @@ test('a finished Connect says where it connected, and what runs there', () => {
   const summary = HostSetupChapters.summary(chapter(all, 'connect'), HOST);
 
   // Then
-  assert.deepEqual(summary, { line: 'Connected to build-box · Ubuntu 24.04 · x86-64', alreadyThere: null });
+  assert.deepEqual(summary, { line: 'Connected to build-box · Ubuntu 24.04 · x86-64', under: null });
 });
 
 test('a finished Install names what it installed, and what was already there', () => {
@@ -63,7 +63,7 @@ test('a finished Install names what it installed, and what was already there', (
   const summary = HostSetupChapters.summary(chapter(all, 'install'), HOST);
 
   // Then
-  assert.deepEqual(summary, { line: 'Installed Node.js 24.24.0 and the host server', alreadyThere: 'Claude Code 2.1.353 was already there' });
+  assert.deepEqual(summary, { line: 'Installed Node.js 24.24.0 and the host server', under: 'Claude Code 2.1.353 was already there' });
 });
 
 test('an Install that found everything there says so', () => {
@@ -74,10 +74,21 @@ test('an Install that found everything there says so', () => {
   const summary = HostSetupChapters.summary(chapter(all, 'install'), HOST);
 
   // Then
-  assert.deepEqual(summary, { line: 'Node.js 24.24.0, the host server and Claude Code 2.1.353 were already there', alreadyThere: null });
+  assert.deepEqual(summary, { line: 'Node.js 24.24.0, the host server and Claude Code 2.1.353 were already there', under: null });
 });
 
-test('a finished Finish says that the host server started, and that you signed in to Claude', () => {
+test('a finished Finish says that the host server started, and which account Claude is signed in as', () => {
+  // Given
+  const all = steps({ service: { state: 'done' }, signin: { state: 'done', found: 'you@example.com' } });
+
+  // When
+  const summary = HostSetupChapters.summary(chapter(all, 'finish'), HOST);
+
+  // Then
+  assert.deepEqual(summary, { line: 'Started the host server', under: 'Claude is signed in as you@example.com' });
+});
+
+test('a finished Finish says only that Claude is signed in when Claude names no account, as with an API key', () => {
   // Given
   const all = steps({ service: { state: 'done' }, signin: { state: 'done' } });
 
@@ -85,16 +96,5 @@ test('a finished Finish says that the host server started, and that you signed i
   const summary = HostSetupChapters.summary(chapter(all, 'finish'), HOST);
 
   // Then
-  assert.deepEqual(summary, { line: 'Started the host server and signed in to Claude', alreadyThere: null });
-});
-
-test('a finished Finish says when Claude was already signed in', () => {
-  // Given
-  const all = steps({ service: { state: 'done' }, signin: { state: 'found' } });
-
-  // When
-  const summary = HostSetupChapters.summary(chapter(all, 'finish'), HOST);
-
-  // Then
-  assert.deepEqual(summary, { line: 'Started the host server', alreadyThere: 'Claude was already signed in' });
+  assert.deepEqual(summary, { line: 'Started the host server', under: 'Claude is signed in' });
 });

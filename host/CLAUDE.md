@@ -98,7 +98,7 @@ The scripts in `linux/`:
 - The app sends each as one command: `setup.sh`, which has what they share, then the script's variables, which are the app's own, never text someone typed, and then the script (see `HostFiles` in the app). `/bin/sh` runs it as the user, so keep them to POSIX sh. A checkout on Windows gives them Windows' line endings, which the app takes out as it sends them.
 - The app shows what a script prints as the output of its step. Two kinds of line it reads: `floqix$ <command>`, a command the script ran, and `floqix: <name> <value>`, a value for the app. A script that can't go on says why, and what to do about it, on the last line of its standard error, which the app shows as the reason the step failed.
 - Each can run again: it says `floqix: found`, and changes nothing, when what it installs is there already.
-- Each takes an SSH connection of its own, and some firewalls limit those, such as `ufw limit ssh`, which refuses the sixth within 30 seconds from one machine. The app then waits until the host accepts them again, saying so, but keep them few: a script that waits for something waits on the host, as `service.sh` does for the server to start, rather than have the app connect to ask. One that may wait for long, as `await-sign-in.sh` does, prints as it waits, which fails once the app has gone, so none is left running there.
+- Each takes an SSH connection of its own, and some firewalls limit those, such as `ufw limit ssh`, which refuses the sixth within 30 seconds from one machine. The app then waits until the host accepts them again, saying so, but keep them few: a script that waits for something waits on the host, as `service.sh` does for the server to start, rather than have the app connect to ask.
 - None needs root, so none installs anything with the host's package manager. A tool that's missing, such as curl, stops the setup, which says which one to install.
 
 The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the script checks. It's a release of Node 24, the long-term support version, as nodejs.org's builds of 26, the container's, need `libatomic.so.1`, which Ubuntu and Debian don't install by default. To move to another release, change its version in `nodeRelease.main.ts`, in the app's `add-linux-host-step/lib/linux-setup/`, with the size and SHA-256 of `node-v<version>-linux-x64.tar.gz` and `-arm64.tar.gz`, from `https://nodejs.org/dist/v<version>/` and its `SHASUMS256.txt`.
@@ -130,7 +130,7 @@ docker exec -it -u dev -w /home/dev floqix-linux-host bash
 echo <code> | sudo sh -c "$(cat host.sh)" floqix '<public key>'
 ```
 
-- To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to `dev`'s `~/.profile`: `claude auth status` takes any key.
+- To get past signing in to Claude without an account, add `export ANTHROPIC_API_KEY=x` to `dev`'s `~/.profile` before the setup starts the host server, which reads it once: claude then says that it's signed in, whatever the key.
 - Check a second distribution too, such as Fedora, as its packages and its `sshd` differ. No container can check SELinux, which Fedora enforces on a machine.
 - `docker rm -f floqix-linux-host` removes it, and `docker image rm floqix-linux-host` its image.
 
@@ -207,7 +207,7 @@ Any one of these signs it in without the app, in the container:
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
 - Pass an API key to `docker run` as `-e ANTHROPIC_API_KEY=…`.
 
-On a Linux host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise they run `claude auth login` in a terminal there, which Add a host asks for as its last step, and then waits until `claude auth status` says they have (`linux/sign-in.sh` and `linux/await-sign-in.sh`).
+On a Linux host, Claude runs as the user, so if they've signed in to Claude Code there, there's nothing to do. Otherwise the app signs it in there in the same way, as Add a host's last step or from a chat, or they run `claude auth login` there themselves.
 
 ## Keep in mind
 

@@ -2,10 +2,11 @@ import type { LinuxSetupState, PairingRequest } from '../../../../../../../../..
 import { HostSetupSteps } from './hostSetupSteps.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
-// A Linux host's setup, as Add a host follows it from the moment you press Connect. The main
-// process does all of it by itself (see LinuxSetup), and says where it has got to each time
-// that changes, which this keeps for the page, with how long each step has taken by now. It
-// starts as it's made, and goes on until the host is ready, or it's stopped.
+// A Linux host's setup, as Add a host follows it from the moment you press Connect, up to
+// where the app can run Claude there. The main process does all of it by itself (see
+// LinuxSetup), and says where it has got to each time that changes, which this keeps for the
+// page, with how long each step has taken by now. It starts as it's made, and goes on until
+// it's done, or stopped.
 export class HostSetupRun {
   // How often it looks at how long the step under way has taken, in ms.
   private static readonly TICK_MS = 100;
@@ -60,7 +61,7 @@ export class HostSetupRun {
   private take(state: LinuxSetupState) {
     this.said = state;
     window.clearInterval(this.timer);
-    const underWay = state.steps.some((step) => step.state === 'running' || step.state === 'needs');
+    const underWay = state.steps.some((step) => step.state === 'running');
     this.timer = underWay ? window.setInterval(this.look, HostSetupRun.TICK_MS) : undefined;
     this.look();
   }

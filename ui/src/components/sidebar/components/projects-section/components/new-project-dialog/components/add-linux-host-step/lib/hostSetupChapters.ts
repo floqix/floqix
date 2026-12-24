@@ -1,12 +1,12 @@
-import type { LinuxSetupStepState } from '../../../../../../../../../lib/bridge.ts';
+import type { SetupStepState } from '../../../lib/setupStepStyles.ts';
 import { HostSetupSteps, type SetupChapterId } from './hostSetupSteps.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupChapter } from './interfaces/SetupChapter.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
-// What a finished chapter achieved, in one line, and under it what it found already
-// there rather than installed, or null.
-type ChapterSummary = { line: string; alreadyThere: string | null };
+// What a finished chapter achieved, in one line, and what there's to say under it, such as
+// what it found already there rather than installed, or null.
+type ChapterSummary = { line: string; under: string | null };
 
 // The three chapters a host's setup is told in, as the user picked in a design review:
 // Connect, Install and Finish, each holding its steps (see HostSetupSteps), where each
@@ -58,21 +58,20 @@ export class HostSetupChapters {
     const step = (id: string) => chapter.steps.find((s) => s.id === id);
     if (chapter.id === 'connect') {
       const system = step('system')?.found;
-      return { line: system ? `Connected to ${host.address} · ${system}` : `Connected to ${host.address}`, alreadyThere: null };
+      return { line: system ? `Connected to ${host.address} · ${system}` : `Connected to ${host.address}`, under: null };
     }
     if (chapter.id === 'install') {
       const installed = HostSetupChapters.names(chapter.steps.filter((s) => s.state === 'done'));
       const found = HostSetupChapters.names(chapter.steps.filter((s) => s.state === 'found'));
       const there = found.length ? `${HostSetupChapters.capitalized(HostSetupChapters.listed(found))} ${found.length > 1 ? 'were' : 'was'} already there` : null;
-      return installed.length ? { line: `Installed ${HostSetupChapters.listed(installed)}`, alreadyThere: there } : { line: there ?? '', alreadyThere: null };
+      return installed.length ? { line: `Installed ${HostSetupChapters.listed(installed)}`, under: there } : { line: there ?? '', under: null };
     }
-    return step('signin')?.state === 'found'
-      ? { line: 'Started the host server', alreadyThere: 'Claude was already signed in' }
-      : { line: 'Started the host server and signed in to Claude', alreadyThere: null };
+    const account = step('signin')?.found;
+    return { line: 'Started the host server', under: account ? `Claude is signed in as ${account}` : 'Claude is signed in' };
   }
 
   // A chapter's state, from its steps'.
-  private static stateOf(steps: SetupStep[]): LinuxSetupStepState {
+  private static stateOf(steps: SetupStep[]): SetupStepState {
     const states = steps.map((step) => step.state);
     if (states.includes('failed')) return 'failed';
     if (states.includes('needs')) return 'needs';

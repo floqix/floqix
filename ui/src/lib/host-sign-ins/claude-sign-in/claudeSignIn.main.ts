@@ -48,9 +48,11 @@ export class ClaudeSignIn {
     return this.now;
   }
 
-  // Asks claude there whether it's signed in, unless it's being signed in now.
+  // Asks claude there whether it's signed in, unless it's being signed in now. While the app
+  // can't reach the host, it tries again at once, rather than when it next would by itself.
   check() {
     if (this.busy()) return;
+    this.connection.connect();
     this.tell({ step: 'checking' });
     void this.askClaude();
   }

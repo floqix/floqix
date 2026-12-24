@@ -33,8 +33,6 @@ export class ScriptedHost implements SetupHost {
     claude: ['floqix: installing\nfloqix: version 2.1.353\n'],
     service: ['floqix$ systemctl --user restart floqix.service\n'],
     log: ['The end of the log\n'],
-    'sign-in': ['floqix: signed-in\n'],
-    'await-sign-in': ['floqix: signed-in\n'],
   };
   // The scripts that ran, in order.
   readonly scripts: SetupScript[] = [];

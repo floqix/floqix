@@ -1,4 +1,4 @@
-import type { LinuxSetupStepState } from '../../../../../../../../../../lib/bridge.ts';
+import type { SetupStepState } from '../../../../lib/setupStepStyles.ts';
 import type { SetupChapterId } from '../hostSetupSteps.ts';
 import type { SetupStep } from './SetupStep.ts';
 
@@ -8,7 +8,7 @@ export interface SetupChapter {
   id: SetupChapterId;
   // From its steps: failed, waiting on you or running while one of them is; done once all
   // are; pending before any starts.
-  state: LinuxSetupStepState;
+  state: SetupStepState;
   steps: SetupStep[];
   // The step that's running, waiting on you or failed, or null while none is.
   current: SetupStep | null;

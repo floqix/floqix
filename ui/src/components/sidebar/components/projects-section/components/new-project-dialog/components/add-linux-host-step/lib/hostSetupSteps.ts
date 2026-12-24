@@ -1,9 +1,13 @@
-import type { LinuxSetupStep, LinuxSetupStepId, LinuxSetupStepState } from '../../../../../../../../../lib/bridge.ts';
+import type { LinuxSetupStep, LinuxSetupStepId, SignInState } from '../../../../../../../../../lib/bridge.ts';
+import type { SetupStepState } from '../../../lib/setupStepStyles.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
 // The three chapters a setup is told in (see HostSetupChapters).
 export type SetupChapterId = 'connect' | 'install' | 'finish';
+
+// Its steps: those the main process runs, and signing in to Claude, which comes last.
+export type SetupStepId = LinuxSetupStepId | 'signin';
 
 // A step's line and the line under it, in one state.
 type Words = { title: string; detail: string };
@@ -17,7 +21,7 @@ type StepDefinition = {
   // What it installs or finds, as a summary names it, such as "Node.js 24.24.0"; null for a
   // step a summary doesn't name.
   summaryName: ((step: SetupStep) => string) | null;
-  words: (step: SetupStep, host: LinuxHost) => Partial<Record<LinuxSetupStepState, Words>>;
+  words: (step: SetupStep, host: LinuxHost) => Partial<Record<SetupStepState, Words>>;
 };
 
 // The steps of setting up a Linux host, as the app tells them: their order, the chapter
@@ -28,7 +32,7 @@ export class HostSetupSteps {
   // seconds: by then, a host that can be reached has responded.
   private static readonly WAITING_LONG_S = 5;
 
-  private static readonly STEPS: Record<LinuxSetupStepId, StepDefinition> = {
+  private static readonly STEPS: Record<SetupStepId, StepDefinition> = {
     reach: {
       chapter: 'connect',
       name: 'Connection',
@@ -120,23 +124,29 @@ export class HostSetupSteps {
       words: (step, host) => ({
         pending: { title: 'Sign in to Claude', detail: '' },
         running: { title: 'Checking whether Claude is signed in', detail: '' },
-        needs: {
-          title: `Sign in to Claude on ${host.address}`,
-          detail: `Run this command there as ${step.found}, and follow its sign-in. The setup continues by itself once you're signed in.`,
-        },
-        done: { title: 'Signed in to Claude', detail: '' },
-        found: { title: 'Already signed in to Claude', detail: '' },
-        failed: { title: "Couldn't check whether Claude is signed in", detail: step.problem ?? '' },
+        needs: { title: `Sign in to Claude on ${host.address}`, detail: '' },
+        done: { title: 'Signed in to Claude', detail: step.found === null ? '' : `As ${step.found}` },
       }),
     },
   };
 
-  // Every step, in the order it runs.
-  static readonly ORDER: readonly LinuxSetupStepId[] = ['reach', 'verify', 'system', 'node', 'server', 'claude', 'service', 'signin'];
+  // The steps the main process runs, in the order it runs them.
+  static readonly ORDER: readonly LinuxSetupStepId[] = ['reach', 'verify', 'system', 'node', 'server', 'claude', 'service'];
 
   // The step named id before it starts.
-  static pending(id: LinuxSetupStepId): LinuxSetupStep {
-    return { id, state: 'pending', checking: false, version: null, found: null, problem: null, command: null, progress: null, size: null, started: null, ended: null, output: [] };
+  static pending<Id extends SetupStepId>(id: Id): Omit<LinuxSetupStep, 'id'> & { id: Id } {
+    return { id, state: 'pending', checking: false, version: null, found: null, problem: null, progress: null, size: null, started: null, ended: null, output: [] };
+  }
+
+  // Signing in to Claude there, the last step: where the app's sign-in on the host has got to
+  // (state, see HostSignIns), or undefined until the host has been added, as there's nothing
+  // to sign in on before. It has no time of its own, as it takes as long as the user does.
+  static signIn(state: SignInState | undefined): SetupStep {
+    const step = { ...HostSetupSteps.pending('signin'), elapsed: 0 };
+    if (state === undefined) return step;
+    if (state.step === 'checking') return { ...step, state: 'running' };
+    if (state.step === 'signed-in') return { ...step, state: 'done', found: state.account ?? null };
+    return { ...step, state: 'needs' };
   }
 
   // steps as they are at seconds after the setup started, each with how long it has taken.
@@ -158,12 +168,12 @@ export class HostSetupSteps {
   }
 
   // The chapter a step belongs to.
-  static chapterOf(id: LinuxSetupStepId) {
+  static chapterOf(id: SetupStepId) {
     return HostSetupSteps.STEPS[id].chapter;
   }
 
   // A step's name in a chapter that hasn't started yet, such as "Node.js".
-  static nameOf(id: LinuxSetupStepId) {
+  static nameOf(id: SetupStepId) {
     return HostSetupSteps.STEPS[id].name;
   }
 
@@ -171,6 +181,12 @@ export class HostSetupSteps {
   // 24.24.0", or null for a step a summary doesn't name.
   static summaryName(step: SetupStep) {
     return HostSetupSteps.STEPS[step.id].summaryName?.(step) ?? null;
+  }
+
+  // Whether a step has output to show, what it ran on the host: once it has started, but for
+  // signing in, which goes on in Claude's own pages.
+  static hasOutput(step: SetupStep) {
+    return step.id !== 'signin' && step.state !== 'pending';
   }
 
   // Whether a step asks for the command that authorizes the app to be run on the host, once

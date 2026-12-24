@@ -19,7 +19,7 @@ export class SetupProgress implements ScriptListener {
   private readonly tell: () => void;
   // Whether tell is about to be called.
   private telling = false;
-  private all = HostSetupSteps.ORDER.map(HostSetupSteps.pending);
+  private all: LinuxSetupStep[] = HostSetupSteps.ORDER.map(HostSetupSteps.pending);
   // The step under way, or the last that was.
   private current: LinuxSetupStepId = HostSetupSteps.ORDER[0];
 
@@ -69,14 +69,9 @@ export class SetupProgress implements ScriptListener {
     this.set({ ...this.step(), problem: null });
   }
 
-  // The step under way waits on the user, for them to run command on the host.
-  needs(command: string) {
-    this.set({ ...this.step(), state: 'needs', command });
-  }
-
   // The step under way has ended: done, or found already there.
   end(state: 'done' | 'found') {
-    this.set({ ...this.step(), state, checking: false, problem: null, command: null, progress: null, ended: this.now() });
+    this.set({ ...this.step(), state, checking: false, problem: null, progress: null, ended: this.now() });
   }
 
   // The step under way can't go on, because of problem, which its output ends with as an
@@ -84,7 +79,7 @@ export class SetupProgress implements ScriptListener {
   fail(problem: string) {
     const step = this.step();
     const said = step.output.at(-1)?.text === problem ? step.output.slice(0, -1) : step.output;
-    this.set({ ...step, state: 'failed', problem, command: null, progress: null, ended: this.now(), output: [...said, { kind: 'error', text: problem }] });
+    this.set({ ...step, state: 'failed', problem, progress: null, ended: this.now(), output: [...said, { kind: 'error', text: problem }] });
   }
 
   onLine(line: LinuxSetupOutputLine) {

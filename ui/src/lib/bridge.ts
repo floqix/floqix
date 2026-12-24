@@ -303,12 +303,12 @@ export type RemoteSetupState =
 // The steps of setting up a Linux host, in the order they run (see LinuxSetup in
 // add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
 // command ran on it; checking its operating system; installing Node.js, the host server and
-// Claude Code; starting the host server as a service; and signing in to Claude.
-export type LinuxSetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'service' | 'signin';
+// Claude Code; and starting the host server as a service.
+export type LinuxSetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'service';
 
 // Where such a step has got to: not started; under way; done, or found already there, which
-// needed nothing done; waiting on the user; or stopped on a problem.
-export type LinuxSetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'failed';
+// needed nothing done; or stopped on a problem.
+export type LinuxSetupStepState = 'pending' | 'running' | 'done' | 'found' | 'failed';
 
 export type { LinuxSetupOutputLine } from './interfaces/LinuxSetupOutputLine.ts';
 export type { LinuxSetupStep } from './interfaces/LinuxSetupStep.ts';

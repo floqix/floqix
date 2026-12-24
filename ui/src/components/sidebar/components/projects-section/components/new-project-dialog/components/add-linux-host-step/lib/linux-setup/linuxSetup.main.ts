@@ -10,10 +10,8 @@
 // - system, node, server and claude: the host's operating system can run Claude Code, and it
 //   gets a Node.js of the app's own, the host server, and Claude Code, unless the user has it;
 // - service: the user's systemd runs the host server, now and at each boot, and the app
-//   connects to it, so the page can add the host;
-// - signin: Claude is signed in there, which only the user can do (see "Signing Claude in"
-//   in host/CLAUDE.md, at the repository's root), so it asks them to, and waits until they
-//   have.
+//   connects to it, so the page can add the host, and sign Claude in there (see ClaudeSignIn
+//   in claudeSignIn.main.ts).
 // Everything it runs there, it runs through host, with the scripts in the host folder (see
 // HostFiles). A step that fails says why and stops the setup, until you try it again. Some
 // firewalls limit how many connections one machine makes, so a step makes as few as it can,
@@ -35,12 +33,10 @@ import { SetupProgress } from './setupProgress.main.ts';
 type StepEnd = 'done' | 'found';
 
 export class LinuxSetup {
-  // How long it waits before it tries the host's port again, asks again whether the host
-  // server has started, and goes back to waiting for the sign-in once it has lost the
-  // connection, in ms.
+  // How long it waits before it tries the host's port again, and asks again whether the host
+  // server has started, in ms.
   private static readonly PROBE_MS = 2000;
   private static readonly SERVER_MS = 1000;
-  private static readonly SIGN_IN_MS = 5000;
 
   // How long it waits once the host accepts no more connections, in ms: ufw's limit, the
   // most common, refuses the sixth within 30 seconds, and ends once none has come for that
@@ -138,8 +134,6 @@ export class LinuxSetup {
         return this.installClaude();
       case 'service':
         return this.startServer();
-      case 'signin':
-        return this.signIn();
     }
   }
 
@@ -218,29 +212,6 @@ export class LinuxSetup {
       }
       await this.wait(LinuxSetup.SERVER_MS);
     }
-  }
-
-  // Checks whether Claude is signed in there, and when it isn't, asks the user to sign in,
-  // as the user it runs as there, and waits until they have.
-  private async signIn(): Promise<StepEnd> {
-    const output = await this.runScript(this.files.script('sign-in'));
-    if (output.told('signed-in') !== undefined) return 'found';
-    this.progress.say({ found: this.user });
-    this.progress.needs(`${output.told('local-bin') === undefined ? '' : '~/.local/bin/'}claude auth login`);
-    while (!(await this.hasSignedIn())) await this.wait(LinuxSetup.SIGN_IN_MS);
-    return 'done';
-  }
-
-  // Waits, on the host, until Claude is signed in there, and resolves with whether it is: a
-  // lost connection says nothing of that.
-  private async hasSignedIn() {
-    const output = new ScriptOutput();
-    try {
-      await this.connecting(() => this.host.run(this.files.script('await-sign-in'), output, this.stopping.signal));
-    } catch {
-      return false;
-    }
-    return output.told('signed-in') !== undefined;
   }
 
   // Runs script on the host, showing what it prints as the step's output, and resolves with

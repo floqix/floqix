@@ -2,15 +2,15 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { LinuxSetupStepId } from '../../../../../../../../../lib/bridge.ts';
-import { HostSetupSteps } from './hostSetupSteps.ts';
+import type { SignInState } from '../../../../../../../../../lib/bridge.ts';
+import { HostSetupSteps, type SetupStepId } from './hostSetupSteps.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
 const HOST: LinuxHost = { address: 'build-box', port: 22 };
 
 // A step that hasn't started, but for what the test gives it.
-function step(id: LinuxSetupStepId, fields: Partial<SetupStep>): SetupStep {
+function step(id: SetupStepId, fields: Partial<SetupStep>): SetupStep {
   return { ...HostSetupSteps.pending(id), elapsed: 0, ...fields };
 }
 
@@ -81,15 +81,46 @@ test('a step that something keeps from going on says what, in place of what it d
   assert.deepEqual(details, ['As a systemd service', problem]);
 });
 
-test('signing in to Claude says which user on the host to do it as', () => {
+test("signing in to Claude starts once the host has been added, and waits on you until Claude is signed in there", () => {
   // Given
-  const signIn = step('signin', { state: 'needs', found: 'dev', command: 'claude auth login' });
+  const signIns: (SignInState | undefined)[] = [
+    undefined,
+    { step: 'checking' },
+    { step: 'signed-out' },
+    { step: 'opening' },
+    { step: 'browser' },
+    { step: 'code' },
+    { step: 'finishing' },
+    { step: 'signed-in' },
+  ];
 
   // When
-  const detail = HostSetupSteps.detail(signIn, HOST);
+  const states = signIns.map((signIn) => HostSetupSteps.signIn(signIn).state);
 
   // Then
-  assert.equal(detail, "Run this command there as dev, and follow its sign-in. The setup continues by itself once you're signed in.");
+  assert.deepEqual(states, ['pending', 'running', 'needs', 'needs', 'needs', 'needs', 'needs', 'done']);
+});
+
+test('once Claude is signed in, its step says which account as, when Claude names one', () => {
+  // Given
+  const signIns: SignInState[] = [{ step: 'signed-in', account: 'you@example.com' }, { step: 'signed-in' }];
+
+  // When
+  const details = signIns.map((signIn) => HostSetupSteps.detail(HostSetupSteps.signIn(signIn), HOST));
+
+  // Then
+  assert.deepEqual(details, ['As you@example.com', '']);
+});
+
+test('a step has what it ran on the host to show once it has started, but for signing in to Claude', () => {
+  // Given
+  const steps = [step('node', {}), step('node', { state: 'running' }), step('node', { state: 'done' }), HostSetupSteps.signIn({ step: 'signed-out' })];
+
+  // When
+  const have = steps.map(HostSetupSteps.hasOutput);
+
+  // Then
+  assert.deepEqual(have, [false, true, true, false]);
 });
 
 test("the command that authorizes the app is shown again while the host keeps the app waiting, and when it couldn't be verified", () => {

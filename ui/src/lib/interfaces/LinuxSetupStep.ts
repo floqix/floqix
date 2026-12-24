@@ -13,18 +13,16 @@ export interface LinuxSetupStep {
   // The version it installed or found, such as Node.js's, or null until it knows.
   version: string | null;
   // What it found on the host, in a few words, such as its operating system and
-  // architecture, "Ubuntu 24.04 · x86-64", or the user to sign in to Claude as there.
+  // architecture, "Ubuntu 24.04 · x86-64".
   found: string | null;
   // Why it failed, in a sentence or two, once it has, or what it waits for, while it does.
   problem: string | null;
-  // The command it asks the user to run on the host, while it waits on them.
-  command: string | null;
   // How much of its download has come, from 0 to 1, while one does, and how much there is
   // in all, in bytes.
   progress: number | null;
   size: number | null;
   // When it started and when it ended, in seconds after the setup did, or null before it
-  // has. One that waits on the user hasn't ended.
+  // has.
   started: number | null;
   ended: number | null;
   output: LinuxSetupOutputLine[];

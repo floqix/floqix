@@ -12,7 +12,7 @@ import path from 'node:path';
 import type { SetupScript } from './interfaces/SetupScript.main.ts';
 
 // The scripts, by the names of their files in linux/, without .sh.
-export type ScriptName = 'pairing' | 'system' | 'node' | 'server' | 'claude' | 'service' | 'log' | 'sign-in' | 'await-sign-in';
+export type ScriptName = 'pairing' | 'system' | 'node' | 'server' | 'claude' | 'service' | 'log';
 
 export class HostFiles {
   // The script that every other one starts with.

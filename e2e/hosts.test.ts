@@ -6,7 +6,7 @@
 // signs Claude in; the project in it that New project goes on to; a chat in a container,
 // which signs Claude in when it isn't; a project in a container the app can't reach, in the
 // sidebar and in its chat; and Add a host, from the SSH host tile, which sets a Linux host
-// up and goes on to a project there (see
+// up, signs Claude in there and goes on to a project there (see
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
@@ -47,6 +47,9 @@ const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead'
 // Add a host's button once build-box is ready, which goes on to a project there. The host's
 // row in the sidebar, under the dialog, says the same.
 const LINUX_HOST_READY = { selector: '[role="dialog"] button', name: 'New project on build-box' };
+
+// How long each part of Add a host's setup took, which changes from one run to the next.
+const SETUP_TIME = { selector: '[role="dialog"] section .tabular-nums' };
 
 // What New project says of a project in the container on the local machine.
 const LOCAL_PROJECT = 'Its sessions run in the container on localhost, in /workspace.';
@@ -110,8 +113,8 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
 }
 
 // Sets up the mock Linux host build-box from New project's Add a host, in app, with
-// Containers and hosts turned on, up to where it's ready. The mock is a new host, whose
-// setup takes about 14 seconds.
+// Containers and hosts turned on, up to where it waits for Claude to be signed in there. The
+// mock is a new host, whose setup takes about 10 seconds.
 async function setUpLinuxHost(app: App) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
@@ -119,7 +122,7 @@ async function setUpLinuxHost(app: App) {
   await app.click(ADDRESS_FIELD);
   await app.type('build-box');
   await app.click({ selector: 'button', name: 'Connect' });
-  await app.find(LINUX_HOST_READY);
+  await app.find(SIGN_IN_BUTTON);
 }
 
 // Creates a project, Site, in the container that app's New project has just added.
@@ -428,7 +431,7 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
   Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [COMMAND] }) });
 });
 
-test('Add a host sets the Linux host up, and says what each part of the setup achieved', { timeout: TIMEOUT }, async (t) => {
+test('Add a host sets the Linux host up by itself, and goes on to signing Claude in there', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
 
@@ -436,14 +439,27 @@ test('Add a host sets the Linux host up, and says what each part of the setup ac
   await setUpLinuxHost(app);
 
   // Then
-  // How long each chapter took changes from one run to the next.
-  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [{ selector: '[role="dialog"] section .tabular-nums' }] }) });
+  Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [SETUP_TIME] }) });
+});
+
+test("Add a host says what each part of the setup achieved, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await setUpLinuxHost(app);
+
+  // When
+  await app.click(SIGN_IN_BUTTON);
+  await app.find(LINUX_HOST_READY);
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [SETUP_TIME] }) });
 });
 
 test("a host that Add a host has set up goes on to a project there, which asks for its folder's absolute path", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
   await setUpLinuxHost(app);
+  await app.click(SIGN_IN_BUTTON);
 
   // When
   await app.click(LINUX_HOST_READY);
@@ -473,7 +489,7 @@ test('Add a host, given a host the app has already, sets it up and keeps its pro
 
   // When
   await setUpLinuxHost(app);
-  await app.click(LINUX_HOST_READY);
+  await app.click({ selector: 'button', name: 'Sign in later' });
   await app.click({ selector: '[role="dialog"] button', name: 'Cancel' });
   await app.waitUntilGone({ selector: '[role="dialog"]' });
 
