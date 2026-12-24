@@ -41,7 +41,7 @@ export function LocalSetupSteps({ onBack, onAdd, onContinue }: LocalSetupStepsPr
               <StepLine state={step.state} title={step.title} detail={step.detail}>
                 {step.progress !== undefined && (
                   <div className="pb-1">
-                    <MeterBar thin parts={[{ value: step.progress, tone: 'passive' }]} total={1} />
+                    <MeterBar size="small" parts={[{ value: step.progress, tone: 'passive' }]} total={1} />
                   </div>
                 )}
                 {step.state === 'needs' && <p className="text-small-relaxed text-muted-foreground [overflow-wrap:anywhere]">{step.fix}</p>}

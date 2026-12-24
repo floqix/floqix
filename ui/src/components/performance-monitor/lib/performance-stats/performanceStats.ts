@@ -219,28 +219,13 @@ export class PerformanceStats {
     return features.length ? features : null;
   }
 
-  // ---- How figures are written ----
+  // ---- How times and counts are written: FigureFormat writes sizes and shares ----
 
   // A time in ms: '<1 ms', '12 ms', '1.2 s'.
   static formatMs(ms: number) {
     if (ms < 1) return '<1 ms';
     if (ms < 1_000) return `${Math.round(ms)} ms`;
     return `${(ms / 1_000).toFixed(1)} s`;
-  }
-
-  // A size in bytes, in the largest unit it fills: '512 KB', '120 MB', '1.2 GB'.
-  static formatBytes(bytes: number) {
-    const units = ['bytes', 'KB', 'MB', 'GB', 'TB'];
-    const unit = Math.max(0, units.findLastIndex((_, power) => bytes >= 1_024 ** power));
-    const value = bytes / 1_024 ** unit;
-    const digits = unit >= 3 && value < 10 ? 1 : 0;
-    return `${value.toFixed(digits)} ${units[unit]}`;
-  }
-
-  // A share in percent: '0%', '<1%', '12%'.
-  static formatPercent(percent: number) {
-    if (percent > 0 && percent < 1) return '<1%';
-    return `${Math.round(percent)}%`;
   }
 
   // A count with its thousands marked: '12,345'.

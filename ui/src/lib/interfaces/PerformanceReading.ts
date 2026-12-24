@@ -7,8 +7,7 @@ import type { ChannelTraffic } from './ChannelTraffic.ts';
 // Date.now() time):
 // - processes: each of the app's processes; page is the ID of the page's own process.
 // - claude: each claude the app started, with everything still running under it, or null
-//   when that couldn't be measured: on the reading that first finds a claude running, and
-//   where the computer's processes couldn't be read.
+//   when the computer's processes couldn't be read.
 // - main: the main process, which runs Node: how late its event loop ran (delay, null
 //   on the first reading, which starts measuring), and its memory in bytes (Node's
 //   heap used and set aside, and all it holds, rss).

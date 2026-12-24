@@ -335,6 +335,12 @@ export class MockClaudeCli extends ClaudeCli {
     this.next();
   }
 
+  // It runs in the app's main process, so the CPU and memory usage of a session with it is
+  // the app's own.
+  pid() {
+    return process.pid;
+  }
+
   // The session it works in: the one --resume names, which claude goes on in, unless
   // --fork-session has it start a new one, as it does for a new conversation.
   private static sessionOf(args: string[]) {

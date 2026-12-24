@@ -150,7 +150,8 @@
   --color-accent: oklch(0.945 0 0);
 
   /* Near-black, the fill of the one main action: the send button, and a popup's
-     main button, such as Create project. */
+     main button, such as Create project. Also the app's part of the Performance page's
+     CPU graph, and a session's part of the bars in its side panel's Performance tab. */
   --color-primary: oklch(0.24 0 0);
 
   /* A text field's fill in a popup, 2% of black, and a search field's and a
@@ -417,8 +418,8 @@
   /* ---- Meters and graphs ---- */
 
   /* The track under a meter's bar, and the lines across a graph, 6% of near-black:
-     the bars and graphs of the Performance page, and the bars of Settings' Usage tab.
-     Also a switch's track while it's off.
+     the bars and graphs of the Performance page, and the bars of Settings' Usage tab
+     and of the side panel's Performance tab. Also a switch's track while it's off.
      In this repo: src/components/common/MeterBar.tsx,
      src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
      and src/components/common/Switch.tsx. */

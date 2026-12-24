@@ -4,7 +4,7 @@ import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePan
 import type { Host, ReportedArtifact } from '@/lib/bridge';
 import type { ChatUiState } from '@/lib/interfaces/ChatUiState';
 import { ArtifactList } from './components/artifact-list/ArtifactList';
-import { ChatPerformance } from './components/ChatPerformance';
+import { ChatPerformance } from './components/chat-performance/ChatPerformance';
 import { SidePanelTabs } from './components/SidePanelTabs';
 import { SidePanelToggle } from './components/SidePanelToggle';
 
@@ -28,16 +28,16 @@ const VIEW =
 // review: Artifacts, what Claude made in the chat, its artifacts (artifacts; see
 // ArtifactList), with where the chat works, its folder (cwd), and the host it runs on, if
 // any (host), for what git says of its commits and for its previews' files; and
-// Performance, how the chat's session is doing, empty for now (see ChatPerformance). The
-// tabs are icons in the panel's top right corner, beside its button (see SidePanelTabs),
-// and the open one (tab) names itself in the panel's title; a tab picked goes to
-// onTabChange. The button that opens and closes the panel (SidePanelToggle) sits in the
-// chat's top right corner, 8px in. While open (open), the panel takes its room from the
-// chat rather than covering it, so the chat's column stays where it is unless the panel
-// reaches into it (see centre-column); it slides in from the right edge as it opens and
-// back out as it closes, and its left edge resizes it (see ResizablePanel). A click on the
-// button hands over to onToggle. The parent it sits in is a relative row, with the chat
-// before it, that clips what slides past it.
+// Performance, the CPU and memory usage of the chat's session, whose ID is tabId, measured
+// only while it shows (see ChatPerformance). The tabs are icons in the panel's top right
+// corner, beside its button (see SidePanelTabs), and the open one (tab) names itself in the
+// panel's title; a tab picked goes to onTabChange. The button that opens and closes the
+// panel (SidePanelToggle) sits in the chat's top right corner, 8px in. While open (open),
+// the panel takes its room from the chat rather than covering it, so the chat's column
+// stays where it is unless the panel reaches into it (see centre-column); it slides in
+// from the right edge as it opens and back out as it closes, and its left edge resizes it
+// (see ResizablePanel). A click on the button hands over to onToggle. The parent it sits
+// in is a relative row, with the chat before it, that clips what slides past it.
 //
 // A preview opens in the Artifacts tab, in the list's place, as the user picked from a
 // design review, and the panel widens for it, leaving the chat a column beside it, and
@@ -49,6 +49,7 @@ const VIEW =
 // Its look: in the panel's colour, with a hairline at its left; the tabs 8px from its top,
 // as the button is, and 12px before it.
 interface ChatSidePanelProps {
+  tabId: number;
   open: boolean;
   active: boolean;
   tab: ChatUiState['sidePanelTab'];
@@ -59,7 +60,7 @@ interface ChatSidePanelProps {
   onTabChange: (tab: ChatUiState['sidePanelTab']) => void;
 }
 
-export function ChatSidePanel({ open, active, tab, artifacts, cwd, host, onToggle, onTabChange }: ChatSidePanelProps) {
+export function ChatSidePanel({ tabId, open, active, tab, artifacts, cwd, host, onToggle, onTabChange }: ChatSidePanelProps) {
   // The key of the preview open in the panel (see ChatArtifacts.keyOf), or undefined while
   // it shows the list.
   const [previewing, setPreviewing] = useState<string>();
@@ -88,8 +89,8 @@ export function ChatSidePanel({ open, active, tab, artifacts, cwd, host, onToggl
                 onPreview={setPreviewing}
               />
             </Tabs.Content>
-            <Tabs.Content value="performance" forceMount inert={tab !== 'performance'} className={VIEW}>
-              <ChatPerformance />
+            <Tabs.Content value="performance" forceMount inert={onArtifacts} className={VIEW}>
+              <ChatPerformance tabId={tabId} host={host} shown={open && active && !onArtifacts} />
             </Tabs.Content>
           </Tabs.Root>
         </aside>

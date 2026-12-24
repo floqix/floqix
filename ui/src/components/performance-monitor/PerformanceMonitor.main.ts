@@ -4,11 +4,12 @@
 // for it, every two seconds while it's open (see PerformanceReading in src/lib/bridge.ts).
 // What has passed between the page and the main process is counted in bridge.main.ts,
 // and how busy the app and the computer are is measured over time, only while the page
-// reads it, by BusyMeasures (see lib/busy-measures/busyMeasures.main.ts).
+// reads it, by BusyMeasures (see src/lib/busy-measures/busyMeasures.main.ts).
 import os from 'node:os';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { BusyMeasures } from './lib/busy-measures/busyMeasures.main.ts';
+import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
+import { ClaudeCommand } from '../claude-input/claudeCommand.main.ts';
 
 // Command-line switches that cost the app speed, when it was started with them: copying
 // the page's console to the terminal (enable-logging), a port that a debugger, or a
@@ -18,13 +19,13 @@ const COSTLY_SWITCHES = ['enable-logging', 'remote-debugging-port', 'inspect', '
 Bridge.handle('performance:traffic', () => Bridge.traffic());
 
 Bridge.handle('performance:read', async (event) => {
-  await BusyMeasures.keepMeasuring();
+  await BusyMeasures.keepMeasuring(ClaudeCommand.running());
   const page = event.sender;
   const memory = process.memoryUsage();
   return {
     at: Date.now(),
     processes: BusyMeasures.processes(),
-    claude: await BusyMeasures.claudeProcesses(),
+    claude: await BusyMeasures.claudeProcesses(ClaudeCommand.running()),
     page: page.getOSProcessId(),
     main: { delay: BusyMeasures.eventLoopDelay(), heapUsed: memory.heapUsed, heapTotal: memory.heapTotal, rss: memory.rss },
     traffic: Bridge.traffic(),

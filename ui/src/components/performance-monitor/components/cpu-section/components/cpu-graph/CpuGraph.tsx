@@ -1,4 +1,4 @@
-import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
+import { FigureFormat } from '@/lib/figureFormat';
 import { GraphLine } from './lib/graphLine';
 
 // The colours of a graph's line and the area under it, by whose CPU it shows (tone):
@@ -37,7 +37,7 @@ export function CpuGraph({ title, value, values, slots, tone }: CpuGraphProps) {
       <div className="flex flex-col gap-3 px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="min-w-0 truncate text-small font-medium text-muted-foreground">{title}</h3>
-          <span className="shrink-0 text-subtitle font-medium tabular-nums text-foreground">{PerformanceStats.formatPercent(value)}</span>
+          <span className="shrink-0 text-subtitle font-medium tabular-nums text-foreground">{FigureFormat.percent(value)}</span>
         </div>
         <div className="relative">
           <svg
@@ -53,7 +53,7 @@ export function CpuGraph({ title, value, values, slots, tone }: CpuGraphProps) {
             {path && <path d={path} strokeWidth={1.5} vectorEffect="non-scaling-stroke" className={`fill-none ${line}`} />}
           </svg>
           <span aria-hidden="true" className="absolute top-0 left-0 -translate-y-1/2 bg-card pr-1.5 text-micro tabular-nums text-passive">
-            {PerformanceStats.formatPercent(graph.ceiling)}
+            {FigureFormat.percent(graph.ceiling)}
           </span>
         </div>
       </div>

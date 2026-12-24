@@ -5,7 +5,7 @@
 // time, each after the one before has its answer. Answer is what each answer holds, as
 // the program says.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { JsonLines } from '../../../../../../lib/jsonLines.main.ts';
+import { JsonLines } from '../../../jsonLines.main.ts';
 
 export class AnsweringProcess<Answer> {
   // How long the program may take to answer before it's taken to have hung, in ms.

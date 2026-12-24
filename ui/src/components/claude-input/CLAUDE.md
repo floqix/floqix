@@ -52,6 +52,7 @@ Started with `--mock-claude`, every chat works with a stand-in for claude that c
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. A line of its own, `{ "type": "exit", "code": 1 }`, has it exit there with that code, as claude does when it fails. The file also holds what each command in the background printed, for the app to read as it runs.
+- It runs in the app's own main process, so the side panel's Performance tab shows the app's own CPU and memory usage as the session's.
 - Only the chat's claude stands in, with the MCP servers the Skills page lists, which are the stand-in's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
 
 ## Sessions on a host
