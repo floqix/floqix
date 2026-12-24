@@ -110,6 +110,8 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | --- | --- | --- |
 | folder | directory | What the app shows. A directory only in "working directory". |
 | absolute path, relative path | whole path, full path | A path from the root, and one from another folder. |
+| image, thumbnail | picture | What you paste or attach, and a small view of one, or of a page. |
+| corrupted, intact | damaged, whole | A file whose contents no longer match its checksum, and one whose contents do. |
 | URL, absolute URL | web address, full address | What a link opens, and one with its scheme and hostname. The link is what you click. |
 | Git, `git` | | The tool, in what people read: "Forking needs a Git repository". The command is `git`, so the notes and comments, where the app asks it things, say git. |
 | commit hash, abbreviated hash | commit number, a hash cut short | What names a commit, in full or as `git log --oneline` prints it. |
@@ -137,6 +139,9 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | default width | starting width | How wide a panel is until you resize it. |
 | sidebar, side panel, tab, title bar | | A tab is one of a row that switches what a panel shows. |
 | switch, checkbox, radio button, text field, placeholder | | |
+| thumb | knob | The part of a switch, a slider or a scrollbar that moves. |
+| typeahead | type-to-find | Letters that move to the item they start, in a menu or a list. |
+| decorative | only a picture | An icon or a bar that adds nothing to the text beside it, so screen readers skip it. |
 | indeterminate | partly checked | A checkbox that stands for several, of which only some are checked. |
 | infinite animation, iteration | one that goes round, lap | An animation that repeats until it's stopped, such as a spinner, and each time it runs. |
 | syntax highlighting | coloured code | What a code block has. |

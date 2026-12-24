@@ -36,6 +36,7 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 ## Files and Git
 
 - **Absolute path.** Node tells one from a relative path with `path.isAbsolute()` ([Path](https://nodejs.org/api/path.html)).
+- **Corrupted.** SQLite's `SQLITE_CORRUPT` "indicates that the database file has been corrupted" ([Result codes](https://www.sqlite.org/rescode.html)).
 - **Hash.** "In Git's context, synonym for object name" ([Git's glossary](https://git-scm.com/docs/gitglossary)). GitHub calls a commit's an ID, or SHA.
 - **Abbreviated hash.** To Git, `%H` is the "commit hash" and `%h` the "abbreviated commit hash" ([Pretty formats](https://git-scm.com/docs/pretty-formats)).
 - **Remote-tracking branch, contains.** "A ref that is used to follow changes from another repository" ([Git's glossary](https://git-scm.com/docs/gitglossary)), and `git branch --contains` lists "branches which contain <commit>" ([git-branch](https://git-scm.com/docs/git-branch)).
@@ -50,6 +51,8 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 - **Banner.** "Banner is used to highlight important information" ([Primer's components](https://primer.style/product/components/)).
 - **Hit target.** To WCAG, a target is the "region of the display that will accept a pointer action" ([Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). A target is also what a link opens, so say "hit target", as [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) does.
 - **Switch.** "A switch is an input widget that allows users to choose one of two values: on or off" ([ARIA's patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)).
+- **Thumb, typeahead.** Radix's Switch has "The thumb that is used to visually indicate whether the switch is on or off" ([Switch](https://www.radix-ui.com/primitives/docs/components/switch)), and its menus have "Typeahead support" ([Dropdown Menu](https://www.radix-ui.com/primitives/docs/components/dropdown-menu)).
+- **Decorative.** "Decorative images don't add information to the content of a page" ([Decorative images](https://www.w3.org/WAI/tutorials/images/decorative/)).
 - **Flag.** "Customize Claude Code's behavior with these command-line flags" ([CLI reference](https://code.claude.com/docs/en/cli-reference)). Electron alone says switches: "Command line switches supported by Electron" ([Command line switches](https://www.electronjs.org/docs/latest/api/command-line-switches)).
 - **Position.** dnd kit tells screen readers that an "Item was moved to position 2 of 5", and says to "use positions rather than indices" there ([Accessibility](https://dndkit.com/guides/accessibility)).
 - **Truncated.** Tailwind's `truncate` is "to prevent text from wrapping and truncate overflowing text with an ellipsis (…)" ([text-overflow](https://tailwindcss.com/docs/text-overflow)).
