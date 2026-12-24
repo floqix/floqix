@@ -73,11 +73,11 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
   const own = (id: UniqueIdentifier) => id as Id;
   const position = (id: UniqueIdentifier) => `${ids.indexOf(own(id)) + 1} of ${ids.length}`;
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${nameOf(own(active.id))}, in place ${position(active.id)}.`,
-    onDragOver: ({ active, over }) => (over ? `${nameOf(own(active.id))} is in place ${position(over.id)}.` : undefined),
+    onDragStart: ({ active }) => `Picked up ${nameOf(own(active.id))}, in position ${position(active.id)}.`,
+    onDragOver: ({ active, over }) => (over ? `${nameOf(own(active.id))} is in position ${position(over.id)}.` : undefined),
     onDragEnd: ({ active, over }) =>
-      over ? `${nameOf(own(active.id))} dropped in place ${position(over.id)}.` : `${nameOf(own(active.id))} dropped where it was.`,
-    onDragCancel: ({ active }) => `${nameOf(own(active.id))} put back in place ${position(active.id)}.`,
+      over ? `${nameOf(own(active.id))} dropped in position ${position(over.id)}.` : `${nameOf(own(active.id))} dropped where it was.`,
+    onDragCancel: ({ active }) => `${nameOf(own(active.id))} returned to position ${position(active.id)}.`,
   };
 
   function handleDragStart() {

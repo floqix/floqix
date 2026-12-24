@@ -24,8 +24,8 @@ class GitError extends Error {
 
 export class Worktrees {
   // What the page is told when a fork can't have a worktree.
-  private static readonly NOT_A_REPOSITORY = 'Forking needs a git repository.';
-  private static readonly NO_GIT = "Forking needs git, which the app couldn't find.";
+  private static readonly NOT_A_REPOSITORY = 'Forking needs a Git repository.';
+  private static readonly NO_GIT = "Forking needs Git, which the app couldn't find.";
 
   // Who the commit of a fork's files is by (see filesCommit): no one's own, as it's only
   // how the files get to the fork, and no branch keeps it.
@@ -240,7 +240,7 @@ export class Worktrees {
       const forked = path.resolve(folder, prefix);
       if (!fs.existsSync(forked)) {
         await Worktrees.remove(folder);
-        return { error: "Forking needs the session's folder to be one that git keeps, not one it ignores." };
+        return { error: "Forking needs the session's folder to be one that Git tracks, not one it ignores." };
       }
       return { folder: forked, from: source };
     } catch (error) {

@@ -91,7 +91,7 @@ export class SpeechProcess {
 
   // Tells those still waiting that there's no transcription for them.
   private refuse() {
-    for (const answer of this.waiting) answer.resolve({ error: 'The speech process ended.' });
+    for (const answer of this.waiting) answer.resolve({ error: 'The speech process exited.' });
     this.waiting = [];
   }
 }

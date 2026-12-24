@@ -72,7 +72,7 @@ export class McpServers {
     }
     if (answer.kind === 'failed') return { problem: `Claude Code couldn't start: ${answer.error.message}` };
     const said = answer.stderr.trim();
-    return { problem: `Claude Code ended before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(answer.code)}.`}` };
+    return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(answer.code)}.`}` };
   }
 
   // The servers claude reported (report), each as the page lists it, by name; a report

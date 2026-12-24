@@ -42,8 +42,8 @@ test("claude's answer says why no file can change", () => {
   // Then
   assert.deepEqual(rewinds, [
     { error: 'No file checkpoint found for this message.' },
-    { error: "Claude couldn't put the files back." },
-    { error: "Claude couldn't put the files back." },
+    { error: "Claude couldn't restore the files." },
+    { error: "Claude couldn't restore the files." },
   ]);
 });
 

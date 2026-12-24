@@ -303,7 +303,7 @@ test("a folder that isn't in a git repository can't be forked", { skip: !HAS_GIT
   const made = await Worktrees.make(plain);
 
   // Then
-  assert.deepEqual(made, { error: 'Forking needs a git repository.' });
+  assert.deepEqual(made, { error: 'Forking needs a Git repository.' });
 });
 
 test("a folder that's gone can't be forked", { skip: !HAS_GIT }, async (t) => {

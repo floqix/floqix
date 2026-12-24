@@ -452,7 +452,7 @@ export class TabClaude {
   // resolves with it, or with why claude couldn't say, such as when it has ended. claude
   // reads it without asking the model.
   taskOutput(taskId: string): Promise<TaskOutput> {
-    if (this.ending) return Promise.resolve({ error: 'The claude that ran the command has ended.' });
+    if (this.ending) return Promise.resolve({ error: 'The claude that ran the command has exited.' });
     return new Promise((resolve) => {
       this.requests.ask('output', { subtype: 'get_task_output', task_id: taskId }, (response) => resolve(CommandOutput.of(response)));
     });
@@ -584,7 +584,7 @@ export class TabClaude {
     // the rest, such as when it exits at once, printing nothing.
     this.cli.on('close', (code, signal) => {
       for (const message of this.printed.end()) this.read(message);
-      const how = code === null ? `was ended by ${signal}` : `exited with code ${code}`;
+      const how = code === null ? `was terminated by ${signal}` : `exited with code ${code}`;
       const said = this.stderr.trim();
       this.gone(said || `claude ${how} without replying.`, said || `claude ${how}.`);
       this.whenClosed.resolve();

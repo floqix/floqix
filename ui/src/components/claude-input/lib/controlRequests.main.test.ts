@@ -81,5 +81,5 @@ test('once claude has ended, what waits on an answer gets an error', () => {
   requests.end();
 
   // Then
-  assert.deepEqual(answers, [{ subtype: 'error', error: 'claude ended.' }]);
+  assert.deepEqual(answers, [{ subtype: 'error', error: 'claude exited.' }]);
 });

@@ -292,7 +292,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
 Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to read." };
   const claude = TabClaude.of(tabId);
-  if (!claude) return { error: 'The claude that ran the command has ended.' };
+  if (!claude) return { error: 'The claude that ran the command has exited.' };
   return claude.taskOutput(taskId);
 });
 
@@ -303,7 +303,7 @@ Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
 Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
-  if (!claude) return { error: 'The claude that ran the command has ended.' };
+  if (!claude) return { error: 'The claude that ran the command has exited.' };
   claude.stopTask(taskId);
   return {};
 });

@@ -69,7 +69,7 @@ export class ClaudeMcpRemove {
     this.child.on('error', (error: NodeJS.ErrnoException) => this.settle({ problem: ClaudeMcpRemove.whyNotStarted(error) }));
     this.child.on('close', (code) => {
       const said = this.said.trim();
-      this.settle(code === 0 ? {} : { problem: said || `Claude Code couldn't remove it, and ended with code ${String(code)}.` });
+      this.settle(code === 0 ? {} : { problem: said || `Claude Code couldn't remove it, and exited with code ${String(code)}.` });
     });
     // If claude never started, writing to it fails as well; the error event says why.
     this.child.stdin.on('error', () => {});

@@ -61,14 +61,14 @@ export class RewindFiles {
   private static outcomeOf(asked: OneOffAnswer): Rewind {
     switch (asked.kind) {
       case 'answered':
-        if (asked.response.subtype !== 'success') return { error: asked.response.error || "Claude couldn't put the files back." };
+        if (asked.response.subtype !== 'success') return { error: asked.response.error || "Claude couldn't restore the files." };
         return RewindFiles.rewindOf(asked.response.response);
       case 'late':
         return { error: "Claude didn't answer in time." };
       case 'failed':
         return { error: asked.error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : asked.error.message };
       case 'ended':
-        return { error: asked.failure || asked.stderr.trim() || `claude exited with code ${asked.code} without putting the files back.` };
+        return { error: asked.failure || asked.stderr.trim() || `claude exited with code ${asked.code} without restoring the files.` };
     }
   }
 
@@ -76,10 +76,10 @@ export class RewindFiles {
   // the files back (canRewind), and why not (error); and for a dry run, the files it would
   // change, by their absolute paths (filesChanged).
   static rewindOf(reply: unknown): Rewind {
-    if (typeof reply !== 'object' || reply === null) return { error: "Claude couldn't put the files back." };
+    if (typeof reply !== 'object' || reply === null) return { error: "Claude couldn't restore the files." };
     if (!('canRewind' in reply) || reply.canRewind !== true) {
       const error = 'error' in reply && typeof reply.error === 'string' ? reply.error : '';
-      return { error: error || "Claude couldn't put the files back." };
+      return { error: error || "Claude couldn't restore the files." };
     }
     const changed = 'filesChanged' in reply && Array.isArray(reply.filesChanged) ? reply.filesChanged : [];
     return { files: changed.filter((file): file is string => typeof file === 'string') };

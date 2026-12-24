@@ -188,7 +188,7 @@ test('a check where claude ends before it says gives what it said on stderr', ()
   const check = McpServers.checked(answer);
 
   // Then
-  assert.deepEqual(check, { problem: 'Claude Code ended before it said which MCP servers it has: Invalid API key' });
+  assert.deepEqual(check, { problem: 'Claude Code exited before it said which MCP servers it has: Invalid API key' });
 });
 
 test('a check where claude never answers says it ran out of time', () => {

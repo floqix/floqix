@@ -18,11 +18,11 @@ Developers who already use Claude Code, in a terminal or an editor, and have sta
 
 ## Product Purpose
 
-A desktop app for working with Claude Code. It runs Claude Code in chats, as many as you like, side by side; shows every step Claude takes as it works; asks before Claude edits a file or runs a command; and lets you fork a conversation into its own git worktree or roll it back to before a message. Success is a developer keeping several sessions going at once without losing track of what each is doing or control over what runs. *(inferred, from the README)*
+A desktop app for working with Claude Code. It runs Claude Code in chats, as many as you like, side by side; shows every step Claude takes as it works; asks before Claude edits a file or runs a command; and lets you fork a conversation into its own Git worktree or roll it back to before a message. Success is a developer keeping several sessions going at once without losing track of what each is doing or control over what runs. *(inferred, from the README)*
 
 ## Positioning
 
-Other apps also run several Claude Code sessions side by side in git worktrees, Anthropic's own desktop app among them, so that alone isn't what sets this one apart. What it can claim: it's open source (Apache-2.0) and runs the Claude Code you already have, with your own sign-in and settings; each chat keeps one Claude Code process alive from one message to the next, so what you've allowed, the tools it loaded and the commands it left running are still there; every step stays in view, down to each subagent's own timeline and an agent map of them all; the permission question takes the text box's place, with the diff or the command; and any reply can be forked into its own worktree or rolled back, files included, from Claude Code's own checkpoints. *(inferred)*
+Other apps also run several Claude Code sessions side by side in Git worktrees, Anthropic's own desktop app among them, so that alone isn't what sets this one apart. What it can claim: it's open source (Apache-2.0) and runs the Claude Code you already have, with your own sign-in and settings; each chat keeps one Claude Code process alive from one message to the next, so what you've allowed, the tools it loaded and the commands it left running are still there; every step stays in view, down to each subagent's own timeline and an agent map of them all; the permission question takes the text box's place, with the diff or the command; and any reply can be forked into its own worktree or rolled back, files included, from Claude Code's own checkpoints. *(inferred)*
 
 ## Operating Context
 

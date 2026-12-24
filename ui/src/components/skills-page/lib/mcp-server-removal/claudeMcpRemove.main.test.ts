@@ -44,7 +44,7 @@ function addServer(name: string, cwd: string) {
     child.stdout.resume();
     child.stderr.resume();
     child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`claude mcp add ended with code ${String(code)}`))));
+    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`claude mcp add exited with code ${String(code)}`))));
   });
 }
 

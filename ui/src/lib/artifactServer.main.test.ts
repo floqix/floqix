@@ -365,7 +365,7 @@ test('claude connects to the server and lists its tool, without calling the mode
   }
   const status = new Promise<Printed>((resolve, reject) => {
     timer = setTimeout(() => reject(new Error("claude didn't connect to the server")), ANSWER_MS);
-    child.on('close', () => reject(new Error('claude ended before it connected to the server')));
+    child.on('close', () => reject(new Error('claude exited before it connected to the server')));
     let partial = '';
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {
