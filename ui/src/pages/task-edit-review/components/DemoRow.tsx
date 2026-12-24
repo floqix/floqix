@@ -19,7 +19,7 @@ interface DemoRowProps extends Omit<OptionRowProps, 'onOpen' | 'onDelete'> {
 }
 
 export function DemoRow({ task, projects, selected, name, end, onSelect, onChange }: DemoRowProps) {
-  const key = TaskFields.key(task);
+  const displayId = TaskFields.key(task);
   const projectName = TaskFields.projectName(task.projectId, projects);
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
   const statusLabel = TaskFields.statusLabel(task.status);
@@ -33,14 +33,14 @@ export function DemoRow({ task, projects, selected, name, end, onSelect, onChang
     <tr className={`group/row relative h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
       <td className="pl-2">
         <span className={`relative z-10 flex w-fit ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
-          <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${key}`} />
+          <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{key}</td>
+      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
       <td className="pr-3">{name}</td>
       <td>
         <span className="relative z-10 flex w-fit max-w-full">
-          <ProjectMenu label={`Project of ${key}: ${projectName}`} projects={projects} projectId={task.projectId} onChange={(projectId) => onChange({ projectId })}>
+          <ProjectMenu label={`Project of ${displayId}: ${projectName}`} projects={projects} projectId={task.projectId} onChange={(projectId) => onChange({ projectId })}>
             <ProjectIcon size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
             <span className="truncate">{projectName}</span>
           </ProjectMenu>
@@ -48,7 +48,7 @@ export function DemoRow({ task, projects, selected, name, end, onSelect, onChang
       </td>
       <td>
         <span className="relative z-10 flex w-fit max-w-full">
-          <StatusMenu label={`Status of ${key}: ${statusLabel}`} status={task.status} onChange={(status) => onChange({ status })}>
+          <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={(status) => onChange({ status })}>
             <StatusIcon status={task.status} />
             <span className="truncate @max-xl:hidden">{statusLabel}</span>
           </StatusMenu>
@@ -56,7 +56,7 @@ export function DemoRow({ task, projects, selected, name, end, onSelect, onChang
       </td>
       <td>
         <span className="relative z-10 flex w-fit max-w-full">
-          <PriorityMenu label={`Priority of ${key}: ${priorityLabel}`} priority={task.priority} onChange={(priority) => onChange({ priority })}>
+          <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={(priority) => onChange({ priority })}>
             <PriorityIcon priority={task.priority} />
             <span className="truncate @max-xl:hidden">{priorityLabel}</span>
           </PriorityMenu>

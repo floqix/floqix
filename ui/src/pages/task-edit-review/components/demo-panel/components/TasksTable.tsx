@@ -15,7 +15,7 @@ import type { OptionRowProps } from '@/pages/task-edit-review/lib/OptionRowProps
 
 // The table's columns after the checkbox, as the app's Tasks page has them.
 const COLUMNS: { column: SortColumn; label: string; head: string }[] = [
-  { column: 'key', label: 'Key', head: 'w-14 overflow-hidden @max-2xl:invisible @max-2xl:w-0' },
+  { column: 'key', label: 'ID', head: 'w-14 overflow-hidden @max-2xl:invisible @max-2xl:w-0' },
   { column: 'name', label: 'Task', head: '' },
   { column: 'project', label: 'Project', head: 'w-24' },
   { column: 'status', label: 'Status', head: 'w-28 @max-xl:w-14' },
