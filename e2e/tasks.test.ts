@@ -147,8 +147,8 @@ async function setToDo(app: App) {
 }
 
 // Widens the window so that the Tasks page's table shows every column, and waits until it
-// has: ID steps aside in a narrower one. An edge dragged any sooner would start from the
-// narrower table's widths.
+// has: ID steps aside in a narrower one. An edge dragged any sooner may be missed, as the
+// table still moves it, or start from the narrower table's widths.
 async function showEveryColumn(app: App) {
   await app.resize(1000, 600);
   await app.find({ selector: 'th', name: 'ID' });
