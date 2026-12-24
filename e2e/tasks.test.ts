@@ -3,15 +3,17 @@
 // a row's cells, which change a task's status from a menu, and the ⋮ at its end, whose
 // menu edits the task, marks it as done or deletes it; the resize handles between the
 // column headers, which resize the columns; Group by; the bar that comes up for the rows
-// selected, which changes or deletes them; the row that adds tasks by name; New task,
-// which opens a new task's page; a task's page, which opens ready to type on at the end of
-// its description, keeps what you type and goes back to the Tasks page, as you left it, but
-// for a task left blank, which is gone; and a task set to To do, which Claude picks up in a
-// session of its own, setting its status as it goes (see ui/src/components/tasks-page/ and
-// ui/src/components/task-page/, and the notes in their folders). Tasks is a feature in
-// development, off until it's turned on in Settings' In development tab, as a user does
-// (see FeaturesInDevelopment in ui/src/services/features-in-development/). So every other
-// test's sidebar ends with Projects.
+// selected, which changes or deletes them; the last row, which adds tasks by name; New
+// task, which opens a page to write a task on, where nothing is a task until Create task,
+// which asks for a name first, and what you've written stays until you create it or
+// cancel; a task's page, which opens ready to type on at the end of its description, keeps
+// what you type and goes back to the Tasks page, as you left it; and a task set to To do,
+// which Claude picks up in a session of its own, setting its status as it goes (see
+// ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
+// ui/src/components/, and their notes). Tasks is a feature in development, off until it's
+// turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
+// ui/src/services/features-in-development/). So every other test's sidebar ends with
+// Projects.
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -25,13 +27,22 @@ const TIMEOUT = 300_000;
 const TASKS_ROW = { selector: 'nav button', name: 'Tasks' };
 const TASKS_PAGE = { selector: 'h1', name: 'Tasks' };
 
-// The Tasks page's New task, at its top, and the button over a task's page that goes back.
+// The Tasks page's New task, at its top, and the button over a task's page, and over the
+// page New task opens, that goes back.
 const NEW_TASK = { selector: 'header button', name: 'New task' };
 const BACK = { selector: 'main button', name: 'Tasks' };
 
-// A task page's fields.
+// Both of those pages' fields.
 const NAME = { selector: 'input', name: 'Name' };
 const DESCRIPTION = { selector: 'textarea', name: 'Description' };
+
+// The button that creates a task, on the page New task opens and in the table's last row,
+// of which only one shows at a time.
+const CREATE_TASK = { selector: 'button', name: 'Create task' };
+
+// The table's last row, which adds a task by its name, and the field it turns into.
+const ADD_BY_NAME = { selector: 'button', name: 'Add a task by name' };
+const ROW_NAME = { selector: 'input', name: "New task's name" };
 
 // The bar that comes up for the rows selected.
 const SELECTION_BAR = { selector: '[role="toolbar"]', name: 'Selected tasks' };
@@ -130,6 +141,20 @@ async function gardenTasks(t: TestContext, options: AppOptions = {}): Promise<Ap
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
   return app;
+}
+
+// Opens the page New task opens, from anywhere in app, and writes a task for Garden on it.
+async function writeTask(app: App) {
+  await app.click(TASKS_ROW);
+  await app.click(NEW_TASK);
+  await app.waitForFocus(NAME);
+  await app.type('Water the new beds');
+  await app.press('Enter');
+  await app.waitForFocus(DESCRIPTION);
+  await app.type('The beds by the shed were planted on Monday. Water each one until the soil is damp all the way down.');
+  await app.click({ selector: 'button', name: 'No project' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Garden' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
 }
 
 // Claude working on T-1 once it has picked it up: it reads the garden's notes, sets the
@@ -354,15 +379,15 @@ test('Delete in the popup deletes the tasks selected', { timeout: TIMEOUT }, asy
   Screenshots.check({ 'tasks-deleted': await app.screenshot() });
 });
 
-test('Create task adds tasks by name, one after another', { timeout: TIMEOUT }, async (t) => {
+test("the table's last row creates tasks by name, one after another, with Create task or Enter", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
-  await app.click({ selector: 'button', name: 'Create task' });
-  await app.waitForFocus({ selector: 'input', name: "New task's name" });
+  await app.click(ADD_BY_NAME);
+  await app.waitForFocus(ROW_NAME);
 
   // When
   await app.type('Order seed potatoes');
-  await app.press('Enter');
+  await app.click(CREATE_TASK);
   await app.find(taskRow('Order seed potatoes'));
   await app.type('Label the herb pots');
   await app.press('Enter');
@@ -372,7 +397,24 @@ test('Create task adds tasks by name, one after another', { timeout: TIMEOUT }, 
   Screenshots.check({ 'tasks-created': await app.screenshot() });
 });
 
-test("New task opens a new task's page, with the cursor in its name", { timeout: TIMEOUT }, async (t) => {
+test("a name typed into the table's last row is still there when you come back to the page", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(ADD_BY_NAME);
+  await app.waitForFocus(ROW_NAME);
+  await app.type('Order seed potatoes');
+  await app.click(sessionRow('Tab 1'));
+  await app.find('Prompt');
+
+  // When
+  await app.click(TASKS_ROW);
+  await app.find(ROW_NAME);
+
+  // Then
+  Screenshots.check({ 'tasks-name-kept': await app.screenshot() });
+});
+
+test('New task opens a page to write a task on, with the cursor in its name', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await tasksOn(AppFolders.make(t));
   await app.click(TASKS_ROW);
@@ -386,40 +428,87 @@ test("New task opens a new task's page, with the cursor in its name", { timeout:
   Screenshots.check({ 'tasks-new': await app.screenshot() });
 });
 
-test("a new task's page keeps what you type, which its row on the Tasks page shows", { timeout: TIMEOUT }, async (t) => {
+test('Create task creates the task you wrote, which has a row on the Tasks page', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await tasksOn(garden(t));
-  await app.click(TASKS_ROW);
-  await app.click(NEW_TASK);
-  await app.waitForFocus(NAME);
-  await app.type('Water the new beds');
-  await app.click(DESCRIPTION);
-  await app.type('The beds by the shed were planted on Monday. Water each one until the soil is damp all the way down.');
-  await app.click({ selector: 'button', name: 'No project' });
-  await app.click({ selector: '[role="menuitemradio"]', name: 'Garden' });
-  await app.waitUntilGone({ selector: '[role="menu"]' });
+  await writeTask(app);
 
   // When
-  await app.click(BACK);
+  await app.click(CREATE_TASK);
   await app.find(taskRow('Water the new beds'));
 
   // Then
   Screenshots.check({ 'tasks-written': await app.screenshot() });
 });
 
-test("a new task left blank goes when you go back to the Tasks page", { timeout: TIMEOUT }, async (t) => {
+test('Create task asks for a name when the task has none', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await gardenTasks(t);
+  const app = await tasksOn(garden(t));
+  await app.click(TASKS_ROW);
+  await app.click(NEW_TASK);
+  await app.waitForFocus(NAME);
+  await app.click(DESCRIPTION);
+  await app.type('Water each bed until the soil is damp all the way down.');
+
+  // When
+  await app.click(CREATE_TASK);
+  await app.find('Give the task a name.');
+  await app.waitForFocus(NAME);
+
+  // Then
+  Screenshots.check({ 'tasks-no-name': await app.screenshot() });
+});
+
+test("what you've written of a new task is still there when you come back from a session", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t));
+  await writeTask(app);
+  await app.click(sessionRow('Tab 1'));
+  await app.find('Prompt');
+
+  // When
+  await app.click(TASKS_ROW);
+  await app.click(NEW_TASK);
+  await app.waitForFocus(DESCRIPTION);
+
+  // Then
+  Screenshots.check({ 'tasks-draft': await app.screenshot() });
+});
+
+test("what you've written of a new task is still there when the app starts again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = garden(t);
+  const first = await tasksOn(folders);
+  await writeTask(first);
+  await first.close();
+
+  // When
+  const again = await folders.startApp();
+  await again.click(TASKS_ROW);
+  await again.click(NEW_TASK);
+  await again.waitForFocus(DESCRIPTION);
+
+  // Then
+  // The page looks as it does when you come back from a session.
+  Screenshots.check({ 'tasks-draft': await again.screenshot() });
+});
+
+test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(AppFolders.make(t));
+  await app.click(TASKS_ROW);
+  await app.click(NEW_TASK);
+  await app.waitForFocus(NAME);
+  await app.type('Water the new beds');
+
+  // When
+  await app.click({ selector: 'button', name: 'Cancel' });
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
 
-  // When
-  await app.click(BACK);
-  await app.find(TASKS_PAGE);
-  await app.waitForCount({ selector: 'td button', name: /^(Water the new beds|Find a compost supplier|Fix the shed's door|New task)$/ }, 3);
-
   // Then
-  Screenshots.check({ 'tasks-blank-gone': await app.screenshot() });
+  // The page looks as it does when New task first opens it.
+  Screenshots.check({ 'tasks-new': await app.screenshot() });
 });
 
 test("a task's name opens its page, as it was saved, with Tasks over it", { timeout: TIMEOUT }, async (t) => {
@@ -435,7 +524,7 @@ test("a task's name opens its page, as it was saved, with Tasks over it", { time
   Screenshots.check({ 'tasks-opened': await app.screenshot() });
 });
 
-test("Edit in a task's menu opens its page, to type on at the end of its description", { timeout: TIMEOUT }, async (t) => {
+test("Edit in a task's menu opens its page, to type on at the end of its description, which it says is saved", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await app.click(ROW_MENU);
@@ -444,9 +533,45 @@ test("Edit in a task's menu opens its page, to type on at the end of its descrip
   await app.click(menuItem('Edit'));
   await app.waitForFocus(DESCRIPTION);
   await app.type(' The long hose reaches them all.');
+  await app.find('Saved');
 
   // Then
   Screenshots.check({ 'tasks-edited': await app.screenshot() });
+});
+
+test("a name changed on a task's page shows in its row", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(taskName('Water the new beds'));
+  // In the middle of the field, past the name's end, which is where the cursor goes.
+  await app.click(NAME);
+  await app.type(' twice');
+
+  // When
+  await app.click(BACK);
+  await app.find(taskRow('Water the new beds twice'));
+
+  // Then
+  Screenshots.check({ 'tasks-renamed': await app.screenshot() });
+});
+
+test("a task whose name you empty on its page keeps the name it had", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.resize(1000, 600);
+  await app.click(taskName('Water the new beds'));
+  await app.click(NAME);
+  await app.hold('Backspace');
+  await app.hold('Backspace');
+  await app.find({ selector: 'input:placeholder-shown', name: 'Name' });
+
+  // When
+  await app.click(BACK);
+  await app.find(taskRow('Water the new beds'));
+
+  // Then
+  // The page looks as it did when it opened.
+  Screenshots.check({ 'tasks-page': await app.screenshot() });
 });
 
 test('going back from a task finds the Tasks page as you left it, with its rows grouped', { timeout: TIMEOUT }, async (t) => {
