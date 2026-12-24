@@ -60,7 +60,7 @@ The app is written in TypeScript, with strict checking, which catches a wrong ar
 
 As the user asked, what the app tells Claude is light, and never overrides what the user prefers. It says that Claude runs in Floqix, and the standard way to do things there: a default, which holds until the user asks for another way, in the chat or in instructions such as a `CLAUDE.md`. Keep to that wherever the app tells Claude something:
 
-- The app's MCP server (`src/lib/app-mcp-server/`): its tools' descriptions, and its instructions to a session on a task. A session on a host has only these.
+- The app's MCP server (`src/lib/app-mcp-server/`): its tools' descriptions, and its instructions, on how to reach you while something runs in the background and, in a session on a task, on the task. A session on a host has only these, so what Claude has to know there too goes here, even where the skill says more of it.
 - The app's own skill, `harness` (see `plugin/CLAUDE.md`), for what doesn't fit in a tool's description.
 - What the app adds to Claude Code's system prompt (`FileLinks.PROMPT`).
 
