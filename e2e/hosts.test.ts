@@ -1,17 +1,20 @@
-// Containers, the app's container on this computer or another, which a project's sessions
-// can run in: New project's first step, where they run, Add a container or host, from
-// there, which asks which kind to add, and Add a container, from its Container tile,
-// with its check before it adds one, and the project in it that New project goes on to,
-// New container's steps for setting a computer up and pairing with it, a chat in a
-// project in a container, and a project in a container the app can't reach, in the
-// sidebar and in its chat (see ui/src/components/sidebar/components/projects-section/ and
-// the notes in its folders). The containers are stand-ins (--mock-hosts): the app's check
-// of a container, and its pairing with a new one, pass every step at once, without docker
-// or ssh, and a container it has checked or paired with connects, while any other stays
-// offline. A chat in a container works with the stand-in for claude, as any chat in the
-// tests does. Adding containers is a feature in development, off until it's turned on in
-// Settings' In development tab, which the tests that add one turn it on in, as a user does
-// (see FeaturesInDevelopment in ui/src/services/features-in-development/).
+// Containers and hosts, the app's container on this computer or another, and a Linux
+// computer where Claude runs directly, which a project's sessions can run on: New
+// project's first step, where they run, Add a container or host, from there, which asks
+// which kind to add, and Add a container, from its Container tile, with its check before
+// it adds one, and the project in it that New project goes on to, New container's steps
+// for setting a computer up and pairing with it, a chat in a project in a container, and
+// a project in a container the app can't reach, in the sidebar and in its chat; and Add a
+// host, from its SSH host tile, which sets a Linux host up and goes on to a project there
+// (see ui/src/components/sidebar/components/projects-section/ and the notes in its
+// folders). The containers and hosts are stand-ins (--mock-hosts): the app's check of a
+// container, and its pairing with a new one, pass every step at once, without docker or
+// ssh, a container it has checked or paired with connects, while any other stays
+// offline, and Add a host plays a stand-in setup. A chat in a container works with the
+// stand-in for claude, as any chat in the tests does. Adding containers is a feature in
+// development, off until it's turned on in Settings' In development tab, which the tests
+// that add one turn it on in, as a user does (see FeaturesInDevelopment in
+// ui/src/services/features-in-development/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -27,9 +30,15 @@ const MOCK_HOSTS = ['--mock-hosts'];
 const EXISTING_HOST_FIELD = { selector: 'input', name: 'localhost' };
 
 // New project's row that adds a container or a host, and in the step it goes on to, the
-// tile that adds a container, each named by its text, from its start.
+// tiles that add a container and an SSH host, each named by its text, from its start.
 const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
 const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
+const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux computer/ };
+
+// Add a host's fields, for where the app reaches the Linux computer and the user Claude
+// runs as there.
+const LINUX_HOST_ADDRESS_FIELD = { selector: 'input', name: 'IP address or name' };
+const LINUX_HOST_USER_FIELD = { selector: 'input', name: 'Your user there' };
 
 // An app started with the stand-in containers, and with options, such as a stand-in for
 // claude, with Containers turned on in Settings' In development tab, then back on the chat
@@ -57,6 +66,17 @@ async function addingHost(t: TestContext, options: AppOptions = {}) {
   return app;
 }
 
+// An app with New project open on Add a host, started with the stand-in hosts, whose SSH
+// host plays a stand-in setup, with Containers turned on.
+async function addingLinuxHost(t: TestContext) {
+  const app = await hostsOn(t);
+  await app.click('New project');
+  await app.click(ADD_HOST_ROW);
+  await app.click(SSH_HOST_TILE);
+  await app.find(LINUX_HOST_ADDRESS_FIELD);
+  return app;
+}
+
 // Adds the app's container on this computer, localhost, from Add a container, open on
 // app's New project, which then goes on to the project in it.
 async function addLocalhost(app: App) {
@@ -76,6 +96,18 @@ const OFFLINE_HOST_SESSIONS = {
   projects: [{ id: 1, name: 'Site', path: '/home/gardener/site', open: true, hostId: 1 }],
   nextProjectId: 2,
   hosts: [{ id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' }],
+  nextHostId: 2,
+};
+
+// The sessions of an app with a Linux host, build-box, where Claude runs as me, and
+// nothing on it yet.
+const LINUX_HOST_SESSIONS = {
+  tabs: [{ id: 1, title: 'Tab 1' }],
+  selectedId: 1,
+  nextId: 2,
+  projects: [],
+  nextProjectId: 1,
+  hosts: [{ id: 1, name: 'build-box', address: 'build-box', linux: { user: 'me', port: 22 } }],
   nextHostId: 2,
 };
 
@@ -113,7 +145,7 @@ test('New project asks first where the project runs: this computer, a container,
   Screenshots.check({ 'hosts-where': await app.screenshot() });
 });
 
-test("Add a container or host, on New project's first step, asks which to add: a container, or an SSH host, which is in development", { timeout: TIMEOUT }, async (t) => {
+test("Add a container or host, on New project's first step, asks which to add: a container or an SSH host", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await hostsOn(t);
   await app.click('New project');
@@ -138,6 +170,56 @@ test("Container, in Add a container or host, goes on to Add a container's tabs, 
 
   // Then
   Screenshots.check({ 'hosts-add': await app.screenshot() });
+});
+
+test('SSH host, in Add a container or host, goes on to Add a host, with where the app reaches the computer and the line to run there', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await hostsOn(t);
+  await app.click('New project');
+  await app.click(ADD_HOST_ROW);
+
+  // When
+  await app.click(SSH_HOST_TILE);
+  await app.find(LINUX_HOST_ADDRESS_FIELD);
+
+  // Then
+  // The line holds the app's own key, made afresh in each test's data folder, and a new
+  // pairing code.
+  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [{ selector: 'pre' }] }) });
+});
+
+test("Add a host sets the Linux computer up, adds it as a host, and goes on to a project there, which asks for its folder's full path", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await addingLinuxHost(t);
+  await app.click(LINUX_HOST_ADDRESS_FIELD);
+  await app.type('build-box');
+  await app.click(LINUX_HOST_USER_FIELD);
+  await app.type('me');
+  await app.click({ selector: 'button', name: 'Connect' });
+
+  // When
+  // The stand-in plays a new computer's setup, which takes about 18 seconds. The host's
+  // row in the sidebar, added once the app has reached it, says New project on build-box
+  // too, under the popup.
+  await app.click({ selector: '[role="dialog"] button', name: 'New project on build-box' });
+  await app.find('Its sessions run on build-box, as me, in its folder there.');
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
+});
+
+test("New project lists a Linux host as an SSH host, saying Claude can use the whole computer", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  folders.sessions(LINUX_HOST_SESSIONS);
+  const app = await folders.startApp({ args: MOCK_HOSTS });
+
+  // When
+  await app.click('New project');
+  await app.find('SSH host · Claude can use the whole computer');
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-where': await app.screenshot() });
 });
 
 test('Add container checks that the app reaches the container, adds it, and goes on to the project in it, which asks only for its name', { timeout: TIMEOUT }, async (t) => {
