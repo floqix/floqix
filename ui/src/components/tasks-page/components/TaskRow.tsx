@@ -5,8 +5,8 @@ import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
-import { TaskFields } from '@/components/tasks-page/lib/taskFields';
 import type { Project, Task } from '@/lib/bridge';
+import { TaskFields } from '@/lib/taskFields';
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
 // them: a checkbox that selects it (selected, onSelect), its key, its name, or "New task"

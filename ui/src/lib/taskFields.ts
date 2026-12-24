@@ -1,4 +1,4 @@
-import type { Project, Task } from '../../../lib/bridge.ts';
+import type { Project, Task } from './bridge.ts';
 
 // How a task's fields read on the Tasks page: its key, its status and its priority, each
 // listed in the order its menu has them, the name of its project, and the day it was made.
