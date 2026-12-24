@@ -41,10 +41,10 @@ interface QuestionCardProps {
 // shown picked and those with an answer ticked, and a click on one shows it; at the
 // right, which it is, "1 of 3". Then the question, in near-black 14px, "Pick as many as
 // you like." under it where you may pick more than one, and its options to pick from
-// (ChoiceList), with a preview beside them when they come with one. Under them, at the
-// right, Skip, which tells Claude you'd rather not answer and stops it, as Deny does on a
-// permission prompt; and Next, or Send answers on the last question, once the question
-// has an answer.
+// (ChoiceList), with a preview beside them, or under them in a narrow card, when they come
+// with one. Under them, at the right, Skip, which tells Claude you'd rather not answer and
+// stops it, as Deny does on a permission prompt; and Next, or Send answers on the last
+// question, once the question has an answer.
 //
 // Once you've clicked into it, a number key picks that option, the one after the last
 // picking Other, Enter goes on, as Next does, and Escape or Ctrl+C skips. Your answers go

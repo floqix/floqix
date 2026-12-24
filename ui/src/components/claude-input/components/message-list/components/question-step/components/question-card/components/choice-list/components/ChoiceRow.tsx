@@ -7,7 +7,7 @@ import { OptionLabel } from '@/components/claude-input/components/message-list/c
 // recommends it, what it means under it (description), and at its end the number key
 // that picks it, when there is one (keyHint). A click anywhere on the row picks it, and
 // a checkbox's goes to onToggle. Pointing at it or focusing it goes to onPoint, for the
-// preview beside the list.
+// preview beside the list, or under it (see ChoiceList).
 //
 // Its look: 8px corners, 12px in at the sides and 8px from the top and bottom; the label
 // in near-black 14px and the description in the chat's grey 12px under it. It fills 4%
