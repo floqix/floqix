@@ -190,12 +190,12 @@ function turnPreviews(messages: ChatMessage[]) {
   });
 }
 
-// Plain text from Markdown for a card, cut to limit characters with an ellipsis: a
-// code block becomes "code sample", a link its text, Markdown's marks become spaces,
-// and runs of white space one space.
+// Plain text from Markdown for a card, cut to limit characters with an ellipsis: a code
+// block becomes "code block", a link its text, Markdown's marks become spaces, and runs
+// of white space one space.
 function previewText(markdown: string, limit: number) {
   const plain = markdown
-    .replace(/```[\s\S]*?```/g, ' code sample ')
+    .replace(/```[\s\S]*?```/g, ' code block ')
     .replace(/\[([^\]]+)]\([^)]*\)/g, '$1')
     .replace(/[*_`#>~]+/g, ' ')
     .replace(/\s+/g, ' ')

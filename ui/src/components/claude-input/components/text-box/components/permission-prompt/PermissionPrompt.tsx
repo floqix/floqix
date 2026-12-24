@@ -127,7 +127,7 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
     <div
       ref={cardRef}
       role="group"
-      aria-label="Permission request"
+      aria-label="Permission prompt"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       className="rounded-2xl border bg-card px-4 py-3.5 outline-none"

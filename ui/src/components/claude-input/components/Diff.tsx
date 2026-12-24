@@ -71,7 +71,7 @@ export const Diff = memo(function Diff({ patch, cut = false, compact = false }: 
       </div>
       {cut ? (
         <p className={`border-t border-border px-2.5 py-1.5 text-small-relaxed ${ORANGE}`}>
-          This change is longer than the app keeps, so it stops early. The whole of it is in the file.
+          This diff is truncated, as it's longer than the app keeps. The file has the whole change.
         </p>
       ) : null}
     </div>

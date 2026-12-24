@@ -16,7 +16,7 @@ import type { Step, ToolStep } from '../../../../lib/bridge.ts';
 import type { StepLabel } from './lib/interfaces/StepLabel.ts';
 
 // The mark beside each kind of step (see StepRow).
-export type StepIcon = 'run' | 'write' | 'file-new' | 'read' | 'search' | 'find' | 'list' | 'web' | 'tool' | 'plan';
+export type StepIcon = 'run' | 'write' | 'file-new' | 'read' | 'search' | 'find' | 'list' | 'web' | 'tool' | 'todos';
 
 export class StepLabels {
   // The label of a command with neither a description nor a program to name it by.
@@ -116,7 +116,7 @@ export class StepLabels {
           : { done: 'Searched tools', live: 'Searching tools', target: query, icon: 'tool' };
       }
       case 'TodoWrite':
-        return { done: 'Updated plan', live: 'Updating plan', icon: 'plan' };
+        return { done: 'Updated todos', live: 'Updating todos', icon: 'todos' };
       case 'Agent':
       case 'Task': {
         const description = text('description');

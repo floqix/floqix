@@ -149,8 +149,8 @@ export function ProjectItem({
         title="Are you sure you want to delete this project?"
         description={
           hasForks
-            ? `Its sessions close, and their conversations go with them, as do the worktrees of its forks, with any changes in them that aren't committed. ${folderStays}`
-            : `Its sessions close, and their conversations go with them. ${folderStays}`
+            ? `Its sessions and their conversations are deleted, as are the worktrees of its forks, with any uncommitted changes in them. ${folderStays}`
+            : `Its sessions and their conversations are deleted. ${folderStays}`
         }
         confirmLabel="Delete"
         onConfirm={handleDeleteConfirm}

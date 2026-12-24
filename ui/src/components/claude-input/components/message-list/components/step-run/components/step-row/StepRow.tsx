@@ -34,7 +34,7 @@ const STEP_ICONS: Record<StepIcon, MynaIcon> = {
   'file-new': FilePlus,
   write: Edit,
   tool: Wrench,
-  plan: ListCheck,
+  todos: ListCheck,
   run: Terminal,
 };
 

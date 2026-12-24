@@ -200,7 +200,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private ended(exit: Exit) {
     this.over = true;
     this.connection.drop(this);
-    if (exit.lost) this.emit('error', new Error(`claude ended as the app's container on ${this.connection.host.name} stopped.`));
+    if (exit.lost) this.emit('error', new Error(`claude exited as the app's container on ${this.connection.host.name} stopped.`));
     // The host server names the signal as Node names it there.
     this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});

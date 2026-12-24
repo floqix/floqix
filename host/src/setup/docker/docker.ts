@@ -90,7 +90,7 @@ export class Docker {
     const ran = await Docker.request('POST', `/exec/${exec.Id}/start`, { Detach: false, Tty: false });
     const { stdout, stderr } = Docker.demux(ran.body);
     const ended = await Docker.execEnded(exec.Id);
-    const why = stderr.trim().split('\n').pop() || Docker.said(ran) || `it ended with ${ended.ExitCode}`;
+    const why = stderr.trim().split('\n').pop() || Docker.said(ran) || `it exited with code ${ended.ExitCode}`;
     return { stdout, exitCode: ended.ExitCode, why };
   }
 

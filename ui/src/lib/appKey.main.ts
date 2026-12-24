@@ -82,7 +82,7 @@ export class AppKey {
         said += chunk;
       });
       child.once('error', reject);
-      child.once('close', (code) => (code === 0 ? resolve() : reject(new Error(said.trim() || `ssh-keygen ended with ${code}.`))));
+      child.once('close', (code) => (code === 0 ? resolve() : reject(new Error(said.trim() || `ssh-keygen exited with code ${code}.`))));
     });
   }
 }
