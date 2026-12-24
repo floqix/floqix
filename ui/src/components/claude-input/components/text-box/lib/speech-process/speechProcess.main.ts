@@ -26,7 +26,7 @@ export class SpeechProcess {
 
   private constructor() {
     this.child.on('message', (answer: Transcription) => this.waiting.shift()?.resolve(answer));
-    this.child.once('exit', this.end);
+    this.child.once('exit', this.fail);
   }
 
   // Has it load the speech model, unless it has already.
@@ -60,7 +60,15 @@ export class SpeechProcess {
 
   // Stops it, which takes a moment: whoever asks meanwhile gets another.
   private readonly stop = () => {
+    this.child.off('exit', this.fail);
     this.child.kill();
+    this.end();
+  };
+
+  // It ended by itself, as it does when it can't load the model. If that's damaged, it's
+  // removed before anyone hears that there's no text, so that they're offered another.
+  private readonly fail = async () => {
+    await SpeechModel.removeDamaged().catch((error: unknown) => console.error("Couldn't check the speech model:", error));
     this.end();
   };
 

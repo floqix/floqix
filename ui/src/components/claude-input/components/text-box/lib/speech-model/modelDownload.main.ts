@@ -32,6 +32,16 @@ export class ModelDownload {
     return files.every((file) => fs.existsSync(path.join(folder, file.name)));
   }
 
+  // Removes those of files that aren't whole any more from folder, as when the disk has
+  // damaged one, so that the next download gets them again.
+  static async removeDamaged(folder: string, files: ModelFile[]) {
+    for (const file of files) {
+      const kept = path.join(folder, file.name);
+      const sha256 = await ModelDownload.sha256Of(kept).catch(() => 'unreadable');
+      if (sha256 !== file.sha256) await fs.promises.rm(kept, { force: true });
+    }
+  }
+
   receivedBytes() {
     return this.received;
   }
@@ -75,9 +85,18 @@ export class ModelDownload {
         hash.update(chunk);
         this.count(chunk.byteLength);
       }
+      // All of it is on the disk before it takes its name, or a power cut could leave the
+      // name to a file that isn't whole.
+      await file.sync();
     } finally {
       await file.close();
     }
+    return hash.digest('hex');
+  }
+
+  private static async sha256Of(file: string) {
+    const hash = crypto.createHash('sha256');
+    for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
     return hash.digest('hex');
   }
 

@@ -4,7 +4,7 @@ import { IconButton } from '@/components/common/IconButton';
 import { SpeechModelNote } from './components/SpeechModelNote';
 
 // What each note says went wrong, and what to do about it.
-const WENT_WRONG: Record<Exclude<DictationNoteKind, 'model'>, string> = {
+const WENT_WRONG: Record<Exclude<DictationNoteKind, 'model' | 'model-damaged'>, string> = {
   'no-microphone': 'No microphone found. Plug one in, then click the microphone again.',
   blocked: "Floqix isn't allowed to use the microphone. Allow it in your computer's privacy settings, then click the microphone again.",
   'microphone-failed': "Couldn't turn on the microphone. Another app may be using it. Try again in a moment.",
@@ -28,7 +28,9 @@ export function DictationNote({ note, onClose, onReturnToText }: DictationNotePr
     onReturnToText();
   }
 
-  if (note === 'model') return <SpeechModelNote onClose={handleClose} onReturnToText={onReturnToText} />;
+  if (note === 'model' || note === 'model-damaged') {
+    return <SpeechModelNote damaged={note === 'model-damaged'} onClose={handleClose} onReturnToText={onReturnToText} />;
+  }
 
   return (
     <div role="alert" className="flex items-center gap-2 px-3 pt-3">

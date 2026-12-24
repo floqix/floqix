@@ -29,7 +29,7 @@ The microphone beside the send button turns the row under the text into a bar, w
 - What you say is turned into text on this computer, so your voice never leaves it. That takes a speech model, 78 MB, which the app offers to download, once, when you first click the microphone, and never downloads by itself. It knows only English for now.
 - It's turned into text while you go on speaking, so after the ✓ the words take a few seconds to come, however long you spoke.
 - The microphone goes off by itself once no words have come for about a minute, and when the box goes out of sight, as when you open another session or Claude asks for your permission. What you said until then goes in the box.
-- When something keeps it from working, such as no microphone, or no words in what it heard, a line over the text says so and what to do.
+- When something keeps it from working, such as no microphone, or no words in what it heard, a line over the text says so and what to do. When it's the speech model, which a failing disk can damage, the app offers to download it again, and keeps what you said until it's there.
 - Claude Code has a voice mode of its own, but the service of Anthropic's that writes it down is for its own apps, so the app can't use it.
 
 ## AgentsPill: the button that opens the agent map

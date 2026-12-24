@@ -60,6 +60,30 @@ test('counts what has come, with what was there already', async (t) => {
   assert.deepEqual(counts, [10, 21]);
 });
 
+test('removes a file that has been damaged', async (t) => {
+  // Given
+  const folder = modelFolder(t);
+  fs.writeFileSync(path.join(folder, 'encoder.onnx'), 'what hears');
+  fs.writeFileSync(path.join(folder, 'decoder.onnx'), 'what wri');
+
+  // When
+  await ModelDownload.removeDamaged(folder, [ENCODER, DECODER]);
+
+  // Then
+  assert.deepEqual(contents(folder), { 'encoder.onnx': 'what hears' });
+});
+
+test("finds nothing to remove of a model that isn't there", async (t) => {
+  // Given
+  const folder = path.join(modelFolder(t), 'speech-model');
+
+  // When
+  await ModelDownload.removeDamaged(folder, [ENCODER, DECODER]);
+
+  // Then
+  assert.equal(fs.existsSync(folder), false);
+});
+
 test("doesn't ask for a file that's there already", async (t) => {
   // Given
   const folder = modelFolder(t);

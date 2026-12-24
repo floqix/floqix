@@ -52,9 +52,10 @@ export class SpeechModel {
 
   private static readonly TOTAL_BYTES = SpeechModel.FILES.reduce((total, file) => total + file.bytes, 0);
 
-  // The download under way, or null for none, and whether the last one failed.
+  // The download under way, or null for none, and how the model is without one until it's
+  // there: still to be downloaded, or what came of the last download.
   private static current: ModelDownload | null = null;
-  private static failed = false;
+  private static absent: 'missing' | 'failed' | 'no-room' = 'missing';
 
   // Settles once the last download has ended, which a cancelled one takes a moment to do:
   // the next one waits for it, as both would write the same file.
@@ -90,26 +91,38 @@ export class SpeechModel {
     SpeechModel.follow(null);
   }
 
+  // Removes what's damaged of it, so that the page offers to download that again.
+  static async removeDamaged() {
+    await ModelDownload.removeDamaged(SpeechModel.folder(), SpeechModel.FILES);
+    SpeechModel.tellWindows();
+  }
+
   // Runs download to its end. One that was cancelled ends too, when another may be the one
   // under way.
   private static async run(download: ModelDownload) {
-    const error = await download.run().catch((reason: unknown) => reason);
+    const error = await download.run().catch((reason: NodeJS.ErrnoException) => reason);
     if (SpeechModel.current !== download) return;
     if (error) console.error("Couldn't download the speech model:", error);
-    SpeechModel.follow(null, Boolean(error));
+    SpeechModel.follow(null, error ? SpeechModel.absentAfter(error) : 'missing');
   }
 
-  // Has download be the one under way, or none for null, after the last one failed or not.
-  private static follow(download: ModelDownload | null, failed = false) {
+  // What a download that ended in error leaves: a full disk says so by this code on every
+  // system.
+  private static absentAfter(error: NodeJS.ErrnoException) {
+    return error.code === 'ENOSPC' ? 'no-room' : 'failed';
+  }
+
+  // Has download be the one under way, or none for null, and absent how the model is
+  // without one.
+  private static follow(download: ModelDownload | null, absent: typeof SpeechModel.absent = 'missing') {
     SpeechModel.current = download;
-    SpeechModel.failed = failed;
+    SpeechModel.absent = absent;
     SpeechModel.tellWindows();
   }
 
   private static state(): SpeechModelStatus['state'] {
     if (SpeechModel.current) return 'downloading';
-    if (SpeechModel.isThere()) return 'ready';
-    return SpeechModel.failed ? 'failed' : 'missing';
+    return SpeechModel.isThere() ? 'ready' : SpeechModel.absent;
   }
 
   private static isThere() {

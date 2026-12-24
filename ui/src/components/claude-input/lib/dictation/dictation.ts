@@ -9,8 +9,9 @@ type Phase = 'off' | 'starting' | 'listening' | 'writing' | 'stuck';
 // What there is to say about it over the text (see DictationNote): it needs the speech model
 // first (model), there's no microphone, the system keeps the app from it (blocked) or it
 // won't start (microphone-failed), nothing was said (no-words), or what you said couldn't be
-// turned into text (not-written).
-export type DictationNoteKind = 'model' | 'no-microphone' | 'blocked' | 'microphone-failed' | 'no-words' | 'not-written';
+// turned into text (not-written), or can't be before the model, which is damaged, is
+// downloaded again (model-damaged).
+export type DictationNoteKind = 'model' | 'no-microphone' | 'blocked' | 'microphone-failed' | 'no-words' | 'not-written' | 'model-damaged';
 
 // How it is now, with the words on their way to the box, if any.
 type State = { phase: Phase; note: DictationNoteKind | null; words: string };
@@ -114,8 +115,13 @@ export class Dictation {
     if (this.recording !== recording) return;
     const words = await recording.words();
     if (this.recording !== recording) return;
-    if (words === undefined) this.change({ phase: 'stuck', note: 'not-written' });
-    else this.end(words === '' ? { note: 'no-words' } : { words });
+    if (words !== undefined) {
+      this.end(words === '' ? { note: 'no-words' } : { words });
+      return;
+    }
+    // The app has removed the model by now if it was damaged (see SpeechProcess).
+    const { state } = await window.speech.modelStatus();
+    if (this.recording === recording) this.change({ phase: 'stuck', note: state === 'ready' ? 'not-written' : 'model-damaged' });
   };
 
   // Turns the microphone off, if it's on, and throws away what you said.
