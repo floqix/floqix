@@ -146,6 +146,14 @@ async function setToDo(app: App) {
   await app.click({ selector: '[role="menuitemradio"]', name: 'To do' });
 }
 
+// Widens the window so that the Tasks page's table shows every column, and waits until it
+// has: ID steps aside in a narrower one. An edge dragged any sooner would start from the
+// narrower table's widths.
+async function showEveryColumn(app: App) {
+  await app.resize(1000, 600);
+  await app.find({ selector: 'th', name: 'ID' });
+}
+
 // Points at the row of the task named name, which shows its checkbox, and selects it.
 async function selectTask(app: App, name: string, id: string) {
   await app.hover(taskRow(name));
@@ -185,7 +193,7 @@ test('Tasks opens a page with a row to each task, its project, status, priority 
 test('dragging the edge between two column headers resizes the columns on both sides of it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
-  await app.resize(1000, 600);
+  await showEveryColumn(app);
 
   // When
   await app.drag(RESIZE_HANDLE, RESIZE_BY);
@@ -197,7 +205,7 @@ test('dragging the edge between two column headers resizes the columns on both s
 test('double-clicking the edge puts them back to the widths they started at', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
-  await app.resize(1000, 600);
+  await showEveryColumn(app);
   await app.drag(RESIZE_HANDLE, RESIZE_BY);
 
   // When
@@ -212,8 +220,8 @@ test('the columns are as wide as you left them when the app starts again', { tim
   // Given
   const folders = garden(t, GARDEN_TASKS);
   const first = await tasksOn(folders);
-  await first.resize(1000, 600);
   await first.click(TASKS_ROW);
+  await showEveryColumn(first);
   await first.drag(RESIZE_HANDLE, RESIZE_BY);
   await first.close();
 
@@ -471,7 +479,7 @@ test('a task set to To do is picked up by Claude in a session of its own, which 
   // Given
   const app = await gardenTasks(t, { claude: [WATERING] });
   // Wide enough for each status in words, which a narrower window shows as its icon.
-  await app.resize(1000, 600);
+  await showEveryColumn(app);
 
   // When
   await setToDo(app);
