@@ -15,6 +15,7 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 - **Local machine.** VS Code: "No source code needs to be on your local machine" ([Remote development using SSH](https://code.visualstudio.com/docs/remote/ssh)). Zed: "your local machine that runs the Zed UI" ([Remote development](https://zed.dev/docs/remote-development)). JetBrains and OpenSSH's manual say it too. VS Code's Agents window and Codex label it "This computer" where you choose where a session runs. Here one term does for the label and for the sentences around it, so it's local machine in both.
 - **Device.** Google lists "computers, phones, and other devices where you are or were signed in to your Google Account recently" ([See devices with account access](https://support.google.com/accounts/answer/3067630)).
 - **Publish a port, recreate.** "Use the --publish or -p flag to make a port available outside the host" ([Port publishing](https://docs.docker.com/engine/network/port-publishing/)). Docker Compose has `--force-recreate` ([docker compose up](https://docs.docker.com/reference/cli/docker/compose/up/)).
+- **Build an image, Docker CLI, Docker daemon.** "Build an image from a Dockerfile" ([docker image build](https://docs.docker.com/reference/cli/docker/image/build/)), `docker` is "The base command for the Docker CLI" ([docker](https://docs.docker.com/reference/cli/docker/)), and "The Docker daemon binds to a Unix socket" ([Linux post-installation steps](https://docs.docker.com/engine/install/linux-postinstall/)).
 - **Hostname, user.** ssh takes a destination of `[user@]hostname` ([ssh(1)](https://man.openbsd.org/ssh)). JetBrains' fields are "Host", "Username" and "Port" ([Remote development](https://www.jetbrains.com/help/idea/remote-development-a.html)), and PuTTY's "Host Name" box takes "the name, or the IP address, of the server" ([PuTTY's manual](https://the.earth.li/~sgtatham/putty/0.83/htmldoc/Chapter4.html)).
 - **Host key, fingerprint.** "Each host has a host-specific key, used to identify the host" ([sshd(8)](https://man.openbsd.org/sshd)). "The first time you connect, SSH shows the fingerprint of the VM's host key and asks whether to continue" ([VS Code's SSH tutorial](https://code.visualstudio.com/docs/remote/ssh-tutorial)).
 - **Authorized keys, log in.** `authorized_keys` "Lists the public keys that can be used for logging in as this user" ([ssh(1)](https://man.openbsd.org/ssh)).
@@ -27,7 +28,8 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 - **Session, turn, subagent, checkpoint, fork, context window, compaction, effort level, permission mode, skill, plugin, MCP server, connector.** All are in [Claude Code's glossary](https://code.claude.com/docs/en/glossary): a session is "A conversation tied to your current directory, with its own independent context window", a turn is "One complete response from Claude within a session", and a fork is "A copy of the conversation so far that takes on separate work".
 - **New session, fork, steer, queue.** VS Code has "New Session" and "Fork Conversation" ([Chat sessions](https://code.visualstudio.com/docs/copilot/chat/chat-sessions)), and "Add to Queue", "Steer with Message" and "Stop and Send" ([Chat overview](https://code.visualstudio.com/docs/chat/chat-overview)). Zed queues and steers messages too ([Agent panel](https://zed.dev/docs/ai/agent-panel)), and opencode calls a conversation a session ([TUI](https://opencode.ai/docs/tui)). Codex says chat, and Zed thread.
 - **Permission prompt, allow, deny.** "A permission prompt shows what Claude is about to do, followed by your options" ([Permissions](https://code.claude.com/docs/en/permissions)).
-- **Rewind.** Claude Code's word for going back to a checkpoint ([Checkpointing](https://code.claude.com/docs/en/checkpointing)), where the user picked Roll back.
+- **Checkpoint, restore, rewind.** "A checkpoint is a restore point for the files Claude edits", and Claude Code's rewind menu has "Restore code and conversation" ([Checkpointing](https://code.claude.com/docs/en/checkpointing)). Where it says rewind, the user picked Roll back.
+- **Description, supporting files.** A skill's `description` is "What the skill does and when to use it", and the files beside its `SKILL.md` are its supporting files: "Reference supporting files from `SKILL.md` so Claude knows what each file contains" ([Skills](https://code.claude.com/docs/en/skills)).
 - **Usage limit, usage credits.** "Usage credits let you keep working past your plan's usage limit" ([Costs](https://code.claude.com/docs/en/costs)).
 - **Unread.** VS Code's sessions have "progress and unread indicators" ([Chat sessions](https://code.visualstudio.com/docs/copilot/chat/chat-sessions)).
 
@@ -35,7 +37,12 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 
 - **Absolute path.** Node tells one from a relative path with `path.isAbsolute()` ([Path](https://nodejs.org/api/path.html)).
 - **Hash.** "In Git's context, synonym for object name" ([Git's glossary](https://git-scm.com/docs/gitglossary)). GitHub calls a commit's an ID, or SHA.
+- **Abbreviated hash.** To Git, `%H` is the "commit hash" and `%h` the "abbreviated commit hash" ([Pretty formats](https://git-scm.com/docs/pretty-formats)).
+- **Remote-tracking branch, contains.** "A ref that is used to follow changes from another repository" ([Git's glossary](https://git-scm.com/docs/gitglossary)), and `git branch --contains` lists "branches which contain <commit>" ([git-branch](https://git-scm.com/docs/git-branch)).
 - **Release, release notes.** GitHub's words ([About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)).
+- **Latest release.** GitHub gives one release its "latest release label" ([Managing releases](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)).
+- **Major, minor, patch.** "Given a version number MAJOR.MINOR.PATCH, increment the:" ([Semantic Versioning](https://semver.org/)), as Docker's own action tags an image with its major, minor and patch versions ([docker/metadata-action](https://github.com/docker/metadata-action)).
+- **Runner, run attempt, re-run.** "Runners are the machines that execute jobs in a GitHub Actions workflow" ([GitHub-hosted runners](https://docs.github.com/en/actions/concepts/runners/github-hosted-runners)), and "A workflow run can be re-run a maximum of 50 times", each time a "run attempt" ([Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)).
 
 ## Interface parts
 
@@ -43,11 +50,21 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 - **Banner.** "Banner is used to highlight important information" ([Primer's components](https://primer.style/product/components/)).
 - **Hit target.** To WCAG, a target is the "region of the display that will accept a pointer action" ([Target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)). A target is also what a link opens, so say "hit target", as [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) does.
 - **Switch.** "A switch is an input widget that allows users to choose one of two values: on or off" ([ARIA's patterns](https://www.w3.org/WAI/ARIA/apg/patterns/)).
+- **Flag.** "Customize Claude Code's behavior with these command-line flags" ([CLI reference](https://code.claude.com/docs/en/cli-reference)). Electron alone says switches: "Command line switches supported by Electron" ([Command line switches](https://www.electronjs.org/docs/latest/api/command-line-switches)).
+- **Position.** dnd kit tells screen readers that an "Item was moved to position 2 of 5", and says to "use positions rather than indices" there ([Accessibility](https://dndkit.com/guides/accessibility)).
+- **Truncated.** Tailwind's `truncate` is "to prevent text from wrapping and truncate overflowing text with an ellipsis (…)" ([text-overflow](https://tailwindcss.com/docs/text-overflow)).
+- **Indeterminate.** "A checkbox can be in an indeterminate state" ([Checkbox](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/checkbox)).
+- **Iteration.** The `animationiteration` event "is fired when an iteration of a CSS Animation ends, and another one begins" ([animationiteration](https://developer.mozilla.org/en-US/docs/Web/API/Element/animationiteration_event)).
+- **Syntax highlighting.** GitHub: "You can add an optional language identifier to enable syntax highlighting in your fenced code block" ([Code blocks](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks)).
 
 ## Dictation
 
 - **Dictation.** VS Code's "Built-in dictation" "converts your speech to text" ([Voice](https://code.visualstudio.com/docs/configure/accessibility/voice)), and Codex has "voice dictation" ([Voice](https://learn.chatgpt.com/codex/features/voice)).
 - **Transcribe.** OpenAI's [Speech to text](https://developers.openai.com/api/docs/guides/speech-to-text) guide transcribes audio.
+- **Start, finish, cancel.** VS Code has "Voice: Start Dictation in Editor" and "Voice: Stop Dictation in Editor" ([Voice](https://code.visualstudio.com/docs/configure/accessibility/voice)). Here two buttons end it, one that keeps what you said and one that drops it, so they're Finish dictation and Cancel dictation.
+- **No speech detected.** The browser's own error `no-speech` is "No speech was detected" ([SpeechRecognitionErrorEvent](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognitionErrorEvent/error)).
+- **Segment, no-speech threshold.** Whisper transcribes in "segments", and has a `no_speech_threshold` ([transcribe.py](https://github.com/openai/whisper/blob/main/whisper/transcribe.py)).
+- **Key-value cache, generation config.** "A KV cache stores these calculations so they can be reused without recomputing them" ([Cache strategies](https://huggingface.co/docs/transformers/main/en/kv_cache)), and a GenerationConfig "holds a configuration for a generation task" ([Generation](https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)).
 
 ## Performance
 
@@ -57,8 +74,10 @@ Where the terms in [SKILL.md](SKILL.md) come from. The pages were read in Decemb
 - **Hardware acceleration.** Electron's `app.isHardwareAccelerationEnabled()` says "whether hardware acceleration is currently enabled" ([app](https://www.electronjs.org/docs/latest/api/app)).
 - **Heap allocated.** Chromium's `totalJSHeapSize` is "The total allocated heap size, in bytes" ([Performance.memory](https://developer.mozilla.org/en-US/docs/Web/API/Performance/memory)).
 - **System.** Electron's `getSystemMemoryInfo()` gives "memory usage statistics about the entire system" ([process](https://www.electronjs.org/docs/latest/api/process)), and Node's `os.totalmem()` "the total amount of system memory" ([OS](https://nodejs.org/api/os.html)).
+- **DOM elements.** Lighthouse "reports the total DOM elements for a page" ([Avoid an excessive DOM size](https://developer.chrome.com/docs/lighthouse/performance/dom-size)).
 - **Main and renderer process.** "you control two types of processes: main and renderer" ([Electron's process model](https://www.electronjs.org/docs/latest/tutorial/process-model)).
 
 ## Code and tests
 
 - **Mock.** The usual word for what a test uses in place of the real thing, as in Node's own [mocking](https://nodejs.org/api/test.html#mocking), and the one this app's flags already have. Gerard Meszaros's names tell mocks, stubs and fakes apart ([Test Double](https://martinfowler.com/bliki/TestDouble.html)), which nothing here needs.
+- **Exit code, terminated.** "If the process exited, `code` is the final exit code of the process", and "If the process terminated due to receipt of a signal, `signal` is the string name of the signal" ([Child process](https://nodejs.org/api/child_process.html)).

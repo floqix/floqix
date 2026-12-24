@@ -62,7 +62,9 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | machine | computer | Any machine at all: "differs from one machine to the next". |
 | device | computer | Whatever someone is signed in to their account on, a phone too. |
 | container, image, tag, volume | | Docker's own words, for Docker's own things. |
+| build, rebuild an image | make it, make it again | What `docker build` does with a Dockerfile. |
 | recreate a container | make it again, make it anew | Replace it with a new one from the image. |
+| Docker CLI, Docker daemon | Docker's command line, Docker | The `docker` command, and the service it hands the work to. Say Docker alone for the two together: "Docker isn't running". |
 | publish a port | | Make a container's port reachable on its host, as `docker run -p` does. |
 | host server | | The app's own program on a host, which runs claude there. |
 | hostname | name | What a host is reached by, when not by its IP address. An address field takes "a hostname or IP address". |
@@ -92,13 +94,15 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | background command | | A shell command that Claude leaves running. |
 | tool call | | One use of a tool. |
 | permission mode, permission prompt, allow, deny | | How Claude asks before it acts. |
-| context window, compaction | memory | What Claude can keep in mind, and what happens as it fills up. |
+| context window, compaction | memory, room | What Claude can keep in mind, and what happens as it fills up: "The context window is almost full". |
 | effort level | | How much Claude reasons. |
 | fork | copy, duplicate | A new session from a point in another. A branch is Git's. |
 | checkpoint | | The copy of the files that a rollback restores. |
+| restore | put back | What a rollback does with the files: "Claude couldn't restore the files". |
 | queue, steer, stop | | What you do with a message while Claude works, and how you end the turn. |
 | usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
 | skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
+| description, supporting files | what it's for, other files | What a skill's `SKILL.md` says it's for, and the files beside it in its folder. |
 
 ### Files, the web and Git
 
@@ -106,10 +110,16 @@ After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on
 | --- | --- | --- |
 | folder | directory | What the app shows. A directory only in "working directory". |
 | absolute path, relative path | whole path, full path | A path from the root, and one from another folder. |
-| URL | web address | What a link opens. The link is what you click. |
-| commit hash | commit number | What names a commit. |
+| URL, absolute URL | web address, full address | What a link opens, and one with its scheme and hostname. The link is what you click. |
+| Git, `git` | | The tool, in what people read: "Forking needs a Git repository". The command is `git`, so the notes and comments, where the app asks it things, say git. |
+| commit hash, abbreviated hash | commit number, a hash cut short | What names a commit, in full or as `git log --oneline` prints it. |
+| remote-tracking branch | git's copy of a remote's branch | A branch such as `origin/main`. Once one contains a commit, the commit is pushed. |
 | repository, branch, worktree, remote, pull request | | Git's and GitHub's own words. |
 | version, release, release notes | | A release publishes a version, with notes that say what's new. |
+| latest release | newest release | The one GitHub marks Latest, which leaves out drafts and pre-releases. |
+| major, minor, patch | first, middle, last number | The three parts of a version, such as 1.4.2. |
+| runner, job, run | GitHub's machine, a Mac | A runner is the machine that runs a job of GitHub Actions, such as a macOS runner. |
+| run ID, run attempt, re-run | run number, try, start again | What tells a run from the others, each time it's run, and running it again. |
 
 ### Interface parts
 
@@ -122,8 +132,14 @@ After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our compon
 | banner | strip, bar | A message across the top of a panel or over the text box. |
 | indicator, badge | sign | An icon that shows a state, and a small label or count. |
 | hit target | strip | The part of an element that takes the pointer, often larger than what it draws. |
+| position | place | Where an item is in a list: "in position 2 of 5". |
+| truncated | cut short | Text that doesn't fit and ends in an ellipsis, where other text wraps. |
+| default width | starting width | How wide a panel is until you resize it. |
 | sidebar, side panel, tab, title bar | | A tab is one of a row that switches what a panel shows. |
 | switch, checkbox, radio button, text field, placeholder | | |
+| indeterminate | partly checked | A checkbox that stands for several, of which only some are checked. |
+| infinite animation, iteration | one that goes round, lap | An animation that repeats until it's stopped, such as a spinner, and each time it runs. |
+| syntax highlighting | coloured code | What a code block has. |
 | unread, read | unseen, seen | Whether you've opened a session's latest answer, as in a mail app: "Mark as unread". The saved field is `unseen`. |
 | system notification | popup | One that the operating system shows. |
 
@@ -133,9 +149,12 @@ After VS Code, ChatGPT and OpenAI's API.
 
 | Say | Not | What it is |
 | --- | --- | --- |
-| dictation, dictate | speaking a prompt | Speech that goes into the text box as text. |
+| dictation, dictate | speaking a prompt | Speech that goes into the text box as text. You start it, then finish or cancel it. |
+| no speech detected | nothing was heard | What the recording had, when there's nothing to transcribe. |
 | transcribe, transcription | write down, turn into text | What the model does with the recording. |
-| speech recognition model, speech model | | The model that transcribes. |
+| speech recognition model, speech model | | The model that transcribes. A language is one it supports. |
+| segment, token ID, generation config, no-speech threshold, key-value cache | piece, number, settings | The model's own parts, as Whisper's code and Hugging Face name them. |
+| quantized | whole numbers | Said of a model whose weights are kept as smaller numbers, such as 8-bit integers. |
 
 ### Performance
 
@@ -147,7 +166,9 @@ After Electron, Chromium and web.dev.
 | input delay, processing duration, presentation delay | waiting, handling, drawing | The three parts of how long the page takes to respond to a key or a click. |
 | long animation frame | slow frame | A frame that took more than 50 ms, as Chromium reports it. |
 | median, 95th percentile | typical, the slowest 1 in 20 | How long half of the keys took at most, and how long all but the slowest 5% did. |
+| CPU, GPU | processor, graphics card | |
 | hardware acceleration, software rendering | drawing on the GPU, drawing in software | Whether the GPU renders the page, or the CPU does. |
+| DOM elements | elements | How big the page is. |
 | heap used, heap allocated | set aside | A process's JavaScript memory. |
 | system | computer | The whole machine, in a measurement: how busy the system is, beside how busy the app is. |
 
@@ -157,7 +178,13 @@ After Electron, Chromium and web.dev.
 | --- | --- | --- |
 | mock | stand-in, pretend, fake | What a test, or a hidden copy of the app, uses in place of the real thing, as `--mock-claude` does. |
 | ID, `tabId`: "the project whose ID is `projectId`" | number, "the project numbered `projectId`" | What tells one of a kind from another, even when it's made of digits. |
+| index | number, place | Where an item is in an array, from 0. |
+| integer | whole number | |
 | sequence number | | An event's place in the order it was sent. |
+| exit, exit code; terminated by a signal | end with, stop with | How a process ends: "claude exited with code 1", "claude was terminated by SIGKILL". |
+| reject, refuse | turn down | What a function does with input it can't take, and a server with a connection. |
+| flag | switch | An option on a command line, such as `--mock-claude`. |
+| steps to reproduce | what you did before it | What a problem's report asks for. |
 
 ## Words with more than one meaning
 
@@ -167,6 +194,7 @@ After Electron, Chromium and web.dev.
 - **tab**: one of a row that switches what a panel shows, or the Tab key. The code also calls an open session a `Tab`, from before the app called it a session: keep that in the code, and never show it.
 - **agent**: Claude at work in a session. One it starts is a subagent, and ssh's is the SSH agent.
 - **server**: say which: the host server, an SSH server, an MCP server.
+- **switch**: a control that's on or off. On a command line, it's a flag, but for the few that Electron's documentation calls switches, such as `--js-flags`.
 - **system**: the operating system, or, in a measurement, the whole machine. A system skill is one the app comes with.
 - **number**: a count, a port, a version, a pull request, or a step in a list. What tells one thing from another is an ID.
 - **task**: one on the Tasks page. Say background command or subagent for what Claude Code calls a background task.
