@@ -25,10 +25,10 @@ export type Response =
   | { id: number | string; result: Requests[Method]['result'] }
   | { id: number | string | null; error: { message: string } };
 
-// What a process did: wrote to its output (stdout) or to its errors (stderr); couldn't
-// start, or couldn't be sent a signal (error, with Node's code for it, such as ENOENT
-// when claude isn't installed); opened a page in a browser, which the app asked to do for
-// it (link, see start in Requests); or ended (exit), which is always its last event.
+// What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
+// signal (error, with Node's code for it, such as ENOENT when claude isn't installed);
+// opened a page in a browser, which the app asked to do for it (link, see start in
+// Requests); or ended (exit), which is always its last event.
 export type ProcessEventBody =
   | { type: 'stdout' | 'stderr'; data: string }
   | { type: 'error'; message: string; code?: string }

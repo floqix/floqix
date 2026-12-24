@@ -1,6 +1,6 @@
 import { ArrowDown } from '@mynaui/icons-react';
 
-// The button that takes you back to the newest message, shown while you've scrolled
+// The button that takes you back to the latest message, shown while you've scrolled
 // away from it. A click hands that wish to onJump; MessageList decides when the button
 // shows and how the list gets there (see FollowEnd's jumpToLatest).
 //

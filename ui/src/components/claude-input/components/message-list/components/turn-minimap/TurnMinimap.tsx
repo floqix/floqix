@@ -22,7 +22,7 @@ import { FirstAppearance } from './lib/firstAppearance';
 //   and dragging keeps scrolling.
 // - The wheel over the column scrolls the list. With the keyboard on the column, the
 //   arrows move 48px, Page Up and Page Down most of a screen, Home and End to the ends.
-// - Any of these first stops the list following the newest message, as your own
+// - Any of these first stops the list following the latest message, as your own
 //   scrolling would (onUserScroll); pressing a tick, as a jump (onJump), which the list
 //   doesn't return from by itself, even close to the end while Claude works.
 //

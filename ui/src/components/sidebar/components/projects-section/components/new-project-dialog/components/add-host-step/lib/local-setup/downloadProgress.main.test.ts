@@ -45,7 +45,7 @@ test('counts a layer that has come whole as all of its size, however far Docker 
   assert.deepEqual(progress, { received: 100, size: 100, whole: true });
 });
 
-test('takes the seconds a layer has been unpacking for no bytes of it', () => {
+test('takes the seconds a layer has been extracting for no bytes of it', () => {
   // Given
   const lines: PullLine[] = [
     { status: 'Downloading', progressDetail: { current: 100, total: 100 }, id: 'a' },

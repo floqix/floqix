@@ -114,7 +114,7 @@ jobs:
             type=semver,pattern={{major}},value=${{ steps.version.outputs.version }}
             type=raw,value=latest
 
-      # Built without the build cache, so Claude Code in it is the newest on Anthropic's
+      # Built without the build cache, so Claude Code in it is the latest on Anthropic's
       # stable channel (see "Keep in mind" in host/CLAUDE.md).
       - uses: docker/build-push-action@v7
         with:

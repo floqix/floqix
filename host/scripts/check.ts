@@ -40,7 +40,7 @@ const VOLUMES = [
 const APP_ARGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--replay-user-messages'];
 const MESSAGE = `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } })}\n`;
 
-// Runs docker with args, and gives what it printed, both to its output and its errors.
+// Runs docker with args, and gives what it printed, both to stdout and to stderr.
 // It fails with what docker said when docker fails, unless it may (mayFail).
 function docker(args: string[], { mayFail = false } = {}) {
   const result = spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -105,10 +105,10 @@ function pages(events: ProcessEvent[]) {
   return events.flatMap((event) => (event.type === 'link' ? [event.url] : []));
 }
 
-// The app's container on a host, as host-server setup makes it from the app's command
-// (see src/setup/setup.ts), and one made before, as the docker run in CLAUDE.md makes it,
-// for setup to recreate, each named after this run's. The check's own container logs in
-// to them over SSH, with keys it generates, as the app does from another machine.
+// The app's container on a host, as host-server setup creates it from the app's command
+// (see src/setup/setup.ts), and one from before, as the docker run in CLAUDE.md creates
+// it, for setup to recreate, each named after this run's. The check's own container logs
+// in to them over SSH, with keys it generates, as the app does from another machine.
 const SETUP_CONTAINER = `${NAME}-ssh`;
 const OLD_CONTAINER = `${NAME}-old`;
 const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } })}\n`;
@@ -121,7 +121,7 @@ function generateAppKey(file: string) {
 }
 
 // Runs host-server setup as the app's command does, as root with Docker's socket, for
-// the app whose public key is key, making or keeping container, with its SSH server on
+// the app whose public key is key, creating or keeping container, with its SSH server on
 // port, or on any that's free, piping it the pairing code (code), as the command does, or
 // none, as an app's from before pairing doesn't. Gives how it ended and what it printed.
 function setup(key: string, container: string, port = '0', code?: string) {
@@ -289,13 +289,13 @@ async function main() {
     await app.until((events) => pages(events).length > 0, 60000);
     const page = new URL(pages(app.events)[0]);
     assert.equal(page.protocol, 'https:');
-    const back = new URL(page.searchParams.get('redirect_uri') ?? '');
-    assert.match(back.href, /^http:\/\/localhost:\d+\/callback$/);
+    const callback = new URL(page.searchParams.get('redirect_uri') ?? '');
+    assert.match(callback.href, /^http:\/\/localhost:\d+\/callback$/);
     // A made-up code, which claude rejects without signing anyone in, so what this checks
-    // is that the browser gets to claude, and claude's answer to the browser.
-    back.search = 'code=made-up&state=made-up';
-    const answer = await app.request('visit', { process: 'signing-in', url: back.href });
-    assert.equal(answer.status, 400, JSON.stringify(answer));
+    // is that the callback gets to claude, and claude's response to the browser.
+    callback.search = 'code=made-up&state=made-up';
+    const response = await app.request('visit', { process: 'signing-in', url: callback.href });
+    assert.equal(response.status, 400, JSON.stringify(response));
     await app.request('kill', { process: 'signing-in' });
     await app.until(Testing.ended, 60000);
     await app.request('forget', { process: 'signing-in' });
@@ -359,7 +359,7 @@ async function main() {
     assert.match(JSON.stringify(again.answer), /No pairing code is kept for this key/);
   });
 
-  await check('recreates a container from before, with its volumes and settings, or leaves it as it was when the port is already in use', () => {
+  await check('recreates a container from before, with its volumes and environment variables, or leaves it as it was when the port is already in use', () => {
     docker(['run', '-d', '--name', OLD_CONTAINER, '--restart', 'unless-stopped', '-e', 'CLAUDE_CODE_OAUTH_TOKEN=check-token', '-v', `${OLD_CONTAINER}-workspace:/workspace`, NAME]);
     docker(['exec', OLD_CONTAINER, 'sh', '-c', 'echo kept > /workspace/marker']);
     const old = docker(['inspect', '-f', '{{.Id}}', OLD_CONTAINER]).trim();

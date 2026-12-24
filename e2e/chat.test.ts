@@ -186,7 +186,7 @@ test("pressing a tick on the conversation's scrollbar takes you to its turn's me
   Screenshots.check({ 'chat-first-turn': await app.screenshot() });
 });
 
-test('Jump to latest takes you back to the newest message', { timeout: TIMEOUT }, async (t) => {
+test('Jump to latest takes you back to the latest message', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await threeTurns(t);
   await app.click({ selector: '[data-turn-index]', nth: 0 });

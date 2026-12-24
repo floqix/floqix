@@ -10,7 +10,7 @@ import { ContainerCommand } from './containerCommand.ts';
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 
-test("on macOS and Windows, one command pipes the code to setup, from the newest image, as root with Docker's socket", () => {
+test("on macOS and Windows, one command pipes the code to setup, from the latest image, as root with Docker's socket", () => {
   // Given
   const port = ContainerCommand.PORT;
 

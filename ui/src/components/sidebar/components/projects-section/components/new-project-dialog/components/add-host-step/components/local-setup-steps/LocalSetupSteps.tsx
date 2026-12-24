@@ -10,10 +10,11 @@ import { StartSteps } from './lib/startSteps';
 
 // Add a container on the local machine: one numbered step, which the app does all by itself
 // from the moment it shows (LocalSetupRun), and signing Claude in (ContainerChecklist). In
-// the step, a line for each thing the app does (StepLine): finding Docker, downloading the
-// container, with a thin bar and how much of it has come, and starting it. While Docker
-// isn't there, its line says what to do, and goes on by itself once it is; what fails says
-// why, with Try again. A container that runs here already is connected to in a moment.
+// the step, a line for each thing the app does (StepLine): finding Docker, downloading
+// the container's image, with a thin progress bar and how much of it has come, and
+// starting the container. While Docker isn't there, its line says what to do, and goes on
+// by itself once it is; what fails says why, with Try again. A container that runs here
+// already is connected to in a moment.
 interface LocalSetupStepsProps {
   onBack: () => void;
   onAdd: (host: Pick<Host, 'name' | 'address' | 'reach'>) => Host;

@@ -266,17 +266,17 @@ export type PairingRequest = { address: string; port: number; code: string };
 //   isn't (problem), once it has looked.
 // - 'download': Docker is downloading the container's image: how much of it has come
 //   (received), and how big it is (size), once Docker has said, in bytes.
-// - 'unpack': all of the image has come, and Docker is unpacking it.
+// - 'extract': all of the image has come, and Docker is extracting it.
 // - 'start': the container is starting.
 // - 'connected': it's running and has answered the app, which reaches it by the line reach
 //   (see HostLine).
 // - 'failed': something keeps it from going on (problem) at a step (at).
-// From 'unpack' on, size is how big the image it downloaded is, and left out when it
+// From 'extract' on, size is how big the image it downloaded is, and left out when it
 // downloaded none, as when the container was there already.
 export type LocalSetupState =
   | { step: 'docker'; problem?: HostProblem }
   | { step: 'download'; received: number; size?: number }
-  | { step: 'unpack'; size?: number }
+  | { step: 'extract'; size?: number }
   | { step: 'start'; size?: number }
   | { step: 'connected'; reach: string; size?: number }
   | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
@@ -306,7 +306,7 @@ export type HostStatus = 'connected' | 'connecting' | 'offline';
 
 // Where signing Claude in on a host has got to (see ClaudeSignIn in claudeSignIn.main.ts):
 // - 'checking': claude there is being asked whether it's signed in.
-// - 'signed-out': it isn't, with why the last try to sign it in came to nothing (problem).
+// - 'signed-out': it isn't, with why the last attempt to sign it in failed (problem).
 // - 'opening': claude's sign-in is starting there, and its page is about to open.
 // - 'browser': its page is open in your browser, which comes back to the app by itself.
 // - 'code': its page is open in your browser, and shows a code for you to give the app,
@@ -323,7 +323,7 @@ export type SignInState =
   | { step: 'finishing' }
   | { step: 'signed-in'; account?: string };
 
-// How you sign Claude in on a host: on a page that sends your browser back to the app
+// How you sign Claude in on a host: on a page that redirects your browser back to the app
 // (browser), or one that shows a code you give the app (code).
 export type SignInWay = 'browser' | 'code';
 

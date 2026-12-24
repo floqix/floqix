@@ -29,18 +29,18 @@ export class Docker {
     return Docker.call<Container>('GET', `/containers/${id}/json`);
   }
 
-  // The settings that the image (by its ID) gives its containers, each as NAME=value, or
-  // none when Docker can't say.
+  // The environment variables that the image (by its ID) sets in its containers, each as
+  // NAME=value, or none when Docker can't say.
   static async imageEnv(image: string) {
     const reply = await Docker.request('GET', `/images/${image}/json`);
     // What Docker's API says it answers with for an image, of which only its Env is read.
     return reply.status === 200 ? ((JSON.parse(reply.body.toString('utf8')) as { Config?: { Env?: string[] | null } }).Config?.Env ?? []) : [];
   }
 
-  // Makes a container with settings, as Docker's API takes them, and gives its ID.
+  // Creates a container with settings, as Docker's API takes them, and gives its ID.
   static async create(settings: object) {
-    const made = await Docker.call<{ Id: string }>('POST', '/containers/create', settings);
-    return made.Id;
+    const created = await Docker.call<{ Id: string }>('POST', '/containers/create', settings);
+    return created.Id;
   }
 
   // Starts the container (id), unless it has started already.
@@ -76,10 +76,11 @@ export class Docker {
     await Docker.call('POST', `/containers/${id}/rename?name=${encodeURIComponent(name)}`);
   }
 
-  // Runs command in the container (id), as docker exec does, with the settings env, each
-  // as NAME=value, which, unlike its arguments, no one else on the host can see, and gives
-  // what it printed to its output, its exit code, and why, for when it went wrong: the
-  // last line it printed to its errors, or else what Docker said, or else how it ended.
+  // Runs command in the container (id), as docker exec does, with the environment
+  // variables env, each as NAME=value, which, unlike its arguments, no one else on the
+  // host can see, and gives what it printed to stdout, its exit code, and why, for when
+  // it went wrong: the last line it printed to stderr, or else what Docker said, or else
+  // how it ended.
   static async exec(id: string, command: string[], env: string[] = []) {
     const exec = await Docker.call<{ Id: string }>('POST', `/containers/${id}/exec`, {
       Cmd: command,

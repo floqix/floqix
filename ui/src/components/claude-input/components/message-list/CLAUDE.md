@@ -34,6 +34,6 @@ In place of the error, a card that signs Claude in there, in your browser (see "
 
 "You stopped Claude" under "Worked for", then the row a turn ends on, with Roll back, which rolls the conversation back to before the turn, and Fork, which forks the conversation as the stop left it (see `components/reply-actions/CLAUDE.md`). It's part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
 
-## JumpToLatest: the button that takes you back to the newest message
+## JumpToLatest: the button that takes you back to the latest message
 
 It shows while you've scrolled away from it.

@@ -10,7 +10,7 @@
 //     setup "ssh-ed25519 AAAA… floqix-app"
 //
 // So every system takes the same command, needing only Docker, and nothing on the host's
-// own system changes but its containers. The code comes in on its input rather than as an
+// own system changes but its containers. The code comes in on stdin rather than as an
 // argument, which anyone on a Linux host could read as the command runs. FLOQIX_CONTAINER
 // and FLOQIX_PORT name the container and its port on the host in place of floqix and
 // 2222, as the app's command sets the port the app was given, and scripts/check.ts both,
@@ -87,11 +87,11 @@ export class Setup {
     return bind.split(':').find((part, index) => index > 0 && part.startsWith('/'));
   }
 
-  // What Docker makes the app's container with: from image, its volumes named after name,
-  // restarting unless stopped, with the server published on port. When it's recreated from
-  // old, the container that was there before, it keeps old's volumes and the settings it
-  // was given with -e, such as a token for Claude, which are those that aren't old's
-  // image's own (imageEnv).
+  // What Docker creates the app's container with: from image, its volumes named after
+  // name, restarting unless stopped, with the server published on port. When it's
+  // recreated from old, the container that was there before, it keeps old's volumes and
+  // the environment variables it was given with -e, such as a token for Claude, which are
+  // those that aren't old's image's own (imageEnv).
   static settings(name: string, image: string, port: number, old?: { container: Container; imageEnv: string[] }) {
     const binds = [...(old?.container.HostConfig.Binds ?? [])];
     const mounts = [...(old?.container.HostConfig.Mounts ?? [])];
@@ -161,9 +161,10 @@ export class Setup {
 
   // Starts the app's container, named name, from image, with the server on port, in place
   // of existing, the one there before, if there was one, which stops first, so a newer
-  // image takes over its volumes and its port. The new container is made under a name of
-  // Docker's choosing, and takes name once it has started with the port published; when it
-  // can't, it goes, and existing starts again, as it was. Gives the new container's ID.
+  // image takes over its volumes and its port. The new container is created under a name
+  // of Docker's choosing, and takes name once it has started with the port published;
+  // when it can't, it's removed, and existing starts again, as it was. Gives the new
+  // container's ID.
   private static async replace(name: string, image: string, port: number, existing: Container | null) {
     let old: { container: Container; imageEnv: string[] } | undefined;
     if (existing) {
@@ -173,16 +174,16 @@ export class Setup {
     } else {
       console.log(`Starting the ${name} container, from ${image}…`);
     }
-    const made = await Docker.create(Setup.settings(name, image, port, old));
-    const why = await Docker.tryStart(made);
-    if (why !== null || !Setup.publishedOn(await Docker.inspect(made))) {
-      await Docker.tryRemove(made);
+    const created = await Docker.create(Setup.settings(name, image, port, old));
+    const why = await Docker.tryStart(created);
+    if (why !== null || !Setup.publishedOn(await Docker.inspect(created))) {
+      await Docker.tryRemove(created);
       if (existing?.State.Running) await Docker.tryStart(existing.Id);
       throw Setup.notStarted(name, port, why ?? 'port is already allocated');
     }
     if (existing) await Docker.remove(existing.Id);
-    await Docker.rename(made, name);
-    return made;
+    await Docker.rename(created, name);
+    return created;
   }
 
   // What to do when Docker couldn't start the app's container, named name, with its server
@@ -197,14 +198,14 @@ export class Setup {
   static codeOf(piped: string) {
     if (piped.trim() === '') return null;
     const code = Pairing.codeOf(piped);
-    if (!code) throw new SetupProblem("What came in on this command's input isn't the app's pairing code. Copy the command from the app again.");
+    if (!code) throw new SetupProblem("What was piped to this command isn't the app's pairing code. Copy the command from the app again.");
     return code;
   }
 
   // Authorizes key on the server in the container (id), with host-server authorize, run
   // there as docker exec would, with the pairing code (code), if there is one, in its
-  // settings, where no one else on the host can see it, and gives the server's host key,
-  // once it accepts connections.
+  // environment, where no one else on the host can see it, and gives the server's host
+  // key, once it accepts connections.
   private static async authorizeIn(id: string, key: string, code: string | null) {
     const authorized = await Docker.exec(id, ['host-server', 'authorize', key], code ? [`FLOQIX_PAIRING=${code}`] : []);
     const hostKey = authorized.stdout.trim();

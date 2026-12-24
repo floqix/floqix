@@ -435,7 +435,7 @@ test('skips an input written already, even once the process has ended', async (t
   assert.doesNotThrow(write);
 });
 
-test('passes on what claude writes to its errors', async (t) => {
+test('passes on what claude writes to stderr', async (t) => {
   // Given
   const listener = exiting(t);
 

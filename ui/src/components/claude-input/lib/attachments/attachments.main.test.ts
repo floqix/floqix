@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Attachments } from './attachments.main.ts';
 
-// The 8 bytes every PNG file starts with, and a few more, standing in for a screenshot.
+// The 8 bytes every PNG file starts with, and a few more, as a mock of a screenshot.
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 
 // The first bytes of a JPEG, a GIF and a WebP image, and a few more.

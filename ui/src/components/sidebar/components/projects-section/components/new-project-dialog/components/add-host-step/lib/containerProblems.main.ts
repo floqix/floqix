@@ -40,7 +40,7 @@ export class ContainerProblems {
 
   // Why the container's image didn't download.
   static ofDownload(error: unknown): HostProblem {
-    const what = "The container didn't download.";
+    const what = "The container's image didn't download.";
     const said = ContainerProblems.saidIn(error);
     if (/no space left/i.test(said)) return { what, fix: "Docker's disk is full. Make some room on it, then try again." };
     if (ContainerProblems.OFFLINE.test(said)) return { what, fix: 'Check your internet connection, then try again.' };

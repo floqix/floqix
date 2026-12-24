@@ -130,8 +130,8 @@ async function detachAndGoOn(app: RecordingConnection) {
 }
 
 // An app that has started the process 'signing-in', whose links it opens. The process has
-// opened one, which sends the browser back to where it waits, in the container (page), and
-// it answers the browser once it's let to (answer).
+// opened one, which redirects the browser back to where it waits, in the container
+// (page), and it answers the browser once it's let to (answer).
 async function signingIn(t: TestContext) {
   const app = await greeted(t);
   const answered = Promise.withResolvers<void>();

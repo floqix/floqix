@@ -10,7 +10,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { FileLinks } from './fileLinks.main.ts';
 
-// A folder standing in for a project's, removed once the test is over, holding
+// A mock of a project's folder, removed once the test is over, holding
 // sub/notes.txt and "Open Source/shot 1.png". Its path is as fs.realpath gives it, as
 // FileLinks.linkedFile gives a file's.
 async function project(t: TestContext) {

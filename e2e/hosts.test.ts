@@ -241,7 +241,7 @@ test("on the local machine, Add a container says when Docker isn't running, and 
   Screenshots.check({ 'hosts-docker-stopped': await app.screenshot() });
 });
 
-test('on the local machine, Add a container downloads the container by itself, saying how much of it has come', { timeout: TIMEOUT }, async (t) => {
+test("on the local machine, Add a container downloads the container's image by itself, saying how much of it has come", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await addingContainer(t, { held: ['downloaded'] });
 

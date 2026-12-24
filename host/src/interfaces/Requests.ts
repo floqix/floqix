@@ -1,5 +1,5 @@
 import type { Empty, Signal } from '../protocol.ts';
-import type { PageAnswer } from './PageAnswer.ts';
+import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
 import type { StartedProcess } from './StartedProcess.ts';
@@ -31,10 +31,11 @@ export interface Requests {
   // Takes a page (url) that the process opens in a browser, for the app to open, as an
   // event of the process. host-server open-link sends it, which claude runs as its browser.
   openLink: { params: { process: string; url: string }; result: Empty };
-  // Goes to url for the browser on the local machine, which a page that the process opened
-  // sent back there: an address at localhost in the container, where the process waits (see
-  // BrowserLinks). Answers with what the process answered, once it has.
-  visit: { params: { process: string; url: string }; result: PageAnswer };
+  // Goes to url for the browser on the local machine, which a page that the process
+  // opened redirected there: the page's OAuth callback, on localhost in the container,
+  // where the process waits (see BrowserLinks). Answers with the process's response, once
+  // it has come.
+  visit: { params: { process: string; url: string }; result: PageResponse };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.

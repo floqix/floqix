@@ -4,18 +4,18 @@
 // and `claude auth login`, which signs it in. It prints what claude 2.1.352 printed in a
 // container of the app's in December 2026, but for the links, which are made up, and takes
 // any code that's whole (see write).
-import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
+import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
 import { MockAccount } from './mockAccount.main.ts';
 
 export class MockClaudeAuth {
-  // The value that shows a browser comes from claude's page, and a code that claude's page
-  // is to have shown, which signs no one in anywhere.
+  // The state that shows a callback comes from claude's page, and a code that claude's
+  // page is to have shown, which signs no one in anywhere.
   private static readonly STATE = 'mock';
   private static readonly WRONG_CODE = 'wrong#code';
 
-  // Where claude's page is, without what comes after the ?.
+  // The URLs of claude's pages, without their queries.
   private static readonly BROWSER_PAGE = 'https://claude.com/cai/oauth/authorize';
   private static readonly CODE_PAGE = 'https://claude.ai/oauth/authorize';
 
@@ -53,13 +53,13 @@ export class MockClaudeAuth {
   write(text: string) {
     const code = text.trim();
     if (!code.includes('#')) this.tell({ type: 'stderr', data: "That doesn't look like the full code. Copy all of it, including the # in the middle.\n" });
-    else if (code === MockClaudeAuth.WRONG_CODE) this.turnAway();
+    else if (code === MockClaudeAuth.WRONG_CODE) this.rejectCode();
     else this.signIn();
   }
 
-  // Answers the browser that comes back to url, and signs Claude in when it comes from its
-  // page.
-  visit(url: string): PageAnswer {
+  // Answers the page's OAuth callback, at url, and signs Claude in when it comes from
+  // claude's page.
+  visit(url: string): PageResponse {
     if (new URL(url).searchParams.get('state') !== MockClaudeAuth.STATE) return { status: 400, type: 'text/plain', text: 'Invalid state parameter' };
     this.signIn();
     return { status: 302, location: MockClaudeAuth.SIGNED_IN_PAGE, text: '' };
@@ -91,7 +91,7 @@ export class MockClaudeAuth {
     this.tell({ type: 'exit', code: 0, signal: null });
   }
 
-  private turnAway() {
+  private rejectCode() {
     this.tell({
       type: 'stderr',
       data: "Couldn't log in: That code wasn't accepted. It may be incomplete, expired, already used, or from an earlier sign-in attempt. Sign in again to get a new code.\n",
@@ -103,10 +103,10 @@ export class MockClaudeAuth {
     this.onEvent({ process: this.name, seq: ++this.events, ...body });
   }
 
-  // claude's page at address, which sends the browser on to back.
-  private static pageAt(address: string, back: string) {
+  // claude's page at address, which redirects the browser to redirectUri.
+  private static pageAt(address: string, redirectUri: string) {
     const page = new URL(address);
-    page.search = new URLSearchParams({ code: 'true', client_id: 'mock', response_type: 'code', redirect_uri: back, state: MockClaudeAuth.STATE }).toString();
+    page.search = new URLSearchParams({ code: 'true', client_id: 'mock', response_type: 'code', redirect_uri: redirectUri, state: MockClaudeAuth.STATE }).toString();
     return page.href;
   }
 }

@@ -5,8 +5,8 @@ import { SetupStepStyles, type SetupStepState } from '@/components/sidebar/compo
 // Something the app does by itself in setting a container up, as a step of Add a host's
 // setup looks (SetupStepRow): its icon (StepStatusIcon), its line in 13px (title), in the
 // look of where it has got to (SetupStepStyles), with what came of it after it in 12px grey
-// (detail). Under it goes what it shows or asks of you while it's there (children), such as
-// a download's bar, or Try again.
+// (detail). Under it goes what it shows or asks of you while it's there (children), such
+// as a download's progress bar, or Try again.
 interface StepLineProps {
   state: SetupStepState;
   title: string;

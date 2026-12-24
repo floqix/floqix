@@ -19,8 +19,8 @@ import type { Method, ProcessEvent, Response } from '../../../host/src/protocol.
 import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
-// (see Docker.connect and Ssh.connect), started, whose input and output are the
-// connection's and whose errors say what went wrong, or a mock of them (see
+// (see Docker.connect and Ssh.connect), started, whose stdin and stdout are the
+// connection's and whose stderr says what went wrong, or a mock of them (see
 // MockHostServer). The connection ends as its output does, and kill ends it.
 export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout' | 'stderr' | 'kill'>;
 
@@ -35,7 +35,7 @@ export class HostServerConnection {
   // command has started by then, so this is the container answering.
   private static readonly HELLO_MS = 20_000;
 
-  // The most of what the command says on its errors that's kept, its last, to say why the
+  // The most of what the command says on stderr that's kept, its last, to say why the
   // connection ended.
   private static readonly MAX_ERRORS = 4096;
 
@@ -47,7 +47,7 @@ export class HostServerConnection {
   private readonly unanswered = new Map<string, PromiseWithResolvers<unknown>>();
   private readonly eventListeners = new Set<(event: ProcessEvent) => void>();
   private readonly closeListeners = new Set<() => void>();
-  // The end of what the command has said on its errors.
+  // The end of what the command has said on stderr.
   private errors = '';
   // Why the connection ended, once it has.
   private endedBecause: string | undefined;

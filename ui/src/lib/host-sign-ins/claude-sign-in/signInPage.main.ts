@@ -8,13 +8,14 @@ export class SignInPage {
   // Anthropic's own sites, and what's under them.
   private static readonly ANTHROPIC = /(^|\.)(claude\.com|claude\.ai|anthropic\.com)$/;
 
-  // The hostnames that the page may send the browser back to: the local machine's own.
+  // The hostnames that the redirect URI of a callback here may have: the local machine's
+  // own.
   private static readonly LOOPBACK = ['localhost', '127.0.0.1'];
 
   // A link in what claude printed, once all of it has come, as something comes after it.
   private static readonly PRINTED_LINK = /(https?:\/\/\S+)\s/;
 
-  // The link to the page.
+  // The page's URL.
   readonly url: string;
 
   private constructor(url: string) {
@@ -34,16 +35,15 @@ export class SignInPage {
     return SignInPage.PRINTED_LINK.exec(printed)?.[1];
   }
 
-  // Where the page sends the browser once you've signed in, on the local machine
-  // (redirect_uri, as OAuth calls it), and the value that shows the browser comes from this
-  // page (state). Undefined when it sends it nowhere here, as a page that shows a code
-  // does.
-  returnAddress() {
+  // The page's OAuth callback on the local machine, where it redirects the browser once
+  // you've signed in: its redirect URI, and the state that shows a request there comes
+  // from this page. Undefined when it has none here, as a page that shows a code doesn't.
+  callback() {
     const { searchParams } = new URL(this.url);
-    const [back, state] = [searchParams.get('redirect_uri'), searchParams.get('state')];
-    if (!back || !state || !URL.canParse(back)) return undefined;
-    const address = new URL(back);
-    if (address.protocol !== 'http:' || !address.port || !SignInPage.LOOPBACK.includes(address.hostname)) return undefined;
-    return { address, state };
+    const [uri, state] = [searchParams.get('redirect_uri'), searchParams.get('state')];
+    if (!uri || !state || !URL.canParse(uri)) return undefined;
+    const redirectUri = new URL(uri);
+    if (redirectUri.protocol !== 'http:' || !redirectUri.port || !SignInPage.LOOPBACK.includes(redirectUri.hostname)) return undefined;
+    return { redirectUri, state };
   }
 }

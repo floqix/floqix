@@ -1,7 +1,7 @@
-// Tests for how the app makes its container on the local machine (docker.main.ts): the same
-// as a host's setup makes it (host/src/setup/setup.ts), so that a container keeps the same
-// things whichever of the two made it. npm test runs them. They run no docker, which a
-// machine that runs them may not have.
+// Tests for how the app creates its container on the local machine (docker.main.ts): the
+// same as a host's setup creates it (host/src/setup/setup.ts), so that a container keeps
+// the same things whichever of the two created it. npm test runs them. They run no
+// docker, which a machine that runs them may not have.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Setup } from '../../../../host/src/setup/setup.ts';
@@ -32,13 +32,13 @@ test("restarts the container, and keeps its log, as a host's setup does", () => 
   const args = new Docker().createArgs();
 
   // Then
-  const made = { restart: valuesOf(args, '--restart'), log: valuesOf(args, '--log-driver'), options: valuesOf(args, '--log-opt') };
+  const settings = { restart: valuesOf(args, '--restart'), log: valuesOf(args, '--log-driver'), options: valuesOf(args, '--log-opt') };
   const expected = {
     restart: [HostConfig.RestartPolicy.Name],
     log: [HostConfig.LogConfig.Type],
     options: Object.entries(HostConfig.LogConfig.Config).map(([name, value]) => `${name}=${value}`),
   };
-  assert.deepEqual(made, expected);
+  assert.deepEqual(settings, expected);
 });
 
 test("publishes none of the container's ports, as the app reaches it with docker", () => {

@@ -9,8 +9,8 @@
 // local machine.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
-// none: each comes as an event (link), and the page can send that browser back to claude,
-// which waits for it on the host, as claude's sign-in does (visit).
+// none: each comes as an event (link), and the page can redirect that browser back to
+// claude, which waits for it on the host, as claude's sign-in does (visit).
 //
 // The connection drops whenever the local machine sleeps or the network goes, and the host
 // server keeps claude running meanwhile. So each time the app connects again, it takes
@@ -19,7 +19,7 @@
 // server writes once. What's written while the app can't reach the host waits for the
 // connection. Once claude has ended, the host server forgets it.
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
-import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
+import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import type { Host } from '../bridge.ts';
 import { ClaudeCli } from '../claudeCli.main.ts';
@@ -102,10 +102,10 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.kill();
   }
 
-  // Goes to url on the host for the browser on the local machine, which a page that claude
-  // opened sent back there, and resolves with what claude answered it, or rejects with why
-  // it couldn't, such as when the app can't reach the host.
-  visit(url: string): Promise<PageAnswer> {
+  // Goes to url on the host for the browser on the local machine, which a page that
+  // claude opened redirected there, and resolves with claude's response, or rejects with
+  // why it couldn't, such as when the app can't reach the host.
+  visit(url: string): Promise<PageResponse> {
     if (!this.server || this.server.isClosed()) return Promise.reject(new Error(`${this.connection.host.name} is offline.`));
     return this.server.request('visit', { process: this.name, url });
   }

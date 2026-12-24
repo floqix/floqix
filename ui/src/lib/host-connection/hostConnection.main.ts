@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's connection to the host server on a host (see HostServerConnection),
 // kept for as long as the app has the host (see HostConnections). When it drops, as
-// whenever the local machine sleeps or the network goes, or a try to reach the host
+// whenever the local machine sleeps or the network goes, or an attempt to reach the host
 // fails, it tries again by itself, after a wait that grows while the host doesn't answer
 // (see ReconnectDelay), and at once when you ask (connect), as Retry does.
 //

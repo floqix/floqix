@@ -32,7 +32,7 @@ import { StopSignals } from './stopSignals.ts';
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
 
-// What the server does goes to its errors, which docker logs shows.
+// What the server does goes to stderr, which docker logs shows.
 function log(message: string) {
   console.error(`host-server: ${message}`);
 }

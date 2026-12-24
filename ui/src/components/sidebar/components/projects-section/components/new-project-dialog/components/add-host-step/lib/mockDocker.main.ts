@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts): a mock of the local machine's Docker,
 // in an app started with --mock-hosts, which runs no docker (see MockHosts), for Add a
-// container's setup on the local machine (LocalSetup). Docker is running, with no container
-// in it until Add a container has made one; the container's image downloads in a few
-// seconds; and the container starts, and answers. What happens in it, a test can hold back
-// (see MockEvents): Docker then isn't running until docker-running has happened, and the
-// download stops at two thirds until downloaded has.
+// container's setup on the local machine (LocalSetup). Docker is running, with no
+// container in it until Add a container has created one; the container's image downloads
+// in a few seconds; and the container starts, and answers. What happens in it, a test can
+// hold back (see MockEvents): Docker then isn't running until docker-running has
+// happened, and the download stops at two thirds until downloaded has.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ContainerState } from '../../../../../../../../../lib/docker/docker.main.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
@@ -25,7 +25,7 @@ export class MockDocker {
   private static readonly LOOK_MS = 700;
   private static readonly DOWNLOAD_MS = 4600;
   private static readonly SAY_MS = 100;
-  private static readonly UNPACK_MS = 1200;
+  private static readonly EXTRACT_MS = 1200;
   private static readonly START_MS = 900;
 
   // How much of the image has come while a test holds the download back.
@@ -46,7 +46,7 @@ export class MockDocker {
       await sleep(MockDocker.SAY_MS, undefined, { signal });
     } while (!MockEvents.hasHappened('downloaded', began, MockDocker.DOWNLOAD_MS));
     for (const { id } of MockDocker.LAYERS) onLine({ id, status: 'Download complete' });
-    await sleep(MockDocker.UNPACK_MS, undefined, { signal });
+    await sleep(MockDocker.EXTRACT_MS, undefined, { signal });
   }
 
   async create(signal: AbortSignal) {
