@@ -7,7 +7,8 @@ const LABEL = 'Roll back to here';
 // Asks to roll the conversation back to before the turn it's under (onRollback), which
 // opens the confirmation that says what goes (see RollbackDialog): Claude forgets the
 // turn and everything after it, and the files it changed since are restored. While Claude
-// works (disabled) it stays in its place, faded and inert, so the row never shifts.
+// works, or is about to (disabled), it stays in its place, faded and inert, so the row
+// never shifts.
 //
 // Its look is the fork button's beside it (ForkButton), a quiet 28px icon button:
 // lucide's 14px undo-2 icon, at Myna's 1.5 stroke, in the chat's grey (64% of

@@ -14,7 +14,8 @@ import type { Transition } from 'motion/react';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
-import type { ChatMessage, Host, PermissionRequest, Step, ToolStep } from '@/lib/bridge';
+import type { ChatMessage, Host, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult, Step, ToolStep } from '@/lib/bridge';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';
@@ -33,6 +34,7 @@ import { TurnError } from './components/TurnError';
 import { TurnMinimap } from './components/turn-minimap/TurnMinimap';
 import { TurnStopped } from './components/TurnStopped';
 import { UserMessage } from './components/user-message/UserMessage';
+import { WaitingRow } from './components/WaitingRow';
 import { WorkedFor } from './components/WorkedFor';
 import { WriteStep } from './components/WriteStep';
 import { EdgeFade } from './edgeFade';
@@ -81,12 +83,13 @@ const FADE_IN: Transition = { duration: 0.24, ease: [0.22, 1, 0.36, 1] }; // eas
 //
 // The conversation always ends the same way, so its last line keeps the same
 // distance from the text box: a 28px row, then 18px of bottom padding down to the box.
-// While Claude works, the row is the thinking row, 10px under your message's row. Once
-// it answers, it's the row that ends the answer: under a reply, 4px down, its buttons
-// and time (ReplyActions); under an error or a stop, TurnError's or TurnStopped's own. A
-// reply with nothing in it to copy gets this empty row instead, when it ends the
-// conversation. The row's 4px margin merges with the bottom margin of whatever ends the
-// reply, such as a list.
+// While Claude works, the row is the thinking row, 10px under your message's row, and while
+// the session waits its turn to run, the row that says so (WaitingRow). Once it answers,
+// it's the row that ends the answer: under a reply, 4px down, its buttons and time
+// (ReplyActions); under an error or a stop, TurnError's or TurnStopped's own. A reply with
+// nothing in it to copy gets this empty row instead, when it ends the conversation. The
+// row's 4px margin merges with the bottom margin of whatever ends the reply, such as a
+// list.
 const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
 
 // A stretch of text Claude wrote, or a summary of its thinking: a step that isn't a
@@ -104,8 +107,12 @@ type TurnItem =
 
 // What Claude waits on you to answer in the run working now (requests: claude's
 // requests for the questions it asks you; see QuestionStep), and the run's ID, for the
-// turn under way to ask them.
-type Asking = { requests: PermissionRequest[]; runId: string | null };
+// turn under way to ask them, and what takes your answer (onAnswer).
+type Asking = {
+  requests: PermissionRequest[];
+  runId: string | null;
+  onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+};
 
 // A turn's steps as the chat draws them, in order: back-to-back tool calls as one run
 // ({ kind: 'run', key, steps }); on its own each file Claude changed ('write'), each call
@@ -194,7 +201,7 @@ function renderItems(
     if (item.kind === 'write') return item.step !== liveRowStep && <WriteStep key={item.key} step={item.step} cwd={cwd} />;
     if (item.kind === 'question') {
       const request = asking?.requests.find((each) => each.toolUseId === item.step.id);
-      return <QuestionStep key={item.key} step={item.step} request={request} runId={asking?.runId} />;
+      return <QuestionStep key={item.key} step={item.step} request={request} runId={asking?.runId} onAnswer={asking?.onAnswer} />;
     }
     if (item.kind === 'background-command') {
       const { id } = item.step;
@@ -216,9 +223,9 @@ function renderItems(
 // signed in on the chat's host (signInHost), a card signs it in there, in place of the
 // error, with no heading unless Claude had started on it (see SignInCard, which sends your
 // message again through onSendAgain); a message that went again then says so under it (see
-// SignedInLine). working says whether Claude is working on a later message,
-// latest whether this is the latest answer, and endsConversation whether the
-// conversation ends here.
+// SignedInLine). working says whether Claude is working on a later message, waiting whether
+// it's to once it's the session's turn to run, latest whether this is the latest answer,
+// and endsConversation whether the conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
 // Rollback.points), which gives a reply its row even when it has no text to copy, so a
 // turn that only changed files isn't left without a way back.
@@ -233,6 +240,7 @@ interface TurnProps {
   index: number;
   cwd: string | undefined;
   working: boolean;
+  waiting: boolean;
   latest: boolean;
   endsConversation: boolean;
   rollbackable: boolean;
@@ -250,6 +258,7 @@ const Turn = memo(function Turn({
   index,
   cwd,
   working,
+  waiting,
   latest,
   endsConversation,
   rollbackable,
@@ -295,15 +304,23 @@ const Turn = memo(function Turn({
           <ReplyMarkdown text={message.text} cwd={cwd} />
           {/* A reply with nothing to copy has no time either. */}
           {message.text?.trim() ? (
-            <ReplyActions text={message.text} at={message.at} onRollback={rollback} onFork={fork} working={working} latest={latest} />
+            <ReplyActions
+              text={message.text}
+              at={message.at}
+              onRollback={rollback}
+              onFork={fork}
+              working={working}
+              waiting={waiting}
+              latest={latest}
+            />
           ) : rollback ? (
-            <ReplyActions onRollback={rollback} onFork={fork} working={working} latest={latest} />
+            <ReplyActions onRollback={rollback} onFork={fork} working={working} waiting={waiting} latest={latest} />
           ) : (
             endsConversation && !working && ANSWER_ROW
           )}
         </div>
       ) : message.role === 'stopped' ? (
-        <TurnStopped onRollback={rollback} onFork={fork} working={working} latest={latest} />
+        <TurnStopped onRollback={rollback} onFork={fork} working={working} waiting={waiting} latest={latest} />
       ) : signInHost ? (
         <SignInCard host={signInHost} restored={message.restored} onSendAgain={onSendAgain} />
       ) : (
@@ -329,8 +346,13 @@ const Turn = memo(function Turn({
 // The questions Claude waits on you to answer in the run working now (questions,
 // claude's requests for them, in the run with the ID runId) are asked where Claude asked
 // them, at the call that asks them, or at the end of the turn under way when its call
-// hasn't come (see QuestionStep). Meanwhile the live row says Claude waits for your
-// answer.
+// hasn't come (see QuestionStep), and your answers go to onAnswer. Meanwhile the live row
+// says Claude waits for your answer.
+//
+// While the session waits its turn to run, in the project named projectName (waiting; see
+// ConcurrencyLimit), with your last message or with your answer to what Claude asked, a row
+// says where it is in line in the live row's place, from which you can start it now
+// (onStartNow) or change the project's limit (onChangeLimit; see WaitingRow).
 //
 // While the conversation ends with Claude not being signed in on the chat's host, it's
 // signed in there from a card at its end (signInHost, the host; see SignInCard), which can
@@ -342,8 +364,13 @@ interface MessageListProps {
   steps?: Step[];
   questions?: PermissionRequest[];
   runId?: string | null;
+  waiting?: PositionInLine;
+  projectName?: string;
   cwd: string | undefined;
   signInHost?: Host;
+  onAnswer?: (answer: PermissionAnswer | QuestionsAnswer) => Promise<SendResult>;
+  onStartNow?: () => void;
+  onChangeLimit?: () => void;
   onRollback?: (index: number) => void;
   onFork?: (index: number) => Promise<ForkResult | undefined>;
   onOpenCommand?: (id: string) => void;
@@ -356,8 +383,13 @@ export function MessageList({
   steps = [],
   questions = [],
   runId = null,
+  waiting,
+  projectName = '',
   cwd,
   signInHost,
+  onAnswer,
+  onStartNow,
+  onChangeLimit,
   onRollback,
   onFork,
   onOpenCommand,
@@ -367,9 +399,11 @@ export function MessageList({
   const contentRef = useRef<HTMLDivElement>(null);
   const spacerRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
+  // Whether Claude works on a reply now, rather than wait for the session's turn to run.
+  const live = workingSince !== null && !waiting;
   // Keeps you at the end of the conversation while you're there, with your latest
   // message near the top, and brings you back to it when you send one (see FollowEnd).
-  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, workingSince !== null);
+  const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, live);
   // Where each message you sent is in the list.
   const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
   // Where the minimap's ticks go and which turn you're reading.
@@ -378,7 +412,10 @@ export function MessageList({
   const navigation = PromptNavigation.usePromptNavigation(listRef, contentRef, turns, follow);
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);
-  // The step the live row names while Claude works on it, if any (see LiveStep).
+  // The step the live row names while Claude works on it, if any (see LiveStep). While your
+  // answer to what Claude asked waits for the session's turn, the step it's about stays that
+  // one, though the row says the session waits, so nothing moves as either row takes the
+  // other's place.
   const liveStep = LiveStep.useLiveStep(steps, workingSince !== null);
   // Where the latest answer is in messages, whose fork, while Claude isn't working, gets
   // the files as that answer left them.
@@ -396,7 +433,7 @@ export function MessageList({
   const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand, onSendAgain);
   // What Claude waits on you to answer in the turn under way, and those of its questions
   // whose call hasn't come, which are asked at the turn's end.
-  const asking: Asking = { requests: questions, runId };
+  const asking: Asking = { requests: questions, runId, onAnswer };
   const callless = questions.filter((request) => !steps.some((step) => step.id === request.toolUseId));
 
   // A key that could take you up the conversation lets the scroll it causes decide
@@ -461,6 +498,7 @@ export function MessageList({
                 index={index}
                 cwd={cwd}
                 working={workingSince !== null}
+                waiting={waiting !== undefined}
                 latest={index === latestAnswer}
                 endsConversation={index === messages.length - 1}
                 rollbackable={rollbackable.has(index)}
@@ -475,12 +513,24 @@ export function MessageList({
             ))}
             {workingSince !== null &&
               renderItems(turnItems(steps), cwd, true, renderText, onOpenCommand ? handlers.openCommand : undefined, liveStep, asking)}
-            {workingSince !== null && callless.map((request) => <QuestionStep key={request.id} request={request} runId={runId} />)}
+            {workingSince !== null &&
+              callless.map((request) => <QuestionStep key={request.id} request={request} runId={runId} onAnswer={onAnswer} />)}
+            {/* While the session waits its turn to run, in the place of the row below. It goes
+                at once, rather than fade out, so a button of its that had the focus gives it
+                up, and the cursor goes back to the text box (see PermissionPromptFocus). */}
+            {waiting && (
+              <WaitingRow
+                position={waiting}
+                projectName={projectName}
+                onStartNow={onStartNow}
+                onChangeLimit={() => onChangeLimit?.()}
+              />
+            )}
             {/* While Claude works on the reply, 10px under your message's row (see ThinkingRow).
                 Keyed by when the prompt was sent, so each prompt gets a row of its own. A
                 file Claude changes is named there by its path, which wraps. */}
             <AnimatePresence mode="popLayout">
-              {workingSince !== null && (
+              {live && (
                 <motion.div
                   key={workingSince}
                   exit={{ opacity: 0 }}

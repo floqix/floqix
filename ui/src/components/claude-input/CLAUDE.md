@@ -22,6 +22,16 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 - While the session's container is offline, the container's row in the sidebar warns of it and a banner in the chat says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
 - A page that reloads while Claude works takes up what Claude does, and the app's own close of a claude idle for half an hour waits until nothing runs in the background, so it cuts nothing off: neither marks anything.
 
+## While a session waits its turn
+
+As the user asked, a project can have a limit on its concurrent sessions (see `src/components/project-settings-dialog/CLAUDE.md`). While as many of its sessions run as that allows, a session you send a message in waits its turn, and starts by itself once there's room, whether you've opened it or not. As the user asked, only a session that runs counts: one that's done, ran into a problem, or waits on you to allow something or to answer its questions, makes room. One whose command or subagent works on in the background still runs.
+
+- What you sent shows in the conversation as if Claude had it, over a row that says where the session is in line (see "WaitingRow" in `components/message-list/CLAUDE.md`). What you send after it is queued.
+- The line is first come, first served, but a session you've answered goes ahead of those with a message, as Claude is in the middle of its turn there. So your answer, such as Allow once, may wait too, and shows as given meanwhile. A denial goes at once, as it stops Claude.
+- A session that runs goes straight on from one queued message to the next. Lowering the limit stops none that run, but while more of them run than it allows, each waits its turn between two messages as well.
+- Stop, Escape and Ctrl+C take back what waits: your message goes back in the text box, with those queued after it. While it's your answer that waits, they stop Claude, as while it works.
+- A session that waits as the app closes waits on once it reopens, and runs when there's room. One that waited with your answer was cut off in the middle of its turn, and says so (see "When a session is cut off").
+
 ## What Claude made: artifacts
 
 As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/app-mcp-server/`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).

@@ -59,11 +59,16 @@ export class MessageFiles {
     return { id: crypto.randomUUID(), name: saved.name, size: image.size, path: saved.path, preview: URL.createObjectURL(image) };
   }
 
-  // A queued message's files (files) as the box holds them while you edit it: each with
-  // an ID of the box's own, and marked queued, as its thumbnail is the queued message's,
-  // so taking it off mustn't throw the thumbnail away (see release).
+  // A queued message's files (files) as the box holds them while you edit it: marked
+  // queued, as each one's thumbnail is the queued message's, so taking it off mustn't throw
+  // the thumbnail away (see release).
   static forEditing(files: SentFile[]): AttachedFile[] {
-    return files.map((file) => ({ ...file, id: crypto.randomUUID(), queued: true }));
+    return MessageFiles.attached(files).map((file) => ({ ...file, queued: true }));
+  }
+
+  // A message's files (files) as the box attaches them, each with an ID of the box's own.
+  static attached(files: SentFile[]): AttachedFile[] {
+    return files.map((file) => ({ ...file, id: crypto.randomUUID() }));
   }
 
   // The files as a message carries them: without the box's own ID for each.

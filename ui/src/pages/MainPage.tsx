@@ -81,7 +81,13 @@ export function MainPage({ saved }: MainPageProps) {
           onOpenTasks={() => sessions.openPage('tasks')}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
+          projectOf={sessions.projectOf}
           hostOf={sessions.hostOf}
+          positionInLineOf={sessions.positionInLineOf}
+          onTabRunOrWait={sessions.runOrWait}
+          onTabLeaveLine={sessions.leaveLine}
+          onTabStoppedWaiting={sessions.updateStoppedWaiting}
+          onSaveProjectSettings={sessions.saveProjectSettings}
           taskPromptOf={sessions.taskPromptOf}
           onTabTaskPromptSent={sessions.updatePickedUp}
           onTabMessage={sessions.updateAfterMessage}
