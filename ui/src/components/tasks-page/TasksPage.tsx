@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project, Tab, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
 import { CreateTaskRow } from './components/CreateTaskRow';
@@ -27,7 +27,9 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
 // status and its priority, each changed in its cell (onChangeTasks), the day it was
 // created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
-// (onDeleteTasks). The rows are in the order you drag them into (ReorderList, onMoveTask).
+// (onDeleteTasks). As Claude starts on a task, its row lights up together with that of its
+// session in the sidebar (sessionOf, the session that works on a task, if any does). The
+// rows are in the order you drag them into (ReorderList, onMoveTask).
 // A click on a column header sorts them by it instead, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or their
 // project (GroupHeadingRow), each group with an order of its own, so a row is dragged only
@@ -51,6 +53,7 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
+  sessionOf: (task: Task) => Tab | undefined;
   onNewTask: () => void;
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
@@ -59,7 +62,17 @@ interface TasksPageProps {
   onDeleteTasks: (ids: number[]) => void;
 }
 
-export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask, onChangeTasks, onMoveTask, onDeleteTasks }: TasksPageProps) {
+export function TasksPage({
+  tasks,
+  projects,
+  sessionOf,
+  onNewTask,
+  onCreateTask,
+  onOpenTask,
+  onChangeTasks,
+  onMoveTask,
+  onDeleteTasks,
+}: TasksPageProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TaskSort | null>(null);
   const [grouping, setGrouping] = useState<Grouping>('none');
@@ -161,6 +174,7 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                       <TaskRow
                         key={task.id}
                         task={task}
+                        session={sessionOf(task)}
                         projects={projects}
                         selected={selectedShown.includes(task.id)}
                         onSelect={handleSelect}

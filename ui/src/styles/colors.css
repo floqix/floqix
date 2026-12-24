@@ -389,8 +389,8 @@
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
   /* The glow of a tab just renamed, of a host's row just added, of a commit or pull
-     request just arrived in a chat's side panel, and of a task just created, the working
-     blue at 14%.
+     request just arrived in a chat's side panel, of a task just created, and of a task
+     Claude has just started on, with its session, the working blue at 14%.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css,
      src/components/sidebar/components/projects-section/components/host-row/HostRow.tsx
      and src/components/common/ArrivalGlow.tsx. */
