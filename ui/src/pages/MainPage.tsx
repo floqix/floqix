@@ -42,6 +42,7 @@ export function MainPage({ saved }: MainPageProps) {
               projects={sessions.projects}
               hosts={sessions.hosts}
               selectedId={sessions.openTabId}
+              lineOf={sessions.lineOf}
               onAddTab={sessions.addTab}
               onSelectTab={sessions.selectTab}
               onRenameTab={sessions.renameTab}
@@ -51,6 +52,7 @@ export function MainPage({ saved }: MainPageProps) {
               onAddProject={sessions.addProject}
               onToggleProject={sessions.toggleProject}
               onRenameProject={sessions.renameProject}
+              onSaveProjectSettings={sessions.saveProjectSettings}
               onDeleteProject={sessions.deleteProject}
               onAddHost={sessions.addHost}
               onRemoveHost={sessions.removeHost}

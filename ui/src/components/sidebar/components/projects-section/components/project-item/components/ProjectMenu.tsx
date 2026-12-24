@@ -1,29 +1,35 @@
-import { Pencil, Trash } from '@mynaui/icons-react';
+import { Cog, Pencil, Trash } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/menuStyles';
 
-// The ⋯ on a project's row and the menu it opens: Rename, then below a line, Delete
-// project. Choosing one calls onRename or onDelete; ProjectItem turns the name into a
-// field to type the new one into, or asks before deleting. name names the project for
-// screen readers, as "Project actions for Website".
+// The ⋯ on a project's row and the menu it opens: Rename, Project settings, then below a
+// line, Delete project. Choosing one calls onRename, onOpenSettings or onDelete;
+// ProjectItem turns the name into a field to type the new one into, opens the project's
+// settings, or asks before deleting. name names the project for screen readers, as
+// "Project actions for Website".
 //
 // Its look: the quiet 24px button (IconButton) with lucide's vertical ellipsis at 14px
 // and its 1.5 stroke, which stays lit while the menu is open; and the menu 6px to the
 // right of it, lined up with its top, drawn as the tab's right-click menu is (see
-// menuStyles), with Myna's pencil and trash. Up and Down move between rows, Enter or a
-// click chooses one, and Escape or a click outside closes it, as with any menu.
+// menuStyles), with Myna's pencil, cog and trash. Up and Down move between rows, Enter or
+// a click chooses one, and Escape or a click outside closes it, as with any menu.
 interface ProjectMenuProps {
   name: string;
   onRename: () => void;
+  onOpenSettings: () => void;
   onDelete: () => void;
 }
 
-export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
+export function ProjectMenu({ name, onRename, onOpenSettings, onDelete }: ProjectMenuProps) {
   function handleRename() {
     onRename();
+  }
+
+  function handleOpenSettings() {
+    onOpenSettings();
   }
 
   function handleDelete() {
@@ -31,8 +37,8 @@ export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
   }
 
   // Once the menu has gone, Radix puts focus back on the ⋯ a moment later. A choice may
-  // have moved it on by then, to the field to rename the project in or the popup that
-  // asks before deleting it, so it stays there.
+  // have moved it on by then, to the field to rename the project in, its settings or the
+  // popup that asks before deleting it, so it stays there.
   function handleCloseAutoFocus(event: Event) {
     MenuFocus.keepWhereChoiceMovedIt(event);
   }
@@ -56,6 +62,10 @@ export function ProjectMenu({ name, onRename, onDelete }: ProjectMenuProps) {
           <DropdownMenu.Item onSelect={handleRename} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
             <Pencil size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
             <span className="min-w-0 truncate">Rename</span>
+          </DropdownMenu.Item>
+          <DropdownMenu.Item onSelect={handleOpenSettings} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
+            <Cog size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
+            <span className="min-w-0 truncate">Project settings</span>
           </DropdownMenu.Item>
           <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />
           <DropdownMenu.Item onSelect={handleDelete} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>

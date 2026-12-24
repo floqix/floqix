@@ -22,11 +22,11 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 //
 // Each project is a ProjectItem, with its sessions (those of tabs, the sessions in
 // projects, whose projectId is its id) under it while it's open, a SessionList as under
-// Sessions, which selectedId and what else it's given (listProps: onSelectTab,
+// Sessions, which selectedId and what else it's given (listProps: lineOf, onSelectTab,
 // onRenameTab, onDeleteTab, onTabSeenChange and onReorderTabs) go to. A project's row
 // folds its sessions away (onToggleProject(id)), its + starts a session in it
-// (onAddTab(id)), and its ⋯ renames it (onRenameProject(id, name)) or deletes it
-// (onDeleteProject(id)).
+// (onAddTab(id)), and its ⋯ renames it (onRenameProject(id, name)), opens its settings
+// (onSaveProjectSettings(id, settings)) or deletes it (onDeleteProject(id)).
 //
 // While any of a project's sessions are unread, or wait on you to allow something
 // (asking), the project's name is semibold and says how many, and so does the heading
@@ -50,6 +50,7 @@ interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
   onAddProject: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
+  onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
   onDeleteProject: (id: number) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
   onRemoveHost: (id: number) => void;
@@ -64,6 +65,7 @@ export function ProjectsSection({
   onAddProject,
   onToggleProject,
   onRenameProject,
+  onSaveProjectSettings,
   onDeleteProject,
   onAddHost,
   onRemoveHost,
@@ -128,12 +130,14 @@ export function ProjectsSection({
         name={project.name}
         path={project.path}
         host={host?.name}
+        maxConcurrentSessions={project.maxConcurrentSessions}
         open={project.open}
         unread={projectTabs.filter((tab) => tab.unseen || tab.asking).length}
         hasForks={projectTabs.some((tab) => tab.folder)}
         onToggle={() => onToggleProject(project.id)}
         onNewSession={() => onAddTab(project.id)}
         onRename={(name) => onRenameProject(project.id, name)}
+        onSaveSettings={(settings) => onSaveProjectSettings(project.id, settings)}
         onDelete={() => onDeleteProject(project.id)}
       >
         <SessionList tabs={projectTabs} selectedId={selectedId} {...listProps} />

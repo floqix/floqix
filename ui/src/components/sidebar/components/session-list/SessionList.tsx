@@ -1,5 +1,6 @@
 import { ReorderItem, ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Tab } from '@/lib/bridge';
+import type { PlaceInLine } from '@/lib/interfaces/PlaceInLine';
 import { SidebarTab } from './components/sidebar-tab/SidebarTab';
 import { SelectedRowInView } from './lib/selectedRowInView';
 
@@ -20,13 +21,15 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // Each tab has its id and title, and from its chat: whether its agent is working,
 // whether it waits on you to allow or deny something (asking), whether its latest answer
 // was an error (failed), when you last sent it a message (lastMessageAt), and whether an
-// answer has come that you haven't opened (unseen).
-// A session shows its error whether it's seen or not, until its agent works again (see
-// StatusMark). A fork's tab has the folder of
-// its own worktree, which deleting it removes, as its row says before it goes.
+// answer has come that you haven't opened (unseen). A session shows its error whether it's
+// seen or not, until its agent works again (see StatusMark). lineOf(tab) says where a
+// session that waits its turn to run is in its project's line (see SessionLine), and its
+// row then says how long the message it waits with has. A fork's tab has the folder of its
+// own worktree, which deleting it removes, as its row says before it goes.
 interface SessionListProps {
   tabs: Tab[];
   selectedId: number | null;
+  lineOf: (tab: Tab) => PlaceInLine | undefined;
   onSelectTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onDeleteTab: (id: number) => void;
@@ -34,7 +37,7 @@ interface SessionListProps {
   onReorderTabs: (ids: number[]) => void;
 }
 
-export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDeleteTab, onTabSeenChange, onReorderTabs }: SessionListProps) {
+export function SessionList({ tabs, selectedId, lineOf, onSelectTab, onRenameTab, onDeleteTab, onTabSeenChange, onReorderTabs }: SessionListProps) {
   // The selected session's row, when it's in this list, is kept in view as it's selected
   // and as the list shows (see SelectedRowInView).
   const listRef = SelectedRowInView.useSelectedRowInView<HTMLDivElement>(selectedId);
@@ -55,9 +58,10 @@ export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDele
                 selected={tab.id === selectedId}
                 working={tab.working}
                 asking={Boolean(tab.asking)}
+                waiting={lineOf(tab)}
                 failed={Boolean(tab.failed)}
                 unread={Boolean(tab.unseen)}
-                lastMessageAt={tab.lastMessageAt}
+                lastMessageAt={tab.waiting && !tab.waiting.answered ? tab.waiting.since : tab.lastMessageAt}
                 isFork={Boolean(tab.folder)}
                 reordering={reordering}
                 reorderable={reorderable}

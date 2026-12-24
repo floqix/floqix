@@ -3,6 +3,7 @@ import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import { IdSource } from '@/lib/idSource';
+import type { PlaceInLine } from '@/lib/interfaces/PlaceInLine';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnseenButton } from './components/MarkUnseenButton';
@@ -11,8 +12,9 @@ import { StatusMark } from './components/status-mark/StatusMark';
 import { TabMenu } from './components/TabMenu';
 
 // One tab in the sidebar: what its agent is doing (StatusMark: working, waiting on you to
-// allow or deny something (asking), whether its latest answer was an error, failed, or
-// is unread), the tab's title, and how long since you last sent it a message
+// allow or deny something (asking), waiting its turn to run while its project runs as many
+// sessions as it may (waiting), whether its latest answer was an error, failed, or is
+// unread), the tab's title, and how long since you last sent it a message
 // (lastMessageAt, a Date.now() time, or undefined before the first; see MessageAge). A
 // click selects the tab through onSelect, which also marks it seen; the page keeps which
 // tab is selected, and what each agent is doing.
@@ -23,12 +25,12 @@ import { TabMenu } from './components/TabMenu';
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
 // first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the popup
 // says its worktree goes too.
-// Once the tab is seen, unless its agent is at work, its status mark is also a button
-// (MarkUnseenButton, laid over it) that marks it unseen again through onMarkUnseen;
-// pointing at it turns the dot into the mark the tab would get, the green check, while
-// the red alert of a tab whose latest answer was an error stays as it is, as it shows
-// whether the tab is seen or not (see StatusMark). An unseen tab's mark is only a mark,
-// so a click on it, as anywhere else on the row, selects the tab.
+// Once the tab is seen, unless its agent is at work or its session waits its turn, its
+// status mark is also a button (MarkUnseenButton, laid over it) that marks it unseen again
+// through onMarkUnseen; pointing at it turns the dot into the mark the tab would get, the
+// green check, while the red alert of a tab whose latest answer was an error stays as it
+// is, as it shows whether the tab is seen or not (see StatusMark). An unseen tab's mark is
+// only a mark, so a click on it, as anywhere else on the row, selects the tab.
 // Renaming turns the title into a field to type the new name into (RenameField), once
 // the menu has faded out (TabMenu), and calls onRename(name) once you've given it one.
 // The row then lights up in the blue that selected the name and fades back over a
@@ -65,6 +67,7 @@ interface SidebarTabProps {
   selected: boolean;
   working?: boolean;
   asking?: boolean;
+  waiting?: PlaceInLine;
   failed?: boolean;
   unread?: boolean;
   lastMessageAt?: number;
@@ -83,6 +86,7 @@ export function SidebarTab({
   selected,
   working,
   asking,
+  waiting,
   failed,
   unread,
   lastMessageAt,
@@ -158,7 +162,7 @@ export function SidebarTab({
   if (renaming) {
     return (
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
-        <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
+        <StatusMark working={working} asking={asking} waiting={waiting} failed={failed} unread={unread} />
         <RenameField
           currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
@@ -198,12 +202,12 @@ export function SidebarTab({
           >
             {/* Hidden while the button over it is pointed at or has keyboard focus. */}
             <span className="flex group-has-[[data-seen-mark]:hover]/tab:opacity-0 group-has-[[data-seen-mark]_:focus-visible]/tab:opacity-0">
-              <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
+              <StatusMark working={working} asking={asking} waiting={waiting} failed={failed} unread={unread} />
             </span>
             <span className={`min-w-0 flex-1 truncate ${needsYou ? 'font-semibold text-foreground' : ''}`}>{title}</span>
             {lastMessageAt && <MessageAge at={lastMessageAt} />}
           </button>
-          {!working && !needsYou && (
+          {!working && !waiting && !needsYou && (
             <span data-seen-mark="" className="absolute top-1 left-1 flex">
               <MarkUnseenButton onMarkUnseen={onMarkUnseen}>
                 <StatusMark working={false} failed={failed} unread />
