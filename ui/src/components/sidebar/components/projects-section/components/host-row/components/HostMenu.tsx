@@ -2,8 +2,8 @@ import { Trash } from '@mynaui/icons-react';
 import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
+import { MenuFocus } from '@/components/common/lib/menuFocus';
 import { MenuStyles } from '@/components/common/menuStyles';
-import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
 // The ⋯ on a host's row and the menu it opens, with one row, Remove container, or Remove
 // host for a Linux host where Claude runs directly (kind), which calls onRemove; HostRow
