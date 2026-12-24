@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: what Claude has reported it made in each tab's chat since the app started,
-// its artifacts (see ArtifactServer in artifactServer.main.ts), each with when it came.
+// its artifacts (see ReportArtifactTool in src/lib/app-mcp-server/), each with when it came.
 //
 // Each is kept here as well as told to the page, as a run's answers are (see runs in
 // ClaudeInput.main.ts), so that a chat that starts over, as when the page reloads or a

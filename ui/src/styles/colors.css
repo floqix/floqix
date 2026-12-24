@@ -291,9 +291,10 @@
      back, and what a tab of New project's Add a container holds, and its snippet. */
   --color-scrollbar: color-mix(in oklch, var(--color-foreground) 26%, transparent);
 
-  /* The line on the edge you drag to resize the sidebar or a side panel, while you
-     point at it, 28% of near-black, fading out at both ends.
-     In this repo: src/components/common/resizable-panel/ResizablePanel.tsx. */
+  /* The line a resize handle draws while you point at it, on the edge of the sidebar, a
+     side panel or a column of the Tasks page's table, 28% of near-black, fading out at
+     both ends.
+     In this repo: src/components/common/ResizeHandle.tsx. */
   --color-resize-line: color-mix(in oklch, var(--color-foreground) 28%, transparent);
 
   /* ---- Status ---- */
@@ -363,8 +364,10 @@
      allow an edit: the amber with 20% of near-black, as the user picked in a design
      review, which holds 4.1:1 on the sidebar and 3.6:1 on a selected row, where the
      amber itself holds 2.9:1. Also the hand on a step of a host's setup that waits on
-     you, with its words, and its chapter's Needs you.
+     you, with its words, and its chapter's Needs you, and the icons of a task that needs
+     your input or your review.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     src/components/tasks-page/components/StatusIcon.tsx,
      and in src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/:
      SetupChapters.tsx, components/SetupStepRow.tsx and
      components/StepStatusIcon.tsx. */

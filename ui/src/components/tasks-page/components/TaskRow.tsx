@@ -5,8 +5,8 @@ import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
-import { TaskFields } from '@/components/tasks-page/lib/taskFields';
 import type { Project, Task } from '@/lib/bridge';
+import { TaskFields } from '@/lib/taskFields';
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
 // them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
@@ -19,8 +19,8 @@ import type { Project, Task } from '@/lib/bridge';
 // the name in 13px medium near-black, underlined while you point at it, and the cells in
 // 12px with their icons. A selected row keeps a 7% tint; pointing at another tints it 4%.
 // Where the table is narrower than 42rem, the ID and the day hide, their columns
-// narrowed to nothing, and narrower than 36rem, the status and the priority show their
-// icons alone, as the table's headings say (see TasksPage).
+// narrowed to nothing (see ColumnLayout), and the status and the priority each show their
+// icon alone while their column is narrower than 72px, too narrow for a word beside it.
 interface TaskRowProps {
   task: Task;
   projects: Project[];
@@ -59,13 +59,13 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
 
   return (
     <tr className={`group/row h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
-      <td className="pl-2">
-        <span className={`flex ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
+      <td>
+        <span className={`flex justify-center ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
-      <td className="pr-3">
+      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
+      <td className="pr-3 pl-1.5">
         <button
           type="button"
           onClick={handleOpen}
@@ -81,18 +81,22 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
         </ProjectMenu>
       </td>
       <td>
-        <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
-          <StatusIcon status={task.status} />
-          <span className="truncate @max-xl:hidden">{statusLabel}</span>
-        </StatusMenu>
+        <div className="@container">
+          <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
+            <StatusIcon status={task.status} />
+            <span className="truncate @max-[4.5rem]:hidden">{statusLabel}</span>
+          </StatusMenu>
+        </div>
       </td>
       <td>
-        <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
-          <PriorityIcon priority={task.priority} />
-          <span className="truncate @max-xl:hidden">{priorityLabel}</span>
-        </PriorityMenu>
+        <div className="@container">
+          <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
+            <PriorityIcon priority={task.priority} />
+            <span className="truncate @max-[4.5rem]:hidden">{priorityLabel}</span>
+          </PriorityMenu>
+        </div>
       </td>
-      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
+      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
     </tr>
   );
 }

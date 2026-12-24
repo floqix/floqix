@@ -31,8 +31,9 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // has its own chat (ClaudeInput), which stays open, hidden, while another shows, so a
 // reply that comes for it is there when you go back. Each picks up its conversation
 // where it was saved (restored), works in its tab's folder (folderOf) on its host
-// (hostOf), saves its conversation as it changes, and reports on its tab, by the tab's
-// number, through onTabMessage and the props after it. A chat's + menu can open the
+// (hostOf), asks Claude to pick up its tab's task when it's at To do (taskPromptOf), saves
+// its conversation as it changes, and reports on its tab, by the tab's ID, through
+// onTabTaskPromptSent and the props after it. A chat's + menu can open the
 // Skills page (onOpenSkills; see AddMenu), and its usage-limit sign Settings' Usage tab
 // (onOpenUsage; see UsageLimitSign). A crash in a chat or a page takes only its own place
 // (see ErrorBoundary), and React's Profilers time each one for the Performance page (see
@@ -61,6 +62,8 @@ interface CentrePanelProps {
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   hostOf: (tab: Tab) => Host | undefined;
+  taskPromptOf: (tab: Tab) => string | undefined;
+  onTabTaskPromptSent: (id: number) => void;
   onTabMessage: (id: number, text: string) => void;
   onRenameTab: (id: number, name: string) => void;
   onTabWorkingChange: (id: number, working: boolean, at: number) => void;
@@ -92,6 +95,8 @@ export function CentrePanel({
   restored,
   folderOf,
   hostOf,
+  taskPromptOf,
+  onTabTaskPromptSent,
   onTabMessage,
   onRenameTab,
   onTabWorkingChange,
@@ -127,6 +132,8 @@ export function CentrePanel({
                 host={hostOf(tab)}
                 formerFolders={tab.formerFolders}
                 restored={restored?.[tab.id]}
+                taskPrompt={taskPromptOf(tab)}
+                onTaskPromptSent={() => onTabTaskPromptSent(tab.id)}
                 onMessage={(text) => onTabMessage(tab.id, text)}
                 onRename={(name) => onRenameTab(tab.id, name)}
                 onWorkingChange={(working, at) => onTabWorkingChange(tab.id, working, at)}

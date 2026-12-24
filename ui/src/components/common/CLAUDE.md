@@ -2,12 +2,12 @@
 
 The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a folder of its own has its notes there.
 
-- `ResizablePanel`, in `resizable-panel/`, a panel whose edge you drag to resize it.
+- `ResizablePanel`, in `resizable-panel/`, a panel whose edge you drag to resize it, and `ResizeHandle`, the resize handle on that edge, which the columns of the Tasks page's table have too.
 - `SidePanel`, a panel at the right of a page, beside what it's about, such as a skill's details on the Skills page: its title with a grey line under it, its ✕, a row of buttons, and what it says in captioned sections (`SidePanelSection`), scrolling on its own. Drag its left edge to resize it, from 340 to 640px, though never leaving what's beside it under 480px; each use remembers its own width.
 - `ReorderList`, in `reorder-list/`, a list whose items you drag into another order.
 - `CollapseChevron`, the arrow on something that folds away, such as the queued messages and the sidebar's headings.
 - `RenameField`, a name in the sidebar edited in place. From a design review, the user picked a light selection blue for the selected name, as a Mac shows it, rather than Windows' solid blue, and a long name that stays at its start rather than jumping to its end.
-- `menuStyles`, how the app's menus look, and in `lib/`, `tabStyles`, how its tabs across the top look, such as Add a container's, in New project, and the Performance page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's.
+- `menuStyles`, how the app's menus look, and in `lib/`, `menuFocus`, where focus goes as one closes, `tabStyles`, how the app's tabs across the top look, such as Add a container's, in New project, and the Performance page's, and `pageButtons`, the buttons of a page in the chat's place, such as the Skills page's and the Tasks page's.
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
