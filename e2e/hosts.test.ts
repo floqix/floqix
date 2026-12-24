@@ -1,5 +1,6 @@
 // Containers, the app's container on this computer or another, which a project's sessions
-// can run in: New project's first step, where they run, and Add a container, from there,
+// can run in: New project's first step, where they run, Add a container or host, from
+// there, which asks which kind to add, and Add a container, from its Container tile,
 // with its check before it adds one, and the project in it that New project goes on to,
 // New container's steps for setting a computer up and pairing with it, a chat in a
 // project in a container, and a project in a container the app can't reach, in the
@@ -29,6 +30,11 @@ const MOCK_HOSTS_IN_DEVELOPMENT = [...MOCK_HOSTS, '--in-development'];
 // Existing container's field, which takes localhost.
 const EXISTING_HOST_FIELD = { selector: 'input', name: 'localhost' };
 
+// New project's row that adds a container or a host, and in the step it goes on to, the
+// tile that adds a container, each named by its text, from its start.
+const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
+const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
+
 // An app started with the stand-in containers, and with options, such as a stand-in for
 // claude, with Containers turned on in Settings' In development tab, then back on the chat
 // it opened on.
@@ -49,7 +55,8 @@ async function hostsOn(t: TestContext, options: AppOptions = {}) {
 async function addingHost(t: TestContext, options: AppOptions = {}) {
   const app = await hostsOn(t, options);
   await app.click('New project');
-  await app.click({ selector: 'button', name: /^Add a container/ });
+  await app.click(ADD_HOST_ROW);
+  await app.click(CONTAINER_TILE);
   await app.find(EXISTING_HOST_FIELD);
   return app;
 }
@@ -85,7 +92,7 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-test("New project's Add a container is greyed out, as Containers is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
+test("New project's Add a container or host is greyed out, as Containers is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
   // New project asks where a project runs while there's a container to pick.
   const app = await offlineHost(t);
@@ -98,25 +105,39 @@ test("New project's Add a container is greyed out, as Containers is in developme
   Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
 });
 
-test('New project asks first where the project runs: this computer, a container, or Add a container, once Containers is turned on', { timeout: TIMEOUT }, async (t) => {
+test('New project asks first where the project runs: this computer, a container, or Add a container or host, once Containers is turned on', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await hostsOn(t);
 
   // When
   await app.click('New project');
-  await app.find({ selector: 'button', name: /^Add a container/ });
+  await app.find(ADD_HOST_ROW);
 
   // Then
   Screenshots.check({ 'hosts-where': await app.screenshot() });
 });
 
-test("Add a container, on New project's first step, goes on to its tabs, on Existing container", { timeout: TIMEOUT }, async (t) => {
+test("Add a container or host, on New project's first step, asks which to add: a container, or an SSH host, which is in development", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await hostsOn(t);
   await app.click('New project');
 
   // When
-  await app.click({ selector: 'button', name: /^Add a container/ });
+  await app.click(ADD_HOST_ROW);
+  await app.find(CONTAINER_TILE);
+
+  // Then
+  Screenshots.check({ 'hosts-kind': await app.screenshot() });
+});
+
+test("Container, in Add a container or host, goes on to Add a container's tabs, on Existing container", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await hostsOn(t);
+  await app.click('New project');
+  await app.click(ADD_HOST_ROW);
+
+  // When
+  await app.click(CONTAINER_TILE);
   await app.find(EXISTING_HOST_FIELD);
 
   // Then
