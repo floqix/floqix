@@ -12,8 +12,8 @@
 import os from 'node:os';
 import { monitorEventLoopDelay, type ELDHistogram } from 'node:perf_hooks';
 import { app } from 'electron';
-import { ClaudeCommand } from '../../../claude-input/claudeCommand.main.ts';
-import type { ClaudeProcessReading, EventLoopDelay, ProcessReading } from '../../../../lib/bridge.ts';
+import { ClaudeCommand } from '../../components/claude-input/claudeCommand.main.ts';
+import type { ClaudeProcessReading, EventLoopDelay, ProcessReading } from '../bridge.ts';
 import { ClaudeProcessMeasures } from './claude-process-measures/claudeProcessMeasures.main.ts';
 import { SystemProcesses } from './system-processes/systemProcesses.main.ts';
 

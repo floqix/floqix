@@ -5,7 +5,7 @@
 // asked, what runs apart from a claude isn't counted: a process whose parent has ended,
 // such as a server left running by a command that has ended, and one another program
 // runs for it, such as a page opened in the browser or a Docker container.
-import type { ClaudeProcessReading } from '../../../../../lib/bridge.ts';
+import type { ClaudeProcessReading } from '../../bridge.ts';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 import { ProcessTree } from './processTree.main.ts';
 
