@@ -156,7 +156,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 ## Not built yet
 
 - In a container: forking a session, putting the files back in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach this computer's files; and showing the pages Claude makes there for you to look at, as the app can't read the container's files.
-- SSH hosts: running a project's sessions directly on another computer you reach over SSH, where Claude can use the whole computer, rather than in a container. New project's Add a container or host already offers one, greyed out as in development.
+- SSH hosts: running a project's sessions directly on a Linux computer you reach over SSH, where Claude can use the whole computer, rather than in a container. New project's Add a container or host already offers one, with the Add a host step that sets the computer up, but setting it up over SSH isn't built, so it's greyed out as in development, and only a copy started with `--mock-hosts` plays a stand-in setup.
 - Previews of a page that a server serves, such as a dev server's: for now, a page Claude shows you is one it wrote in a file.
 - Speaking a prompt in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.

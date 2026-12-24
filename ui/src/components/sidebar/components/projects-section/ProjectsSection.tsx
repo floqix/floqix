@@ -51,7 +51,7 @@ interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
   onDeleteProject: (id: number) => void;
-  onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach'>) => Host;
+  onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
   onRemoveHost: (id: number) => void;
 }
 
@@ -110,8 +110,8 @@ export function ProjectsSection({
     onAddProject(project);
   }
 
-  // A host the New project popup adds, which Add a container has just reached.
-  function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach'>) {
+  // A host the New project popup adds, which Add a container or Add a host has just reached.
+  function handleAddHost(host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) {
     const added = onAddHost(host);
     hostStatuses.reached(added.id);
     setAddedInPopupId(added.id);

@@ -14,21 +14,28 @@ const TILE =
 // then, a line each and in the same order, what it means for the project's sessions and
 // for what Claude can reach, as design systems ask of choices to compare. Which kind a host
 // is, is picked once, here, as it's added, so New project's first step asks only where.
-// Container goes on to Add a container (onAddContainer). An SSH host, another computer the
-// app reaches over SSH, where Claude runs directly, as you, isn't built yet, so its tile is
-// greyed out, takes no clicks, and the keyboard passes over it, with "In development" after
-// its name. firstRef is Container's tile, for the popup to focus.
+// Container goes on to Add a container (onAddContainer), and SSH host to Add a host
+// (onAddSshHost), which sets up a Linux computer where Claude runs directly, as you. The
+// real setup over SSH isn't built yet, so SSH host can be picked only where the hosts are
+// stand-ins (canAddSshHost, see SshHostSetup); anywhere else its tile is greyed out, takes
+// no clicks, and the keyboard passes over it, with "In development" after its name.
+// firstRef is Container's tile, for the popup to focus.
 //
 // Its look: the tiles 6px apart, 20px in from the popup's sides, each with a 16px grey
 // icon, a box or servers, its name in 13px medium near-black, a line on what it is in 11px
 // grey, then each thing it means in 11px near-black after a 12px grey icon, and a 12px grey
-// chevron at the top of its end. SSH host is light grey, icons and all, with no chevron.
+// chevron at the top of its end. A tile that can't be picked is light grey, icons and all,
+// with no chevron.
 interface HostKindListProps {
+  canAddSshHost: boolean;
   firstRef?: Ref<HTMLButtonElement>;
   onAddContainer: () => void;
+  onAddSshHost: () => void;
 }
 
-export function HostKindList({ firstRef, onAddContainer }: HostKindListProps) {
+export function HostKindList({ canAddSshHost, firstRef, onAddContainer, onAddSshHost }: HostKindListProps) {
+  const sshHostIcon = canAddSshHost ? 'shrink-0 text-muted-foreground' : 'shrink-0 text-passive';
+
   return (
     <div className="flex flex-col gap-1.5 px-5 pt-1 pb-2">
       <HostKindTile
@@ -43,14 +50,15 @@ export function HostKindList({ firstRef, onAddContainer }: HostKindListProps) {
         onClick={onAddContainer}
       />
       <HostKindTile
-        icon={<Servers size={16} aria-hidden="true" className="shrink-0 text-passive" />}
+        icon={<Servers size={16} aria-hidden="true" className={sshHostIcon} />}
         name="SSH host"
-        description="Another computer you reach over SSH, where Claude runs directly, as you."
+        description="A Linux computer you reach over SSH, where Claude runs directly, as you."
         meanings={[
-          { icon: <InfinityIcon size={12} aria-hidden="true" className="shrink-0 text-passive" />, text: "Keeps going while you're offline" },
-          { icon: <LockOpen size={12} aria-hidden="true" className="shrink-0 text-passive" />, text: 'Claude can use the whole computer' },
+          { icon: <InfinityIcon size={12} aria-hidden="true" className={sshHostIcon} />, text: "Keeps going while you're offline" },
+          { icon: <LockOpen size={12} aria-hidden="true" className={sshHostIcon} />, text: 'Claude can use the whole computer' },
         ]}
-        unavailable
+        unavailable={!canAddSshHost}
+        onClick={onAddSshHost}
       />
     </div>
   );
@@ -67,12 +75,12 @@ interface HostKindTileProps {
   description: string;
   meanings: readonly { icon: ReactNode; text: string }[];
   unavailable?: boolean;
-  onClick?: () => void;
+  onClick: () => void;
 }
 
 function HostKindTile({ ref, icon, name, description, meanings, unavailable = false, onClick }: HostKindTileProps) {
   function handleClick() {
-    onClick?.();
+    onClick();
   }
 
   return (

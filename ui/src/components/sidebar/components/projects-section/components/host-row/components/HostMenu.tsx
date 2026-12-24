@@ -5,16 +5,17 @@ import { IconButton } from '@/components/common/IconButton';
 import { MenuStyles } from '@/components/common/menuStyles';
 import { MenuFocus } from '@/components/sidebar/lib/menuFocus';
 
-// The ⋯ on a container's row and the menu it opens, with one row, Remove container, which
-// calls onRemove; HostRow asks before removing it. name names the container for screen
-// readers, as "Container actions for build-box". It looks and works as a project's ⋯
-// menu does (ProjectMenu).
+// The ⋯ on a host's row and the menu it opens, with one row, Remove container, or Remove
+// host for a Linux host where Claude runs directly (kind), which calls onRemove; HostRow
+// asks before removing it. name names it for screen readers, as "Container actions for
+// build-box". It looks and works as a project's ⋯ menu does (ProjectMenu).
 interface HostMenuProps {
   name: string;
+  kind: 'container' | 'host';
   onRemove: () => void;
 }
 
-export function HostMenu({ name, onRemove }: HostMenuProps) {
+export function HostMenu({ name, kind, onRemove }: HostMenuProps) {
   function handleRemove() {
     onRemove();
   }
@@ -29,7 +30,7 @@ export function HostMenu({ name, onRemove }: HostMenuProps) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <IconButton label={`Container actions for ${name}`}>
+        <IconButton label={`${kind === 'host' ? 'Host' : 'Container'} actions for ${name}`}>
           <EllipsisVertical size={14} strokeWidth={1.5} aria-hidden="true" />
         </IconButton>
       </DropdownMenu.Trigger>
@@ -44,7 +45,7 @@ export function HostMenu({ name, onRemove }: HostMenuProps) {
         >
           <DropdownMenu.Item onSelect={handleRemove} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>
             <Trash size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-            <span className="min-w-0 truncate">Remove container</span>
+            <span className="min-w-0 truncate">Remove {kind}</span>
           </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
