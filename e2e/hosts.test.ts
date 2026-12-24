@@ -80,7 +80,7 @@ async function setUpLinuxHost(app: App) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await app.click(LINUX_HOST_ADDRESS_FIELD);
+  await app.waitForFocus(LINUX_HOST_ADDRESS_FIELD);
   await app.type('build-box');
   await app.click({ selector: 'button', name: 'Connect' });
   await app.find(LINUX_HOST_READY);
