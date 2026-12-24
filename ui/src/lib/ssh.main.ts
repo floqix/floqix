@@ -30,8 +30,7 @@ export class Ssh {
   // asks for no terminal (-T) and no command: the key authorized there then runs the app's
   // connect command, which is all it can run in a container (see ContainerCommand), and on
   // a Linux host unless it's given another (see run). The app's files are in its data
-  // folder (folder). windowsHide stops
-  // Windows from opening a console window for it.
+  // folder (folder). windowsHide stops Windows from opening a console window for it.
   static connect(folder: string, user: string, host: string, port: number, knownHosts?: string) {
     return spawn('ssh', Ssh.args(folder, user, host, port, knownHosts), { windowsHide: true });
   }
@@ -65,7 +64,7 @@ export class Ssh {
     return Ssh.argsTrusting(folder, knownHosts, ['StrictHostKeyChecking=accept-new', 'UpdateHostKeys=no'], user, host, port);
   }
 
-  // The options that sign in to host on port as user with the app's key, trusting the
+  // The options that log in to host on port as user with the app's key, trusting the
   // host keys in the known_hosts file knownHostsFile as the options trust say: only
   // those, or a new one too.
   private static argsTrusting(folder: string, knownHostsFile: string, trust: string[], user: string, host: string, port: number) {
