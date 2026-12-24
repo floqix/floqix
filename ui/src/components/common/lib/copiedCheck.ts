@@ -1,7 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
-// The check a CopyButton shows in place of its icon once a copy has worked. One
-// CopiedCheck shows one button's, made for it by useCopiedCheck.
+// The check a button that copies something, such as a CopyButton, shows in place of its
+// icon once a copy has worked. One CopiedCheck shows one button's, made for it by
+// useCopiedCheck.
 export class CopiedCheck {
   // How long the check stays after a copy, in ms: long enough to notice, short enough
   // that a second copy reads as a second one.

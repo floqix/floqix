@@ -1,6 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 import { Tooltip } from 'radix-ui';
-import { CopiedCheck } from './lib/copiedCheck';
+import { CopiedCheck } from '../lib/copiedCheck';
 
 // Copies a message's text, such as a reply's Markdown, to the clipboard, through the
 // native one (see CopyButton.main.ts). A copy that worked swaps the icon for a green
