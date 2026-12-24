@@ -10,10 +10,14 @@ interface ArrivalGlowProps {
 }
 
 export function ArrivalGlow({ onEnd }: ArrivalGlowProps) {
+  function handleAnimationEnd() {
+    onEnd?.();
+  }
+
   return (
     <span
       aria-hidden="true"
-      onAnimationEnd={onEnd}
+      onAnimationEnd={handleAnimationEnd}
       className="pointer-events-none absolute inset-0 animate-out rounded-[inherit] bg-renamed-glow fade-out-0 delay-150 duration-1000 ease-in-out fill-mode-both motion-reduce:hidden"
     />
   );
