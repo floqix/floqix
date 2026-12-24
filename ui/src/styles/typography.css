@@ -464,8 +464,9 @@
      components/SkillRow.tsx (a skill's name, medium), components/ToolbarSearch.tsx
      (what you type into its search) and components/AddSkillsDialog.tsx (what the
      dialog says while it searches, and when it found nothing), and
-     src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
-     says when a newer version of the app is out, and its What's new), and
+     src/components/common/Banner.tsx (what a banner over the chat says, such as when
+     a newer version of the app is out),
+     src/components/update-banner/UpdateBanner.tsx (its What's new), and
      src/components/settings-page/components/: updates-tab/UpdatesTab.tsx (what
      the app does about updates), in-development-tab/InDevelopmentTab.tsx (what
      the features in it are) and SettingsCardRow.tsx (the grey line under a row's
