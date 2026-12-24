@@ -32,7 +32,9 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // once or deletes them (SelectionBar), and the last row adds tasks by name, one after
 // another (CreateTaskRow, onCreateTask). New task makes a task and opens its page
 // (onNewTask), and the search keeps the rows its words find (see TasksHeader). How the
-// rows are sorted and grouped lasts while the page is open.
+// rows are sorted, grouped and searched, which are selected and how far the table is
+// scrolled last while the page is open, and while a task's page is, so going back from one
+// finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
@@ -89,13 +91,20 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
     setQuery('');
   }
 
+  // The search goes as a new task is made: it might not find what you name it, and the
+  // task you had just written would be missing from the table when you go back.
+  function handleNewTask() {
+    setQuery('');
+    onNewTask();
+  }
+
   return (
     <div ref={ColumnArea.ref} className="relative flex h-full min-h-0 flex-col">
       {/* Keeps room for a scrollbar at its right, as the table under it does, so both end at
           the same place in a window too narrow for the whole column. */}
       <div className="shrink-0 overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column px-4 pt-6 pb-3">
-          <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={onNewTask} />
+          <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={handleNewTask} />
         </div>
         <div className="centre-column flex items-center gap-2 px-6 pb-2">
           <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
