@@ -26,6 +26,7 @@ The visitor is a developer who works with agents, most likely already running Cl
 - `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
 - `page.js`: the download button for the visitor's system, and the links to the newest release.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
+- `host.sh`: not part of the page, but the script that the app's Add a host has the user run on a Linux host (see "The script for Add a host").
 - `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its full address, https://floqix.com/social.png, as link previews need one: it's the one address on the page that isn't relative, so change it if the domain changes.
 
 ## The hero
@@ -41,6 +42,17 @@ The "Source on GitHub" button carries GitHub's mark, as the user decided on 19 D
 - never suggests that GitHub endorses Floqix, and is less prominent than Floqix's own name.
 
 Their legal section also asks for GitHub's written permission for any use of its logos, without saying how that fits the uses they list as allowed. So use the mark only on links to the repository, and read the guidelines again before using it anywhere new. It needs no entry in `THIRD_PARTY_NOTICES.md`, which holds the notices licenses require: the guidelines ask for none.
+
+## The script for Add a host
+
+New project's Add a host shows a command to run on the Linux host being added, which downloads `host.sh` from https://floqix.com/host.sh and runs it as root (see `AccessCommand` in the app's `add-linux-host-step/lib/accessCommand.ts`). It authorizes the app on the host, and the app does the rest over SSH (see "On a Linux host" in `host/CLAUDE.md`). It's here for the command to be short, as the user found one with the whole script in it "very long" and "error prone", and asked for a more standard way.
+
+- As the user asked, it sets up the credentials, so that the app asks for no username: it creates a system user, `floqix`, which the app logs in as on every host, with its own SSH key. Each command the app sends runs as the user who ran the script, whom sudo names, and who isn't root unless root ran it. That's why it needs sudo: a key in that user's own `authorized_keys` would need none, but the app would have to be told who they are.
+- As the user agreed, the app's key can run commands there. It gets no terminal and no forwarding (`restrict`), and the `floqix` user has no password.
+- **A merge that changes it publishes it**, to be run as root by whoever adds a host next, in every version of the app. So check it on a host for real before it merges, as `host/CLAUDE.md` says, and put nothing in it that the setup could do later, as the user. GitHub Pages may serve the old one for ten minutes more.
+- Every version of the app gets the newest script, so it has to keep taking the command that any released app shows: the pairing code on its standard input, and the app's public key as `$1`. It also has to leave what they rely on: the pairing code in `~/.floqix/pairing`, the user `floqix`, and a key that runs the command the app sends, in the user's home folder, or with none, `.floqix/bin/floqix connect`.
+- It installs nothing, so a host without an SSH server is told how to get one: that opens the host to the network, which is for the user to decide. Whatever stops it, it says what to do next, as Add a host can only wait.
+- It's POSIX sh, as the command runs it with `sh`, and all of it is in functions that its last line calls, so a download cut short runs nothing.
 
 ## Downloads
 
