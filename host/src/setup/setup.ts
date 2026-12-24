@@ -1,8 +1,8 @@
-// host-server setup, which the app's snippet runs on a host (see CLAUDE.md, beside src/):
-// it starts the app's container there, or makes it again from a newer image, and lets the
-// app's key in to the container's SSH server (see ssh.ts), with the one-time pairing code
-// the snippet pipes it, which the app proves the host with the first time it connects
-// (see pairing.ts). It runs in a container of its own, from the image the snippet pulls,
+// host-server setup, which the app's command runs on a host (see CLAUDE.md, beside src/):
+// it starts the app's container there, or recreates it from a newer image, and authorizes
+// the app's key on the container's SSH server (see ssh.ts), with the one-time pairing code
+// the command pipes it, which the app proves the host with the first time it connects
+// (see pairing.ts). It runs in a container of its own, from the image the command pulls,
 // as root, with Docker's socket, which it runs Docker through as the docker command does:
 //
 //   echo <code> | docker run -i --rm --pull always -u root
@@ -13,12 +13,12 @@
 // own system changes but its containers. The code comes in on its input rather than as an
 // argument, which anyone on a Linux host could read as the command runs. FLOQIX_CONTAINER
 // and FLOQIX_PORT name the container and its port on the host in place of floqix and
-// 2222, as the app's snippet sets the port the app was given, and scripts/check.ts both,
+// 2222, as the app's command sets the port the app was given, and scripts/check.ts both,
 // with 0 for any free port.
 //
-// The snippets of apps from before pairing pipe it no code. For them, setup prints the line
-// they take back, with the host's addresses, as before: FLOQIX_NAME, the host's name, which
-// a container can't see, and the address the internet sees it at.
+// The commands of apps from before pairing pipe it no code. For them, setup prints the line
+// they take back, with the host's addresses, as before: FLOQIX_NAME, its hostname, which a
+// container can't see, and its public IP address.
 import fs from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
@@ -32,7 +32,7 @@ import { Ssh } from '../ssh.ts';
 export class Setup {
   // The container's volumes, after its name, and where each goes in it, as the docker run
   // in CLAUDE.md has them: the claude user's home folder, so nothing kept there is lost
-  // when the container is made again, with Claude Code's own folder in it, in a volume of
+  // when the container is recreated, with Claude Code's own folder in it, in a volume of
   // its own, as containers from before had only that one; the projects' folder; and the
   // host server's records. Docker mounts the home folder before the folder in it.
   private static readonly VOLUMES = [
@@ -42,8 +42,7 @@ export class Setup {
     ['server', '/var/lib/host-server'],
   ] as const;
 
-  // What tells the computer's address to the internet, as it sees it: AWS's, which any
-  // computer can ask.
+  // What tells the host its public IP address: AWS's, which any machine can ask.
   private static readonly PUBLIC_IP = 'https://checkip.amazonaws.com';
 
   // The port inside the container, as Docker names it.
@@ -88,9 +87,9 @@ export class Setup {
   }
 
   // What Docker makes the app's container with: from image, its volumes named after name,
-  // restarting unless stopped, with the server published on port. When it's made again
-  // from old, the container that was there before, it keeps old's volumes and the settings
-  // it was given with -e, such as a token for Claude, which are those that aren't old's
+  // restarting unless stopped, with the server published on port. When it's recreated from
+  // old, the container that was there before, it keeps old's volumes and the settings it
+  // was given with -e, such as a token for Claude, which are those that aren't old's
   // image's own (imageEnv).
   static settings(name: string, image: string, port: number, old?: { container: Container; imageEnv: string[] }) {
     const binds = [...(old?.container.HostConfig.Binds ?? [])];
@@ -107,22 +106,22 @@ export class Setup {
         Mounts: mounts,
         RestartPolicy: { Name: 'unless-stopped' },
         PortBindings: { [Setup.PORT_KEY]: [{ HostPort: port === 0 ? '' : String(port) }] },
-        // The server's log has a line for each try to sign in, which the internet's robots
-        // make many of on a host it can reach, so it's kept to 30 MB.
+        // The server's log has a line for each login attempt, which bots make many of on a
+        // host the internet can reach, so it's kept to 30 MB.
         LogConfig: { Type: 'json-file', Config: { 'max-size': '10m', 'max-file': '3' } },
       },
     };
   }
 
-  // The host's name (FLOQIX_NAME), as an address in the line the app takes, or null when
-  // it isn't one the app would take.
+  // The host's hostname (FLOQIX_NAME), as an address in the line the app takes, or null
+  // when it isn't one the app would take.
   static nameOf(text: string | undefined) {
     const name = text?.trim();
     return name && /^(?!-)[A-Za-z0-9.-]+$/.test(name) && name.toLowerCase() !== 'localhost' ? name : null;
   }
 
-  // The line to paste in the app (see HostLine in the app): the user to sign in as, the
-  // host's addresses, each on port, and the server's key (hostKey), as
+  // The line to paste in the app (see HostLine in the app): the user to log in as, the
+  // host's addresses, each on port, and the server's host key (hostKey), as
   // "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". An IPv6 address goes in
   // brackets, before its port.
   static hostLine(addresses: string[], port: number, hostKey: string) {
@@ -130,8 +129,7 @@ export class Setup {
     return `claude@${where.join(',')} ${hostKey}`;
   }
 
-  // The address the internet sees this computer at, or null when it can't be found in 5
-  // seconds.
+  // This host's public IP address, or null when it can't be found in 5 seconds.
   private static publicIp(): Promise<string | null> {
     return new Promise((resolve) => {
       const asked = https.get(Setup.PUBLIC_IP, { timeout: 5000 }, (reply) => {
@@ -148,9 +146,9 @@ export class Setup {
     });
   }
 
-  // What to do when port is taken on this computer.
+  // What to do when port is already in use on this host.
   private static portTaken(port: number) {
-    return new SetupProblem(`Port ${port} is taken on this computer. Run this again with -e FLOQIX_PORT=2223, or another port that's free, before the image's name.`);
+    return new SetupProblem(`Port ${port} is already in use on this host. Run this again with -e FLOQIX_PORT=2223, or another port that's free, before the image's name.`);
   }
 
   // The port on the host that container's server is published on, or null when it has none,
@@ -169,7 +167,7 @@ export class Setup {
     let old: { container: Container; imageEnv: string[] } | undefined;
     if (existing) {
       old = { container: existing, imageEnv: await Docker.imageEnv(existing.Image) };
-      console.log(`Making the ${name} container again from ${image}, with the volumes it had…`);
+      console.log(`Recreating the ${name} container from ${image}, with the volumes it had…`);
       await Docker.stop(existing.Id);
     } else {
       console.log(`Starting the ${name} container, from ${image}…`);
@@ -187,30 +185,30 @@ export class Setup {
   }
 
   // What to do when Docker couldn't start the app's container, named name, with its server
-  // on port, for the reason it gave (why): the port is taken, or else what Docker said.
+  // on port, for the reason it gave (why): the port is in use, or else what Docker said.
   private static notStarted(name: string, port: number, why: string) {
     if (/already allocated|already in use|not available|only one usage/i.test(why)) return Setup.portTaken(port);
     return new SetupProblem(`Docker couldn't start the ${name} container: ${why}`);
   }
 
-  // The pairing code the snippet piped setup (piped), or null when it piped none, as an app
+  // The pairing code the command piped setup (piped), or null when it piped none, as an app
   // from before pairing's doesn't.
   static codeOf(piped: string) {
     if (piped.trim() === '') return null;
     const code = Pairing.codeOf(piped);
-    if (!code) throw new SetupProblem("What came in on this command's input isn't the app's pairing code. Copy the snippet from the app again.");
+    if (!code) throw new SetupProblem("What came in on this command's input isn't the app's pairing code. Copy the command from the app again.");
     return code;
   }
 
-  // Lets key in to the server in the container (id), with host-server authorize, run there
-  // as docker exec would, with the pairing code (code), if there is one, in its settings,
-  // where no one else on the host can see it, and gives the server's key, once it's taking
-  // connections.
+  // Authorizes key on the server in the container (id), with host-server authorize, run
+  // there as docker exec would, with the pairing code (code), if there is one, in its
+  // settings, where no one else on the host can see it, and gives the server's host key,
+  // once it accepts connections.
   private static async authorizeIn(id: string, key: string, code: string | null) {
     const authorized = await Docker.exec(id, ['host-server', 'authorize', key], code ? [`FLOQIX_PAIRING=${code}`] : []);
     const hostKey = authorized.stdout.trim();
     if (authorized.exitCode !== 0 || !/^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/.test(hostKey)) {
-      throw new SetupProblem(`The container couldn't let the app in: ${authorized.why}`);
+      throw new SetupProblem(`The container couldn't authorize the app's key: ${authorized.why}`);
     }
     return hostKey;
   }
@@ -240,42 +238,42 @@ export class Setup {
   }
 
   // Says that the app's container, named name, is ready, with its server published on
-  // port, for the app, which connects by itself once it reaches it, and what lets the app
-  // reach the port in a cloud.
+  // port, for the app, which connects by itself once it reaches it, and what the port takes
+  // for the app to reach it in a cloud.
   private static printReady(name: string, port: number) {
     console.log('');
     console.log(`The ${name} container is ready, with its SSH server on port ${port}. The app connects to it by itself, at the address you gave it.`);
     console.log('');
-    console.log(`On AWS or another cloud, let TCP port ${port} in, as in its security group.`);
+    console.log(`On AWS or another cloud, allow inbound TCP connections on port ${port}, such as in its security group.`);
   }
 
   // Prints the line to paste in the app (see hostLine) for the app's container, named name,
   // whose server is published on port, with ADDRESS in it when no address was found
-  // (addresses), and what lets the app reach the port in a cloud, for an app from before
-  // pairing.
+  // (addresses), and what the port takes for the app to reach it in a cloud, for an app
+  // from before pairing.
   private static printHostLine(name: string, addresses: string[], port: number, hostKey: string) {
     console.log('');
-    console.log(`The app can sign in to the ${name} container now. Paste this line in its Add a host popup:`);
+    console.log(`The app can log in to the ${name} container now. Paste this line in its Add a host dialog:`);
     console.log('');
     console.log(Setup.hostLine(addresses.length > 0 ? addresses : ['ADDRESS'], port, hostKey));
     console.log('');
-    if (addresses.length === 0) console.log("This computer's address couldn't be found: put it in place of ADDRESS.");
-    console.log(`The app reaches it on port ${port}: on AWS or another cloud, let TCP port ${port} in, as in its security group.`);
+    if (addresses.length === 0) console.log("This host's address couldn't be found: put it in place of ADDRESS.");
+    console.log(`The app reaches it on port ${port}: on AWS or another cloud, allow inbound TCP connections on it, such as in its security group.`);
   }
 
   // Sets this host up for the app whose public key text is, with the pairing code the
-  // snippet piped it (piped), if any (see the top of this file).
+  // command piped it (piped), if any (see the top of this file).
   static async run(text: string, env: NodeJS.ProcessEnv = process.env, piped = '') {
     const key = Ssh.appKey(text);
-    if (!key) throw new SetupProblem('Give the app\'s key, as its snippet does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
+    if (!key) throw new SetupProblem('Give the app\'s key, as its command does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
     const code = Setup.codeOf(piped);
     const name = Setup.containerNameOf(env.FLOQIX_CONTAINER);
     const port = Setup.portOf(env.FLOQIX_PORT);
     const self = await Setup.ownContainer();
-    if (!self) throw new SetupProblem('Run this with docker run, as the app\'s snippet does, so it can find its own image.');
+    if (!self) throw new SetupProblem('Run this with docker run, as the app\'s command does, so it can find its own image.');
     const id = await Setup.startAppContainer(name, self, port);
     const hostKey = await Setup.authorizeIn(id, key, code);
-    // One kept as it was may have started while its port was taken.
+    // One kept as it was may have started while its port was in use.
     const published = Setup.publishedOn(await Docker.inspect(id));
     if (!published) throw Setup.portTaken(port);
     if (code) {

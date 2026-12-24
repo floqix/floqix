@@ -7,6 +7,7 @@ import { HostStatuses } from '@/lib/hostStatuses';
 import { AccountUsage } from '@/services/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
+import { HostSignIns } from '@/services/hostSignIns';
 import { SessionStore } from '@/lib/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { MainPage } from '@/pages/MainPage';
@@ -24,6 +25,7 @@ import './styles/app.css';
 // page first draws.
 const pagePerformance = new PagePerformance();
 const hostStatuses = new HostStatuses();
+const hostSignIns = new HostSignIns();
 const accountUsage = new AccountUsage();
 const claudeModels = new ClaudeModels();
 const sessionStore = new SessionStore();
@@ -41,15 +43,17 @@ function draw(page: ReactNode) {
   root.render(
     <PagePerformance.Context value={pagePerformance}>
       <HostStatuses.Context value={hostStatuses}>
-        <AccountUsage.Context value={accountUsage}>
-          <ClaudeModels.Context value={claudeModels}>
-            <SessionStore.Context value={sessionStore}>
-              <FeaturesInDevelopment.Context value={featuresInDevelopment}>
-                <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
-              </FeaturesInDevelopment.Context>
-            </SessionStore.Context>
-          </ClaudeModels.Context>
-        </AccountUsage.Context>
+        <HostSignIns.Context value={hostSignIns}>
+          <AccountUsage.Context value={accountUsage}>
+            <ClaudeModels.Context value={claudeModels}>
+              <SessionStore.Context value={sessionStore}>
+                <FeaturesInDevelopment.Context value={featuresInDevelopment}>
+                  <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                </FeaturesInDevelopment.Context>
+              </SessionStore.Context>
+            </ClaudeModels.Context>
+          </AccountUsage.Context>
+        </HostSignIns.Context>
       </HostStatuses.Context>
     </PagePerformance.Context>,
   );

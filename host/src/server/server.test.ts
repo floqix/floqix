@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Pairing } from '../pairing.ts';
@@ -123,6 +127,26 @@ async function detachAndGoOn(app: RecordingConnection) {
   await app.request('kill', { process: 'quiet', signal: 'SIGKILL' });
   await Testing.waitFor(async () => processesOf(await app.request('list', {}))?.[0]?.running === false);
   return before;
+}
+
+// An app that has started the process 'signing-in', whose links it opens. The process has
+// opened one, which sends the browser back to where it waits, in the container (page), and
+// it answers the browser once it's let to (answer).
+async function signingIn(t: TestContext) {
+  const app = await greeted(t);
+  const answered = Promise.withResolvers<void>();
+  const waiting = http.createServer((_request, response) => void answered.promise.then(() => response.end('Signed in.')));
+  waiting.listen(0, '127.0.0.1');
+  await once(waiting, 'listening');
+  t.after(() => {
+    answered.resolve();
+    waiting.close();
+  });
+  // A server that listens at a port has an address of this kind.
+  const page = `http://localhost:${(waiting.address() as AddressInfo).port}/callback`;
+  await app.request('start', { process: 'signing-in', args: [], cwd: Testing.tempFolder(), links: true });
+  await app.request('openLink', { process: 'signing-in', url: `https://example.com/sign-in?redirect_uri=${encodeURIComponent(page)}` });
+  return { app, page, answer: answered.resolve };
 }
 
 test('turns down an app’s requests until it has said hello', async (t) => {
@@ -260,6 +284,17 @@ test('turns down writing to a process it hasn’t got', async (t) => {
   assert.ok(turnedDown(response, /no process named nobody/), JSON.stringify(response));
 });
 
+test('refuses links that aren’t true or false', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.raw('{"id": 12, "method": "start", "params": {"process": "x", "args": [], "cwd": "/", "links": "yes"}}', 12);
+
+  // Then
+  assert.ok(turnedDown(response, /links has to be true or false/), JSON.stringify(response));
+});
+
 test('goes on after what it turns down', async (t) => {
   // Given
   const app = await greeted(t);
@@ -281,6 +316,31 @@ test('answers a start with where the new process has got to', async (t) => {
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { seq: 0, input: 0, running: true } });
+});
+
+test('starts a process in the home folder when the app names no folder', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  await app.request('start', { process: 'homely', args: [] });
+  await app.until((events) => Testing.printed(events).length === 1);
+
+  // Then
+  // The mock claude prints how it was started, with its folder, as its first line.
+  const [started] = Testing.printed(app.events) as [{ cwd: string }];
+  assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
+});
+
+test('refuses a folder that isn’t text', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.raw('{"id": 13, "method": "start", "params": {"process": "x", "args": [], "cwd": 7}}', 13);
+
+  // Then
+  assert.ok(turnedDown(response, /cwd has to be text/), JSON.stringify(response));
 });
 
 test('sends a connection no events of a process it doesn’t follow', async (t) => {
@@ -378,6 +438,44 @@ test('takes each request of an app that detaches from a process, and goes on wit
   assert.deepEqual(notTaken(app), []);
 });
 
+test('goes back to a process for the browser, and answers with what it answered', async (t) => {
+  // Given
+  const { app, page, answer } = await signingIn(t);
+  answer();
+
+  // When
+  const response = await app.request('visit', { process: 'signing-in', url: `${page}?code=one-time` });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { status: 200, text: 'Signed in.' } });
+});
+
+test('goes on answering while a process it went back to takes its time', async (t) => {
+  // Given
+  const { app, page, answer } = await signingIn(t);
+  const visit = app.request('visit', { process: 'signing-in', url: page });
+
+  // When
+  await app.request('list', {});
+  answer();
+  await visit;
+  const inOrder = app.asked.slice(-2).map(({ method }) => method);
+
+  // Then
+  assert.deepEqual(inOrder, ['list', 'visit']);
+});
+
+test('refuses to go where no link of the process sent the browser', async (t) => {
+  // Given
+  const { app, page } = await signingIn(t);
+
+  // When
+  const response = await app.request('visit', { process: 'signing-in', url: `${page}/other` });
+
+  // Then
+  assert.ok(turnedDown(response, /No link of the process/), JSON.stringify(response));
+});
+
 test('won’t listen where a server answers already', async (t) => {
   // Given
   const at = await startServer(t);
@@ -405,7 +503,7 @@ test('listens where a server that was killed left its socket file', async (t) =>
   assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
 });
 
-// An app's key, a pairing code its snippet left for it, the app's nonce, and the SSH
+// An app's key, a pairing code its command left for it, the app's nonce, and the SSH
 // server's key, as pairing.test.ts has them.
 const APP_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
@@ -425,7 +523,7 @@ async function greetedWithCode(t: TestContext) {
   return app;
 }
 
-test('proves the pairing code an app’s snippet left for its key', async (t) => {
+test('proves the pairing code an app’s command left for its key', async (t) => {
   // Given
   const app = await greetedWithCode(t);
 

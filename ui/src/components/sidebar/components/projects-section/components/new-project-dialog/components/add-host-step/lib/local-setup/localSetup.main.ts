@@ -1,0 +1,155 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: getting the app's container running on the local machine and reaching it, for
+// Add a container (AddHostStep), all by itself, as nothing in it is yours to do but having
+// Docker running: it finds Docker, waiting for it while it isn't there; connects to the
+// container when it's running, and starts it when it's stopped; and when there's none,
+// downloads its image and makes it. It tells how far it has got as it goes
+// (LocalSetupState), and ends once the container has answered, or once something keeps it
+// from going on.
+import type { HostProblem, LocalSetupState } from '../../../../../../../../../../lib/bridge.ts';
+import type { ContainerState, Docker } from '../../../../../../../../../../lib/docker/docker.main.ts';
+import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
+import { HostServerConnection, type ConnectCommand } from '../../../../../../../../../../lib/hostServerConnection.main.ts';
+import { ContainerProblems } from '../containerProblems.main.ts';
+import { ContainerSetup } from '../containerSetup.main.ts';
+import { DownloadProgress } from './downloadProgress.main.ts';
+
+// What a setup asks of the local machine's Docker, or of a mock of it (see MockDocker).
+export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'start'> & { connect(): Promise<ConnectCommand> };
+
+// What kept a setup from going on, as the state it ends in (state).
+class SetupFailure extends Error {
+  readonly state: LocalSetupState;
+
+  constructor(state: Omit<Extract<LocalSetupState, { step: 'failed' }>, 'step'>) {
+    super(state.problem.what);
+    this.state = { step: 'failed', ...state };
+  }
+}
+
+export class LocalSetup extends ContainerSetup<LocalSetupState> {
+  // How often it looks for Docker while it isn't there, in ms.
+  private static readonly LOOK_MS = 2000;
+
+  // How often it says how much of the image has come, in ms, and how long it waits before it
+  // says how big the image is, as Docker gives the sizes of its layers over the first
+  // moment, and a bar that filled and then emptied would look broken.
+  private static readonly PROGRESS_MS = 250;
+  private static readonly SIZE_KNOWN_MS = 1000;
+
+  // How long a container that's running has to answer, in ms, and how long it waits between
+  // tries: one that has just started takes a moment to accept connections.
+  private static readonly ANSWER_MS = 30_000;
+  private static readonly RETRY_MS = 500;
+
+  private readonly docker: SetupDocker;
+  // How big the image it downloaded is, in bytes, once it has.
+  private downloaded: { size?: number } = {};
+
+  // A setup of the container in docker, which tells how far it has got.
+  constructor(docker: SetupDocker, tell: (state: LocalSetupState) => void) {
+    super(tell);
+    this.docker = docker;
+  }
+
+  protected async setUp() {
+    const container = await this.find();
+    if (container === 'missing') await this.make();
+    if (container === 'stopped') await this.startAgain();
+    await this.connect();
+    this.say({ step: 'connected', reach: HostLine.LOCAL_MACHINE, ...this.downloaded });
+  }
+
+  protected failed(error: unknown): LocalSetupState {
+    return error instanceof SetupFailure ? error.state : { step: 'failed', at: 'start', problem: ContainerProblems.ofStart(error) };
+  }
+
+  // Whether the container is there, once Docker answers, however long that takes, saying
+  // why it doesn't in the meantime.
+  private async find(): Promise<ContainerState> {
+    this.say({ step: 'docker' });
+    for (;;) {
+      try {
+        return await this.docker.find(this.signal());
+      } catch (error) {
+        this.say({ step: 'docker', problem: ContainerProblems.ofDocker(error) });
+      }
+      await this.wait(LocalSetup.LOOK_MS);
+    }
+  }
+
+  // Downloads the container's image, and makes the container from it. When the image doesn't
+  // come, one that's here already does, so it tries that before it gives up.
+  private async make() {
+    const undownloaded = await this.download();
+    this.signal().throwIfAborted();
+    if (!undownloaded) this.say({ step: 'start', ...this.downloaded });
+    try {
+      await this.docker.create(this.signal());
+    } catch (error) {
+      if (undownloaded) throw new SetupFailure({ at: 'download', problem: undownloaded });
+      throw new SetupFailure({ at: 'start', problem: ContainerProblems.ofStart(error), ...this.downloaded });
+    }
+  }
+
+  // Downloads the container's image, saying how much of it has come, and resolves with
+  // what kept it from coming, or null once it has.
+  private async download(): Promise<HostProblem | null> {
+    const progress = new DownloadProgress();
+    const began = Date.now();
+    this.say({ step: 'download', received: 0 });
+    const telling = setInterval(() => {
+      if (Date.now() - began >= LocalSetup.SIZE_KNOWN_MS) this.sayProgress(progress);
+    }, LocalSetup.PROGRESS_MS);
+    try {
+      await this.docker.pull((line) => progress.read(line), this.signal());
+      this.downloaded = LocalSetup.sizeOf(progress);
+      return null;
+    } catch (error) {
+      return ContainerProblems.ofDownload(error);
+    } finally {
+      clearInterval(telling);
+    }
+  }
+
+  private sayProgress(progress: DownloadProgress) {
+    const size = LocalSetup.sizeOf(progress);
+    if (progress.isWhole()) this.say({ step: 'unpack', ...size });
+    else this.say({ step: 'download', received: progress.received(), ...size });
+  }
+
+  // Starts the container that's there, but stopped.
+  private async startAgain() {
+    this.say({ step: 'start' });
+    try {
+      await this.docker.start(this.signal());
+    } catch (error) {
+      throw new SetupFailure({ at: 'start', problem: ContainerProblems.ofStart(error) });
+    }
+  }
+
+  // Resolves once the container has answered the app, trying again while it may still be
+  // starting.
+  private async connect() {
+    this.say({ step: 'start', ...this.downloaded });
+    const began = Date.now();
+    for (;;) {
+      try {
+        const connection = await HostServerConnection.open(await this.docker.connect());
+        connection.close();
+        return;
+      } catch (error) {
+        const late = Date.now() - began >= LocalSetup.ANSWER_MS;
+        if (late || ContainerProblems.isAnotherVersion(error)) {
+          throw new SetupFailure({ at: 'start', problem: ContainerProblems.ofConnection(error), ...this.downloaded });
+        }
+      }
+      await this.wait(LocalSetup.RETRY_MS);
+    }
+  }
+
+  // How big the image is, as a state says it, once Docker has said anything of it.
+  private static sizeOf(progress: DownloadProgress) {
+    return progress.size() > 0 ? { size: progress.size() } : {};
+  }
+}

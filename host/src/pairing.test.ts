@@ -78,7 +78,7 @@ test('spends a code once it has proved', () => {
   assert.throws(again, /No pairing code is kept for this key/);
 });
 
-test('turns down a code kept for another app’s key', () => {
+test('refuses a code kept for another app’s key', () => {
   // Given
   const pairing = pairingWithCode();
   const other = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE9fG3oU6iP2rQyZb floqix-app';
@@ -90,7 +90,7 @@ test('turns down a code kept for another app’s key', () => {
   assert.throws(proving, Refusal);
 });
 
-test('turns down a code 15 minutes after it was kept', () => {
+test('refuses a code 15 minutes after it was kept', () => {
   // Given
   const pairing = new Pairing(hostData());
   const kept = Date.parse('2026-12-01T09:41:00Z');
@@ -100,10 +100,10 @@ test('turns down a code 15 minutes after it was kept', () => {
   const proving = () => pairing.prove(KEY, NONCE, kept + 15 * 60 * 1000);
 
   // Then
-  assert.throws(proving, /The pairing code has lapsed/);
+  assert.throws(proving, /The pairing code has expired/);
 });
 
-test('proves a code just before it lapses', () => {
+test('proves a code just before it expires', () => {
   // Given
   const pairing = new Pairing(hostData());
   const kept = Date.parse('2026-12-01T09:41:00Z');
@@ -129,7 +129,7 @@ test('keeps only the last code an app’s key was given', () => {
   assert.equal(proof, Pairing.proofOf(newer, NONCE, HOST_KEY));
 });
 
-test('turns down a nonce that isn’t 16 bytes in hex, and keeps the code', () => {
+test('refuses a nonce that isn’t 16 bytes in hex, and keeps the code', () => {
   // Given
   const pairing = pairingWithCode();
   const nonces = ['', 'xyz', NONCE.slice(2), `${NONCE}\nmore`];

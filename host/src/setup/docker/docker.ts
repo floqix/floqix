@@ -1,7 +1,7 @@
 // Docker, asked through its socket, as the docker command asks it, for host-server setup
 // (see setup.ts), which runs with the socket: the calls of Docker's API that setup makes,
-// each named for what it does. A call that Docker turns down fails with what Docker said,
-// for the person who ran setup.
+// each named for what it does. A call that Docker refuses fails with what Docker said, for
+// the person who ran setup.
 import http from 'node:http';
 import { DockerFrames } from './dockerFrames.ts';
 import type { Container } from '../Container.ts';
@@ -12,7 +12,7 @@ import { TriesLeft } from './triesLeft.ts';
 type Reply = { status: number; body: Buffer };
 
 export class Docker {
-  // Docker's socket, where the snippet mounts it.
+  // Docker's socket, where the command mounts it.
   private static readonly SOCKET = '/var/run/docker.sock';
 
   // The container named name, or null when there's none.
@@ -134,17 +134,17 @@ export class Docker {
       });
       asked.on('error', (error: NodeJS.ErrnoException) => {
         if (error.code === 'ENOENT' || error.code === 'ECONNREFUSED' || error.code === 'ENOTSOCK') {
-          reject(new SetupProblem(`Docker's socket isn't at ${Docker.SOCKET}. Run this with -v ${Docker.SOCKET}:${Docker.SOCKET}, as the app's snippet does.`));
+          reject(new SetupProblem(`Docker's socket isn't at ${Docker.SOCKET}. Run this with -v ${Docker.SOCKET}:${Docker.SOCKET}, as the app's command does.`));
         } else if (error.code === 'EACCES') {
-          reject(new SetupProblem("This can't use Docker's socket. Run it with -u root, as the app's snippet does."));
+          reject(new SetupProblem("This can't use Docker's socket. Run it with -u root, as the app's command does."));
         } else reject(error);
       });
       asked.end(data);
     });
   }
 
-  // Whether Docker turned down what it was asked (reply). 304 is a container started or
-  // stopped already.
+  // Whether Docker refused what it was asked (reply). 304 is a container started or stopped
+  // already.
   private static turnedDown(reply: Reply) {
     return reply.status >= 300 && reply.status !== 304;
   }
