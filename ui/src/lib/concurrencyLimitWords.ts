@@ -1,3 +1,5 @@
+import type { PositionInLine } from './interfaces/PositionInLine.ts';
+
 // How the app says what a project's limit on its concurrent sessions does (see
 // ConcurrencyLimit): where a session that waits its turn is in line, and how many sessions
 // the project runs at the same time.
@@ -11,6 +13,13 @@ export class ConcurrencyLimitWords {
   static position(position: number) {
     if (position === 1) return 'Next in line';
     return `${position}${ConcurrencyLimitWords.ENDINGS[ConcurrencyLimitWords.ORDINALS.select(position)] ?? 'th'} in line`;
+  }
+
+  // Where a session that waits its turn is in line, and what it waits for: "2nd in line ·
+  // max 3 concurrent sessions", or its position alone once its project has no limit.
+  static inLine({ position, limit }: Pick<PositionInLine, 'position' | 'limit'>) {
+    const words = ConcurrencyLimitWords.position(position);
+    return limit === undefined ? words : `${words} · max ${ConcurrencyLimitWords.sessions(limit)}`;
   }
 
   // As many sessions as a limit lets run (limit): "1 concurrent session", or "3 concurrent
