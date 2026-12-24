@@ -24,7 +24,7 @@ export class EarlyDevelopment {
   }
 
   // The system this copy runs on, as a report of a problem names it: Node's name for it,
-  // its version and the processor's architecture, such as win32 10.0.26300 x64.
+  // its version and the CPU's architecture, such as win32 10.0.26300 x64.
   private static system() {
     return `${process.platform} ${process.getSystemVersion()} ${process.arch}`;
   }

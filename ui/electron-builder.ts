@@ -98,8 +98,8 @@ export default {
   // asking for an administrator, and adds it to the Start menu and the desktop. The
   // release workflow's is signed, as are the programs and libraries in it (see above).
   win: { target: 'nsis', icon: 'build/icon.ico', ...windowsSigning },
-  // macOS: a disk image to drag the app from into Applications, one for Macs with Apple's
-  // processors and one for Intel's. Without an Apple Developer ID, the app is signed only
+  // macOS: a disk image to drag the app from into Applications, one for Macs with Apple
+  // silicon and one for Intel Macs. Without an Apple Developer ID, the app is signed only
   // ad hoc ('-'), which macOS opens once you allow it under System Settings → Privacy &
   // Security; left unsigned, it would call the app damaged and offer no way to open it.
   // Signed ad hoc, the hardened runtime would stop the app loading Electron's own
