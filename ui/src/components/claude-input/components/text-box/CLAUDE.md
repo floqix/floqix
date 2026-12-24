@@ -10,7 +10,7 @@ The box you type a message into, with the row of tools under it. It starts one l
 - While the chat can't send, as while its session's host is offline, its placeholder says when you can, and it keeps what you write but sends nothing.
 - The + menu's Skills, which installs skills in the session, and the pill that counts them are noted in `components/add-menu/CLAUDE.md`.
 - The model and effort pickers after the context meter are noted in `components/model-picker/CLAUDE.md`.
-- In a narrow box, as beside an open preview, the model, effort and permission mode pickers lose their arrows, so their names still fit beside the microphone. While something takes some of their room, such as the agents pill, they lose them in a somewhat wider box too.
+- However narrow the box and whatever is in the row of tools, nothing in the row is drawn over something else, after the user found the effort picker over the permission mode picker. While the tools don't fit on one line, the row leaves out what can best go, a step at a time: the pickers' arrows, then the words in the agents and commands pills, the permission mode's name, and the effort level's name, which their icons and tooltips tell. When that isn't enough, it wraps onto a second line. It measures what's in it, so a tool added to the row needs no width of its own to be worked out.
 
 ## Attaching files to a message
 
@@ -37,7 +37,7 @@ The microphone beside the send button turns the row under the text into a bar, w
 Once the conversation has started a subagent, a small round button after the context meter that says how many subagents are at work, "2 agents", after a dot that's green while one works, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the agent map (see `../agent-map/CLAUDE.md`).
 
 - As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look), and it counts as the extension does: only the subagents at work, so it says "0 agents" once they've all ended. One in the background counts until claude says it has ended, after its turn too.
-- Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the count, and the model's name is truncated instead.
+- Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the dot and the count, without the word "agents".
 
 ## CommandsPill: the button that opens the dialog of commands in the background
 

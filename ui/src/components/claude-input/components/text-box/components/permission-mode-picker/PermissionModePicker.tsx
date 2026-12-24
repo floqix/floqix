@@ -34,9 +34,9 @@ export function startingPermissionMode(): PermissionMode {
 // button and grows to its edge over 150ms; the fill goes at once when the pointer
 // leaves. Pressing, or the open menu, deepens it to 7%, and hover or the open menu
 // darkens the name. The chevron turns over while the menu is open. There is no
-// focus ring. In a narrow box, it has no chevron and less room at its sides, just when
-// the pickers beside it do (see PickerButton), and in one too narrow for them all, its
-// name is truncated.
+// focus ring. In a narrow row, it has less room at its sides, as the pickers beside it do
+// (see PickerButton), and in one that's out of room, no chevron, and then no name, as the
+// mode's icon stands for it (see RowFit) and its tooltip says it.
 //
 // The menu opens 6px above the button, lined up with its right edge: a white panel
 // 320px wide with 10px corners, a faint edge and a soft shadow. It fades in from 98%
@@ -70,7 +70,7 @@ export function PermissionModePicker({ mode, onChange }: PermissionModePickerPro
         <button
           type="button"
           aria-label={`Permission mode: ${current.label}`}
-          title="Permission mode for the next message"
+          title={`Permission mode for the next message: ${current.label}`}
           className="group relative isolate inline-flex h-7 min-w-0 cursor-pointer items-center gap-1 rounded-lg text-control text-muted-foreground outline-none select-none before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:text-foreground data-[state=open]:before:inset-0 data-[state=open]:before:bg-interactive-active data-[state=open]:before:opacity-100 motion-reduce:before:inset-0 motion-reduce:before:transition-none! @md:px-2 @max-md:px-1.5"
         >
           <CurrentIcon
@@ -78,8 +78,8 @@ export function PermissionModePicker({ mode, onChange }: PermissionModePickerPro
             aria-hidden="true"
             className={current.warning ? 'shrink-0 text-warning' : 'shrink-0'}
           />
-          <span className="max-w-[16ch] min-w-0 truncate">{current.label}</span>
-          <ChevronDown size={13} aria-hidden="true" className="shrink-0 group-data-[state=open]:rotate-180 @max-md:hidden in-data-crowded:@max-2xl:hidden" />
+          <span className="min-w-0 truncate in-data-[without~=mode]:hidden">{current.label}</span>
+          <ChevronDown size={13} aria-hidden="true" className="shrink-0 group-data-[state=open]:rotate-180 in-data-[without~=arrows]:hidden" />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

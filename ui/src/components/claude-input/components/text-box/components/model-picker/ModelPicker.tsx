@@ -55,7 +55,7 @@ export function ModelPicker({ model, onChange }: ModelPickerProps) {
   }
 
   return (
-    <PickerMenu button={<span className="min-w-0 truncate">{runs}</span>} label={`Model: ${runs}`} title="Model for the next message">
+    <PickerMenu button={<span className="min-w-0 truncate">{runs}</span>} label={`Model: ${runs}`} title={`Model for the next message: ${runs}`}>
       <DropdownMenu.Label className={PickerStyles.HEADING}>Model</DropdownMenu.Label>
       <DropdownMenu.RadioGroup value={model ?? DEFAULT} onValueChange={handleValueChange} className="flex flex-col gap-px">
         <DropdownMenu.RadioItem value={DEFAULT} textValue="Default" className={PickerStyles.ROW}>
