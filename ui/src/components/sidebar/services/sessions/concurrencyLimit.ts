@@ -41,7 +41,7 @@ export class ConcurrencyLimit {
   positionOf(tab: Tab): PositionInLine | undefined {
     if (!tab.waiting) return undefined;
     const { since, answered } = tab.waiting;
-    return { position: this.waiting.indexOf(tab) + 1, since, limit: this.limit, mayRun: this.mayRun(tab, answered) };
+    return { position: this.waiting.indexOf(tab) + 1, since, answered, limit: this.limit, mayRun: this.mayRun(tab, answered) };
   }
 
   // How many in line go before the session of tab, which joins it if it isn't there yet.

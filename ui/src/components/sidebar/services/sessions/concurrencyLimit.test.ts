@@ -182,7 +182,7 @@ test('once a project has no limit any more, every session in line may run', () =
   assert.deepEqual(next, [2, 3]);
 });
 
-test('a session in line has its position, when it joined, the limit, and whether it may run', () => {
+test('a session in line has its position, when it joined, what it waits with, the limit, and whether it may run', () => {
   // Given
   const tabs = tabsIn(RUNNING, RUNNING, waiting(100), waiting(200));
 
@@ -190,5 +190,5 @@ test('a session in line has its position, when it joined, the limit, and whether
   const position = new ConcurrencyLimit(tabs, 2).positionOf(tabs[3]);
 
   // Then
-  assert.deepEqual(position, { position: 2, since: 200, limit: 2, mayRun: false });
+  assert.deepEqual(position, { position: 2, since: 200, answered: false, limit: 2, mayRun: false });
 });
