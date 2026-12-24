@@ -370,7 +370,7 @@
      amber itself holds 2.9:1. Also the hand on a step of setting a container or a host
      up that waits on you, with its words, and its chapter's Needs you, and the icons of
      a task that needs your input or your review.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/status-indicator/StatusIndicator.tsx,
+     In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/tasks-page/components/StatusIcon.tsx,
      and in src/components/sidebar/components/projects-section/components/new-project-dialog/:
      components/StepStatusIcon.tsx, lib/setupStepStyles.ts and
@@ -381,7 +381,7 @@
      was stopped, and of the agents pill under the text box while no subagent works; and
      the square of a command in the background that finished or was stopped, and of the
      commands pill while none runs.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/status-indicator/StatusIndicator.tsx,
+     In this repo: src/components/status-indicator/StatusIndicator.tsx,
      src/components/claude-input/components/AgentDot.tsx,
      src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx

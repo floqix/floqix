@@ -31,13 +31,13 @@
 // you were out of its chat, in another tab's or on a page, until you open it. The tab
 // whose chat you're in (openTabId) is never left unread, as the user asked: an answer
 // that comes in it leaves it read, and coming into it marks it read, however you came:
-// from the sidebar, with a click or a right-click on its row, from a notification, or as
-// the app opens on it or deleting the tab you were in takes you there. Once read, its
-// status indicator can make it unread again, even while you're in it, and then a click on
-// its row marks it read. An answer with a queued message to go next leaves the tab as it
-// was, as Claude goes on working (see ClaudeInput). While Claude waits on you in a tab to
-// allow or deny something (asking), its row stands out as an unread tab's does, until you
-// answer (see SidebarTab), as the user asked.
+// from the sidebar, with a click or a right-click on its row, from its task's row on the
+// Tasks page, from a notification, or as the app opens on it or deleting the tab you were
+// in takes you there. Once read, its status indicator can make it unread again, even while
+// you're in it, and then a click on its row marks it read. An answer with a queued message
+// to go next leaves the tab as it was, as Claude goes on working (see ClaudeInput). While
+// Claude waits on you in a tab to allow or deny something (asking), its row stands out as
+// an unread tab's does, until you answer (see SidebarTab), as the user asked.
 //
 // When Claude is done in a tab and waits for you, or waits on you to allow something,
 // while you're away from the app, a notification from the system says so (see
@@ -85,7 +85,8 @@
 //
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
-// taskPromptOf), while you stay on the page you're on. A task has one tab at a time, so one
+// taskPromptOf), while you stay on the page you're on. The task's row on the Tasks page
+// then has a button that opens the tab (selectTab). A task has one tab at a time, so one
 // set to To do again goes to the tab it has, once Claude is done there, unless you've put
 // it in another project since. As Claude starts on it, the task's row on the Tasks page
 // and its tab's in the sidebar light up together (taskStartedAt), so you see which session
@@ -350,10 +351,17 @@ export class Sessions {
     return {};
   };
 
-  // The tab you open from the sidebar, which marks it read, as you've opened its answer,
-  // even when you're in it already.
+  // The tab you open from the sidebar, from its task's row on the Tasks page or from a
+  // notification, which marks it read, as you've opened its answer, even when you're in it
+  // already. Its project opens if it's folded, to show it in the sidebar.
   readonly selectTab = (id: number) => {
-    this.change({ selectedId: id, page: 'chat', tabs: Sessions.withRead(this.now.tabs, id) });
+    const projectId = this.now.tabs.find((tab) => tab.id === id)?.projectId ?? null;
+    this.change({
+      selectedId: id,
+      page: 'chat',
+      tabs: Sessions.withRead(this.now.tabs, id),
+      projects: this.withProjectOpen(projectId),
+    });
   };
 
   // A page that opens in the chat's place: the Skills page, the Performance page, the
@@ -759,9 +767,9 @@ export class Sessions {
     return TaskProgress.after(event, tabs.filter((tab) => tab.id === id), tasks);
   }
 
-  // The projects, with the one whose ID is projectId opened if it's folded, to show a new
-  // tab in it. A tab in no project (null) has nothing to open, and the projects stay as
-  // they are when there's nothing to open.
+  // The projects, with the one whose ID is projectId opened if it's folded, to show a tab
+  // in it, a new one or one you open from outside the sidebar. A tab in no project (null)
+  // has nothing to open, and the projects stay as they are when there's nothing to open.
   private withProjectOpen(projectId: number | null) {
     const { projects } = this.now;
     if (!projects.some((project) => project.id === projectId && !project.open)) return projects;
