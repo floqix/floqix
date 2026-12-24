@@ -18,7 +18,7 @@
 // SessionStore.useSessionStore. It's named for what it is, as SavedSessions is the type
 // of what it reads.
 import { createContext, useContext } from 'react';
-import type { Chat, SavedSessions } from '@/lib/bridge';
+import type { Chat, SavedSessions, Task } from '@/lib/bridge';
 import type { OpenTabs } from './interfaces/OpenTabs';
 import type { ChatUiState } from './interfaces/ChatUiState';
 import { RestoredChats } from './restoredChats';
@@ -67,14 +67,20 @@ export class SessionStore {
   }
 
   // Saves the tabs, the projects, the hosts and the tasks, as Sessions keeps them, with the
-  // number of the tab selected (selectedId) and the numbers the next new tab, project, host
-  // and task get (nextId, nextProjectId, nextHostId, nextTaskId). Whether a tab's agent is
-  // working, or asking you to allow something, isn't saved: none is when the app opens.
-  saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId }: OpenTabs) {
+  // number of the tab selected (selectedId), the numbers the next new tab, project, host
+  // and task get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're
+  // writing (taskDraft). Whether a tab's agent is working, or asking you to allow
+  // something, isn't saved: none is when the app opens.
+  saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, ...tab }) => tab);
-    window.sessions
-      .saveTabs({ tabs: kept, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId })
-      .catch(SessionStore.reportFailure);
+    window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);
+  }
+
+  // Calls listener each time Claude sets the status of the task its session works on, with
+  // the task's ID (taskId) and the status, which the main process has saved. It returns a
+  // function that stops the calls.
+  onTaskStatus(listener: (taskId: number, status: Task['status']) => void) {
+    return window.sessions.onTaskStatus(listener);
   }
 
   // Saves the conversation of the tab numbered id, as ClaudeInput reports it (see Chat). An

@@ -57,6 +57,7 @@ expose('sessions', {
   saveTabs: invoke('sessions:save-tabs'),
   saveChat: invoke('sessions:save-chat'),
   deleteChat: invoke('sessions:delete-chat'),
+  onTaskStatus: subscribe('sessions:task-status'),
 });
 
 expose('notifications', {
@@ -71,13 +72,19 @@ expose('projects', {
 
 expose('hosts', {
   appKey: invoke('hosts:app-key'),
-  checkStep: invoke('hosts:check-step'),
-  pairStep: invoke('hosts:pair-step'),
-  pairedLine: invoke('hosts:paired-line'),
-  stopCheck: invoke('hosts:stop-check'),
+  startLocalSetup: invoke('hosts:start-local-setup'),
+  startRemoteSetup: invoke('hosts:start-remote-setup'),
+  stopSetup: invoke('hosts:stop-setup'),
+  onLocalSetup: subscribe('hosts:local-setup'),
+  onRemoteSetup: subscribe('hosts:remote-setup'),
   statuses: invoke('hosts:statuses'),
   connect: invoke('hosts:connect'),
   onStatus: subscribe('hosts:status'),
+  signIns: invoke('hosts:sign-ins'),
+  checkSignIn: invoke('hosts:check-sign-in'),
+  signIn: invoke('hosts:sign-in'),
+  giveSignInCode: invoke('hosts:give-sign-in-code'),
+  onSignIn: subscribe('hosts:sign-in'),
 });
 
 expose('skills', {

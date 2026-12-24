@@ -20,6 +20,8 @@ import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { LatestAsk } from './lib/latestAsk';
+import { MessageToResend } from './lib/messageToResend';
+import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
 import { RunEvents } from './lib/runEvents';
@@ -31,6 +33,7 @@ import { SlashCommand } from './lib/slashCommand';
 import { StopKeys } from './stopKeys';
 import { Subagents } from './subagents';
 import { AccountUsage } from '@/services/accountUsage';
+import { HostSignIns } from '@/services/hostSignIns';
 import type {
   Answer,
   Chat,
@@ -110,9 +113,16 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // has answered it (see nextGoes), so the session stays marked failed until you've
 // picked it up again.
 //
-// onMessage(text) says what you said to the agent as you send it, but not a slash
-// command, so the sidebar can name the tab after it. onRename(title) says the name a
-// /rename gave the session, once claude reports it. onWorkingChange(working, at) says
+// In a session that works on a task, the chat asks Claude to pick the task up while it's
+// at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
+// while there's none to send; see Sessions.taskPromptOf): once Claude isn't working and no
+// queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
+// it has gone.
+//
+// onMessage(text) says what you said to the agent as you send it, or as it goes again (see
+// sendAgain), but not a slash command, so the sidebar can name the tab after it, and put
+// the task the session works on in progress. onRename(title) says the name a /rename gave
+// the session, once claude reports it. onWorkingChange(working, at) says
 // when Claude starts working on a message you sent (true, when you sent it) and when
 // it's done, as onDone below has it (false, when its answer came), so the sidebar can
 // show it: an answer with a queued message to go next leaves Claude at work, and so, as
@@ -165,7 +175,9 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // app can't reach the host (see HostStatuses), a strip across the top of the chat says
 // so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
 // send it, saying when you can. A rollback there leaves the files as they are, as the app
-// can't put back files on a host yet (see askRollback).
+// can't put back files on a host yet (see askRollback). When Claude isn't signed in there,
+// a card in place of its answer signs it in (see SignInCard), and once it has, what you
+// sent goes again (see sendAgain).
 //
 // The conversation can be forked at a reply of Claude's (see fork below):
 // onFork(conversation) hands over a new conversation, with the messages up to that
@@ -190,6 +202,8 @@ interface ClaudeInputProps {
   host?: Host;
   formerFolders?: string[];
   restored?: SavedChat;
+  taskPrompt?: string;
+  onTaskPromptSent?: () => void;
   onMessage?: (text: string) => void;
   onRename?: (title: string) => void;
   onWorkingChange?: (working: boolean, at: number) => void;
@@ -210,6 +224,8 @@ export function ClaudeInput({
   host,
   formerFolders,
   restored,
+  taskPrompt,
+  onTaskPromptSent,
   onMessage,
   onRename,
   onWorkingChange,
@@ -304,6 +320,9 @@ export function ClaudeInput({
   // another's, or rolled back, that has none of its own yet, where its next message starts
   // one from (see above).
   const claudeSession = SessionToResume.useSessionToResume(opening);
+  // How the last message you sent since the chat opened went, in which permission mode and
+  // with which model and effort level, for it to go again as it did (see sendAgain).
+  const sentWith = useRef<{ permissionMode: PermissionMode; pick: ModelPick } | undefined>(undefined);
   // The rollback you've asked for, while its confirmation is open (see rollBack), and
   // which ask for one is the latest, so what the main process says of an earlier one that
   // you closed goes nowhere.
@@ -330,13 +349,24 @@ export function ClaudeInput({
   }, []);
   const started = messages.length > 0;
   const working = workingSince !== null;
-  const failed = messages.at(-1)?.role === 'error';
+  const last = messages.at(-1);
+  const failed = last?.role === 'error';
+  // The chat's host, while the conversation ends with Claude not being signed in there, for
+  // a card to sign it in; and what you sent that it couldn't start on, if there's any (see
+  // sendAgain).
+  const signInHost = last?.role === 'error' && last.signIn ? host : undefined;
+  const messageToResend = useMemo(() => MessageToResend.in(messages), [messages]);
   // Whether the next queued message goes as soon as Claude isn't working, as it does
   // unless you're editing it, or Claude's latest answer was an error: as the user asked
   // of a session cut off or stopped by a problem, the queue then waits until you've sent
   // your next message, which goes first, so the session stays marked failed until you
   // pick it up again (see the queue below).
   const nextGoes = queue.length > 0 && queue[0].id !== editingId && !failed;
+  // Whether Claude is asked to pick up the session's task as soon as it isn't working, when
+  // no queued message goes first (see taskPrompt above): only while the app reaches the
+  // session's host, but even when Claude's latest answer was an error, as you've set the
+  // task to To do for Claude to go on with it.
+  const taskGoes = taskPrompt !== undefined && !hostUnavailable;
   const asking = permissions.length > 0;
   // What Claude waits on you for, apart: the questions it asks you, which the
   // conversation asks where Claude asked them (see QuestionStep), and the rest, to allow
@@ -402,24 +432,33 @@ export function ClaudeInput({
   const atWork = caughtUp ? busy : opening?.atWork === true;
   // Tells the sidebar when the session starts working by itself, when it stops, and when
   // Claude is done: once its answer has come and nothing is at work, unless the next
-  // queued message goes now (see below), which keeps the session at work (see WorkReport).
-  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes, failed, messages }, onWorkingChange, onDone);
+  // queued message, or the one that asks Claude to pick up a task, goes now (see below),
+  // which keeps the session at work (see WorkReport).
+  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes: nextGoes || taskGoes, failed, messages }, onWorkingChange, onDone);
 
-  // Shows the prompt, with when it was sent and the files attached to it, and sends it to
-  // the claude CLI (see ClaudeInput.main.ts) in the permission mode picked for it, with
-  // the model and effort level picked for it (pick), and the files for Claude to read, in
-  // a new run. What comes of it comes as run events (see below). The prompt keeps the
-  // run's ID (runId), so a chat that takes the run up can tell what it asked. Each file is
-  // { name, size, path, preview }, as the text box hands it over.
-  async function run(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
+  // Shows the prompt, with when it was sent and the files attached to it, and asks claude
+  // (see ask) in the permission mode picked for it, with the model and effort level picked
+  // for it (pick), in a new run. The prompt keeps the run's ID (runId), so a chat that takes
+  // the run up can tell what it asked. Each file is { name, size, path, preview }, as the
+  // text box hands it over.
+  function run(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     const sentAt = Date.now();
     const id = crypto.randomUUID();
+    setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
+    void ask(id, sentAt, text, permissionMode, files, pick);
+  }
+
+  // Sends a prompt in the conversation to the claude CLI (see ClaudeInput.main.ts), with
+  // the files for Claude to read, in a new run with the ID id, from sentAt (a Date.now()
+  // time), and tells the sidebar (onMessage, onWorkingChange). What comes of it comes as
+  // run events (see below).
+  async function ask(id: string, sentAt: number, text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
+    sentWith.current = { permissionMode, pick };
     runIdNow.current = id;
     setRunId(id);
     setSteps([]);
     setPermissions([]);
     setStopping(false);
-    setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
     setWorkingSince(sentAt);
     if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
@@ -442,6 +481,30 @@ export function ClaudeInput({
       take(id, { id: `${id}:ask`, error: started.error, startedAt: sentAt, at: Date.now(), final: true });
     }
   }
+
+  // Sends what you sent last again, which Claude couldn't start on as it wasn't signed in
+  // on the chat's host (see MessageToResend), now that it is, as account when claude names
+  // one. It goes as it did before, or in a chat that has reopened since, as the text box is
+  // set. claude's session goes back to before it, so Claude gets it once. That takes another
+  // claude, so while this one still has work in the background, which would end with it, the
+  // session stays as it is.
+  function sendAgain(account: string | undefined) {
+    const message = MessageToResend.in(messagesNow.current);
+    const sent = sentWith.current ?? sessionStore.kept(tabId, 'draft');
+    if (!message || !sent || runIdNow.current !== null) return;
+    const id = crypto.randomUUID();
+    if (message.resumeAt !== undefined && !claudeBusy) claudeSession.rolledBack(message.resumeAt);
+    setMessages((list) => MessageToResend.in(list)?.sentAgain(id, account) ?? list);
+    void ask(id, Date.now(), message.text, sent.permissionMode, message.files, sent.pick);
+  }
+
+  // Once Claude is signed in on the chat's host, from here or from anywhere else in the
+  // app, what you sent goes again by itself, as the card says, even while the tab is
+  // hidden. In a chat that has reopened since you sent it, it would come out of nowhere, so
+  // it goes once you ask instead (see SignInCard).
+  HostSignIns.useOnSignedIn(host?.id, (account) => {
+    if (messageToResend?.restored === false) sendAgain(account);
+  });
 
   // An answer from the run with the ID id (see Conversation), which goes into the
   // conversation once, however many times it comes. The run ends with its last (final).
@@ -610,6 +673,15 @@ export function ClaudeInput({
     const { text, permissionMode, files, pick } = QueueRelease.joined(going);
     run(text, permissionMode, files, pick);
   }, [caughtUp, working, queue, editingId, failed]);
+
+  // When no queued message goes, Claude is asked to pick up the session's task, if it's at
+  // To do (see taskGoes), with the picks the text box has for the next message.
+  useEffect(() => {
+    if (!caughtUp || working || nextGoes || !taskGoes) return;
+    const { permissionMode, pick } = NextMessagePicks.of(sessionStore.kept(tabId, 'draft'));
+    onTaskPromptSent?.();
+    run(taskPrompt, permissionMode, [], pick);
+  }, [caughtUp, working, nextGoes, taskGoes]);
 
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
   // again as the answer that says you stopped it comes, for those you queued meanwhile,
@@ -836,9 +908,11 @@ export function ClaudeInput({
                     questions={questionRequests}
                     runId={runId}
                     cwd={cwd}
+                    signInHost={signInHost}
                     onRollback={askRollback}
                     onFork={fork}
                     onOpenCommand={openCommand}
+                    onSendAgain={messageToResend ? sendAgain : undefined}
                   />
                 </Profiler>
               )}
@@ -872,6 +946,7 @@ export function ClaudeInput({
                       queue={queue}
                       editing={queue.find((message) => message.id === editingId) ?? null}
                       permissions={permissionRequests}
+                      signingIn={signInHost !== undefined}
                       dictation={dictation}
                       context={context}
                       agents={agents}

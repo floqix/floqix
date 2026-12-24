@@ -1,10 +1,10 @@
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
 
-// A command for the user to run on a Linux computer (computer, its name), drawn as Add a container draws its
-// snippet (see SetupSnippet): a white box with a 1px edge and 8px corners, headed by a
-// grey band that says where to run it, in 11px grey, with the copy button (copyLabel, as
-// its tooltip says) at its right end; and under it the command, in 12px mono, wrapping
-// where it doesn't fit, as it goes on the clipboard on one line.
+// A command for the user to run on a Linux computer (computer, its name), drawn as Add a
+// container draws its own (see CommandBox): a white box with a 1px edge and 8px corners,
+// headed by a grey band that says where to run it, in 11px grey, with the copy button
+// (copyLabel, as its tooltip says) at its right end; and under it the command, in 12px
+// mono, wrapping where it doesn't fit, as it goes on the clipboard on one line.
 interface HostCommandProps {
   command: string;
   computer: string;

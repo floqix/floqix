@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { NextMessagePicks } from '@/components/claude-input/lib/nextMessagePicks';
 import type { ModelPick, PermissionMode } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { SessionStore } from '@/lib/sessionStore';
-import { startingPermissionMode } from '../components/permission-mode-picker/PermissionModePicker';
-import { LastPick } from './lastPick';
 import { MessageFiles } from './messageFiles';
 
 // What you're writing in the box (text) and the files attached to it.
@@ -13,12 +12,11 @@ type Writing = { text: string; files: AttachedFile[] };
 
 // What's in the text box (see TextBox, and Draft for its form): what you're writing, the
 // files attached to it, the permission mode picked, and the model and effort level picked
-// (pick). A new box starts empty, in the mode last picked in any chat (see
-// startingPermissionMode), with the model and effort level last picked in any chat (see
-// LastPick), as does the box of a chat kept before it could pick them. They're kept for
-// the chat of its tab as they change (see SessionStore.kept), so a box that starts over
-// with its chat, as when a change to its code is hot-loaded under npm run dev, has them
-// still.
+// (pick). A new box starts empty, in the mode, and with the model and effort level, last
+// picked in any chat (see NextMessagePicks), as does the box of a chat kept before it
+// could pick them. They're kept for the chat of its tab as they change (see
+// SessionStore.kept), so a box that starts over with its chat, as when a change to its
+// code is hot-loaded under npm run dev, has them still.
 //
 // To edit a queued message, the box takes the message's text and files, and keeps what
 // you were writing aside until the edit ends, when it puts it back. Meanwhile, what's
@@ -38,12 +36,7 @@ export class TextBoxContents {
   // A box with what its chat kept (kept), or empty, in the mode, and with the model and
   // effort level, last picked.
   constructor(kept: Draft | undefined) {
-    this.now = {
-      text: kept?.text ?? '',
-      files: kept?.files ?? [],
-      permissionMode: kept?.permissionMode ?? startingPermissionMode(),
-      pick: kept?.pick ?? LastPick.starting(),
-    };
+    this.now = { text: kept?.text ?? '', files: kept?.files ?? [], ...NextMessagePicks.of(kept) };
   }
 
   // What's in the box of the chat of the tab numbered tabId, made once for the text box

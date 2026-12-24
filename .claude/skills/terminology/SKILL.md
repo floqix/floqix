@@ -1,0 +1,199 @@
+---
+name: terminology
+description: The technical term for each thing in this project, and how to find the term for something new. Its glossary gives the word to use, and the wrong words to avoid, for tasks, hosts, SSH, containers, Claude Code's sessions, files, Git, updates, interface parts, dictation, performance and tests, each taken from the products and documentation that established it, such as Linear, Docker, OpenSSH, VS Code and Claude Code. Use this skill whenever you write or change words that name something, even one label, such as a button, tooltip, aria-label, message, error, README, web page, CLAUDE.md, comment, commit or pull request, or name a class, file, field or variable. Use it as you plan a feature, so its parts get their established names from the start, when you review a change, and whenever the user says a word or term is wrong. Never call a task's ID a key, or a host a computer.
+---
+
+# Terminology
+
+As the user asked, everything in this project goes by its established technical term: the word that the products and documentation for that kind of thing already use. That holds for what the app shows and tells a screen reader, its errors and notifications, the README, the website, the notes in each `CLAUDE.md`, comments, commit messages, pull requests, and the names in the code.
+
+The user asked for this after finding a task's ID labelled "Key" and a host called a "computer". Most of the wrong words came from reaching for a plainer one. The people who use this app know ssh, Docker and an issue tracker, so a plainer word for one of those things doesn't help them: it reads as some other thing, and searching for it finds nothing.
+
+## The rule
+
+- **Plain sentences, exact terms.** Write in plain sentences, as the notes here are, but call each thing in them by its name: "adds the app's public key to the container's `authorized_keys`", not "lets the app's key in".
+- **One term for each thing**, the same in the label, its tooltip, the message, the README, the notes and the class. A second word for it reads as a second thing.
+- **One thing for each term.** Some words mean several things here, so say which (see "Words with more than one meaning").
+- **Explain a term beside it, rather than in place of it**, where it may be new to the reader, and only once: "the host, the machine the container runs on".
+
+To test a word, ask whether someone who uses ssh, Docker or Linear every day would say it for this thing, and whether searching the documentation for it finds this thing. A phrase that says what a thing does, such as "the line to run there" or "the number of the task", is often a sign that the thing has a name and this isn't it.
+
+## Finding the term
+
+1. **Look in the glossary** below.
+2. **Keep a word the user picked**, even where others say another (see "Words the user picked"). The notes record these as "As the user asked, …". If you think one is wrong, say so once and leave it.
+3. **Otherwise look it up**, rather than go from memory, as a word that only sounds right is how the wrong ones got in:
+   - What belongs to a technology takes the word in its own documentation: Docker's for containers, OpenSSH's manual for SSH, Git's glossary, WAI-ARIA's patterns for interface parts, Electron's and web.dev's for how the app runs.
+   - What Claude Code does takes the word in [Claude Code's glossary](https://code.claude.com/docs/en/glossary), as the app runs Claude Code and people move between the two.
+   - A feature that other products have takes the word most of them use. Read what two or three of the closest call it in their own documentation, such as Linear, Jira and Azure Boards for tasks, or VS Code, JetBrains and Zed for remote hosts. Where they split evenly, take the one closest to this app.
+4. **Add it to the glossary** in the same change, with the words it replaces, and where it's from in [sources.md](sources.md), so the next session doesn't look it up again.
+
+A thing that only this app has, such as the agent map or the host server, has no established term. Name it from the terms of what it's made of, as "Choosing names" in the `coding-style` skill says.
+
+## Glossary
+
+Say the first word, not the second. The third says what it is, where that isn't plain.
+
+### Tasks
+
+After Linear, Azure Boards, Plane, Notion and Jira.
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| ID | key, number | What tells a task from the others, such as T-12. In code, `displayId` for T-12 and `id` for its 12. Only Jira calls it a key. |
+| name | | The task's one line in the list. Trackers split between name and title: this app says name. |
+| description | | What Claude is to do. |
+| draft | | What you've written of a new task you haven't created yet. |
+| status: No status, To do, In progress, Blocked, User input, Review, Done | state, stage | Where the task stands. |
+| priority: Urgent, High, Medium, Low, No priority | importance | How much the task matters. |
+| group by, sort, filter, search | | What a view does with its tasks. |
+
+What the others have and this app doesn't yet keeps their words too: assignee, label, due date, estimate, subtask, parent, backlog, and a board, with a column for each status, beside the list.
+
+### Hosts, SSH and containers
+
+After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' remote development and Zed.
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| host | computer, the other computer | A machine that sessions run on: the one a container runs on, which Docker calls the Docker host, or an SSH host. |
+| SSH host | Linux computer | A host the app reaches over SSH, where Claude runs without a container. |
+| local machine | this computer, your computer, the app's computer | The machine Floqix runs on: "Local machine" as a label, "your local machine" in a sentence. |
+| remote host | another computer | A host, as the choice beside the local machine. |
+| machine | computer | Any machine at all: "differs from one machine to the next". |
+| container, image, tag, volume | | Docker's own words, for Docker's own things. |
+| recreate a container | make it again, make it anew | Replace it with a new one from the image. |
+| publish a port | | Make a container's port reachable on its host, as `docker run -p` does. |
+| host server | | The app's own program on a host, which runs claude there. |
+| hostname | name | What a host is reached by, when not by its IP address. An address field takes "a hostname or IP address". |
+| couldn't resolve the hostname | there's no computer called | What went wrong when a hostname has no address. |
+| username, user | login, account | Who the app logs in as on a host: "Username" as a label, "the user `claude`" in a sentence. |
+| command | snippet, line | What someone copies and runs in a terminal. |
+| operating system | the computer's system | Windows, macOS or Linux. "System" will do once that's clear. |
+| public key, private key, key pair | | What the app authenticates to a host with. |
+| host key, fingerprint | the server's key, the container's key | What an SSH server proves itself with, checked the first time the app connects. |
+| authorize a key | let a key in | Add a public key to `authorized_keys`. |
+| log in, authenticate | sign in | What a user does over SSH. People sign in to Claude and GitHub. |
+| expire | lapse, run out | What a pairing code, a token or a sign-in does. |
+| allow inbound connections, inbound rule | let the port in | What a firewall does: "allow inbound connections on port 2222". |
+| listen on a port, accept or refuse a connection | take connections, turn down | What a server does. |
+| connect, disconnect, reconnect; offline | | The state of the app's connection to a host. |
+
+### Claude Code
+
+After Claude Code's own documentation. VS Code, Codex, Zed and opencode agree on most of these.
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| session | tab, chat | A conversation with Claude, with a folder and a context of its own, that the sidebar lists. The button that makes one says "New session". |
+| chat | | The panel that shows the session's conversation, never the session itself: Claude works in a session. |
+| turn | | From your message until Claude finishes responding. |
+| subagent, main agent | | An agent that Claude starts, with a context window of its own, and the one that started it. |
+| background command | | A shell command that Claude leaves running. |
+| tool call | | One use of a tool. |
+| permission mode, permission prompt, allow, deny | | How Claude asks before it acts. |
+| context window, compaction | memory | What Claude can keep in mind, and what happens as it fills up. |
+| effort level | | How much Claude reasons. |
+| fork | copy, duplicate | A new session from a point in another. A branch is Git's. |
+| checkpoint | | The copy of the files that a rollback restores. |
+| queue, steer, stop | | What you do with a message while Claude works, and how you end the turn. |
+| usage limit, usage credits | quota, extra usage | What a Claude plan allows, and what pays past it. |
+| skill, plugin, MCP server, connector | | A connector is an MCP server added to a claude.ai account. |
+
+### Files, the web and Git
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| folder | directory | What the app shows. A directory only in "working directory". |
+| absolute path, relative path | whole path, full path | A path from the root, and one from another folder. |
+| URL | web address | What a link opens. The link is what you click. |
+| commit hash | commit number | What names a commit. |
+| repository, branch, worktree, remote, pull request | | Git's and GitHub's own words. |
+| version, release, release notes | | A release publishes a version, with notes that say what's new. |
+
+### Interface parts
+
+After WAI-ARIA's patterns, GitHub's Primer and shadcn/ui, whose names our components have.
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| dialog, confirmation dialog | popup | A window over the app's own, such as New project. To WAI-ARIA, a popup is anything that opens over the page, a menu or a tooltip too. |
+| menu, tooltip | popup | A list of actions or choices that opens from a button, and the words that show on hover. |
+| banner | strip, bar | A message across the top of a panel or over the text box. |
+| indicator, badge | sign | An icon that shows a state, and a small label or count. |
+| sidebar, side panel, tab, title bar | | A tab is one of a row that switches what a panel shows. |
+| resize handle | splitter, sash, grip | What you drag to resize a panel or a table's column. It lies on the edge, and it's the edge that moves. |
+| column header | column heading, title | The cell at the top of a table's column, with its name, which sorts by it. |
+| switch, checkbox, radio button, text field, placeholder | | |
+| unread | unseen | A session with an answer you haven't seen, as in a mail app. |
+| system notification | popup | One that the operating system shows. |
+
+### Dictation
+
+After VS Code, ChatGPT and OpenAI's API.
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| dictation, dictate | speaking a prompt | Speech that goes into the text box as text. |
+| transcribe, transcription | write down, turn into text | What the model does with the recording. |
+| speech recognition model, speech model | | The model that transcribes. |
+
+### Performance
+
+After Electron, Chromium and web.dev.
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| main process, renderer process, GPU process | | Electron's processes. The page runs in the renderer process. |
+| input delay, processing duration, presentation delay | waiting, handling, drawing | The three parts of how long the page takes to respond to a key or a click. |
+| long animation frame | slow frame | A frame that took more than 50 ms, as Chromium reports it. |
+
+### Code and tests
+
+| Say | Not | What it is |
+| --- | --- | --- |
+| mock | stand-in, pretend, fake | What a test, or a hidden copy of the app, uses in place of the real thing, as `--mock-claude` does. |
+| ID, `tabId`: "the project whose ID is `projectId`" | number, "the project numbered `projectId`" | What tells one of a kind from another, even when it's made of digits. |
+| sequence number | | An event's place in the order it was sent. |
+
+## Words with more than one meaning
+
+- **key**: a key on the keyboard, an SSH key, or the key of a map or a React list. Never what a task goes by.
+- **host**: a machine that sessions run on. In a URL, it's the hostname and port.
+- **container**: Docker's. What Add a container adds is a container, and the machine under it is that container's host.
+- **tab**: one of a row that switches what a panel shows, or the Tab key. The code also calls an open session a `Tab`, from before the app called it a session: keep that in the code, and never show it.
+- **agent**: Claude at work in a session. One it starts is a subagent, and ssh's is the SSH agent.
+- **server**: say which: the host server, an SSH server, an MCP server.
+- **number**: a count, a port, a version, a pull request, or a step in a list. What tells one thing from another is an ID.
+- **task**: one on the Tasks page. Say background command or subagent for what Claude Code calls a background task.
+- **remove, delete**: Delete destroys what's there, such as a session and its conversation. Remove takes something out of the app and leaves it where it is, such as a host.
+
+## Words the user picked
+
+These hold even where other products say something else:
+
+- What Add a container adds is a **container**, never a host, and New project says **container or host** rather than one word for both.
+- **Roll back**, on a reply, where Claude Code says rewind.
+- **In development**, for features that aren't finished, rather than experimental or beta.
+- **Blocked**, **User input** and **Review**, for where a task stands, where GitHub says In review for the last.
+- **System** skills, for those the app comes with.
+
+## What keeps its name
+
+A term changes in words and in the code's own names. It doesn't change what something else reads, where another name would break it or lose what's saved:
+
+- Fields the app has saved, such as those in `sessions/tabs.json`, and its `localStorage` and `sessionStorage` keys.
+- The host server's protocol, as an older host server and a newer app talk to each other.
+- Command-line flags, environment variables, and the names of Docker images, containers and volumes.
+- What other programs print, such as ssh or claude, and what the app looks for in it.
+- Quotes, license texts, and commits already made.
+
+If one of these has to change, say so to the user first, with what it would take to carry over what's already there.
+
+## Changing a term
+
+1. Settle the term and put it in the glossary, with its source.
+2. Find every form of the old word, not only the label: plurals and possessives, `aria-label`s, messages, comments, the README, `site/`, each `CLAUDE.md`, the finders in `e2e/`, and the names of files, classes, props, fields and colours. `git grep -niE` over the whole repository finds them.
+3. Read each in its sentence before you change it, as the same word may be right there: a keyboard key is a key. Reread the sentence after, as "a" may have to become "an", and a sentence built around the old word may need writing again.
+4. Change it everywhere in one commit, with its tests and notes, and rename files with `git mv`. A term changed in some places is worse than one that's wrong in all of them, as there are now two.
+5. Where the app shows it, take the end-to-end screenshots again on all three systems, as `e2e/CLAUDE.md` says.

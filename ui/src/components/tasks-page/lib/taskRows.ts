@@ -1,8 +1,8 @@
 import type { Project, Task } from '../../../lib/bridge.ts';
-import { TaskFields } from './taskFields.ts';
+import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
-export type SortColumn = 'key' | 'name' | 'project' | 'status' | 'priority' | 'created';
+export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'created';
 
 // How the table is sorted: by a column, one way or the other.
 export type TaskSort = { column: SortColumn; ascending: boolean };
@@ -19,12 +19,12 @@ export type TaskGroup = { key: string; tasks: Task[] } & (
 );
 
 // Which tasks the Tasks page's table shows, in what order and under which headings: those
-// its search finds, sorted as you clicked a column's heading, and grouped as Group by says.
+// its search finds, sorted as you clicked a column header, and grouped as Group by says.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
 export class TaskRows {
   // The tasks whose name or description has the words typed into the search (query), in
   // any case; all of them while it's empty.
-  static found(tasks: Task[], query: string) {
+  static found<T extends Pick<Task, 'name' | 'description'>>(tasks: T[], query: string) {
     const words = query.trim().toLowerCase();
     if (!words) return tasks;
     return tasks.filter((task) => `${task.name} ${task.description}`.toLowerCase().includes(words));
@@ -65,7 +65,7 @@ export class TaskRows {
 
   private static compare(a: Task, b: Task, column: SortColumn, projects: Project[]) {
     switch (column) {
-      case 'key':
+      case 'id':
         return a.id - b.id;
       case 'name':
         return a.name.localeCompare(b.name);

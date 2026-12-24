@@ -1,4 +1,5 @@
-import type { SetupStepId, SetupStepState } from '../hostSetupSteps.ts';
+import type { SetupStepState } from '../../../../lib/setupStepStyles.ts';
+import type { SetupStepId } from '../hostSetupSteps.ts';
 import type { SetupOutputLine } from './SetupOutputLine.ts';
 
 // A step of setting up a Linux host, as it is now: where it has got to, what it found,

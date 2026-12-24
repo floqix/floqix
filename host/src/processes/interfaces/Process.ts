@@ -1,4 +1,5 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import type { BrowserLinks } from '../browserLinks.ts';
 import type { EventLog } from '../event-log/eventLog.ts';
 import type { Exit } from '../../interfaces/Exit.ts';
 import type { Listener } from '../../interfaces/Listener.ts';
@@ -13,6 +14,8 @@ export interface Process extends StartInfo {
   // The number of the last input written to it, and whether its input has ended.
   input: number;
   inputEnded: boolean;
+  // The pages it opens in a browser, when the app opens them for it.
+  links?: BrowserLinks;
   // Where its events go as they come.
   listeners: Set<Listener>;
   // Its promise settles once it has ended, when resolve is called.

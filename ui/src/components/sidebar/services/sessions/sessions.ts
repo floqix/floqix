@@ -54,20 +54,32 @@
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
 // teammate: { id, name, description, projectId, status, priority, createdAt }, projectId
-// being the project it's for, or null for none, status where it stands (to do, in
-// progress or done), priority how much it matters, and createdAt when it was made. A name
-// typed into the page's last row adds a task there (addTaskNamed); its New task makes one
-// with no name and opens the task's page in the page's place (page 'task', openTaskId), as
-// a click on a task's name opens its page, whose back button goes back to the Tasks page.
-// Either stays open through a reload. What you pick in a task's row, in the bar for the
-// rows selected, or on the task's page changes the tasks (changeTasks), with nothing to
-// save, as the user picked in design reviews: a field as you pick it, and the name and
-// description once you stop typing for a moment or leave the field (see TaskDraft, in
-// src/components/task-page/lib/), so a key doesn't draw every chat. The bar deletes the
-// rows selected (deleteTasks). Leaving a task's page deletes the task if it has neither a
-// name nor a description, as one New task made and nothing was typed into; so does
-// closing the app on it. Deleting a project, or the host it's on, leaves its tasks in no
-// project. Claude doesn't work on tasks yet.
+// being the project it's for, or null for none, status where it stands (see Task), none
+// for a new one, priority how much it matters, and createdAt when it was created. A click
+// on a task's name opens the task's page in the page's place (page 'task', openTaskId),
+// whose back button goes back to the Tasks page. Either stays open through a reload. What
+// you pick in a task's row, in the bar for the rows selected, or on the task's page changes
+// the tasks (changeTasks), with nothing to save, as the user picked in design reviews: a
+// field as you pick it, and the name and description once you stop typing for a moment or
+// leave the field (see TaskText, in src/components/task-editor/lib/), so a key doesn't draw
+// every chat. The bar deletes the rows selected, and a row's menu its own (deleteTasks).
+// Deleting a project, or the host it's on, leaves its tasks in no project.
+//
+// New task, on the Tasks page, opens a page to write a task on in its place (page
+// 'new-task'), which ends in Create task, as the user picked in a design review. What you
+// write there is a draft (taskDraft: { name, description, projectId }), and no task until
+// Create task makes it one and goes back to the Tasks page (createTask). Leave the page
+// any other way, and the draft is there when New task opens it again, even once the app
+// has restarted; only the page's Cancel discards it (discardTaskDraft). A name typed into
+// the Tasks page's last row creates a task there at once (createTaskNamed), and leaves the
+// draft alone.
+//
+// Setting a task to To do has an agent pick it up, as the user asked: it gets a tab of its
+// own, in its project, named after it, whose chat asks Claude to work on it (taskId,
+// taskPromptOf), while you stay on the page you're on. A task has one tab at a time, so one
+// set to To do again goes to the tab it has, once Claude is done there, unless you've put
+// it in another project since. Its status then follows what happens in the tab (see
+// TaskProgress), and Claude sets it too.
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
@@ -82,21 +94,24 @@
 // finds them as they were.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task, TaskDraft } from '@/lib/bridge';
+import { HostLine } from '@/lib/hostLine';
 import { IdSource } from '@/lib/idSource';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { Notifications } from './notifications';
+import { TaskProgress, type TaskEvent } from './taskProgress';
+import { TaskPrompt } from './taskPrompt';
 import type { Page } from '../../Sidebar';
 
-// The sessions as they are at one moment: the tabs, the projects, the hosts and the
-// tasks, the number of the tab selected (selectedId), what the panel shows (page), the tab
-// the Settings page shows (settingsTab), and the task whose page the panel shows while
-// page is 'task' (openTaskId). Each change makes a new one, with a new list for each list
-// that changed, so React tells one from the next.
-type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks'> & {
+// The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
+// the one you're writing (taskDraft), the number of the tab selected (selectedId), what the
+// panel shows (page), the tab the Settings page shows (settingsTab), and the task whose
+// page the panel shows while page is 'task' (openTaskId). Each change makes a new one,
+// with a new list for each list that changed, so React tells one from the next.
+type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' | 'tasks' | 'taskDraft'> & {
   page: Page;
   settingsTab: SettingsTab;
   openTaskId: number | null;
@@ -122,6 +137,9 @@ export class Sessions {
   // sidebar can be (see RenameField).
   private static readonly MAX_TITLE = 100;
 
+  // The task you're writing before you've written any of it.
+  private static readonly EMPTY_DRAFT: TaskDraft = { name: '', description: '', projectId: null };
+
   // Hands the one Sessions down from renderer.tsx to the main page. It holds null
   // outside it, where there's none.
   static readonly Context = createContext<Sessions | null>(null);
@@ -143,7 +161,7 @@ export class Sessions {
   constructor(saved: SavedSessions | undefined, store: SessionStore) {
     this.store = store;
     const keptTaskId = Sessions.openingTaskId();
-    const opening = Sessions.openingTabs(saved, keptTaskId);
+    const opening = Sessions.openingTabs(saved);
     this.tabIdSource = new IdSource(opening.nextId);
     this.projectIdSource = new IdSource(opening.nextProjectId);
     this.hostIdSource = new IdSource(opening.nextHostId);
@@ -155,6 +173,7 @@ export class Sessions {
       projects: opening.projects,
       hosts: opening.hosts,
       tasks: opening.tasks,
+      taskDraft: opening.taskDraft,
       page,
       settingsTab: Sessions.openingSettingsTab(),
       openTaskId: page === 'task' ? keptTaskId : null,
@@ -164,6 +183,12 @@ export class Sessions {
     // does so for as long as the page is open, as the page has one Sessions all along.
     Notifications.onOpen((id) => {
       if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
+    });
+    // The status Claude sets for the task its session works on (see SetTaskStatusTool in
+    // src/lib/app-mcp-server/) is the task's from then on, unless you've just set the task
+    // to To do.
+    store.onTaskStatus((id, status) => {
+      if (this.now.tasks.some((task) => task.id === id && task.status !== 'todo')) this.changeTasks([id], { status });
     });
   }
 
@@ -190,6 +215,11 @@ export class Sessions {
 
   get tasks() {
     return this.now.tasks;
+  }
+
+  // The task you're writing on the page New task opens, which isn't created yet.
+  get taskDraft() {
+    return this.now.taskDraft;
   }
 
   // What the panel shows: the chat of the tab selected, or a page in its place.
@@ -245,6 +275,14 @@ export class Sessions {
     return hostId === undefined ? undefined : this.now.hosts.find((host) => host.id === hostId);
   };
 
+  // The message a tab's chat asks Claude to pick up the tab's task with, as soon as Claude
+  // isn't at work there, or undefined while there's no task to pick up: the tab works on
+  // none, or the one it works on isn't at To do.
+  readonly taskPromptOf = (tab: Tab) => {
+    const task = this.now.tasks.find((each) => each.id === tab.taskId);
+    return task?.status === 'todo' ? TaskPrompt.of(task, tab.lastMessageAt !== undefined) : undefined;
+  };
+
   // A fork of the tab numbered id, as its chat hands it over (chat, see fork in
   // ClaudeInput): a new tab right under it, in its project, named "Fork of" its name and
   // then after the messages you send it, as a new tab is, and selected. It works in a git
@@ -289,23 +327,34 @@ export class Sessions {
     this.change({ selectedId: id, page: 'chat', tabs: Sessions.withSeen(this.now.tabs, id) });
   };
 
-  // A page the sidebar opens in the chat's place: the Skills page, the Performance page,
-  // the Settings page, which opens on its Updates tab, or the Tasks page, which a task's
-  // page also goes back to.
+  // A page that opens in the chat's place: the Skills page, the Performance page, the
+  // Settings page, which opens on its Updates tab, or the Tasks page, from the sidebar; the
+  // Tasks page again, from a page it opened in its own place; or the page its New task
+  // opens, with what you've written there so far.
   readonly openPage = (next: Exclude<Page, 'chat' | 'task'>) => {
     this.change(next === 'settings' ? { page: next, settingsTab: 'updates' } : { page: next });
   };
 
-  // A new task, with no name or description yet, whose page opens in the Tasks page's
-  // place for you to write it there.
-  readonly addTask = () => {
-    const task = this.newTask('');
-    this.change({ tasks: [...this.now.tasks, task], page: 'task', openTaskId: task.id });
+  // What you write or pick on the page New task opens.
+  readonly changeTaskDraft = (changes: Partial<TaskDraft>) => {
+    this.change({ taskDraft: { ...this.now.taskDraft, ...changes } });
   };
 
-  // A new task named name, typed into the Tasks page, which stays open.
-  readonly addTaskNamed = (name: string) => {
-    this.change({ tasks: [...this.now.tasks, this.newTask(name)] });
+  // Creates the task you wrote on the page New task opens, which is then empty for the next
+  // one, and goes back to the Tasks page.
+  readonly createTask = () => {
+    const task = this.newTask(this.now.taskDraft);
+    this.change({ tasks: [...this.now.tasks, task], taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+  };
+
+  // Discards what you wrote on the page New task opens, and goes back to the Tasks page.
+  readonly discardTaskDraft = () => {
+    this.change({ taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+  };
+
+  // Creates a task named name, typed into the Tasks page, which stays open.
+  readonly createTaskNamed = (name: string) => {
+    this.change({ tasks: [...this.now.tasks, this.newTask({ ...Sessions.EMPTY_DRAFT, name })] });
   };
 
   // The task you open from the Tasks page, whose page opens in its place.
@@ -315,9 +364,17 @@ export class Sessions {
   };
 
   // What you type or pick for the tasks numbered ids, in their rows, in the bar for the
-  // rows selected, or on a task's page, which changes each of them alike.
+  // rows selected, or on a task's page, which changes each of them alike. Those at To do
+  // then have a tab each, for the agent in it to pick them up.
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
-    this.change({ tasks: this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task)) });
+    const tasks = this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
+    this.change({ tasks, tabs: this.withTabsOn(tasks.filter((task) => ids.includes(task.id) && task.status === 'todo')) });
+  };
+
+  // The task of the tab whose ID is id is picked up, as the tab's chat has just asked Claude
+  // to work on it (see taskPromptOf).
+  readonly updatePickedUp = (id: number) => {
+    this.change({ tasks: this.tasksAfter('picked-up', id) });
   };
 
   // The tasks numbered ids go. Deleting the one whose page is open goes back to the Tasks
@@ -353,12 +410,16 @@ export class Sessions {
     this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, title, renamed: true } : tab)) });
   };
 
-  // A tab you haven't renamed takes each message you send in it as its name. A message
-  // of only files leaves the name as it was.
-  readonly nameAfterMessage = (id: number, text: string) => {
+  // What you say to a tab's agent, as its chat reports it: a tab you haven't renamed takes
+  // each message you send in it as its name. A message of only files leaves the name as it
+  // was.
+  readonly updateAfterMessage = (id: number, text: string) => {
+    const { tabs } = this.now;
     const title = Sessions.titleFrom(text);
-    if (!title) return;
-    this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) });
+    this.change({
+      tabs: title ? tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) : tabs,
+      tasks: this.tasksAfter('message', id),
+    });
   };
 
   // The tab goes, with its chat. Deleting the tab you're in takes you to the one below
@@ -370,17 +431,18 @@ export class Sessions {
     const { tabs, selectedId } = this.now;
     const gone = tabs.find((tab) => tab.id === id);
     Sessions.removeWorktreeOf(gone?.folder);
+    const tasks = this.tasksAfter('deleted', id);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
       const tab = this.newTab(gone?.projectId ?? null);
-      this.change({ tabs: [tab], selectedId: tab.id });
+      this.change({ tasks, tabs: [tab], selectedId: tab.id });
       return;
     }
     if (id !== selectedId) {
-      this.change({ tabs: rest });
+      this.change({ tasks, tabs: rest });
       return;
     }
-    this.change({ tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
+    this.change({ tasks, tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
   };
 
   // A project from the New project popup ({ name, path, hostId }), on this computer, or on
@@ -399,9 +461,18 @@ export class Sessions {
   };
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
-  // from its Add a host ({ name, address, linux }), given back with its number, for New
-  // project to pick it.
+  // from its Add a host ({ name, address, linux }), given back with its ID, for New project
+  // to pick it. A container the app has already, such as the local machine's when Add a
+  // container starts it again, stays the one it was, with its projects, and takes the line
+  // that reaches it now.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+    const { hosts } = this.now;
+    const known = hosts.find((each) => each.reach !== undefined && reach !== undefined && HostLine.reachSame(each.reach, reach));
+    if (known) {
+      const host = { ...known, reach };
+      this.change({ hosts: hosts.map((each) => (each === known ? host : each)) });
+      return host;
+    }
     const host: Host = {
       id: this.hostIdSource.newId(),
       name: Sessions.titleFrom(name),
@@ -409,7 +480,7 @@ export class Sessions {
       ...(reach && { reach }),
       ...(linux && { linux: { user: linux.user, port: linux.port } }),
     };
-    this.change({ hosts: [...this.now.hosts, host] });
+    this.change({ hosts: [...hosts, host] });
     return host;
   };
 
@@ -452,19 +523,25 @@ export class Sessions {
   readonly updateAsking = (id: number, asking: boolean) => {
     const { tabs } = this.now;
     if (!tabs.some((tab) => tab.id === id && Boolean(tab.asking) !== asking)) return;
-    this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, asking } : tab)) });
+    this.change({
+      tabs: tabs.map((tab) => (tab.id === id ? { ...tab, asking } : tab)),
+      tasks: this.tasksAfter(asking ? 'asking' : 'working', id),
+    });
   };
 
   // What a tab's agent is doing, as its chat reports it: working from when you send it
   // a message (at) until it's done, through any queued messages (at, when its answer
   // came), which leaves the tab unseen unless you're in its chat (see above).
   readonly updateWorking = (id: number, working: boolean, at: number) => {
+    const { tabs } = this.now;
     const openTabId = this.openTabId;
+    const failed = tabs.find((tab) => tab.id === id)?.failed;
     this.change({
-      tabs: this.now.tabs.map((tab) => {
+      tabs: tabs.map((tab) => {
         if (tab.id !== id) return tab;
         return working ? { ...tab, working, lastMessageAt: at } : { ...tab, working, answeredAt: at, unseen: id !== openTabId };
       }),
+      tasks: this.tasksAfter(working ? 'working' : failed ? 'failed' : 'done', id),
     });
   };
 
@@ -494,9 +571,8 @@ export class Sessions {
 
   // The sessions with changes made, unless none of them changes anything. Coming into a
   // tab's chat marks it seen, however you came (see above), in the same change, so its row
-  // is never drawn unseen while you're in it; and leaving a task's page deletes the task
-  // if it was left blank (see above), in the same change too. The tabs are saved when
-  // they, the projects, the hosts, the tasks or the tab selected changed, and what the
+  // is never drawn unseen while you're in it. The tabs are saved when they, the projects,
+  // the hosts, the tasks, the one you're writing or the tab selected changed, and what the
   // panel shows and the Settings page's tab when they changed.
   private change(changes: Partial<SessionsNow>) {
     const before = this.now;
@@ -504,15 +580,14 @@ export class Sessions {
     const openTabId = Sessions.openTabIdOf(now);
     if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = Sessions.withSeen(now.tabs, openTabId);
     const openTaskId = Sessions.openTaskIdOf(now);
-    const leftTaskId = Sessions.openTaskIdOf(before);
-    if (leftTaskId !== null && leftTaskId !== openTaskId) now.tasks = Sessions.withoutBlankTask(now.tasks, leftTaskId);
     const toSave =
       now.tabs !== before.tabs ||
       now.selectedId !== before.selectedId ||
       now.projects !== before.projects ||
       now.hosts !== before.hosts ||
-      now.tasks !== before.tasks;
-    const pageChanged = now.page !== before.page || openTaskId !== leftTaskId;
+      now.tasks !== before.tasks ||
+      now.taskDraft !== before.taskDraft;
+    const pageChanged = now.page !== before.page || openTaskId !== Sessions.openTaskIdOf(before);
     if (!toSave && !pageChanged && now.settingsTab === before.settingsTab) return;
     this.now = now;
     if (toSave) this.save();
@@ -522,7 +597,7 @@ export class Sessions {
   }
 
   private save() {
-    const { tabs, selectedId, projects, hosts, tasks } = this.now;
+    const { tabs, selectedId, projects, hosts, tasks, taskDraft } = this.now;
     this.store.saveTabs({
       tabs,
       selectedId,
@@ -533,6 +608,7 @@ export class Sessions {
       nextHostId: this.hostIdSource.upcoming(),
       tasks,
       nextTaskId: this.taskIdSource.upcoming(),
+      taskDraft,
     });
   }
 
@@ -542,10 +618,31 @@ export class Sessions {
     return { id, title: `Tab ${id}`, projectId };
   }
 
-  // A new task named name, with the next number: to do, with no description, project or
-  // priority, made now.
-  private newTask(name: string): Task {
-    return { id: this.taskIdSource.newId(), name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: Date.now() };
+  // A new task as you've written it (draft), without the spaces around its name, with the
+  // next ID: with no status or priority, created now.
+  private newTask(draft: TaskDraft): Task {
+    return { ...draft, id: this.taskIdSource.newId(), name: draft.name.trim(), status: 'none', priority: 'none', createdAt: Date.now() };
+  }
+
+  // The tabs, with a new one after the others for each of tasks that has none in its
+  // project, named after the task (see above). A tab that a task has in another project, from
+  // before you put the task in this one, stays there, no longer on the task.
+  private withTabsOn(tasks: Task[]): Tab[] {
+    let { tabs } = this.now;
+    for (const task of tasks) {
+      const had = tabs.find((tab) => tab.taskId === task.id);
+      if (had && had.projectId === task.projectId) continue;
+      const tab = this.newTab(task.projectId);
+      const title = Sessions.titleFrom(task.name) || Sessions.titleFrom(task.description) || tab.title;
+      tabs = [...tabs.map((each) => (each === had ? { ...each, taskId: undefined } : each)), { ...tab, title, renamed: true, taskId: task.id }];
+    }
+    return tabs;
+  }
+
+  // The tasks, once event has happened in the tab whose ID is id (see TaskProgress).
+  private tasksAfter(event: TaskEvent, id: number) {
+    const { tabs, tasks } = this.now;
+    return TaskProgress.after(event, tabs.filter((tab) => tab.id === id), tasks);
   }
 
   // The projects, with the one numbered projectId opened if it's folded, to show a new tab
@@ -559,12 +656,12 @@ export class Sessions {
 
   // Deletes the chats of the tabs in the projects numbered ids, and their forks'
   // worktrees, and gives back the changes that take the projects and their tabs out of the
-  // sessions, and leave the projects' tasks in no project, as deleteProject says, for the
-  // caller to make. When the tab you're in goes with them, the first tab left is
-  // selected, or a new one when none is.
+  // sessions, and leave the projects' tasks, and the one you're writing, in no project, as
+  // deleteProject says, for the caller to make. When the tab you're in goes with them, the
+  // first tab left is selected, or a new one when none is.
   private deleteProjects(ids: number[]): Partial<SessionsNow> {
     if (ids.length === 0) return {};
-    const { tabs, selectedId, projects } = this.now;
+    const { tabs, selectedId, projects, taskDraft } = this.now;
     const inThem = (tab: Tab) => tab.projectId != null && ids.includes(tab.projectId);
     const gone = tabs.filter(inThem);
     const rest = tabs.filter((tab) => !inThem(tab));
@@ -572,13 +669,16 @@ export class Sessions {
       this.store.deleteChat(tab.id);
       Sessions.removeWorktreeOf(tab.folder);
     }
-    const left = projects.filter((project) => !ids.includes(project.id));
-    const tasks = Sessions.withProjectsGone(this.now.tasks, ids);
+    const kept = {
+      projects: projects.filter((project) => !ids.includes(project.id)),
+      tasks: Sessions.withProjectsGone(TaskProgress.after('deleted', gone, this.now.tasks), ids),
+      taskDraft: Sessions.withProjectsGone([taskDraft], ids)[0],
+    };
     if (rest.length === 0) {
       const tab = this.newTab(null);
-      return { projects: left, tasks, tabs: [tab], selectedId: tab.id };
+      return { ...kept, tabs: [tab], selectedId: tab.id };
     }
-    return { projects: left, tasks, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };
+    return { ...kept, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };
   }
 
   // The tab whose chat you're in, in now (see openTabId).
@@ -591,22 +691,10 @@ export class Sessions {
     return now.page === 'task' ? now.openTaskId : null;
   }
 
-  // Whether a task has neither a name nor a description, as one New task made and nothing
-  // was typed into.
-  private static isBlank(task: Pick<Task, 'name' | 'description'>) {
-    return !task.name.trim() && !task.description.trim();
-  }
-
-  // The tasks, without the one numbered id when it's blank. When it isn't, they're the same
-  // list, so the tasks aren't saved again when nothing has changed.
-  private static withoutBlankTask(tasks: Task[], id: number) {
-    return tasks.some((task) => task.id === id && Sessions.isBlank(task)) ? tasks.filter((task) => task.id !== id) : tasks;
-  }
-
-  // The tasks, with those for any of the projects numbered ids, which are going, in no
-  // project. When there are none, they're the same list.
-  private static withProjectsGone(tasks: Task[], ids: number[]) {
-    const forThem = (task: Task) => task.projectId !== null && ids.includes(task.projectId);
+  // The tasks, or the one you're writing, with those for any of the projects whose IDs are
+  // ids, which are going, in no project. When there are none, they're the same list.
+  private static withProjectsGone<T extends TaskDraft>(tasks: T[], ids: number[]) {
+    const forThem = (task: T) => task.projectId !== null && ids.includes(task.projectId);
     return tasks.some(forThem) ? tasks.map((task) => (forThem(task) ? { ...task, projectId: null } : task)) : tasks;
   }
 
@@ -654,7 +742,7 @@ export class Sessions {
   private static openingPage(tasks: Task[], taskId: number | null): Page {
     const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
     if (kept === 'task') return tasks.some((task) => task.id === taskId) ? 'task' : 'tasks';
-    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' ? kept : 'chat';
+    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' || kept === 'new-task' ? kept : 'chat';
   }
 
   // The number of the task whose page was open before a reload, or null.
@@ -707,14 +795,19 @@ export class Sessions {
     );
   }
 
-  // Whether something saved as a task is one: { id, name, description, projectId }, with
+  // Whether something saved as a task is one: a task as you write it, with an ID, and with
   // the rest when it was saved after tasks had them (see SavedTask).
   private static isTask(task: SavedTask) {
+    return Number.isSafeInteger(task?.id) && Sessions.isTaskDraft(task);
+  }
+
+  // Whether something saved as the task you're writing is one: { name, description,
+  // projectId }.
+  private static isTaskDraft(draft: TaskDraft | undefined): draft is TaskDraft {
     return (
-      Number.isSafeInteger(task?.id) &&
-      typeof task.name === 'string' &&
-      typeof task.description === 'string' &&
-      (task.projectId === null || Number.isSafeInteger(task.projectId))
+      typeof draft?.name === 'string' &&
+      typeof draft.description === 'string' &&
+      (draft.projectId === null || Number.isSafeInteger(draft.projectId))
     );
   }
 
@@ -728,17 +821,21 @@ export class Sessions {
   // is new. Tabs saved before
   // tabs kept unseen were unseen while an answer had come since you last left them
   // (seenAt). A project on a host that's gone is gone too, and a tab or a task in a
-  // project that's gone is in none. A task left blank, as when the app closed on its page,
-  // is gone, but for the one whose page opens again after a reload (openTaskId). One saved
-  // before tasks had a status, a priority and a time they were made is to do, with no
-  // priority, made now.
-  private static openingTabs(saved: SavedSessions | undefined, openTaskId: number | null): OpenTabs {
+  // project that's gone is in none, as is the task you're writing (taskDraft), which is
+  // empty when none was saved. A task with neither a name nor a description is gone, as New
+  // task used to make one before you'd written any of it. One saved before tasks had a
+  // status, a priority and a time they were created has neither a status nor a priority,
+  // and was created now. One at To do that no tab works on, from before that had an agent
+  // pick it up, has no status either, so no agent starts on it as the app opens. A task
+  // whose tab was cut short is left as an error in the tab leaves it (see TaskProgress).
+  private static openingTabs(saved: SavedSessions | undefined): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(Sessions.isHost);
     const hostIds = new Set(hosts.map((host) => host.id));
     const projects = (saved?.projects ?? []).filter(
       (project) => Sessions.isProject(project) && (project.hostId === undefined || hostIds.has(project.hostId)),
     );
     const projectIds = new Set(projects.map((project) => project.id));
+    const projectIdOf = ({ projectId }: TaskDraft) => (projectId !== null && projectIds.has(projectId) ? projectId : null);
     const tabs = (saved?.tabs?.length ? saved.tabs : [Sessions.FIRST_TAB]).map(({ seenAt, ...tab }) => {
       const chat = saved?.chats?.[tab.id];
       return {
@@ -750,22 +847,27 @@ export class Sessions {
     });
     const selectedId = saved && tabs.some((tab) => tab.id === saved.selectedId) ? saved.selectedId : tabs[0].id;
     const now = Date.now();
-    const tasks = (saved?.tasks ?? [])
-      .filter((task) => Sessions.isTask(task) && (!Sessions.isBlank(task) || task.id === openTaskId))
+    const withTab = new Set(tabs.map((tab) => tab.taskId));
+    const savedTasks = (saved?.tasks ?? [])
+      .filter((task) => Sessions.isTask(task) && `${task.name}${task.description}`.trim())
       .map(
         (task): Task => ({
           ...task,
-          projectId: task.projectId === null || projectIds.has(task.projectId) ? task.projectId : null,
-          status: task.status ?? 'todo',
+          projectId: projectIdOf(task),
+          status: task.status === undefined || (task.status === 'todo' && !withTab.has(task.id)) ? 'none' : task.status,
           priority: task.priority ?? 'none',
           createdAt: task.createdAt ?? now,
         }),
       );
+    const cutShort = tabs.filter((tab) => saved?.chats?.[tab.id]?.cutShort);
+    const tasks = TaskProgress.after('failed', cutShort, savedTasks);
+    const draft = Sessions.isTaskDraft(saved?.taskDraft) ? saved.taskDraft : Sessions.EMPTY_DRAFT;
+    const taskDraft = { ...draft, projectId: projectIdOf(draft) };
     const nextId = Math.max(saved?.nextId ?? 0, ...tabs.map((tab) => tab.id + 1));
     const nextProjectId = Math.max(saved?.nextProjectId ?? 0, 1, ...projects.map((project) => project.id + 1));
     const nextHostId = Math.max(saved?.nextHostId ?? 0, 1, ...hosts.map((host) => host.id + 1));
     const nextTaskId = Math.max(saved?.nextTaskId ?? 0, 1, ...tasks.map((task) => task.id + 1));
-    return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId };
+    return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft };
   }
 
   // Text as a tab's name, such as a message or a name /rename gave: on one line, and cut

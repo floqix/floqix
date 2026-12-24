@@ -1,9 +1,9 @@
 import { GitPullRequest } from '@mynaui/icons-react';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { CopyButton } from '@/components/common/copy-button/CopyButton';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { PullRequestArtifact } from '@/lib/bridge';
-import { ArrivalGlow } from './ArrivalGlow';
 
 // Where the pull request is, by its address (url): on GitHub, or elsewhere, such as on
 // GitLab, for what its button says. An address that isn't one is elsewhere.

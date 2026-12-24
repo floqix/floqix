@@ -4,7 +4,7 @@
 // control_response line with the request's ID, which TabClaude hands on (see answered).
 // It needs nothing of Electron's.
 import crypto from 'node:crypto';
-import type { ClaudeCli } from './claudeCli.main.ts';
+import type { ClaudeCli } from '../../../lib/claudeCli.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 
 export class ControlRequests {

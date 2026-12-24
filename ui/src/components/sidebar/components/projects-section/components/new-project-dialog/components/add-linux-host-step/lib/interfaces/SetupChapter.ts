@@ -1,4 +1,5 @@
-import type { SetupChapterId, SetupStepState } from '../hostSetupSteps.ts';
+import type { SetupStepState } from '../../../../lib/setupStepStyles.ts';
+import type { SetupChapterId } from '../hostSetupSteps.ts';
 import type { SetupStep } from './SetupStep.ts';
 
 // One of the three chapters a host's setup is told in (see HostSetupChapters): its

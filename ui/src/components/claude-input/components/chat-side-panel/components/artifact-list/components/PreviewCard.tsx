@@ -1,10 +1,10 @@
 import { Layout } from '@mynaui/icons-react';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { PreviewArtifact } from '@/lib/bridge';
 import { PreviewFiles } from '../lib/previewFiles';
 import { PreviewPageReader } from '../lib/previewPageReader';
-import { ArrivalGlow } from './ArrivalGlow';
 import { PreviewFrame } from './PreviewFrame';
 
 // A preview Claude made in the chat (preview, as it reported it, with when it last did),

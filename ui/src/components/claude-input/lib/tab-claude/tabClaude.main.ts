@@ -42,7 +42,7 @@
 //   claudeSteps.main.ts), whether or not claude works on a turn then. When claude ends,
 //   each still at work has ended with it, and is told as stopped.
 // - { type: 'artifact', artifact } for each thing Claude reports it made, such as a
-//   commit, through the app's own tool (see ArtifactServer in artifactServer.main.ts),
+//   commit, through the app's own MCP server (see AppMcpServer in appMcpServer.main.ts),
 //   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
 //   reportedArtifacts.main.ts).
 //
@@ -97,15 +97,24 @@
 // session and the folders of the attached files, and isn't asked to link the files it
 // names, which the chat can't open (see args); and isn't asked for the model it works
 // with, as the text box shows this computer's (see begin). When it says it isn't signed
-// in, the error says how to sign it in on the host (see HostSignIn).
+// in, its answer is marked (signIn), for the chat to sign it in there (see problemIn). It
+// reads its sign-in afresh for each message, so the same claude answers the next one after
+// that.
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, type WebContents } from 'electron';
 import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
+import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
+import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
+import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
+import { MockHosts } from '../../../../lib/mockHosts.main.ts';
+import { SessionStore } from '../../../../lib/sessionStore.main.ts';
+import { SessionTask } from '../../../../lib/sessionTask.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -114,14 +123,10 @@ import { ForkPoints } from './forkPoints.main.ts';
 import { ModelSettings } from '../../modelSettings.main.ts';
 import { FileLinks } from '../../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
-import { ArtifactServer } from '../../../../lib/artifactServer.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
-import type { ClaudeCli } from '../claudeCli.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
-import { HostClaudeCli } from './host-claude-cli/hostClaudeCli.main.ts';
-import { HostSignIn } from './hostSignIn.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
 import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
 import { ModelPicks } from '../modelPicks.main.ts';
@@ -129,6 +134,7 @@ import { ModelReplies } from '../modelReplies.main.ts';
 import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
+import { SignedOutNotice } from './signedOutNotice.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
 import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
@@ -209,6 +215,8 @@ export class TabClaude {
   private readonly host: HostConnection | undefined;
   // What you've allowed for the tab's session (see grants above).
   private readonly tabGrants: ClaudePermissions;
+  // The app's own MCP server, which this claude starts with (see args).
+  private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the stand-in for them
   // (see MOCK_CLAUDE above).
   private readonly cli: ClaudeCli;
@@ -295,6 +303,7 @@ export class TabClaude {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = TabClaude.grantsOf(tabId);
+    this.appServer = new AppMcpServer(this.reportArtifact, SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus));
     this.cli = this.startCli(this.args(permissionMode, pick, sessionId, forkFrom));
     this.requests = new ControlRequests(this.cli);
     this.page = sender;
@@ -506,10 +515,11 @@ export class TabClaude {
   // the model and effort level picked for the message, when either is (see
   // ModelPicks.args), which holds for a session it resumes too, as claude would otherwise
   // resume it on the model it was saved on. Every claude starts with the app's own MCP
-  // server, whose tool Claude reports what it made with, such as a commit, for the chat's
-  // side panel, allowed without asking you (see ArtifactServer in artifactServer.main.ts),
-  // which the app answers through claude's own input and output, so a claude on a host has
-  // it too. claude on this computer also starts with the folders it may read without
+  // server, whose tools Claude reports what it made with, such as a commit, for the chat's
+  // side panel, and reads the task its session works on and sets its status with, when it
+  // works on one, allowed without asking you (see AppMcpServer in appMcpServer.main.ts).
+  // The app answers it through claude's own input and output, so a claude on a host has it
+  // too. claude on this computer also starts with the folders it may read without
   // asking and the rest that depends on this computer's files (see localArgs), and one on
   // a host without it (see hostArgs).
   private args(permissionMode: PermissionMode, pick: ModelPick, sessionId: string | null, forkFrom: ForkPoint | null) {
@@ -523,7 +533,7 @@ export class TabClaude {
       ...ModelPicks.args(pick),
       '--allow-dangerously-skip-permissions',
       '--permission-prompt-tool', 'stdio',
-      ...ArtifactServer.args(),
+      ...this.appServer.args(),
       ...(this.host ? this.hostArgs() : this.localArgs()),
       ...ClaudeSession.args(sessionId, forkFrom),
     ];
@@ -556,12 +566,15 @@ export class TabClaude {
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
   }
 
-  // Starts the claude the chat works with, with args (see args): the stand-in for claude in
-  // an app started with --mock-claude; for a session on a host, claude there, as a process
-  // with a name of the tab's; or else the claude installed here. A session on a host is
-  // always in a project there, whose folder claude starts in (cwd).
+  // Starts the claude the chat works with, with args (see args): the mock claude in an app
+  // started with --mock-claude, which on a mock host answers only once Claude is signed in
+  // there; for a session on a host, claude there, as a process with a name of the tab's; or
+  // else the claude installed here. A session on a host is always in a project there, whose
+  // folder claude starts in (cwd).
   private startCli(args: string[]): ClaudeCli {
-    if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT);
+    const reach = MockHosts.ON ? this.host?.host.reach : undefined;
+    const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
+    if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT, isSignedIn);
     if (this.host) return new HostClaudeCli(this.host, this.host.newProcessName(`tab${this.tabId}`), args, this.cwd ?? '');
     return new RealClaudeCli(args, this.cwd);
   }
@@ -844,11 +857,10 @@ export class TabClaude {
   // A turn you stopped (see interrupt), or that stopped as you denied what Claude asked
   // for (see answerPermission), ends in an error, which is the stop's. A turn claude
   // couldn't start, such as one in a session to resume or fork that isn't there any
-  // more, says why in its errors rather than in its result. A turn that went wrong is
-  // forked where it ended, as a stopped one is: the conversation goes on from there, and
-  // a rollback of the exchange after it goes back to there (see Rollback.points in
-  // rollback.ts). A claude on a host that isn't signed in says how to sign it in there
-  // (see HostSignIn).
+  // more, says why in its errors rather than in its result (see problemIn). A turn that
+  // went wrong is forked where it ended, as a stopped one is: the conversation goes on from
+  // there, and a rollback of the exchange after it goes back to there (see Rollback.points
+  // in rollback.ts).
   private answerOf(run: Run, result: StreamMessage): AnswerContent {
     const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
     const context = contextOf(result, this.model);
@@ -859,19 +871,25 @@ export class TabClaude {
       return { stopped: true, sessionId: result.session_id, context, usage, title, steps: this.steps.take(), forkPoint };
     }
     if (result.is_error) {
-      const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
-      const error = result.result || errors || result.subtype || '';
-      return {
-        error: this.host ? HostSignIn.explained(error, this.host.host.name) : error,
-        sessionId: result.session_id,
-        context,
-        usage,
-        title,
-        steps: this.steps.take(),
-        forkPoint,
-      };
+      const problem = this.problemIn(result);
+      // claude says that it isn't signed in as a message of Claude's too, which is no step.
+      const steps = this.steps.take(problem.signIn && result.result);
+      return { ...problem, sessionId: result.session_id, context, usage, title, steps, forkPoint };
     }
     return { reply: result.result ?? '', sessionId: result.session_id, context, usage, title, steps: this.steps.take(result.result), forkPoint };
+  }
+
+  // What went wrong in a turn that ended in an error (result), as claude says it. A claude
+  // on a host that isn't signed in there says to run /login, which takes a terminal, so
+  // its error says only that it isn't, marked for the chat to sign it in (signIn), and
+  // whatever shows the sign-in on the host hears of it (see HostSignIns).
+  private problemIn(result: StreamMessage): { error: string; signIn?: true } {
+    const errors = result.errors?.filter((each) => typeof each === 'string').join('\n');
+    const error = result.result || errors || result.subtype || '';
+    if (!this.host || !SignedOutNotice.matches(error)) return { error };
+    const { id, name } = this.host.host;
+    HostSignIns.signedOut(id);
+    return { error: `Claude isn't signed in on ${name}.`, signIn: true };
   }
 
   // Keeps claude's latest report of how much of your plan is used (info), with when it
@@ -1027,14 +1045,14 @@ export class TabClaude {
 
   // Handles a request claude makes of the app (see claudePermissions.main.ts): one to use
   // a tool waits on you, unless the app answers it itself, as for a call you've allowed
-  // for the session; an MCP message for the app's own server, which Claude reports what it
-  // made through, the server answers (see ArtifactServer in artifactServer.main.ts); and
-  // any other kind is refused, as nothing here would answer it.
+  // for the session; an MCP message for the app's own server, whose tools Claude calls, the
+  // server answers (see AppMcpServer in appMcpServer.main.ts); and any other kind is
+  // refused, as nothing here would answer it.
   private handleRequest(message: StreamMessage) {
     const id = message.request_id;
     if (typeof id !== 'string') return;
-    if (ArtifactServer.handles(message.request)) {
-      this.cli.write(ArtifactServer.answer(id, message.request, this.reportArtifact));
+    if (AppMcpServer.handles(message.request)) {
+      this.cli.write(this.appServer.answer(id, message.request));
       return;
     }
     if (message.request?.subtype !== 'can_use_tool') {
@@ -1088,8 +1106,8 @@ export class TabClaude {
     return true;
   };
 
-  // Tells the page of something Claude reported it made (artifact; see ArtifactServer in
-  // artifactServer.main.ts), with when, for the chat to keep and its side panel to show,
+  // Tells the page of something Claude reported it made (artifact; see AppMcpServer in
+  // appMcpServer.main.ts), with when, for the chat to keep and its side panel to show,
   // and keeps it for a chat that starts over (see ReportedArtifacts).
   private readonly reportArtifact = (artifact: Artifact) => {
     ClaudeRuns.tell(this.page, this.tabId, { type: 'artifact', artifact: ReportedArtifacts.keep(this.tabId, artifact) });

@@ -1,4 +1,4 @@
-// Tests for reading what's piped to a program (pipedInput.ts), as the app's snippet pipes
+// Tests for reading what's piped to a program (pipedInput.ts), as the app's command pipes
 // host-server setup its pairing code.
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';

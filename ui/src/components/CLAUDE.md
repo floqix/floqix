@@ -42,12 +42,28 @@ components/
 - `common/` holds general-purpose pieces that aren't about any one part of the app, such as buttons that any part of the app could use (`common/CLAUDE.md` lists them). Put such a piece there even while only one component uses it, laid out by the same rules as above. A button that only makes sense in one place, such as a queued message's Steer, stays with its component.
 - `common/dialog/` holds the dialogs that any part of the app could use, including `Dialog`, the popup every dialog is drawn in. A new general-purpose dialog goes there too, laid out by the same rules as above. A dialog that only makes sense in one place, such as the New project popup (`NewProjectDialog`), stays with its component and is built on `Dialog`.
 - `ui/` belongs to the shadcn/ui CLI (see `ui/CLAUDE.md`), so its components stay where the CLI puts them, with the names it gives them.
+- Keep every file's path, from the repository's root, to 168 characters, as long as the longest one is now. git on Windows refuses a path over 260 characters, and a worktree's own folder can take 90 of them. Where another folder would go past that, leave a small component that only one other uses in that one's file, as `CommandBox` does with its chips and its Copy button.
 
 ## CentrePanel: the centre panel beside the sidebar
 
-With its top bar. It shows the chat of the session you're in, and while the Skills page, the Performance page, the Settings page, the Tasks page or a task's page is open, that page in the chat's place (see `src/components/skills-page/CLAUDE.md`, `src/components/performance-monitor/CLAUDE.md`, `src/components/settings-page/CLAUDE.md`, `src/components/tasks-page/CLAUDE.md` and `src/components/task-page/CLAUDE.md`). Opening a session goes back to its chat. While the latest version of the app isn't the one running, a banner at its top offers it (see `src/components/update-banner/CLAUDE.md`). Above that, an installed copy says Floqix is in early development, until you close that banner (see `src/components/early-development-banner/CLAUDE.md`). Under them, once one of your plan's usage limits is reached, a banner says when it resets (see `src/components/usage-limit-banner/CLAUDE.md`).
+With its top bar. It shows the chat of the session you're in, and while the Skills page, the Performance page, the Settings page, the Tasks page, a task's page or the page New task opens is open, that page in the chat's place (see `src/components/skills-page/CLAUDE.md`, `src/components/performance-monitor/CLAUDE.md`, `src/components/settings-page/CLAUDE.md`, `src/components/tasks-page/CLAUDE.md`, `src/components/task-page/CLAUDE.md` and NewTaskPage below). Opening a session goes back to its chat. While the latest version of the app isn't the one running, a banner at its top offers it (see `src/components/update-banner/CLAUDE.md`). Above that, an installed copy says Floqix is in early development, until you close that banner (see `src/components/early-development-banner/CLAUDE.md`). Under them, once one of your plan's usage limits is reached, a banner says when it resets (see `src/components/usage-limit-banner/CLAUDE.md`).
 
 - As the user asked, what the panel shows stays put in the window whatever the panels beside it do, the sidebar or a side panel opening, closing or changing width, rather than staying centred in the panel. It sits in `centre-column` (`src/styles/centreColumn.css`), centred on `CENTRE_HOME`, the panel's middle with the sidebar at its starting width and no side panel open, and a panel that reaches into it narrows it from that side rather than moving it. Content added to the panel goes in `centre-column` too, not `mx-auto`, inside an element with `ref={ColumnArea.ref}` (`src/lib/columnArea.ts`).
+
+## NewTaskPage: the page you write a new task on
+
+New task, on the Tasks page, opens it in that page's place: laid out as a task's own page (see `src/components/task-editor/CLAUDE.md`), with the cursor in the name, and ending in Cancel and Create task. There's no task until you press Create task, or Ctrl+Enter (Cmd+Enter on a Mac) anywhere on the page, which takes you back to the Tasks page.
+
+- As the user picked from a design review, a new task has a button that creates it. New task used to make the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
+- Leave it any other way, such as for a session, and what you wrote is there when New task opens it again, even once the app has restarted. Only Cancel discards it.
+- Create task is never greyed out: without a name, it asks for one, under the name, and puts the cursor there.
+
+## ClaudeSignInPanel: signing Claude in on a host
+
+Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
+
+- The page opens only when you press the button, so no browser window comes up over what you're doing.
+- Wherever a host's sign-in shows, it's the same one, so signing in at one place goes on at the others.
 
 ## UpdateButton: the button that takes the app to another version
 

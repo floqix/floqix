@@ -66,9 +66,13 @@ export function MainPage({ saved }: MainPageProps) {
           settingsTab={sessions.settingsTab}
           tasks={sessions.tasks}
           openTask={sessions.openTask}
+          taskDraft={sessions.taskDraft}
           projects={sessions.projects}
-          onNewTask={sessions.addTask}
-          onCreateTask={sessions.addTaskNamed}
+          onNewTask={() => sessions.openPage('new-task')}
+          onChangeTaskDraft={sessions.changeTaskDraft}
+          onDiscardTaskDraft={sessions.discardTaskDraft}
+          onCreateTask={sessions.createTask}
+          onCreateTaskNamed={sessions.createTaskNamed}
           onOpenTask={sessions.selectTask}
           onChangeTasks={sessions.changeTasks}
           onDeleteTasks={sessions.deleteTasks}
@@ -76,7 +80,9 @@ export function MainPage({ saved }: MainPageProps) {
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           hostOf={sessions.hostOf}
-          onTabMessage={sessions.nameAfterMessage}
+          taskPromptOf={sessions.taskPromptOf}
+          onTabTaskPromptSent={sessions.updatePickedUp}
+          onTabMessage={sessions.updateAfterMessage}
           onRenameTab={sessions.renameTab}
           onTabWorkingChange={sessions.updateWorking}
           onTabFailedChange={sessions.updateFailed}
