@@ -91,7 +91,7 @@ export class RewindFiles {
   // none can be restored, in words that follow "Files can't be restored: ".
   static previewOf(rewind: Rewind, folder: string): RollbackPreview {
     if (rewind.error === undefined) return { files: rewind.files.map((file) => RewindFiles.shownPath(file, folder)) };
-    if (rewind.error === RewindFiles.NO_CHECKPOINT) return { unavailable: 'the agent kept no checkpoint of them from before this exchange' };
+    if (rewind.error === RewindFiles.NO_CHECKPOINT) return { unavailable: 'Claude Code kept no checkpoint of them from before this turn' };
     if (rewind.error === RewindFiles.CHECKPOINTS_OFF) return { unavailable: "file checkpointing is turned off in Claude Code's settings" };
     return { unavailable: rewind.error };
   }

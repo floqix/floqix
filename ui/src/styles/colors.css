@@ -228,7 +228,7 @@
      In this repo: src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.css. */
   --color-timeline-line: oklch(0 0 0 / 10%);
 
-  /* The edge of the box beside an item of Claude's plan in a subagent, 20% of black.
+  /* The edge of the box beside one of Claude's todos in a subagent, 20% of black.
      In this repo: src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx. */
   --color-todo-border: oklch(0 0 0 / 20%);
 
@@ -302,12 +302,12 @@
   /* ---- Status ---- */
 
   /* The red: what failed or went wrong, and deleting. The alert on a tab whose run
-     failed, "The agent ran into a problem", a failed step or subagent, lines a change took away,
+     failed, "Claude ran into a problem", a failed step or subagent, lines a change took away,
      a field that's wrong, Delete in a menu, a dialog's red button, and the context
      meter and usage-limit indicator once full. */
   --color-destructive: #9d0006;
 
-  /* The working blue: the spinner of a tab whose agent is working. The glow of a
+  /* The working blue: the spinner of a tab that Claude is working in. The glow of a
      renamed tab and the selection in a name are mixed from it. */
   --color-working: #2563eb;
 

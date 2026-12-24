@@ -81,7 +81,7 @@ test('Deny says no to the edit, and stops Claude', { timeout: TIMEOUT }, async (
   // When
   // The button shows its key, Esc, after its name.
   await app.click({ selector: 'button', name: /^Deny/ });
-  await app.find('The agent was interrupted by you');
+  await app.find('You stopped Claude');
 
   // Then
   Screenshots.check({ 'permissions-denied': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -93,7 +93,7 @@ test('Escape on the card denies, as Deny does', { timeout: TIMEOUT }, async (t) 
 
   // When
   await app.press('Escape');
-  await app.find('The agent was interrupted by you');
+  await app.find('You stopped Claude');
 
   // Then
   Screenshots.check({ 'permissions-denied': await app.screenshot({ mask: [WORKED_TIME] }) });

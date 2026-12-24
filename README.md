@@ -25,25 +25,25 @@ Floqix runs as many Claude Code sessions as you like, side by side. It shows eve
 > [!IMPORTANT]
 > Floqix is in early development. If something doesn't work as it should, please [open an issue](https://github.com/floqix/floqix/issues/new?template=problem.yml).
 >
-> It's built and tested on Windows. On macOS and Linux, GitHub's end-to-end tests start it and use it as on Windows, checking each screen they reach, but no one works with it there day to day yet.
+> It's built and tested on Windows. On macOS and Linux, the end-to-end tests, run on GitHub Actions, start it and use it as on Windows, checking each screen they reach, but no one works with it there day to day yet.
 
 ## Features
 
 ### Sessions side by side
 
-The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, which stopped on an error, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you. A session cut off before it finished, as when the app closes while Claude works or Claude's process ends while a command still runs in the background, is marked as stopped on an error, and its chat says what happened, so you can pick it up again. After such an error, the messages you'd queued wait until you've sent your next one, rather than going on by themselves.
+The sidebar lists your sessions, on their own or under a project, and shows at a glance which are working, which have answered since you last looked, which stopped on an error, and which are waiting for you. When one finishes, needs your permission or asks you a question while the window is in the background, a system notification tells you. A session cut off before it finished, as when the app closes while Claude works or Claude Code exits while a command still runs in the background, is marked as stopped on an error, and its chat says what happened, so you can pick it up again. After such an error, the messages you'd queued wait until you've sent your next one, rather than going on by themselves.
 
 Each session keeps one Claude Code process running from one message to the next, so what you've allowed, the tools it has loaded and the commands it left running in the background are still there for your next message.
 
 ### Every step in view
 
-Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. A command Claude leaves running in the background, such as a dev server or a test run, stays in view too, with the last line it printed and then how it ended, and a pill under the text box opens a list of them, each with its output as it prints and a button to stop it. Messages you send while Claude works wait their turn, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude, then sends it the messages still waiting, all together as one.
+Claude's tool calls show as they happen, and fold under one line, such as "Worked for 12m", once it answers. Each file it changed stays in view with its diff, and each subagent gets a timeline of its own. A command Claude leaves running in the background, such as a dev server or a test run, stays in view too, with the last line it printed and then how it ended, and a pill under the text box opens a list of them, each with its output as it prints and a button to stop it. Messages you send while Claude works are queued, or you can steer one into the turn it's on. Escape or Ctrl+C stops Claude, then sends it the messages still waiting, all together as one.
 
 Your last message stays in view as well. Once it has scrolled away, a line over the conversation shows it: click it to go back to it, and the line shows the message before, so you can walk back through what you asked. The arrows beside it go to the message before and the next one.
 
 ### You decide what runs
 
-In Manual mode, Claude asks before it edits a file or runs a command. The question takes the text box's place, with the diff or the command, and you can deny it, allow it once, allow it for the rest of the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches between Claude Code's permission modes: Manual, Accept Edits, Auto, Bypass Permissions and Don't Ask.
+In Manual mode, Claude asks before it edits a file or runs a command. The permission prompt takes the text box's place, with the diff or the command, and you can deny it, allow it once, allow it for the rest of the session, or, where Claude Code offers it, allow it from now on. The picker beside the send button switches between Claude Code's permission modes: Manual, Accept Edits, Auto, Bypass Permissions and Don't Ask.
 
 When Claude needs you to choose, such as between two layouts, it asks in the conversation, one question at a time, each with its options and, where Claude gives them, a preview of each. Pick an option, type an answer of your own, or reply in the text box instead.
 
@@ -51,9 +51,9 @@ When Claude needs you to choose, such as between two layouts, it asks in the con
 
 ### Fork and roll back
 
-Fork turns any reply into a new session that carries on from there in a Git worktree of its own, so the two never change each other's files. Roll back takes the conversation back to before a message: Claude forgets that exchange and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
+Fork turns any reply into a new session that carries on from there in a Git worktree of its own, so the two never change each other's files. Roll back takes the conversation back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
 
-![The "Roll back to this point?" dialog, listing the three files that will go back to how they were before the message.](docs/images/roll-back.png)
+![The "Roll back to this point?" dialog, listing the three files that will go back to how they were before the turn.](docs/images/roll-back.png)
 
 ### Agent map
 
@@ -63,15 +63,15 @@ When Claude starts subagents, the agent map shows them all, with any subagents t
 
 ### Skills
 
-The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows what each one is for, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
+The Skills page gathers the skills you've found on your local machine, each a folder with a SKILL.md in it, and shows each one's description, where Claude uses it and its instructions. Add skills searches a folder, and the folders in it, for more, and lists each skill once, even when a repository keeps a copy of it for each AI tool, adding the copy made for Claude Code.
 
 Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away.
 
-The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or can't connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
+The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
 A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings comes out of them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
 
-![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with what it's for, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
+![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with its description, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 
 ### And more
 
@@ -80,8 +80,8 @@ A server's details remove it from Claude Code, for every session, after asking: 
 - A side panel beside the chat has two tabs, as icons beside its button. Artifacts lists what Claude made in the session, as Claude reports it: the pages it made for you to look at, such as a mockup of a design, the commits it made and the pull requests it opened. Claude shows you a page there rather than opening a window or a browser of its own, so with several sessions at once, each page stays with the session that made it. Each page is on a card with a live thumbnail of it, and opens in the panel, which widens for it, with Reload and Open in browser; the page runs sandboxed, its scripts working but unable to reach the app or your files. Each pull request is on a card, with Open on GitHub, and each commit on a line, whose menu, from its ⋯ or a right-click, opens it on GitHub once it's pushed, copies its link or copies its hash. A click on a commit opens it in the panel with its whole message, which the app reads with Git, and under its title, Open on GitHub and buttons that copy its link, its hash and its message; arrows step to the next. Performance, for how the session is doing, is empty for now. The panel opens by itself as Claude reports a new one, until you close it, and its button or Ctrl+Shift+B (Cmd+Shift+B on a Mac) opens and closes it.
 - Under the text box: how full the context window is, a warning while Claude Code warns that one of your plan's usage limits is near, which says which limit and when it resets, and the model and effort level, which you can pick for each session from the models Claude Code offers. A new session starts on your last pick.
 - The Settings page's Usage tab shows how much of your Claude plan is used, as Claude last reported it: each limit, such as the 5-hour and the weekly, with a bar and when it resets. Once a limit is reached, a banner over the chat says when it resets.
-- Claude's replies are rendered as Markdown, with code highlighted, and the files and folders they name open in your system's apps.
-- A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, long animation frames and React renders; Processes, the CPU, each of the app's processes and each claude it runs, with what runs under it, and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
+- Claude's replies are rendered as Markdown, with syntax highlighting, and the files and folders they name open in your system's apps.
+- A Performance page measures what makes the app slow, under three tabs: Responsiveness, how long your keys take to show, long animation frames and React renders; Processes, the CPU, each of the app's processes and each claude it runs, with its child processes, and the main process; and Setup, how the app runs. A tab is marked while something on it is worth a look.
 - When a new version is out, a banner over the chat says so, with what's new. On Windows and Linux, its Update button downloads the version, then Restart to update installs it in place of the one you have and opens Floqix again, or it installs when you quit. Restart asks first while Claude is working in a session. On a Mac, Update opens the release on GitHub, to download it there. The Settings page's Updates tab shows it too, even after you close the banner, with Check now to look again.
 - If a new version has a problem, go back to an earlier one: the Updates tab lists the versions from the last two weeks, or at least the two before the latest, each with what's new, and Go back installs the earlier version as Update does. On a Mac, and for a version released before in-place updates came in, it opens the version's release on GitHub, to install it over the one you have. Your sessions stay, and the banner doesn't offer the version you left again until a newer one is out.
 - The Updates tab also says that Floqix is in early development, and its Report a problem opens a new issue on GitHub with the app's version and operating system filled in. An installed copy also says so in a banner over the chat, with the same link, from the first time it starts until you close it.
@@ -139,7 +139,7 @@ The app's commands run in `ui/`:
 
 Started with `--mock-claude`, as in `npm start -- --mock-claude`, every session runs a mock claude that calls no model, to try the app at no cost.
 
-The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a screenshot kept for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from each merge's run on each system.
+The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a reference screenshot for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows, macOS and Linux with each merge. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from each merge's run on each system.
 
 The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way on any machine with Docker:
 

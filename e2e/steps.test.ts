@@ -178,13 +178,13 @@ test("a link to a file in a reply opens it in the system's app for it", { timeou
   assert.match(line, /Hidden, so not opening .*[\\/]start[\\/]rota\.md$/);
 });
 
-test('a turn that went wrong says the agent ran into a problem, and why', { timeout: TIMEOUT }, async (t) => {
+test('a turn that went wrong says Claude ran into a problem, and why', { timeout: TIMEOUT }, async (t) => {
   // Given
   const turn = new Turn().thinking().error('API Error: 529 Overloaded. Try again in a moment, or see https://status.example.com for updates.').lines;
 
   // When
   const app = await answered(t, turn);
-  await app.find('The agent ran into a problem');
+  await app.find('Claude ran into a problem');
 
   // Then
   Screenshots.check({ 'steps-error': await app.screenshot() });
@@ -198,7 +198,7 @@ test("a message in a project whose folder has gone says so, as claude can't star
 
   // When
   await app.send('Sum up notes.txt');
-  await app.find('The agent ran into a problem');
+  await app.find('Claude ran into a problem');
 
   // Then
   Screenshots.check({ 'steps-folder-gone': await app.screenshot() });

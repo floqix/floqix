@@ -119,7 +119,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
 // it has gone.
 //
-// onMessage(text) says what you said to the agent as you send it, but not a slash
+// onMessage(text) says what you said to Claude as you send it, but not a slash
 // command, so the sidebar can name the tab after it. onRename(title) says the name a
 // /rename gave the session, once claude reports it. onWorkingChange(working, at) says
 // when Claude starts working on a message you sent (true, when you sent it) and when
@@ -190,8 +190,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // ClaudeSession.forkedFolderNote in claudeSession.main.ts).
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
-// exchanges (see rollBack below): once you confirm (see RollbackDialog), the files Claude
-// changed since are restored, the chat drops the exchange and all after it, and its next
+// turns (see rollBack below): once you confirm (see RollbackDialog), the files Claude
+// changed since are restored, the chat drops the turn and all after it, and its next
 // message goes on from claude's session as it was at the answer before it, in a session
 // of its own, as a fork's first message does (forkFrom).
 interface ClaudeInputProps {
@@ -811,7 +811,7 @@ export function ClaudeInput({
     });
   }
 
-  // Asks for a rollback to before the exchange that ends with the answer at index, as its
+  // Asks for a rollback to before the turn that ends with the answer at index, as its
   // Roll back button does (see Rollback.points): the confirmation opens, and asks the main
   // process what the rollback would do to the files, from claude's checkpoints in the
   // conversation's latest session. Not while Claude works, nor before the chat knows
@@ -823,7 +823,7 @@ export function ClaudeInput({
     const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
     const session = claudeSession.latest();
-    let preview: RollbackPreview = { unavailable: 'the agent has no session to restore them from' };
+    let preview: RollbackPreview = { unavailable: 'Claude has no session to restore them from' };
     if (host) preview = { unavailable: `they're on ${host.name}, where the app can't restore files yet` };
     else if (session) {
       preview = await BridgeRequest.answer(
@@ -842,18 +842,18 @@ export function ClaudeInput({
 
   // Rolls the conversation back as you confirmed (see askRollback), once the main process
   // has done its part (see 'claude:rollback' in ClaudeInput.main.ts): the files go back
-  // as they were, when the confirmation said they would; then the chat drops the exchange
-  // and all after it, and its next message goes on from claude's session as it was at the
-  // end of the answer before it (resumeAt), or starts a new conversation when there's
-  // none. The context reading goes with the answer it was taken after. When the main
-  // process couldn't, or Claude has started working since, nothing changes, and the
-  // confirmation says why.
+  // as they were, when the confirmation said they would; then the chat drops the turn and
+  // all after it, and its next message goes on from claude's session as it was at the end
+  // of the answer before it (resumeAt), or starts a new conversation when there's none.
+  // The context reading goes with the answer it was taken after. When the main process
+  // couldn't, or Claude has started working since, nothing changes, and the confirmation
+  // says why.
   async function rollBack() {
     const asked = rollback;
     if (!asked?.preview || asked.busy) return;
     const point = Rollback.points(messagesNow.current).get(asked.index);
     if (!point || working) {
-      const error = working ? 'The agent is working. Stop it before rolling back.' : "This can't be rolled back any more.";
+      const error = working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.";
       setRollback({ ...asked, error });
       return;
     }
@@ -935,7 +935,7 @@ export function ClaudeInput({
                       folder={cwd}
                       skills={skills}
                       placeholder={
-                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message the agent' : 'Explain how this project is structured'
+                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
                       }
                       unavailable={hostUnavailable}
                       working={working}

@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): the system's own notifications,
-// such as Windows' toasts, that tell you a tab's agent is done and waits for you, which
+// such as Windows' toasts, that tell you Claude is done in a tab and waits for you, which
 // notifications.ts beside this file asks for through window.notifications (see
 // preload.ts). Electron's Notification shows each system's own kind, so this is the same
 // on Windows, macOS and Linux.

@@ -5,7 +5,7 @@
 // conversation and Claude session. + opens a new tab with a new chat and selects it;
 // clicking a tab brings its chat back as it was. The other tabs' chats are hidden, not
 // closed, so a reply that arrives for one of them is there when you go back to it, and
-// the sidebar shows what each tab's agent is doing meanwhile. Fork, under one of
+// the sidebar shows what Claude is doing in each meanwhile. Fork, under one of
 // Claude's replies, opens a fork of the conversation in a new tab right under its own,
 // in a git worktree of its own (see forkTab).
 //
@@ -26,19 +26,19 @@
 // SessionStore.deleteChat, and SessionStore.onChatDeleted in ClaudeInput.main.ts), and
 // removes a fork's worktree, with any changes in it. Dragging a tab in the sidebar moves
 // it to another place in the list, and the order is kept with the tabs.
-// A tab is unread (unseen) from when its agent is done, its answer having come while you
-// were out of its chat, in another tab's or on a page, until you open it. The tab whose
-// chat you're in (openTabId) is never left unread, as the user asked: an answer that
-// comes in it leaves it read, and coming into it marks it read, however you came: from
-// the sidebar, with a click or a right-click on its row, from a notification, or as the
-// app opens on it or deleting the tab you were in takes you there. Once read, its status
-// mark can make it unread again, even while you're in it, and then a click on its row
-// marks it read. An answer with a queued message to go next leaves the tab as it was, as
-// the agent goes on working (see ClaudeInput). While a tab's agent waits on you to allow
-// or deny something (asking), its row stands out as an unread tab's does, until you
+// A tab is unread (unseen) from when Claude is done in it, its answer having come while
+// you were out of its chat, in another tab's or on a page, until you open it. The tab
+// whose chat you're in (openTabId) is never left unread, as the user asked: an answer
+// that comes in it leaves it read, and coming into it marks it read, however you came:
+// from the sidebar, with a click or a right-click on its row, from a notification, or as
+// the app opens on it or deleting the tab you were in takes you there. Once read, its
+// status mark can make it unread again, even while you're in it, and then a click on its
+// row marks it read. An answer with a queued message to go next leaves the tab as it was,
+// as Claude goes on working (see ClaudeInput). While Claude waits on you in a tab to
+// allow or deny something (asking), its row stands out as an unread tab's does, until you
 // answer (see SidebarTab), as the user asked.
 //
-// When a tab's agent is done and waits for you, or waits on you to allow something,
+// When Claude is done in a tab and waits for you, or waits on you to allow something,
 // while you're away from the app, a notification from the system says so (see
 // notifications), and clicking it opens the tab, as a click on its row does.
 //
@@ -67,7 +67,7 @@
 // closing the app on it. Deleting a project, or the host it's on, leaves its tasks in no
 // project.
 //
-// Setting a task to To do has an agent pick it up, as the user asked: it gets a tab of its
+// Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
 // taskPromptOf), while you stay on the page you're on. A task has one tab at a time, so one
 // set to To do again goes to the tab it has, once Claude is done there, unless you've put
@@ -338,7 +338,7 @@ export class Sessions {
 
   // What you type or pick for the tasks with the IDs ids, in their rows, in the bar for
   // the rows selected, or on a task's page, which changes each of them alike. Those at To
-  // do then have a tab each, for the agent in it to pick them up.
+  // do then have a tab each, for Claude to pick them up in it.
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
     const tasks = this.now.tasks.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
     this.change({ tasks, tabs: this.withTabsOn(tasks.filter((task) => ids.includes(task.id) && task.status === 'todo')) });
@@ -384,9 +384,9 @@ export class Sessions {
     this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, title, renamed: true } : tab)) });
   };
 
-  // What you say to a tab's agent, as its chat reports it: a tab you haven't renamed takes
-  // each message you send in it as its name. A message of only files leaves the name as it
-  // was.
+  // What you say to Claude in a tab, as its chat reports it: a tab you haven't renamed
+  // takes each message you send in it as its name. A message of only files leaves the
+  // name as it was.
   readonly updateAfterMessage = (id: number, text: string) => {
     const { tabs } = this.now;
     const title = Sessions.titleFrom(text);
@@ -493,7 +493,8 @@ export class Sessions {
     this.change({ tabs: tabs.map((tab) => (tab.id === id ? { ...tab, failed } : tab)) });
   };
 
-  // Whether a tab's agent waits on you to allow or deny something, as its chat reports it.
+  // Whether Claude waits on you in a tab to allow or deny something, as its chat reports
+  // it.
   readonly updateAsking = (id: number, asking: boolean) => {
     const { tabs } = this.now;
     if (!tabs.some((tab) => tab.id === id && Boolean(tab.asking) !== asking)) return;
@@ -503,7 +504,7 @@ export class Sessions {
     });
   };
 
-  // What a tab's agent is doing, as its chat reports it: working from when you send it
+  // What Claude is doing in a tab, as its chat reports it: working from when you send it
   // a message (at) until it's done, through any queued messages (at, when its answer
   // came), which leaves the tab unread unless you're in its chat (see above).
   readonly updateWorking = (id: number, working: boolean, at: number) => {
@@ -519,16 +520,17 @@ export class Sessions {
     });
   };
 
-  // Tells you, with a notification from the system, that a tab's agent is done and waits
-  // for you, as its chat reports it: it answered, or it ran into a problem (failed).
+  // Tells you, with a notification from the system, that Claude is done in a tab and
+  // waits for you, as its chat reports it: it answered, or it ran into a problem
+  // (failed).
   readonly notifyTabDone = (id: number, failed: boolean) => {
     const tab = this.now.tabs.find((each) => each.id === id);
     if (tab) Notifications.notifyDone(tab, failed);
   };
 
-  // Tells you, with a notification from the system, that a tab's agent waits on you to
-  // allow or deny something, or to answer its questions, as its chat reports it, with what
-  // it asks (request).
+  // Tells you, with a notification from the system, that Claude waits on you in a tab to
+  // allow or deny something, or to answer its questions, as its chat reports it, with
+  // what it asks (request).
   readonly notifyTabPermission = (id: number, request: PermissionRequest) => {
     const tab = this.now.tabs.find((each) => each.id === id);
     if (tab) Notifications.notifyPermission(tab, request);
@@ -805,9 +807,9 @@ export class Sessions {
   // closed on its page, is gone, but for the one whose page opens again after a reload
   // (openTaskId). One saved before tasks had a status, a priority and a time they were made
   // has neither a status nor a priority, and was made now. One at To do that no tab works
-  // on, from before that had an agent pick it up, has no status either, so no agent starts
-  // on it as the app opens. A task whose tab was cut short is left as an error in the tab
-  // leaves it (see TaskProgress).
+  // on, from before that had Claude pick it up, has no status either, so Claude doesn't
+  // start on it as the app opens. A task whose tab was cut short is left as an error in
+  // the tab leaves it (see TaskProgress).
   private static openingTabs(saved: SavedSessions | undefined, openTaskId: number | null): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(Sessions.isHost);
     const hostIds = new Set(hosts.map((host) => host.id));

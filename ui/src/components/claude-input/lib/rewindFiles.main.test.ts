@@ -71,7 +71,7 @@ test("the confirmation says why no file can be restored, in words that follow \"
 
   // Then
   assert.deepEqual(previews, [
-    { unavailable: 'the agent kept no checkpoint of them from before this exchange' },
+    { unavailable: 'Claude Code kept no checkpoint of them from before this turn' },
     { unavailable: "file checkpointing is turned off in Claude Code's settings" },
     { unavailable: 'Something else.' },
   ]);

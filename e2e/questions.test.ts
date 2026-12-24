@@ -171,7 +171,7 @@ test("Skip tells Claude you'd rather not answer, and stops it", { timeout: TIMEO
   // When
   // The button shows its key, Esc, after its name.
   await app.click({ selector: 'button', name: /^Skip/ });
-  await app.find('The agent was interrupted by you');
+  await app.find('You stopped Claude');
 
   // Then
   Screenshots.check({ 'questions-skipped': await app.screenshot({ mask: [WORKED_TIME] }) });

@@ -44,8 +44,8 @@ export interface ClaudeBridge {
   // Rolls a chat back (see RollbackRequest): its claude ends, with anything it runs in
   // the background, the main process forgets the tab's runs, and the files are restored
   // when restoreFiles asks. Resolves with {} once that's done, after which the chat drops
-  // the exchange and what came after it, or with { error } when it couldn't be, such as
-  // while Claude works or when the files couldn't be restored.
+  // the turn and what came after it, or with { error } when it couldn't be, such as while
+  // Claude works or when the files couldn't be restored.
   rollback(request: RollbackRequest): Promise<SendResult>;
   // Calls listener(tabId, event) for each thing that happens in a tab's runs (see
   // RunEvent).

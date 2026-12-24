@@ -292,7 +292,7 @@ Bridge.handle('claude:stop-agent', (_event, { runId, taskId }) => {
 Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to read." };
   const claude = TabClaude.of(tabId);
-  if (!claude) return { error: 'The claude that ran the command has exited.' };
+  if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   return claude.taskOutput(taskId);
 });
 
@@ -303,7 +303,7 @@ Bridge.handle('claude:task-output', async (_event, { tabId, taskId }) => {
 Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
   if (typeof taskId !== 'string' || !CLAUDE_ID.test(taskId)) return { error: "The app couldn't tell which command to stop." };
   const claude = TabClaude.of(tabId);
-  if (!claude) return { error: 'The claude that ran the command has exited.' };
+  if (!claude) return { error: 'The Claude Code process that ran the command has exited.' };
   claude.stopTask(taskId);
   return {};
 });
@@ -319,18 +319,18 @@ Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, 
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
-// src/lib/bridge.ts), and resolves with {} once the page can drop the exchange and what
-// came after it, or with { error } when nothing was rolled back. Not while Claude works.
-// The tab's claude ends first, with any command or subagent it runs in the background,
-// so nothing it does later lands in the conversation rolled back or changes the files
+// src/lib/bridge.ts), and resolves with {} once the page can drop the turn and what came
+// after it, or with { error } when nothing was rolled back. Not while Claude works. The
+// tab's claude ends first, with any command or subagent it runs in the background, so
+// nothing it does later lands in the conversation rolled back or changes the files
 // restored (see TabClaude.exit); the chat's next message starts another, on the
-// conversation as it was before the exchange. Then the files are restored, when
-// restoreFiles asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's
-// runs are forgotten, so a chat that starts over doesn't take up the answers rolled back.
+// conversation as it was before the turn. Then the files are restored, when restoreFiles
+// asks (see RewindFiles.rewind in lib/rewindFiles.main.ts), and the tab's runs are
+// forgotten, so a chat that starts over doesn't take up the answers rolled back.
 Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, cwd, restoreFiles }) => {
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session to roll back." };
   if ([...runs.values()].some((run) => run.tabId === tabId && !run.finished)) {
-    return { error: 'The agent is working. Stop it before rolling back.' };
+    return { error: 'Claude is working. Stop it before rolling back.' };
   }
   if (restoreFiles) {
     if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to restore." };

@@ -1,5 +1,5 @@
 // The sessions in the sidebar: a new one, renamed or deleted from its menu or its trash,
-// what each one's agent is doing, unread and read, the notification when one is done,
+// what Claude is doing in each, unread and read, the notification when one is done,
 // dragging one into another place, folding the list, and the sessions coming back when
 // the app starts again, with one it closed on while Claude worked (see
 // ui/src/components/sidebar/ and the notes in its folders).
@@ -119,7 +119,7 @@ test('Delete in the dialog deletes the session', { timeout: TIMEOUT }, async (t)
   Screenshots.check({ 'sessions-deleted': await app.screenshot() });
 });
 
-test("a session whose agent answers while you're in another is marked unread, and its heading counts it", { timeout: TIMEOUT }, async (t) => {
+test("a session Claude answers in while you're in another is marked unread, and its heading counts it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [answering('The beds are watered.')] });
   await sendAndSettle(app, 'Water the beds');
@@ -132,7 +132,7 @@ test("a session whose agent answers while you're in another is marked unread, an
   Screenshots.check({ 'sessions-unread': await app.screenshot() });
 });
 
-test("a notification says when a session's agent is done while the window isn't focused", { timeout: TIMEOUT }, async (t) => {
+test("a notification says when Claude is done in a session while the window isn't focused", { timeout: TIMEOUT }, async (t) => {
   // Given
   // An app run hidden, as the tests run it, never has the focus, and says what it would
   // show rather than show it.
@@ -143,7 +143,7 @@ test("a notification says when a session's agent is done while the window isn't 
   const line = await app.waitForPrinted(/Hidden, so not showing the notification/);
 
   // Then
-  assert.match(line, /"Water the beds needs your input: Your agent is waiting on you to continue\."$/);
+  assert.match(line, /"Water the beds needs your input: Claude is waiting on you to continue\."$/);
 });
 
 test('opening an unread session marks it read', { timeout: TIMEOUT }, async (t) => {

@@ -37,13 +37,13 @@ function linkified(text: string) {
 }
 
 // What a turn shows when Claude couldn't answer: under "Worked for" and closer to it
-// than the turn's usual 10px (4px), a red alert icon beside "The agent ran into a
-// problem" in 14px medium red (destructive). Under that, 6px down, what went wrong
-// (text), as it was reported, in a quiet block across the turn, as error output is
-// code-like: white (card), 8px corners, 12px by 8px of padding, 12px monospace in the
-// chat's grey, its line breaks kept, wrapping anywhere a long word needs. Then, 6px
-// down, an empty 28px row, so the conversation ends the same distance above the text
-// box as after a reply. It appears in place, as a reply does.
+// than the turn's usual 10px (4px), a red alert icon beside "Claude ran into a problem"
+// in 14px medium red (destructive). Under that, 6px down, what went wrong (text), as it
+// was reported, in a quiet block across the turn, as error output is code-like: white
+// (card), 8px corners, 12px by 8px of padding, 12px monospace in the chat's grey, its
+// line breaks kept, wrapping anywhere a long word needs. Then, 6px down, an empty 28px
+// row, so the conversation ends the same distance above the text box as after a reply. It
+// appears in place, as a reply does.
 interface TurnErrorProps {
   text: string;
 }
@@ -59,7 +59,7 @@ export function TurnError({ text }: TurnErrorProps) {
           aria-hidden="true"
           className="mt-[3px] shrink-0 text-destructive"
         />
-        <span className="min-w-0 text-label font-medium text-destructive">The agent ran into a problem</span>
+        <span className="min-w-0 text-label font-medium text-destructive">Claude ran into a problem</span>
       </div>
       {text && (
         <div className="rounded-md bg-card px-3 py-2 font-mono text-small-relaxed whitespace-pre-wrap text-chat-muted wrap-anywhere">

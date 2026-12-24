@@ -60,8 +60,8 @@ export class SessionToResume {
 
   // The conversation has been rolled back (see rollBack in ClaudeInput.tsx): its next
   // message goes on from claude's session as it was at resumeAt, the end of the answer
-  // before the exchange rolled back, in a session of its own, or starts a new
-  // conversation when there's none (null).
+  // before the turn rolled back, in a session of its own, or starts a new conversation
+  // when there's none (null).
   rolledBack(resumeAt: ForkPoint | null) {
     this.sessionId = null;
     this.forkFrom = resumeAt;

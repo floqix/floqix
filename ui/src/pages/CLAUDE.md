@@ -2,7 +2,7 @@
 
 The app has two pages, and a page only lays out components. `MainPage.tsx` is the app's own: the sidebar (`src/components/sidebar/`) and beside it the centre panel (`CentrePanel`, in `src/components/`). `ReviewPage.tsx` lays out a design review.
 
-What a page shows and does belongs to its components, and their notes say how: the sessions, with forks and the notifications when an agent is done, are the sidebar's (see `src/components/sidebar/CLAUDE.md`), and the chat and the pages that take its place are the centre panel's (see `CentrePanel` in `src/components/CLAUDE.md`).
+What a page shows and does belongs to its components, and their notes say how: the sessions, with forks and the notifications when Claude is done, are the sidebar's (see `src/components/sidebar/CLAUDE.md`), and the chat and the pages that take its place are the centre panel's (see `CentrePanel` in `src/components/CLAUDE.md`).
 
 ## Design reviews
 

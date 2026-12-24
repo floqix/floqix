@@ -10,12 +10,12 @@ import { MessageAge } from './components/message-age/MessageAge';
 import { StatusMark } from './components/status-mark/StatusMark';
 import { TabMenu } from './components/TabMenu';
 
-// One tab in the sidebar: what its agent is doing (StatusMark: working, waiting on you to
-// allow or deny something (asking), whether its latest answer was an error, failed, or
+// One tab in the sidebar: what Claude is doing in it (StatusMark: working, waiting on you
+// to allow or deny something (asking), whether its latest answer was an error, failed, or
 // is unread), the tab's title, and how long since you last sent it a message
 // (lastMessageAt, a Date.now() time, or undefined before the first; see MessageAge). A
 // click selects the tab through onSelect, which also marks it read; the page keeps which
-// tab is selected, and what each agent is doing.
+// tab is selected, and what Claude is doing in each.
 //
 // Pointing at the row shows a trash button at its end in the time's place
 // (DeleteButton, SidebarTab.css), and a right-click opens a menu with Rename and Delete
@@ -23,7 +23,7 @@ import { TabMenu } from './components/TabMenu';
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
 // first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
 // says its worktree goes too.
-// Once the tab is read, unless its agent is at work, its status mark is also a button
+// Once the tab is read, unless Claude is at work in it, its status mark is also a button
 // (MarkUnreadButton, laid over it) that marks it unread again through onMarkUnread;
 // pointing at it turns the dot into the mark the tab would get, the green check, while
 // the red alert of a tab whose latest answer was an error stays as it is, as it shows
@@ -52,11 +52,11 @@ import { TabMenu } from './components/TabMenu';
 // in a design review, so an answer you haven't opened stands out in a long list, as
 // unread conversations do in Element's and Mattermost's sidebars. The project and the
 // section it's in are semibold meanwhile too, and say how many of theirs are unread
-// (ProjectItem, SectionHeading). So is it, and so do they, while its agent waits on you
-// to allow or deny something (asking), as the user asked, so a question you'd miss
-// behind a spinner stands out as a finished tab does.
+// (ProjectItem, SectionHeading). So is it, and so do they, while Claude waits on you to
+// allow or deny something (asking), as the user asked, so a question you'd miss behind a
+// spinner stands out as a finished tab does.
 //
-// While its agent works, nothing sweeps across the title, as the user asked. With a time
+// While Claude works, nothing sweeps across the title, as the user asked. With a time
 // to show, the title stops 36px short of the row's end, so the two never meet, and the
 // same while the trash shows. The time is part of the row's button, so a click on it
 // selects the tab too. Screen readers hear just the title.
@@ -228,7 +228,7 @@ export function SidebarTab({
         title="Are you sure you want to delete this session?"
         description={
           isFork
-            ? "Its conversation goes with it, and so does its worktree, with any changes in it that aren't committed. This can't be undone."
+            ? "Its conversation goes with it, and so does its worktree, with any uncommitted changes in it. This can't be undone."
             : "Its conversation goes with it, and this can't be undone."
         }
         confirmLabel="Delete"

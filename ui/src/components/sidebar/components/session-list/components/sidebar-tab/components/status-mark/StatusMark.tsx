@@ -8,7 +8,7 @@ const ICON = { size: 12, viewBox: '1.2 1.2 21.6 21.6', stroke: 1.35 };
 // The pop a mark comes in with.
 const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none';
 
-// Which mark a tab shows, from what its agent is doing (see Mark).
+// Which mark a tab shows, from what Claude is doing in it (see Mark).
 function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
   if (asking) return 'asking';
   if (working) return 'working';
@@ -16,7 +16,7 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
   return unread ? 'answer' : 'quiet';
 }
 
-// What a tab's agent is doing, at the start of its row. While the agent works (working),
+// What Claude is doing in a tab, at the start of its row. While Claude works (working),
 // Myna's spinner in the light theme's working blue (working), turning once a second (see
 // LoopAnimation.useSpin), and holding still under reduced motion. While it waits on you
 // to allow or deny something before it goes on (asking), Myna's question mark in a circle
@@ -24,10 +24,10 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // question isn't an error, so it never takes the red. Once it's done, while its latest
 // answer is an error (failed), Myna's alert circle in the light theme's red
 // (destructive), whether you've opened the tab or not: as the user asked, the alert isn't
-// a mark of something unread but of a session that stopped on an error, so it stays
-// until the agent works again. Otherwise, while an answer you haven't opened waits in the
-// tab (unread), Myna's check in a circle in the light theme's success green (success);
-// and when there's nothing new in the tab, its answer read or none yet, a 6px dot in the
+// a mark of something unread but of a session that stopped on an error, so it stays until
+// Claude works again. Otherwise, while an answer you haven't opened waits in the tab
+// (unread), Myna's check in a circle in the light theme's success green (success); and
+// when there's nothing new in the tab, its answer read or none yet, a 6px dot in the
 // sidebar's grey at 60% (status-quiet).
 //
 // The check and the dot are the user's pick in a design review, so that a finished tab
@@ -39,7 +39,7 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // alert's, as a bare question mark in the lighter amber was the faintest mark in the
 // sidebar at this size.
 //
-// A question mark that comes as the agent asks, or a check or an alert that comes as a
+// A question mark that comes as Claude asks, or a check or an alert that comes as a
 // run ends, pops in once, from 60% of its size and clear to whole over 200ms on an
 // ease-out curve. It doesn't when the row appears with it, nor when you mark the tab
 // unread, as the button that does showed it already (MarkUnreadButton), nor under reduced

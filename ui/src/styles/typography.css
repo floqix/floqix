@@ -494,10 +494,10 @@
      - buttons, such as a dialog's Cancel and Delete, and suggestion chips
      - what you type in a field, and a name as you rename it
      - "Worked for 12s" above a reply (muted)
-     - what the agent is doing while it works, such as "Thinking" (muted,
+     - what Claude is doing while it works, such as "Thinking" (muted,
        with a band sweeping across it), and beside it for how long (muted,
        tabular-nums)
-     - how a turn ended without an answer, such as "The agent ran into a
+     - how a turn ended without an answer, such as "Claude ran into a
        problem" (font-medium and text-destructive when it failed)
      - a reply's fifth level of heading, as plain text at this size
      In this repo:
@@ -526,9 +526,9 @@
      src/components/claude-input/components/message-list/components/WorkedFor.tsx
      ("Worked for 12s"),
      src/components/claude-input/components/message-list/components/TurnError.tsx
-     ("The agent ran into a problem"),
+     ("Claude ran into a problem"),
      src/components/claude-input/components/message-list/components/TurnStopped.tsx
-     ("The agent was interrupted by you", muted),
+     ("You stopped Claude", muted),
      src/components/common/error-boundary/ErrorBoundary.tsx
      ("The app hit an unexpected error." where a part of the app crashed, and
      "Restart the app if this keeps happening." where the page as a whole
@@ -577,7 +577,7 @@
   --text-body: 14px;
   --text-body--line-height: 1.5;
 
-  /* 14px on 1.58 lines: the agent's reply, and in the chat your message
+  /* 14px on 1.58 lines: Claude's reply, and in the chat your message
      bubbles too.
      In this repo:
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css

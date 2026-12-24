@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
-// Which mark a tab shows (see StatusMark): the question mark while its agent waits on you,
+// Which mark a tab shows (see StatusMark): the question mark while Claude waits on you,
 // the spinner while it works, then the alert while its latest answer is an error, read or
 // not, the check while an answer you haven't opened waits, and otherwise the dot.
 export type Mark = 'asking' | 'working' | 'quiet' | 'alert' | 'answer';
 
-// Whether a tab's status mark pops in (see StatusMark): a question mark that comes as the
-// agent asks, or a check or an alert that comes as a run ends, pops in once. One the row
+// Whether a tab's status mark pops in (see StatusMark): a question mark that comes as
+// Claude asks, or a check or an alert that comes as a run ends, pops in once. One the row
 // appears with doesn't, nor a check that comes as you mark the tab unread, from the dot,
 // as the button that does showed it already (MarkUnreadButton).
 //
@@ -64,7 +64,7 @@ export class MarkPopIn {
     this.shown = mark;
   }
 
-  // Whether mark, in the place of the one shown before it (shown), has come as the agent
+  // Whether mark, in the place of the one shown before it (shown), has come as Claude
   // asks or as a run ends, rather than as you marked the tab unread, from the dot. Only
   // the check comes that way, as a tab whose answer was an error has the alert whether
   // it's read or not.

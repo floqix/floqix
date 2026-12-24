@@ -6,7 +6,7 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // A list of sessions in the sidebar (tabs), as both of its sections show them: the
 // sessions in no project under Sessions (SessionsSection), and a project's under it
 // (ProjectsSection), so a session looks and works the same wherever it is. Each is a
-// row showing what its agent is doing (SidebarTab); selectedId is the one you're in,
+// row showing what Claude is doing in it (SidebarTab); selectedId is the one you're in,
 // whose row is kept in view as it's selected and when the list shows, or null while
 // you're in none, as while the Performance page is open.
 //
@@ -17,11 +17,11 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // (ReorderList), within the list's box, which is only as tall as its rows, and hands the
 // list's IDs in their new order to onReorderTabs(ids).
 //
-// Each tab has its ID and title, and from its chat: whether its agent is working,
+// Each tab has its ID and title, and from its chat: whether Claude is working in it,
 // whether it waits on you to allow or deny something (asking), whether its latest answer
 // was an error (failed), when you last sent it a message (lastMessageAt), and whether
 // it's unread, an answer having come that you haven't opened (unseen). A session shows
-// its error whether it's read or not, until its agent works again (see StatusMark). A
+// its error whether it's read or not, until Claude works in it again (see StatusMark). A
 // fork's tab has the folder of its own worktree, which deleting it removes, as its row
 // says before it goes.
 interface SessionListProps {

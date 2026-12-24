@@ -461,7 +461,7 @@ export class TabClaude {
   // resolves with it, or with why claude couldn't say, such as when it has ended. claude
   // reads it without asking the model.
   taskOutput(taskId: string): Promise<TaskOutput> {
-    if (this.ending) return Promise.resolve({ error: 'The claude that ran the command has exited.' });
+    if (this.ending) return Promise.resolve({ error: 'The Claude Code process that ran the command has exited.' });
     return new Promise((resolve) => {
       this.requests.ask('output', { subtype: 'get_task_output', task_id: taskId }, (response) => resolve(CommandOutput.of(response)));
     });
@@ -781,7 +781,7 @@ export class TabClaude {
   private next() {
     if (this.ending) {
       for (const each of this.waiting.splice(0)) {
-        ClaudeRuns.deliver(each.from, each.id, each.run, { error: 'Claude ended before it could start on this message.' }, true);
+        ClaudeRuns.deliver(each.from, each.id, each.run, { error: 'Claude Code exited before it could start on this message.' }, true);
       }
       return;
     }
@@ -859,7 +859,7 @@ export class TabClaude {
   // couldn't start, such as one in a session to resume or fork that isn't there any
   // more, says why in its errors rather than in its result (see problemIn). A turn that
   // went wrong is forked where it ended, as a stopped one is: the conversation goes on from
-  // there, and a rollback of the exchange after it goes back to there (see Rollback.points
+  // there, and a rollback of the turn after it goes back to there (see Rollback.points
   // in rollback.ts).
   private answerOf(run: Run, result: StreamMessage): AnswerContent {
     const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);

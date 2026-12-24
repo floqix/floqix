@@ -101,7 +101,7 @@ test('Escape stops Claude, and the turn says it was interrupted', { timeout: TIM
 
   // When
   await app.press('Escape');
-  await app.find('The agent was interrupted by you');
+  await app.find('You stopped Claude');
 
   // Then
   Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });
@@ -113,7 +113,7 @@ test('Ctrl+C stops Claude as Escape does', { timeout: TIMEOUT }, async (t) => {
 
   // When
   await app.press('c', { ctrl: true });
-  await app.find('The agent was interrupted by you');
+  await app.find('You stopped Claude');
 
   // Then
   Screenshots.check({ 'chat-stopped': await app.screenshot({ mask: [WORKED_TIME] }) });

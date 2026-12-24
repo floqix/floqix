@@ -132,7 +132,7 @@ export function QuestionCard({ runId, request, questions }: QuestionCardProps) {
     <div
       ref={cardRef}
       role="group"
-      aria-label="Questions from the agent"
+      aria-label="Questions from Claude"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       className="rounded-2xl border bg-card px-4 py-3.5 outline-none"

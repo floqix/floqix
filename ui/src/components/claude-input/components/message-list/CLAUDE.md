@@ -19,7 +19,7 @@ On its own rather than in a run, its row as a command's row is drawn, and under 
 
 ## TurnError: what a turn shows when Claude couldn't answer
 
-"The agent ran into a problem" and the reason, with its URLs as links.
+"Claude ran into a problem" and the reason, with its URLs as links.
 
 ## SignInCard: what the chat shows when Claude isn't signed in on its host
 
@@ -32,7 +32,7 @@ In place of the error, a card that signs Claude in there, in your browser (see "
 
 ## TurnStopped: what a turn shows when you stopped Claude
 
-"The agent was interrupted by you" under "Worked for", then the row a turn ends on, with Roll back, which rolls the conversation back to before the turn, and Fork, which forks the conversation as the stop left it (see `components/reply-actions/CLAUDE.md`). It's part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
+"You stopped Claude" under "Worked for", then the row a turn ends on, with Roll back, which rolls the conversation back to before the turn, and Fork, which forks the conversation as the stop left it (see `components/reply-actions/CLAUDE.md`). It's part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
 
 ## JumpToLatest: the button that takes you back to the newest message
 
