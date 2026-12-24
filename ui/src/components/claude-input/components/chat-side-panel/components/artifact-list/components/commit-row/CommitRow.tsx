@@ -4,10 +4,10 @@ import { ContextMenu, DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuStyles } from '@/components/common/menuStyles';
 import { ChatTime } from '@/components/claude-input/lib/chatTime';
-import { CommitMenuItems } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/components/CommitMenuItems';
-import { CommitPageCheck } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageCheck';
+import { CommitPageFinder } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageFinder';
 import type { CommitArtifact } from '@/lib/bridge';
 import { ArrivalGlow } from '../ArrivalGlow';
+import { CommitMenuItems } from './components/CommitMenuItems';
 
 // How many characters of a hash the line shows, as git prints one cut short.
 const SHORT_SHA = 7;
@@ -23,10 +23,10 @@ const SHORT_SHA = 7;
 // which shows while you point at the line or reach it with the keyboard, and from a
 // right-click anywhere on the line: Open on GitHub and Copy link, once the commit is
 // pushed, and Copy hash (see CommitMenuItems). Whether it's pushed, git says, in the
-// first of folders that's there (see CommitPageCheck). It's asked as you point at the
-// line or reach it with the keyboard, so the menu knows by the time it opens, and again
-// as the menu opens. In a chat on a host (host, its name), whose folders the app can't
-// look in yet, it isn't asked, and the menu says so.
+// first of folders that's there, through finder (see CommitPageFinder). It's asked as you
+// point at the line or reach it with the keyboard, so the menu knows by the time it opens,
+// and again as the menu opens. In a chat on a host (host, its name), whose folders the app
+// can't look in yet, it isn't asked, and the menu says so.
 //
 // Its look: a 32px line with 8px corners and the 4% tint while pointed at, or while its
 // right-click menu is open, as a sidebar row has; the hash in the 11px mono font in grey,
@@ -38,18 +38,19 @@ interface CommitRowProps {
   commit: CommitArtifact & { reportedAt: number };
   folders: string[];
   host?: string;
+  finder: CommitPageFinder;
   arrived: boolean;
   lineRef: (line: HTMLButtonElement | null) => void;
   onOpen: () => void;
 }
 
-export function CommitRow({ commit, folders, host, arrived, lineRef, onOpen }: CommitRowProps) {
-  const check = CommitPageCheck.useCommitPageCheck();
+export function CommitRow({ commit, folders, host, finder, arrived, lineRef, onOpen }: CommitRowProps) {
+  const page = CommitPageFinder.useCommitPage(finder, commit.sha);
   const short = commit.sha.slice(0, SHORT_SHA);
 
   // Asks where the commit is on the web, unless the chat is on a host.
   function lookUp() {
-    if (!host) check.refresh({ sha: commit.sha, folders });
+    if (!host) finder.refresh({ sha: commit.sha, folders });
   }
 
   function handlePointerEnter() {
@@ -103,7 +104,7 @@ export function CommitRow({ commit, folders, host, arrived, lineRef, onOpen }: C
                   collisionPadding={8}
                   className={`${MenuStyles.PANEL_EDGED} origin-(--radix-dropdown-menu-content-transform-origin)`}
                 >
-                  <CommitMenuItems menu={DropdownMenu} sha={commit.sha} page={check.page()} host={host} />
+                  <CommitMenuItems menu={DropdownMenu} sha={commit.sha} page={page} host={host} />
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
@@ -112,7 +113,7 @@ export function CommitRow({ commit, folders, host, arrived, lineRef, onOpen }: C
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content collisionPadding={8} className={`${MenuStyles.PANEL_EDGED} origin-(--radix-context-menu-content-transform-origin)`}>
-          <CommitMenuItems menu={ContextMenu} sha={commit.sha} page={check.page()} host={host} />
+          <CommitMenuItems menu={ContextMenu} sha={commit.sha} page={page} host={host} />
         </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>

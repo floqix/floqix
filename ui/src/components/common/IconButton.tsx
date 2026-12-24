@@ -17,9 +17,10 @@ const QUIET =
 // focus. A fill 4px inside the button shows at once and grows to its edge over 150ms,
 // goes at once when the pointer leaves, and darkens from 4% to 7% while pressed. There
 // is no focus ring. While disabled, it fades to half and takes no clicks, as a popup's ✕
-// does. With reduced motion the fill shows at full size without growing. The
-// tooltip shows above it after 400ms, or at once with keyboard focus: white, 12px text,
-// 8px corners, with a small pointed tip, as DeleteButton's.
+// does, but its tooltip still shows, to say what it is and why it's greyed out. With
+// reduced motion the fill shows at full size without growing. The tooltip shows above it
+// after 400ms, or at once with keyboard focus: white, 12px text, 8px corners, with a small
+// pointed tip, as DeleteButton's.
 interface IconButtonProps extends ComponentProps<'button'> {
   label: string;
   tooltip?: ReactNode;
@@ -36,7 +37,8 @@ export function IconButton({ ref, label, tooltip, children, ...props }: IconButt
   return (
     <Tooltip.Provider delayDuration={400} disableHoverableContent>
       <Tooltip.Root>
-        <Tooltip.Trigger asChild>{button}</Tooltip.Trigger>
+        {/* A disabled button takes no pointer, so what it sits in does, for its tooltip. */}
+        <Tooltip.Trigger asChild>{props.disabled ? <span className="inline-flex shrink-0">{button}</span> : button}</Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content
             side="top"

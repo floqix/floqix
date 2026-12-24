@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { GitCommit } from '@mynaui/icons-react';
+import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { ChatArtifacts } from '@/components/claude-input/lib/chatArtifacts';
 import type { CommitArtifact, Host, ReportedArtifact } from '@/lib/bridge';
 import { CommitRow } from './components/commit-row/CommitRow';
@@ -8,6 +9,7 @@ import { PreviewCard } from './components/PreviewCard';
 import { PreviewView } from './components/PreviewView';
 import { PullRequestCard } from './components/PullRequestCard';
 import { ArtifactViewFocus } from './lib/artifactViewFocus';
+import { CommitPageFinder } from './lib/commitPageFinder';
 import { NewArrivals } from './lib/newArrivals';
 
 // count things of a kind (noun), as "1 commit" or "3 commits", or nothing for none.
@@ -16,15 +18,15 @@ function counted(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-// What Claude made in the chat and reported, its artifacts (artifacts, the first report
-// first; see ChatArtifacts), by kind, as the user picked from design reviews: the
-// previews first, pages Claude made for you to look at, the newest at the top, each on a
-// card of its own with a small picture of its page (see PreviewCard); then the pull
-// requests, the newest at the top, each on a card of its own (see PullRequestCard); then
-// the commits, the newest first, a line each, as git log lists them (see CommitRow). Over
-// them, the panel's title, Artifacts, with how many of each there are; and before there
-// are any, what will show here. What arrives while the chat is open lights up, and what
-// it opened with doesn't (see NewArrivals).
+// The side panel's Artifacts tab: what Claude made in the chat and reported, its
+// artifacts (artifacts, the first report first; see ChatArtifacts), by kind, as the user
+// picked from design reviews: the previews first, pages Claude made for you to look at,
+// the newest at the top, each on a card of its own with a small picture of its page (see
+// PreviewCard); then the pull requests, the newest at the top, each on a card of its own
+// (see PullRequestCard); then the commits, the newest first, a line each, as git log lists
+// them (see CommitRow). Over them, the panel's title, Artifacts, with how many of each
+// there are; and before there are any, what will show here. What arrives while the chat is
+// open lights up, and what it opened with doesn't (see NewArrivals).
 //
 // A click on a commit's line opens the commit's own view in the list's place, as the user
 // picked from a design review (see CommitView), whose arrows step to the newer and older
@@ -37,15 +39,18 @@ function counted(count: number, noun: string) {
 //
 // What git says of a commit, such as whether it's pushed and its whole message, it's
 // asked in the commit's repository: the folder Claude gave with it, when it gave one, else
-// the chat's (cwd), or where the app started, for a chat in no project. A chat on a host
-// (host) is on a computer whose git and files the app can't reach yet.
+// the chat's (cwd), or where the app started, for a chat in no project. Whether it's
+// pushed, its line and its view share (see CommitPageFinder), so what git said as you
+// pointed at the line is there as the view opens. A chat on a host (host) is on a computer
+// whose git and files the app can't reach yet.
 //
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey
-// line, 16px in and clear of the panel's button in the top right corner; each kind under
-// a 12px medium grey caption, as a side panel's sections have, 20px apart; the list
-// scrolling on its own under the title, with a thin scrollbar. Before there's anything, a
-// 20px light grey commit icon over 13px grey words, in the middle. While a commit's or a
-// preview's view is open, the list stays where it is under it, unseen.
+// line, 16px in and clear of the panel's tabs and button in its top right corner (see
+// SidePanelCorner); each kind under a 12px medium grey caption, as a side panel's sections
+// have, 20px apart; the list scrolling on its own under the title, with a thin scrollbar.
+// Before there's anything, a 20px light grey commit icon over 13px grey words, in the
+// middle. While a commit's or a preview's view is open, the list stays where it is under
+// it, unseen.
 interface ArtifactListProps {
   artifacts: ReportedArtifact[];
   cwd: string | undefined;
@@ -58,6 +63,7 @@ interface ArtifactListProps {
 export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPreview }: ArtifactListProps) {
   const arrivals = NewArrivals.useNewArrivals(artifacts.map((artifact) => ChatArtifacts.keyOf(artifact)));
   const focus = ArtifactViewFocus.useArtifactViewFocus();
+  const finder = CommitPageFinder.useCommitPageFinder(window.artifacts.commitPage);
   // The key of the commit whose own view is open (see ChatArtifacts.keyOf), or undefined
   // while the list shows.
   const [shownKey, setShownKey] = useState<string>();
@@ -106,7 +112,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
   return (
     <div className="relative h-full">
       <div inert={viewing} className={`flex h-full flex-col ${viewing ? 'invisible' : ''}`}>
-        <header className="flex shrink-0 flex-col pt-2.5 pr-12 pb-3 pl-4">
+        <header className={`flex shrink-0 flex-col pt-2.5 pb-3 pl-4 ${SidePanelCorner.CLEAR}`}>
           <h2 className="text-subtitle text-foreground">Artifacts</h2>
           <p className="text-small text-muted-foreground">{made || 'Nothing yet'}</p>
         </header>
@@ -172,6 +178,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
                           commit={commit}
                           folders={foldersOf(commit)}
                           host={host?.name}
+                          finder={finder}
                           arrived={arrivals.arrived(key)}
                           lineRef={focus.openerRef(key)}
                           onOpen={() => open(commit)}
@@ -203,6 +210,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
             commit={shownCommit}
             folders={foldersOf(shownCommit)}
             host={host?.name}
+            finder={finder}
             backArrow={focus.backArrow}
             onNewer={newer ? () => stepTo(newer) : undefined}
             onOlder={older ? () => stepTo(older) : undefined}
