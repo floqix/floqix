@@ -169,6 +169,10 @@ export class TabClaude {
   // the background (see cutOff), after why it ended.
   private static readonly CUT_OFF = 'Claude still had work running in the background, which stopped with it.';
 
+  // What the chat is told of a message that goes in Bypass Permissions, which claude
+  // doesn't allow as root, on a host where it runs as root.
+  private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
+
   // --mock-claude has each chat work with a stand-in for claude that calls no model
   // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
   // the chat can be tried and checked at no cost: it answers every message with the same
@@ -502,7 +506,8 @@ export class TabClaude {
   // above), and claude starts with the rules and folders you've allowed for the tab's
   // session. --allow-dangerously-skip-permissions lets the chat switch it to Bypass
   // Permissions for a later message (see switchMode), which claude allows only when it was
-  // started so; it doesn't start in that mode unless the message's is that. It starts with
+  // started so; it doesn't start in that mode unless the message's is that. As root, claude
+  // refuses to start with it, so it's left out on a host where it runs as root. It starts with
   // the model and effort level picked for the message, when either is (see
   // ModelPicks.args), which holds for a session it resumes too, as claude would otherwise
   // resume it on the model it was saved on. Every claude starts with the app's own MCP
@@ -521,7 +526,7 @@ export class TabClaude {
       '--replay-user-messages',
       '--permission-mode', permissionMode,
       ...ModelPicks.args(pick),
-      '--allow-dangerously-skip-permissions',
+      ...(this.host?.runsAsRoot() ? [] : ['--allow-dangerously-skip-permissions']),
       '--permission-prompt-tool', 'stdio',
       ...ArtifactServer.args(),
       ...(this.host ? this.hostArgs() : this.localArgs()),
@@ -638,8 +643,9 @@ export class TabClaude {
 
   // Switches claude to the permission mode the run's message goes in (wanted), from
   // whatever it works in now, and resolves with why it couldn't, if it couldn't, such as
-  // when an organization's settings rule out Bypass Permissions.
+  // when an organization's settings rule out Bypass Permissions, or claude runs as root.
   private switchMode(wanted: PermissionMode) {
+    if (wanted === 'bypassPermissions' && this.host?.runsAsRoot()) return Promise.resolve(TabClaude.NO_BYPASS_AS_ROOT);
     const name = TabClaude.claudeMode(wanted);
     if (name === this.mode) return Promise.resolve(undefined);
     return new Promise<string | undefined>((resolve) => {

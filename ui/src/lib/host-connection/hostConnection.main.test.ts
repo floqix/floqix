@@ -58,6 +58,18 @@ test('connects to the host, and says so, without showing the try, which the app 
   assert.deepEqual(told, ['connected']);
 });
 
+test('claude runs as root only on an SSH host that was set up as root', () => {
+  // Given
+  const hosts: Host[] = [HOST, { ...HOST, linux: { user: 'dev', port: 22 } }, { ...HOST, linux: { user: 'root', port: 22 } }];
+  const connections = hosts.map((host) => new HostConnection(host, () => Promise.reject(new Error('Never opened.')), OWN));
+
+  // When
+  const asRoot = connections.map((connection) => connection.runsAsRoot());
+
+  // Then
+  assert.deepEqual(asRoot, [false, false, true]);
+});
+
 test('a try you ask for shows as connecting until it ends', async (t) => {
   // Given
   const { connection, told } = await hostConnection(t);
