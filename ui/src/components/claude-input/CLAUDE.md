@@ -37,7 +37,7 @@ As the user asked, a project can have a limit on its concurrent sessions (see `s
 As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/app-mcp-server/`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
 
 - Claude uses the tool without asking you, as it changes nothing in the repository, on GitHub or in the file.
-- As the user asked, Claude shows you a page by reporting it as a preview, which you open from the side panel, rather than opening a window or a browser itself, which with several sessions at once left you to tell whose window was whose. The tool's own description tells Claude so.
+- As the user asked, Claude shows you a page by reporting it as a preview, which you open from the side panel, rather than opening a window or a browser itself, which with several sessions at once left you to tell whose window was whose. The tool's own description tells Claude so, as the standard way, which gives way to one you prefer, such as your browser.
 - As the user asked, the app's own `harness` skill tells Claude to report each commit and pull request right after it makes them, and each page it wants you to see (see `plugin/CLAUDE.md` in the app's folder).
 
 ## Commands in the background

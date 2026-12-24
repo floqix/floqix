@@ -11,7 +11,7 @@ What Claude made in the chat, its artifacts, in the side panel's Artifacts tab, 
 
 A preview Claude made in the chat, a page it wrote as an HTML file for you to look at, such as a mockup, on a card: a live thumbnail of the page, its title, when Claude made or last changed it, its file, from the chat's folder when it's in it, and Open. A click on the thumbnail opens it too.
 
-- As the user asked, Claude reports a page it wants you to see as a preview rather than opening a window or a browser itself, so a preview can't open in the wrong session's window, and you open it when you're ready.
+- As the user asked, Claude reports a page it wants you to see as a preview, unless you ask for it another way, rather than opening a window or a browser itself, so a preview can't open in the wrong session's window, and you open it when you're ready.
 - When Claude reports the same file again, once it has changed the page, the card and the open preview show the page as it now is.
 
 ## PreviewView
