@@ -174,7 +174,7 @@ const LINUX_HOST_SESSIONS = {
 // how to reach it, and it has a project, Site, with the session in it.
 const LINUX_HOST_NOT_SET_UP_SESSIONS = {
   ...LINUX_HOST_SESSIONS,
-  tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
+  tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
   projects: [{ id: 1, name: 'Site', path: '/home/gardener/site', open: true, hostId: 1 }],
   nextProjectId: 2,
   hosts: [{ id: 1, name: 'build-box', address: 'build-box', linux: { user: 'me', port: 22 } }],
