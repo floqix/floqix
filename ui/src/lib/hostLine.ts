@@ -1,4 +1,4 @@
-// How the app reaches a host, from what Add a host is given (see HostLine): the app's
+// How the app reaches a host, from the line that says it (see HostLine): the app's
 // container on this computer (local), which it reaches through docker itself; or a host
 // it reaches over SSH (ssh), as user, at the first of its addresses that answers, each on
 // its port, trusting only the SSH key it has (hostKey, its type and then its key, as
@@ -7,18 +7,18 @@ export type HostTarget =
   | { kind: 'local' }
   | { kind: 'ssh'; user: string; addresses: { host: string; port: number }[]; hostKey: string };
 
-// The text that says how to reach a host, read into a HostTarget: localhost (or
-// 127.0.0.1, or ::1) for the app's container on this computer; or a line with the user
-// to sign in as and the computer's addresses, then the SSH key of the container's SSH
-// server: "claude@my-pc:2222 ssh-ed25519 AAAA…". The app writes such a line (lineOf) for
-// a host it paired with, with the address and port it was given and the key the host
-// proved (see HostPairing), and keeps it as the host's reach. An older host's snippet
-// printed one to paste back, with the computer's name on its own network first, and the
-// address the internet sees after it: "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519
-// AAAA…". Each address has the port the container's SSH server is published on after a
-// colon, or [fe80::1]:2222 for an IPv6 address; one without a port is on SSH's own. The
-// page reads it to check it as it's given; the main process reads it again, as it can't
-// trust what the page sends.
+// The text that says how to reach a host, which the app keeps as the host's reach, read
+// into a HostTarget: localhost (or 127.0.0.1, or ::1) for the app's container on this
+// computer; or a line with the user to sign in as and the computer's addresses, then the
+// SSH key of the container's SSH server: "claude@my-pc:2222 ssh-ed25519 AAAA…". The app
+// writes such a line (lineOf) for a container it paired with, with the address and port it
+// was given and the key the container proved (see RemoteHost). An older version of the app
+// had you paste one that the container printed, with the computer's name on its own network
+// first, and the address the internet sees after it:
+// "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". Each address has the port the
+// container's SSH server is published on after a colon, or [fe80::1]:2222 for an IPv6
+// address; one without a port is on SSH's own. The main process reads the line again when
+// it reaches the host, as it can't trust what the page sends.
 export class HostLine {
   // SSH's port.
   static readonly SSH_PORT = 22;
@@ -43,16 +43,12 @@ export class HostLine {
   // What text says how to reach, or what's wrong with it.
   static read(text: string): HostTarget | { problem: string } {
     const trimmed = text.trim();
-    if (!trimmed) return { problem: 'Give localhost, or paste the line the snippet printed.' };
     if (HostLine.LOCAL.includes(trimmed.toLowerCase())) return { kind: 'local' };
     const [where = '', keyType = '', key = '', ...rest] = trimmed.split(/\s+/);
-    if (!keyType || !key) return { problem: 'Paste the whole line the snippet printed, with the key after the address.' };
-    if (rest.length > 0 || !HostLine.KEY_TYPE.test(keyType) || !HostLine.KEY.test(key)) {
-      return { problem: "That isn't a line the snippet printed. Copy it again, from the end of what it printed." };
-    }
+    if (rest.length > 0 || !HostLine.KEY_TYPE.test(keyType) || !HostLine.KEY.test(key)) return { problem: "It doesn't have an SSH key after the address." };
     const at = where.lastIndexOf('@');
     const user = where.slice(0, at);
-    if (at < 1 || !HostLine.USER.test(user)) return { problem: 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.' };
+    if (at < 1 || !HostLine.USER.test(user)) return { problem: "It doesn't have a user to sign in as before the address." };
     const addresses = [];
     for (const each of where.slice(at + 1).split(',')) {
       if (!each) continue;
@@ -60,19 +56,14 @@ export class HostLine {
       if (!address) return { problem: `${each} isn't an address.` };
       addresses.push(address);
     }
-    if (addresses.length === 0) return { problem: 'Give the address after the user, such as claude@203.0.113.7:2222.' };
+    if (addresses.length === 0) return { problem: "It doesn't have an address after the user." };
     return { kind: 'ssh', user, addresses, hostKey: `${keyType} ${key}` };
   }
 
-  // What's wrong with text as a way to reach a host, or nothing when it's fine.
-  static problemWith(text: string): string | undefined {
-    const target = HostLine.read(text);
-    return 'problem' in target ? target.problem : undefined;
-  }
-
-  // text as the address of a host alone, as New host takes it: a name on the network or
-  // an IPv4 address, never a dash first, which ssh would take for an option, or an IPv6
-  // address, bare or in brackets, which it gives bare; or null when it's none of these.
+  // text as the address of a host alone, as Add a container takes it: a name on the
+  // network or an IPv4 address, never a dash first, which ssh would take for an option, or
+  // an IPv6 address, bare or in brackets, which it gives bare; or null when it's none of
+  // these.
   static hostOf(text: string) {
     const trimmed = text.trim();
     const bracketed = /^\[([^\]]+)\]$/.exec(trimmed)?.[1];
@@ -102,14 +93,6 @@ export class HostLine {
     if ('problem' in one || 'problem' in two) return false;
     if (one.kind === 'local' || two.kind === 'local') return one.kind === two.kind;
     return one.addresses.some((each) => two.addresses.some((its) => its.host.toLowerCase() === each.host.toLowerCase() && its.port === each.port));
-  }
-
-  // The name of where target is, for the popup and the sidebar: this computer's
-  // localhost, or a host's first address.
-  static nameOf(target: HostTarget) {
-    if (target.kind === 'local') return 'localhost';
-    const [first] = target.addresses;
-    return first ? first.host : '';
   }
 
   // The addresses of target, for saying where something went wrong: "192.168.1.20" or

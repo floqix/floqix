@@ -248,10 +248,6 @@ export type RollbackPreview = { files: string[]; unavailable?: undefined } | { u
 // Whether text names a folder that's there: its full path, or what to say in the popup.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
-// What kept a step of Add a host's check from reaching a host (see hostCheck.main.ts):
-// what went wrong, in a sentence, and what to do about it, in another.
-export type HostCheckProblem = { what: string; fix: string };
-
 // What keeps Add a container from going on (see ContainerProblems in
 // containerProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
 // another.
@@ -329,8 +325,8 @@ export type SignInState =
 // (browser), or one that shows a code you give the app (code).
 export type SignInWay = 'browser' | 'code';
 
-// The app's own SSH public key, for the snippets that let it in to a host (see
-// appKey.main.ts), or what kept it from being made.
+// The app's own SSH public key, for what you run on another computer to let it in there
+// (see appKey.main.ts), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
 
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):

@@ -1,5 +1,6 @@
-// Tests for how Add a host reads what it's given to reach a host (hostLine.ts): localhost,
-// or the line a host's snippet printed. npm test runs them.
+// Tests for how the app reads and writes the line that says how to reach a host
+// (hostLine.ts): localhost, or the user, addresses and SSH key of a container on another
+// computer. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostLine, type HostTarget } from './hostLine.ts';
@@ -32,7 +33,7 @@ test('reads localhost, 127.0.0.1 and ::1 as the container on this computer', () 
   assert.deepEqual(targets, [local, local, local, local]);
 });
 
-test("reads a snippet's line: the user, its addresses, each on the container's port, and its key", () => {
+test("reads a container's line: the user, its addresses, each on the container's port, and its key", () => {
   // Given
   const line = `claude@DESKTOP-4F2K9QZ:2222,203.0.113.7:2222 ${KEY}`;
 
@@ -72,7 +73,7 @@ test("takes an address without a port as on SSH's own", () => {
   assert.deepEqual(target, expected);
 });
 
-test('passes over an empty address, as when the snippet found no address on the internet', () => {
+test('passes over an empty address, as when an older container found no address on the internet', () => {
   // Given
   const line = `pedrum@192.168.1.20, ${KEY}`;
 
@@ -131,19 +132,19 @@ test("writes a host's known_hosts line as ssh does: an address alone on SSH's po
 
 test('says what is missing or wrong', () => {
   // Given
-  // What Add a host is given, and what it says is wrong with it.
-  const cases: [string, string][] = [
-    ['', 'Give localhost, or paste the line the snippet printed.'],
-    ['ubuntu@203.0.113.7', 'Paste the whole line the snippet printed, with the key after the address.'],
-    [`203.0.113.7 ${KEY}`, 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.'],
-    [`ubuntu@ ${KEY}`, 'Give the address after the user, such as claude@203.0.113.7:2222.'],
-    [`ubuntu@203.0.113.7:99999 ${KEY}`, "203.0.113.7:99999 isn't an address."],
-    ['ubuntu@203.0.113.7 ssh-ed25519 not-base64!', "That isn't a line the snippet printed. Copy it again, from the end of what it printed."],
-    [`ubuntu@203.0.113.7 ${KEY} extra`, "That isn't a line the snippet printed. Copy it again, from the end of what it printed."],
+  // A line, and what's wrong with it.
+  const cases: [string, HostTarget | { problem: string }][] = [
+    ['', { problem: "It doesn't have an SSH key after the address." }],
+    ['ubuntu@203.0.113.7', { problem: "It doesn't have an SSH key after the address." }],
+    [`203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to sign in as before the address." }],
+    [`ubuntu@ ${KEY}`, { problem: "It doesn't have an address after the user." }],
+    [`ubuntu@203.0.113.7:99999 ${KEY}`, { problem: "203.0.113.7:99999 isn't an address." }],
+    ['ubuntu@203.0.113.7 ssh-ed25519 not-base64!', { problem: "It doesn't have an SSH key after the address." }],
+    [`ubuntu@203.0.113.7 ${KEY} extra`, { problem: "It doesn't have an SSH key after the address." }],
   ];
 
   // When
-  const said = cases.map(([text]) => [text, HostLine.problemWith(text)]);
+  const said = cases.map(([text]) => [text, HostLine.read(text)]);
 
   // Then
   assert.deepEqual(said, cases);
@@ -151,29 +152,18 @@ test('says what is missing or wrong', () => {
 
 test('never hands ssh a user or an address that it would take for an option', () => {
   // Given
-  // What Add a host is given, and what it says is wrong with it.
-  const cases: [string, string][] = [
-    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.'],
-    [`ubuntu@-oProxyCommand=calc ${KEY}`, "-oProxyCommand=calc isn't an address."],
-    [`ubu;ntu@203.0.113.7 ${KEY}`, 'Give the user to sign in as before the address, such as claude@203.0.113.7:2222.'],
+  // A line, and what's wrong with it.
+  const cases: [string, HostTarget | { problem: string }][] = [
+    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to sign in as before the address." }],
+    [`ubuntu@-oProxyCommand=calc ${KEY}`, { problem: "-oProxyCommand=calc isn't an address." }],
+    [`ubu;ntu@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to sign in as before the address." }],
   ];
 
   // When
-  const said = cases.map(([text]) => [text, HostLine.problemWith(text)]);
+  const said = cases.map(([text]) => [text, HostLine.read(text)]);
 
   // Then
   assert.deepEqual(said, cases);
-});
-
-test('names a host after its first address, or localhost', () => {
-  // Given
-  const targets: HostTarget[] = [twoAddresses(), { kind: 'local' }];
-
-  // When
-  const names = targets.map((target) => HostLine.nameOf(target));
-
-  // Then
-  assert.deepEqual(names, ['192.168.1.20', 'localhost']);
 });
 
 test("gives a host's addresses, for saying where something went wrong", () => {

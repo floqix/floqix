@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts): how the app joins the host server on a
 // host (see host/CLAUDE.md, at the repository's root), by what HostLine read from the line
-// Add a host was given (target), as Add a host's check reached it (see HostCheck): docker
-// exec for the app's container on this computer (Docker), or for a host on another
-// computer, ssh with the app's own key (Ssh), at the first of its addresses that answers,
-// trusting only the host's SSH key that the line gives (AppKey.pin).
+// the app keeps for the host (target), as Add a container first reached it: docker exec for
+// the app's container on this computer (Docker), or for a host on another computer, ssh
+// with the app's own key (Ssh), at the first of its addresses that answers, trusting only
+// the host's SSH key that the line gives (AppKey.pin).
 import { once } from 'node:events';
 import net from 'node:net';
 import { AppKey } from '../appKey.main.ts';

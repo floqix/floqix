@@ -7,8 +7,8 @@
 // worktrees.main.ts). Windows 10 and later come with OpenSSH's client
 // (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most Linux systems
 // have it, in openssh-client. Where there's none, it fails to start with ENOENT, which
-// the check says (see HostCheck). Every system's ssh is OpenSSH, so it takes the same
-// options everywhere and prints the same errors.
+// Add a container says (see ContainerProblems). Every system's ssh is OpenSSH, so it takes
+// the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
 
@@ -28,8 +28,8 @@ export class Ssh {
   // key (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local
   // command, and trusts only the host keys the app has pinned (AppKey.pin), never asking
   // about one it doesn't know (BatchMode). It asks for no terminal (-T) and no command:
-  // the key the snippet lets in runs the app's connect command alone, whatever's asked
-  // (see HostSetup). The app's files are in its data folder (folder). windowsHide stops
+  // the key let in there runs the app's connect command alone, whatever's asked (see
+  // ContainerCommand). The app's files are in its data folder (folder). windowsHide stops
   // Windows from opening a console window for it.
   static connect(folder: string, user: string, host: string, port: number) {
     return spawn('ssh', Ssh.args(folder, user, host, port), { windowsHide: true });
@@ -38,7 +38,7 @@ export class Ssh {
   // Signs in to host on port as user, as connect does, but the first time, when the app
   // has no key of the host's pinned yet: it trusts the key the host shows, which it keeps
   // in knownHosts, a file of its own, for the app to check against the host's proof of
-  // its pairing code (see HostPairing) before it pins it.
+  // its pairing code (see PairingAttempt) before it pins it.
   static pair(folder: string, knownHosts: string, user: string, host: string, port: number) {
     return spawn('ssh', Ssh.pairingArgs(folder, knownHosts, user, host, port), { windowsHide: true });
   }
