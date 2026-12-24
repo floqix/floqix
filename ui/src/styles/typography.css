@@ -137,8 +137,10 @@
      red), and in the New project popup, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
-     "In development" under Add a container while it's greyed out), and in its Add a
-     container, add-host-step/components/new-host-steps/NewHostSteps.tsx (each step's
+     "In development" under Add a container or host while it's greyed out),
+     HostKindList.tsx ("In development" after a kind of host's name, and each thing a
+     kind means), and in its Add a container,
+     add-host-step/components/new-host-steps/NewHostSteps.tsx (each step's
      number, semibold, with tabular-nums) and
      add-host-step/components/new-host-steps/components/SetupSnippet.tsx (the shell's
      name over the snippet), and in the side
@@ -165,7 +167,9 @@
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
      (what each permission mode does, under its name), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/CommitMenuItems.tsx
-     (why a commit's menu can't open it on GitHub yet, under the rows it greys out). */
+     (why a commit's menu can't open it on GitHub yet, under the rows it greys out), and
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/HostKindList.tsx
+     (what each kind of host is, under its name). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
 
@@ -401,7 +405,8 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold) and, beside it,
      components/MachineList.tsx (the name of each place a project's sessions can run,
-     medium), and in its Add a container, in
+     medium) and components/HostKindList.tsx (the name of each kind of host, medium),
+     and in its Add a container, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/:
      AddHostStep.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
      the address, semibold), components/AddressPortFields.tsx (the labels over New

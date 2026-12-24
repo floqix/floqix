@@ -1,5 +1,5 @@
 import { useRef, useState, type Ref } from 'react';
-import { DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
+import { Box, DangerTriangle, Folder } from '@mynaui/icons-react';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Host, HostStatus } from '@/lib/bridge';
 import { HostMenu } from './components/HostMenu';
@@ -23,9 +23,9 @@ import { HostMenu } from './components/HostMenu';
 //
 // Its look: a 36px row, 10px in, of 14px grey text that darkens as you point at it, with
 // the 4% tint, a 14px icon 8px before the name, a warning triangle while it's offline, a
-// folder while it connects, or a server once reached, and the 12px state at the row's
-// end. The ⋯, there as the app has no settings to remove a host in, is a quiet 24px
-// button 4px in from the row's end, as on a project's row.
+// folder while it connects, or a box, for a container, once reached, and the 12px state
+// at the row's end. The ⋯, there as the app has no settings to remove a host in, is a
+// quiet 24px button 4px in from the row's end, as on a project's row.
 interface HostRowProps {
   ref?: Ref<HTMLButtonElement>;
   host: Host;
@@ -102,7 +102,7 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
         >
           {offline && <DangerTriangle size={14} aria-hidden="true" className="shrink-0" />}
           {status === 'connecting' && <Folder size={14} aria-hidden="true" className="shrink-0" />}
-          {reached && <Servers size={14} aria-hidden="true" className="shrink-0" />}
+          {reached && <Box size={14} aria-hidden="true" className="shrink-0" />}
           <span className="min-w-0 truncate">{host.name}</span>
           <span className="ml-auto shrink-0 text-small">{reached ? 'New project' : offline ? 'Retry' : 'Connecting'}</span>
         </button>

@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { ChevronRight, Monitor, Plus, Servers } from '@mynaui/icons-react';
+import { Box, ChevronRight, Monitor, Plus } from '@mynaui/icons-react';
 import type { Host } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
 
@@ -12,20 +12,23 @@ const ROW =
   'isolate relative flex w-full items-center gap-2.5 rounded-md border border-border px-3 py-2 text-left outline-none enabled:cursor-pointer before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-opacity before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] enabled:hover:before:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring enabled:active:before:bg-interactive-active enabled:active:before:opacity-100 motion-reduce:before:transition-none';
 
 // Where a new project's sessions run, the first step of the New project popup, as the
-// user picked in a design review: a row for This computer, then one for the app's
-// container on each host (hosts), then Add a container. A click on a row picks it, through
-// onPick, with the host's number, or none for this computer, or for Add a container, asks
-// for its step (onAddHost). A container the app can't reach says Offline at its row's end
-// (see HostStatuses), and can still be picked. As the user asked, adding containers is a
-// feature in development (see FeaturesInDevelopment.HOSTS): until it's turned on
-// (canAddHost), Add a container is greyed out, takes no clicks, and the keyboard passes
-// over it, with "In development" under its name. firstRef is This computer's row, for the
-// popup to focus.
+// user picked in design reviews: a row for This computer, then one for the app's
+// container on each host (hosts), then Add a container or host. Each row says, under its
+// name, how the app runs Claude there and what Claude can reach, and which kind a host is,
+// is picked once, as it's added (see HostKindList), so this step asks only where. A click
+// on a row picks it, through onPick, with the host's number, or none for this computer, or
+// for Add a container or host, asks for the step that adds one (onAddHost). A container
+// the app can't reach says Offline at its row's end (see HostStatuses), and can still be
+// picked. As the user asked, adding containers is a feature in development (see
+// FeaturesInDevelopment.HOSTS): until it's turned on (canAddHost), Add a container or host
+// is greyed out, takes no clicks, and the keyboard passes over it, with "In development"
+// under its name. firstRef is This computer's row, for the popup to focus.
 //
 // Its look: the rows 6px apart, 20px in from the popup's sides, each with a 16px grey icon,
-// a monitor, a server or a +, its name in 13px medium near-black over a line in 11px grey,
+// a monitor, a box or a +, its name in 13px medium near-black over a line in 11px grey,
 // and at its end, after Offline in 12px grey where it says so, a 12px grey chevron. Add a
-// container, while it can't be picked, is light grey, icon and all, with no chevron.
+// container or host, while it can't be picked, is light grey, icon and all, with no
+// chevron.
 interface MachineListProps {
   hosts: Host[];
   canAddHost: boolean;
@@ -43,23 +46,23 @@ export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: 
         ref={firstRef}
         icon={<Monitor size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
         name="This computer"
-        note="A folder here, picked with Browse…"
+        note="In Floqix · Claude can use this computer"
         onClick={() => onPick(undefined)}
       />
       {hosts.map((host) => (
         <MachineRow
           key={host.id}
-          icon={<Servers size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
+          icon={<Box size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
           name={host.name}
-          note="The app's container there, in /workspace"
+          note="Container · Claude sees only the container"
           offline={hostStatuses.statusOf(host.id) !== 'connected'}
           onClick={() => onPick(host.id)}
         />
       ))}
       <MachineRow
         icon={<Plus size={16} aria-hidden="true" className={`shrink-0 ${canAddHost ? 'text-muted-foreground' : 'text-passive'}`} />}
-        name="Add a container"
-        note={canAddHost ? "Set up the app's container, on this computer or another" : 'In development'}
+        name="Add a container or host"
+        note={canAddHost ? "Where sessions keep going while you're offline" : 'In development'}
         unavailable={!canAddHost}
         onClick={onAddHost}
       />
