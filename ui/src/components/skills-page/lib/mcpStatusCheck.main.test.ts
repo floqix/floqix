@@ -1,6 +1,6 @@
 // Tests for asking claude which MCP servers it has (mcpStatusCheck.main.ts), with the
 // claude that's installed, which says without calling the model. Each test starts it with
-// only the servers it gives it (--strict-mcp-config), never this computer's own, and is
+// only the servers it gives it (--strict-mcp-config), never this machine's own, and is
 // skipped where claude isn't installed.
 import assert from 'node:assert/strict';
 import os from 'node:os';
@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import { ClaudeCommand } from '../../claude-input/claudeCommand.main.ts';
 import { McpStatusCheck, type McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
-// How long a test waits for claude: it connects to a server on this computer in a second
-// or two.
+// How long a test waits for claude: it connects to a server on the local machine in a
+// second or two.
 const CHECK_MS = 60_000;
 
 // A tiny MCP server, which Node runs: it says who it is, and lists one tool, say_hello.

@@ -1,4 +1,4 @@
-// How the speech model is, which turns what you say into text on this computer (see
+// How the speech model is, which turns what you say into text on the local machine (see
 // SpeechModel in the text box's lib/speech-model/speechModel.main.ts): still to be
 // downloaded (missing), on its way (downloading), there (ready), or still to be
 // downloaded after a download that failed (failed), or that the disk had no room for

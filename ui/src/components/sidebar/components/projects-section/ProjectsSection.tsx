@@ -14,7 +14,7 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // under the "Projects" heading (SectionHeading), which folds them away and brings them
 // back. The + at its end, which says "New project" when you point at it, opens the New
 // project popup (NewProjectDialog), which hands the project to onAddProject({ name, path,
-// hostId }), on this computer or on one of the hosts (hosts), and a host it adds to
+// hostId }), on the local machine or on one of the hosts (hosts), and a host it adds to
 // onAddHost({ name, address }). The sidebar remembers between runs whether the section is
 // folded. When a session in it is selected while it's folded (selectedId), such as a new
 // one from a project's +, or a project is added, it opens again to show it, which isn't
@@ -32,7 +32,7 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // (asking), the project's name is semibold and says how many, and so does the heading
 // for the sessions in all the projects.
 //
-// This computer's projects come first, then each host's, in the order the hosts were
+// The local machine's projects come first, then each host's, in the order the hosts were
 // added, each with the host's name in a badge. While the app can't reach a host (see
 // HostStatuses), a row over its projects says so (HostRow), even when it has none, where
 // a click tries again and its ⋯ removes the host (onRemoveHost(id)). A host the app has

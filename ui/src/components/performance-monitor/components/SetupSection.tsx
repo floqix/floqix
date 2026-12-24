@@ -19,14 +19,14 @@ const SWITCHES: Record<string, string> = {
 // (latest), with what of that costs it speed in orange or red: whether its page comes
 // from the dev server, which runs React's slower development build; whether DevTools are
 // open; whether the GPU draws the page; the switches it was started with that cost
-// speed; whether it runs hidden; the window's size and scale; the computer; the
+// speed; whether it runs hidden; the window's size and scale; the system; the
 // versions of what it's built on; and how long it has run.
 interface SetupSectionProps {
   latest: PerformanceReading;
 }
 
 export function SetupSection({ latest }: SetupSectionProps) {
-  const { setup, computer } = latest;
+  const { setup, system } = latest;
   const software = PerformanceStats.softwareDrawing(setup.gpu, setup.hardwareAcceleration);
   const scale = PerformanceStats.formatPercent(100 * window.devicePixelRatio);
   return (
@@ -74,8 +74,8 @@ export function SetupSection({ latest }: SetupSectionProps) {
       <MonitorRow label="Window" detail={setup.zoom !== 1 ? `Zoomed to ${PerformanceStats.formatPercent(100 * setup.zoom)}.` : undefined}>
         {window.innerWidth} × {window.innerHeight} at {scale}
       </MonitorRow>
-      <MonitorRow label="This computer" detail={computer.model || undefined}>
-        {computer.cores} cores, {PerformanceStats.formatBytes(computer.memory)}, {PerformanceStats.formatBytes(computer.freeMemory)} free
+      <MonitorRow label="System" detail={system.model || undefined}>
+        {system.cores} cores, {PerformanceStats.formatBytes(system.memory)}, {PerformanceStats.formatBytes(system.freeMemory)} free
       </MonitorRow>
       <MonitorRow label="Versions">
         Electron {setup.versions.electron} · Chromium {setup.versions.chrome.split('.')[0]} · Node {setup.versions.node}

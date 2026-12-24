@@ -1,11 +1,11 @@
 // Runs in the main process (see the top of main.ts): the figures on the Performance page of
-// how busy the app and the computer are, which are measured over time rather than read at
+// how busy the app and the system are, which are measured over time rather than read at
 // once (see PerformanceMonitor.main.ts): how late the main process's event loop runs its
 // timer, and how busy the app's processes, each claude it started, with what runs under
-// it, and the computer's cores were.
+// it, and the system's cores were.
 //
 // They're measured only while the page reads them: the event loop's delay needs a timer
-// running, and how busy the processes and the computer's cores were is measured from one
+// running, and how busy the processes and the system's cores were is measured from one
 // reading to the next. So once no reading has come for IDLE_MS, they stop, and the next
 // reading starts them again, measuring over START_MS before it answers, rather than over
 // the whole time since the page was last open.
@@ -25,7 +25,7 @@ export class BusyMeasures {
   // than this waited on other work in the main process.
   private static readonly RESOLUTION_MS = 20;
 
-  // While the page reads: the event loop's delays since the last reading, the computer's
+  // While the page reads: the event loop's delays since the last reading, the system's
   // cores' times as of the last reading, what each claude the app started had used as of
   // the last reading, and the timer that stops it all after IDLE_MS.
   private static delays: ELDHistogram | undefined;
@@ -53,9 +53,9 @@ export class BusyMeasures {
     return reading;
   }
 
-  // How busy the computer's cores were since the last call, in percent of all of them, or
+  // How busy the system's cores were since the last call, in percent of all of them, or
   // null on the first call, from the time each has spent idle and at work since it started.
-  static computerCpu(): number | null {
+  static systemCpu(): number | null {
     const cpus = os.cpus();
     const idle = cpus.reduce((sum, { times }) => sum + times.idle, 0);
     const total = cpus.reduce((sum, { times }) => sum + (times.user + times.nice + times.sys + times.idle + times.irq), 0);
@@ -72,7 +72,7 @@ export class BusyMeasures {
       pid: metric.pid,
       type: metric.type,
       name: metric.name ?? metric.serviceName ?? '',
-      // Already a share of all the computer's cores: Electron divides Chromium's figure,
+      // Already a share of all the system's cores: Electron divides Chromium's figure,
       // a share of one core, by how many there are.
       cpu: metric.cpu.percentCPUUsage,
       // Electron gives it in kilobytes.
@@ -83,8 +83,8 @@ export class BusyMeasures {
   // Each claude the app started, with everything still running under it, and how busy
   // they were since the last reading (see ClaudeProcessMeasures), or null when that
   // couldn't be measured: on the reading that first finds a claude running, and when the
-  // computer's processes couldn't be read. While no claude runs, none are found, and the
-  // computer's processes aren't read.
+  // system's processes couldn't be read. While no claude runs, none are found, and the
+  // system's processes aren't read.
   static async claudeProcesses(): Promise<ClaudeProcessReading[] | null> {
     const measures = BusyMeasures.claudes;
     const claudes = ClaudeCommand.running();
@@ -104,13 +104,13 @@ export class BusyMeasures {
 
   // Starts measuring, unless it's going already, and waits START_MS for a first measure.
   // The processes' CPU is measured from one call to app.getAppMetrics to the next, and the
-  // claude processes' from one reading of the computer's processes to the next, so the
+  // claude processes' from one reading of the system's processes to the next, so the
   // first call of each here starts it.
   private static async start() {
     if (BusyMeasures.delays) return;
     BusyMeasures.delays = monitorEventLoopDelay({ resolution: BusyMeasures.RESOLUTION_MS });
     BusyMeasures.delays.enable();
-    BusyMeasures.computerCpu();
+    BusyMeasures.systemCpu();
     app.getAppMetrics();
     BusyMeasures.claudes = new ClaudeProcessMeasures();
     await Promise.all([BusyMeasures.claudeProcesses(), new Promise((resolve) => setTimeout(resolve, BusyMeasures.START_MS))]);

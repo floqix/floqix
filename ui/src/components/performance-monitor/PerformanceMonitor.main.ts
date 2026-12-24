@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts): what the Performance page
 // (PerformanceMonitor.tsx) shows of the app's processes, of each claude it started, of
-// the main process itself, of the computer and of how the app is set up, as the page asks
+// the main process itself, of the system and of how the app is set up, as the page asks
 // for it, every two seconds while it's open (see PerformanceReading in src/lib/bridge.ts).
 // What has passed between the page and the main process is counted in bridge.main.ts,
-// and how busy the app and the computer are is measured over time, only while the page
+// and how busy the app and the system are is measured over time, only while the page
 // reads it, by BusyMeasures (see lib/busy-measures/busyMeasures.main.ts).
 import os from 'node:os';
 import { app } from 'electron';
@@ -28,8 +28,8 @@ Bridge.handle('performance:read', async (event) => {
     page: page.getOSProcessId(),
     main: { delay: BusyMeasures.eventLoopDelay(), heapUsed: memory.heapUsed, heapTotal: memory.heapTotal, rss: memory.rss },
     traffic: Bridge.traffic(),
-    computer: {
-      cpu: BusyMeasures.computerCpu(),
+    system: {
+      cpu: BusyMeasures.systemCpu(),
       cores: os.availableParallelism(),
       model: os.cpus()[0]?.model.trim() ?? '',
       memory: os.totalmem(),

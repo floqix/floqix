@@ -11,7 +11,7 @@ import type { PermissionMode } from '../bridge.ts';
 // a fork, or null to start claude where the app started. formerFolders are the folders a
 // fork's conversation worked in before it was forked into cwd, and empty for any other.
 // hostId is the number of the host the session's project is on, whose claude answers,
-// with cwd a folder there, or null for a session on this computer.
+// with cwd a folder there, or null for a session on the local machine.
 export interface AskRequest {
   runId: string;
   tabId: number;

@@ -148,7 +148,7 @@ test("a link through a symbolic link names the file it leads to", async (t) => {
   assert.deepEqual(named, { path: path.join(folder, 'sub', 'notes.txt'), isFolder: false });
 });
 
-test('a link never names a path on another computer', () => {
+test('a link never names a path on a network share', () => {
   // Given
   const folder = os.tmpdir();
   const links = ['file://server/share/notes.txt', '%5C%5Cserver%5Cshare%5Cnotes.txt', '%2F%2Fserver/share/notes.txt', './file:////server/share/notes.txt'];

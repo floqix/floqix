@@ -417,11 +417,11 @@
      and src/components/common/Switch.tsx. */
   --color-meter-track: color-mix(in oklch, var(--color-foreground) 6%, transparent);
 
-  /* A graph of how busy the whole computer is: its line, the orange at 80%, and the
+  /* A graph of how busy the whole system is: its line, the orange at 80%, and the
      area under it, the orange at 15%.
      In this repo: CpuGraph.tsx (see meter-track). */
-  --color-graph-computer: color-mix(in oklab, var(--color-warning) 80%, transparent);
-  --color-graph-computer-fill: color-mix(in oklab, var(--color-warning) 15%, transparent);
+  --color-graph-system: color-mix(in oklab, var(--color-warning) 80%, transparent);
+  --color-graph-system-fill: color-mix(in oklab, var(--color-warning) 15%, transparent);
 
   /* The area under a graph of the app itself, primary at 10%, under a line in
      primary.

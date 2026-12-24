@@ -30,7 +30,7 @@ export function UsageTab() {
         <h2 className="text-label font-medium text-foreground">Usage</h2>
         <p className="text-control text-pretty text-muted-foreground">
           How much of your Claude plan is used, as Claude reported it in its latest answer. The limits are shared with
-          claude.ai and Claude's apps, on every computer signed in to your account.
+          claude.ai and Claude's apps, on every device signed in to your account.
         </p>
       </div>
       {usage ? (

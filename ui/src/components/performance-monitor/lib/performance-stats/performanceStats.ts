@@ -138,7 +138,7 @@ export class PerformanceStats {
       .sort((a, b) => b.perSecond - a.perSecond || b.count - a.count);
   }
 
-  // How busy the app was in all, as of a reading, as a share of the whole computer, in
+  // How busy the app was in all, as of a reading, as a share of the whole system, in
   // percent: what its own processes and each claude it started, with what runs under it,
   // used of it (see PerformanceReading), added up, as Task Manager counts the processes
   // under an app. Where the claude processes couldn't be measured, its own alone.

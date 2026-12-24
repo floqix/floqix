@@ -23,7 +23,7 @@ test("the sidebar's Performance row opens the Performance page, with its section
   await app.click({ selector: '[role="tab"]', name: /^Processes/ });
   // The tab's last section, which shows once the main process has given its first reading.
   await app.find({ selector: 'section h2', name: 'Main process' });
-  // CPU's heading says how many cores the computer has, such as CPU · 4 cores.
+  // CPU's heading says how many cores the machine has, such as CPU · 4 cores.
   const processes = (await app.texts({ selector: 'section h2' })).map((title) => title.replace(/ · \d+ cores?$/, ''));
   await app.click({ selector: '[role="tab"]', name: /^Setup/ });
   await app.find({ selector: 'section h2', name: 'Setup' });

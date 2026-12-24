@@ -196,7 +196,7 @@ test("the side panel's Performance tab says what will show there", { timeout: TI
 
   // When
   await app.click(PERFORMANCE_TAB);
-  await app.find(/what it takes from the computer, will show here/);
+  await app.find(/the system resources it uses, will show here/);
 
   // Then
   Screenshots.check({ 'side-panel-performance': await app.screenshot() });

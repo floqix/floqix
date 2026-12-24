@@ -1,6 +1,6 @@
 // Loaded into the app's main process, ahead of main.ts, by every test (see AppEnvironment,
 // which gives it to the app with --require in NODE_OPTIONS): stand-ins for what differs
-// from one computer and one run to the next, which the tests' screenshots would otherwise
+// from one machine and one run to the next, which the tests' screenshots would otherwise
 // catch.
 //
 // - The clock: it reads E2E_NOW (a Date.now() time) as the app starts, and moves on from
@@ -65,7 +65,7 @@ function clockOffset() {
 }
 
 // Keeps what the app copies here, and gives it back when the app pastes, rather than put
-// it on this computer's clipboard.
+// it on the system's clipboard.
 function standInForClipboard(clipboard: Clipboard) {
   let copied = '';
   const writeText = (text: string) => {
@@ -73,7 +73,7 @@ function standInForClipboard(clipboard: Clipboard) {
   };
   clipboard.writeText = writeText;
   clipboard.readText = () => copied;
-  if (clipboard.writeText !== writeText) console.error("Couldn't stand in for the clipboard, so what the app copies goes on this computer's.");
+  if (clipboard.writeText !== writeText) console.error("Couldn't stand in for the clipboard, so what the app copies goes on the system's.");
 }
 
 // Answers whatever the app fetches from the internet: the repository's latest release

@@ -12,7 +12,7 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 // so a test's own time limit is only a backstop.
 const TIMEOUT = 300_000;
 
-test('the app starts as on a new computer, looking as it did', { timeout: TIMEOUT }, async (t) => {
+test('the app starts as on a new machine, looking as it did', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = AppFolders.make(t);
 

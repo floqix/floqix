@@ -18,8 +18,9 @@ type State = { phase: Phase; note: DictationNoteKind | null; words: string };
 
 // Speaking into the text box rather than typing (see TextBox): the microphone goes on with
 // start, and off with finish, which hands over everything you said at once, as text, or with
-// cancel, which throws it away. What you say is turned into text on this computer (see
-// SpeechRecording), by a speech model the app downloads the first time (see SpeechModel).
+// cancel, which throws it away. What you say is turned into text on the local machine
+// (see SpeechRecording), by a speech model the app downloads the first time (see
+// SpeechModel).
 //
 // Each chat makes one, by useDictation, for its text box to follow, by useSpokenWords.
 export class Dictation {

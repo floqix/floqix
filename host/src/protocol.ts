@@ -1,7 +1,7 @@
 // The host server's messages (see CLAUDE.md, beside src/), for the server and for the app,
 // which talks to it. Each is one line of JSON, both ways, over whatever joins the two:
 // `host-server connect`, which the container's SSH server runs for the app's key, or
-// `docker exec -i floqix host-server connect` on the app's own computer.
+// `docker exec -i floqix host-server connect` on the local machine.
 //
 // The app sends requests, { id, method, params }, and the server answers each, in the
 // order they came, with { id, result } or { id, error: { message } }. What a process

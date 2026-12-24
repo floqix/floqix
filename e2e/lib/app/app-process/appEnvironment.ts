@@ -6,7 +6,7 @@ import type { AppOptions } from '../../interfaces/AppOptions.ts';
 
 // The environment the app runs in: the tests' own, with its home and temporary folders in
 // the folders it starts in (see AppFolders), claude out of its reach, and the stand-ins
-// for what differs from one computer and one run to the next loaded into its main
+// for what differs from one machine and one run to the next loaded into its main
 // process (see standIns.cts), its clock among them.
 export class AppEnvironment {
   private static readonly STAND_INS = path.join(import.meta.dirname, '..', '..', 'standIns.cts');
@@ -44,7 +44,7 @@ export class AppEnvironment {
 
   // PATH without the folders that hold claude. The app runs claude when it finds it (see
   // ui/src/components/claude-input/claudeCommand.main.ts), to show the model claude works
-  // with in the text box, which differs from one computer to the next.
+  // with in the text box, which differs from one machine to the next.
   private static pathWithoutClaude() {
     // On Windows the variable is usually spelled Path, and setting PATH too would make two.
     const name = Object.keys(process.env).find((each) => each.toUpperCase() === 'PATH') ?? 'PATH';

@@ -1,5 +1,5 @@
 // The container's own SSH server (see CLAUDE.md, beside src/, and sshd_config beside it),
-// through which the app reaches the host server from another computer, with a key of the
+// through which the app reaches the host server from another machine, with a key of the
 // app's own that runs host-server connect and nothing else. It runs as claude, as the
 // host server does, so it can sign in no one else, and nothing on the host's own system
 // changes for it. Its key and the app keys it lets in are kept in an ssh folder in the
@@ -68,7 +68,7 @@ export class Ssh {
   }
 
   // Lets key, an app's, in to the server in dataDir's ssh folder, keeping those let in
-  // before, as each computer whose app adds this host has a key of its own, and makes the
+  // before, as each machine whose app adds this host has a key of its own, and makes the
   // server's own key the first time. Gives the server's public key, as "ssh-ed25519 AAAA…",
   // for the app to trust.
   static authorize(dataDir: string, key: string) {

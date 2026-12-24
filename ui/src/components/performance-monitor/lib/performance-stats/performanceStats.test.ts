@@ -51,7 +51,7 @@ function reading(processes: ProcessReading[], claude: ClaudeProcessReading[] | n
     page: 7,
     main: { delay: null, heapUsed: 0, heapTotal: 0, rss: 0 },
     traffic: [],
-    computer: { cpu: null, cores: 12, model: '', memory: 0, freeMemory: 0 },
+    system: { cpu: null, cores: 12, model: '', memory: 0, freeMemory: 0 },
     setup: {
       versions: { electron: '', chrome: '', node: '' },
       devServer: false,
@@ -243,7 +243,7 @@ test('a channel with no messages since the start is left out', () => {
   assert.deepEqual(rows, []);
 });
 
-test("the app's CPU adds up its own processes' and each claude's it started, each already a share of the whole computer", () => {
+test("the app's CPU adds up its own processes' and each claude's it started, each already a share of the whole system", () => {
   // Given
   const processes = [
     { pid: 1, type: 'Browser', name: '', cpu: 4.5, memory: 0 },

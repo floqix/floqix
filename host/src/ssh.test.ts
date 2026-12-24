@@ -17,7 +17,7 @@ const OTHER = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE
 const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;
 
 // Lets KEY in to the server whose data is in the folder data twice, as when its app adds
-// the host again, and then OTHER, another computer's app's.
+// the host again, and then OTHER, the key of an app on another machine.
 function letInTwoApps(data: string) {
   Ssh.authorize(data, KEY);
   Ssh.authorize(data, KEY);

@@ -19,7 +19,7 @@ const BANNER_TEXT = 'Floqix is in early development.';
 
 // The link Report a problem opens, which an app run hidden, as the tests run it, prints in
 // its place: a new issue on GitHub, in the form for a problem, with the version of a copy
-// run from source, package.json's 0.1.0, and the system, which differs from one computer
+// run from source, package.json's 0.1.0, and the system, which differs from one machine
 // to the next.
 const NEW_ISSUE = /Hidden, so not opening https:\/\/github\.com\/floqix\/floqix\/issues\/new\?template=problem\.yml&version=0\.1\.0&system=\S+$/;
 

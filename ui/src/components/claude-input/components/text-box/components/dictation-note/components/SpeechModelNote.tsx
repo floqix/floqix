@@ -62,13 +62,13 @@ export function SpeechModelNote({ damaged, onClose, onReturnToText }: SpeechMode
   const wentWrong = {
     failed: "Couldn't download the speech model. Check your internet connection, then try again.",
     'no-room': `There's no room on your disk for the speech model, which takes ${status.totalMb} MB. Make some, then try again.`,
-    missing: damaged ? "The speech model on this computer is damaged. Download it again to turn what you said into text." : undefined,
+    missing: damaged ? "The speech model is damaged. Download it again to turn what you said into text." : undefined,
   }[status.state];
   return (
     <div role={wentWrong ? 'alert' : 'status'} className="flex items-center gap-2 px-3 pt-3">
       <p className={`min-w-0 flex-1 text-small-relaxed ${wentWrong ? 'text-destructive' : 'text-chat-muted'}`}>
         {wentWrong ??
-          `Your words are turned into text on this computer, so your voice never leaves it. That takes a speech model, ${status.totalMb} MB, downloaded once. It knows only English for now.`}
+          `Your words are turned into text on your local machine, so your voice never leaves it. That takes a speech model, ${status.totalMb} MB, downloaded once. It knows only English for now.`}
       </p>
       <button type="button" onClick={onClose} className={DIALOG_BUTTONS_SMALL.secondary}>
         Not now

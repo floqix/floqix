@@ -6,7 +6,7 @@ import { SpeechModelNote } from './components/SpeechModelNote';
 // What each note says went wrong, and what to do about it.
 const WENT_WRONG: Record<Exclude<DictationNoteKind, 'model' | 'model-damaged'>, string> = {
   'no-microphone': 'No microphone found. Plug one in, then click the microphone again.',
-  blocked: "Floqix isn't allowed to use the microphone. Allow it in your computer's privacy settings, then click the microphone again.",
+  blocked: "Floqix isn't allowed to use the microphone. Allow it in your operating system's privacy settings, then click the microphone again.",
   'microphone-failed': "Couldn't turn on the microphone. Another app may be using it. Try again in a moment.",
   'no-words': 'No words came through. Check that your microphone is on, then try again.',
   'not-written': "Couldn't turn what you said into text. Press ✓ to try again.",

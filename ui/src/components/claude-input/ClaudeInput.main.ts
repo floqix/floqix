@@ -85,8 +85,8 @@ const runs = new Map<string, Run>();
 //
 // A chat whose session is on a host has its claude run there, through the app's
 // connection to the host (host; see TabClaude), in its project's folder there, which the
-// host server checks as it starts claude. claude there can't read files on this
-// computer, so only images go with its messages (see Attachments.hostMessageContent).
+// host server checks as it starts claude. claude there can't read files on the local
+// machine, so only images go with its messages (see Attachments.hostMessageContent).
 async function askClaude(
   sender: WebContents,
   runId: string,
@@ -135,8 +135,8 @@ async function askClaude(
 }
 
 // What a message (prompt) with the files attached to it (their paths on disk) says to
-// claude, once the files are copied for it (see Attachments.stage): to the claude on this
-// computer, as Attachments.messageContent puts it, and to one on a host (onHost), as
+// claude, once the files are copied for it (see Attachments.stage): to the claude on the
+// local machine, as Attachments.messageContent puts it, and to one on a host (onHost), as
 // Attachments.hostMessageContent does. Rejects with what went wrong, such as a file that
 // has gone.
 async function messageContent(prompt: string, files: string[], onHost: boolean) {
@@ -212,8 +212,8 @@ SessionStore.onChatDeleted((tabId) => {
 // null, or missing, from a session that isn't a fork waiting for its first message, and
 // formerFolders empty, or missing, from one that isn't a fork in a worktree of its own.
 // hostId is the number of the host the session is on, and null, or missing, from one on
-// this computer. pick is missing from a page that doesn't know of picking a model, which
-// leaves both to Claude Code's settings.
+// the local machine. pick is missing from a page that doesn't know of picking a model,
+// which leaves both to Claude Code's settings.
 Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId }) => {
   if (typeof runId !== 'string' || !UUID.test(runId) || runs.has(runId)) return { error: "The app couldn't tell which run this is." };
   if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which tab the message is in." };

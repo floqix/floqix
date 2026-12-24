@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 import { ClaudeProcessMeasures } from './claudeProcessMeasures.main.ts';
 
-// The computer's cores in these tests.
+// The system's cores in these tests.
 const CORES = 4;
 
 // A process with the ID pid, started by the one with the ID parentPid, that has used
@@ -33,7 +33,7 @@ test("the first reading measures nothing yet, as there's nothing to measure from
   assert.equal(readings, null);
 });
 
-test("a claude is as busy as it and what runs under it were since the last reading, as a share of the whole computer, and holds what they hold", () => {
+test("a claude is as busy as it and what runs under it were since the last reading, as a share of the whole system, and holds what they hold", () => {
   // Given
   const measures = measuring();
 

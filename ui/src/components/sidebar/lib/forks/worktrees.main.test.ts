@@ -1,6 +1,6 @@
 // Tests for the git worktrees that forked sessions work in (worktrees.main.ts), on real
-// repositories in a temporary folder, with git's own settings for this computer left
-// out. npm test runs them. They're skipped where git isn't installed.
+// repositories in a temporary folder, with git's global and system settings left out. npm
+// test runs them. They're skipped where git isn't installed.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,9 +12,9 @@ import { Worktrees } from './worktrees.main.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
-// A folder for a test's repositories, removed once the test is over, with git's settings
-// for the user and the computer left out until then, such as hooks that run on every
-// checkout, or a name and email that the commit of a fork's files would otherwise borrow.
+// A folder for a test's repositories, removed once the test is over, with git's global
+// and system settings left out until then, such as hooks that run on every checkout, or a
+// name and email that the commit of a fork's files would otherwise borrow.
 function scratch(t: TestContext) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-worktrees-'));
   const config = path.join(folder, 'gitconfig');

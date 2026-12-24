@@ -86,7 +86,7 @@ export class McpServerWords {
   // How a server runs, by how Claude Code reaches it, said over what it runs (see
   // showsWhatRuns).
   static howItRuns(server: McpServer) {
-    if (server.transport === 'stdio') return 'Claude Code starts it on this computer, with:';
+    if (server.transport === 'stdio') return 'Claude Code starts it on your local machine, with:';
     if (server.transport === 'web') return 'Claude Code reaches it on the web, at:';
     if (server.transport === 'claude.ai') return 'claude.ai runs it, and Claude Code reaches it through your account, at:';
     return 'Floqix answers it itself: claude hands it each call, with no program or port of its own.';

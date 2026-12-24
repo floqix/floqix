@@ -103,7 +103,7 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
 // The app's container on a host, as host-server setup makes it from the app's snippet
 // (see src/setup/setup.ts), and one made before, as the docker run in CLAUDE.md makes it, for
 // setup to make again, each named after this run's. The check's own container signs in
-// to them over SSH, with keys it makes, as the app does from another computer.
+// to them over SSH, with keys it makes, as the app does from another machine.
 const SETUP_CONTAINER = `${NAME}-ssh`;
 const OLD_CONTAINER = `${NAME}-old`;
 const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } })}\n`;

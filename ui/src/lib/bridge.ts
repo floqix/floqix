@@ -299,9 +299,9 @@ export type McpConfigScope = 'user' | 'local' | 'project';
 // skills-page/lib/systemMcpServers.main.ts).
 export type McpServerScope = 'personal' | 'claude.ai' | 'plugin' | 'project' | 'organization' | 'other' | 'system';
 
-// How Claude Code reaches an MCP server: a program it starts on the computer (stdio), an
-// address on the web (web), a connector on your claude.ai account (claude.ai), or the app
-// itself, which answers claude's messages for it (app).
+// How Claude Code reaches an MCP server: a program it starts on the local machine
+// (stdio), an address on the web (web), a connector on your claude.ai account
+// (claude.ai), or the app itself, which answers claude's messages for it (app).
 export type McpTransport = 'stdio' | 'web' | 'claude.ai' | 'app';
 
 export type { McpServer } from './interfaces/McpServer.ts';

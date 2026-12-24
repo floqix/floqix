@@ -60,6 +60,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | local machine | this computer, your computer, the app's computer | The machine Floqix runs on: "Local machine" as a label, "your local machine" in a sentence. |
 | remote host | another computer | A host, as the choice beside the local machine. |
 | machine | computer | Any machine at all: "differs from one machine to the next". |
+| device | computer | Whatever someone is signed in to their account on, a phone too. |
 | container, image, tag, volume | | Docker's own words, for Docker's own things. |
 | recreate a container | make it again, make it anew | Replace it with a new one from the image. |
 | publish a port | | Make a container's port reachable on its host, as `docker run -p` does. |
@@ -144,6 +145,7 @@ After Electron, Chromium and web.dev.
 | main process, renderer process, GPU process | | Electron's processes. The page runs in the renderer process. |
 | input delay, processing duration, presentation delay | waiting, handling, drawing | The three parts of how long the page takes to respond to a key or a click. |
 | long animation frame | slow frame | A frame that took more than 50 ms, as Chromium reports it. |
+| system | computer | The whole machine, in a measurement: how busy the system is, beside how busy the app is. |
 
 ### Code and tests
 
@@ -161,6 +163,7 @@ After Electron, Chromium and web.dev.
 - **tab**: one of a row that switches what a panel shows, or the Tab key. The code also calls an open session a `Tab`, from before the app called it a session: keep that in the code, and never show it.
 - **agent**: Claude at work in a session. One it starts is a subagent, and ssh's is the SSH agent.
 - **server**: say which: the host server, an SSH server, an MCP server.
+- **system**: the operating system, or, in a measurement, the whole machine. A system skill is one the app comes with.
 - **number**: a count, a port, a version, a pull request, or a step in a list. What tells one thing from another is an ID.
 - **task**: one on the Tasks page. Say background command or subagent for what Claude Code calls a background task.
 - **remove, delete**: Delete destroys what's there, such as a session and its conversation. Remove takes something out of the app and leaves it where it is, such as a host.

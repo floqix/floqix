@@ -8,7 +8,7 @@ import type { Configuration } from 'electron-builder';
 // that isn't signed (see "Installers" in CLAUDE.md). Only the release workflow signs: it
 // signs in to Azure, then names the Artifact Signing account to sign with in these
 // variables, which it takes from its release environment. Anywhere else, such as npm run
-// installers on your own computer, they're unset, and the installer comes out unsigned.
+// installers on your local machine, they're unset, and the installer comes out unsigned.
 const {
   ARTIFACT_SIGNING_ENDPOINT: endpoint,
   ARTIFACT_SIGNING_ACCOUNT: codeSigningAccountName,

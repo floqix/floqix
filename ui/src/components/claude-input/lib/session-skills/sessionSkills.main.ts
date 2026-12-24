@@ -121,7 +121,7 @@ export class SessionSkills {
 
   // Links the skill's folder (target) in as link. As the user agreed, on Windows that's a
   // junction, which any user may make, where a symbolic link needs Developer Mode or an
-  // administrator, though a junction can't lead to a folder on another computer. macOS
+  // administrator, though a junction can't lead to a folder on a network share. macOS
   // and Linux have no junctions, so Node makes a symbolic link there, as it ignores the
   // type. claude loads a skill through either, and Node reads either as a link (see
   // linksIn), and deletes either without what it leads to (see remove).

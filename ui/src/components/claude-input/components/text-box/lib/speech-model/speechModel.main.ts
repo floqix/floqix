@@ -1,8 +1,8 @@
 // Runs in the main process (see TextBox.main.ts, which answers the page for it): the model
-// that turns what you say into text on this computer (see Transcriber), so what you say
-// never leaves it. It's too big for the app's installers, so the app downloads it once, when
-// you ask for it (see SpeechModelNote), into its data folder, where it stays. One download
-// goes on at a time, for every chat, and the page hears how far it has come.
+// that turns what you say into text on the local machine (see Transcriber), so what you
+// say never leaves it. It's too big for the app's installers, so the app downloads it
+// once, when you ask for it (see SpeechModelNote), into its data folder, where it stays.
+// One download goes on at a time, for every chat, and the page hears how far it has come.
 //
 // It's OpenAI's Whisper for English in its second smallest size, base.en, as files for ONNX
 // Runtime, which runs it: those that Xenova on Hugging Face made from OpenAI's, under its

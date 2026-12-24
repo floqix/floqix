@@ -80,8 +80,8 @@ This is only for your replies to the user in this chat. In files, code, commit m
       if (named === '~' || /^~[\\/]/u.test(named)) named = path.join(os.homedir(), named.slice(1));
     }
     const full = path.resolve(folder, named);
-    // A path on another computer, such as \\server\share\notes.txt, is left alone: even
-    // looking it up would have Windows sign in to that computer as you.
+    // A path on a network share (a UNC path), such as \\server\share\notes.txt, is left
+    // alone: even looking it up would have Windows authenticate to that server as you.
     if (/^[\\/]{2}/u.test(full)) return [];
     return FileLinks.LINE.test(full) ? [full, full.replace(FileLinks.LINE, '')] : [full];
   }

@@ -1,5 +1,5 @@
 // Tests for where a commit Claude made is on the web (commitPages.main.ts), on real
-// repositories in a temporary folder, with git's own settings for this computer left out.
+// repositories in a temporary folder, with git's global and system settings left out.
 // A remote's branch is set as git push leaves it, without a server to push to: the remote
 // is added with its address on GitHub, and git's copy of its branch moved to the commit.
 // npm test runs them. They're skipped where git isn't installed.
@@ -13,8 +13,8 @@ import { CommitPages } from './commitPages.main.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
-// A folder for a test's repository, removed once the test is over, with git's settings
-// for the user and the computer left out until then.
+// A folder for a test's repository, removed once the test is over, with git's global and
+// system settings left out until then.
 function scratch(t: TestContext) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-commit-pages-'));
   const config = path.join(folder, 'gitconfig');

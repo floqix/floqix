@@ -21,7 +21,7 @@ import { PageButtons } from '@/components/common/lib/pageButtons';
 // What each tab has the page say under its title, and what its search says.
 const TABS = {
   skills: {
-    line: "Skills you've found on this computer, each a folder with a SKILL.md in it.",
+    line: "Skills you've found on your local machine, each a folder with a SKILL.md in it.",
     search: 'Search skills',
   },
   servers: {
@@ -36,9 +36,9 @@ const TABS = {
 // it lists under the page's title, and has its own search (ToolbarSearch), which keeps its
 // words from one tab to the other.
 //
-// Skills: the skills you've found on this computer, each a folder with a SKILL.md in it,
-// kept in the app's data folder (see SkillsPage.main.ts) and read from their folders each
-// time the page opens. They're listed by name (SkillRow); a click on one opens its
+// Skills: the skills you've found on your local machine, each a folder with a SKILL.md in
+// it, kept in the app's data folder (see SkillsPage.main.ts) and read from their folders
+// each time the page opens. They're listed by name (SkillRow); a click on one opens its
 // details beside the list (SkillDetails), whose Remove asks first and then takes it off
 // the list, leaving its folder as it is. Add skills opens the system's folder picker,
 // then the popup that searches the folder picked and lets you choose which of its skills

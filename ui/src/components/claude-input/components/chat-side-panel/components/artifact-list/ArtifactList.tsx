@@ -41,7 +41,7 @@ function counted(count: number, noun: string) {
 // asked in the commit's repository: the folder Claude gave with it, when it gave one, else
 // the chat's (cwd), or where the app started, for a chat in no project. Whether it's
 // pushed, its line and its view share (see CommitPageFinder), so what git said as you
-// pointed at the line is there as the view opens. A chat on a host (host) is on a computer
+// pointed at the line is there as the view opens. A chat on a host (host) is on a machine
 // whose git and files the app can't reach yet.
 //
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey

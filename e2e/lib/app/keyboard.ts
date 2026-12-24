@@ -51,7 +51,7 @@ export class Keyboard {
   // Pastes a picture into what has the focus, as when a screenshot on the clipboard is
   // pasted: name, its file's name, and png, the picture. What has the focus gets it as
   // the paste event a paste would send, made in the page, as the DevTools protocol can't
-  // put a picture on the clipboard without putting it on this computer's.
+  // put a picture on the clipboard without putting it on the system's.
   async pastePicture(name: string, png: Buffer) {
     await this.page.evaluate(`(() => {
       const bytes = Uint8Array.from(atob(${JSON.stringify(png.toString('base64'))}), (character) => character.charCodeAt(0));

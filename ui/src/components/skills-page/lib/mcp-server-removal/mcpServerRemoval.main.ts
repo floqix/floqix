@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: removing an MCP server from Claude Code for the Skills page, as the user
 // picked from a design review, and putting one back. As the user agreed, removing it
-// holds for every Claude Code session on this computer, in Floqix and in a terminal.
+// holds for every Claude Code session on the local machine, in Floqix and in a terminal.
 //
 // A server in Claude Code's settings comes out of them, as claude mcp remove takes it out
 // (see ClaudeMcpRemove). Any other, such as a connector on your claude.ai account, which

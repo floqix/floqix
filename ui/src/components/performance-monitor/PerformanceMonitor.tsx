@@ -33,7 +33,7 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 //   - Slow frames: the frames that kept the page from answering you, and the code in them.
 //   - React renders: how often each part of the app rendered, under the dev server.
 // - Processes, what the app uses, live:
-//   - CPU: how busy the computer and the app are, in graphs over two minutes.
+//   - CPU: how busy the system and the app are, in graphs over two minutes.
 //   - Processes: the app's processes and each claude it started, each one's CPU and memory.
 //   - Main process: how late it runs, and the messages between it and the page.
 // - Setup, how the app runs, now:
@@ -121,7 +121,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
           </MonitorTabPanel>
           <MonitorTabPanel
             value="processes"
-            line="Live, over the last 2 min: how busy the computer and the app are, each of the app's processes, and the main process, with its messages since Clear."
+            line="Live, over the last 2 min: how busy the system and the app are, each of the app's processes, and the main process, with its messages since Clear."
           >
             <CpuSection readings={readings} slots={MonitorReadings.HISTORY} />
             {latest && <ProcessesSection latest={latest} />}

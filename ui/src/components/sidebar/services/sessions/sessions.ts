@@ -11,15 +11,14 @@
 //
 // A tab is in a project (projectId) or in none. A project is a folder with a name:
 // { id, name, path, open, hostId }, open being whether the sidebar shows its tabs, and
-// hostId the host its folder is on, when it isn't on this computer. A host is another
-// computer, running the app's container, that sessions can run on: { id, name, address }.
-// A new project starts with one new tab in it, which is selected, with the cursor in its
-// text box (see NewProjectDialog). A tab in a project works in the project's folder: its
-// chat starts claude there, as if claude were started from that folder. A tab in none
-// works where the app was started.
-// A fork works in its own worktree's copy of the folder it was forked from (folder),
-// whichever it's in. Deleting a project deletes its tabs, and its forks' worktrees, but
-// not its folder.
+// hostId the host its folder is on, when it isn't on the local machine. A host is a
+// machine that sessions can run on (see Host): { id, name, address }. A new project
+// starts with one new tab in it, which is selected, with the cursor in its text box (see
+// NewProjectDialog). A tab in a project works in the project's folder: its chat starts
+// claude there, as if claude were started from that folder. A tab in none works where the
+// app was started. A fork works in its own worktree's copy of the folder it was forked
+// from (folder), whichever it's in. Deleting a project deletes its tabs, and its forks'
+// worktrees, but not its folder.
 //
 // A tab takes its name from the latest message you send in it, until you rename it,
 // in the sidebar or with /rename in its chat; after that it keeps the name you gave it.
@@ -238,8 +237,8 @@ export class Sessions {
     return tab.folder ?? this.now.projects.find((project) => project.id === tab.projectId)?.path;
   };
 
-  // The host a tab's chat runs on, as its project is on it, or undefined for this
-  // computer.
+  // The host a tab's chat runs on, as its project is on it, or undefined for the local
+  // machine.
   readonly hostOf = (tab: Tab) => {
     const hostId = this.now.projects.find((project) => project.id === tab.projectId)?.hostId;
     return hostId === undefined ? undefined : this.now.hosts.find((host) => host.id === hostId);
@@ -383,9 +382,9 @@ export class Sessions {
     this.change({ tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
   };
 
-  // A project from the New project popup ({ name, path, hostId }), on this computer, or on
-  // the host numbered hostId, open, with one new tab in it, selected, as the user asked, so
-  // its chat is there to type into right away.
+  // A project from the New project popup ({ name, path, hostId }), on the local machine,
+  // or on the host numbered hostId, open, with one new tab in it, selected, as the user
+  // asked, so its chat is there to type into right away.
   readonly addProject = ({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>) => {
     const project: Project = { id: this.projectIdSource.newId(), name: Sessions.titleFrom(name), path, open: true };
     if (hostId !== undefined) project.hostId = hostId;
@@ -434,7 +433,7 @@ export class Sessions {
     this.change(this.deleteProjects([id]));
   };
 
-  // The host goes, with its projects, their tabs and their chats, from this computer;
+  // The host goes, with its projects, their tabs and their chats, from the app;
   // nothing on the host changes.
   readonly removeHost = (id: number) => {
     const ids = this.now.projects.filter((project) => project.hostId === id).map((project) => project.id);

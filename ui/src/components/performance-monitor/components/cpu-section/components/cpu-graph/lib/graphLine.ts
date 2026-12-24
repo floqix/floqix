@@ -9,7 +9,7 @@ export class GraphLine {
   static readonly HEIGHT = 56;
 
   // The top of the graph, in percent: the first of 10, 25, 50 and 100 that clears every
-  // value, so a quiet computer still draws a shape, which the label on the top line keeps
+  // value, so a quiet system still draws a shape, which the label on the top line keeps
   // from reading as a busy one.
   readonly ceiling: number;
   // Each reading's point, as x,y, and how far across the first of them is.

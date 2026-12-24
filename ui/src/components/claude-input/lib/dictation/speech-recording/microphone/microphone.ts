@@ -1,6 +1,6 @@
 import sampleSenderUrl from './sampleSender.worklet?worker&url';
 
-// The computer's microphone while it's on: the one the system uses by default. It hands
+// The microphone while it's on: the system's default one. It hands
 // what it hears to onSamples, 60 ms at a time, as samples from -1 to 1, and calls onLost if
 // it goes away, as when it's unplugged.
 export class Microphone {

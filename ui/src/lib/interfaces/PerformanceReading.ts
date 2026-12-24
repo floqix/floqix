@@ -8,12 +8,12 @@ import type { ChannelTraffic } from './ChannelTraffic.ts';
 // - processes: each of the app's processes; page is the ID of the page's own process.
 // - claude: each claude the app started, with everything still running under it, or null
 //   when that couldn't be measured: on the reading that first finds a claude running, and
-//   where the computer's processes couldn't be read.
+//   where the system's processes couldn't be read.
 // - main: the main process, which runs Node: how late its event loop ran (delay, null
 //   on the first reading, which starts measuring), and its memory in bytes (Node's
 //   heap used and set aside, and all it holds, rss).
 // - traffic: what has passed between the page and the main process (see ChannelTraffic).
-// - computer: how busy all its cores were since the last reading, in percent, or null on
+// - system: how busy all its cores were since the last reading, in percent, or null on
 //   the first; how many cores it has and their model; and its memory, all of it and
 //   what's free, in bytes.
 // - setup: how the app runs: Electron's, Chromium's and Node's versions; whether
@@ -30,7 +30,7 @@ export interface PerformanceReading {
   page: number;
   main: { delay: EventLoopDelay | null; heapUsed: number; heapTotal: number; rss: number };
   traffic: ChannelTraffic[];
-  computer: { cpu: number | null; cores: number; model: string; memory: number; freeMemory: number };
+  system: { cpu: number | null; cores: number; model: string; memory: number; freeMemory: number };
   setup: {
     versions: { electron: string; chrome: string; node: string };
     devServer: boolean;

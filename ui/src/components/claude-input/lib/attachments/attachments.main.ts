@@ -105,7 +105,7 @@ export class Attachments {
 
   // What a message to a session on a host says to claude: the prompt, with the images
   // attached to it (the copies' paths; see stage) inside it, ahead of the text, as
-  // messageContent puts them. claude there can't read a file on this computer, so the
+  // messageContent puts them. claude there can't read a file on the local machine, so the
   // images go without their paths, and a message with any other file, or with more images
   // than go inside one, is turned down, saying which files can't go.
   static async hostMessageContent(prompt: string, copies: string[]): Promise<MessageContent> {

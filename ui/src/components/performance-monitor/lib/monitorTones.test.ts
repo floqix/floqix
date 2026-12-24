@@ -36,7 +36,7 @@ function reading({ devServer = false, devTools = false, software = false, p99 = 
     page: 1,
     main: { delay: { mean: 1, p99, max: p99 }, heapUsed: 0, heapTotal: 0, rss: 0 },
     traffic: [],
-    computer: { cpu: 0, cores: 8, model: '', memory: 0, freeMemory: 0 },
+    system: { cpu: 0, cores: 8, model: '', memory: 0, freeMemory: 0 },
     setup: {
       versions: { electron: '', chrome: '', node: '' },
       devServer,

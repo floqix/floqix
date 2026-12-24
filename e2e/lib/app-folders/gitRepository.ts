@@ -21,7 +21,7 @@ export class GitRepository {
   }
 
   // Runs git with args in folder, signed as no one, so it needs nothing of git's settings
-  // on this computer, and gives what it printed, trimmed. It throws when git fails.
+  // on this machine, and gives what it printed, trimmed. It throws when git fails.
   private static git(folder: string, ...args: string[]) {
     const run = spawnSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', ...args], { cwd: folder, encoding: 'utf8' });
     if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);

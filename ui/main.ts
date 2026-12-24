@@ -96,14 +96,14 @@ if (REVIEW) app.setPath('userData', path.join(app.getPath('userData'), 'review')
 
 // --dev-server=<url> loads the page from Vite's dev server at url instead of from dist/,
 // as `npm run dev` does (see scripts/dev.ts), so changes to the page's code reach the
-// app as they're saved. Only a server on this computer is taken, as the page can ask
+// app as they're saved. Only a server on the local machine is taken, as the page can ask
 // the main process for anything preload.ts offers.
 function devServerPage() {
   const value = app.commandLine.getSwitchValue('dev-server');
   if (!value) return undefined;
   const page = URL.parse(value);
   if (page?.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(page.hostname)) {
-    console.error(`Not loading the page from ${value}: only a dev server on this computer is used.`);
+    console.error(`Not loading the page from ${value}: only a dev server on the local machine is used.`);
     return undefined;
   }
   if (REVIEW) page.searchParams.set('review', REVIEW);

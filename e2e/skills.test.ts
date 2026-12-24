@@ -14,7 +14,7 @@ import { Screenshots } from './lib/screenshots/screenshots.ts';
 const TIMEOUT = 300_000;
 
 // What shows a folder's full path, which holds the test's temporary folder, so it
-// changes from one run to the next, and would show this computer's: a skill's folder in
+// changes from one run to the next, and would show this machine's: a skill's folder in
 // its details, and the lines of Add skills and Remove that name a folder.
 const PATHS = { selector: 'p', name: /[\\/]/ };
 
@@ -44,7 +44,7 @@ async function skillsPage(t: TestContext) {
   const folders = AppFolders.make(t);
   const app = await folders.startApp({ args: [`--pick-folder=${library(folders)}`] });
   await app.click({ selector: 'button', name: 'Skills' });
-  await app.find('Skills you\'ve found on this computer, each a folder with a SKILL.md in it.');
+  await app.find('Skills you\'ve found on your local machine, each a folder with a SKILL.md in it.');
   return app;
 }
 

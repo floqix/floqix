@@ -118,8 +118,8 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
         title={`Remove ${host.name}?`}
         description={
           hasProjects
-            ? `This forgets ${host.name} on this computer, with its projects and their sessions here. Nothing on ${host.name} changes.`
-            : `This forgets ${host.name} on this computer. Nothing on ${host.name} changes.`
+            ? `This removes ${host.name} from Floqix, with its projects and their sessions. Nothing on ${host.name} changes.`
+            : `This removes ${host.name} from Floqix. Nothing on ${host.name} changes.`
         }
         confirmLabel="Remove"
         onConfirm={handleRemoveConfirm}

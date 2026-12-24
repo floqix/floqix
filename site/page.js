@@ -10,7 +10,7 @@
     const phone = /android|iphone|ipad|ipod/i.test(ua);
     const os = phone ? 'phone' : /mac/i.test(platform) ? 'mac' : /linux|x11/i.test(platform) ? 'linux' : 'win';
     if (os !== 'win') {
-      const label = { mac: 'Download for macOS', linux: 'Download for Linux', phone: 'Download for your computer' }[os];
+      const label = { mac: 'Download for macOS', linux: 'Download for Linux', phone: 'Download for desktop' }[os];
       get.querySelector('.get-label').textContent = label;
       get.querySelector('.logo-win').remove();
       get.removeAttribute('data-asset');

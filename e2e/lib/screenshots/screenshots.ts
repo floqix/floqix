@@ -14,7 +14,7 @@ export class Screenshots {
   private static readonly RESULTS = path.join(import.meta.dirname, '..', '..', 'results');
   // How far each of a pixel's channels may be from the kept screenshot's, out of 255,
   // with the pixel still counted as the same, for the slight differences in how the
-  // edges of text and shapes are smoothed from one computer to another.
+  // edges of text and shapes are smoothed from one machine to another.
   private static readonly TOLERANCE = 8;
   // How many pixels may be further off than that, with the screenshot still counted as
   // the same: Chromium smooths a few pixels on the rim of a round or shadowed shape a

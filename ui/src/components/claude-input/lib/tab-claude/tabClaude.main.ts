@@ -93,11 +93,11 @@
 //
 // A chat whose session is on a host works with a claude there (HostClaudeCli), through the
 // app's connection to the host (host), which runs as one here does, but for what needs
-// this computer's files: it starts without the app's plugin, the skills installed in the
-// session and the folders of the attached files, and isn't asked to link the files it
+// the local machine's files: it starts without the app's plugin, the skills installed in
+// the session and the folders of the attached files, and isn't asked to link the files it
 // names, which the chat can't open (see args); and isn't asked for the model it works
-// with, as the text box shows this computer's (see begin). When it says it isn't signed
-// in, the error says how to sign it in on the host (see HostSignIn).
+// with, as the text box shows the local machine's (see begin). When it says it isn't
+// signed in, the error says how to sign it in on the host (see HostSignIn).
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -404,13 +404,13 @@ export class TabClaude {
   }
 
   // Whether it can take the chat's next message, in the session wanted and the folder
-  // folder, on the host the connection host reaches or on this computer: it's still there,
-  // and works in that session and folder, there.
+  // folder, on the host the connection host reaches or on the local machine: it's still
+  // there, and works in that session and folder, there.
   takes(wanted: string | null, folder: string | undefined, host: HostConnection | undefined) {
     return !this.ending && folder === this.cwd && host === this.host && wanted !== null && wanted === this.session;
   }
 
-  // Whether it runs on a host, which can't read files on this computer.
+  // Whether it runs on a host, which can't read files on the local machine.
   onHost() {
     return this.host !== undefined;
   }
@@ -468,7 +468,7 @@ export class TabClaude {
   // Has claude, as it runs, load the skills installed in the chat's session again, from
   // their links, and gives it their folders (folders) to read, in place of those it had
   // (see SessionSkills in sessionSkills.main.ts). A claude on a host can't read them, as
-  // they're on this computer.
+  // they're on the local machine.
   reloadSkills(folders: string[]) {
     if (this.ending || this.host) return;
     for (const request of SessionSkills.requests(folders)) this.requests.send(request);
@@ -509,9 +509,9 @@ export class TabClaude {
   // server, whose tool Claude reports what it made with, such as a commit, for the chat's
   // side panel, allowed without asking you (see ArtifactServer in artifactServer.main.ts),
   // which the app answers through claude's own input and output, so a claude on a host has
-  // it too. claude on this computer also starts with the folders it may read without
-  // asking and the rest that depends on this computer's files (see localArgs), and one on
-  // a host without it (see hostArgs).
+  // it too. claude on the local machine also starts with the folders it may read without
+  // asking and the rest that depends on the local machine's files (see localArgs), and
+  // one on a host without it (see hostArgs).
   private args(permissionMode: PermissionMode, pick: ModelPick, sessionId: string | null, forkFrom: ForkPoint | null) {
     return [
       '-p',
@@ -529,14 +529,14 @@ export class TabClaude {
     ];
   }
 
-  // What claude on this computer starts with, besides what every claude does (see args):
-  // the folders it may read without asking, the folder of the files attached to messages,
-  // the chat's skills folder, which it loads the skills installed in the chat's session
-  // from, and the folders you've allowed for the session; the rules you've allowed; those
-  // skills' own folders to read (see SessionSkills in sessionSkills.main.ts); the app's own
-  // plugin, so every session has the skills that come with the app (see AppPlugin in
-  // src/lib/appPlugin.main.ts); and the ask to write each file or folder it names as a
-  // link the chat opens (see FileLinks.PROMPT).
+  // What claude on the local machine starts with, besides what every claude does (see
+  // args): the folders it may read without asking, the folder of the files attached to
+  // messages, the chat's skills folder, which it loads the skills installed in the chat's
+  // session from, and the folders you've allowed for the session; the rules you've
+  // allowed; those skills' own folders to read (see SessionSkills in
+  // sessionSkills.main.ts); the app's own plugin, so every session has the skills that
+  // come with the app (see AppPlugin in src/lib/appPlugin.main.ts); and the ask to write
+  // each file or folder it names as a link the chat opens (see FileLinks.PROMPT).
   private localArgs() {
     const skills = SessionSkills.prepare(TabClaude.skillsFolderOf(this.tabId));
     return [
@@ -550,7 +550,7 @@ export class TabClaude {
 
   // What claude on a host starts with, besides what every claude does (see args): the
   // folders and rules you've allowed for the session, which claude there asked for. What
-  // the rest of localArgs gives is on this computer, where claude can't reach it.
+  // the rest of localArgs gives is on the local machine, where claude can't reach it.
   private hostArgs() {
     const folders = this.tabGrants.grantedFolders();
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];

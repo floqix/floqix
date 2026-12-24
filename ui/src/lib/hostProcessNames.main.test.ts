@@ -35,7 +35,7 @@ test("the host server takes each new name (see Protocol.PROCESS_NAME)", () => {
   assert.equal(Protocol.PROCESS_NAME.test(name), true);
 });
 
-test("tells its own processes from another copy of the app's, as on another computer", () => {
+test("tells its own processes from another copy of the app's, as on another machine", () => {
   // Given
   const own = new HostProcessNames('0123abcd');
   const others = new HostProcessNames('fedcba98');

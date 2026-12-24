@@ -72,7 +72,7 @@ export class App {
   // is of, such as a tooltip. What mask points at is painted over, in every screenshot
   // taken while waiting too, such as a figure that changes from one run to the next.
   // withoutScrollbars leaves the scrollbars out, where how long one is depends on what
-  // differs from one computer to the next, such as a path below what shows.
+  // differs from one machine to the next, such as a path below what shows.
   async screenshot({ mask = [], pointing = false, withoutScrollbars = false }: { mask?: Target[]; pointing?: boolean; withoutScrollbars?: boolean } = {}) {
     if (!pointing) await this.moveMouseAway();
     return this.waitFor('the page to stop changing', 500, this.screenshots.stillScreenshot(mask, withoutScrollbars));

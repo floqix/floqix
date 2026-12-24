@@ -1,5 +1,5 @@
 # The container's own SSH server, through which the app reaches the host server from
-# another computer (see CLAUDE.md, beside this file). The host server runs it, as claude,
+# another machine (see CLAUDE.md, beside this file). The host server runs it, as claude,
 # so it can sign in no one else, on port 2222, which `host-server setup` publishes on the
 # host, once an app's key is let in. Its key and the app keys it lets in are in
 # /var/lib/host-server/ssh, in the floqix-server volume, so they stay when the container
@@ -34,7 +34,7 @@ PermitUserEnvironment no
 PermitUserRC no
 
 # The internet's robots try every server they find, so a connection that hasn't signed in
-# goes after 30 seconds, and one whose app has gone without a word, as when its computer
+# goes after 30 seconds, and one whose app has gone without a word, as when its machine
 # sleeps, after two minutes without an answer.
 LoginGraceTime 30
 ClientAliveInterval 30
