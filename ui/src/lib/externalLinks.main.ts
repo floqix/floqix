@@ -25,10 +25,11 @@ export class ExternalLinks {
 
   // Opens a web or mail link, such as one in Claude's reply, in the default browser or
   // mail app. Other kinds of link are ignored rather than handed to the system. A link to
-  // a file or folder in a reply never comes here: ReplyMarkdown.main.ts opens it.
-  private static open(url: string) {
+  // a file or folder in a reply never comes here: ReplyMarkdown.main.ts opens it. logged is
+  // what a hidden app logs of it, for one that holds what a log shouldn't.
+  static open(url: string, logged = url) {
     if (!/^(https?|mailto):/i.test(url)) return;
-    if (ExternalLinks.HIDDEN) console.log(`Hidden, so not opening ${url}`);
+    if (ExternalLinks.HIDDEN) console.log(`Hidden, so not opening ${logged}`);
     else shell.openExternal(url);
   }
 }

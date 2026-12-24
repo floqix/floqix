@@ -2,7 +2,7 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ClaudeCli } from './claudeCli.main.ts';
+import { ClaudeCli } from '../../../lib/claudeCli.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';
 

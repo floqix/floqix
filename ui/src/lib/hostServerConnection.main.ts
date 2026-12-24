@@ -20,8 +20,8 @@ import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
 // (see Docker.connect and Ssh.connect), started, whose input and output are the
-// connection's and whose errors say what went wrong, or a stand-in for them (see
-// PretendHostServer). The connection ends as its output does, and kill ends it.
+// connection's and whose errors say what went wrong, or a mock of them (see
+// MockHostServer). The connection ends as its output does, and kill ends it.
 export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout' | 'stderr' | 'kill'>;
 
 export class HostServerConnection {

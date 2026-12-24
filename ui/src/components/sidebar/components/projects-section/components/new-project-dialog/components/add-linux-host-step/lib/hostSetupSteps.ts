@@ -1,13 +1,9 @@
+import type { SetupStepState } from '../../../lib/setupStepStyles.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
 // The steps of setting up a Linux host, in the order they run.
 export type SetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'signin' | 'service';
-
-// Where a step has got to: not started; under way; done, or found already there, which
-// needed nothing done; waiting on the user; done, with something the user should know;
-// or stopped on a problem.
-export type SetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'warning' | 'failed';
 
 // The three chapters a setup is told in (see HostSetupChapters).
 export type SetupChapterId = 'connect' | 'install' | 'finish';

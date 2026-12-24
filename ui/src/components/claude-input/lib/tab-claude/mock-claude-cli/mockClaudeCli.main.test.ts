@@ -459,6 +459,27 @@ test('given turns, it answers each message with the next, and every message afte
   assert.deepEqual(replies(cli.printed), ['One', 'Two', 'Two']);
 });
 
+test("while Claude isn't signed in, each message is told so, and once it is, the next gets the first turn", (t) => {
+  // Given
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let signedIn = false;
+  const cli = new RecordingMockClaudeCli([], { turns: [saying('One', 2000), saying('Two', 2000)], outputs: {} }, () => signedIn);
+  cli.write(messageLine(FIRST, 'First'));
+  t.mock.timers.tick(2000);
+
+  // When
+  signedIn = true;
+  cli.write(messageLine(SECOND, 'Second'));
+  t.mock.timers.tick(2000);
+
+  // Then
+  const results = cli.printed.filter((line) => line.type === 'result').map(({ is_error, result }) => ({ is_error, result }));
+  assert.deepEqual(results, [
+    { is_error: true, result: 'Not logged in · Please run /login' },
+    { is_error: false, result: 'One' },
+  ]);
+});
+
 // A turn that answers at 2000, then has the mock exit with code 1 at 3000, as claude
 // does when it fails, before a reply at 4000 that never comes.
 const FAILING: MockMessage[] = [

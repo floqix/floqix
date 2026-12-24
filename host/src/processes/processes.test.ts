@@ -123,6 +123,20 @@ function restartedIn(dataDir: string) {
   return new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
 }
 
+// What claude has in its environment for a browser and for its process's name, when it's
+// started as the process 'signing-in', whose links the app opens, or doesn't (links), and
+// its browser is the program at /the/browser.
+async function browserOf(t: TestContext, { links }: { links: boolean }) {
+  const { processes } = mockClaudeProcesses(t, { browser: '/the/browser' });
+  const listener = new RecordingListener();
+  processes.start('signing-in', [], Testing.tempFolder(), listener, { links });
+  processes.write('signing-in', 1, 'env BROWSER\nenv HOST_SERVER_PROCESS\n');
+  processes.end('signing-in', 2);
+  await listener.until(Testing.ended);
+  // After the line that says how it was started, and before its bye (see mockClaude.ts).
+  return Testing.printed(listener.events).slice(1, -1);
+}
+
 // The process 'done', followed by listener, which the app has tried to forget while it
 // runs, which is turned down (see "won’t forget a process that runs"), and then has
 // ended the input of.
@@ -233,6 +247,59 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
 
   // Then
   assert.equal(started.nodeOptions, null);
+});
+
+test('gives claude a browser when the app opens its links, with its process’s name for it', async (t) => {
+  // Given
+  const links = true;
+
+  // When
+  const given = await browserOf(t, { links });
+
+  // Then
+  assert.deepEqual(given, [{ env: '/the/browser' }, { env: 'signing-in' }]);
+});
+
+test('gives claude no browser when the app doesn’t open its links', async (t) => {
+  // Given
+  // The machine the tests run on may name a browser of its own.
+  const before = process.env.BROWSER;
+  delete process.env.BROWSER;
+  t.after(() => {
+    if (before !== undefined) process.env.BROWSER = before;
+  });
+
+  // When
+  const given = await browserOf(t, { links: false });
+
+  // Then
+  assert.deepEqual(given, [{ env: null }, { env: null }]);
+});
+
+test('says as it starts a process that the app opens its links', (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+
+  // When
+  const started = processes.start('signing-in', [], Testing.tempFolder(), new RecordingListener(), { links: true });
+
+  // Then
+  assert.deepEqual(started, { seq: 0, input: 0, running: true, links: true });
+});
+
+test('refuses a page opened by a process that has ended', async (t) => {
+  // Given
+  const { processes } = mockClaudeProcesses(t);
+  const listener = new RecordingListener();
+  processes.start('signing-in', [], Testing.tempFolder(), listener, { links: true });
+  processes.end('signing-in', 1);
+  await listener.until(Testing.ended);
+
+  // When
+  const open = () => processes.openLink('signing-in', 'https://example.com/sign-in');
+
+  // Then
+  assert.throws(open, new Refusal('signing-in has ended.'));
 });
 
 test('sends a listener that has detached no more events', async (t) => {

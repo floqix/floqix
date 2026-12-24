@@ -1,15 +1,20 @@
 import type { Empty, Signal } from '../protocol.ts';
+import type { PageAnswer } from './PageAnswer.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
+import type { StartedProcess } from './StartedProcess.ts';
 
 // Each request, by its method: what it takes (params) and what it answers (result).
 export interface Requests {
   // Says which protocol the app speaks (see Protocol.VERSION). It comes before any
   // other request.
   hello: { params: { protocol: number }; result: { protocol: number } };
-  // Starts claude with args in the folder cwd, as a new process with the given name. The
-  // connection gets its events from the first on, as if it had attached.
-  start: { params: { process: string; args: string[]; cwd: string }; result: ProcessState };
+  // Starts claude with args in the folder cwd, or without one, in the home folder of the
+  // user the server runs as, as a new process with the given name. The connection gets its
+  // events from the first on, as if it had attached. With links, each page that claude
+  // opens in a browser comes as an event, for the app to open on the local machine, as the
+  // container has no browser.
+  start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
   // Sends the connection the process's events after the one numbered after: those it
   // has had at once, just after the answer, and then each as it comes.
   attach: { params: { process: string; after: number }; result: ProcessState };
@@ -23,12 +28,19 @@ export interface Requests {
   end: { params: { process: string; input: number }; result: Empty };
   // Sends the process a signal, SIGTERM unless another is given.
   kill: { params: { process: string; signal?: Signal }; result: Empty };
+  // Takes a page (url) that the process opens in a browser, for the app to open, as an
+  // event of the process. host-server open-link sends it, which claude runs as its browser.
+  openLink: { params: { process: string; url: string }; result: Empty };
+  // Goes to url for the browser on the local machine, which a page that the process opened
+  // sent back there: an address at localhost in the container, where the process waits (see
+  // BrowserLinks). Answers with what the process answered, once it has.
+  visit: { params: { process: string; url: string }; result: PageAnswer };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.
   forget: { params: { process: string }; result: Empty };
-  // Proves that this host knows the one-time code the app's snippet gave it for the app's
-  // key (key, as the snippet has it), for the app's nonce, with a proof tied to the SSH
+  // Proves that this host knows the one-time code the app's command gave it for the app's
+  // key (key, as the command has it), for the app's nonce, with a proof tied to the SSH
   // server's key (see Pairing), and spends the code.
   pair: { params: { key: string; nonce: string }; result: { proof: string } };
 }

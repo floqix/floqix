@@ -17,8 +17,8 @@ const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'loc
 const OWN = new HostProcessNames('0123abcd');
 const OTHERS = new HostProcessNames('fedcba98');
 
-// A process the app runs on the host, which starts the mock claude there the first
-// time the app connects, in folder.
+// A process the app runs on the host, which starts the mock claude there the first time the
+// app connects, in folder.
 class StartingProcess implements HostProcess {
   readonly name = OWN.newName('tab1');
   private readonly folder: string;

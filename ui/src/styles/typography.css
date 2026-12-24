@@ -138,11 +138,10 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
      "In development" under Add a container or host while it's greyed out),
-     HostKindList.tsx (each thing a kind of host means), and in its Add a container,
-     add-host-step/components/new-host-steps/NewHostSteps.tsx (each step's
-     number, semibold, with tabular-nums) and
-     add-host-step/components/new-host-steps/components/SetupSnippet.tsx (the shell's
-     name over the snippet), and in the side
+     ChoiceTile.tsx (each thing a kind of host means), and in its Add a container, in
+     add-host-step/components/: NumberedStep.tsx (each step's number, semibold, with
+     tabular-nums) and remote-setup-steps/components/AddressFields.tsx (what the app
+     found at the address), and in the side
      panel's list of what Claude made, in
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/:
      commit-row/CommitRow.tsx (a commit's hash, in font-mono, and when Claude made it,
@@ -175,8 +174,8 @@
      (what each permission mode does, under its name), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
      (why a commit's menu can't open it on GitHub yet, under the rows it greys out), and
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/HostKindList.tsx
-     (what each kind of host is, under its name). */
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/ChoiceTile.tsx
+     (what each kind of host is, and each place a container can run, under its name). */
   --text-caption-snug: 11px;
   --text-caption-snug--line-height: 1.42;
 
@@ -314,9 +313,12 @@
      for, and why it starts unchecked), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
-     reach it) and, in its Add a container,
-     add-host-step/components/new-host-steps/components/SystemPicker.tsx (what each
-     system needs, under its name), and
+     reach it) and, in its Add a container, in add-host-step/components/: StepLine.tsx
+     (what came of a step, after its line, with tabular-nums) and
+     remote-setup-steps/components/CommandBox.tsx (the systems the command is for,
+     font-medium, and what that system needs first), and
+     src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
+     Claude in on a container, in font-mono), and
      src/components/update-banner/components/WhatsNewDialog.tsx ("What's new",
      over what a newer version of the app changed), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/ArtifactList.tsx (what Claude made in a chat, counted, under the side
@@ -359,12 +361,14 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the hint or the problem under a field) and, in its Add a container, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     HostAddressField.tsx and AddressPortFields.tsx (the hint or the problem under
-     the address, or under New container's address and port),
-     new-host-steps/NewHostSteps.tsx (what to do once the snippet has run, and
-     what's wrong with the system picked) and
-     new-host-steps/components/SetupSnippet.tsx (the snippet that sets up a new
-     host, in font-mono, as a code block in a reply) and
+     TryAgain.tsx and local-setup-steps/LocalSetupSteps.tsx (what to do about what keeps
+     it from going on) and, in remote-setup-steps/components/, AddressFields.tsx (the
+     problem under the address and port), WaitingLine.tsx (what the app waits for) and
+     CommandBox.tsx (the command to run there, in font-mono, as a code block in a reply),
+     and src/components/claude-sign-in-panel/ClaudeSignInPanel.tsx and its
+     components/BusyLine.tsx (where signing Claude in on a container has got to),
+     src/components/claude-input/components/message-list/components/SignedInLine.tsx
+     (the account Claude was just signed in as, under your message) and
      src/pages/ReviewPage.tsx
      (each option's for and against) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
@@ -429,15 +433,12 @@
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
      (the labels over its fields, semibold) and, beside it,
      components/MachineList.tsx (the name of each place a project's sessions can run,
-     medium) and components/HostKindList.tsx (the name of each kind of host, medium),
-     and in its Add a container, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/:
-     AddHostStep.tsx (its tabs, medium), components/HostAddressField.tsx (the label over
-     the address, semibold), components/AddressPortFields.tsx (the labels over New
-     container's address and port, semibold), components/new-host-steps/NewHostSteps.tsx
-     (each step's title, semibold) and
-     components/new-host-steps/components/SetupSnippet.tsx (where to paste the
-     snippet, and what it does),
+     medium) and components/ChoiceTile.tsx (the name of each kind of host, and of each
+     place a container can run, medium), and in its Add a container, in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
+     NumberedStep.tsx (each step's title, semibold), StepLine.tsx (each thing the app does
+     in a step) and remote-setup-steps/components/AddressFields.tsx (the labels over the
+     address and port, semibold),
      src/components/claude-input/components/agent-map/AgentMap.tsx
      (a row's name, medium, or the conversation's, semibold),
      src/components/claude-input/components/agent-map/components/AgentCard.tsx
@@ -517,10 +518,9 @@
      src/components/common/dialog/Dialog.tsx
      (a dialog's buttons, such as Cancel and Delete),
      src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx
-     (what you type in its fields), and in its Add a container, in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
-     HostAddressField.tsx and AddressPortFields.tsx (what you type in them) and
-     new-host-steps/components/SystemPicker.tsx (a system's name, medium),
+     (what you type in its fields), and in its Add a container,
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/AddressFields.tsx
+     (what you type in them),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
      (the "Thinking" label and its timer),
      src/components/claude-input/components/message-list/components/WorkedFor.tsx
@@ -605,7 +605,9 @@
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (your message on a turn's card, in font-medium), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx
-     (the heading of a chapter of a host's setup). */
+     (the heading of a chapter of a host's setup), and
+     src/components/claude-input/components/message-list/components/SignInCard.tsx
+     (the title of the card that signs Claude in on a chat's container). */
   --text-title: 14px;
   --text-title--line-height: 1.42;
   --text-title--font-weight: 600;

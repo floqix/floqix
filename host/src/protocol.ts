@@ -3,13 +3,14 @@
 // `host-server connect`, which the container's SSH server runs for the app's key, or
 // `docker exec -i floqix host-server connect` on the local machine.
 //
-// The app sends requests, { id, method, params }, and the server answers each, in the
-// order they came, with { id, result } or { id, error: { message } }. What a process
-// does comes as events, { method: 'event', params }, each numbered (seq), from 1 for each
-// process. The server keeps every event on disk, so after a reconnect the app can ask for
-// the ones it missed (see attach in Requests). What the app writes to a process is
-// numbered too (input), so after a reconnect it can send again whatever it isn't sure
-// arrived, and the server writes each just once.
+// The app sends requests, { id, method, params }, and the server answers each with
+// { id, result } or { id, error: { message } }, in the order they came, but for visit,
+// whose answer waits for a process's own. What a process does comes as events,
+// { method: 'event', params }, each numbered (seq), from 1 for each process. The server
+// keeps every event on disk, so after a reconnect the app can ask for the ones it missed
+// (see attach in Requests). What the app writes to a process is numbered too (input), so
+// after a reconnect it can send again whatever it isn't sure arrived, and the server writes
+// each just once.
 import type { Exit } from './interfaces/Exit.ts';
 import type { Requests } from './interfaces/Requests.ts';
 
@@ -26,10 +27,12 @@ export type Response =
 
 // What a process did: wrote to its output (stdout) or to its errors (stderr); couldn't
 // start, or couldn't be sent a signal (error, with Node's code for it, such as ENOENT
-// when claude isn't installed); or ended (exit), which is always its last event.
+// when claude isn't installed); opened a page in a browser, which the app asked to do for
+// it (link, see start in Requests); or ended (exit), which is always its last event.
 export type ProcessEventBody =
   | { type: 'stdout' | 'stderr'; data: string }
   | { type: 'error'; message: string; code?: string }
+  | { type: 'link'; url: string }
   | ({ type: 'exit' } & Exit);
 
 export type ProcessEvent = { process: string; seq: number } & ProcessEventBody;

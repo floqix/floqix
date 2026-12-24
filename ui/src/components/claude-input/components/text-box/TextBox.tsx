@@ -121,6 +121,10 @@ const DICTATION_HINTS = {
 // Allowing one for the session can switch the box's permission mode, such as to Accept
 // Edits for every edit, for the chat's later messages; unlike a pick, it isn't saved for
 // the next chat.
+//
+// While the conversation ends in the card that signs Claude in on the chat's host
+// (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
+// card has gone, unless something else took the focus.
 interface TextBoxProps {
   tabId: number;
   folder: string | undefined;
@@ -133,6 +137,7 @@ interface TextBoxProps {
   queue: QueuedMessage[];
   editing: QueuedMessage | null;
   permissions: PermissionRequest[];
+  signingIn: boolean;
   dictation: Dictation;
   context: ContextReading | undefined;
   agents: SubagentSummary | undefined;
@@ -164,6 +169,7 @@ export function TextBox({
   queue,
   editing,
   permissions,
+  signingIn,
   dictation,
   context,
   agents,
@@ -186,7 +192,7 @@ export function TextBox({
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it (see
   // PermissionCardFocus).
-  PermissionCardFocus.useReturnToBox(asking, textareaRef);
+  PermissionCardFocus.useReturnToBox(asking || signingIn, textareaRef);
   // What's in the box, as its chat last kept it, and the text and files of a queued
   // message while you edit it (see TextBoxContents). An edit beginning or ending puts
   // the cursor in the box.

@@ -95,11 +95,12 @@ export type { ModelOptions } from './interfaces/ModelOptions.ts';
 export type { ModelPick } from './interfaces/ModelPick.ts';
 
 // What claude answered: its reply, what went wrong (error), or that you stopped it before
-// it answered (stopped), with the rest it said.
+// it answered (stopped), with the rest it said. An error with signIn says that Claude isn't
+// signed in on the chat's host, for the chat to sign it in there (see SignInCard).
 export type AnswerContent = AnswerDetails &
   (
     | { reply: string; error?: undefined; stopped?: undefined }
-    | { error: string; reply?: undefined; stopped?: undefined }
+    | { error: string; signIn?: true; reply?: undefined; stopped?: undefined }
     | { stopped: true; reply?: undefined; error?: undefined }
   );
 
@@ -249,21 +250,84 @@ export type RollbackPreview = { files: string[]; unavailable?: undefined } | { u
 // dialog.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
-// What kept a step of Add a host's check from reaching a host (see hostCheck.main.ts):
-// what went wrong, in a sentence, and what to do about it, in another.
-export type HostCheckProblem = { what: string; fix: string };
+// What keeps Add a container from going on (see ContainerProblems in
+// containerProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
+// another.
+export type HostProblem = { what: string; fix: string };
 
-// A new host for Add a host to pair with (see hostPairing.main.ts): the address and port
-// the app reaches its container's SSH server at, as they were given, and the one-time
-// code its snippet piped the host.
+// The container on a remote host that Add a container waits for (see RemoteSetup in
+// remoteSetup.main.ts): the address and port the app reaches its SSH server at, as they
+// were given, and the one-time code that the command to run there pipes it.
 export type PairingRequest = { address: string; port: number; code: string };
+
+// Where getting the container running on the local machine has got to (see LocalSetup in
+// localSetup.main.ts):
+// - 'docker': the app is looking for Docker, and goes on while it isn't there, with why it
+//   isn't (problem), once it has looked.
+// - 'download': Docker is downloading the container's image: how much of it has come
+//   (received), and how big it is (size), once Docker has said, in bytes.
+// - 'unpack': all of the image has come, and Docker is unpacking it.
+// - 'start': the container is starting.
+// - 'connected': it's running and has answered the app, which reaches it by the line reach
+//   (see HostLine).
+// - 'failed': something keeps it from going on (problem) at a step (at).
+// From 'unpack' on, size is how big the image it downloaded is, and left out when it
+// downloaded none, as when the container was there already.
+export type LocalSetupState =
+  | { step: 'docker'; problem?: HostProblem }
+  | { step: 'download'; received: number; size?: number }
+  | { step: 'unpack'; size?: number }
+  | { step: 'start'; size?: number }
+  | { step: 'connected'; reach: string; size?: number }
+  | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
+
+// Where waiting for the container on a remote host has got to (see RemoteSetup in
+// remoteSetup.main.ts):
+// - 'look': the app is looking for it at the address and port, with what it found there
+//   last (found): nothing yet, as it's still looking ('looking'); no answer ('no-answer');
+//   that the hostname doesn't resolve ('unresolved'); the host, with nothing listening on
+//   the port ('port-closed'); something on the port that hasn't authorized the app's key, as
+//   nothing has until the command has run there ('unauthorized'); or the container, whose
+//   code from the command has expired, so the command has to run again ('code-expired').
+// - 'pair': something accepts connections there, and the app is checking that it's the
+//   container the command started.
+// - 'connected': it is, and the app reaches it by the line reach (see HostLine).
+// - 'failed': something keeps the app from ever connecting (problem).
+export type RemoteSetupState =
+  | { step: 'look'; found: 'looking' | 'no-answer' | 'unresolved' | 'port-closed' | 'unauthorized' | 'code-expired' }
+  | { step: 'pair' }
+  | { step: 'connected'; reach: string }
+  | { step: 'failed'; problem: HostProblem };
 
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
 
-// The app's own SSH public key, for the snippets that let it in to a host (see
+// Where signing Claude in on a host has got to (see ClaudeSignIn in claudeSignIn.main.ts):
+// - 'checking': claude there is being asked whether it's signed in.
+// - 'signed-out': it isn't, with why the last try to sign it in came to nothing (problem).
+// - 'opening': claude's sign-in is starting there, and its page is about to open.
+// - 'browser': its page is open in your browser, which comes back to the app by itself.
+// - 'code': its page is open in your browser, and shows a code for you to give the app,
+//   with what claude says is wrong with the last one you gave (problem).
+// - 'finishing': the browser has come back, or claude has the code, and it's signing in.
+// - 'signed-in': it's signed in, with the account's email address, when claude names one
+//   (account), which it doesn't for a token or an API key.
+export type SignInState =
+  | { step: 'checking' }
+  | { step: 'signed-out'; problem?: string }
+  | { step: 'opening' }
+  | { step: 'browser' }
+  | { step: 'code'; problem?: string }
+  | { step: 'finishing' }
+  | { step: 'signed-in'; account?: string };
+
+// How you sign Claude in on a host: on a page that sends your browser back to the app
+// (browser), or one that shows a code you give the app (code).
+export type SignInWay = 'browser' | 'code';
+
+// The app's own SSH public key, for what you run on a host to authorize it there (see
 // appKey.main.ts), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
 

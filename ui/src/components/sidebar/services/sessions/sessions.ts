@@ -81,6 +81,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task } from '@/lib/bridge';
+import { HostLine } from '@/lib/hostLine';
 import { IdSource } from '@/lib/idSource';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
@@ -398,9 +399,18 @@ export class Sessions {
   };
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
-  // from its Add a host ({ name, address, linux }), given back with its ID, for New
-  // project to pick it.
+  // from its Add a host ({ name, address, linux }), given back with its ID, for New project
+  // to pick it. A container the app has already, such as the local machine's when Add a
+  // container starts it again, stays the one it was, with its projects, and takes the line
+  // that reaches it now.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+    const { hosts } = this.now;
+    const known = hosts.find((each) => each.reach !== undefined && reach !== undefined && HostLine.reachSame(each.reach, reach));
+    if (known) {
+      const host = { ...known, reach };
+      this.change({ hosts: hosts.map((each) => (each === known ? host : each)) });
+      return host;
+    }
     const host: Host = {
       id: this.hostIdSource.newId(),
       name: Sessions.titleFrom(name),
@@ -408,7 +418,7 @@ export class Sessions {
       ...(reach && { reach }),
       ...(linux && { linux: { user: linux.user, port: linux.port } }),
     };
-    this.change({ hosts: [...this.now.hosts, host] });
+    this.change({ hosts: [...hosts, host] });
     return host;
   };
 

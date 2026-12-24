@@ -128,7 +128,8 @@
   --color-background: oklch(0.985 0 0);
 
   /* White, raised on the canvas: the text box, the queued messages over it, the
-     well that says why a turn failed, a design review's cards, and the
+     cards in the conversation that wait on you, with Claude's questions or to sign
+     it in, the well that says why a turn failed, a design review's cards, and the
      jump-to-latest button while pointed at. */
   --color-card: oklch(1 0 0);
 
@@ -138,7 +139,7 @@
 
   /* A quiet grey fill: your message bubble, the jump-to-latest button, a turn's
      preview card, a dialog's grey button, such as Cancel, a permission prompt's
-     Deny, and the track behind Add a container's tabs, in New project. */
+     Deny, and the track behind a page's tabs, such as the Performance page's. */
   --color-secondary: oklch(0.955 0 0);
 
   /* The same grey, for sub-surfaces: what the bands of a reply's tables and code
@@ -155,9 +156,10 @@
   /* A text field's fill in a dialog, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/HostAddressField.tsx
-     (Existing container's address) and AddressPortFields.tsx, beside it (New
-     container's address and port),
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/AddressFields.tsx
+     (Add a container's address and port),
+     src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
+     Claude in on a container),
      src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
      search), src/components/common/Checkbox.tsx and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/ConnectionFields.tsx
@@ -174,11 +176,11 @@
      OtherRow.tsx. */
   --color-key-hint: color-mix(in oklch, var(--color-foreground) 10%, transparent);
 
-  /* The band across the top of a table or a code block in a reply, and of the
-     snippet that sets up a new host, and of a command Add a host has you run on a
+  /* The band across the top of a table or a code block in a reply, and of the command
+     Add a container has you run on a remote host, and of one Add a host has you run on a
      Linux host.
      In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/new-host-steps/components/SetupSnippet.tsx
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/CommandBox.tsx
      and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/HostCommand.tsx. */
   --color-block-header: color-mix(in oklab, var(--color-muted) 40%, transparent);
 
@@ -288,7 +290,7 @@
   /* A thin scrollbar's thumb, 26% of near-black: the text box, the queued messages,
      a design review, the Performance page, the Skills page, a side panel, the agent
      map and its cards, a confirmation's body and the list of files a rollback puts
-     back, and what a tab of New project's Add a container holds, and its snippet. */
+     back, and the steps of New project's Add a container and Add a host. */
   --color-scrollbar: color-mix(in oklch, var(--color-foreground) 26%, transparent);
 
   /* The line a resize handle draws while you point at it, on the edge of the sidebar, a
@@ -310,8 +312,9 @@
   --color-working: #2563eb;
 
   /* The green of what's done: the check on a tab with an answer, the check after
-     copying, lines a change added, and the icon of an open pull request in a chat's
-     side panel, as GitHub colours one. */
+     copying, the checks of a container's or a host's setup and of Claude being signed
+     in, lines a change added, and the icon of an open pull request in a chat's side
+     panel, as GitHub colours one. */
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
@@ -326,11 +329,11 @@
      before the limit, and the warning beside the highest effort level. */
   --color-caution: #d97706;
 
-  /* The heading of the usage-limit indicator's tooltip, the amber or, once the limit
-     is reached, the red, with 20% of near-black; and the line of a step of a host's setup
-     that ended with a warning, or failed.
+  /* The heading of the usage-limit indicator's tooltip, the amber or, once the limit is
+     reached, the red, with 20% of near-black; and the line of a step of a container's or
+     a host's setup that ended with a warning, or failed.
      In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
-     and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/components/SetupStepRow.tsx. */
+     and src/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles.ts. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
 
@@ -363,12 +366,12 @@
   /* The question mark in a circle on a tab whose agent needs your input, such as to
      allow an edit: the amber with 20% of near-black, as the user picked in a design
      review, which holds 4.1:1 on the sidebar and 3.6:1 on a selected row, where the
-     amber itself holds 2.9:1. Also the hand on a step of a host's setup that waits on
-     you, with its words, and its chapter's Needs you.
+     amber itself holds 2.9:1. Also the hand on a step of setting a container or a host
+     up that waits on you, with its words, and its chapter's Needs you.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
-     and in src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/:
-     SetupChapters.tsx, components/SetupStepRow.tsx and
-     components/StepStatusIcon.tsx. */
+     and in src/components/sidebar/components/projects-section/components/new-project-dialog/:
+     components/StepStatusIcon.tsx, lib/setupStepStyles.ts and
+     components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx. */
   --color-needs-input: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
 
   /* The dot of a tab with nothing new, the grey at 60%, of a subagent that finished or
@@ -469,9 +472,10 @@
      buttons (see button below). */
   --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
 
-  /* A 1px line of 6% near-black under a small raised button: jump-to-latest, and the
-     open tab in New project's Add a container. And under the banner that says a newer version
-     of the app is out (UpdateBanner.tsx), and a switch's knob (Switch.tsx). */
+  /* A 1px line of 6% near-black under a small raised button: jump-to-latest, the open
+     tab of a page, such as the Performance page's, and the system picked for the command
+     Add a container has you run. And under the banner that says a newer version of the
+     app is out (UpdateBanner.tsx), and a switch's knob (Switch.tsx). */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }
 
