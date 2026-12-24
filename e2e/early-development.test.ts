@@ -1,9 +1,10 @@
 // Early development: the banner that says Floqix is in early development, which an
 // installed copy shows the first time it starts, and a copy run from source only when
 // started with --early-development-banner, with Report a problem, which opens a new issue
-// on GitHub with the app's version and system filled in, and its ✕, which hides it for
-// good; and Settings' Updates tab, which says so too, with a Report a problem of its own
-// (see ui/src/components/early-development-banner/ and ui/src/components/settings-page/).
+// on GitHub with the app's version and operating system filled in, and its ✕, which hides
+// it for good; and Settings' Updates tab, which says so too, with a Report a problem of
+// its own (see ui/src/components/early-development-banner/ and
+// ui/src/components/settings-page/).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -35,7 +36,7 @@ test('a banner says Floqix is in early development the first time the app starts
   Screenshots.check({ 'early-development-banner': await app.screenshot() });
 });
 
-test("the banner's Report a problem opens a new issue on GitHub, with the version and system filled in", { timeout: TIMEOUT }, async (t) => {
+test("the banner's Report a problem opens a new issue on GitHub, with the version and operating system filled in", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ args: SHOW_BANNER });
   await app.find(BANNER_TEXT);
@@ -63,7 +64,7 @@ test("the banner's ✕ hides it for good, even when the app starts again", { tim
   Screenshots.check({ 'early-development-dismissed': await app.screenshot() });
 });
 
-test("Settings' Report a problem opens a new issue on GitHub, with the version and system filled in", { timeout: TIMEOUT }, async (t) => {
+test("Settings' Report a problem opens a new issue on GitHub, with the version and operating system filled in", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
   await app.click({ selector: 'button', name: 'Settings' });

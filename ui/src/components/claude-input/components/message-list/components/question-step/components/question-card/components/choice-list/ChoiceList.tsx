@@ -5,7 +5,7 @@ import { ChoiceRow } from './components/ChoiceRow';
 import { OtherRow } from './components/OtherRow';
 import { OptionPreview } from './lib/optionPreview';
 
-// The options of the question numbered question, in sheet (see AnswerSheet), as a list
+// The options of the question at index question in sheet (see AnswerSheet), as a list
 // to pick from: a row for each (ChoiceRow), then Other (OtherRow). The arrow keys move
 // between a question's radio buttons, as in any group of them. Each row shows the number
 // key that picks it, which the card listens for. When the options come with previews,

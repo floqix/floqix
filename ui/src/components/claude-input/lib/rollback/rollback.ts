@@ -6,7 +6,7 @@ import { ExchangeTracker } from './exchangeTracker.ts';
 
 export class Rollback {
   // Where each answer in the conversation (messages) can be rolled back to (see
-  // RollbackPoint), by the answer's place in it: a reply, or a turn you stopped, after a
+  // RollbackPoint), by the answer's index in it: a reply, or a turn you stopped, after a
   // message you sent, when the answer before that message, if there is one, says where
   // claude's session went on from (forkPoint). An answer from before the app kept that,
   // such as one in a conversation started before rollbacks came in, or one to a turn

@@ -18,12 +18,12 @@ import { RecentVersions } from './components/recent-versions/RecentVersions';
 // user asked, the version shows here whether or not you closed its banner (see
 // UpdateBanner), so you can still find it.
 // Under that, that Floqix is in early development, with Report a problem, which opens a
-// new issue on GitHub with the version and system filled in (see EarlyDevelopment), as
-// the banner that says so in an installed copy has it too, so it's still here once you
-// close that banner (EarlyDevelopmentBanner). Then when the app last looked, or that its
-// last look failed, with Check now, which looks again. Once the app has found the recent
-// releases on GitHub, they're listed under the card, to go back to an earlier version
-// (RecentVersions).
+// new issue on GitHub with the version and operating system filled in (see
+// EarlyDevelopment), as the banner that says so in an installed copy has it too, so it's
+// still here once you close that banner (EarlyDevelopmentBanner). Then when the app last
+// looked, or that its last look failed, with Check now, which looks again. Once the app
+// has found the recent releases on GitHub, they're listed under the card, to go back to
+// an earlier version (RecentVersions).
 //
 // Its look is the Performance page's sections': "Updates" in 14px medium, what the app
 // does in 13px grey under it, then white rows on a card with 6px corners, each with its

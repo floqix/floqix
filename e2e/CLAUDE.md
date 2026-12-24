@@ -81,7 +81,7 @@ When a screenshot's check fails, it puts the new screenshot in `results/`, which
 GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-macOS` and `e2e-Linux`, and only GitHub can make the macOS and Linux screenshots. So before you merge a change to what the app shows, take all three from the same run on GitHub, with the GitHub CLI signed in (`gh auth login`):
 
 1. Push your branch, and run the tests on it: `gh workflow run e2e.yml --ref <branch>`.
-2. Wait for the run to end: `gh run watch <run>`, with the run's number from `gh run list --workflow e2e.yml`. If it ended because GitHub had no Mac for it, it starts again by itself within a minute or so (see "On GitHub"), so watch it again.
+2. Wait for the run to end: `gh run watch <run>`, with the run's ID from `gh run list --workflow e2e.yml`. If it ended because GitHub had no Mac for it, it starts again by itself within a minute or so (see "On GitHub"), so watch it again.
 3. Download what the failed systems kept: `gh run download <run> --pattern 'e2e-*' --dir <a folder outside the repository>`.
 4. Look at each new screenshot, and if the app looks as it should, copy it into `screenshots/`, commit and push.
 5. Run the tests on the branch again, to see them pass.

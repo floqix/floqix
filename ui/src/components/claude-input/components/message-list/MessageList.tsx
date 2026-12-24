@@ -299,7 +299,7 @@ const Turn = memo(function Turn({
 // is the folder Claude works in, the project's, if the chat is in one. A reply, or a
 // turn you stopped, that the conversation can be rolled back to before (see
 // Rollback.points) has a Roll back button, which asks for the rollback through
-// onRollback(index), with the turn's place in messages; it's disabled while Claude works.
+// onRollback(index), with the turn's index in messages; it's disabled while Claude works.
 // One that says where the conversation can be forked at it (forkPoint) has a Fork
 // button, which asks for the fork through onFork(index) and shows what that resolves
 // with. It forks while Claude works too, and says when the fork gets the files as they

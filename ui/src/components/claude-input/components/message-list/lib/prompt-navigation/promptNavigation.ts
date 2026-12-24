@@ -107,7 +107,7 @@ export class PromptNavigation {
     return () => this.listeners.delete(listener);
   };
 
-  // The previous message, by its place among those you sent, or -1 when there's none.
+  // The previous message, by its index among those you sent, or -1 when there's none.
   readonly getPrevious = () => this.previous;
 
   readonly getFurtherDown = () => this.furtherDown;

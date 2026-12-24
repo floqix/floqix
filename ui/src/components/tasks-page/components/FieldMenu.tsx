@@ -33,7 +33,7 @@ interface FieldMenuProps<V> {
 }
 
 export function FieldMenu<V>({ label, value, options, look, onChange, children }: FieldMenuProps<V>) {
-  // Radix hands back the picked row's place in options, as text.
+  // Radix hands back the picked row's index in options, as text.
   function handleValueChange(picked: string) {
     const option = options[Number(picked)];
     if (option) onChange(option.value);

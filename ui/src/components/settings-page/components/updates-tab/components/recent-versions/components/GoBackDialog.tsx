@@ -15,8 +15,8 @@ import { EarlyDevelopment } from '@/lib/early-development/earlyDevelopment';
 // installs; your sessions and projects stay, as installing leaves the app's data alone;
 // and the update banner won't offer the version you left again, only a newer one. Under
 // that, Report a problem in the version you left, which opens a new issue on GitHub with
-// the version and system filled in, as the Updates tab's Report a problem does (see
-// EarlyDevelopment), once the main process has given the link. Go back also calls
+// the version and operating system filled in, as the Updates tab's Report a problem does
+// (see EarlyDevelopment), once the main process has given the link. Go back also calls
 // onGoBack and closes it; Cancel, the ✕ and Escape close it through onOpenChange(false).
 //
 // Its look is the app's dialog (Dialog) at its narrower size, with its buttons at the
