@@ -23,13 +23,13 @@ const FORKING = 'Forking…';
 const FAILED = "Couldn't fork this session";
 
 // Forks the conversation at the reply it's under (onFork): a new session with the
-// conversation up to here, in a git worktree of its own with the project's files as they
-// are now, opens right under this one in the sidebar (see Sessions). Under a reply
-// before the latest answer (latest), its tooltip says so. As the user asked, it doesn't
-// wait for Claude: while Claude works (working), it forks all the same, with the files
-// partway through Claude's changes, and its tooltip says so. While the worktree is made,
-// its icon pulses, and a fork that fails says why in its tooltip, which shows at once,
-// until the pointer leaves.
+// conversation up to here, and the project's files as they are now, opens right under this
+// one in the sidebar, in a git worktree of its own when the project's folder is in a git
+// repository (see Sessions). Under a reply before the latest answer (latest), its tooltip
+// says so. As the user asked, it doesn't wait for Claude: while Claude works (working), it
+// forks all the same, with the files partway through Claude's changes, and its tooltip says
+// so. While the fork is made, its icon pulses, and a fork that fails says why in its
+// tooltip, which shows at once, until the pointer leaves.
 //
 // Its look is the copy button's beside it (CopyButton), a quiet 28px icon button:
 // lucide's 14px git-fork icon, as Myna has none, at Myna's 1.5 stroke, in the chat's

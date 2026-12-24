@@ -53,7 +53,7 @@ When Claude needs you to choose, such as between two layouts, it asks in the con
 
 ### Fork and roll back
 
-Fork turns any reply into a new session that carries on from there in a Git worktree of its own, so the two never change each other's files. Roll back takes the conversation back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
+Fork turns any reply into a new session that carries on from there. In a Git repository, the fork gets a worktree of its own, so the two never change each other's files; anywhere else, it works in the same folder. Roll back takes the conversation back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back to how they were, from Claude Code's own file checkpoints. Changes made by commands it ran stay as they are.
 
 ![The "Roll back to this point?" dialog, listing the three files that will go back to how they were before the turn.](docs/images/roll-back.png)
 
@@ -104,7 +104,7 @@ An SSH host is a Linux host where Claude runs directly rather than in a containe
 You need:
 
 - [Claude Code](https://github.com/anthropics/claude-code), installed and signed in. The app runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or else the one on your `PATH`, with your own sign-in and settings.
-- [Git](https://git-scm.com/), to fork sessions, to tell when a commit is on GitHub, and to read a commit's whole message.
+- [Git](https://git-scm.com/), to fork a session in a Git repository, to tell when a commit is on GitHub, and to read a commit's whole message.
 
 Then download Floqix for your system from the [latest release](https://github.com/floqix/floqix/releases/latest):
 

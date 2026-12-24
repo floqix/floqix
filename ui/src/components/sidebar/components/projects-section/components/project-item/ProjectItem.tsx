@@ -19,11 +19,11 @@ import { ProjectMenu } from './components/ProjectMenu';
 // (ProjectSettingsDialog), with the limit on its concurrent sessions
 // (maxConcurrentSessions), which reports what you save through onSaveSettings; and Delete
 // project asks first (ConfirmDialog), then calls onDelete, and when any of its sessions are
-// forks (hasForks), says their worktrees go too. While any of its sessions are unread, or
-// wait on you to allow something (unread, how many), the name is semibold and near-black,
-// as such a session's title is (see SidebarTab), and their number shows after it, before
-// the + (UnreadCount), folded or not, as the user picked in a design review. Screen readers
-// hear the number after the name.
+// forks with worktrees of their own (hasWorktrees), says those go too. While any of its
+// sessions are unread, or wait on you to allow something (unread, how many), the name is
+// semibold and near-black, as such a session's title is (see SidebarTab), and their number
+// shows after it, before the + (UnreadCount), folded or not, as the user picked in a design
+// review. Screen readers hear the number after the name.
 //
 // A project on a host has the host's name (host) in a badge at the end of its name, as
 // the user picked in a design review: a round-ended outline 16px tall, 6px in at the
@@ -46,7 +46,7 @@ interface ProjectItemProps {
   maxConcurrentSessions?: number;
   open: boolean;
   unread?: number;
-  hasForks?: boolean;
+  hasWorktrees?: boolean;
   onToggle: () => void;
   onNewSession: () => void;
   onRename: (name: string) => void;
@@ -62,7 +62,7 @@ export function ProjectItem({
   maxConcurrentSessions,
   open,
   unread = 0,
-  hasForks = false,
+  hasWorktrees = false,
   onToggle,
   onNewSession,
   onRename,
@@ -173,7 +173,7 @@ export function ProjectItem({
         onOpenChange={setConfirmingDelete}
         title="Are you sure you want to delete this project?"
         description={
-          hasForks
+          hasWorktrees
             ? `Its sessions and their conversations are deleted, as are the worktrees of its forks, with any uncommitted changes in them. ${folderStays}`
             : `Its sessions and their conversations are deleted. ${folderStays}`
         }

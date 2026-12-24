@@ -396,10 +396,13 @@ export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem
 // it's done, or why it couldn't be, in a sentence.
 export type McpServerChange = { problem?: string };
 
-// A git worktree made for a fork (see worktrees.main.ts): the folder the fork works in,
-// its copy of the folder it was forked from (from), or what kept it from being made.
+// The git worktree made for a fork (see Worktrees in host/src/worktrees/worktrees.ts): the
+// folder the fork works in, its copy of the folder it was forked from (from); none of them,
+// when that folder isn't in a git repository, and the fork works in it too; or what kept
+// the worktree from being made (error).
 export type MadeWorktree =
   | { folder: string; from: string; error?: undefined }
+  | { folder?: undefined; from?: undefined; error?: undefined }
   | { error: string; folder?: undefined; from?: undefined };
 
 // An image pasted into the text box, saved to disk: where it was saved and its file's
