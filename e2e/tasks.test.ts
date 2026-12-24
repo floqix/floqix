@@ -8,10 +8,11 @@
 // task, which opens a page to write a task on, where nothing is a task until Create task,
 // which asks for a name first, and what you've written stays until you create it or
 // cancel; a task's page, which opens ready to type on at the end of its description, keeps
-// what you type and goes back to the Tasks page, as you left it; and a task set to To do,
-// from that menu or with Start, which its row, its page and the bar have while it has no
-// status, or created there with Create and start, which Claude picks up in a session of its
-// own, setting its status as it goes, and which its page then opens (see
+// what you type and goes back to the Tasks page, as you left it, as you do from a session;
+// and a task set to To do, from that menu or with Start, which its row, its page and the
+// bar have while it has no status, or created there with Create and start, which Claude
+// picks up in a session of its own, setting its status as it goes, and which Open, in the
+// task's row, and Open session, on its page, open (see
 // ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
 // ui/src/components/, and their notes). Tasks is a feature in development, off until it's
 // turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
@@ -84,6 +85,12 @@ function taskName(name: string) {
   return { selector: 'td button', name };
 }
 
+// The button in a task's row, by the task's ID, that opens the session Claude picked it up
+// in. Its name goes on to say what Claude is doing there.
+function openInRow(id: string) {
+  return { selector: 'button', name: new RegExp(`^Open the session on ${id}:`) };
+}
+
 // A task's ID in its row, which nothing opens from, so a click on it is one on the row.
 function taskId(id: string) {
   return { selector: 'td', name: id };
@@ -113,15 +120,15 @@ async function tasksOn(folders: AppFolders, options: AppOptions = {}) {
   return app;
 }
 
-// The folders of an app with a project, Garden, holding one session, Session 1, which is
-// open, and the tasks given (tasks).
-function garden(t: TestContext, tasks: object[] = []) {
+// The folders of an app with a project, Garden, holding Session 1, which is open, and the
+// other sessions given (sessions), and the tasks given (tasks).
+function garden(t: TestContext, tasks: object[] = [], sessions: object[] = []) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
   folders.sessions({
-    tabs: [{ id: 1, title: 'Session 1', projectId: 1 }],
+    tabs: [{ id: 1, title: 'Session 1', projectId: 1 }, ...sessions],
     selectedId: 1,
-    nextId: 2,
+    nextId: sessions.length + 2,
     projects: [{ id: 1, name: 'Garden', path: folder, open: true }],
     nextProjectId: 2,
     tasks,
@@ -153,6 +160,19 @@ const GARDEN_TASKS = [
   },
   { id: 3, name: "Fix the shed's door", description: '', projectId: 1, status: 'done', priority: 'low', createdAt: daysBefore(2) },
 ];
+
+// The session Claude picked T-3 up in, whose last message you sent three hours before the
+// tests' clock, and whose answer, a minute later, you haven't opened.
+const DOOR_SESSION = {
+  id: 2,
+  title: "Fix the shed's door",
+  projectId: 1,
+  renamed: true,
+  taskId: 3,
+  lastMessageAt: App.NOW - 180 * 60_000,
+  answeredAt: App.NOW - 179 * 60_000,
+  unseen: true,
+};
 
 // An app with Garden, as above, and its three tasks, started as options say (see
 // AppOptions), with Tasks turned on and its page open.
@@ -221,7 +241,7 @@ test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' 
   Screenshots.check({ 'tasks-turned-on': await app.screenshot() });
 });
 
-test('Tasks opens a page with a row to each task, its project, status, priority and day', { timeout: TIMEOUT }, async (t) => {
+test('Tasks opens a page with a row to each task, its project, status and priority', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await tasksOn(garden(t, GARDEN_TASKS));
   // Wide enough for every column, which a narrower window narrows (see TasksPage).
@@ -744,6 +764,24 @@ test('going back from a task finds the Tasks page as you left it, with its rows 
   Screenshots.check({ 'tasks-grouped': await app.screenshot() });
 });
 
+test('coming back from a session finds the Tasks page as you left it too', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click({ selector: 'button', name: 'Group by' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Status' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+  await app.click(sessionRow('Session 1'));
+  await app.find('Prompt');
+
+  // When
+  await app.click(TASKS_ROW);
+  await app.find({ selector: 'td', name: /^In progress/ });
+
+  // Then
+  // The page looks as it did once the rows were grouped.
+  Screenshots.check({ 'tasks-grouped': await app.screenshot() });
+});
+
 test('a task set to To do is picked up by Claude in a session of its own, which sets its status', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t, { claude: [WATERING] });
@@ -849,4 +887,34 @@ test('the session Claude picks a task up in shows its name and description as th
 
   // Then
   Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
+});
+
+test("Open in a task's row opens the session Claude picked it up in, and unfolds its project", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t, { claude: [WATERING] });
+  await setToDo(app);
+  await app.find({ name: 'Projects, 1 unread' });
+  await app.click({ selector: 'nav button', name: /^Toggle .*Garden/ });
+  await app.waitUntilGone(sessionRow('Water the new beds'));
+
+  // When
+  await app.click(openInRow('T-1'));
+  await app.find('Worked for 2s');
+
+  // Then
+  // The window looks as it does once a click on the session's row in the sidebar opens it.
+  Screenshots.check({ 'tasks-picked-up-chat': await app.screenshot() });
+});
+
+test('pointing at Open says what its icon means, and how long ago you last sent a message there', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t, GARDEN_TASKS, [DOOR_SESSION]));
+  await app.click(TASKS_ROW);
+
+  // When
+  await app.hover(openInRow('T-3'));
+  await app.find('Last message 3h ago');
+
+  // Then
+  Screenshots.check({ 'tasks-session-tooltip': await app.screenshot({ pointing: true }) });
 });

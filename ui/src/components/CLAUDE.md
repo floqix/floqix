@@ -23,19 +23,17 @@ components/
     components/
       session-list/
         SessionList.tsx
+        lib/
+          selectedRowInView.ts
         components/
           sidebar-tab/
             SidebarTab.tsx
             SidebarTab.css
             components/
-              message-age/
-                MessageAge.tsx
-                lib/
-                  timeAgo.ts
               DeleteButton.tsx
 ```
 
-- A child that has children, a style file (see `src/CLAUDE.md`), a main-process file (`.main.ts`, see the top of `main.ts`), helpers or services of its own gets a folder named after it inside its parent's `components` folder, laid out the same way, as `sidebar-tab/` and `message-age/` above.
+- A child that has children, a style file (see `src/CLAUDE.md`), a main-process file (`.main.ts`, see the top of `main.ts`), helpers or services of its own gets a folder named after it inside its parent's `components` folder, laid out the same way, as `session-list/` and `sidebar-tab/` above.
 - A component that two or more components use goes in the `components` folder of the closest component whose folder holds all of them, laid out the same way, like `session-list/` above: both of the sidebar's sections use it, so it sits in `sidebar/components/`, beside `sessions-section/` and `projects-section/`. When no component's folder holds them all, it goes at the top of `components/`.
 - Pages in `src/pages` don't count as parents. A component that a page uses stays at the top of `components/`: as a single file, or as a folder named after it when it has children, a style file, a `.main.ts` file, helpers or services. A design review's demos are the exception: they stay in the review's own folder in `src/pages` (see `pages/CLAUDE.md`).
 - When a second component starts using a child, move the child up to the `components` folder of the closest component whose folder holds both, or to the top of `components/` when none does.

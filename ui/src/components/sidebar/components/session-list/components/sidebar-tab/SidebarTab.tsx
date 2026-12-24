@@ -3,13 +3,14 @@ import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { RenameField } from '@/components/common/RenameField';
 import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
+import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
 import { IdSource } from '@/lib/idSource';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
+import { SessionStates } from '@/lib/sessionStates';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnreadButton } from './components/MarkUnreadButton';
-import { MessageAge } from './components/message-age/MessageAge';
-import { StatusIndicator } from './components/status-indicator/StatusIndicator';
+import { MessageAge } from './components/MessageAge';
 import { TabMenu } from './components/TabMenu';
 
 // One tab in the sidebar: what Claude is doing in it (StatusIndicator: working, waiting
@@ -24,8 +25,8 @@ import { TabMenu } from './components/TabMenu';
 // (DeleteButton, SidebarTab.css), and a right-click opens a menu with Rename and Delete
 // session (TabMenu). The right-click also selects the tab, as a click does, so the
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
-// first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
-// says its worktree goes too.
+// first (ConfirmDialog) and then calls onDelete. For the tab of a fork with a worktree of
+// its own (hasWorktree), the dialog says the worktree goes too.
 // Once the tab is read, unless Claude is at work in it or it waits its turn, its status
 // indicator is also a button (MarkUnreadButton, laid over it) that marks it unread again
 // through onMarkUnread; pointing at it turns the dot into the indicator the tab would get,
@@ -78,7 +79,7 @@ interface SidebarTabProps {
   unread?: boolean;
   lastMessageAt?: number;
   taskStartedAt?: number;
-  isFork?: boolean;
+  hasWorktree?: boolean;
   reordering?: boolean;
   reorderable?: boolean;
   dragHandle?: ReorderHandle;
@@ -98,7 +99,7 @@ export function SidebarTab({
   unread,
   lastMessageAt,
   taskStartedAt = 0,
-  isFork = false,
+  hasWorktree = false,
   reordering = false,
   reorderable = false,
   dragHandle = {},
@@ -162,6 +163,7 @@ export function SidebarTab({
     onDelete();
   }
 
+  const state = SessionStates.of({ asking, waiting, working, failed, unseen: unread });
   // An answer you haven't opened, or a question for you, which the title stands out for.
   const needsYou = unread || asking;
   // The row's tint: 7% while selected, otherwise 4% while it's dragged, while keyboard
@@ -171,7 +173,7 @@ export function SidebarTab({
   if (renaming) {
     return (
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
-        <StatusIndicator working={working} asking={asking} waiting={waiting} failed={failed} unread={unread} />
+        <StatusIndicator state={state} positionInLine={waiting} />
         <RenameField
           currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
@@ -212,7 +214,7 @@ export function SidebarTab({
           >
             {/* Hidden while the button over it is pointed at or has keyboard focus. */}
             <span className="flex group-has-[[data-read-mark]:hover]/tab:opacity-0 group-has-[[data-read-mark]_:focus-visible]/tab:opacity-0">
-              <StatusIndicator working={working} asking={asking} waiting={waiting} failed={failed} unread={unread} />
+              <StatusIndicator state={state} positionInLine={waiting} />
             </span>
             <span className={`min-w-0 flex-1 truncate ${needsYou ? 'font-semibold text-foreground' : ''}`}>{title}</span>
             {lastMessageAt && <MessageAge at={lastMessageAt} />}
@@ -220,7 +222,7 @@ export function SidebarTab({
           {!working && !waiting && !needsYou && (
             <span data-read-mark="" className="absolute top-1 left-1 flex">
               <MarkUnreadButton onMarkUnread={onMarkUnread}>
-                <StatusIndicator working={false} failed={failed} unread />
+                <StatusIndicator state={failed ? 'failed' : 'unread'} />
               </MarkUnreadButton>
             </span>
           )}
@@ -240,7 +242,7 @@ export function SidebarTab({
         onOpenChange={setConfirmingDelete}
         title="Are you sure you want to delete this session?"
         description={
-          isFork
+          hasWorktree
             ? "Its conversation goes with it, and so does its worktree, with any uncommitted changes in it. This can't be undone."
             : "Its conversation goes with it, and this can't be undone."
         }

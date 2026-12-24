@@ -10,12 +10,12 @@ import { StatusCell } from './components/StatusCell';
 // The cells of a task's row (TaskRow) that hold its fields: its project (from projects), its
 // status, or Start until it has one (StatusCell, which says with toDoNote what Claude does
 // at To do), and its priority, each a cell you click to change it from a menu (onChange), as
-// Jira edits a field in its cell, and the day it was created.
+// Jira edits a field in its cell.
 //
-// Their look: 12px, each of the first three with its icon, and the day in grey. Where the
-// table is narrower than 42rem, the day hides, its column narrowed to nothing (see
-// ColumnLayout), and the status and the priority each show their icon alone while their
-// column is narrower than 72px, too narrow for a word beside it.
+// Their look: 12px, each with its icon. The status and the priority each show their icon
+// alone while their column is narrower than 72px, too narrow for a word beside it, and
+// where the table is narrower than 30rem, the priority hides, its column narrowed to
+// nothing (see ColumnLayout).
 //
 // Drawn again only when the task, the note or the projects change: every row is drawn again
 // at each step of a drag, and these menus are most of what a row takes to draw, so a long
@@ -56,16 +56,13 @@ export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, o
       <td>
         <StatusCell task={task} toDoNote={toDoNote} onChange={handleStatusChange} />
       </td>
-      <td>
+      <td className="@max-[30rem]:invisible">
         <div className="@container">
           <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
             <PriorityIcon priority={task.priority} />
             <span className="truncate @max-[4.5rem]:hidden">{priorityLabel}</span>
           </PriorityMenu>
         </div>
-      </td>
-      <td className="pl-1.5 @max-2xl:invisible">
-        <span className="block truncate text-small text-muted-foreground tabular-nums">{TaskFields.createdLabel(task)}</span>
       </td>
     </>
   );

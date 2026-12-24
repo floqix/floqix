@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -12,6 +13,8 @@ import { Protocol, type Response } from '../protocol.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
 import { Testing } from '../testing.ts';
+
+const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // A server for the test t, which runs the mock claude, at a socket of its own
 // (at), and proves the pairing codes of pairing, if it's given any. It's closed, and its
@@ -47,6 +50,14 @@ async function greeted(t: TestContext) {
 // message says why.
 function rejected(response: Response, why: RegExp) {
   return 'error' in response && why.test(response.error.message);
+}
+
+// A git repository with a file in it, for a session to work in, by its path as git says it.
+function repository() {
+  const repo = fs.realpathSync.native(Testing.tempFolder());
+  execFileSync('git', ['init', '--quiet'], { cwd: repo });
+  fs.writeFileSync(path.join(repo, 'notes.txt'), 'notes\n');
+  return repo;
 }
 
 // The processes in an answer to list, or nothing when it isn't one.
@@ -476,6 +487,66 @@ test('refuses to go where no link of the process sent the browser', async (t) =>
   assert.ok(rejected(response, /No link of the process/), JSON.stringify(response));
 });
 
+test('makes a worktree for a fork of a session in a git repository', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const app = await greeted(t);
+  const repo = repository();
+
+  // When
+  const response = await app.request('makeWorktree', { folder: repo });
+
+  // Then
+  const expected = { id: response.id, result: { folder: path.join(repo, '.claude', 'worktrees', 'fork-1'), from: repo } };
+  assert.deepEqual(response, expected);
+});
+
+test('makes no worktree for a fork of a session whose folder isn’t in a git repository', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('makeWorktree', { folder: Testing.tempFolder() });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: {} });
+});
+
+test('says why it couldn’t make a worktree', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('makeWorktree', { folder: path.join(Testing.tempFolder(), 'gone') });
+
+  // Then
+  assert.ok(rejected(response, /The session's folder isn't there any more/), JSON.stringify(response));
+});
+
+test('removes a fork’s worktree', { skip: !HAS_GIT }, async (t) => {
+  // Given
+  const app = await greeted(t);
+  const repo = repository();
+  await app.request('makeWorktree', { folder: repo });
+  const fork = path.join(repo, '.claude', 'worktrees', 'fork-1');
+
+  // When
+  const response = await app.request('removeWorktree', { folder: fork });
+
+  // Then
+  assert.deepEqual({ response, there: fs.existsSync(fork) }, { response: { id: response.id, result: {} }, there: false });
+});
+
+test('rejects a session’s folder that isn’t an absolute path', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('makeWorktree', { folder: 'project' });
+
+  // Then
+  assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
+});
+
 test('won’t listen where a server answers already', async (t) => {
   // Given
   const at = await startServer(t);
@@ -555,4 +626,17 @@ test('rejects pair on a server that keeps no pairing codes', async (t) => {
 
   // Then
   assert.ok(rejected(response, /keeps no pairing codes/), JSON.stringify(response));
+});
+
+test('answers previewPage with the page in the file, as it holds it now', async (t) => {
+  // Given
+  const app = await greeted(t);
+  const file = path.join(Testing.tempFolder(), 'pricing.html');
+  fs.writeFileSync(file, '<h1>Pricing</h1>');
+
+  // When
+  const response = await app.request('previewPage', { file });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { html: '<h1>Pricing</h1>' } });
 });

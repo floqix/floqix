@@ -12,7 +12,7 @@ docker compose -f toolbox/compose.yaml run --rm toolbox <command>
 
 Its commands are the host server's npm scripts (see `host/package.json`), and without one it lists them:
 
-- `test`: the host server's tests, on Linux, where it runs, so with the tests Windows skips. The toolbox has no `ssh-keygen`, so the tests that need it skip here, and `check` runs them in the host's container.
+- `test`: the host server's tests, on Linux, where it runs, so with the tests Windows skips. The toolbox has no `ssh-keygen` and no git, so the tests that need either skip here, and `check` runs them in the host's container.
 - `typecheck`: the host server's type check.
 - `build`: the host's image, as `floqix`.
 - `check`: builds the host's image under a name of its own and checks it end to end (see "Checking a change" in `host/CLAUDE.md`). `check -- --clean` removes what a check that was killed left behind.

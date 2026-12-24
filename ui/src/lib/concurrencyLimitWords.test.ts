@@ -27,6 +27,17 @@ test('a position in line reads as an ordinal, and the first as the next', () => 
   assert.deepEqual(words, expected);
 });
 
+test('where a session is in line comes with the limit it waits for, while there is one', () => {
+  // Given
+  const waiting = [{ position: 1, limit: 1 }, { position: 2, limit: 3 }, { position: 2 }];
+
+  // When
+  const words = waiting.map(ConcurrencyLimitWords.inLine);
+
+  // Then
+  assert.deepEqual(words, ['Next in line · max 1 concurrent session', '2nd in line · max 3 concurrent sessions', '2nd in line']);
+});
+
 test('a limit reads as how many sessions it lets run', () => {
   // Given
   const limits = [1, 2];

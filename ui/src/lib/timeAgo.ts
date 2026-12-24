@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 
 // How long ago something was, its age, as briefly as a sidebar row has room for, and in
-// words, kept up to date as the time passes (see MessageAge).
+// words, kept up to date as the time passes (see MessageAge and SessionSummary).
 export class TimeAgo {
   private static readonly MINUTE = 60_000;
   private static readonly HOUR = 60 * TimeAgo.MINUTE;
