@@ -3,11 +3,12 @@ import { PreviewDocument } from '../lib/previewDocument';
 
 // A preview's page (html), named for screen readers (title), in a frame of its own that
 // fills what it's in. The frame is sandboxed: the page's scripts run, and its forms, but it
-// can reach nothing of the app's, open no window, and leave the frame only by a link
-// followed in it; and it loads what it takes from the web alone (see PreviewDocument),
-// telling the web nothing of where it's shown. still draws it as a thumbnail, as a
-// preview's card does, which takes no pointer, no focus and nothing a screen reader
-// reads.
+// can reach nothing of the app's, open no window and go to no other page on the web, as a
+// link you click in it opens in the browser instead (see ExternalLinks in
+// src/lib/externalLinks.main.ts); and it loads what it takes from the web alone (see
+// PreviewDocument), telling the web nothing of where it's shown. still draws it as a
+// thumbnail, as a preview's card does, which takes no pointer, no focus and nothing a
+// screen reader reads.
 //
 // Its look: the page as it draws itself, on the cards' white.
 interface PreviewFrameProps {

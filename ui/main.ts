@@ -90,7 +90,8 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 }
 
 // --review=<Name> opens the app on the design review in src/pages/<Name>/ in place of the
-// sessions, to show the user the options for a piece of UI (see src/pages/CLAUDE.md).
+// sessions, to check it as it's made: the user opens it as a preview (see "Design reviews"
+// in src/pages/CLAUDE.md).
 // The review keeps its own data folder, review inside the app's, so nothing it does,
 // such as a demo folding a sidebar section, reaches the app's own sessions, window or
 // settings.
