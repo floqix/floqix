@@ -375,8 +375,8 @@
      src/components/skills-page/components/SkillDetails.tsx
      (a skill's instructions, in font-mono, as a code block in a reply), and in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
-     AddLinuxHostStep.tsx (the line beside its buttons, and the hint under the line to
-     run), components/ConnectionFields.tsx (the hint or the problem under its fields),
+     AddLinuxHostStep.tsx (the line beside its buttons, and the hint under the command
+     to run), components/ConnectionFields.tsx (the hint or the problem under its fields),
      components/HostCommand.tsx (a command to run, in font-mono) and
      components/setup-chapters/components/SetupStepRow.tsx
      (what a step ran on the host, in font-mono). */

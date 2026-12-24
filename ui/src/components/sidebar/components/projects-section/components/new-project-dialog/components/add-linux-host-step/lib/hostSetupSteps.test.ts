@@ -2,26 +2,38 @@
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostSetupSteps, type SetupStepId } from './hostSetupSteps.ts';
+import type { LinuxSetupStepId } from '../../../../../../../../../lib/bridge.ts';
+import { HostSetupSteps } from './hostSetupSteps.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
 
-const HOST: LinuxHost = { address: 'build-box', user: 'dev', port: 22 };
+const HOST: LinuxHost = { address: 'build-box', port: 22 };
 
-// A step, as a setup reports it, with what the test gives it.
-function step(id: SetupStepId, fields: Partial<SetupStep>): SetupStep {
-  return { id, state: 'pending', checking: false, version: null, found: null, problem: null, progress: null, started: 0, elapsed: 0, output: [], attempt: 1, ...fields };
+// A step that hasn't started, but for what the test gives it.
+function step(id: LinuxSetupStepId, fields: Partial<SetupStep>): SetupStep {
+  return { ...HostSetupSteps.pending(id), elapsed: 0, ...fields };
 }
 
 test('a download under way says how much of it has come', () => {
   // Given
-  const node = step('node', { state: 'running', version: '24.13.0', progress: 0.42 });
+  const node = step('node', { state: 'running', version: '24.24.0', progress: 0.42, size: 50 * 1024 * 1024 });
 
   // When
   const detail = HostSetupSteps.detail(node, HOST);
 
   // Then
-  assert.equal(detail, '12.5 of 29.8 MB');
+  assert.equal(detail, '21.0 of 50.0 MB');
+});
+
+test('Claude Code is looked for before it says it installs it', () => {
+  // Given
+  const claude = step('claude', { state: 'running', checking: true });
+
+  // When
+  const title = HostSetupSteps.title(claude, HOST);
+
+  // Then
+  assert.equal(title, 'Looking for Claude Code');
 });
 
 test('Claude Code found on the host says it was already installed', () => {
@@ -35,35 +47,55 @@ test('Claude Code found on the host says it was already installed', () => {
   assert.equal(title, 'Claude Code 2.1.353 is already installed');
 });
 
-test('a host that has kept the app waiting is asked to run the line', () => {
+test('a host that has kept the app waiting says what may be wrong', () => {
   // Given
-  const reach = step('reach', { state: 'running', elapsed: 6 });
+  const reach = step('reach', { state: 'running', elapsed: 6, problem: "build-box didn't respond on port 22." });
 
   // When
   const detail = HostSetupSteps.detail(reach, HOST);
 
   // Then
-  assert.equal(detail, "Still waiting. Run the line on build-box if you haven't yet, and check that this computer can reach it on port 22.");
+  assert.equal(detail, "Still waiting. build-box didn't respond on port 22.");
 });
 
-test('the sign-in asks the user to run claude on the host while it waits on them', () => {
+test('a host that has kept the app waiting for only a moment says nothing is wrong yet', () => {
   // Given
-  const signin = step('signin', { state: 'needs' });
+  const reach = step('reach', { state: 'running', elapsed: 2, problem: "build-box didn't respond on port 22." });
 
   // When
-  const command = HostSetupSteps.command(signin, HOST);
+  const detail = HostSetupSteps.detail(reach, HOST);
 
   // Then
-  assert.equal(command, 'claude');
+  assert.equal(detail, 'Connecting on port 22');
 });
 
-test('the warning gives the command that keeps the server running after logging out', () => {
+test("the command that authorizes the app is shown again while the host keeps the app waiting, and when it couldn't be verified", () => {
   // Given
-  const service = step('service', { state: 'warning' });
+  const steps = [
+    step('reach', { state: 'running', elapsed: 2 }),
+    step('reach', { state: 'running', elapsed: 6 }),
+    step('verify', { state: 'failed' }),
+    step('claude', { state: 'failed' }),
+  ];
 
   // When
-  const command = HostSetupSteps.command(service, HOST);
+  const asks = steps.map(HostSetupSteps.asksForAccess);
 
   // Then
-  assert.equal(command, 'sudo loginctl enable-linger dev');
+  assert.deepEqual(asks, [false, true, true, false]);
+});
+
+test('a step has taken as long as it took, one under way as long as it has so far, and one to come no time', () => {
+  // Given
+  const steps = [
+    { ...HostSetupSteps.pending('reach'), started: 1, ended: 3 },
+    { ...HostSetupSteps.pending('verify'), started: 3 },
+    HostSetupSteps.pending('system'),
+  ];
+
+  // When
+  const elapsed = HostSetupSteps.at(steps, 7).map((each) => each.elapsed);
+
+  // Then
+  assert.deepEqual(elapsed, [2, 4, 0]);
 });

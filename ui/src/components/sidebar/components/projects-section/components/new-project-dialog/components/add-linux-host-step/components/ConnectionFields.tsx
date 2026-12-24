@@ -9,32 +9,27 @@ const LABEL = 'text-control font-semibold text-foreground';
 const HINT = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
-// Where the app reaches a Linux host, in Add a host: the address this computer reaches it
-// at, an IP address or a name; beside it, 112px wide, the user Claude runs as there; and
-// then, 76px wide, the port its SSH server answers on, 22 unless it's another. Each has its
-// label over it, and under them the hint, or what's wrong with one (problem) once Connect
-// has checked them, in red, which marks that field. Changes go to onAddressChange,
-// onUserChange and onPortChange, and ref to the address, for the popup to focus.
+// Where the app reaches a Linux host, in Add a host: its address, a hostname or an IP address,
+// and beside it, 76px wide, the port its SSH server listens on, 22 unless it's another. It
+// asks for no username, as the user asked: the user who runs the command on the host is who
+// Claude runs as there (see AccessCommand). Each has its label over it, and under them the
+// hint, or what's wrong with one (problem) once Connect has checked them, in red, which marks
+// that field. Changes go to onAddressChange and onPortChange, and ref to the address, for the
+// dialog to focus.
 interface ConnectionFieldsProps {
   ref?: Ref<HTMLInputElement>;
   address: string;
-  user: string;
   port: string;
   problem: ConnectionProblem | undefined;
   onAddressChange: (address: string) => void;
-  onUserChange: (user: string) => void;
   onPortChange: (port: string) => void;
 }
 
-export function ConnectionFields({ ref, address, user, port, problem, onAddressChange, onUserChange, onPortChange }: ConnectionFieldsProps) {
+export function ConnectionFields({ ref, address, port, problem, onAddressChange, onPortChange }: ConnectionFieldsProps) {
   const id = useId();
 
   function handleAddressChange(event: ChangeEvent<HTMLInputElement>) {
     onAddressChange(event.target.value);
-  }
-
-  function handleUserChange(event: ChangeEvent<HTMLInputElement>) {
-    onUserChange(event.target.value);
   }
 
   function handlePortChange(event: ChangeEvent<HTMLInputElement>) {
@@ -43,7 +38,7 @@ export function ConnectionFields({ ref, address, user, port, problem, onAddressC
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-[minmax(0,1fr)_112px_76px] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_76px] gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <label htmlFor={`${id}-address`} className={LABEL}>
             Address
@@ -55,24 +50,8 @@ export function ConnectionFields({ ref, address, user, port, problem, onAddressC
             onChange={handleAddressChange}
             autoComplete="off"
             spellCheck={false}
-            placeholder="IP address or name"
+            placeholder="Hostname or IP address"
             aria-invalid={problem?.field === 'address' ? true : undefined}
-            aria-describedby={`${id}-note`}
-            className={FIELD}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <label htmlFor={`${id}-user`} className={LABEL}>
-            User
-          </label>
-          <input
-            id={`${id}-user`}
-            value={user}
-            onChange={handleUserChange}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Your user there"
-            aria-invalid={problem?.field === 'user' ? true : undefined}
             aria-describedby={`${id}-note`}
             className={FIELD}
           />
@@ -95,7 +74,7 @@ export function ConnectionFields({ ref, address, user, port, problem, onAddressC
         </div>
       </div>
       <p id={`${id}-note`} className={problem ? PROBLEM : HINT}>
-        {problem ? problem.text : 'Its name or IP address, and the user Claude runs as there.'}
+        {problem ? problem.text : 'The address your local machine reaches it at, and the port its SSH server listens on.'}
       </p>
     </div>
   );

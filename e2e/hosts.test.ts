@@ -7,15 +7,14 @@
 // a project in a container the app can't reach, in the sidebar and in its chat; and Add a
 // host, from its SSH host tile, which sets a Linux host up and goes on to a project there
 // (see ui/src/components/sidebar/components/projects-section/ and the notes in its
-// folders). The containers are stand-ins (--mock-hosts): the app's check of a container,
-// and its pairing with a new one, pass every step at once, without docker or ssh, and a
-// container it has checked or paired with connects, while any other stays offline. Add a
-// host plays a stand-in setup in every copy of the app until the real one is built, so its
-// tests start the app without --mock-hosts, as a user does. A chat in a container works
-// with the stand-in for claude, as any chat in the tests does. Adding containers and hosts
-// is a feature in development, off until it's turned on in Settings' In development tab,
-// which the tests that add one turn it on in, as a user does (see FeaturesInDevelopment in
-// ui/src/services/features-in-development/).
+// folders). The containers and hosts are mocks (--mock-hosts): the app's check of a
+// container, and its pairing with a new one, pass every step at once, and Add a host sets
+// up a mock Linux host, a step at a time, as it would a new one, all without docker or ssh;
+// and a container or host the app has reached that way connects, while any other stays
+// offline. A chat in a container works with the stand-in for claude, as any chat in the
+// tests does. Adding containers and hosts is a feature in development, off until it's
+// turned on in Settings' In development tab, which the tests that add one turn it on in, as
+// a user does (see FeaturesInDevelopment in ui/src/services/features-in-development/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -36,22 +35,29 @@ const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
 const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
 const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux computer/ };
 
-// Add a host's fields, for where the app reaches the Linux computer and the user Claude
-// runs as there.
-const LINUX_HOST_ADDRESS_FIELD = { selector: 'input', name: 'IP address or name' };
-const LINUX_HOST_USER_FIELD = { selector: 'input', name: 'Your user there' };
+// Add a host's button once build-box is ready, which goes on to a project there. The host's
+// row in the sidebar, under the dialog, says the same.
+const LINUX_HOST_READY = { selector: '[role="dialog"] button', name: 'New project on build-box' };
 
-// An app started with the stand-in containers, unless options give other args, and with
-// options, such as a stand-in for claude, with Containers and hosts turned on in Settings'
-// In development tab, then back on the chat it opened on.
-async function hostsOn(t: TestContext, options: AppOptions = {}) {
-  const app = await AppFolders.make(t).startApp({ args: MOCK_HOSTS, ...options });
+// Add a host's field for the Linux host's address.
+const LINUX_HOST_ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
+
+// Turns on Containers and hosts in Settings' In development tab, in app, then goes back to
+// the chat it opened on.
+async function turnOnHosts(app: App) {
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
   await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
   await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
   await app.waitUntilGone({ selector: 'button', name: 'In development' });
+}
+
+// An app started with the mock containers and hosts, unless options give other args, and
+// with options, such as a stand-in for claude, with Containers and hosts turned on.
+async function hostsOn(t: TestContext, options: AppOptions = {}) {
+  const app = await AppFolders.make(t).startApp({ args: MOCK_HOSTS, ...options });
+  await turnOnHosts(app);
   return app;
 }
 
@@ -67,15 +73,17 @@ async function addingHost(t: TestContext, options: AppOptions = {}) {
   return app;
 }
 
-// An app with New project open on Add a host, started without the stand-in containers, as
-// a user starts it, with Containers and hosts turned on.
-async function addingLinuxHost(t: TestContext) {
-  const app = await hostsOn(t, { args: [] });
+// Sets up the mock Linux host build-box from New project's Add a host, in app, with
+// Containers and hosts turned on, up to where it's ready. The mock is a new host, whose
+// setup takes about 14 seconds.
+async function setUpLinuxHost(app: App) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await app.find(LINUX_HOST_ADDRESS_FIELD);
-  return app;
+  await app.click(LINUX_HOST_ADDRESS_FIELD);
+  await app.type('build-box');
+  await app.click({ selector: 'button', name: 'Connect' });
+  await app.find(LINUX_HOST_READY);
 }
 
 // Adds the app's container on this computer, localhost, from Add a container, open on
@@ -101,7 +109,8 @@ const OFFLINE_HOST_SESSIONS = {
 };
 
 // The sessions of an app with a Linux host, build-box, where Claude runs as me, and
-// nothing on it yet.
+// nothing on it yet. The app doesn't know how to reach it, as it was added before Add a host
+// set hosts up.
 const LINUX_HOST_SESSIONS = {
   tabs: [{ id: 1, title: 'Tab 1' }],
   selectedId: 1,
@@ -110,6 +119,14 @@ const LINUX_HOST_SESSIONS = {
   nextProjectId: 1,
   hosts: [{ id: 1, name: 'build-box', address: 'build-box', linux: { user: 'me', port: 22 } }],
   nextHostId: 2,
+};
+
+// The same, with a project on that host, Site, and the session in it.
+const LINUX_HOST_PROJECT_SESSIONS = {
+  ...LINUX_HOST_SESSIONS,
+  tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }],
+  projects: [{ id: 1, name: 'Site', path: '/home/gardener/site', open: true, hostId: 1 }],
+  nextProjectId: 2,
 };
 
 // An app started with OFFLINE_HOST_SESSIONS.
@@ -184,29 +201,51 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
   await app.find(LINUX_HOST_ADDRESS_FIELD);
 
   // Then
-  // The line holds the app's own key, made afresh in each test's data folder, and a new
+  // The command holds the app's own key, made afresh in each test's data folder, and a new
   // pairing code.
   Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [{ selector: 'pre' }] }) });
 });
 
-test("Add a host sets the Linux computer up, adds it as a host, and goes on to a project there, which asks for its folder's full path", { timeout: TIMEOUT }, async (t) => {
+test('Add a host sets the Linux host up, and says what each part of the setup achieved', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await addingLinuxHost(t);
-  await app.click(LINUX_HOST_ADDRESS_FIELD);
-  await app.type('build-box');
-  await app.click(LINUX_HOST_USER_FIELD);
-  await app.type('me');
-  await app.click({ selector: 'button', name: 'Connect' });
+  const app = await hostsOn(t);
 
   // When
-  // The stand-in plays a new computer's setup, which takes about 18 seconds. The host's
-  // row in the sidebar, added once the app has reached it, says New project on build-box
-  // too, under the popup.
-  await app.click({ selector: '[role="dialog"] button', name: 'New project on build-box' });
+  await setUpLinuxHost(app);
+
+  // Then
+  // How long each chapter took changes from one run to the next.
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [{ selector: '[role="dialog"] section .tabular-nums' }] }) });
+});
+
+test("a host that Add a host has set up goes on to a project there, which asks for its folder's full path", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await hostsOn(t);
+  await setUpLinuxHost(app);
+
+  // When
+  await app.click(LINUX_HOST_READY);
   await app.find('Its sessions run on build-box, as me, in its folder there.');
 
   // Then
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
+});
+
+test('Add a host, given a host the app has already, sets it up and keeps its projects', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  folders.sessions(LINUX_HOST_PROJECT_SESSIONS);
+  const app = await folders.startApp({ args: MOCK_HOSTS });
+  await turnOnHosts(app);
+
+  // When
+  await setUpLinuxHost(app);
+  await app.click(LINUX_HOST_READY);
+  await app.click({ selector: '[role="dialog"] button', name: 'Cancel' });
+  await app.waitUntilGone({ selector: '[role="dialog"]' });
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-again': await app.screenshot() });
 });
 
 test("New project lists a Linux host as an SSH host, saying Claude can use the whole computer", { timeout: TIMEOUT }, async (t) => {

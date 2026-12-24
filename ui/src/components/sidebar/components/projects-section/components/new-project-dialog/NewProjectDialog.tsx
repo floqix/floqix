@@ -53,10 +53,9 @@ type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'project';
 // as the user picked in design reviews. It starts with where the project's sessions run
 // (MachineList): This computer, one of the hosts (hosts), or Add a container or host,
 // which asks which kind to add (HostKindList): a container, which goes on to adding one
-// (AddHostStep), or an SSH host, which goes on to setting a Linux computer up
-// (AddLinuxHostStep). The real setup over SSH isn't built yet, so that step plays a
-// stand-in for it (see HostSetupRuns), and says so under its title. Once either has
-// reached the host and added it, it's picked, and the step goes on to the project there.
+// (AddHostStep), or an SSH host, which goes on to setting up a Linux host
+// (AddLinuxHostStep). Once either has reached the host and added it, it's picked, and the
+// step goes on to the project there.
 // Picking a machine goes on to the project's name, and on this computer or a Linux host
 // the folder it's in. While there's nowhere to run it but this computer, as no host has
 // been added and Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens
@@ -281,8 +280,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
     description = "The app's container, on this computer or another, for your projects' sessions.";
   } else if (step === 'linux-host') {
     title = 'Add a host';
-    description =
-      "A Linux computer you reach over SSH, where Claude runs as you, with its own tools and files. Setup isn't built yet: this only shows how it will go, and changes nothing on the computer. Sessions can't run there yet.";
+    description = 'A Linux host you reach over SSH, where Claude runs as you, with its own tools and files.';
   }
   const stepLook = stepped ? STEP_FADING_IN : STEP;
 

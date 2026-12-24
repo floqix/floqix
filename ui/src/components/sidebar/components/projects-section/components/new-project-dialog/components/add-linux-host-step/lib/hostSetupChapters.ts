@@ -1,4 +1,5 @@
-import { HostSetupSteps, type SetupChapterId, type SetupStepState } from './hostSetupSteps.ts';
+import type { LinuxSetupStepState } from '../../../../../../../../../lib/bridge.ts';
+import { HostSetupSteps, type SetupChapterId } from './hostSetupSteps.ts';
 import type { LinuxHost } from './interfaces/LinuxHost.ts';
 import type { SetupChapter } from './interfaces/SetupChapter.ts';
 import type { SetupStep } from './interfaces/SetupStep.ts';
@@ -47,16 +48,16 @@ export class HostSetupChapters {
     return `${chapter.steps.indexOf(chapter.current) + 1} of ${chapter.steps.length}`;
   }
 
-  // Whether a chapter has finished: each of its steps done, found or done with a warning.
+  // Whether a chapter has finished: each of its steps done, or found already there.
   static isFinished(chapter: SetupChapter) {
-    return chapter.state === 'done' || chapter.state === 'warning';
+    return chapter.state === 'done';
   }
 
   // What a finished chapter achieved, for the host it set up.
   static summary(chapter: SetupChapter, host: LinuxHost): ChapterSummary {
     const step = (id: string) => chapter.steps.find((s) => s.id === id);
     if (chapter.id === 'connect') {
-      const system = step('system')?.found?.split(' · ').slice(0, 2).join(' · ');
+      const system = step('system')?.found;
       return { line: system ? `Connected to ${host.address} · ${system}` : `Connected to ${host.address}`, alreadyThere: null };
     }
     if (chapter.id === 'install') {
@@ -65,18 +66,18 @@ export class HostSetupChapters {
       const there = found.length ? `${HostSetupChapters.capitalized(HostSetupChapters.listed(found))} ${found.length > 1 ? 'were' : 'was'} already there` : null;
       return installed.length ? { line: `Installed ${HostSetupChapters.listed(installed)}`, alreadyThere: there } : { line: there ?? '', alreadyThere: null };
     }
-    const signedIn = step('signin')?.state === 'found' ? 'Claude was already signed in' : 'Claude is signed in';
-    const line = step('service')?.state === 'warning' ? `${signedIn}, but the server runs until you log out` : `${signedIn}, and the server starts by itself`;
-    return { line, alreadyThere: null };
+    return step('signin')?.state === 'found'
+      ? { line: 'Started the host server', alreadyThere: 'Claude was already signed in' }
+      : { line: 'Started the host server and signed in to Claude', alreadyThere: null };
   }
 
   // A chapter's state, from its steps'.
-  private static stateOf(steps: SetupStep[]): SetupStepState {
+  private static stateOf(steps: SetupStep[]): LinuxSetupStepState {
     const states = steps.map((step) => step.state);
     if (states.includes('failed')) return 'failed';
     if (states.includes('needs')) return 'needs';
     if (states.every((state) => state === 'pending')) return 'pending';
-    if (states.every((state) => state === 'done' || state === 'found' || state === 'warning')) return states.includes('warning') ? 'warning' : 'done';
+    if (states.every((state) => state === 'done' || state === 'found')) return 'done';
     return 'running';
   }
 

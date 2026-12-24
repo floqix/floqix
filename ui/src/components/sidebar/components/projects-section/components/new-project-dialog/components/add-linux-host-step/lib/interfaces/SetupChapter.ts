@@ -1,13 +1,14 @@
-import type { SetupChapterId, SetupStepState } from '../hostSetupSteps.ts';
+import type { LinuxSetupStepState } from '../../../../../../../../../../lib/bridge.ts';
+import type { SetupChapterId } from '../hostSetupSteps.ts';
 import type { SetupStep } from './SetupStep.ts';
 
 // One of the three chapters a host's setup is told in (see HostSetupChapters): its
 // steps, where it has got to, the step it's on, and how long it has taken.
 export interface SetupChapter {
   id: SetupChapterId;
-  // From its steps: failed, waiting on you or running while one of them is; done, or
-  // done with a warning, once all are; pending before any starts.
-  state: SetupStepState;
+  // From its steps: failed, waiting on you or running while one of them is; done once all
+  // are; pending before any starts.
+  state: LinuxSetupStepState;
   steps: SetupStep[];
   // The step that's running, waiting on you or failed, or null while none is.
   current: SetupStep | null;

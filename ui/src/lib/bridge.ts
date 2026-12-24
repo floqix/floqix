@@ -252,10 +252,25 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
-// A new host for Add a host to pair with (see hostPairing.main.ts): the address and port
-// the app reaches its container's SSH server at, as they were given, and the one-time
-// code its snippet piped the host.
+// A new host for New project to pair with: the address and port of its SSH server, as they
+// were given, which is its container's in Add a container (see hostPairing.main.ts) and the
+// host's own in Add a host (see LinuxSetup), and the one-time pairing code in the command you
+// ran there.
 export type PairingRequest = { address: string; port: number; code: string };
+
+// The steps of setting up a Linux host, in the order they run (see LinuxSetup in
+// add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
+// command ran on it; checking its operating system; installing Node.js, the host server and
+// Claude Code; starting the host server as a service; and signing in to Claude.
+export type LinuxSetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'service' | 'signin';
+
+// Where such a step has got to: not started; under way; done, or found already there, which
+// needed nothing done; waiting on the user; or stopped on a problem.
+export type LinuxSetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'failed';
+
+export type { LinuxSetupOutputLine } from './interfaces/LinuxSetupOutputLine.ts';
+export type { LinuxSetupStep } from './interfaces/LinuxSetupStep.ts';
+export type { LinuxSetupState } from './interfaces/LinuxSetupState.ts';
 
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and

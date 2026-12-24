@@ -50,6 +50,9 @@ export interface Requests {
   'hosts:pair-step': (check: string, request: PairingRequest, step: number) => HostCheckProblem | null;
   'hosts:paired-line': (check: string, request: PairingRequest) => string | null;
   'hosts:stop-check': (check: string) => void;
+  'hosts:start-linux-setup': (setupId: string, request: PairingRequest) => void;
+  'hosts:retry-linux-setup': (setupId: string) => void;
+  'hosts:stop-linux-setup': (setupId: string) => void;
   'hosts:statuses': () => [id: number, status: HostStatus][];
   'hosts:connect': (id: number) => void;
   'skills:load': () => Skill[];

@@ -6,9 +6,9 @@ import type { SetupStep } from './interfaces/SetupStep.ts';
 // one line beside Add a host's buttons that says so, which a screen reader hears as it
 // changes.
 export class HostSetupStatus {
-  // Whether every step is done, found already there, or done with a warning.
+  // Whether every step is done, or found already there.
   static isReady(steps: readonly SetupStep[]) {
-    return steps.every((step) => step.state === 'done' || step.state === 'found' || step.state === 'warning');
+    return steps.every((step) => step.state === 'done' || step.state === 'found');
   }
 
   // The step that failed, if one has.
@@ -20,11 +20,7 @@ export class HostSetupStatus {
   // download's figures don't make a screen reader read it out again and again; what the
   // user must do; what stopped it; or that the host is ready.
   static line(steps: readonly SetupStep[], host: LinuxHost) {
-    if (HostSetupStatus.isReady(steps)) {
-      return steps.some((step) => step.state === 'warning')
-        ? `${host.address} is ready, but the server runs until you log out.`
-        : `${host.address} is ready.`;
-    }
+    if (HostSetupStatus.isReady(steps)) return `${host.address} is ready.`;
     const failed = HostSetupStatus.failed(steps);
     if (failed) return `Setup stopped: ${HostSetupStatus.continued(HostSetupSteps.title(failed, host))}.`;
     const needs = steps.find((step) => step.state === 'needs');

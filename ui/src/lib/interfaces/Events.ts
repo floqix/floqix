@@ -1,5 +1,6 @@
 import type { HostStatus, RunEvent } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
+import type { LinuxSetupState } from './LinuxSetupState.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
 
@@ -11,5 +12,6 @@ export interface Events {
   'window:maximized': [maximized: boolean];
   'updates:status': [status: UpdateStatus];
   'speech:model-status': [status: SpeechModelStatus];
+  'hosts:linux-setup': [setupId: string, state: LinuxSetupState];
   'hosts:status': [id: number, status: HostStatus];
 }

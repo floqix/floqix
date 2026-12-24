@@ -399,17 +399,20 @@ export class Sessions {
   };
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
-  // from its Add a host ({ name, address, linux }), given back with its number, for New
-  // project to pick it.
+  // from its Add a host ({ name, address, reach, linux }), given back with its ID, for New
+  // project to pick it. A Linux host the app has already, as when Add a host sets it up
+  // again, stays the one it was, with its projects, and takes how the app reaches it now.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+    const { hosts } = this.now;
+    const known = linux && hosts.find((each) => Sessions.isLinuxHostAt(each, address, linux.port));
     const host: Host = {
-      id: this.hostIdSource.newId(),
+      id: known?.id ?? this.hostIdSource.newId(),
       name: Sessions.titleFrom(name),
       address: address.trim(),
       ...(reach && { reach }),
       ...(linux && { linux: { user: linux.user, port: linux.port } }),
     };
-    this.change({ hosts: [...this.now.hosts, host] });
+    this.change({ hosts: known ? hosts.map((each) => (each === known ? host : each)) : [...hosts, host] });
     return host;
   };
 
@@ -693,6 +696,11 @@ export class Sessions {
       typeof project.path === 'string' &&
       (project.hostId === undefined || Number.isSafeInteger(project.hostId))
     );
+  }
+
+  // Whether host is a Linux host whose SSH server is at address, on port.
+  private static isLinuxHostAt(host: Host, address: string, port: number) {
+    return host.linux?.port === port && host.address.toLowerCase() === address.trim().toLowerCase();
   }
 
   // Whether something saved as a host is one: { id, name, address }, with reach, or for a
