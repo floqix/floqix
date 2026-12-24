@@ -16,5 +16,6 @@ The Tasks page, which the sidebar's Tasks row opens in the chat's place (see `Ta
 - Selecting rows, with the checkbox that shows as you point at one, brings up a bar over the page's foot that sets their status, priority or project at once, or deletes them, after asking.
 - New task, at the top, opens a page to write a task on, which ends in Create task (see `NewTaskPage` in `src/components/CLAUDE.md`).
 - The table's last row, Add a task by name, creates tasks there one after another, as Jira's list does. As the user picked from the design review of New task's page, it turns into a field that ends in a Create task button of its own, where it used to be called Create task itself and take only Enter. A name you leave half typed in it is there when you come back to the page.
+- A task just created has its row lit up, once, and brought into view when New task's page created it, as sorting and grouping may put it anywhere in the table.
 - The search keeps the rows whose name or description has its words.
 - In a narrow window, the table makes room for the names: ID and Created step aside, and then Status and Priority show their icons alone, as Linear's list does, unless you've widened them. They show their icons alone in any window once you make their columns too narrow for a word.

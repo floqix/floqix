@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { Folder, FolderOff } from '@mynaui/icons-react';
+import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
 import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
 import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
@@ -9,12 +11,19 @@ import type { Project, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 import { TaskMenu } from './components/TaskMenu';
 
+// How long after a task was created its row is new, in ms: as long as ArrivalGlow plays.
+const NEW_FOR_MS = 1200;
+
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
 // them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
 // while it has none, which opens its page (onOpen), its project (from projects), its
 // status and its priority, each a cell you click to change it from a menu (onChange), as
 // Jira edits a field in its cell, the day it was made, and a ⋮ whose menu edits the task,
 // marks it as done or deletes it (TaskMenu, onDelete).
+//
+// The row of a task just created lights up once (ArrivalGlow), and its name takes the
+// focus, which brings the row into view, wherever sorting and grouping put it. While you
+// add tasks by name, the focus stays in the last row instead (see CreateTaskRow).
 //
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
@@ -40,6 +49,13 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
   const statusLabel = TaskFields.statusLabel(task.status);
   const priorityLabel = TaskFields.priorityLabel(task.priority);
+  const nameRef = useRef<HTMLButtonElement>(null);
+  // The clock may have been set back since, which puts the task's time ahead of now.
+  const isNew = Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
+
+  useEffect(() => {
+    if (isNew && document.activeElement === document.body) nameRef.current?.focus();
+  }, [isNew]);
 
   function handleCheckedChange(state: boolean | 'indeterminate') {
     onSelect(state === true);
@@ -66,8 +82,9 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
   }
 
   return (
-    <tr className={`group/row h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
+    <tr className={`group/row relative h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
       <td>
+        {isNew && <ArrivalGlow />}
         <span className={`flex justify-center ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
@@ -80,6 +97,7 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
       </td>
       <td className="pr-3 pl-1.5">
         <button
+          ref={nameRef}
           type="button"
           onClick={handleOpen}
           className="block max-w-full cursor-pointer truncate text-left text-control font-medium text-foreground decoration-link-underline underline-offset-2 outline-none hover:underline focus-visible:underline"
