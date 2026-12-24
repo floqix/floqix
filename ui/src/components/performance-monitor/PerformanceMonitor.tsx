@@ -49,9 +49,10 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 // the page measures of itself.
 //
 // Its look: the app's tabs across the top (see MonitorTab), 16px in, under the
-// heading; under them, each tab's sections under 14px headings, each in a white card, in
-// one column that scrolls, no wider than the chat's, with the thin scrollbar of a design
-// review.
+// heading, as wide as each other, or in a narrow window, as wide as each one's name and
+// indicator need; under them, each tab's sections under 14px headings, each in a white
+// card, in one column that scrolls, no wider than the chat's, with the thin scrollbar of a
+// design review.
 interface PerformanceMonitorProps {
   tabs: Tab[];
 }
@@ -107,7 +108,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
           </MonitorSection>
         )}
         <Tabs.Root defaultValue="responsiveness" className="flex flex-col gap-4">
-          <Tabs.List aria-label="What the page shows" className={`mx-4 grid-cols-3 ${TabStyles.LIST}`}>
+          <Tabs.List aria-label="What the page shows" className={`mx-4 grid-cols-[repeat(3,minmax(max-content,1fr))] ${TabStyles.LIST}`}>
             <MonitorTab value="responsiveness" label="Responsiveness" tone={MonitorTones.responsiveness(measures, now)} />
             <MonitorTab value="processes" label="Processes" tone={MonitorTones.processes(latest)} />
             <MonitorTab value="setup" label="Setup" tone={MonitorTones.setup(latest, page)} />
