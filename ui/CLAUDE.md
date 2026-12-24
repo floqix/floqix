@@ -39,7 +39,7 @@ Where the code depends on the operating system now:
 
 - The title bar: on Windows the page draws the window's title bar and its buttons in place of Windows' own (`src/components/window-titlebar/`). Other systems keep theirs.
 - Finding claude: `src/components/claude-input/claudeCommand.main.ts` looks in `~/.local/bin` for `claude.exe` on Windows and `claude` elsewhere.
-- The example folder in the New project popup (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
+- The example folder in the New project dialog (`NewProjectDialog.tsx`): a Windows path on Windows, a macOS one elsewhere.
 - The installers: `electron-builder.ts` makes a different kind for each system, as each installs apps its own way, and each system checks a different signature, so only Windows' is signed for now (see "Installers").
 - Linking a skill installed in a chat's session into the chat's skills folder (`src/components/claude-input/lib/session-skills/sessionSkills.main.ts`): a junction on Windows, which any user may make, where a symbolic link needs Developer Mode or an administrator, and a symbolic link elsewhere, which needs nothing.
 - Reaching a host over SSH (`src/lib/ssh.main.ts`): Add a container's pairing with a container on a remote host, and the connection the app keeps to each container (`src/lib/host-connections/hostReach.main.ts`), run the system's ssh, and its ssh-keygen to generate the app's own key, as the user agreed, which Windows 10 and later, macOS and most Linux systems come with. Where there's none, Add a container says so, and the host stays offline.
