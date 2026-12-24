@@ -42,9 +42,9 @@ type Printed = {
 
 // The answer to message, sent under the name server, from the server of a session that
 // works on task, or on none, as claude would read it, with the artifacts it handed on.
-function send(message: JsonRpcMessage, { server = AppMcpServer.NAME, task }: { server?: string; task?: SessionTask } = {}) {
+function send(message: JsonRpcMessage, { server = AppMcpServer.NAME, task, onHost }: { server?: string; task?: SessionTask; onHost?: boolean } = {}) {
   const reported: Artifact[] = [];
-  const line = new AppMcpServer((artifact) => reported.push(artifact), task).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
+  const line = new AppMcpServer((artifact) => reported.push(artifact), { task, onHost }).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
   // The app's own line, which the test only reads.
   const answer = JSON.parse(line) as { response?: { response?: { mcp_response?: Reply } } };
   return { reply: answer.response?.response?.mcp_response, reported };
@@ -63,7 +63,7 @@ test('claude starts with the server declared as one the app runs, and its tool a
 
 test('the tools for a task are allowed too, in a session that works on one', () => {
   // Given
-  const server = new AppMcpServer(() => {}, new MockSavedTabs().sessionTask());
+  const server = new AppMcpServer(() => {}, { task: new MockSavedTabs().sessionTask() });
 
   // When
   const args = server.args();
@@ -150,6 +150,30 @@ test("Claude is told from the start that its session works on a task, and to kee
   assert.match(reply?.result?.instructions ?? '', /^This session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
 });
 
+test('Claude is told from the start that its session is remote, on a host', () => {
+  // When
+  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { onHost: true });
+
+  // Then
+  assert.match(reply?.result?.instructions ?? '', /^This session is remote: .*They may have no terminal on the host/);
+});
+
+test('a session on a host that works on a task is told of both', () => {
+  // When
+  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { task: new MockSavedTabs().sessionTask(), onHost: true });
+
+  // Then
+  assert.match(reply?.result?.instructions ?? '', /^This session is remote: [^]*\n\nThis session works on a task /);
+});
+
+test("what Claude is told fits in the 2,048 characters claude takes of a server's instructions", () => {
+  // When
+  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { task: new MockSavedTabs().sessionTask(), onHost: true });
+
+  // Then
+  assert.ok((reply?.result?.instructions ?? '').length <= 2048, `${reply?.result?.instructions?.length} characters`);
+});
+
 test('a notification gets an empty answer, as claude waits for one', () => {
   // When
   const { reply } = send({ jsonrpc: '2.0', method: 'notifications/initialized' });
@@ -208,7 +232,7 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
 
 test('claude connects to the server and lists its tools, without calling the model', { timeout: 90_000 }, async (t) => {
   // Given
-  const server = new AppMcpServer(() => {}, new MockSavedTabs().sessionTask());
+  const server = new AppMcpServer(() => {}, { task: new MockSavedTabs().sessionTask() });
   // --strict-mcp-config keeps claude from starting the MCP servers in this
   // machine's own settings, which the test has no business with.
   const child = ClaudeCommand.spawn([

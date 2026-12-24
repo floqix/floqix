@@ -3,8 +3,9 @@
 // tool to report what it has made in the session, for the side panel to show (see
 // ReportArtifactTool in reportArtifactTool.main.ts); and in a session that works on a
 // task, tools to read the task and to set its status, for the Tasks page to show (see
-// GetTaskTool and SetTaskStatusTool, beside it), with what they're for in the server's
-// instructions, which claude tells Claude from the start (see TASK_INSTRUCTIONS).
+// GetTaskTool and SetTaskStatusTool, beside it). The server's instructions, which claude
+// tells Claude from the start, say what those are for (see TASK_INSTRUCTIONS), and in a
+// session on a host, that it's on one (see HOST_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent
 // SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
@@ -51,6 +52,17 @@ export class AppMcpServer {
   // it, as that changes.
   private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
 
+  // What the server tells the Claude of a session on a host, as claude starts: that the
+  // user may have no terminal there, so Claude runs what it can itself, and gives them the
+  // URL of what only they can do, to open in their browser. claude cuts a server's
+  // instructions off at 2,048 characters, so these and TASK_INSTRUCTIONS stay under that
+  // together.
+  private static readonly HOST_INSTRUCTIONS = `This session is remote: you run on a host, in a container or on a machine reached over SSH, while the user follows the session in Floqix, usually from another machine. They may have no terminal on the host, and no way to open its files or its localhost URLs.
+- Don't ask the user to run a command when you can run it yourself: run it here, and let the permission prompt ask them when it needs their approval.
+- When a step needs the user, such as a sign-in or approving access, find a way that needs only their browser. Start the command yourself in the background, in the form that prints a URL or a one-time code, such as gh's device flow (gh auth login --web, or gh auth refresh, each with --hostname), and write the full URL and any code in your message. Then ask with AskUserQuestion whether they've finished, as Floqix doesn't notify them of a turn that ends while a background command runs.
+- For a setting on a website, give the URL of the exact page and say what to change there.
+- Never ask for a password or a token in the chat. If only a terminal will do, say that the command has to run on the host, and why you can't run it.`;
+
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
 
@@ -62,11 +74,13 @@ export class AppMcpServer {
   private readonly tools: AppMcpTool[];
   private readonly instructions: string | undefined;
 
-  // The server for a session, which hands report each artifact Claude reports in it, and
-  // gives Claude the tools for the task the session works on (task), when it works on one.
-  constructor(report: (artifact: Artifact) => void, task?: SessionTask) {
+  // The server for a session, which hands report each artifact Claude reports in it, gives
+  // Claude the tools for the task the session works on (task), when it works on one, and
+  // tells Claude when the session is on a host (onHost).
+  constructor(report: (artifact: Artifact) => void, { task, onHost = false }: { task?: SessionTask; onHost?: boolean } = {}) {
     this.tools = [new ReportArtifactTool(report), ...(task ? [new GetTaskTool(task), new SetTaskStatusTool(task)] : [])];
-    this.instructions = task && AppMcpServer.TASK_INSTRUCTIONS;
+    const instructions = [...(onHost ? [AppMcpServer.HOST_INSTRUCTIONS] : []), ...(task ? [AppMcpServer.TASK_INSTRUCTIONS] : [])];
+    this.instructions = instructions.join('\n\n') || undefined;
   }
 
   // Whether request, one that claude made of the app, is an MCP message for a server the
