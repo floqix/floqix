@@ -19,8 +19,20 @@ export class PerformanceStats {
   // typing feels immediate, and from 100ms and 200ms the lag is plain to see.
   static readonly KEY_THRESHOLDS_MS = [50, 100, 200];
 
-  // What each part of a chat that React's Profilers time is called (see recordRender in
-  // src/services/page-performance/pagePerformance.ts, and its ids in CentrePanel and
+  // What the sidebar and each page in the chat's place that React's Profilers time is
+  // called (see recordRender in src/services/page-performance/pagePerformance.ts, and its
+  // ids in MainPage and CentrePanel).
+  private static readonly PAGES: Record<string, string> = {
+    sidebar: 'Sidebar',
+    performance: 'This page',
+    skills: 'Skills page',
+    settings: 'Settings page',
+    tasks: 'Tasks page',
+    task: "A task's page",
+    'new-task': 'New task page',
+  };
+
+  // What each part of a chat that they time is called (see its ids in CentrePanel and
   // ClaudeInput).
   private static readonly CHAT_PARTS: Record<string, string> = { chat: 'whole chat', conversation: 'conversation', 'text-box': 'text box' };
 
@@ -187,11 +199,10 @@ export class PerformanceStats {
   }
 
   // A part of the app that React's Profilers time, by its id, as the Performance page
-  // names it: the sidebar, the page itself, or a part of a chat, named after its tab in
-  // tabs, such as 'Tab 3: conversation'.
+  // names it: the sidebar, a page, or a part of a chat, named after its tab in tabs, such
+  // as 'Tab 3: conversation'.
   static partName(id: string, tabs: Tab[]) {
-    if (id === 'sidebar') return 'Sidebar';
-    if (id === 'performance') return 'This page';
+    if (id in PerformanceStats.PAGES) return PerformanceStats.PAGES[id];
     const [part, tabId] = id.split(':');
     const tab = tabs.find((each) => String(each.id) === tabId);
     const title = tab ? tab.title : `Tab ${tabId}, deleted`;
