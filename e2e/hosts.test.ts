@@ -44,9 +44,12 @@ const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your br
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
 
 // Add a host's fields, for where the app reaches the host and the user Claude runs as
-// there.
+// there, and the command to run there. The command shows once the app has generated its
+// key, and the dialog grows with it, which moves the fields, so a test waits for it before
+// it uses them.
 const LINUX_HOST_ADDRESS_FIELD = { selector: 'input', name: 'IP address or name' };
 const LINUX_HOST_USER_FIELD = { selector: 'input', name: 'Your user there' };
+const LINUX_HOST_COMMAND = { selector: '[role="dialog"] pre' };
 
 // What New project says of a project in the container on the local machine.
 const LOCAL_PROJECT = 'Its sessions run in the container on localhost, in /workspace.';
@@ -111,7 +114,7 @@ async function addingLinuxHost(t: TestContext) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await app.find(LINUX_HOST_ADDRESS_FIELD);
+  await app.find(LINUX_HOST_COMMAND);
   return app;
 }
 
@@ -405,12 +408,12 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
 
   // When
   await app.click(SSH_HOST_TILE);
-  await app.find(LINUX_HOST_ADDRESS_FIELD);
+  await app.find(LINUX_HOST_COMMAND);
 
   // Then
   // The command holds the app's own key, generated afresh in each test's data folder, and a
   // new pairing code.
-  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [{ selector: 'pre' }] }) });
+  Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [LINUX_HOST_COMMAND] }) });
 });
 
 test("Add a host sets the host up, adds it, and goes on to a project there, which asks for its folder's absolute path", { timeout: TIMEOUT }, async (t) => {
