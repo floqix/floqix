@@ -40,7 +40,7 @@ export function ProcessesSection({ latest }: ProcessesSectionProps) {
       width: 96,
       cell: (row) => (
         <div className="flex h-4 items-center">
-          <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} thin />
+          <MeterBar parts={[{ value: row.memory, tone: 'passive' }]} total={largest} size="small" />
         </div>
       ),
     },

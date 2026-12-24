@@ -50,7 +50,7 @@ export function SpeechModelNote({ damaged, onClose, onReturnToText }: SpeechMode
           <p className="text-small text-chat-muted tabular-nums">
             Downloading the speech model: {status.downloadedMb} of {status.totalMb} MB
           </p>
-          <MeterBar parts={[{ value: status.downloadedMb, tone: 'accent-blue' }]} total={status.totalMb} thin />
+          <MeterBar parts={[{ value: status.downloadedMb, tone: 'accent-blue' }]} total={status.totalMb} size="small" />
         </div>
         <button type="button" onClick={handleCancel} className={DIALOG_BUTTONS_SMALL.secondary}>
           Cancel

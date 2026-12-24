@@ -112,7 +112,7 @@ export function SetupStepRow({ step, host, line, onRetry, onFixWithClaude }: Set
       )}
       {hasMore && (
         <div className="flex flex-col gap-2 pt-1 pr-2 pb-2 pl-[34px]">
-          {downloaded !== null && <MeterBar thin parts={[{ value: downloaded, tone: 'passive' }]} total={1} />}
+          {downloaded !== null && <MeterBar parts={[{ value: downloaded, tone: 'passive' }]} total={1} size="small" />}
           {waitingLong && line !== undefined && <HostCommand command={line} computer={host.address} copyLabel="Copy the line" />}
           {command !== null && <HostCommand command={command} computer={host.address} copyLabel="Copy the command" />}
           {step.state === 'needs' && (
