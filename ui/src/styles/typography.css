@@ -366,7 +366,9 @@
      problem under the address and port), WaitingLine.tsx (what the app waits for) and
      CommandBox.tsx (the command to run there, in font-mono, as a code block in a reply),
      and src/components/claude-sign-in-panel/ClaudeSignInPanel.tsx and its
-     components/BusyLine.tsx (where signing Claude in on a container has got to) and
+     components/BusyLine.tsx (where signing Claude in on a container has got to),
+     src/components/claude-input/components/message-list/components/SignedInLine.tsx
+     (the account Claude was just signed in as, under your message) and
      src/pages/ReviewPage.tsx
      (each option's for and against) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
@@ -603,7 +605,9 @@
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (your message on a turn's card, in font-medium), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx
-     (the heading of a chapter of a host's setup). */
+     (the heading of a chapter of a host's setup), and
+     src/components/claude-input/components/message-list/components/SignInCard.tsx
+     (the title of the card that signs Claude in on a chat's container). */
   --text-title: 14px;
   --text-title--line-height: 1.42;
   --text-title--font-weight: 600;

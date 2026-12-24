@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } 
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 
 // Signing Claude in with the code its page shows, for a browser that can't come back by
-// itself: a field for the code, in 12px mono, which takes the focus as it comes, and a
-// near-black Sign in, which hands the code over (onSubmit) once there is one. The code
-// works once and for a moment, so the field keeps it nowhere.
+// itself: a field for the code, in 12px mono, which takes the focus as it comes, but never
+// from a field you're typing in, and a near-black Sign in, which hands the code over
+// (onSubmit) once there is one. The code works once and for a moment, so the field keeps it
+// nowhere.
 interface CodeFormProps {
   onSubmit: (code: string) => void;
 }
@@ -15,7 +16,7 @@ export function CodeForm({ onSubmit }: CodeFormProps) {
   const [code, setCode] = useState('');
 
   useEffect(() => {
-    fieldRef.current?.focus();
+    if (!document.activeElement?.matches('input, textarea')) fieldRef.current?.focus();
   }, []);
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {

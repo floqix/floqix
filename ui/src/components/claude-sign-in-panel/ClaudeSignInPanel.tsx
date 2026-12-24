@@ -21,7 +21,9 @@ import { CodeForm } from './components/CodeForm';
 // in, and until there's a host to sign in on, the buttons are disabled; while it signs in,
 // there's nothing to press, and they go. Sign in with your browser takes the focus as the
 // sign-in comes up, when asked to (focusOnArrival), so Enter goes on, but never from a
-// field you're typing in. A screen reader hears the line each time it changes.
+// field you're typing in. It takes it too when the buttons come back after a sign-in that
+// didn't work, unless you've moved on to something else since. A screen reader hears the
+// line each time it changes.
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;
@@ -35,6 +37,7 @@ export function ClaudeSignInPanel({
 }: ClaudeSignInPanelProps) {
   const signIns = HostSignIns.useHostSignIns();
   const signInRef = useRef<HTMLButtonElement>(null);
+  const lastStep = useRef<SignInState['step']>(undefined);
   const state = hostId === undefined ? undefined : (signIns.stateOf(hostId) ?? { step: 'checking' });
   const step = state?.step;
   // Whether Claude's page is open in your browser, so it's there that you go on.
@@ -43,8 +46,11 @@ export function ClaudeSignInPanel({
   const waiting = step === undefined || step === 'checking';
 
   useEffect(() => {
-    const typing = document.activeElement?.matches('input, textarea') ?? false;
-    if (step === 'signed-out' && focusOnArrival && !typing) signInRef.current?.focus();
+    const focused = document.activeElement;
+    const typing = focused?.matches('input, textarea') ?? false;
+    const cameBack = lastStep.current === 'finishing' && focused === document.body;
+    if (step === 'signed-out' && (cameBack || (focusOnArrival && !typing))) signInRef.current?.focus();
+    lastStep.current = step;
   }, [step, focusOnArrival]);
 
   // Opens Claude's page, or opens it again.

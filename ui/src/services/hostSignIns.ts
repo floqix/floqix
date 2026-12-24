@@ -9,7 +9,7 @@
 // than import: renderer.tsx makes it as the page loads and provides it
 // (HostSignIns.Context), and a component that signs Claude in gets it with
 // HostSignIns.useHostSignIns.
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import type { SignInState, SignInWay } from '@/lib/bridge';
 
 export class HostSignIns {
@@ -21,7 +21,7 @@ export class HostSignIns {
   // number.
   private readonly states = new Map<number, SignInState>();
   private readonly listeners = new Set<() => void>();
-  private readonly signedInListeners = new Set<(id: number) => void>();
+  private readonly signedInListeners = new Set<(id: number, account: string | undefined) => void>();
   // Goes up with each change, for React to tell one state from the next.
   private version = 0;
 
@@ -37,9 +37,35 @@ export class HostSignIns {
   // The HostSignIns that renderer.tsx made, for a component that signs Claude in on a host,
   // which draws again each time a sign-in moves on.
   static useHostSignIns(): HostSignIns {
-    const signIns = useContext(HostSignIns.Context);
-    if (!signIns) throw new Error('useHostSignIns found no HostSignIns.Context above it (see renderer.tsx).');
+    const signIns = HostSignIns.useProvided();
     useSyncExternalStore(signIns.subscribe, signIns.getVersion);
+    return signIns;
+  }
+
+  // Calls onSignedIn, the one of the component's latest render, each time Claude has just
+  // been signed in on the host numbered id, for a component that goes on then, such as a
+  // chat on it, with the account's email address when claude names one. A check that finds
+  // it signed in already doesn't count.
+  static useOnSignedIn(id: number | undefined, onSignedIn: (account: string | undefined) => void) {
+    const signIns = HostSignIns.useProvided();
+    const latest = useRef(onSignedIn);
+    useLayoutEffect(() => {
+      latest.current = onSignedIn;
+    });
+    useEffect(() => {
+      const listener = (signedIn: number, account: string | undefined) => {
+        if (signedIn === id) latest.current(account);
+      };
+      signIns.signedInListeners.add(listener);
+      return () => {
+        signIns.signedInListeners.delete(listener);
+      };
+    }, [signIns, id]);
+  }
+
+  private static useProvided(): HostSignIns {
+    const signIns = useContext(HostSignIns.Context);
+    if (!signIns) throw new Error('Found no HostSignIns.Context above the component (see renderer.tsx).');
     return signIns;
   }
 
@@ -72,22 +98,12 @@ export class HostSignIns {
     void window.hosts.giveSignInCode(id, code);
   }
 
-  // Calls listener with a host's number each time Claude has just been signed in on it,
-  // until the function it gives is called. A check that finds it signed in already doesn't
-  // count.
-  readonly onSignedIn = (listener: (id: number) => void) => {
-    this.signedInListeners.add(listener);
-    return () => {
-      this.signedInListeners.delete(listener);
-    };
-  };
-
   // What the main process says of the sign-in on the host numbered id: where it is now.
   private readonly take = (id: number, state: SignInState) => {
-    const justSignedIn = state.step === 'signed-in' && this.states.get(id)?.step === 'finishing';
+    const wasFinishing = this.states.get(id)?.step === 'finishing';
     this.states.set(id, state);
     this.changed();
-    if (justSignedIn) for (const listener of this.signedInListeners) listener(id);
+    if (state.step === 'signed-in' && wasFinishing) for (const listener of this.signedInListeners) listener(id, state.account);
   };
 
   private readonly subscribe = (listener: () => void) => {

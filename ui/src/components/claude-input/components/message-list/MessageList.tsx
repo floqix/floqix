@@ -14,7 +14,7 @@ import type { Transition } from 'motion/react';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { Rollback } from '@/components/claude-input/lib/rollback/rollback';
 import { Subagents } from '@/components/claude-input/subagents';
-import type { ChatMessage, PermissionRequest, Step, ToolStep } from '@/lib/bridge';
+import type { ChatMessage, Host, PermissionRequest, Step, ToolStep } from '@/lib/bridge';
 import { StepLabels } from './stepLabels';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';
@@ -24,6 +24,8 @@ import { QuestionStep } from './components/question-step/QuestionStep';
 import { ReplyActions } from './components/reply-actions/ReplyActions';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { ReplyMarkdown } from './components/reply-markdown/ReplyMarkdown';
+import { SignedInLine } from './components/SignedInLine';
+import { SignInCard } from './components/SignInCard';
 import { StepRun } from './components/step-run/StepRun';
 import { ThinkingRow } from './components/thinking-row/ThinkingRow';
 import { ThinkingStep } from './components/thinking-step/ThinkingStep';
@@ -45,8 +47,9 @@ import { TurnPlaces } from './lib/turnPlaces';
 
 // The conversation, oldest first: what you sent as grey bubbles on the right (see
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
-// went wrong when Claude couldn't answer (see TurnError), and where you stopped Claude
-// before it answered (see TurnStopped). Its scrollbar is the turn minimap at its right
+// went wrong when Claude couldn't answer (see TurnError), with what signs it in when it's
+// signed out on the chat's host (see SignInCard), and where you stopped Claude before it
+// answered (see TurnStopped). Its scrollbar is the turn minimap at its right
 // edge (see TurnMinimap), and a strip over it keeps your last message in view once it has
 // scrolled away (see LastPromptBar).
 //
@@ -209,7 +212,11 @@ function renderItems(
 // way: those that fold under "Worked for", and those that stay in view after it. The
 // answer is a reply, what went wrong (see TurnError), or that you stopped it (see
 // TurnStopped). A note with no time, such as one saying the app closed before the answer
-// came, has no heading. working says whether Claude is working on a later message,
+// came, has no heading. When what went wrong at the conversation's end is that Claude isn't
+// signed in on the chat's host (signInHost), a card signs it in there, in place of the
+// error, with no heading unless Claude had started on it (see SignInCard, which sends your
+// message again through onSendAgain); a message that went again then says so under it (see
+// SignedInLine). working says whether Claude is working on a later message,
 // latest whether this is the latest answer, and endsConversation whether the
 // conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
@@ -219,8 +226,8 @@ function renderItems(
 // Drawn again only when one of these changes: a message stays the same once it's in the
 // conversation, so the steps Claude takes, which come in many times a second when many
 // chats are working, redraw only the end of the conversation, not every message before
-// it. renderText, onRollback, onFork and onOpenCommand are the list's, which stay the
-// same functions from one render to the next (see MessageList and TurnHandlers).
+// it. renderText, onRollback, onFork, onOpenCommand and onSendAgain are the list's, which
+// stay the same functions from one render to the next (see MessageList and TurnHandlers).
 interface TurnProps {
   message: ChatMessage;
   index: number;
@@ -230,10 +237,12 @@ interface TurnProps {
   endsConversation: boolean;
   rollbackable: boolean;
   reduceMotion: boolean | null;
+  signInHost?: Host;
   renderText: (step: TextOrThinking) => ReactNode;
   onRollback?: (index: number) => void;
   onFork?: (index: number) => Promise<ForkResult | undefined>;
   onOpenCommand?: (id: string) => void;
+  onSendAgain?: (account: string | undefined) => void;
 }
 
 const Turn = memo(function Turn({
@@ -245,23 +254,31 @@ const Turn = memo(function Turn({
   endsConversation,
   rollbackable,
   reduceMotion,
+  signInHost,
   renderText,
   onRollback,
   onFork,
   onOpenCommand,
+  onSendAgain,
 }: TurnProps) {
   // A message saved when the app last closed (restored) is drawn in place.
   if (message.role === 'user') {
-    return <UserMessage text={message.text} at={message.at} files={message.files} restored={message.restored} />;
+    return (
+      <>
+        <UserMessage text={message.text} at={message.at} files={message.files} restored={message.restored} />
+        {message.signedIn && <SignedInLine account={message.signedIn.account} restored={message.restored} />}
+      </>
+    );
   }
   const items = turnItems(message.steps ?? []);
   const folded: TurnItem[] = message.workedMs === undefined ? [] : items.filter((item) => !staysInView(item));
   const kept = items.filter((item) => !folded.includes(item));
   const rollback = rollbackable && onRollback ? () => onRollback(index) : undefined;
   const fork = message.forkPoint && onFork ? () => onFork(index) : undefined;
+  const neverStarted = signInHost !== undefined && items.length === 0;
   return (
     <>
-      {message.workedMs !== undefined && (
+      {message.workedMs !== undefined && !neverStarted && (
         <motion.div
           initial={reduceMotion || message.restored ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -287,6 +304,8 @@ const Turn = memo(function Turn({
         </div>
       ) : message.role === 'stopped' ? (
         <TurnStopped onRollback={rollback} onFork={fork} working={working} latest={latest} />
+      ) : signInHost ? (
+        <SignInCard host={signInHost} restored={message.restored} onSendAgain={onSendAgain} />
       ) : (
         <TurnError text={message.text} />
       )}
@@ -312,6 +331,11 @@ const Turn = memo(function Turn({
 // them, at the call that asks them, or at the end of the turn under way when its call
 // hasn't come (see QuestionStep). Meanwhile the live row says Claude waits for your
 // answer.
+//
+// While the conversation ends with Claude not being signed in on the chat's host, it's
+// signed in there from a card at its end (signInHost, the host; see SignInCard), which can
+// send your message again through onSendAgain(account), when there's one Claude hadn't
+// started on.
 interface MessageListProps {
   messages: ChatMessage[];
   workingSince: number | null;
@@ -319,9 +343,11 @@ interface MessageListProps {
   questions?: PermissionRequest[];
   runId?: string | null;
   cwd: string | undefined;
+  signInHost?: Host;
   onRollback?: (index: number) => void;
   onFork?: (index: number) => Promise<ForkResult | undefined>;
   onOpenCommand?: (id: string) => void;
+  onSendAgain?: (account: string | undefined) => void;
 }
 
 export function MessageList({
@@ -331,9 +357,11 @@ export function MessageList({
   questions = [],
   runId = null,
   cwd,
+  signInHost,
   onRollback,
   onFork,
   onOpenCommand,
+  onSendAgain,
 }: MessageListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -365,7 +393,7 @@ export function MessageList({
   // again only because the list was: renderText while the folder stays the same, and
   // what a turn's buttons call (see TurnHandlers).
   const renderText = useCallback((step: TextOrThinking) => renderStepText(step, cwd), [cwd]);
-  const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand);
+  const handlers = TurnHandlers.useTurnHandlers(onRollback, onFork, onOpenCommand, onSendAgain);
   // What Claude waits on you to answer in the turn under way, and those of its questions
   // whose call hasn't come, which are asked at the turn's end.
   const asking: Asking = { requests: questions, runId };
@@ -437,10 +465,12 @@ export function MessageList({
                 endsConversation={index === messages.length - 1}
                 rollbackable={rollbackable.has(index)}
                 reduceMotion={reduceMotion}
+                signInHost={index === messages.length - 1 ? signInHost : undefined}
                 renderText={renderText}
                 onRollback={onRollback ? handlers.rollbackAt : undefined}
                 onFork={onFork ? handlers.forkAt : undefined}
                 onOpenCommand={onOpenCommand ? handlers.openCommand : undefined}
+                onSendAgain={index === messages.length - 1 && onSendAgain ? handlers.sendAgain : undefined}
               />
             ))}
             {workingSince !== null &&

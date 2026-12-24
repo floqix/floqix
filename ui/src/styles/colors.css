@@ -128,7 +128,8 @@
   --color-background: oklch(0.985 0 0);
 
   /* White, raised on the canvas: the text box, the queued messages over it, the
-     well that says why a turn failed, a design review's cards, and the
+     cards in the conversation that wait on you, with Claude's questions or to sign
+     it in, the well that says why a turn failed, a design review's cards, and the
      jump-to-latest button while pointed at. */
   --color-card: oklch(1 0 0);
 
@@ -310,8 +311,9 @@
   --color-working: #2563eb;
 
   /* The green of what's done: the check on a tab with an answer, the check after
-     copying, lines a change added, and the icon of an open pull request in a chat's
-     side panel, as GitHub colours one. */
+     copying, the checks of a container's or a host's setup and of Claude being signed
+     in, lines a change added, and the icon of an open pull request in a chat's side
+     panel, as GitHub colours one. */
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
