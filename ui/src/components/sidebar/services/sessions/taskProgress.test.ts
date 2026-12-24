@@ -24,6 +24,14 @@ test('a task at To do is in progress once Claude is asked to pick it up', () => 
   assert.deepEqual(moved, ['todo → doing']);
 });
 
+test('stopping a session before Claude picks its task up leaves the task without a status', () => {
+  // When
+  const moved = moves('stopped-waiting');
+
+  // Then
+  assert.deepEqual(moved, ['todo → none']);
+});
+
 test('a message puts a task that waited on you back in progress, but not one still to be picked up, done or at no status', () => {
   // When
   const moved = moves('message');
