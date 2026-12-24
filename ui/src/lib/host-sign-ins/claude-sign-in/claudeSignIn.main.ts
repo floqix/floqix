@@ -1,17 +1,17 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: signing Claude in on a host, which takes no terminal there, as the user asked.
-// A host has a sign-in of its own, as this computer's is never copied there (see "Signing
-// Claude in" in host/CLAUDE.md, at the repository's root), so the app runs claude's own
-// sign-in there (ClaudeLogin), opens its page in the browser here (openPage), and you sign
-// in on that page. Then either the browser comes back by itself, and the app goes back to
-// claude there for it (BrowserReturn), or the page shows a code, which you give the app and
-// it hands to claude: when you ask for that, and when the browser can't come back, as with
-// a container of before it could, or when another program here has the port. The app sees
-// neither the account's password nor the tokens claude gets, and neither keeps nor logs
-// the one-time code it passes on.
+// A host has a sign-in of its own, as the local machine's is never copied there (see
+// "Signing Claude in" in host/CLAUDE.md, at the repository's root), so the app runs
+// claude's own sign-in there (ClaudeLogin), opens its page in the browser here (openPage),
+// and you sign in on that page. Then either the browser comes back by itself, and the app
+// goes back to claude there for it (BrowserReturn), or the page shows a code, which you
+// give the app and it hands to claude: when you ask for that, and when the browser can't
+// come back, as with a container of before it could, or when another program here has the
+// port. The app sees neither the account's password nor the tokens claude gets, and neither
+// keeps nor logs the one-time code it passes on.
 //
 // Where it has got to (state) is told each time it changes (see onState), and stays here
-// rather than in the page, so the popup and the chats that show it agree, and a page that
+// rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
 import type { SignInState, SignInWay } from '../../bridge.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
@@ -36,7 +36,7 @@ export class ClaudeSignIn {
   private back: Promise<BrowserReturn | undefined> | undefined;
 
   // Signs Claude in on the host connection reaches. openPage opens a page in the browser on
-  // this computer, and onState is told each new state.
+  // the local machine, and onState is told each new state.
   constructor(connection: HostConnection, openPage: (url: string) => void, onState: (state: SignInState) => void) {
     this.connection = connection;
     this.openPage = openPage;
@@ -128,7 +128,8 @@ export class ClaudeSignIn {
   }
 
   // The browser has come back, to url, and gets what claude there answers. When the app
-  // can't reach the host, or claude turns the browser away, the sign-in waits for it again.
+  // can't reach the host, or claude rejects the browser's request, the sign-in waits for it
+  // again.
   private async browserBack(login: ClaudeLogin, url: string) {
     const before = this.now;
     this.tell({ step: 'finishing' });
@@ -137,8 +138,8 @@ export class ClaudeSignIn {
       answer = await login.visit(url);
       return answer;
     } finally {
-      const turnedAway = !answer || answer.status >= 400;
-      if (turnedAway && this.login === login) this.tell(before);
+      const rejected = !answer || answer.status >= 400;
+      if (rejected && this.login === login) this.tell(before);
     }
   }
 

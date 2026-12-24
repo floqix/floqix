@@ -1,38 +1,38 @@
 // How the app reaches a host, from the line that says it (see HostLine): the app's
-// container on this computer (local), which it reaches through docker itself; or a host
+// container on the local machine (local), which it reaches through docker itself; or a host
 // it reaches over SSH (ssh), as user, at the first of its addresses that answers, each on
-// its port, trusting only the SSH key it has (hostKey, its type and then its key, as
-// "ssh-ed25519 AAAA…").
+// its port, trusting only its host key (hostKey, its type and then its key, as "ssh-ed25519
+// AAAA…").
 export type HostTarget =
   | { kind: 'local' }
   | { kind: 'ssh'; user: string; addresses: { host: string; port: number }[]; hostKey: string };
 
 // The text that says how to reach a host, which the app keeps as the host's reach, read
-// into a HostTarget: localhost (or 127.0.0.1, or ::1) for the app's container on this
-// computer; or a line with the user to sign in as and the computer's addresses, then the
-// SSH key of the container's SSH server: "claude@my-pc:2222 ssh-ed25519 AAAA…". The app
-// writes such a line (lineOf) for a container it paired with, with the address and port it
-// was given and the key the container proved (see RemoteHost). An older version of the app
-// had you paste one that the container printed, with the computer's name on its own network
-// first, and the address the internet sees after it:
-// "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". Each address has the port the
-// container's SSH server is published on after a colon, or [fe80::1]:2222 for an IPv6
-// address; one without a port is on SSH's own. The main process reads the line again when
-// it reaches the host, as it can't trust what the page sends.
+// into a HostTarget: localhost (or 127.0.0.1, or ::1) for the app's container on the local
+// machine; or a line with the user to log in as and the host's addresses, then the host key
+// of the container's SSH server: "claude@my-pc:2222 ssh-ed25519 AAAA…". The app writes such
+// a line (lineOf) for a container it paired with, with the address and port it was given
+// and the host key the container proved (see RemoteHost). An older version of the app had
+// you paste one that the container printed, with the host's hostname first, and its public
+// IP address after it: "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". Each address
+// has the port the container's SSH server is published on after a colon, or [fe80::1]:2222
+// for an IPv6 address; one without a port is on SSH's own. The main process reads the line
+// again when it reaches the host, as it can't trust what the page sends.
 export class HostLine {
   // SSH's port.
   static readonly SSH_PORT = 22;
 
-  // What says to reach the app's container on this computer, and what else has named it.
-  static readonly THIS_COMPUTER = 'localhost';
-  private static readonly LOCAL = [HostLine.THIS_COMPUTER, '127.0.0.1', '::1'];
+  // What says to reach the app's container on the local machine, and what else has named
+  // it.
+  static readonly LOCAL_MACHINE = 'localhost';
+  private static readonly LOCAL = [HostLine.LOCAL_MACHINE, '127.0.0.1', '::1'];
 
   // The user: letters, digits, dots, dashes and underscores, as Linux, macOS and Windows
   // name their users, never a dash first, which ssh would take for an option.
   private static readonly USER = /^[A-Za-z0-9_.][A-Za-z0-9_.-]*$/;
 
-  // An address's host: an IPv4 address or a name on the network, or an IPv6 address
-  // with its zone, never a dash first.
+  // An address's host: a hostname or an IPv4 address, or an IPv6 address with its zone,
+  // never a dash first.
   private static readonly HOST = /^(?!-)[A-Za-z0-9.-]+$/;
   private static readonly IPV6 = /^(?=.*:.*:)[0-9A-Fa-f:.]+(%[A-Za-z0-9._-]+)?$/;
 
@@ -48,7 +48,7 @@ export class HostLine {
     if (rest.length > 0 || !HostLine.KEY_TYPE.test(keyType) || !HostLine.KEY.test(key)) return { problem: "It doesn't have an SSH key after the address." };
     const at = where.lastIndexOf('@');
     const user = where.slice(0, at);
-    if (at < 1 || !HostLine.USER.test(user)) return { problem: "It doesn't have a user to sign in as before the address." };
+    if (at < 1 || !HostLine.USER.test(user)) return { problem: "It doesn't have a user to log in as before the address." };
     const addresses = [];
     for (const each of where.slice(at + 1).split(',')) {
       if (!each) continue;
@@ -60,10 +60,9 @@ export class HostLine {
     return { kind: 'ssh', user, addresses, hostKey: `${keyType} ${key}` };
   }
 
-  // text as the address of a host alone, as Add a container takes it: a name on the
-  // network or an IPv4 address, never a dash first, which ssh would take for an option, or
-  // an IPv6 address, bare or in brackets, which it gives bare; or null when it's none of
-  // these.
+  // text as the address of a host alone, as Add a container takes it: a hostname or an IPv4
+  // address, never a dash first, which ssh would take for an option, or an IPv6 address,
+  // bare or in brackets, which it gives bare; or null when it's none of these.
   static hostOf(text: string) {
     const trimmed = text.trim();
     const bracketed = /^\[([^\]]+)\]$/.exec(trimmed)?.[1];
@@ -85,8 +84,9 @@ export class HostLine {
     return `${target.user}@${where.join(',')} ${target.hostKey}`;
   }
 
-  // Whether two lines reach the same container: this computer's, or one on another at an
-  // address and port they share, whatever key each has, as one made anew has a new key.
+  // Whether two lines reach the same container: the local machine's, or one on a remote
+  // host at an address and port they share, whatever host key each has, as a new container
+  // has a new one.
   static reachSame(line: string, other: string) {
     const one = HostLine.read(line);
     const two = HostLine.read(other);

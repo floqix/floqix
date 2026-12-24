@@ -39,7 +39,7 @@ test('says where the page sends the browser back, and what shows it comes from t
   assert.deepEqual(back, { address: new URL('http://localhost:41234/callback'), state: 'one-time' });
 });
 
-test('a page that shows a code sends the browser nowhere on this computer', () => {
+test('a page that shows a code sends the browser nowhere on the local machine', () => {
   // Given
   const page = SignInPage.of(FOR_A_CODE);
 

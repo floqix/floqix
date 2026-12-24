@@ -1,14 +1,13 @@
 // Runs in the main process (see the top of main.ts): the system's ssh program, which the
-// app reaches a host on another computer with, as host/CLAUDE.md (at the repository's
-// root) plans.
+// app reaches a remote host with, as host/CLAUDE.md (at the repository's root) plans.
 //
-// This is where the app depends on the system for it, as the user agreed: it runs the ssh
-// that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is (see
-// worktrees.main.ts). Windows 10 and later come with OpenSSH's client
+// This is where the app depends on the operating system for it, as the user agreed: it runs
+// the ssh that's installed, and its ssh-keygen (see AppKey), found on the PATH as git is
+// (see worktrees.main.ts). Windows 10 and later come with OpenSSH's client
 // (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most Linux systems
-// have it, in openssh-client. Where there's none, it fails to start with ENOENT, which
-// Add a container says (see ContainerProblems). Every system's ssh is OpenSSH, so it takes
-// the same options everywhere and prints the same errors.
+// have it, in openssh-client. Where there's none, it fails to start with ENOENT, which Add
+// a container says (see ContainerProblems). Every system's ssh is OpenSSH, so it takes the
+// same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
 
@@ -16,29 +15,29 @@ export class Ssh {
   // How long ssh waits for the host to answer before it gives up, in seconds.
   private static readonly CONNECT_TIMEOUT_S = 10;
 
-  // How often ssh checks that the host is still there once it's connected, in seconds,
-  // and how many checks in a row may go unanswered before it gives up: a connection the
-  // app keeps to a host (see HostConnection) can go dead without closing, as when this
-  // computer sleeps, and then it ends within 45 seconds, so the app connects again.
+  // How often ssh checks that the host is still there once it's connected, in seconds, and
+  // how many checks in a row may go unanswered before it gives up: a connection the app
+  // keeps to a host (see HostConnection) can go dead without closing, as when the local
+  // machine sleeps, and then it ends within 45 seconds, so the app connects again.
   private static readonly ALIVE_INTERVAL_S = 15;
   private static readonly ALIVE_COUNT = 3;
 
-  // Signs in to host on port as user with the app's own key, and nothing of the user's,
-  // as the security review asked: it reads no ssh config (-F none), offers only the app's
-  // key (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local
-  // command, and trusts only the host keys the app has pinned (AppKey.pin), never asking
-  // about one it doesn't know (BatchMode). It asks for no terminal (-T) and no command:
-  // the key let in there runs the app's connect command alone, whatever's asked (see
+  // Logs in to host on port as user with the app's own key, and nothing of the user's, as
+  // the security review asked: it reads no ssh config (-F none), offers only the app's key
+  // (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local command,
+  // and trusts only the host keys the app has pinned (AppKey.pin), never asking about one
+  // it doesn't know (BatchMode). It asks for no terminal (-T) and no command: the key
+  // authorized there runs the app's connect command alone, whatever's asked (see
   // ContainerCommand). The app's files are in its data folder (folder). windowsHide stops
   // Windows from opening a console window for it.
   static connect(folder: string, user: string, host: string, port: number) {
     return spawn('ssh', Ssh.args(folder, user, host, port), { windowsHide: true });
   }
 
-  // Signs in to host on port as user, as connect does, but the first time, when the app
-  // has no key of the host's pinned yet: it trusts the key the host shows, which it keeps
-  // in knownHosts, a file of its own, for the app to check against the host's proof of
-  // its pairing code (see PairingAttempt) before it pins it.
+  // Logs in to host on port as user, as connect does, but the first time, when the app has
+  // no host key pinned for it yet: it trusts the one the host shows, which it keeps in
+  // knownHosts, a file of its own, for the app to check against the host's proof of its
+  // pairing code (see PairingAttempt) before it pins it.
   static pair(folder: string, knownHosts: string, user: string, host: string, port: number) {
     return spawn('ssh', Ssh.pairingArgs(folder, knownHosts, user, host, port), { windowsHide: true });
   }

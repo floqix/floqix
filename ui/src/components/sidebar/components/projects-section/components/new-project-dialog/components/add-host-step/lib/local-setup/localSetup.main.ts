@@ -1,10 +1,11 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: getting the app's container running on this computer and reaching it, for Add a
-// container (AddHostStep), all by itself, as nothing in it is yours to do but having Docker
-// running: it finds Docker, waiting for it while it isn't there; connects to the container
-// when it's running, and starts it when it's stopped; and when there's none, downloads its
-// image and makes it. It tells how far it has got as it goes (LocalSetupState), and ends
-// once the container has answered, or once something keeps it from going on.
+// Electron: getting the app's container running on the local machine and reaching it, for
+// Add a container (AddHostStep), all by itself, as nothing in it is yours to do but having
+// Docker running: it finds Docker, waiting for it while it isn't there; connects to the
+// container when it's running, and starts it when it's stopped; and when there's none,
+// downloads its image and makes it. It tells how far it has got as it goes
+// (LocalSetupState), and ends once the container has answered, or once something keeps it
+// from going on.
 import type { HostProblem, LocalSetupState } from '../../../../../../../../../../lib/bridge.ts';
 import type { ContainerState, Docker } from '../../../../../../../../../../lib/docker/docker.main.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
@@ -13,7 +14,7 @@ import { ContainerProblems } from '../containerProblems.main.ts';
 import { ContainerSetup } from '../containerSetup.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';
 
-// What a setup asks of this computer's Docker, or of a stand-in for it (see MockDocker).
+// What a setup asks of the local machine's Docker, or of a mock of it (see MockDocker).
 export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'start'> & { connect(): Promise<ConnectCommand> };
 
 // What kept a setup from going on, as the state it ends in (state).
@@ -37,7 +38,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
   private static readonly SIZE_KNOWN_MS = 1000;
 
   // How long a container that's running has to answer, in ms, and how long it waits between
-  // tries: one that has just started takes a moment to take connections.
+  // tries: one that has just started takes a moment to accept connections.
   private static readonly ANSWER_MS = 30_000;
   private static readonly RETRY_MS = 500;
 
@@ -56,7 +57,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
     if (container === 'missing') await this.make();
     if (container === 'stopped') await this.startAgain();
     await this.connect();
-    this.say({ step: 'connected', reach: HostLine.THIS_COMPUTER, ...this.downloaded });
+    this.say({ step: 'connected', reach: HostLine.LOCAL_MACHINE, ...this.downloaded });
   }
 
   protected failed(error: unknown): LocalSetupState {

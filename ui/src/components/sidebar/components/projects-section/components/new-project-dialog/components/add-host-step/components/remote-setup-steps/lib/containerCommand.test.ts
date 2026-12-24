@@ -1,4 +1,4 @@
-// Tests for the command Add a container gives you to run on another computer
+// Tests for the command Add a container gives you to run on a remote host
 // (containerCommand.ts), which runs host-server setup from the container's image with the
 // app's key and a pairing code. npm test runs them. host/scripts/check.ts runs setup
 // itself, as the command does.
@@ -55,7 +55,7 @@ test('each has no line break, tab or other control character, which terminals st
   assert.doesNotMatch(commands.join(' '), /[\x00-\x1f\x7f]/);
 });
 
-test("neither changes the computer's own system: no SSH server, keys or rules of its own", () => {
+test("neither changes the host's own system: no SSH server, keys or rules of its own", () => {
   // Given
   const systems = ContainerCommand.SYSTEMS.map((system) => system.value);
 

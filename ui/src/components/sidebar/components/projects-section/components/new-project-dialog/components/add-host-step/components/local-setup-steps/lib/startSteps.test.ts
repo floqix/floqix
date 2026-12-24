@@ -1,5 +1,5 @@
-// Tests for the steps Add a container shows as it gets the container running on this
-// computer (startSteps.ts). npm test runs them.
+// Tests for the steps Add a container shows as it gets the container running on the local
+// machine (startSteps.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { StartSteps } from './startSteps.ts';
@@ -96,7 +96,7 @@ test("a container that was here already is found, rather than downloaded, and it
 
 test("a download that fails says why in its step, and what to do, with the start still to come", () => {
   // Given
-  const problem = { what: "The container didn't download.", fix: 'Check that this computer is online, then try again.' };
+  const problem = { what: "The container didn't download.", fix: 'Check your internet connection, then try again.' };
 
   // When
   const steps = StartSteps.of({ step: 'failed', at: 'download', problem });

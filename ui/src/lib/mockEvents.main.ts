@@ -9,9 +9,9 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 
-// What can happen: Docker starting on this computer (docker-running), the container's
-// download coming (downloaded), the container starting on another computer
-// (container-up), and you signing in on Claude's page (signed-in).
+// What can happen: Docker starting on the local machine (docker-running), the container's
+// download coming (downloaded), the container starting on a remote host (container-up), and
+// you signing in on Claude's page (signed-in).
 export type MockEvent = 'docker-running' | 'downloaded' | 'container-up' | 'signed-in';
 
 export class MockEvents {

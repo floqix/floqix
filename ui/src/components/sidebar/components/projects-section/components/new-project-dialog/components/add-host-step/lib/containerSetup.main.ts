@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a setup of the app's container that goes on by itself while Add a container is
-// open: getting it running on this computer (LocalSetup), or waiting for it on another
-// (RemoteSetup). It runs until it ends (run), or it's stopped (stop), and tells where it has
-// got to each time that changes, as State says it.
+// open: getting it running on the local machine (LocalSetup), or waiting for it on a remote
+// host (RemoteSetup). It runs until it ends (run), or it's stopped (stop), and tells where
+// it has got to each time that changes, as State says it.
 import timers from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
 
@@ -51,7 +51,7 @@ export abstract class ContainerSetup<State> {
   }
 
   // Waits ms, or rejects at once when the setup is stopped. The wait is taken from its
-  // module as it starts, so that a test's own clock can stand in for it.
+  // module as it starts, so that a test can mock the clock.
   protected async wait(ms: number) {
     await timers.setTimeout(ms, undefined, { signal: this.stopping.signal });
   }

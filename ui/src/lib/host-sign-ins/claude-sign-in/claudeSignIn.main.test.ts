@@ -1,6 +1,6 @@
-// ClaudeSignIn, on a stand-in host whose claude signs in as the real one does (see
-// MockHostServer), with the test as the browser: it goes where claude's page would send
-// it once you've signed in there.
+// ClaudeSignIn, on a mock host whose claude signs in as the real one does (see
+// MockHostServer), with the test as the browser: it goes where claude's page would send it
+// once you've signed in there.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
@@ -18,8 +18,8 @@ import { ClaudeSignIn } from './claudeSignIn.main.ts';
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 const NAMES = new HostProcessNames('0123abcd');
 
-// A program that listens at a port of this computer's localhost, which it lets go of once
-// the test is done, and the port.
+// A program that listens at a port on localhost, which it lets go of once the test is done,
+// and the port.
 async function listener(t: TestContext) {
   const server = net.createServer();
   t.after(() => server.close());
@@ -28,7 +28,7 @@ async function listener(t: TestContext) {
   return { server, port: (server.address() as AddressInfo).port };
 }
 
-// A port of this computer's localhost that nothing listens at.
+// A port on localhost that nothing listens at.
 async function freePort(t: TestContext) {
   const { server, port } = await listener(t);
   server.close();
@@ -36,9 +36,9 @@ async function freePort(t: TestContext) {
   return port;
 }
 
-// Signing Claude in on a stand-in host (options says how it differs from one that's just
-// been set up), with the pages it opened and each state it told, all ended once the test
-// is done.
+// Signing Claude in on a mock host (options says how it differs from one that's just been
+// set up), with the pages it opened and each state it told, all ended once the test is
+// done.
 async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
   const host: MockHost = { account: new MockAccount(), port: options.port ?? (await freePort(t)), ...options };
   const servers: MockHostServer[] = [];

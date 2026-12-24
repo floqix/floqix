@@ -1,20 +1,20 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: this computer's Docker, which the app finds, starts and reaches its container
-// with, without SSH, as the user agreed.
+// Electron: the local machine's Docker, which the app finds, starts and reaches its
+// container with, without SSH, as the user agreed.
 //
-// This is where the app depends on the system for it: it runs the docker that's
+// This is where the app depends on the operating system for it: it runs the docker that's
 // installed, found on the PATH, which Docker Desktop puts there on Windows and macOS, and
-// Docker Engine's packages on Linux. Where there's none, it fails to start with ENOENT. It's
-// the same command on each, and says the same, but for how it says Docker isn't running,
-// which ContainerProblems puts in words.
+// Docker Engine's packages on Linux. Where there's none, it fails to start with ENOENT.
+// It's the same command on each, and says the same, but for how it says Docker isn't
+// running, which ContainerProblems puts in words.
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { ContainerImage } from '../containerImage.ts';
 import type { PullLine } from '../interfaces/PullLine.main.ts';
 import { ImagePull } from './imagePull.main.ts';
 
-// Whether the app's container is on this computer: running; there, but stopped; or not made
-// yet.
+// Whether the app's container is on the local machine: running; there, but stopped; or not
+// made yet.
 export type ContainerState = 'running' | 'stopped' | 'missing';
 
 export class Docker {
@@ -35,7 +35,7 @@ export class Docker {
   private readonly container: string;
 
   // The Docker with the app's container in it, which is named floqix unless it's given
-  // another name, as a check of all this on a computer that has the app's container needs.
+  // another name, as a check of all this on a machine that has the app's container needs.
   constructor(container = 'floqix') {
     this.container = container;
   }
@@ -69,7 +69,7 @@ export class Docker {
     await Docker.run(['start', this.container], signal);
   }
 
-  // Joins a connection to the host server in the container, as ssh does on another computer
+  // Joins a connection to the host server in the container, as ssh does on a remote host
   // (see Ssh.connect and host/CLAUDE.md), once docker has started: docker exec -i floqix
   // host-server connect. windowsHide stops Windows from opening a console window for it.
   async connect() {
@@ -79,8 +79,8 @@ export class Docker {
   }
 
   // What create hands docker, for tests: the container as the host's setup makes it (see
-  // Setup.settings), but with no port of this computer's, as the app reaches it with docker,
-  // so nothing else on the network does.
+  // Setup.settings), but with no port of the local machine's, as the app reaches it with
+  // docker, so nothing else on the network does.
   createArgs() {
     return [
       'run',

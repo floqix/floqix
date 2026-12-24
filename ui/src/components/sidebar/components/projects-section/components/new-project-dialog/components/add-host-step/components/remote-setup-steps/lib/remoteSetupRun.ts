@@ -1,14 +1,14 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { HostLine } from '@/lib/hostLine';
 import { ContainerCommand } from './containerCommand';
-import type { RemoteComputer } from './RemoteComputer';
+import type { RemoteHostView } from './RemoteHostView';
 
-// Waiting for the app's container on another computer, for the Add a container that shows
-// it (RemoteSetupSteps): where you say that computer is, and what the app has found there.
-// The main process does the looking and the pairing by itself (see RemoteSetup in
+// Waiting for the app's container on a remote host, for the Add a container that shows it
+// (RemoteSetupSteps): the address you give for it, and what the app has found there. The
+// main process does the looking and the pairing by itself (see RemoteSetup in
 // remoteSetup.main.ts), from the moment there's an address, and says where it has got to
-// each time it moves on, which this keeps for the page. A change to the address or the
-// port starts it over there. One RemoteSetupRun is made for one Add a container, by
+// each time it moves on, which this keeps for the page. A change to the address or the port
+// starts it over there. One RemoteSetupRun is made for one Add a container, by
 // useRemoteSetupRun, and stops as its steps go.
 export class RemoteSetupRun {
   // How long after the last key you press the app looks at an address, in ms, so it doesn't
@@ -23,8 +23,8 @@ export class RemoteSetupRun {
   // that a command you copied stays the right one.
   readonly code = ContainerCommand.newCode();
 
-  // The computer as it is now, and what to tell when that changes.
-  private now: RemoteComputer = { address: '', port: String(ContainerCommand.PORT), overdue: false };
+  // The host as it is now, and what to tell when that changes.
+  private now: RemoteHostView = { address: '', port: String(ContainerCommand.PORT), overdue: false };
   private readonly listeners = new Set<() => void>();
   // The name the setup under way was started with, which the main process says each of its
   // states with, so that those of one before it are passed over; or '' while there's none.
@@ -36,18 +36,18 @@ export class RemoteSetupRun {
   private copied = false;
 
   // The run for the steps that call it, made once for them, which draws them again each
-  // time the computer changes.
+  // time the host changes.
   static useRemoteSetupRun() {
     const made = useRef<RemoteSetupRun | null>(null);
     made.current ??= new RemoteSetupRun();
     const run = made.current;
-    useSyncExternalStore(run.subscribe, run.computer);
+    useSyncExternalStore(run.subscribe, run.host);
     useEffect(() => run.begin(), [run]);
     return run;
   }
 
-  // The computer, and where waiting for its container has got to.
-  readonly computer = () => this.now;
+  // The host, and where waiting for its container has got to.
+  readonly host = () => this.now;
 
   readonly changeAddress = (address: string) => {
     this.change({ address });
@@ -65,7 +65,7 @@ export class RemoteSetupRun {
     this.waitFromNow();
   };
 
-  // Starts over with the same computer, as Try again asks.
+  // Starts over with the same host, as Try again asks.
   readonly retry = () => {
     this.lookAfresh();
   };
@@ -82,8 +82,8 @@ export class RemoteSetupRun {
     };
   }
 
-  // Stops looking where it did, and looks where the computer is said to be now, once you've
-  // stopped typing.
+  // Stops looking where it did, and looks at the address and port as they are now, once
+  // you've stopped typing.
   private lookAfresh() {
     this.stop();
     this.change({ problem: undefined, setup: this.now.address.trim() ? { step: 'look', found: 'looking' } : undefined });
@@ -96,12 +96,12 @@ export class RemoteSetupRun {
     const address = HostLine.hostOf(this.now.address);
     const port = HostLine.portOf(this.now.port);
     if (port === null) {
-      this.change({ problem: { field: 'port', text: 'Give the port as a number from 1 to 65535.' }, setup: undefined });
+      this.change({ problem: { field: 'port', text: 'The port must be a number from 1 to 65535.' }, setup: undefined });
       return;
     }
     if (!this.now.address.trim()) return;
     if (!address) {
-      this.change({ problem: { field: 'address', text: `${this.now.address.trim()} isn't an address.` }, setup: undefined });
+      this.change({ problem: { field: 'address', text: `${this.now.address.trim()} isn't a valid hostname or IP address.` }, setup: undefined });
       return;
     }
     this.name = crypto.randomUUID();
@@ -128,7 +128,7 @@ export class RemoteSetupRun {
     };
   };
 
-  private change(changes: Partial<RemoteComputer>) {
+  private change(changes: Partial<RemoteHostView>) {
     this.now = { ...this.now, ...changes };
     for (const listener of this.listeners) listener();
   }

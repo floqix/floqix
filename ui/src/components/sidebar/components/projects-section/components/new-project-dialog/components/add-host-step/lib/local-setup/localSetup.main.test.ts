@@ -1,7 +1,7 @@
-// Tests for how Add a container gets the container running on this computer
-// (localSetup.main.ts), with a stand-in for Docker (ScriptedDocker) and a clock that the
-// tests move on: what it asks of Docker for each way it may find the container, what it
-// tells as it goes, and what it does when something goes wrong. npm test runs them.
+// Tests for how Add a container gets the container running on the local machine
+// (localSetup.main.ts), with a mock of Docker (ScriptedDocker) and a clock that the tests
+// move on: what it asks of Docker for each way it may find the container, what it tells as
+// it goes, and what it does when something goes wrong. npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { LocalSetupState } from '../../../../../../../../../../lib/bridge.ts';
@@ -42,7 +42,7 @@ test('connects to a container that is running, and asks Docker for nothing more'
   assert.deepEqual(docker.asked, ['find', 'connect']);
 });
 
-test('says the container here is reached as localhost, once it has answered', async (t) => {
+test('says that the container on the local machine is reached as localhost, once it has answered', async (t) => {
   // Given
   const { setup, told } = setupWith(t, new ScriptedDocker());
 
@@ -176,7 +176,7 @@ test('says what kept the container from downloading when there is no image here 
   await setup.run();
 
   // Then
-  const problem = { what: "The container didn't download.", fix: 'Check that this computer is online, then try again.' };
+  const problem = { what: "The container didn't download.", fix: 'Check your internet connection, then try again.' };
   assert.deepEqual(told.last(), { step: 'failed', at: 'download', problem });
 });
 

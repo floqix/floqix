@@ -3,19 +3,19 @@
 // before it trusts the server's key (see "Setting a host up" in CLAUDE.md, beside src/).
 // The app's command hands setup a random code with the app's key, which authorize keeps
 // here, beside the server's keys, for that key alone (offer). The first time the app
-// signs in, it asks the host server to prove it knows the code (prove), for a number of
-// the app's own (its nonce), with a proof tied to the server's key, which the app checks
-// against the key ssh showed it. Something in the server's place knows neither the code
-// nor the server's key, so it can't make the proof. A code is spent once it has proved,
-// and lapses 15 minutes after it was kept, so one read later, as from a shell's history,
-// is of no use.
+// logs in, it asks the host server to prove it knows the code (prove), for a random value
+// of the app's own (its nonce), with a proof tied to the server's host key, which the app
+// checks against the one ssh showed it. Something in the server's place knows neither the
+// code nor the server's key, so it can't make the proof. A code is spent once it has
+// proved, and expires 15 minutes after it was kept, so one read later, as from a shell's
+// history, is of no use.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Refusal } from './refusal.ts';
 import { Ssh } from './ssh.ts';
 
-// A code kept for an app's key: the code, and when it lapses, in ms since 1970.
+// A code kept for an app's key: the code, and when it expires, in ms since 1970.
 type KeptCode = { code: string; until: number };
 
 export class Pairing {
@@ -60,13 +60,13 @@ export class Pairing {
 
   // The proof (see proofOf) of the code kept for key, an app's public key, for the app's
   // nonce, as it is now (in ms since 1970), with the SSH server's own key. The code is
-  // spent as it proves, or as it's found to have lapsed. A request with no code kept for
-  // its key, or a nonce that isn't one, is turned down, saying why.
+  // spent as it proves, or as it's found to have expired. A request with no code kept for
+  // its key, or a nonce that isn't one, is refused, saying why.
   prove(key: string, nonce: string, now = Date.now()) {
     if (!Pairing.NONCE.test(nonce)) throw new Refusal('nonce has to be 16 random bytes, in hex.');
     const kept = this.take(key);
     if (!kept) throw new Refusal('No pairing code is kept for this key: run the command that Add a container shows again.');
-    if (kept.until <= now) throw new Refusal('The pairing code has lapsed: run the command that Add a container shows again.');
+    if (kept.until <= now) throw new Refusal('The pairing code has expired: run the command that Add a container shows again.');
     return Pairing.proofOf(kept.code, nonce, Ssh.publicKey(this.dataDir));
   }
 

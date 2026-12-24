@@ -8,9 +8,9 @@ import { Testing } from './testing.ts';
 
 const LINK = 'https://example.com/sign-in?redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback';
 
-// A server at a socket of its own (at), which runs the process 'signing-in', the stand-in
-// for claude, followed by listener. The app opens its links, or doesn't (links). Both are
-// ended when the test t ends.
+// A server at a socket of its own (at), which runs the process 'signing-in', the mock
+// claude, followed by listener. The app opens its links, or doesn't (links). Both are ended
+// when the test t ends.
 async function signingIn(t: TestContext, { links }: { links: boolean }) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.FAKE_CLAUDE] });
   const at = Testing.socketPath();

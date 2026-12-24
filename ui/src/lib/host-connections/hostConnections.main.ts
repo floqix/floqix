@@ -1,16 +1,16 @@
 // Runs in the main process (see the top of main.ts): the app's connection to each host it
-// has (HostConnection), by the host's number, made as the page reads or saves its hosts
-// (see SessionStore.onTabs), and closed once the host goes. It answers what the page asks
-// about them through window.hosts (see preload.ts): whether the app can reach each one
+// has (HostConnection), by the host's ID, made as the page reads or saves its hosts (see
+// SessionStore.onTabs), and closed once the host goes. It answers what the page asks about
+// them through window.hosts (see preload.ts): whether the app can reach each one
 // (statuses), and trying one now (connect), as Retry does; and it tells the page each time
 // a host's status changes ('hosts:status'), for the sidebar and the chats to show (see
 // HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
 // connection (see HostClaudeCli).
 //
-// As the app quits, its processes on hosts end, as a claude on this computer ends with the
-// app: the quit waits a moment for the hosts to say so (see quit).
+// As the app quits, its processes on hosts end, as a claude on the local machine ends with
+// the app: the quit waits a moment for the hosts to say so (see quit).
 //
-// In an app started with --mock-hosts, the hosts are stand-ins (see MockHosts).
+// In an app started with --mock-hosts, the hosts are mocks (see MockHosts).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import type { Host, HostStatus } from '../bridge.ts';
@@ -50,8 +50,8 @@ export class HostConnections {
     app.on('before-quit', (event) => HostConnections.quit(event));
   }
 
-  // The connection to the host numbered id, while the app has the host, which a chat on it
-  // runs its claude through.
+  // The connection to the host whose ID is id, while the app has the host, which a chat on
+  // it runs its claude through.
   static of(id: number) {
     return HostConnections.connections.get(id);
   }
@@ -83,8 +83,8 @@ export class HostConnections {
     return connection;
   }
 
-  // Opens a connection to the host server on the host line says how to reach, or a
-  // stand-in for it (see MockHosts).
+  // Opens a connection to the host server on the host line says how to reach, or a mock of
+  // it (see MockHosts).
   private static async open(line: string) {
     if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(line));
     const target = HostLine.read(line);
@@ -98,7 +98,7 @@ export class HostConnections {
     return HostConnections.processNames;
   }
 
-  // Tells every window that the host numbered id's status is now status.
+  // Tells every window that the status of the host whose ID is id is now status.
   private static tell(id: number, status: HostStatus) {
     for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:status', id, status);
   }

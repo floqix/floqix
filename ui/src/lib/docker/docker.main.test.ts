@@ -1,7 +1,7 @@
-// Tests for how the app makes its container on this computer (docker.main.ts): the same as
-// a host's setup makes it (host/src/setup/setup.ts), so that a container keeps the same
+// Tests for how the app makes its container on the local machine (docker.main.ts): the same
+// as a host's setup makes it (host/src/setup/setup.ts), so that a container keeps the same
 // things whichever of the two made it. npm test runs them. They run no docker, which a
-// computer that runs them may not have.
+// machine that runs them may not have.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Setup } from '../../../../host/src/setup/setup.ts';
@@ -41,7 +41,7 @@ test("restarts the container, and keeps its log, as a host's setup does", () => 
   assert.deepEqual(made, expected);
 });
 
-test("takes none of this computer's ports, as the app reaches the container with docker", () => {
+test("publishes none of the container's ports, as the app reaches it with docker", () => {
   // Given
   const docker = new Docker();
 

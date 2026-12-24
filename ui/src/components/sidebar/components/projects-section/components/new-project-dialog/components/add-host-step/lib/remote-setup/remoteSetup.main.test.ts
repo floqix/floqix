@@ -1,7 +1,7 @@
-// Tests for how Add a container waits for the container on another computer
-// (remoteSetup.main.ts), with a stand-in for that computer (ScriptedHost) and a clock that
-// the tests move on: what it says while there's nothing yet, and how it goes on by itself
-// however the container comes up. npm test runs them.
+// Tests for how Add a container waits for the container on a remote host
+// (remoteSetup.main.ts), with a mock of that host (ScriptedHost) and a clock that the tests
+// move on: what it says while there's nothing yet, and how it goes on by itself however the
+// container comes up. npm test runs them.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { RemoteSetupState } from '../../../../../../../../../../lib/bridge.ts';
@@ -24,7 +24,7 @@ function setupWith(t: TestContext, host: ScriptedHost) {
 test('connects by itself once the container is up, saying what it finds until then', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['none', 'closed', 'closed', 'open'];
+  host.looks = ['no-answer', 'port-closed', 'port-closed', 'open'];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -35,17 +35,17 @@ test('connects by itself once the container is up, saying what it finds until th
   // Then
   assert.deepEqual(told.all, [
     { step: 'look', found: 'looking' },
-    { step: 'look', found: 'nothing' },
-    { step: 'look', found: 'computer' },
+    { step: 'look', found: 'no-answer' },
+    { step: 'look', found: 'port-closed' },
     { step: 'pair' },
     { step: 'connected', reach: REACH },
   ]);
 });
 
-test('says when the network knows no computer by that name, and goes on looking', async (t) => {
+test("says when it couldn't resolve the hostname, and goes on looking", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['unknown-name'];
+  host.looks = ['unresolved'];
   const { clock, setup, told } = setupWith(t, host);
   void setup.run();
 
@@ -53,18 +53,18 @@ test('says when the network knows no computer by that name, and goes on looking'
   await clock.pass(5000);
 
   // Then
-  assert.deepEqual({ last: told.last(), looks: host.asked.length }, { last: { step: 'look', found: 'unknown' }, looks: 4 });
+  assert.deepEqual({ last: told.last(), looks: host.asked.length }, { last: { step: 'look', found: 'unresolved' }, looks: 4 });
 });
 
 test('goes on looking for as long as it takes', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = [...Array.from({ length: 2400 }, () => 'none' as const), 'open'];
+  host.looks = [...Array.from({ length: 2400 }, () => 'no-answer' as const), 'open'];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
   const running = setup.run();
-  await clock.pass(61 * 60 * 1000);
+  await clock.pass(61 * 60 * 1000, 500);
   await running;
 
   // Then
@@ -97,13 +97,13 @@ test("says that something else is there once the connection has dropped for long
   await clock.pass(20_000);
 
   // Then
-  assert.deepEqual(told.last(), { step: 'look', found: 'stranger' });
+  assert.deepEqual(told.last(), { step: 'look', found: 'unauthorized' });
 });
 
-test("says that what's there doesn't let the app in, and pairs once the command has run there", async (t) => {
+test("says that what's there hasn't authorized the app's key, and pairs once the command has run there", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'turned-away' }, { kind: 'turned-away' }, { kind: 'paired', reach: REACH }];
+  host.pairings = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH }];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -115,15 +115,15 @@ test("says that what's there doesn't let the app in, and pairs once the command 
   assert.deepEqual(told.all, [
     { step: 'look', found: 'looking' },
     { step: 'pair' },
-    { step: 'look', found: 'stranger' },
+    { step: 'look', found: 'unauthorized' },
     { step: 'connected', reach: REACH },
   ]);
 });
 
-test('waits longer between tries where it was turned away, as an SSH server shuts out who fails often', async (t) => {
+test('waits longer between tries where it was refused, as an SSH server stops accepting connections from an address that fails often', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'turned-away' }];
+  host.pairings = [{ kind: 'refused' }];
   const { clock, setup } = setupWith(t, host);
   void setup.run();
 
@@ -137,10 +137,10 @@ test('waits longer between tries where it was turned away, as an SSH server shut
   );
 });
 
-test("goes on saying that the command's code has lapsed, which the container says only once", async (t) => {
+test("goes on saying that the command's code has expired, which the container says only once", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'lapsed' }, { kind: 'turned-away' }];
+  host.pairings = [{ kind: 'code-expired' }, { kind: 'refused' }];
   const { clock, setup, told } = setupWith(t, host);
   void setup.run();
 
@@ -148,14 +148,14 @@ test("goes on saying that the command's code has lapsed, which the container say
   await clock.pass(30_000);
 
   // Then
-  assert.deepEqual(told.last(), { step: 'look', found: 'lapsed' });
+  assert.deepEqual(told.last(), { step: 'look', found: 'code-expired' });
 });
 
-test('forgets what turned it away once the container is gone, as when the command makes it again', async (t) => {
+test('forgets why it was refused once the container is gone, as when the command recreates it', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['open', 'closed', 'open'];
-  host.pairings = [{ kind: 'lapsed' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH }];
+  host.looks = ['open', 'port-closed', 'open'];
+  host.pairings = [{ kind: 'code-expired' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH }];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -167,8 +167,8 @@ test('forgets what turned it away once the container is gone, as when the comman
   assert.deepEqual(told.all, [
     { step: 'look', found: 'looking' },
     { step: 'pair' },
-    { step: 'look', found: 'lapsed' },
-    { step: 'look', found: 'computer' },
+    { step: 'look', found: 'code-expired' },
+    { step: 'look', found: 'port-closed' },
     { step: 'pair' },
     { step: 'connected', reach: REACH },
   ]);
@@ -177,7 +177,7 @@ test('forgets what turned it away once the container is gone, as when the comman
 test('ends with what went wrong when trying again would change nothing', async (t) => {
   // Given
   const host = new ScriptedHost();
-  const problem = { what: 'The container on my-pc is from a newer version of Floqix.', fix: 'Update Floqix on this computer, then try again.' };
+  const problem = { what: 'The container on my-pc is from a newer version of Floqix.', fix: 'Update Floqix, then try again.' };
   host.pairings = [{ kind: 'failed', problem }];
   const { setup, told } = setupWith(t, host);
 
@@ -191,7 +191,7 @@ test('ends with what went wrong when trying again would change nothing', async (
 test('stops looking, and tells nothing more, once it is stopped', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.looks = ['none'];
+  host.looks = ['no-answer'];
   const { clock, setup, told } = setupWith(t, host);
   const running = setup.run();
   await clock.pass(2000);

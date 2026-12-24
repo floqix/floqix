@@ -254,12 +254,12 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// The container on another computer that Add a container waits for (see RemoteSetup in
+// The container on a remote host that Add a container waits for (see RemoteSetup in
 // remoteSetup.main.ts): the address and port the app reaches its SSH server at, as they
 // were given, and the one-time code that the command to run there pipes it.
 export type PairingRequest = { address: string; port: number; code: string };
 
-// Where getting the container running on this computer has got to (see LocalSetup in
+// Where getting the container running on the local machine has got to (see LocalSetup in
 // localSetup.main.ts):
 // - 'docker': the app is looking for Docker, and goes on while it isn't there, with why it
 //   isn't (problem), once it has looked.
@@ -280,20 +280,20 @@ export type LocalSetupState =
   | { step: 'connected'; reach: string; size?: number }
   | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
 
-// Where waiting for the container on another computer has got to (see RemoteSetup in
+// Where waiting for the container on a remote host has got to (see RemoteSetup in
 // remoteSetup.main.ts):
 // - 'look': the app is looking for it at the address and port, with what it found there
-//   last (found): nothing yet, as it's still looking ('looking'); no answer ('nothing');
-//   that the network knows no computer by that name ('unknown'); the computer, with nothing
-//   on the port ('computer'); something on the port that doesn't let the app in, as nothing
-//   does until the command has run there ('stranger'); or the container, whose code from
-//   the command has lapsed, so the command has to run again ('lapsed').
-// - 'pair': something takes connections there, and the app is checking that it's the
+//   last (found): nothing yet, as it's still looking ('looking'); no answer ('no-answer');
+//   that the hostname doesn't resolve ('unresolved'); the host, with nothing listening on
+//   the port ('port-closed'); something on the port that hasn't authorized the app's key, as
+//   nothing has until the command has run there ('unauthorized'); or the container, whose
+//   code from the command has expired, so the command has to run again ('code-expired').
+// - 'pair': something accepts connections there, and the app is checking that it's the
 //   container the command started.
 // - 'connected': it is, and the app reaches it by the line reach (see HostLine).
 // - 'failed': something keeps the app from ever connecting (problem).
 export type RemoteSetupState =
-  | { step: 'look'; found: 'looking' | 'nothing' | 'unknown' | 'computer' | 'stranger' | 'lapsed' }
+  | { step: 'look'; found: 'looking' | 'no-answer' | 'unresolved' | 'port-closed' | 'unauthorized' | 'code-expired' }
   | { step: 'pair' }
   | { step: 'connected'; reach: string }
   | { step: 'failed'; problem: HostProblem };
@@ -326,8 +326,8 @@ export type SignInState =
 // (browser), or one that shows a code you give the app (code).
 export type SignInWay = 'browser' | 'code';
 
-// The app's own SSH public key, for what you run on another computer to let it in there
-// (see appKey.main.ts), or what kept it from being made.
+// The app's own SSH public key, for what you run on a host to authorize it there (see
+// appKey.main.ts), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };
 
 // Where a skill's folder is, which says where Claude loads it (see skillFolders.main.ts):

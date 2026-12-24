@@ -1,9 +1,9 @@
-// Runs in the main process (see the top of main.ts): a stand-in for this computer's Docker,
+// Runs in the main process (see the top of main.ts): a mock of the local machine's Docker,
 // in an app started with --mock-hosts, which runs no docker (see MockHosts), for Add a
-// container's setup on this computer (LocalSetup). Docker is running, with no container in
-// it until Add a container has made one; the container's image downloads in a few seconds;
-// and the container starts, and answers. What happens in it, a test can hold back (see
-// MockEvents): Docker then isn't running until docker-running has happened, and the
+// container's setup on the local machine (LocalSetup). Docker is running, with no container
+// in it until Add a container has made one; the container's image downloads in a few
+// seconds; and the container starts, and answers. What happens in it, a test can hold back
+// (see MockEvents): Docker then isn't running until docker-running has happened, and the
 // download stops at two thirds until downloaded has.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ContainerState } from '../../../../../../../../../lib/docker/docker.main.ts';
@@ -14,7 +14,7 @@ import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
 
 export class MockDocker {
   // The layers of the container's image that take any time to download, with their sizes in
-  // bytes, as GitHub publishes it for a computer with an Intel or AMD processor.
+  // bytes, as GitHub publishes it for an Intel or AMD processor.
   private static readonly LAYERS = [
     { id: 'system', size: 29_900_000 },
     { id: 'tools', size: 213_200_000 },
@@ -33,8 +33,8 @@ export class MockDocker {
 
   async find(signal: AbortSignal): Promise<ContainerState> {
     await sleep(MockDocker.LOOK_MS, undefined, { signal });
-    if (!MockEvents.hasHappened('docker-running', Date.now(), 0)) throw new Error('error during connect: Docker is a stand-in, which a test has yet to start.');
-    return MockHosts.has(HostLine.THIS_COMPUTER) ? 'running' : 'missing';
+    if (!MockEvents.hasHappened('docker-running', Date.now(), 0)) throw new Error('error during connect: Docker is a mock, which a test has yet to start.');
+    return MockHosts.has(HostLine.LOCAL_MACHINE) ? 'running' : 'missing';
   }
 
   async pull(onLine: (line: PullLine) => void, signal: AbortSignal) {
@@ -49,14 +49,14 @@ export class MockDocker {
 
   async create(signal: AbortSignal) {
     await sleep(MockDocker.START_MS, undefined, { signal });
-    await MockHosts.reached(HostLine.THIS_COMPUTER);
+    await MockHosts.reached(HostLine.LOCAL_MACHINE);
   }
 
-  // It's never asked for, as the stand-in's container is never stopped.
+  // It's never asked for, as the mock's container is never stopped.
   async start(_signal: AbortSignal) {}
 
   connect() {
-    return MockHosts.command(HostLine.THIS_COMPUTER);
+    return MockHosts.command(HostLine.LOCAL_MACHINE);
   }
 
   // Says that share of each layer has come, from 0 to 1.

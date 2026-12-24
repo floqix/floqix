@@ -5,19 +5,19 @@
 // (see TabClaude in tabClaude.main.ts), and another signs Claude in there (see
 // ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
 // folder there when there's none, as the process named name, writes it what it's given, and
-// tells what claude prints and how it ends, as RealClaudeCli does for the claude on this
-// computer.
+// tells what claude prints and how it ends, as RealClaudeCli does for the claude on the
+// local machine.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can send that browser back to claude,
 // which waits for it on the host, as claude's sign-in does (visit).
 //
-// The connection drops whenever this computer sleeps or the network goes, and the host
+// The connection drops whenever the local machine sleeps or the network goes, and the host
 // server keeps claude running meanwhile. So each time the app connects again, it takes
 // claude up where it left it: it asks for the events after the last it has (attach), and
-// sends again what it wrote that the host hasn't confirmed (see HostInputs), which the
-// host server writes once. What's written while the app can't reach the host waits for
-// the connection. Once claude has ended, the host server forgets it.
+// sends again what it wrote that the host hasn't confirmed (see HostInputs), which the host
+// server writes once. What's written while the app can't reach the host waits for the
+// connection. Once claude has ended, the host server forgets it.
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
 import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -66,7 +66,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // The folder for a claude on host that isn't at work in a project, such as one that signs
   // Claude in: the projects' own in a container, or, as undefined, the home folder on a
-  // computer that Claude runs on directly.
+  // host that Claude runs on directly.
   static folderOn(host: Host) {
     return host.linux ? undefined : HostClaudeCli.WORKSPACE;
   }
@@ -102,7 +102,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.kill();
   }
 
-  // Goes to url on the host for the browser on this computer, which a page that claude
+  // Goes to url on the host for the browser on the local machine, which a page that claude
   // opened sent back there, and resolves with what claude answered it, or rejects with why
   // it couldn't, such as when the app can't reach the host.
   visit(url: string): Promise<PageAnswer> {

@@ -400,8 +400,8 @@ export class Sessions {
   };
 
   // A host from New project's Add a container ({ name, address, reach }), or a Linux host
-  // from its Add a host ({ name, address, linux }), given back with its number, for New
-  // project to pick it. A container the app has already, such as this computer's when Add a
+  // from its Add a host ({ name, address, linux }), given back with its ID, for New project
+  // to pick it. A container the app has already, such as the local machine's when Add a
   // container starts it again, stays the one it was, with its projects, and takes the line
   // that reaches it now.
   readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {

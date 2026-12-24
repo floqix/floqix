@@ -1,11 +1,11 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { LocalSetupState } from '@/lib/bridge';
 
-// Getting the app's container running on this computer, for the Add a container that shows
-// it (LocalSetupSteps). The main process does all of it by itself (see LocalSetup in
-// localSetup.main.ts), and says where it has got to each time it moves on, which this
-// keeps for the page. One LocalSetupRun is made for one Add a container, by
-// useLocalSetupRun, which starts it as the steps come and stops it as they go.
+// Getting the app's container running on the local machine, for the Add a container that
+// shows it (LocalSetupSteps). The main process does all of it by itself (see LocalSetup in
+// localSetup.main.ts), and says where it has got to each time it moves on, which this keeps
+// for the page. One LocalSetupRun is made for one Add a container, by useLocalSetupRun,
+// which starts it as the steps come and stops it as they go.
 export class LocalSetupRun {
   // Where it has got to, and what to tell when that changes.
   private now: LocalSetupState = { step: 'docker' };

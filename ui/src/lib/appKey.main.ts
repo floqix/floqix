@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts): the app's own SSH key, which the
-// command that starts a container on another computer lets in to that container alone (see
-// ContainerCommand), and the hosts' keys the app trusts, in a known_hosts file of its own.
+// command that starts a container on a remote host authorizes in that container alone (see
+// ContainerCommand), and the host keys the app trusts, in a known_hosts file of its own.
 // Both are in an ssh folder in the app's data folder, readable by the user alone, as
 // ssh-keygen makes the key, so the app never reads or changes the user's own ~/.ssh. The
-// private key never leaves this computer: only the public key goes into the command.
+// private key never leaves the local machine: only the public key goes into the command.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

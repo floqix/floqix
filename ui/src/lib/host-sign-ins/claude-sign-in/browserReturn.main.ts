@@ -1,11 +1,11 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: waits at this computer's localhost for the browser to come back from claude's
-// sign-in page (SignInPage), for a claude on a host, which waits for it there, where the
-// browser can't go. Once it comes, the host's own claude is asked for the answer (visit),
-// and the browser gets that: it's what forwarding the port to the host would do.
+// Electron: waits on localhost for the browser to come back from claude's sign-in page
+// (SignInPage), for a claude on a host, which waits for it there, where the browser can't
+// go. Once it comes, the host's own claude is asked for the answer (visit), and the browser
+// gets that: it's what forwarding the port to the host would do.
 //
-// It's open to this computer alone, takes the one address the page sends the browser to,
-// with the value that shows it comes from that page, and never keeps or logs what comes
+// It's open to the local machine alone, takes the one address the page sends the browser
+// to, with the value that shows it comes from that page, and never keeps or logs what comes
 // with it, a one-time code.
 import http from 'node:http';
 import type { PageAnswer } from '../../../../../host/src/interfaces/PageAnswer.ts';
@@ -36,7 +36,7 @@ export class BrowserReturn {
   }
 
   // Waits for the browser to come back from page, and answers it with what visit resolves
-  // with. Undefined when it can't: page sends the browser nowhere on this computer, or
+  // with. Undefined when it can't: page sends the browser nowhere on the local machine, or
   // another program has the port, on either address, as the browser might go to that one.
   static async from(page: SignInPage, visit: (url: string) => Promise<PageAnswer>): Promise<BrowserReturn | undefined> {
     const back = page.returnAddress();
@@ -58,7 +58,7 @@ export class BrowserReturn {
     return (await this.problemListening(host)) === undefined;
   }
 
-  // The same, where not having the address at all is fine, as on a computer without IPv6.
+  // The same, where not having the address at all is fine, as on a machine without IPv6.
   private async listenAlso(host: string) {
     const problem = await this.problemListening(host);
     return problem === undefined || problem === 'EADDRNOTAVAIL' || problem === 'EAFNOSUPPORT';

@@ -1,6 +1,6 @@
 // Tests for how the app reads and writes the line that says how to reach a host
-// (hostLine.ts): localhost, or the user, addresses and SSH key of a container on another
-// computer. npm test runs them.
+// (hostLine.ts): localhost, or the user, addresses and SSH key of a container on a remote
+// host. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HostLine, type HostTarget } from './hostLine.ts';
@@ -21,7 +21,7 @@ function twoAddresses(): Extract<HostTarget, { kind: 'ssh' }> {
   };
 }
 
-test('reads localhost, 127.0.0.1 and ::1 as the container on this computer', () => {
+test('reads localhost, 127.0.0.1 and ::1 as the container on the local machine', () => {
   // Given
   const texts = ['localhost', ' LOCALHOST ', '127.0.0.1', '::1'];
 
@@ -136,7 +136,7 @@ test('says what is missing or wrong', () => {
   const cases: [string, HostTarget | { problem: string }][] = [
     ['', { problem: "It doesn't have an SSH key after the address." }],
     ['ubuntu@203.0.113.7', { problem: "It doesn't have an SSH key after the address." }],
-    [`203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to sign in as before the address." }],
+    [`203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to log in as before the address." }],
     [`ubuntu@ ${KEY}`, { problem: "It doesn't have an address after the user." }],
     [`ubuntu@203.0.113.7:99999 ${KEY}`, { problem: "203.0.113.7:99999 isn't an address." }],
     ['ubuntu@203.0.113.7 ssh-ed25519 not-base64!', { problem: "It doesn't have an SSH key after the address." }],
@@ -154,9 +154,9 @@ test('never hands ssh a user or an address that it would take for an option', ()
   // Given
   // A line, and what's wrong with it.
   const cases: [string, HostTarget | { problem: string }][] = [
-    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to sign in as before the address." }],
+    [`-oProxyCommand=calc@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to log in as before the address." }],
     [`ubuntu@-oProxyCommand=calc ${KEY}`, { problem: "-oProxyCommand=calc isn't an address." }],
-    [`ubu;ntu@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to sign in as before the address." }],
+    [`ubu;ntu@203.0.113.7 ${KEY}`, { problem: "It doesn't have a user to log in as before the address." }],
   ];
 
   // When
@@ -177,7 +177,7 @@ test("gives a host's addresses, for saying where something went wrong", () => {
   assert.equal(addresses, '192.168.1.20 or 203.0.113.7');
 });
 
-test('takes two lines to reach the same container when they share an address and its port, or are both of this computer', () => {
+test('takes two lines to reach the same container when they share an address and its port, or are both of the local machine', () => {
   // Given
   const newKey = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEcVwJ4o0o1kGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0c';
   const lines: [string, string][] = [
@@ -196,7 +196,7 @@ test('takes two lines to reach the same container when they share an address and
   assert.deepEqual(same, [true, true, true, false, false, false]);
 });
 
-test("takes a new host's address alone: a name, an IPv4 address, or an IPv6 one, bare or in brackets", () => {
+test("takes a new host's address alone: a hostname, an IPv4 address, or an IPv6 one, bare or in brackets", () => {
   // Given
   const typed = [' my-pc ', '203.0.113.7', 'build.example.com', '2001:db8::7', '[2001:db8::7]', 'fe80::1%eth0'];
 

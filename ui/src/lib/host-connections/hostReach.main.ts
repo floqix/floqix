@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts): how the app joins the host server on a
 // host (see host/CLAUDE.md, at the repository's root), by what HostLine read from the line
 // the app keeps for the host (target), as Add a container first reached it: docker exec for
-// the app's container on this computer (Docker), or for a host on another computer, ssh
-// with the app's own key (Ssh), at the first of its addresses that answers, trusting only
-// the host's SSH key that the line gives (AppKey.pin).
+// the app's container on the local machine (Docker), or for a remote host, ssh with the
+// app's own key (Ssh), at the first of its addresses that answers, trusting only the host's
+// SSH key that the line gives (AppKey.pin).
 import { once } from 'node:events';
 import net from 'node:net';
 import { AppKey } from '../appKey.main.ts';
@@ -20,10 +20,10 @@ export class HostReach {
   // ssh itself then waits 10s for the one that did.
   private static readonly ANSWER_MS = 8000;
 
-  // Starts the command that joins the app to the host server target says how to reach,
-  // with the app's files in its data folder (folder), and resolves with it once it has
-  // started, or rejects with what kept it from starting: none of the host's addresses
-  // answering, or no docker or ssh on this computer.
+  // Starts the command that joins the app to the host server target says how to reach, with
+  // the app's files in its data folder (folder), and resolves with it once it has started,
+  // or rejects with what kept it from starting: none of the host's addresses answering, or
+  // no docker or ssh on the local machine.
   static async command(target: HostTarget, folder: string): Promise<ConnectCommand> {
     if (target.kind === 'local') return new Docker().connect();
     const at = await HostReach.firstAnswering(target.addresses);

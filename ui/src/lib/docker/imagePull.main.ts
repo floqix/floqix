@@ -15,7 +15,7 @@ import { JsonLines } from '../jsonLines.main.ts';
 export class ImagePull {
   // Downloads image, at tag, handing onLine each line Docker says of it, and resolves once
   // it has come, or rejects with why it hasn't: what Docker or the docker command said, or
-  // an error with the code ENOENT when this computer has no docker. signal ends it, and
+  // an error with the code ENOENT when the local machine has no docker. signal ends it, and
   // Docker keeps the layers that came whole.
   static async run(image: string, tag: string, onLine: (line: PullLine) => void, signal: AbortSignal) {
     const docker = spawn('docker', ['system', 'dial-stdio'], { windowsHide: true, signal });
@@ -61,7 +61,7 @@ export class ImagePull {
     return answered.promise;
   }
 
-  // What Docker said of a download it turned down, in the JSON it answers with (body).
+  // What Docker said of a download it refused, in the JSON it answers with (body).
   private static refusalIn(body: string) {
     // Docker's own answer, which has a message, but which is checked as it's read.
     const [refusal] = new JsonLines<{ message?: string }>().read(`${body}\n`);

@@ -165,7 +165,7 @@ class Connection implements Listener {
   }
 
   // Answers the request id, for method, with why it failed (error), which goes to the log
-  // too unless the request was only turned down.
+  // too unless the request was only refused.
   private replyFailure(id: number | string, method: string, error: unknown) {
     if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
     this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });

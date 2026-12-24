@@ -1,6 +1,6 @@
 // HostClaudeCli, against a real host server in the test's process, joined through
 // host-server connect, as docker exec and ssh join one on a host (see TestHostServer),
-// whose processes run the stand-in for claude that the host server's own tests run (see
+// whose processes run the mock claude that the host server's own tests run (see
 // host/src/fakeClaude.ts): it prints how it was started, then echoes each line it's
 // written, and says bye once its input ends.
 import assert from 'node:assert/strict';
@@ -88,7 +88,7 @@ test('starts claude on the host, with its arguments, in its folder there', async
   await Testing.waitFor(() => recording.lines.length > 0);
 
   // Then
-  // The stand-in for claude prints how it was started first.
+  // The mock claude prints how it was started first.
   const [started] = recording.lines as [{ args: string[]; cwd: string }];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });

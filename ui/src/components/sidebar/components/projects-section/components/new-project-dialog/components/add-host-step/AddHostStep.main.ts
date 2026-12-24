@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts): what Add a container beside it
-// (AddHostStep.tsx), a step of the New project popup, asks for through window.hosts (see
-// preload.ts): the app's own SSH public key, for the command that lets it in to a
-// container on another computer (see AppKey); and setting a container up, which goes on by
-// itself here, telling the page where it has got to, on this computer (LocalSetup) or on
-// another (RemoteSetup). In an app started with --mock-hosts, which runs neither docker
-// nor ssh (see MockHosts), stand-ins for them do.
+// (AddHostStep.tsx), a step of the New project dialog, asks for through window.hosts (see
+// preload.ts): the app's own SSH public key, for the command that authorizes it in a
+// container on a remote host (see AppKey); and setting a container up, which goes on by
+// itself here, telling the page where it has got to, on the local machine (LocalSetup) or
+// on a remote host (RemoteSetup). In an app started with --mock-hosts, which runs neither
+// docker nor ssh (see MockHosts), mocks of them do.
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { AppKey } from '../../../../../../../../lib/appKey.main.ts';
@@ -29,16 +29,16 @@ Bridge.handle('hosts:app-key', async () => {
   }
 });
 
-// Gets the container running on this computer, in place of any setup under way.
+// Gets the container running on the local machine, in place of any setup under way.
 Bridge.handle('hosts:start-local-setup', (event, name) => {
   if (typeof name !== 'string') return;
   const docker = MockHosts.ON ? new MockDocker() : new Docker();
   SetupUnderWay.start(name, new LocalSetup(docker, (state) => Bridge.send(event.sender, 'hosts:local-setup', name, state)), event.sender);
 });
 
-// Waits for the container on another computer, and pairs with it, in place of any setup
-// under way. What the page sends is checked as it can't be trusted: the address, the port
-// and the code each have to be one.
+// Waits for the container on a remote host, and pairs with it, in place of any setup under
+// way. What the page sends is checked as it can't be trusted: the address, the port and the
+// code each have to be one.
 Bridge.handle('hosts:start-remote-setup', (event, name, sent) => {
   const request = RemoteHost.requestOf(sent);
   if (typeof name !== 'string' || !request) return;
@@ -46,7 +46,7 @@ Bridge.handle('hosts:start-remote-setup', (event, name, sent) => {
   SetupUnderWay.start(name, new RemoteSetup(host, (state) => Bridge.send(event.sender, 'hosts:remote-setup', name, state)), event.sender);
 });
 
-// Stops a setup, as when you close the popup or go back.
+// Stops a setup, as when you close the dialog or go back.
 Bridge.handle('hosts:stop-setup', (_event, name) => {
   if (typeof name === 'string') SetupUnderWay.stop(name);
 });

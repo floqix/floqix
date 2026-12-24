@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: whether Claude is signed in on a stand-in host (see MockHostServer), which
-// stays as it is from one connection of the app's to the next, as a host's does.
+// Electron: whether Claude is signed in on a mock host (see MockHostServer), which stays as
+// it is from one connection of the app's to the next, as a host's does.
 export class MockAccount {
   // The account Claude signs in with there.
   static readonly EMAIL = 'you@example.com';

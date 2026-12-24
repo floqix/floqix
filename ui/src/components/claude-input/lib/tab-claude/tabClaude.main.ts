@@ -560,11 +560,11 @@ export class TabClaude {
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
   }
 
-  // Starts the claude the chat works with, with args (see args): the stand-in for claude in
-  // an app started with --mock-claude, which on a stand-in host answers only once Claude is
-  // signed in there; for a session on a host, claude there, as a process with a name of the
-  // tab's; or else the claude installed here. A session on a host is always in a project
-  // there, whose folder claude starts in (cwd).
+  // Starts the claude the chat works with, with args (see args): the mock claude in an app
+  // started with --mock-claude, which on a mock host answers only once Claude is signed in
+  // there; for a session on a host, claude there, as a process with a name of the tab's; or
+  // else the claude installed here. A session on a host is always in a project there, whose
+  // folder claude starts in (cwd).
   private startCli(args: string[]): ClaudeCli {
     const reach = MockHosts.ON ? this.host?.host.reach : undefined;
     const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);

@@ -147,8 +147,8 @@ export class Processes {
 
   // Starts claude with args in the folder cwd, as the process named name, which listener
   // follows from its first event. With links, the app opens the pages it opens in a
-  // browser. Turned down for a name that can't name a process, or names one already, and
-  // for a folder that isn't there.
+  // browser. Refused for a name that can't name a process, or names one already, and for a
+  // folder that isn't there.
   start(name: string, args: string[], cwd: string, listener: Listener, { links = false } = {}): StartedProcess {
     if (!Protocol.PROCESS_NAME.test(name)) {
       throw new Refusal(`"${name}" can't name a process: use letters, digits, dots, dashes and underscores.`);
@@ -250,8 +250,8 @@ export class Processes {
     proc.child.kill(signal);
   }
 
-  // The pages the process named name opens in a browser. Turned down when the app doesn't
-  // open them for it.
+  // The pages the process named name opens in a browser. Refused when the app doesn't open
+  // them for it.
   private linksOf(name: string) {
     const { links } = this.known(name);
     if (!links) throw new Refusal(`The app doesn't open the links of ${name}.`);
@@ -259,7 +259,7 @@ export class Processes {
   }
 
   // Has the app open the page at url, which the process named name opens in a browser.
-  // Turned down once the process has ended, as its end is its last event.
+  // Refused once the process has ended, as its end is its last event.
   openLink(name: string, url: string) {
     const proc = this.known(name);
     this.linksOf(name).add(url);

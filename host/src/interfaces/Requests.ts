@@ -12,7 +12,7 @@ export interface Requests {
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
-  // opens in a browser comes as an event, for the app to open on its own computer, as the
+  // opens in a browser comes as an event, for the app to open on the local machine, as the
   // container has no browser.
   start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
   // Sends the connection the process's events after the one numbered after: those it
@@ -31,7 +31,7 @@ export interface Requests {
   // Takes a page (url) that the process opens in a browser, for the app to open, as an
   // event of the process. host-server open-link sends it, which claude runs as its browser.
   openLink: { params: { process: string; url: string }; result: Empty };
-  // Goes to url for the browser on the app's computer, which a page that the process opened
+  // Goes to url for the browser on the local machine, which a page that the process opened
   // sent back there: an address at localhost in the container, where the process waits (see
   // BrowserLinks). Answers with what the process answered, once it has.
   visit: { params: { process: string; url: string }; result: PageAnswer };

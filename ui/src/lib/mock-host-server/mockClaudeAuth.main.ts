@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: a stand-in for a claude on a host that's asked about its sign-in, which
-// MockHostServer runs: `claude auth status`, which says whether Claude is signed in
-// there, and `claude auth login`, which signs it in. It prints what claude 2.1.352 printed
-// in a container of the app's in December 2026, but for the links, which are made up, and
-// takes any code that's whole (see write).
+// Electron: a mock of a claude on a host that's asked about its sign-in, which
+// MockHostServer runs: `claude auth status`, which says whether Claude is signed in there,
+// and `claude auth login`, which signs it in. It prints what claude 2.1.352 printed in a
+// container of the app's in December 2026, but for the links, which are made up, and takes
+// any code that's whole (see write).
 import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
@@ -12,7 +12,7 @@ import { MockAccount } from './mockAccount.main.ts';
 export class MockClaudeAuth {
   // The value that shows a browser comes from claude's page, and a code that claude's page
   // is to have shown, which signs no one in anywhere.
-  private static readonly STATE = 'stand-in';
+  private static readonly STATE = 'mock';
   private static readonly WRONG_CODE = 'wrong#code';
 
   // Where claude's page is, without what comes after the ?.
@@ -36,7 +36,7 @@ export class MockClaudeAuth {
     this.onEvent = onEvent;
   }
 
-  // Whether it can stand in for a claude started with args.
+  // Whether it mocks a claude started with args.
   static takes(args: string[]) {
     return args[0] === 'auth' && (args[1] === 'status' || args[1] === 'login');
   }
@@ -106,7 +106,7 @@ export class MockClaudeAuth {
   // claude's page at address, which sends the browser on to back.
   private static pageAt(address: string, back: string) {
     const page = new URL(address);
-    page.search = new URLSearchParams({ code: 'true', client_id: 'stand-in', response_type: 'code', redirect_uri: back, state: MockClaudeAuth.STATE }).toString();
+    page.search = new URLSearchParams({ code: 'true', client_id: 'mock', response_type: 'code', redirect_uri: back, state: MockClaudeAuth.STATE }).toString();
     return page.href;
   }
 }

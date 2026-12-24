@@ -1,15 +1,15 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a page of claude's sign-in, where you sign in to your account, as claude on a
 // host opens it in a browser or prints a link to it (see ClaudeLogin). The app opens it in
-// the browser on this computer, so it's one of Anthropic's own pages or none: the link comes
-// from another computer, and a page that only looks like Anthropic's could take your
+// the browser on the local machine, so it's one of Anthropic's own pages or none: the link
+// comes from a remote host, and a page that only looks like Anthropic's could take your
 // password.
 export class SignInPage {
   // Anthropic's own sites, and what's under them.
   private static readonly ANTHROPIC = /(^|\.)(claude\.com|claude\.ai|anthropic\.com)$/;
 
-  // The addresses that the page may send the browser back to: this computer's own.
-  private static readonly THIS_COMPUTER = ['localhost', '127.0.0.1'];
+  // The hostnames that the page may send the browser back to: the local machine's own.
+  private static readonly LOOPBACK = ['localhost', '127.0.0.1'];
 
   // A link in what claude printed, once all of it has come, as something comes after it.
   private static readonly PRINTED_LINK = /(https?:\/\/\S+)\s/;
@@ -34,15 +34,16 @@ export class SignInPage {
     return SignInPage.PRINTED_LINK.exec(printed)?.[1];
   }
 
-  // Where the page sends the browser once you've signed in, on this computer
+  // Where the page sends the browser once you've signed in, on the local machine
   // (redirect_uri, as OAuth calls it), and the value that shows the browser comes from this
-  // page (state). Undefined when it sends it nowhere here, as a page that shows a code does.
+  // page (state). Undefined when it sends it nowhere here, as a page that shows a code
+  // does.
   returnAddress() {
     const { searchParams } = new URL(this.url);
     const [back, state] = [searchParams.get('redirect_uri'), searchParams.get('state')];
     if (!back || !state || !URL.canParse(back)) return undefined;
     const address = new URL(back);
-    if (address.protocol !== 'http:' || !address.port || !SignInPage.THIS_COMPUTER.includes(address.hostname)) return undefined;
+    if (address.protocol !== 'http:' || !address.port || !SignInPage.LOOPBACK.includes(address.hostname)) return undefined;
     return { address, state };
   }
 }

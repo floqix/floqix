@@ -61,7 +61,7 @@ test('names the container floqix unless it’s told a name Docker would take, wh
   assert.deepEqual(names, ['floqix', 'floqix', 'floqix-check-a1b2c3-ssh']);
 });
 
-test('turns down a name for the container that Docker wouldn’t take', () => {
+test('refuses a name for the container that Docker wouldn’t take', () => {
   // Given
   const texts = ['/etc:/x', 'a:b', '-floqix', 'x', 'two words', '../up'];
 
@@ -83,7 +83,7 @@ test('publishes the server on 2222 unless it’s told another port, or 0 for any
   assert.deepEqual(ports, [2222, 2222, 2223, 0]);
 });
 
-test('turns down a port that isn’t one', () => {
+test('refuses a port that isn’t one', () => {
   // Given
   const texts = ['abc', '-1', '70000', '22 22'];
 
@@ -109,7 +109,7 @@ test('keeps the container there before when it’s from this image, with the ser
   assert.deepEqual(kept, [true, true]);
 });
 
-test('makes the container again when it’s from another image, or has the server on another port or none', () => {
+test('recreates the container when it’s from another image, or has the server on another port or none', () => {
   // Given
   // The container there before, and the image and the port asked for.
   const cases = [
@@ -159,7 +159,7 @@ test('publishes the server on any free port when it’s told 0', () => {
   assert.deepEqual(made.HostConfig.PortBindings, { '2222/tcp': [{ HostPort: '' }] });
 });
 
-test('made again, it keeps the volumes and the settings the container before was given, and nothing of its image', () => {
+test('recreated, it keeps the volumes and the settings the container before was given, and nothing of its image', () => {
   // Given
   const old = container({
     env: ['PATH=/usr/bin', 'LANG=C.UTF-8', 'CLAUDE_CODE_OAUTH_TOKEN=token', 'FLOQIX_KEY=old'],
@@ -186,7 +186,7 @@ test('made again, it keeps the volumes and the settings the container before was
   assert.deepEqual(made, expected);
 });
 
-test('made again, it adds the volumes the container before didn’t have', () => {
+test('recreated, it adds the volumes the container before didn’t have', () => {
   // Given
   const old = container({ binds: ['floqix-claude:/home/claude/.claude'] });
 
@@ -257,7 +257,7 @@ test('takes the pairing code the command pipes it, its line’s end trimmed, or 
   assert.deepEqual(codes, ['3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5', null, null]);
 });
 
-test('turns down what’s piped to it that isn’t a pairing code', () => {
+test('refuses what’s piped to it that isn’t a pairing code', () => {
   // Given
   const piped = 'ssh-ed25519 AAAA… floqix-app\n';
 

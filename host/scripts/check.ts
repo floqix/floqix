@@ -291,8 +291,8 @@ async function main() {
     assert.equal(page.protocol, 'https:');
     const back = new URL(page.searchParams.get('redirect_uri') ?? '');
     assert.match(back.href, /^http:\/\/localhost:\d+\/callback$/);
-    // A made-up code, which claude turns away without signing anyone in, so what this
-    // checks is that the browser gets to claude, and claude's answer to the browser.
+    // A made-up code, which claude rejects without signing anyone in, so what this checks
+    // is that the browser gets to claude, and claude's answer to the browser.
     back.search = 'code=made-up&state=made-up';
     const answer = await app.request('visit', { process: 'signing-in', url: back.href });
     assert.equal(answer.status, 400, JSON.stringify(answer));
@@ -366,7 +366,7 @@ async function main() {
     const taken = publishedPort(SETUP_CONTAINER);
     const refused = setup(keyA, OLD_CONTAINER, taken);
     assert.equal(refused.status, 1, refused.printed);
-    assert.match(refused.printed, new RegExp(`Port ${taken} is taken`));
+    assert.match(refused.printed, new RegExp(`Port ${taken} is already in use`));
     assert.equal(docker(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_CONTAINER]).trim(), `${old} true`);
     const made = setup(keyA, OLD_CONTAINER);
     assert.equal(made.status, 0, made.printed);

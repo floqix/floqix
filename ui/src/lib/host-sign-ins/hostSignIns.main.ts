@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): signing Claude in on each host the app
-// has (ClaudeSignIn), by the host's number, as Add a container and a chat that finds Claude
+// has (ClaudeSignIn), by the host's ID, as Add a container and a chat that finds Claude
 // signed out there ask. It answers what the page asks through window.hosts (see
-// preload.ts): where each sign-in has got to (signIns), checking one, signing in, and giving
-// claude the code its page showed; and it tells the page each time one moves on
+// preload.ts): where each sign-in has got to (signIns), checking one, signing in, and
+// giving claude the code its page showed; and it tells the page each time one moves on
 // ('hosts:sign-in'), for whatever shows it (see HostSignIns in hostSignIns.ts). A chat's
 // run tells it when the claude there says it isn't signed in (signedOut).
 //
@@ -10,8 +10,8 @@
 // first time it's asked for, and again once the app reaches the host another way, and
 // stopped once the host goes.
 //
-// claude's page opens in the browser on this computer, or in an app started with
-// --mock-hosts, whose hosts are stand-ins, in a stand-in for it (MockBrowser).
+// claude's page opens in the browser on the local machine, or in an app started with
+// --mock-hosts, whose hosts are mocks, in a mock of it (MockBrowser).
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
@@ -40,12 +40,12 @@ export class HostSignIns {
     SessionStore.onTabs(() => HostSignIns.letGoOfGone());
   }
 
-  // The claude in a chat on the host numbered id has just said that it isn't signed in.
+  // The claude in a chat on the host whose ID is id has just said that it isn't signed in.
   static signedOut(id: number) {
     HostSignIns.of(id)?.signedOut();
   }
 
-  // The sign-in on the host numbered id, over the connection the app has to it now, or
+  // The sign-in on the host whose ID is id, over the connection the app has to it now, or
   // undefined when the app has no such host.
   private static of(id: number) {
     const connection = HostConnections.of(id);
@@ -75,7 +75,7 @@ export class HostSignIns {
     else ExternalLinks.open(url, `${origin}${pathname}`);
   }
 
-  // Tells every window that the sign-in on the host numbered id has got to state.
+  // Tells every window that the sign-in on the host whose ID is id has got to state.
   private static tell(id: number, state: SignInState) {
     for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:sign-in', id, state);
   }

@@ -1,10 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: a stand-in for the host server on a host, joined to the app as docker exec or
-// ssh would join it (see ConnectCommand), for an app started with --mock-hosts (see
-// MockHosts), and for the tests of signing Claude in on a host. It answers hello, and
-// runs a claude that's asked about its sign-in (see MockClaudeAuth), and turns down every
-// other: a chat on a stand-in host works with the stand-in for claude (--mock-claude),
-// which needs no host.
+// Electron: a mock of the host server on a host, joined to the app as docker exec or ssh
+// would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts),
+// and for the tests of signing Claude in on a host. It answers hello, and runs a claude
+// that's asked about its sign-in (see MockClaudeAuth), and refuses to run any other: a chat
+// on a mock host works with the mock claude (--mock-claude), which needs no host.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -64,7 +63,7 @@ export class MockHostServer {
       claude.kill();
     } else if (method === 'forget') this.send({ id, result: {} });
     else {
-      this.send({ id, error: { message: 'A stand-in container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } });
+      this.send({ id, error: { message: 'A mock container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } });
     }
   }
 

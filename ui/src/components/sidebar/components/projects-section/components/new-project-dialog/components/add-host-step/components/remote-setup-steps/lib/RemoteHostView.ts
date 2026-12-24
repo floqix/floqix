@@ -1,8 +1,8 @@
 import type { RemoteSetupState } from '../../../../../../../../../../../lib/bridge.ts';
 
-// The other computer Add a container waits for its container on, as it is now (see
+// The remote host that Add a container waits for its container on, as it shows it now (see
 // RemoteSetupRun).
-export interface RemoteComputer {
+export interface RemoteHostView {
   // Where the app reaches it, as typed.
   address: string;
   port: string;

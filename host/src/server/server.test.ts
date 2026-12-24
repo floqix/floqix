@@ -284,7 +284,7 @@ test('turns down writing to a process it hasn’t got', async (t) => {
   assert.ok(turnedDown(response, /no process named nobody/), JSON.stringify(response));
 });
 
-test('turns down links that aren’t true or false', async (t) => {
+test('refuses links that aren’t true or false', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -327,12 +327,12 @@ test('starts a process in the home folder when the app names no folder', async (
   await app.until((events) => Testing.printed(events).length === 1);
 
   // Then
-  // The stand-in for claude prints how it was started, with its folder, as its first line.
+  // The mock claude prints how it was started, with its folder, as its first line.
   const [started] = Testing.printed(app.events) as [{ cwd: string }];
   assert.equal(fs.realpathSync(started.cwd), fs.realpathSync(os.homedir()));
 });
 
-test('turns down a folder that isn’t text', async (t) => {
+test('refuses a folder that isn’t text', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -465,7 +465,7 @@ test('goes on answering while a process it went back to takes its time', async (
   assert.deepEqual(inOrder, ['list', 'visit']);
 });
 
-test('turns down going where no link of the process sent the browser', async (t) => {
+test('refuses to go where no link of the process sent the browser', async (t) => {
   // Given
   const { app, page } = await signingIn(t);
 

@@ -1,7 +1,7 @@
 import type { HostProblem, LocalSetupState } from '../../../../../../../../../../../lib/bridge.ts';
 import type { StartStep } from './StartStep.ts';
 
-// The three steps of getting the app's container running on this computer, as Add a
+// The three steps of getting the app's container running on the local machine, as Add a
 // container shows them, from where the app has got to with it (LocalSetupState): finding
 // Docker, downloading the container and starting it. All three show from the start, so you
 // see what's to come, and each says what it's doing, and then what came of it.

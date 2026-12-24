@@ -18,14 +18,14 @@ const DOCKER_DESKTOP = 'https://www.docker.com/products/docker-desktop/';
 const CHIP =
   'h-6 cursor-pointer rounded-md px-2 text-small font-medium whitespace-nowrap outline-none transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:shadow-elevation-sm data-[state=unchecked]:text-muted-foreground data-[state=unchecked]:hover:text-foreground';
 
-// The command to run on another computer, which starts the container there and lets this
-// app in (see ContainerCommand), for its container's SSH server to take connections on
-// port. It's drawn as a reply's code block draws code: a white box with a 1px edge and 8px
-// corners, headed by a grey band with the systems the command can be for (SystemChips) and
-// Copy. The command, in 12px mono, shows its first two lines, as it's there to copy rather
-// than to read, and the chevron at its end, or a click on it, shows the rest. What you
-// select in it copies as one line, as Copy does. Under the box, in 12px grey, is what that
-// system needs first.
+// The command to run on a remote host, which starts the container there, with its SSH
+// server published on port, and authorizes the app's key in it (see ContainerCommand). It's
+// drawn as a reply's code block draws code: a white box with a 1px edge and 8px corners,
+// headed by a grey band with the systems the command can be for (SystemChips) and Copy. The
+// command, in 12px mono, shows its first two lines, as it's there to copy rather than to
+// read, and the chevron at its end, or a click on it, shows the rest. What you select in it
+// copies as one line, as Copy does. Under the box, in 12px grey, is what that system needs
+// first.
 //
 // The command holds the app's own public key (appKey) and the one-time pairing code
 // (code), so it shows once the main process has the key, which takes a moment the first
@@ -91,7 +91,7 @@ export function CommandBox({ appKey, code, port, onCopy }: CommandBoxProps) {
       </div>
       <p className="text-small text-muted-foreground">
         {system === 'linux' ? (
-          "Installs Docker first if it isn't there."
+          "Installs Docker first if it isn't installed."
         ) : (
           <>
             Needs{' '}
@@ -127,7 +127,7 @@ function SystemChips({ value, onChange }: SystemChipsProps) {
   }
 
   return (
-    <RadioGroup.Root value={value} onValueChange={handleValueChange} orientation="horizontal" aria-label="The other computer's system" className="flex gap-0.5">
+    <RadioGroup.Root value={value} onValueChange={handleValueChange} orientation="horizontal" aria-label="The host's operating system" className="flex gap-0.5">
       {ContainerCommand.SYSTEMS.map((system) => (
         <RadioGroup.Item key={system.value} value={system.value} className={CHIP}>
           {system.label}

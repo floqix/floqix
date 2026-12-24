@@ -17,8 +17,7 @@ export class HostSignIns {
   // null outside it, where there's none.
   static readonly Context = createContext<HostSignIns | null>(null);
 
-  // Where each host's sign-in has got to, as the main process last said, by the host's
-  // number.
+  // Where each host's sign-in has got to, as the main process last said, by the host's ID.
   private readonly states = new Map<number, SignInState>();
   private readonly listeners = new Set<() => void>();
   private readonly signedInListeners = new Set<(id: number, account: string | undefined) => void>();
@@ -43,7 +42,7 @@ export class HostSignIns {
   }
 
   // Calls onSignedIn, the one of the component's latest render, each time Claude has just
-  // been signed in on the host numbered id, for a component that goes on then, such as a
+  // been signed in on the host whose ID is id, for a component that goes on then, such as a
   // chat on it, with the account's email address when claude names one. A check that finds
   // it signed in already doesn't count.
   static useOnSignedIn(id: number | undefined, onSignedIn: (account: string | undefined) => void) {
@@ -69,14 +68,14 @@ export class HostSignIns {
     return signIns;
   }
 
-  // Where signing Claude in on the host numbered id has got to, or undefined when nothing
-  // has asked yet (see check).
+  // Where signing Claude in on the host whose ID is id has got to, or undefined when
+  // nothing has asked yet (see check).
   stateOf(id: number): SignInState | undefined {
     return this.states.get(id);
   }
 
-  // Asks claude on the host numbered id whether it's signed in, unless it's being signed in
-  // now. What it said last time counts no more until it has answered.
+  // Asks claude on the host whose ID is id whether it's signed in, unless it's being signed
+  // in now. What it said last time counts no more until it has answered.
   check(id: number) {
     const last = this.states.get(id)?.step;
     if (last === 'signed-in' || last === 'signed-out') {
@@ -86,19 +85,19 @@ export class HostSignIns {
     void window.hosts.checkSignIn(id);
   }
 
-  // Opens claude's page in your browser, to sign it in on the host numbered id: the one
+  // Opens claude's page in your browser, to sign it in on the host whose ID is id: the one
   // that sends the browser back by itself, or the one that shows a code (way). Asked again,
   // it opens the page again.
   signIn(id: number, way: SignInWay) {
     void window.hosts.signIn(id, way);
   }
 
-  // Gives claude on the host numbered id the code its page showed you.
+  // Gives claude on the host whose ID is id the code its page showed you.
   giveCode(id: number, code: string) {
     void window.hosts.giveSignInCode(id, code);
   }
 
-  // What the main process says of the sign-in on the host numbered id: where it is now.
+  // What the main process says of the sign-in on the host whose ID is id: where it is now.
   private readonly take = (id: number, state: SignInState) => {
     const wasFinishing = this.states.get(id)?.step === 'finishing';
     this.states.set(id, state);

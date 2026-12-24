@@ -1,5 +1,5 @@
-// A stand-in for another computer, for the tests of RemoteSetup, which answers each look at
-// it, and each try at pairing, as the test says, and keeps when it was asked, in order.
+// A mock of a remote host, for the tests of RemoteSetup, which answers each look at it, and
+// each attempt at pairing, as the test says, and keeps when it was asked, in order.
 import type { PortAnswer, RemotePairing } from './remoteHost.main.ts';
 
 export class ScriptedHost {
@@ -10,7 +10,7 @@ export class ScriptedHost {
 
   async look(_signal: AbortSignal) {
     this.asked.push({ what: 'look', at: Date.now() });
-    return ScriptedHost.next(this.looks) ?? 'none';
+    return ScriptedHost.next(this.looks) ?? 'no-answer';
   }
 
   async pair(_signal: AbortSignal) {
@@ -18,7 +18,7 @@ export class ScriptedHost {
     return ScriptedHost.next(this.pairings) ?? { kind: 'dropped' };
   }
 
-  // How long after each try at pairing the next one came, in ms.
+  // How long after each attempt at pairing the next one came, in ms.
   betweenPairings() {
     const tries = this.asked.filter((each) => each.what === 'pair').map((each) => each.at);
     return tries.slice(1).map((at, index) => at - (tries[index] ?? at));

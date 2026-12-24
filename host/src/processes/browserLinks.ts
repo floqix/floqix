@@ -1,8 +1,8 @@
 // The links a process opens in a browser, such as the one to sign in with, for a process
-// whose links the app opens in a browser on its own computer, as the container has none
+// whose links the app opens in a browser on the local machine, as the container has none
 // (see start in Requests). Once you've signed in, the page sends your browser back to the
 // process, at an address at localhost that the link named (redirect_uri, as OAuth calls
-// it). The process waits there in the container, where a browser on another computer can't
+// it). The process waits there in the container, where a browser on another machine can't
 // go, so the server goes there for it (visit), and nowhere else: only to an address that a
 // link of the process named.
 import http from 'node:http';
@@ -10,7 +10,7 @@ import type { PageAnswer } from '../interfaces/PageAnswer.ts';
 import { Refusal } from '../refusal.ts';
 
 export class BrowserLinks {
-  // What a computer calls itself.
+  // The hostnames a machine has for itself.
   private static readonly LOCALHOST = ['localhost', '127.0.0.1', '[::1]'];
   // How long the process may take to answer, in ms: claude answers only once Anthropic has
   // signed it in.
@@ -21,7 +21,7 @@ export class BrowserLinks {
   // Where the links send the browser back to, each address without its query.
   private readonly returnAddresses = new Set<string>();
 
-  // Takes a link the process opens. Turned down unless it's a page on the web.
+  // Takes a link the process opens. Refused unless it's a page on the web.
   add(link: string) {
     const url = BrowserLinks.urlOf(link);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Refusal('A link has to be to a page on the web.');
@@ -29,10 +29,9 @@ export class BrowserLinks {
     if (back && URL.canParse(back) && BrowserLinks.isHere(new URL(back))) this.returnAddresses.add(BrowserLinks.withoutQuery(new URL(back)));
   }
 
-  // Goes to address for the browser that a link sent back there, and resolves with what
-  // the process answered. Turned down when no link named the address, and when the process
-  // doesn't answer there. Why never says what the address brought, which may be a
-  // one-time code.
+  // Goes to address for the browser that a link sent back there, and resolves with what the
+  // process answered. Refused when no link named the address, and when the process doesn't
+  // answer there. Why never says what the address brought, which may be a one-time code.
   visit(address: string) {
     const url = BrowserLinks.urlOf(address);
     if (!this.returnAddresses.has(BrowserLinks.withoutQuery(url))) throw new Refusal('No link of the process sends the browser back there.');

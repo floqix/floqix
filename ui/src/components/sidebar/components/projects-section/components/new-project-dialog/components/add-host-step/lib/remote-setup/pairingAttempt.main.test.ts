@@ -1,7 +1,8 @@
-// Tests for a try at pairing with a container on another computer (pairingAttempt.main.ts):
-// checking the proof of the pairing code against the key ssh was shown, and what each
-// answer that isn't a proof means. npm test runs them. They run no ssh, which would need a
-// container to sign in to: host/scripts/check.ts pairs with one over SSH, as the app does.
+// Tests for an attempt at pairing with a container on a remote host
+// (pairingAttempt.main.ts): checking the proof of the pairing code against the host key ssh
+// was shown, and what each answer that isn't a proof means. npm test runs them. They run no
+// ssh, which would need a container to log in to: host/scripts/check.ts pairs with one over
+// SSH, as the app does.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
@@ -24,7 +25,7 @@ test('takes a proof made with the code, for its nonce and the key ssh was shown,
   assert.equal(proves, true);
 });
 
-test("turns down a proof made for another key, as something answering in the container's place would send", () => {
+test("rejects a proof made for another key, as something answering in the container's place would send", () => {
   // Given
   const proof = PairingAttempt.proofOf(CODE, NONCE, OTHER_KEY);
 
@@ -35,7 +36,7 @@ test("turns down a proof made for another key, as something answering in the con
   assert.equal(proves, false);
 });
 
-test("turns down a proof made with another code, or for another nonce, or that isn't one", () => {
+test("rejects a proof made with another code, or for another nonce, or that isn't one", () => {
   // Given
   const proofs: unknown[] = [
     PairingAttempt.proofOf('ffeeddccbbaa99887766554433221100', NONCE, HOST_KEY),
@@ -77,7 +78,7 @@ test('reads no key from a known_hosts file ssh wrote nothing to', () => {
   assert.equal(shown, null);
 });
 
-test('tells an SSH server that turned the app away from a connection that dropped', () => {
+test('tells an SSH server that refused the app from a connection that dropped', () => {
   // Given
   const said = [
     'claude@192.168.1.20: Permission denied (publickey).\r\n',
@@ -87,17 +88,17 @@ test('tells an SSH server that turned the app away from a connection that droppe
   ];
 
   // When
-  const turnedAway = said.map((each) => PairingAttempt.wasTurnedAway(each));
+  const refused = said.map((each) => PairingAttempt.wasRefused(each));
 
   // Then
-  assert.deepEqual(turnedAway, [true, false, false, false]);
+  assert.deepEqual(refused, [true, false, false, false]);
 });
 
-test('takes a code the container kept too long for lapsed, and any other answer without a proof for a container the command has yet to run on', () => {
+test('takes an answer that the code has expired as that, and any other without a proof as from something the command has yet to run on', () => {
   // Given
   // What the host server answers pair with, now and before it could pair.
   const answers = [
-    '{"id":2,"error":{"message":"The pairing code has lapsed: run the command from Add a container again."}}',
+    '{"id":2,"error":{"message":"The pairing code has expired: run the command from Add a container again."}}',
     '{"id":2,"error":{"message":"No pairing code is kept for this key: run the command from Add a container again."}}',
     '{"id":2,"error":{"message":"There\'s no request called pair."}}',
     'Welcome to Ubuntu',
@@ -107,10 +108,10 @@ test('takes a code the container kept too long for lapsed, and any other answer 
   const outcomes = answers.map((answer) => PairingAttempt.withoutProof(answer).kind);
 
   // Then
-  assert.deepEqual(outcomes, ['lapsed', 'turned-away', 'turned-away', 'turned-away']);
+  assert.deepEqual(outcomes, ['code-expired', 'refused', 'refused', 'refused']);
 });
 
-test('signs in the first time trusting the key the container shows, in a known_hosts file of its own, and adds no other', () => {
+test('logs in the first time trusting the host key the container shows, in a known_hosts file of its own, and adds no other', () => {
   // Given
   const knownHosts = 'C:\\Users\\me\\AppData\\Roaming\\floqix\\ssh\\known_hosts.pairing-1';
 

@@ -1,4 +1,4 @@
-// A stand-in for this computer's Docker, for the tests of LocalSetup, which answers each
+// A mock of the local machine's Docker, for the tests of LocalSetup, which answers each
 // thing asked of it as the test says, and keeps what it was asked, in order.
 import type { ContainerState } from '../../../../../../../../../../lib/docker/docker.main.ts';
 import type { PullLine } from '../../../../../../../../../../lib/interfaces/PullLine.main.ts';

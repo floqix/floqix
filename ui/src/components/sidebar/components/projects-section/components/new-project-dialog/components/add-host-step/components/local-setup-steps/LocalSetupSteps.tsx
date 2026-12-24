@@ -8,7 +8,7 @@ import { HostLine } from '@/lib/hostLine';
 import { LocalSetupRun } from './lib/localSetupRun';
 import { StartSteps } from './lib/startSteps';
 
-// Add a container on this computer: one numbered step, which the app does all by itself
+// Add a container on the local machine: one numbered step, which the app does all by itself
 // from the moment it shows (LocalSetupRun), and signing Claude in (ContainerChecklist). In
 // the step, a line for each thing the app does (StepLine): finding Docker, downloading the
 // container, with a thin bar and how much of it has come, and starting it. While Docker
@@ -30,8 +30,8 @@ export function LocalSetupSteps({ onBack, onAdd, onContinue }: LocalSetupStepsPr
   const current = steps.find((step) => step.state !== 'done' && step.state !== 'found');
 
   return (
-    <ContainerChecklist name={HostLine.THIS_COMPUTER} reach={connected ? state.reach : undefined} startSteps={1} onBack={onBack} onAdd={onAdd} onContinue={onContinue}>
-      <NumberedStep number={1} title="Start the container on this computer" done={connected}>
+    <ContainerChecklist name={HostLine.LOCAL_MACHINE} reach={connected ? state.reach : undefined} startSteps={1} onBack={onBack} onAdd={onAdd} onContinue={onContinue}>
+      <NumberedStep number={1} title="Start the container on your local machine" done={connected}>
         <p role="status" className="sr-only">
           {current ? `${current.title}. ${current.fix ?? ''}` : "The container is running, and the app is connected to it."}
         </p>

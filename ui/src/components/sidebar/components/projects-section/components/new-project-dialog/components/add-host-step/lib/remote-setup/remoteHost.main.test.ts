@@ -1,6 +1,6 @@
-// Tests for the other computer that Add a container looks for its container on
+// Tests for the remote host that Add a container looks for its container on
 // (remoteHost.main.ts): what it takes from the page, and what it finds at an address and a
-// port. npm test runs them. They run no ssh, which would need a container to sign in to:
+// port. npm test runs them. They run no ssh, which would need a container to log in to:
 // host/scripts/check.ts pairs with one over SSH, as the app does.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -11,7 +11,7 @@ import { RemoteHost } from './remoteHost.main.ts';
 
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 
-// A server on a free port of this computer's, and the port.
+// A server on a free port of the local machine's, and the port.
 async function listening() {
   const server = net.createServer((socket) => socket.destroy()).listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -35,7 +35,7 @@ test('takes a pairing request from the page: an address, a port and a code, with
   ]);
 });
 
-test("turns down a pairing request that isn't one, as what the page sends can't be trusted", () => {
+test("takes nothing that isn't a pairing request, as what the page sends can't be trusted", () => {
   // Given
   const sent: unknown[] = [
     null,
@@ -59,7 +59,7 @@ test("turns down a pairing request that isn't one, as what the page sends can't 
   );
 });
 
-test('finds what takes connections at the address and port', async (t) => {
+test('finds what accepts connections at the address and port', async (t) => {
   // Given
   const { server, port } = await listening();
   t.after(() => server.close());
@@ -72,7 +72,7 @@ test('finds what takes connections at the address and port', async (t) => {
   assert.equal(answer, 'open');
 });
 
-test('finds that the computer is there, with nothing on the port', async () => {
+test('finds that the host is there, with nothing listening on the port', async () => {
   // Given
   // A port that was free a moment ago, and that nothing has taken since.
   const { server, port } = await listening();
@@ -84,19 +84,19 @@ test('finds that the computer is there, with nothing on the port', async () => {
   const answer = await host.look(new AbortController().signal);
 
   // Then
-  assert.equal(answer, 'closed');
+  assert.equal(answer, 'port-closed');
 });
 
-test('finds that no computer has the name', async () => {
+test('finds that the hostname does not resolve', async () => {
   // Given
-  // No network has a name that ends in .invalid, which RFC 2606 keeps for this.
+  // No hostname that ends in .invalid resolves, as RFC 2606 keeps those for this.
   const host = new RemoteHost({ address: 'my-pc.invalid', port: 2222, code: CODE }, os.tmpdir());
 
   // When
   const answer = await host.look(new AbortController().signal);
 
   // Then
-  assert.equal(answer, 'unknown-name');
+  assert.equal(answer, 'unresolved');
 });
 
 test('ends a look that is stopped, as one that found nothing', async (t) => {
@@ -109,5 +109,5 @@ test('ends a look that is stopped, as one that found nothing', async (t) => {
   const answer = await host.look(AbortSignal.abort());
 
   // Then
-  assert.equal(answer, 'none');
+  assert.equal(answer, 'no-answer');
 });

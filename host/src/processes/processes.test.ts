@@ -262,7 +262,7 @@ test('gives claude a browser when the app opens its links, with its process’s 
 
 test('gives claude no browser when the app doesn’t open its links', async (t) => {
   // Given
-  // The computer the tests run on may name a browser of its own.
+  // The machine the tests run on may name a browser of its own.
   const before = process.env.BROWSER;
   delete process.env.BROWSER;
   t.after(() => {
@@ -287,7 +287,7 @@ test('says as it starts a process that the app opens its links', (t) => {
   assert.deepEqual(started, { seq: 0, input: 0, running: true, links: true });
 });
 
-test('turns down a page opened by a process that has ended', async (t) => {
+test('refuses a page opened by a process that has ended', async (t) => {
   // Given
   const { processes } = fakeProcesses(t);
   const listener = new RecordingListener();

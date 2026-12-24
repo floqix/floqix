@@ -1,10 +1,10 @@
-// Runs in the main process (see the top of main.ts): stand-ins for hosts, in an app started
-// with --mock-hosts, which reaches no host, as few computers can show what comes once a
-// host is reached, as --mock-claude stands in for claude (see ClaudeInput.main.ts). A host
-// that Add a container has set up since the app started (reached) connects to a stand-in
-// for its host server (MockHostServer) after a moment, as a host that answers would,
-// where Claude isn't signed in yet, as on a new one. Any other stays offline, as a host
-// that doesn't answer would.
+// Runs in the main process (see the top of main.ts): mocks of hosts, in an app started with
+// --mock-hosts, which reaches no real one, as few machines can show what comes once a host
+// is reached. A mock claude (--mock-claude) works in their chats (see ClaudeInput.main.ts).
+// A host that Add a container has set up since the app started (reached) connects to a mock
+// of its host server (MockHostServer) after a moment, as a host that answers would, where
+// Claude isn't signed in yet, as on a new one. Any other stays offline, as a host that
+// doesn't answer would.
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -18,14 +18,14 @@ export class MockHosts {
   // Whether the app was started with --mock-hosts.
   static readonly ON = app.commandLine.hasSwitch('mock-hosts');
 
-  // How long a try to reach a stand-in host takes, in ms, about as long as reaching a host
-  // over SSH does, long enough for Retry to show it trying; and how long its claude takes
-  // to say something, about as long as one does in a container.
+  // How long a try to reach a mock host takes, in ms, about as long as reaching a host over
+  // SSH does, long enough for Retry to show it trying; and how long its claude takes to say
+  // something, about as long as one does in a container.
   private static readonly CONNECT_MS = 1200;
   private static readonly PACE_MS = 400;
 
-  // The stand-in hosts reached since the app started, by the line that says how to reach
-  // each, trimmed, as the app keeps it.
+  // The mock hosts reached since the app started, by the line that says how to reach each,
+  // trimmed, as the app keeps it.
   private static readonly hosts = new Map<string, MockHost>();
 
   // Whether Add a container has set up the host line says how to reach.
@@ -45,18 +45,18 @@ export class MockHosts {
     return MockHosts.hosts.get(line.trim())?.account.isSignedIn() ?? false;
   }
 
-  // What joins the app to the stand-in host server of the host line says how to reach, in
-  // place of docker or ssh, after a moment, when Add a container has set it up since the
-  // app started, or else a rejection, as for a host that doesn't answer.
+  // What joins the app to the mock host server of the host line says how to reach, in place
+  // of docker or ssh, after a moment, when Add a container has set it up since the app
+  // started, or else a rejection, as for a host that doesn't answer.
   static async command(line: string): Promise<ConnectCommand> {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
-    if (!host) throw new Error("A stand-in container doesn't answer until Add a container has set it up.");
+    if (!host) throw new Error("A mock container doesn't answer until Add a container has set it up.");
     return new MockHostServer(host);
   }
 
-  // A port of this computer's localhost that nothing listens at now, for a stand-in host's
-  // claude to have the browser come back to.
+  // A port on localhost that nothing listens at now, for a mock host's claude to have the
+  // browser come back to.
   private static async freePort() {
     const server = net.createServer().listen(0, '127.0.0.1');
     await once(server, 'listening');

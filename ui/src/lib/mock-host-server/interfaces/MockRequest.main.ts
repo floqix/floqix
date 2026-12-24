@@ -1,5 +1,5 @@
-// A request the app sends a stand-in host server (see MockHostServer), with what the
-// requests it answers take, as Requests in host/src/interfaces/ has them.
+// A request the app sends a mock host server (see MockHostServer), with what the requests
+// it answers take, as Requests in host/src/interfaces/ has them.
 export interface MockRequest {
   id: string;
   method: string;

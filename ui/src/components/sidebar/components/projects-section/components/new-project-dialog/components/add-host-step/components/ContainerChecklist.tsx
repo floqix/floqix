@@ -6,24 +6,24 @@ import type { Host } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // Add a container's page, as the user picked in a design review: numbered steps, all there
-// from the start, each ticking itself off as it's done, with nothing to press between
-// them. First come the steps that get the container running and connected to (children, as
-// many as startSteps), which are different on this computer (LocalSetupSteps) and on
-// another (RemoteSetupSteps); then signing Claude in there (ClaudeSignInPanel), which
+// from the start, each ticking itself off as it's done, with nothing to press between them.
+// First come the steps that get the container running and connected to (children, as many
+// as startSteps), which are different on the local machine (LocalSetupSteps) and on a
+// remote host (RemoteSetupSteps); then signing Claude in there (ClaudeSignInPanel), which
 // waits, greyed out, until there's a container to sign in on.
 //
-// Once the app has connected to the container, reach says how it reaches it (see
-// HostLine), and the container, called name, is added at once (onAdd), so it stays added
-// however the popup goes on, and claude there is asked whether it's signed in. When it is,
-// all is done: New project on the container lights up and takes the focus, and goes on to
-// the project there (onContinue).
+// Once the app has connected to the container, reach says how it reaches it (see HostLine),
+// and the container, called name, is added at once (onAdd), so it stays added however the
+// dialog goes on, and claude there is asked whether it's signed in. When it is, all is
+// done: New project on the container lights up and takes the focus, and goes on to the
+// project there (onContinue).
 //
-// Its look: the steps 20px in from the popup's sides, scrolling with a thin scrollbar when
-// they're taller than the popup has room for, and at the bottom right, New project on the
+// Its look: the steps 20px in from the dialog's sides, scrolling with a thin scrollbar when
+// they're taller than the dialog has room for, and at the bottom right, New project on the
 // container, near-black, disabled until then. Before it, Back goes back to where the
-// container runs (onBack), until there's a container, when there's nothing to go back
-// from; and then Sign in later goes on without signing Claude in, which a chat there asks
-// for when it needs it.
+// container runs (onBack), until there's a container, when there's nothing to go back from;
+// and then Sign in later goes on without signing Claude in, which a chat there asks for
+// when it needs it.
 interface ContainerChecklistProps {
   name: string;
   reach: string | undefined;
@@ -36,7 +36,7 @@ interface ContainerChecklistProps {
 
 export function ContainerChecklist({ name, reach, startSteps, children, onBack, onAdd, onContinue }: ContainerChecklistProps) {
   const signIns = HostSignIns.useHostSignIns();
-  // The container's number, once it has been added.
+  // The container's ID, once it has been added.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const continueRef = useRef<HTMLButtonElement>(null);
   const added = hostId !== undefined;

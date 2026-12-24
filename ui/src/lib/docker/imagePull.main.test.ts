@@ -1,7 +1,7 @@
-// Tests for downloading an image over Docker's API (imagePull.main.ts), with a stand-in for
-// the API that answers as Docker 29 does: what it asks for, handing on what Docker says as
-// it goes, and what it makes of a download that doesn't come. npm test runs them. They run
-// no docker, which a computer that runs them may not have.
+// Tests for downloading an image over Docker's API (imagePull.main.ts), with a mock of the
+// API that answers as Docker 29 does: what it asks for, handing on what Docker says as it
+// goes, and what it makes of a download that doesn't come. npm test runs them. They run no
+// docker, which a machine that runs them may not have.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import http, { type RequestListener } from 'node:http';
@@ -10,8 +10,8 @@ import { test, type TestContext } from 'node:test';
 import type { PullLine } from '../interfaces/PullLine.main.ts';
 import { ImagePull } from './imagePull.main.ts';
 
-// A connection to a stand-in for Docker's API, which answers each request with answer, and
-// goes once the test t ends.
+// A connection to a mock of Docker's API, which answers each request with answer, and goes
+// once the test t ends.
 async function dockerThat(t: TestContext, answer: RequestListener) {
   const server = http.createServer(answer).listen(0, '127.0.0.1');
   await once(server, 'listening');

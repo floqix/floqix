@@ -3,8 +3,8 @@
 import type { TestContext } from 'node:test';
 
 export class SetupTestClock {
-  // How far it moves at once, in ms: less than any wait, so what one wait leads to starts
-  // its own before the clock moves past it.
+  // How far it moves at once, in ms, unless the test says: less than any wait, so what one
+  // wait leads to starts its own before the clock moves past it.
   private static readonly STEP_MS = 50;
 
   private readonly t: TestContext;
@@ -15,11 +15,12 @@ export class SetupTestClock {
     t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   }
 
-  // Moves the clock on by ms, letting whatever waited for it go on.
-  async pass(ms: number) {
+  // Moves the clock on by ms, letting whatever waited for it go on, stepMs at a time, which
+  // a test of a long time may make longer, as every step takes a moment to run.
+  async pass(ms: number, stepMs = SetupTestClock.STEP_MS) {
     const end = Date.now() + ms;
     while (Date.now() < end) {
-      this.t.mock.timers.tick(Math.min(SetupTestClock.STEP_MS, end - Date.now()));
+      this.t.mock.timers.tick(Math.min(stepMs, end - Date.now()));
       await SetupTestClock.settle();
     }
   }

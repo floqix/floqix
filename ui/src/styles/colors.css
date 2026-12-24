@@ -177,8 +177,8 @@
   --color-key-hint: color-mix(in oklch, var(--color-foreground) 10%, transparent);
 
   /* The band across the top of a table or a code block in a reply, and of the command
-     Add a container has you run on another computer, and of one Add a host has you run
-     on a Linux host.
+     Add a container has you run on a remote host, and of one Add a host has you run on a
+     Linux host.
      In this repo: src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css,
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/CommandBox.tsx
      and src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/HostCommand.tsx. */

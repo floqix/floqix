@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ContainerProblems } from './containerProblems.main.ts';
 
-// The error Node gives when a program isn't on this computer.
+// The error Node gives when a program isn't on the local machine.
 const MISSING = Object.assign(new Error('spawn docker ENOENT'), { code: 'ENOENT' });
 
 test("says why Docker doesn't answer, by what docker says on each system", () => {
   // Given
-  // What docker said, and what the popup says is wrong.
+  // What docker said, and what the dialog says is wrong.
   const cases: [unknown, string][] = [
-    [MISSING, "This computer doesn't have Docker."],
+    [MISSING, "Docker isn't installed."],
     ['Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?', "Docker isn't running."],
     ['Cannot connect to the Docker daemon at unix:///Users/me/.docker/run/docker.sock. Is the docker daemon running?', "Docker isn't running."],
     [
@@ -25,7 +25,7 @@ test("says why Docker doesn't answer, by what docker says on each system", () =>
     ],
     [
       'permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.47/containers/floqix/json": dial unix /var/run/docker.sock: connect: permission denied',
-      "Your login on this computer can't use Docker.",
+      "Your user isn't allowed to use Docker.",
     ],
     ['It may still be starting.', "Docker isn't answering yet."],
   ];
@@ -50,13 +50,13 @@ test("passes on Docker's own last words when it can't tell why it doesn't answer
 
 test("says what to do about a download that didn't come, by what Docker said", () => {
   // Given
-  // What Docker said, and what the popup says to do.
+  // What Docker said, and what the dialog says to do.
   const cases: [string, string][] = [
     [
       'failed to resolve reference "ghcr.io/floqix/floqix:latest": failed to do request: Head "https://ghcr.io/v2/floqix/floqix/manifests/latest": dial tcp: lookup ghcr.io: no such host',
-      'Check that this computer is online, then try again.',
+      'Check your internet connection, then try again.',
     ],
-    ['Get "https://registry-1.docker.io/v2/": net/http: TLS handshake timeout', 'Check that this computer is online, then try again.'],
+    ['Get "https://registry-1.docker.io/v2/": net/http: TLS handshake timeout', 'Check your internet connection, then try again.'],
     ['write /var/lib/docker/tmp/GetImageBlob123: no space left on device', "Docker's disk is full. Make some room on it, then try again."],
     ['error from registry: denied\ndenied', 'denied'],
   ];
@@ -71,13 +71,13 @@ test("says what to do about a download that didn't come, by what Docker said", (
 test("says which of the two to update when the container and the app don't speak the same version", () => {
   // Given
   // What the container's host server, or docker for a container that has none, said, and
-  // what the popup says is wrong.
+  // what the dialog says is wrong.
   const cases: [string, string][] = [
-    ["The app speaks version 2 of the container's protocol, and this container speaks 1: update the container.", 'The container on this computer is from an older version of Floqix.'],
-    ["The app speaks version 1 of the container's protocol, and this container speaks 2: update the app.", 'The container on this computer is from a newer version of Floqix.'],
+    ["The app speaks version 2 of the container's protocol, and this container speaks 1: update the container.", 'The container on your local machine is from an older version of Floqix.'],
+    ["The app speaks version 1 of the container's protocol, and this container speaks 2: update the app.", 'The container on your local machine is from a newer version of Floqix.'],
     [
       'OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown',
-      'The container on this computer is from an older version of Floqix.',
+      'The container on your local machine is from an older version of Floqix.',
     ],
     ["The container didn't answer.", "The container is running, but didn't answer."],
   ];
@@ -104,7 +104,7 @@ test("tells a container from another version from one that hasn't started yet", 
   assert.deepEqual(another, [true, true, false]);
 });
 
-test("names the program this computer doesn't have", () => {
+test("names the program that isn't installed", () => {
   // Given
   // The program goes in its own words, whatever Node called it.
 
@@ -112,5 +112,5 @@ test("names the program this computer doesn't have", () => {
   const said = [ContainerProblems.ofDocker(MISSING), ContainerProblems.ofSsh(MISSING), ContainerProblems.ofKey(MISSING)].map((problem) => problem.what);
 
   // Then
-  assert.deepEqual(said, ["This computer doesn't have Docker.", "This computer doesn't have ssh.", "This computer doesn't have ssh-keygen."]);
+  assert.deepEqual(said, ["Docker isn't installed.", "ssh isn't installed.", "ssh-keygen isn't installed."]);
 });
