@@ -11,10 +11,19 @@
 //                               in the container, keeps the pairing code setup hands it in
 //                               FLOQIX_PAIRING, if any (see pairing.ts), and prints the
 //                               server's key
+//   host-server run <program>   runs a program, with its arguments, in this one's place, with
+//                               the environment a terminal of the user's has
+//
+// On a Linux host, which runs the server itself rather than in the container, the command is
+// linux/floqix, which serves, connects and runs programs as above.
 //
 // The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
-// they're set, as the tests set them. The container leaves them to the defaults below.
+// they're set, as the tests and linux/floqix set them. The container leaves them to the
+// defaults below. HOST_SERVER_LOGIN, which linux/floqix sets too, has the server, and what it
+// runs, take on the environment of a terminal of the user's (see LoginEnvironment).
+import { spawn } from 'node:child_process';
 import net from 'node:net';
+import { LoginEnvironment } from './loginEnvironment.ts';
 import { Pairing } from './pairing.ts';
 import { PipedInput } from './pipedInput.ts';
 import { Processes } from './processes/processes.ts';
@@ -26,6 +35,7 @@ import { StopSignals } from './stopSignals.ts';
 
 const SOCKET = process.env.HOST_SERVER_SOCKET || '/tmp/host-server.sock';
 const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
+const LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
 // What the server does goes to its errors, which docker logs shows.
 function log(message: string) {
@@ -37,6 +47,7 @@ function log(message: string) {
 // it runs the SSH server too, once a key has been let in, and proves the pairing codes
 // that apps' snippets left.
 async function serve() {
+  if (LOGIN) await LoginEnvironment.enter();
   const processes = new Processes({ dataDir: DATA, log });
   const server = await Server.listen(SOCKET, processes, log, new Pairing(DATA));
   log(`listening at ${SOCKET}, with its records in ${DATA}`);
@@ -95,12 +106,26 @@ async function authorizeKey(text: string, code: string | undefined) {
   console.log(hostKey);
 }
 
+// Runs program with args, joined to this program's own input and output, and ends with its
+// exit code, or with 127, as a shell does, when there's no such program.
+async function run(program: string, args: string[]) {
+  if (LOGIN) await LoginEnvironment.enter();
+  const child = spawn(program, args, { stdio: 'inherit' });
+  child.once('error', (error) => {
+    log(error.message);
+    process.exitCode = 127;
+  });
+  child.once('exit', (code) => (process.exitCode = code ?? 1));
+}
+
 const [command = 'serve', ...rest] = process.argv.slice(2);
+const [program, ...programArgs] = rest;
 try {
   if (command === 'serve' && rest.length === 0) await serve();
   else if (command === 'connect' && rest.length === 0) connect();
   else if (command === 'setup') await Setup.run(rest.join(' '), process.env, await PipedInput.read(process.stdin));
   else if (command === 'authorize') await authorizeKey(rest.join(' '), process.env.FLOQIX_PAIRING);
+  else if (command === 'run' && program) await run(program, programArgs);
   else {
     log('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');
     process.exitCode = 2;

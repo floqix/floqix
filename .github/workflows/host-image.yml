@@ -9,13 +9,14 @@
 name: Host image
 
 on:
-  # Each merge that changes the host, but not one that changes only notes (*.md), which
-  # aren't in the image: a new image has the snippet make a host's container again the next
-  # time it runs there, which ends the claude processes running in it. Nor one that changes
-  # only this workflow, so that changing how images are published doesn't publish one.
+  # Each merge that changes the host, but not one that changes only notes (*.md), or what
+  # the app installs on a Linux host (linux/), which aren't in the image: a new image has the
+  # snippet make a host's container again the next time it runs there, which ends the claude
+  # processes running in it. Nor one that changes only this workflow, so that changing how
+  # images are published doesn't publish one.
   push:
     branches: [main]
-    paths: ['host/**', '!host/**/*.md']
+    paths: ['host/**', '!host/**/*.md', '!host/linux/**']
   # A release of the container alone, started by hand on main, from the workflow's Actions
   # page or with gh workflow run host-image.yml --ref main, when the user asks for one.
   workflow_dispatch:

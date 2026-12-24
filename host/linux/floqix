@@ -1,0 +1,15 @@
+#!/bin/sh
+# Floqix's host server on a Linux host, which the app installs as ~/.floqix/bin/floqix, with
+# a Node.js of its own (see "On a Linux host" in host/CLAUDE.md, in Floqix's repository):
+#
+#   floqix                  runs the server, as the systemd service floqix does
+#   floqix connect          connects its input and output to the server, for the app
+#   floqix run <program>    runs a program with the environment of your own terminal
+#
+# The app overwrites this file when it updates the server.
+floqix=$HOME/.floqix
+HOST_SERVER_SOCKET=/run/user/$(id -u)/floqix.sock
+HOST_SERVER_DATA=$floqix/data
+HOST_SERVER_LOGIN=1
+export HOST_SERVER_SOCKET HOST_SERVER_DATA HOST_SERVER_LOGIN
+exec "$floqix/node/bin/node" "$floqix/server/src/main.ts" "$@"
