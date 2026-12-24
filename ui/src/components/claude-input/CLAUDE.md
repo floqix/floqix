@@ -77,11 +77,11 @@ Claude there can't reach the local machine's files, so for now:
 - Only images go with a message, inside it: another file is rejected, saying so.
 - It has neither the skills that come with the app nor those installed in the session from the + menu.
 - It isn't asked to link the files it names, which the chat couldn't open.
-- Fork says it can't fork a session on a host, as the app can't make a worktree there, and a rollback leaves the files as they are, saying so in its dialog.
+- A rollback leaves the files as they are, saying so in its dialog.
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.
 - The questions Claude asks you come without previews of their options, as the host server doesn't start claude with the setting that asks for them, as the app does on the local machine (see `ClaudeCommand.environment` in `claudeCommand.main.ts`).
 
-Nor can the app read the files there yet, so the side panel lists the pages Claude previews there, but can't show them.
+The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). It's the only kind of file the app reads there.
 
 Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, Add a host and the same card make one when there's none.
 

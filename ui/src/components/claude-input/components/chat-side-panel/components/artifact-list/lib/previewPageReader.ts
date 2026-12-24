@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import type { PreviewPage } from '@/lib/bridge';
+import type { Host, PreviewPage } from '@/lib/bridge';
+import { HostStatuses } from '@/lib/hostStatuses';
 
 // The page as it was last read, or undefined until it has been, and how many times it has
 // been read.
@@ -9,7 +10,9 @@ type Reading = { page: PreviewPage | undefined; count: number };
 // PreviewPage), for the preview's card or view in the chat's side panel: one for each,
 // made by usePreviewPageReader, which reads the page while it's shown, again each time
 // Claude reports the preview anew, as it does once it has changed the page, and whenever
-// Reload asks (read), and draws the card or view again as each reading comes.
+// Reload asks (read), and draws the card or view again as each reading comes. Once it's no
+// longer shown, it lets go of the page (release), as a page can be big, and reads it again
+// when it shows next.
 export class PreviewPageReader {
   // What was read last, and the reading asked for last, whose answer alone is taken, as
   // an earlier one may come after it.
@@ -18,17 +21,26 @@ export class PreviewPageReader {
   private readonly listeners = new Set<() => void>();
 
   // The reader of the card or view that calls it, made once for it, which reads the page
-  // in file while shown, and again each time changedAt, when Claude last reported the
-  // preview, changes.
-  static usePreviewPageReader(file: string, changedAt: number, shown: boolean) {
+  // in file, on host or, without one, the local machine, while shown, and again each time
+  // changedAt, when Claude last reported the preview, changes. While the app can't reach
+  // the host, a page read before stays as it is, and one that couldn't be read is read
+  // once the host connects.
+  static usePreviewPageReader(file: string, host: Host | undefined, changedAt: number, shown: boolean) {
     const made = useRef<PreviewPageReader | null>(null);
     made.current ??= new PreviewPageReader();
     const reader = made.current;
     useSyncExternalStore(reader.subscribe, reader.snapshot);
+    const hostStatuses = HostStatuses.useHostStatuses();
+    const hostId = host?.id;
+    const reachable = hostId === undefined || hostStatuses.statusOf(hostId) === 'connected';
+    // Stays the same as the host connects again while there's a page, which would
+    // otherwise be drawn afresh under you.
+    const readable = reachable || reader.page()?.html !== undefined;
 
     useEffect(() => {
-      if (shown) reader.read(file);
-    }, [file, changedAt, shown]);
+      if (shown) reader.read(file, hostId);
+      else reader.release();
+    }, [file, hostId, changedAt, shown, readable]);
 
     return reader;
   }
@@ -45,10 +57,10 @@ export class PreviewPageReader {
     return this.reading.count;
   }
 
-  // Asks the main process for the page in file. A reading that fails leaves what was read
-  // before.
-  read(file: string) {
-    const asking = window.artifacts.previewPage(file);
+  // Asks the main process for the page in file, on the host whose ID is hostId, or on the
+  // local machine. A reading that fails leaves what was read before.
+  read(file: string, hostId?: number) {
+    const asking = window.artifacts.previewPage({ file, hostId });
     this.asking = asking;
     asking.then(
       (page) => {
@@ -56,6 +68,12 @@ export class PreviewPageReader {
       },
       () => {},
     );
+  }
+
+  // Lets go of the page, and of one that's still to come.
+  private release() {
+    this.asking = undefined;
+    if (this.reading.page) this.set({ page: undefined, count: this.reading.count });
   }
 
   private readonly subscribe = (listener: () => void) => {
@@ -69,7 +87,11 @@ export class PreviewPageReader {
 
   // Takes in a reading of the page (page), and draws the card or view again.
   private take(page: PreviewPage) {
-    this.reading = { page, count: this.reading.count + 1 };
+    this.set({ page, count: this.reading.count + 1 });
+  }
+
+  private set(reading: Reading) {
+    this.reading = reading;
     for (const listener of this.listeners) listener();
   }
 }
