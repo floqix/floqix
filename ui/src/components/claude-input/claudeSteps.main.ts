@@ -29,6 +29,7 @@
 // subagent was given is its call's input, and what it answered is its call's result.
 import type { AgentDetails, BackgroundCommand, CutPayload, FileChange, Step, ToolStep } from '../../lib/bridge.ts';
 import type { ContentBlock } from './ClaudeInput.main.ts';
+import type { CallTimes } from './lib/interfaces/CallTimes.main.ts';
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
@@ -171,6 +172,33 @@ export class ClaudeSteps {
     this.tasks = new Map([...this.tasks].filter(([, id]) => this.later.has(id)));
     this.stopping = false;
     return taken;
+  }
+
+  // The steps of the answer under way so far, each as it is now.
+  underWay(): Step[] {
+    return this.steps.map((step) => ({ ...step }));
+  }
+
+  // When each subagent and command in the background that it still follows started, and
+  // when it ended, by its call's ID, for an app that opens again to give back (see
+  // setTimes): claude's messages, read again then, don't say.
+  times(): Record<string, CallTimes> {
+    const times: Record<string, CallTimes> = {};
+    for (const [id, call] of [...this.later, ...this.calls]) {
+      const timed = call.agent ?? call.background;
+      if (timed) times[id] = { startedAt: timed.startedAt, ...(timed.endedAt === undefined ? {} : { endedAt: timed.endedAt }) };
+    }
+    return times;
+  }
+
+  // Gives the subagents and commands it follows the times they had (times), once claude's
+  // messages have been read again.
+  setTimes(times: Record<string, CallTimes>) {
+    for (const [id, call] of [...this.later, ...this.calls]) {
+      if (!times[id]) continue;
+      if (call.agent) call.agent = { ...call.agent, ...times[id] };
+      if (call.background) call.background = { ...call.background, ...times[id] };
+    }
   }
 
   // The subagents and commands of answers already taken still at work in the background,
