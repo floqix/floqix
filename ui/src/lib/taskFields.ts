@@ -1,8 +1,9 @@
 import type { Project, Task } from './bridge.ts';
 
-// How a task's fields read on the Tasks page: its key, its status and its priority, each
-// listed in the order its menu has them, the name of its project, and the day it was made.
-// TaskRows' tests run it in Node, which finds our files by their paths, with .ts.
+// How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
+// priority, each listed in the order its menu has them, the name of its project, and the
+// day it was made. Node runs it too, for the main process and the tests, and finds our
+// files by their paths, with .ts.
 export class TaskFields {
   static readonly STATUSES: { value: Task['status']; label: string }[] = [
     { value: 'none', label: 'No status' },
@@ -27,8 +28,8 @@ export class TaskFields {
   private static readonly DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
   private static readonly DAY_AND_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 
-  // The key a task goes by, as an issue does in Jira: T and its number, such as T-12.
-  static key(task: Task) {
+  // The ID the app shows for a task, such as T-12, as Linear does for an issue.
+  static displayId(task: Task) {
     return `T-${task.id}`;
   }
 

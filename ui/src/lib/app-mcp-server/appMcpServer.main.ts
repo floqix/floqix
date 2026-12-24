@@ -1,7 +1,10 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's own MCP server, one for each session's claude, which gives Claude a
 // tool to report what it has made in the session, for the side panel to show (see
-// ReportArtifactTool in reportArtifactTool.main.ts).
+// ReportArtifactTool in reportArtifactTool.main.ts); and in a session that works on a
+// task, tools to read the task and to set its status, for the Tasks page to show (see
+// GetTaskTool and SetTaskStatusTool, beside it), with what they're for in the server's
+// instructions, which claude tells Claude from the start (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent
 // SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
@@ -23,8 +26,11 @@
 import type { Artifact, McpTool } from '../bridge.ts';
 import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
 import type { McpMessageRequest } from '../interfaces/McpMessageRequest.main.ts';
+import type { SessionTask } from '../sessionTask.main.ts';
 import type { AppMcpTool } from './AppMcpTool.main.ts';
+import { GetTaskTool } from './getTaskTool.main.ts';
 import { ReportArtifactTool } from './reportArtifactTool.main.ts';
+import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 
 export class AppMcpServer {
   // The server's name, as claude knows it, which comes before its tools' names for Claude
@@ -33,10 +39,17 @@ export class AppMcpServer {
 
   // What the server is for, as the Skills page says it under its name, where it lists the
   // app's own MCP servers (see SystemMcpServers in skills-page's
-  // lib/systemMcpServers.main.ts), with the tools it gives Claude in every session.
+  // lib/systemMcpServers.main.ts), with the tools it gives Claude in every session. Those
+  // for a task aren't among them, as tasks are still in development (see
+  // FeaturesInDevelopment in src/services/features-in-development/).
   static readonly DESCRIPTION =
     "Lets Claude show you what it made in a chat, in the chat's side panel: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
   static readonly TOOLS: McpTool[] = [{ name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION }];
+
+  // What the server tells the Claude of a session that works on a task, as claude starts:
+  // that it does, and to keep the task's status true. Which status the task is at isn't in
+  // it, as that changes.
+  private static readonly TASK_INSTRUCTIONS = `This session works on a task from the user's Tasks page in Floqix, the app you run in. The user follows their tasks there by status, often without opening the session, so keep the status true: call ${SetTaskStatusTool.NAME} whenever where the task stands changes, and before you end a turn, such as with Review once you've finished, or User input when you need an answer. ${GetTaskTool.NAME} reads the task as it is now.`;
 
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
@@ -47,10 +60,13 @@ export class AppMcpServer {
   private static readonly PROTOCOL_VERSION = '2025-06-18';
 
   private readonly tools: AppMcpTool[];
+  private readonly instructions: string | undefined;
 
-  // The server for a session, which hands report each artifact Claude reports in it.
-  constructor(report: (artifact: Artifact) => void) {
-    this.tools = [new ReportArtifactTool(report)];
+  // The server for a session, which hands report each artifact Claude reports in it, and
+  // gives Claude the tools for the task the session works on (task), when it works on one.
+  constructor(report: (artifact: Artifact) => void, task?: SessionTask) {
+    this.tools = [new ReportArtifactTool(report), ...(task ? [new GetTaskTool(task), new SetTaskStatusTool(task)] : [])];
+    this.instructions = task && AppMcpServer.TASK_INSTRUCTIONS;
   }
 
   // Whether request, one that claude made of the app, is an MCP message for a server the
@@ -99,6 +115,7 @@ export class AppMcpServer {
         protocolVersion: typeof asked === 'string' && asked ? asked : AppMcpServer.PROTOCOL_VERSION,
         capabilities: { tools: {} },
         serverInfo: { name: AppMcpServer.NAME, version: AppMcpServer.VERSION },
+        ...(this.instructions && { instructions: this.instructions }),
       });
     }
     if (method === 'tools/list') return AppMcpServer.result(id, { tools: this.tools.map((tool) => tool.definition) });

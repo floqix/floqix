@@ -9,7 +9,7 @@ import type { Project, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 
 // A task's row in the Tasks page's table, a field in each column, as Jira's list has
-// them: a checkbox that selects it (selected, onSelect), its key, its name, or "New task"
+// them: a checkbox that selects it (selected, onSelect), its ID, its name, or "New task"
 // while it has none, which opens its page (onOpen), its project (from projects), its
 // status and its priority, each a cell you click to change it from a menu (onChange), as
 // Jira edits a field in its cell, and the day it was made.
@@ -31,7 +31,7 @@ interface TaskRowProps {
 }
 
 export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }: TaskRowProps) {
-  const key = TaskFields.key(task);
+  const displayId = TaskFields.displayId(task);
   const projectName = TaskFields.projectName(task.projectId, projects);
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
   const statusLabel = TaskFields.statusLabel(task.status);
@@ -61,10 +61,10 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
     <tr className={`group/row h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
       <td className="pl-2">
         <span className={`flex ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
-          <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${key}`} />
+          <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{key}</td>
+      <td className="overflow-hidden text-small whitespace-nowrap text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
       <td className="pr-3">
         <button
           type="button"
@@ -75,19 +75,19 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange }
         </button>
       </td>
       <td>
-        <ProjectMenu label={`Project of ${key}: ${projectName}`} projects={projects} projectId={task.projectId} onChange={handleProjectChange}>
+        <ProjectMenu label={`Project of ${displayId}: ${projectName}`} projects={projects} projectId={task.projectId} onChange={handleProjectChange}>
           <ProjectIcon size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
           <span className="truncate">{projectName}</span>
         </ProjectMenu>
       </td>
       <td>
-        <StatusMenu label={`Status of ${key}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
+        <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} onChange={handleStatusChange}>
           <StatusIcon status={task.status} />
           <span className="truncate @max-xl:hidden">{statusLabel}</span>
         </StatusMenu>
       </td>
       <td>
-        <PriorityMenu label={`Priority of ${key}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
+        <PriorityMenu label={`Priority of ${displayId}: ${priorityLabel}`} priority={task.priority} onChange={handlePriorityChange}>
           <PriorityIcon priority={task.priority} />
           <span className="truncate @max-xl:hidden">{priorityLabel}</span>
         </PriorityMenu>

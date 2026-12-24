@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import type { Artifact } from '../bridge.ts';
 import { ClaudeCommand } from '../../components/claude-input/claudeCommand.main.ts';
 import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
+import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import type { SessionTask } from '../sessionTask.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
 
 // How long claude has to connect to the server and say so, as it reads its settings
@@ -18,6 +20,7 @@ type Reply = {
   id?: string | number | null;
   result?: {
     protocolVersion?: string;
+    instructions?: string;
     tools?: { name?: string; _meta?: object }[];
     content?: { type?: string; text?: string }[];
     isError?: boolean;
@@ -37,11 +40,11 @@ type Printed = {
   };
 };
 
-// The server's answer to message, sent to it under the name server, as claude would read
-// it, with the artifacts it handed on.
-function send(message: JsonRpcMessage, server = AppMcpServer.NAME) {
+// The answer to message, sent under the name server, from the server of a session that
+// works on task, or on none, as claude would read it, with the artifacts it handed on.
+function send(message: JsonRpcMessage, { server = AppMcpServer.NAME, task }: { server?: string; task?: SessionTask } = {}) {
   const reported: Artifact[] = [];
-  const line = new AppMcpServer((artifact) => reported.push(artifact)).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
+  const line = new AppMcpServer((artifact) => reported.push(artifact), task).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
   // The app's own line, which the test only reads.
   const answer = JSON.parse(line) as { response?: { response?: { mcp_response?: Reply } } };
   return { reply: answer.response?.response?.mcp_response, reported };
@@ -56,6 +59,17 @@ test('claude starts with the server declared as one the app runs, and its tool a
 
   // Then
   assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
+});
+
+test('the tools for a task are allowed too, in a session that works on one', () => {
+  // Given
+  const server = new AppMcpServer(() => {}, new MockSavedTabs().sessionTask());
+
+  // When
+  const args = server.args();
+
+  // Then
+  assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', 'mcp__floqix__report_artifact', 'mcp__floqix__get_task', 'mcp__floqix__set_task_status']);
 });
 
 test('only an MCP message is for the server', () => {
@@ -114,6 +128,28 @@ test('it lists its tool, loaded from the start', () => {
   assert.deepEqual(tools, [{ name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } }]);
 });
 
+test('it lists the tools for a task too, loaded from the start, in a session that works on one', () => {
+  // When
+  const { reply } = send({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { task: new MockSavedTabs().sessionTask() });
+
+  // Then
+  const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
+  const meta = { 'anthropic/alwaysLoad': true };
+  assert.deepEqual(tools, [
+    { name: 'report_artifact', meta },
+    { name: 'get_task', meta },
+    { name: 'set_task_status', meta },
+  ]);
+});
+
+test("Claude is told from the start that its session works on a task, and to keep the task's status true", () => {
+  // When
+  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { task: new MockSavedTabs().sessionTask() });
+
+  // Then
+  assert.match(reply?.result?.instructions ?? '', /^This session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
+});
+
 test('a notification gets an empty answer, as claude waits for one', () => {
   // When
   const { reply } = send({ jsonrpc: '2.0', method: 'notifications/initialized' });
@@ -164,15 +200,15 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
   const call = { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'commit', sha: 'abcdef0' } } };
 
   // When
-  const { reply, reported } = send(call, 'another');
+  const { reply, reported } = send(call, { server: 'another' });
 
   // Then
   assert.deepEqual({ code: reply?.error?.code, reported }, { code: -32601, reported: [] });
 });
 
-test('claude connects to the server and lists its tool, without calling the model', { timeout: 90_000 }, async (t) => {
+test('claude connects to the server and lists its tools, without calling the model', { timeout: 90_000 }, async (t) => {
   // Given
-  const server = new AppMcpServer(() => {});
+  const server = new AppMcpServer(() => {}, new MockSavedTabs().sessionTask());
   // --strict-mcp-config keeps claude from starting the MCP servers of this computer's
   // own settings, which the test has no business with.
   const child = ClaudeCommand.spawn([
@@ -241,5 +277,5 @@ test('claude connects to the server and lists its tool, without calling the mode
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'get_task', 'set_task_status'] });
 });

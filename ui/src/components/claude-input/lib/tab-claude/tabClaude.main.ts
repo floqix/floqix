@@ -107,6 +107,8 @@ import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { SessionStore } from '../../../../lib/sessionStore.main.ts';
+import { SessionTask } from '../../../../lib/sessionTask.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -297,7 +299,7 @@ export class TabClaude {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = TabClaude.grantsOf(tabId);
-    this.appServer = new AppMcpServer(this.reportArtifact);
+    this.appServer = new AppMcpServer(this.reportArtifact, SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus));
     this.cli = this.startCli(this.args(permissionMode, pick, sessionId, forkFrom));
     this.requests = new ControlRequests(this.cli);
     this.page = sender;
@@ -509,10 +511,11 @@ export class TabClaude {
   // the model and effort level picked for the message, when either is (see
   // ModelPicks.args), which holds for a session it resumes too, as claude would otherwise
   // resume it on the model it was saved on. Every claude starts with the app's own MCP
-  // server, whose tool Claude reports what it made with, such as a commit, for the chat's
-  // side panel, allowed without asking you (see AppMcpServer in appMcpServer.main.ts),
-  // which the app answers through claude's own input and output, so a claude on a host has
-  // it too. claude on this computer also starts with the folders it may read without
+  // server, whose tools Claude reports what it made with, such as a commit, for the chat's
+  // side panel, and reads the task its session works on and sets its status with, when it
+  // works on one, allowed without asking you (see AppMcpServer in appMcpServer.main.ts).
+  // The app answers it through claude's own input and output, so a claude on a host has it
+  // too. claude on this computer also starts with the folders it may read without
   // asking and the rest that depends on this computer's files (see localArgs), and one on
   // a host without it (see hostArgs).
   private args(permissionMode: PermissionMode, pick: ModelPick, sessionId: string | null, forkFrom: ForkPoint | null) {
@@ -1030,9 +1033,9 @@ export class TabClaude {
 
   // Handles a request claude makes of the app (see claudePermissions.main.ts): one to use
   // a tool waits on you, unless the app answers it itself, as for a call you've allowed
-  // for the session; an MCP message for the app's own server, which Claude reports what it
-  // made through, the server answers (see AppMcpServer in appMcpServer.main.ts); and
-  // any other kind is refused, as nothing here would answer it.
+  // for the session; an MCP message for the app's own server, whose tools Claude calls, the
+  // server answers (see AppMcpServer in appMcpServer.main.ts); and any other kind is
+  // refused, as nothing here would answer it.
   private handleRequest(message: StreamMessage) {
     const id = message.request_id;
     if (typeof id !== 'string') return;
