@@ -370,6 +370,9 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
   ClaudeRuns.tell(event.sender, tabId, { type: 'replayed' });
 });
 
-// The numbers of the tabs with a run the main process still keeps: one still working,
-// or one whose last answer hasn't been saved with the tab's conversation yet.
-Bridge.handle('claude:running-tabs', () => [...new Set([...runs.values()].map((run) => run.tabId))]);
+// The numbers of the tabs with a run the main process still keeps, one still working or
+// one whose last answer hasn't been saved with the tab's conversation yet, and of those
+// whose claude has other work under way, such as a command in the background (see
+// TabClaude.busy): the chats Claude still works on, which a page that reloads takes up
+// rather than says the app was closed on (see SessionStore.load).
+Bridge.handle('claude:running-tabs', () => [...new Set([...[...runs.values()].map((run) => run.tabId), ...TabClaude.busyTabs()])]);
