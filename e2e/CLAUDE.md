@@ -82,7 +82,7 @@ When a screenshot's check fails, it puts the new screenshot in `results/`, which
 
 The workflow uploads each system's `results/` from a failed run as an artifact, `e2e-Windows`, `e2e-macOS` or `e2e-Linux`, and only GitHub can make the macOS and Linux screenshots. So before you merge a change to what the app shows, take all three from the same run on GitHub, with the GitHub CLI signed in (`gh auth login`):
 
-1. Push your branch, and run the tests on it: `gh workflow run e2e.yml --ref <branch>`.
+1. Push your branch, and run the tests on it: `gh workflow run e2e.yml --ref <branch>`. macOS starts once Windows and Linux have found the screenshots that changed (see "On GitHub").
 2. Wait for the run to end: `gh run watch <run>`, with the run's ID from `gh run list --workflow e2e.yml`. If it ended because GitHub had no macOS runner for it, it re-runs by itself within a minute or so (see "On GitHub"), so watch it again.
 3. Download the failed systems' artifacts: `gh run download <run> --pattern 'e2e-*' --dir <a folder outside the repository>`.
 4. Look at each new screenshot, and if the app looks as it should, copy it into `screenshots/`, commit and push.
@@ -90,7 +90,8 @@ The workflow uploads each system's `results/` from a failed run as an artifact, 
 
 ## On GitHub
 
-- The workflow runs on each push to `main`, and on any branch when started by hand, from the Actions page or with `gh workflow run`. It doesn't run on every push to every branch, as the repository is private and GitHub counts each minute on macOS as ten of the free ones.
+- The workflow runs on each push to `main`, and on any branch when started by hand, from the Actions page or with `gh workflow run`. It doesn't run on every push to every branch.
+- As the user asked, macOS runs only once Windows and Linux have, and on a branch only if the screenshots change, as GitHub is often short of macOS runners. The `macos-needed` job decides, and says why in the run's summary: a test on Windows or Linux found a screenshot that differs from its reference screenshot or has none, or the branch changes macOS's reference screenshots (`*-darwin.png`). Otherwise macOS is skipped, and is first tested by the run on `main`, which always has all three systems. So when a change could work differently on macOS alone, such as code that only runs there, start the branch's run with macOS: `gh workflow run e2e.yml --ref <branch> -f macos=true`.
 - It runs on pinned versions of each system (`windows-2025`, `macos-15` and `ubuntu-24.04`), not on `-latest`, so the screenshots change only when we change those. Moving to a newer version takes new screenshots.
 - GitHub is often short of macOS runners, and cancels a job that no runner has picked up after about 15 minutes, which fails the run: `gh run view <run>` then says that the macOS job "was not acquired by Runner". As the user asked, `.github/workflows/mac-shortage-retry.yml` then asks for a macOS runner again, up to ten attempts in all, which take about two and a half hours. So wait rather than re-run the job yourself, unless the tenth found none either: `gh run rerun --job <job>`. Only the macOS job is re-run, with `badge` after it, so what the other systems found stands. It never re-runs failed tests, nor a run that was cancelled or whose branch has a newer one. GitHub takes that file from `main` whatever the branch, so a change to it does nothing until it's merged.
 - On Linux, it lets Electron's sandbox start, which Ubuntu's AppArmor otherwise stops, and runs the tests under `xvfb-run`, as Electron needs a display there even with its window hidden.
