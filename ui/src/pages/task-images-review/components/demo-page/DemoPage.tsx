@@ -83,7 +83,7 @@ export function DemoPage({ children, onAdd }: DemoPageProps) {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        className={`flex flex-col gap-5 rounded-[12px] border border-border px-6 pt-6 ${dragging ? 'bg-drop-target' : 'bg-background'}`}
+        className={`flex flex-col gap-5 rounded-[12px] border border-border px-4 pt-6 ${dragging ? 'bg-drop-target' : 'bg-background'}`}
       >
         <div className="flex flex-col gap-1.5">
           <p className="text-small font-medium text-muted-foreground">New task</p>
