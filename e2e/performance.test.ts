@@ -19,11 +19,12 @@ test("the sidebar's Performance row opens the Performance page, with its section
   await app.click({ selector: 'button', name: 'Performance' });
   await app.find({ selector: 'section h2', name: 'Typing' });
   const responsiveness = await app.texts({ selector: 'section h2' });
-  // A tab's name ends with what its mark means while it has one, such as Processes, worth a look.
+  // A tab's name ends with what its indicator means while it has one, such as Processes,
+  // worth a look.
   await app.click({ selector: '[role="tab"]', name: /^Processes/ });
   // The tab's last section, which shows once the main process has given its first reading.
   await app.find({ selector: 'section h2', name: 'Main process' });
-  // CPU's heading says how many cores the computer has, such as CPU · 4 cores.
+  // CPU's heading says how many cores the machine has, such as CPU · 4 cores.
   const processes = (await app.texts({ selector: 'section h2' })).map((title) => title.replace(/ · \d+ cores?$/, ''));
   await app.click({ selector: '[role="tab"]', name: /^Setup/ });
   await app.find({ selector: 'section h2', name: 'Setup' });
@@ -31,7 +32,7 @@ test("the sidebar's Performance row opens the Performance page, with its section
 
   // Then
   const expected = {
-    responsiveness: ['Typing', 'Slow frames', 'React renders'],
+    responsiveness: ['Typing', 'Long animation frames', 'React renders'],
     processes: ['CPU', 'Processes', 'Main process'],
     setup: ['Setup', 'Page'],
   };
@@ -45,7 +46,7 @@ test('opening a session from the Performance page goes back to its chat', { time
   await app.find({ selector: 'section h2', name: 'Typing' });
 
   // When
-  await app.click({ selector: '[data-tab-row]', name: /^Tab 1/ });
+  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
   await app.find('Prompt');
 
   // Then

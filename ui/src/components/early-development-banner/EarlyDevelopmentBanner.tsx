@@ -8,9 +8,9 @@ import { DismissedBanner } from './lib/dismissedBanner';
 // The banner at the top of the centre panel that says Floqix is in early development, from
 // the first time an installed copy of the app starts until you close it (see
 // EarlyDevelopment): "Floqix is in early development.", then Report a problem, which
-// opens a new issue on GitHub with the app's version and system filled in, and a ✕,
-// which hides it for good, even after the app restarts (DismissedBanner). A copy run from
-// source shows it only when started with --early-development-banner. When the update
+// opens a new issue on GitHub with the app's version and operating system filled in, and
+// a ✕, which hides it for good, even after the app restarts (DismissedBanner). A copy run
+// from source shows it only when started with --early-development-banner. When the update
 // banner shows too, it's under this one (see MainPage), so it never moves this one down
 // as it comes.
 //

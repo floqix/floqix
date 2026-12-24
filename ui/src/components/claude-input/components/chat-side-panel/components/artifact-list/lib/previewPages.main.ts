@@ -8,21 +8,21 @@ import type { PreviewPage } from '../../../../../../../lib/bridge.ts';
 
 export class PreviewPages {
   // The biggest page the panel shows, in bytes. A page holds its styles, scripts and
-  // pictures, as the panel shows its file alone, which a mockup's keep to a few MB.
+  // images, as the panel shows its file alone, which a mockup's keep to a few MB.
   private static readonly MOST_BYTES = 20 * 1024 * 1024;
 
   // The end of a page's file's name: .html or .htm, in any case, as Claude reports it (see
-  // ArtifactServer in src/lib/artifactServer.main.ts).
+  // ReportArtifactTool in src/lib/app-mcp-server/).
   private static readonly PAGE = /\.html?$/i;
 
-  // Whether file, which comes from the page, is a whole path to a page.
+  // Whether file, which comes from the page, is an absolute path to a page.
   static isPage(file: unknown): file is string {
     return typeof file === 'string' && path.isAbsolute(file) && PreviewPages.PAGE.test(file);
   }
 
   // The page in file, as it holds it now, or why it can't be shown (see PreviewPage). The
-  // file comes from the page, so it's checked first: nothing is read but a whole path to a
-  // page.
+  // file comes from the page, so it's checked first: nothing is read but an absolute path
+  // to a page.
   static async read(file: unknown): Promise<PreviewPage> {
     if (!PreviewPages.isPage(file)) return { unavailable: 'not-a-page' };
     try {

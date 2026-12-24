@@ -2,8 +2,8 @@
 // Electron: what the app copies to a Linux host and runs there as it sets it up (see
 // LinuxSetup), from the repository's host folder, which its installers carry too (see
 // extraResources in electron-builder.ts): the scripts in linux/, each run there as one
-// command, and the host server itself, which one of them reads on its standard input (see
-// "On a Linux host" in host/CLAUDE.md, at the repository's root). A checkout on Windows has
+// command, and the host server itself, which one of them reads on its stdin (see "On a
+// Linux host" in host/CLAUDE.md, at the repository's root). A checkout on Windows has
 // Windows' line endings, which a shell on Linux would read as part of each command, so they
 // go with Linux's.
 import crypto from 'node:crypto';
@@ -37,8 +37,8 @@ export class HostFiles {
   }
 
   // The script named name, for a host to run with the variables in values, by their names,
-  // and input on its standard input. Each value is the app's own, such as a version, with
-  // nothing in it that a shell would interpret.
+  // and input on its stdin. Each value is the app's own, such as a version, with nothing in
+  // it that a shell would interpret.
   script(name: ScriptName, values: Record<string, string> = {}, input = ''): SetupScript {
     const variables = Object.entries(values).map(([variable, value]) => `${variable}='${value}'`);
     return { name, command: [this.read(`linux/${HostFiles.PRELUDE}.sh`), ...variables, this.read(`linux/${name}.sh`)].join('\n'), input };

@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the processes running on the computer (see SystemProcess) as a tree, each
+// Electron: the processes running on the system (see SystemProcess) as a tree, each
 // under the process that started it while that one still runs, to find what runs under
 // a process.
 import type { SystemProcess } from '../SystemProcess.main.ts';

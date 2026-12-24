@@ -3,8 +3,9 @@
 A chat with Claude: the conversation, and the text box under it, which sits in the middle of the panel until the first message.
 
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
+- In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
 - Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/reply-actions/CLAUDE.md`.
-- Every session on this computer has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
+- Every session on the local machine has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
 ## One claude for the whole chat
 
@@ -12,18 +13,18 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 ## When a session is cut off
 
-As the user asked, whenever a session's work is cut off for a reason you didn't mean, the chat says so, as an error under its last message, and its tab gets the red alert, never the done check, and the notification says it ran into a problem, so you see it and can pick the session up again with your next message. So does a turn that ends in an error of its own, as when a request to the model fails. The queue doesn't go on by itself after such an error, so the mark stays until you've picked the session up: the messages waiting in it wait until you've sent your next message, which goes first, and go on once Claude has answered it (see `components/text-box/components/queued-messages/CLAUDE.md`). Any new way a session can be cut off must do the same. What you mean to do, such as stopping Claude, denying what it asks, deleting the tab or rolling it back, marks nothing. Each way a session can be cut off today:
+As the user asked, whenever a session's work is cut off for a reason you didn't mean, the chat says so, as an error under its last message, and its row gets the red alert, never the done check, and the notification says it ran into a problem, so you see it and can pick the session up again with your next message. So does a turn that ends in an error of its own, as when a request to the model fails. The queue doesn't go on by itself after such an error, so the alert stays until you've picked the session up: the messages waiting in it wait until you've sent your next message, which goes first, and go on once Claude has answered it (see `components/text-box/components/queued-messages/CLAUDE.md`). Any new way a session can be cut off must do the same. What you mean to do, such as stopping Claude, denying what it asks, deleting the session or rolling it back, marks nothing. Each way a session can be cut off today:
 
 - The chat's claude ends during a turn, as when it crashes, is killed, can't start, or its container stops: the turn ends in the error it gave, such as "claude exited with code 1 without replying."
 - It ends by itself between turns while a command or subagent works on in the background, which ends with it: an answer of its own says why claude ended, and that the work in the background stopped with it.
-- Messages waiting for a claude that ends say "Claude ended before it could start on this message."
+- Messages waiting for a claude that exits say "Claude Code exited before it could start on this message."
 - The app closes, restarts, updates or crashes while the session is at work, on a turn you sent, a turn Claude started by itself, or work in the background: the chat reopens saying "The app was closed before Claude answered." or "The app was closed before Claude had finished." Its queued messages come back with it, waiting as above, and the note says when they go.
 - While the session's container is offline, the container's row in the sidebar warns of it and a banner in the chat says so (see below), and Claude goes on there: the chat catches up once it connects, or says claude ended, as above, if it did meanwhile.
 - A page that reloads while Claude works takes up what Claude does, and the app's own close of a claude idle for half an hour waits until nothing runs in the background, so it cuts nothing off: neither marks anything.
 
 ## What Claude made: artifacts
 
-As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/artifactServer.main.ts`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
+As the user asked, Claude is to say when it has made something, an artifact, for the side panel to show: each commit it makes, each pull request it opens, and each preview, a page it writes as an HTML file for you to look at, such as a mockup. It says so through a tool the app gives every chat's claude, `report_artifact`, which the app answers itself (see `src/lib/app-mcp-server/`), so it works the same for a session on a host. The chat keeps what it's told of with its conversation, and the side panel lists it (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`), opening by itself for a new one until you close it (see `components/chat-side-panel/CLAUDE.md`).
 
 - Claude uses the tool without asking you, as it changes nothing in the repository, on GitHub or in the file.
 - As the user asked, Claude shows you a page by reporting it as a preview, which you open from the side panel, rather than opening a window or a browser itself, which with several sessions at once left you to tell whose window was whose. The tool's own description tells Claude so.
@@ -31,27 +32,27 @@ As the user asked, Claude is to say when it has made something, an artifact, for
 
 ## Commands in the background
 
-A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the popup of them it opens, with each command's card (see `components/commands-dialog/CLAUDE.md`).
+A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the dialog it opens, which lists them, with each command's card (see `components/commands-dialog/CLAUDE.md`).
 
-- As the user asked, a command's mark is a square the size of a subagent's dot (`CommandMark`), in the same colours: green while it runs, red once it failed, grey once it's done. The colour says the state, and the shape says it's a command.
+- As the user asked, a command's indicator is a square the size of a subagent's dot (`CommandIndicator`), in the same colours: green while it runs, red once it failed, grey once it's done. The colour says the state, and the shape says it's a command.
 - The app reads the end of each running command's output every two seconds, through the chat's claude, which costs no tokens, for the line under its step. A chat that opens on a command that was running when the app closed shows it stopped, as it ended with the app, and says the app was closed before Claude had finished (see "When a session is cut off").
 - A command a subagent in the background starts doesn't show, as claude doesn't say what such a subagent runs.
 
 ## Stopping Claude while it works
 
-While Claude works and the text box is empty, the send button is Stop, and Escape or Ctrl+C anywhere in the chat stops Claude too, unless something in the chat takes Escape first, such as a menu, the edit of a queued message, a queued message's drag or the microphone while you speak a prompt. Ctrl+C stops Claude only while no text is selected: with some selected, it copies it, as in a terminal. claude ends its turn and any command it's running, as it does for Esc in Claude Code, and the turn ends with "The agent was interrupted by you", with "stopped" on a call it was in the middle of. The session is kept, so your next message carries on the conversation. Deleting a tab ends its run the same way, and also drops the messages claude hasn't started on, so it doesn't go on to them for no one.
+While Claude works and the text box is empty, the send button is Stop, and Escape or Ctrl+C anywhere in the chat stops Claude too, unless something in the chat takes Escape first, such as a menu, the edit of a queued message, a queued message's drag or the microphone while you dictate a prompt. Ctrl+C stops Claude only while no text is selected: with some selected, it copies it, as in a terminal. claude ends its turn and any command it's running, as it does for Esc in Claude Code, and the turn ends with "You stopped Claude", with "stopped" on a call it was in the middle of. The session is kept, so your next message carries on the conversation. Deleting a session ends its run the same way, and also drops the messages claude hasn't started on, so it doesn't go on to them for no one.
 
 - As the user asked, Stop works as it does in the Claude Code extension for VS Code: a message steered in that claude hasn't read yet is answered next. Stop has no tooltip, as the send button has none, and nothing offers to continue a stopped turn.
 - As the user asked, Escape releases the queue: once Claude has stopped, the messages waiting in it all go at once, as one message, their texts one after another with a blank line between, and all their files, rather than one at a time, each after Claude's answer to the one before. Stop, Ctrl+C and denying what Claude asks for do the same, as they stop Claude as Escape does. A slash command still goes on its own, and a message queued in another permission mode, or one you're editing, waits for the ones before it to be answered, then goes together with the released ones after it. Messages you queue once Claude has stopped go as usual.
 - As the user asked, Ctrl+C stops Claude as Escape does. It's the Ctrl key on a Mac too, as in its terminal, where Cmd+C only copies.
 
-## A stand-in for claude
+## The mock claude
 
-Started with `--mock-claude`, every chat works with a stand-in for claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
+Started with `--mock-claude`, every chat works with a mock claude that calls no model, for trying the chat and checking it at no cost. It answers every message as claude answered one in December 2026: it reads `notes.txt`, a garden committee's notes, and sums them up, each part coming when claude's did, and the reply after about six seconds. Stop works on it as on claude.
 
 - As the user asked, it prints what claude prints as claude does, each message whole and at its time. Its messages are fixed for now: making them depend on what you send comes later.
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. A line of its own, `{ "type": "exit", "code": 1 }`, has it exit there with that code, as claude does when it fails. The file also holds what each command in the background printed, for the app to read as it runs.
-- Only the chat's claude stands in, with the MCP servers the Skills page lists, which are the stand-in's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
+- Only the chat's claude is mocked, with the MCP servers the Skills page lists, which are the mock's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
 
 ## Sessions on a host
 
@@ -89,6 +90,6 @@ The diff under each file Claude changes and under each edit a subagent makes, dr
 
 ## RollbackDialog: "Roll back to this point?"
 
-The popup a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that the agent will forget the exchange and everything after it, then the files that will go back as they were, listed once the app has checked, or why none can and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the popup stays, its buttons disabled; when it can't happen, the popup says why and nothing is rolled back.
+The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.

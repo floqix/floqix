@@ -36,8 +36,9 @@ export type { Project } from './interfaces/Project.ts';
 export type { Host } from './interfaces/Host.ts';
 export type { Tab } from './interfaces/Tab.ts';
 export type { Task } from './interfaces/Task.ts';
+export type { TaskDraft } from './interfaces/TaskDraft.ts';
 
-// A tab as it's saved, without whether its agent is working or asking (see
+// A tab as it's saved, without whether Claude is working or asking in it (see
 // SessionStore.saveTabs). One saved before tabs kept unseen has seenAt instead, when you
 // last left it, and the first tab of the app's first start has no projectId.
 export type SavedTab = Omit<Tab, 'working' | 'asking' | 'projectId'> & { projectId?: number | null; seenAt?: number };
@@ -166,8 +167,8 @@ export type TaskOutput = { output: string; totalBytes: number; truncated: boolea
 //   turn for at once. As the user asked, the tab counts as at work until none is left, so
 //   it isn't done while anything works on in the background.
 // - 'replayed': all the main process has of the tab's runs has been told.
-// - 'artifact': something Claude made, as it reported it (see ArtifactServer in
-//   artifactServer.main.ts, beside this file), with when, for the chat to keep and its
+// - 'artifact': something Claude made, as it reported it (see ReportArtifactTool in
+//   app-mcp-server/, beside this file), with when, for the chat to keep and its
 //   side panel to show: as Claude reports it, and again for a chat taking up its
 //   runs (see 'claude:replay-runs'), which takes in one it already has in place of the
 //   one it has.
@@ -190,7 +191,7 @@ export type RunEvent =
   | { type: 'replayed' }
   | { type: 'artifact'; artifact: ReportedArtifact };
 
-// ---- What Claude made in a chat (see ArtifactServer in artifactServer.main.ts) ---------
+// ---- What Claude made in a chat (see ReportArtifactTool in app-mcp-server/) ------------
 
 export type { CommitArtifact } from './interfaces/CommitArtifact.ts';
 export type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
@@ -198,7 +199,7 @@ export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 
 // Something Claude made in a chat, an artifact, which it reports for the chat's side panel
 // to show: a commit, a pull request, or a preview, a page it made for you to look at.
-// Each is told apart from the rest by its hash, its address or its file, so a second
+// Each is told apart from the rest by its hash, its URL or its file, so a second
 // report of the same one updates it.
 export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 
@@ -210,11 +211,11 @@ export type ReportedArtifact = Artifact & { reportedAt: number };
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
-// CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch
-// of one of the repository's remotes holds it, the address of the commit's page on that
-// remote's site (url), and whether the site is GitHub (onGitHub); or why there's none
-// (unavailable): no remote's branch holds it yet (not-pushed), the repository has no
-// remote on the web (no-remote), or git couldn't find the commit (not-found).
+// CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a
+// remote-tracking branch contains it, the URL of the commit's page on that remote's site
+// (url), and whether the site is GitHub (onGitHub); or why there's none (unavailable): no
+// remote-tracking branch contains it yet (not-pushed), the repository has no remote on
+// the web (no-remote), or git couldn't find the commit (not-found).
 export type CommitPage =
   | { url: string; onGitHub: boolean; unavailable?: undefined }
   | { unavailable: 'not-pushed' | 'no-remote' | 'not-found'; url?: undefined; onGitHub?: undefined };
@@ -240,10 +241,10 @@ export type { FileCheckpoint } from './interfaces/FileCheckpoint.ts';
 export type { RollbackRequest } from './interfaces/RollbackRequest.ts';
 
 // What a rollback would do to the files Claude changed (see FileCheckpoint): the files it
-// would put back as they were, each by its path from the session's folder, or by its
-// whole path when it's anywhere else (files, empty when none has changed since); or why
-// none can be put back (unavailable), in words that follow "Files can't be restored: ",
-// when only the conversation would be rolled back.
+// would restore, each by its path from the session's folder, or by its absolute path when
+// it's anywhere else (files, empty when none has changed since); or why none can be
+// restored (unavailable), in words that follow "Files can't be restored: ", when only the
+// conversation would be rolled back.
 export type RollbackPreview = { files: string[]; unavailable?: undefined } | { unavailable: string; files?: undefined };
 
 // Whether text names a folder that's there: its absolute path, or what to say in the
@@ -267,17 +268,17 @@ export type PairingRequest = { address: string; port: number; code: string };
 //   isn't (problem), once it has looked.
 // - 'download': Docker is downloading the container's image: how much of it has come
 //   (received), and how big it is (size), once Docker has said, in bytes.
-// - 'unpack': all of the image has come, and Docker is unpacking it.
+// - 'extract': all of the image has come, and Docker is extracting it.
 // - 'start': the container is starting.
 // - 'connected': it's running and has answered the app, which reaches it by the line reach
 //   (see HostLine).
 // - 'failed': something keeps it from going on (problem) at a step (at).
-// From 'unpack' on, size is how big the image it downloaded is, and left out when it
+// From 'extract' on, size is how big the image it downloaded is, and left out when it
 // downloaded none, as when the container was there already.
 export type LocalSetupState =
   | { step: 'docker'; problem?: HostProblem }
   | { step: 'download'; received: number; size?: number }
-  | { step: 'unpack'; size?: number }
+  | { step: 'extract'; size?: number }
   | { step: 'start'; size?: number }
   | { step: 'connected'; reach: string; size?: number }
   | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
@@ -321,7 +322,7 @@ export type HostStatus = 'connected' | 'connecting' | 'offline';
 
 // Where signing Claude in on a host has got to (see ClaudeSignIn in claudeSignIn.main.ts):
 // - 'checking': claude there is being asked whether it's signed in.
-// - 'signed-out': it isn't, with why the last try to sign it in came to nothing (problem).
+// - 'signed-out': it isn't, with why the last attempt to sign it in failed (problem).
 // - 'opening': claude's sign-in is starting there, and its page is about to open.
 // - 'browser': its page is open in your browser, which comes back to the app by itself.
 // - 'code': its page is open in your browser, and shows a code for you to give the app,
@@ -338,7 +339,7 @@ export type SignInState =
   | { step: 'finishing' }
   | { step: 'signed-in'; account?: string };
 
-// How you sign Claude in on a host: on a page that sends your browser back to the app
+// How you sign Claude in on a host: on a page that redirects your browser back to the app
 // (browser), or one that shows a code you give the app (code).
 export type SignInWay = 'browser' | 'code';
 
@@ -362,26 +363,26 @@ export type { SessionSkill } from './interfaces/SessionSkill.ts';
 
 // Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
 // for you to sign in; failed; still connecting when the app stopped waiting for it; or
-// turned off in Claude Code's settings. Or, for one removed on the Skills page that
-// Claude Code's settings now block, such as a claude.ai connector, removed (see
-// McpServerRemoval in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
-export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'off' | 'removed';
+// disabled in Claude Code's settings. Or, for one removed on the Skills page that Claude
+// Code's settings now block, such as a claude.ai connector, removed (see McpServerRemoval
+// in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
+export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'disabled' | 'removed';
 
 // Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes
 // it (its --scope): your own, for every folder (user); yours for one folder (local); or
 // that folder's .mcp.json (project).
 export type McpConfigScope = 'user' | 'local' | 'project';
 
-// Where an MCP server comes from, which says where Claude has it: your personal Claude
-// Code settings; your claude.ai account, as a connector; a plugin; a project's settings;
-// your organization's; somewhere else; or the app itself, whose servers, its system MCP
-// servers, come with the app and are in every session (see SystemMcpServers in
-// skills-page/lib/systemMcpServers.main.ts).
-export type McpServerScope = 'personal' | 'claude.ai' | 'plugin' | 'project' | 'organization' | 'other' | 'system';
+// Where an MCP server comes from, which says where Claude has it: Claude Code's user,
+// local or project scope (see McpConfigScope); your claude.ai account, as a connector; a
+// plugin; your organization's managed settings; somewhere else; or the app itself, whose
+// servers, its system MCP servers, come with the app and are in every session (see
+// SystemMcpServers in skills-page/lib/systemMcpServers.main.ts).
+export type McpServerScope = 'user' | 'local' | 'project' | 'claude.ai' | 'plugin' | 'managed' | 'other' | 'system';
 
-// How Claude Code reaches an MCP server: a program it starts on the computer (stdio), an
-// address on the web (web), a connector on your claude.ai account (claude.ai), or the app
-// itself, which answers claude's messages for it (app).
+// How Claude Code reaches an MCP server: a program it starts on the local machine
+// (stdio), a URL on the web (web), a connector on your claude.ai account
+// (claude.ai), or the app itself, which answers claude's messages for it (app).
 export type McpTransport = 'stdio' | 'web' | 'claude.ai' | 'app';
 
 export type { McpServer } from './interfaces/McpServer.ts';
@@ -401,16 +402,16 @@ export type MadeWorktree =
   | { folder: string; from: string; error?: undefined }
   | { error: string; folder?: undefined; from?: undefined };
 
-// A picture pasted into the text box, saved to disk: where it was saved and its file's
+// An image pasted into the text box, saved to disk: where it was saved and its file's
 // name, or what went wrong.
 export type SavedPaste = { path: string; name: string; error?: undefined } | { error: string; path?: undefined; name?: undefined };
 
-// ---- Speaking a prompt instead of typing it (see TextBox.main.ts) ----------------------
+// ---- Dictating a prompt instead of typing it (see TextBox.main.ts) ---------------------
 
 export type { SpeechModelStatus } from './interfaces/SpeechModelStatus.ts';
 
 // What was said in some speech, or '' when nobody spoke in it, or what kept it from being
-// turned into text.
+// transcribed.
 export type Transcription = { text: string; error?: undefined } | { error: string; text?: undefined };
 
 // ---- How fast the app is (see PerformanceMonitor.main.ts) -----------------------------

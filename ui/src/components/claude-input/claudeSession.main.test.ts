@@ -208,7 +208,7 @@ test('a folder that has gone is said to have gone', async () => {
   assert.equal(problem, `The project's folder isn't there any more: ${cwd}`);
 });
 
-test("a folder that isn't a full path is one the app can't tell", async () => {
+test("a folder that isn't an absolute path is one the app can't tell", async () => {
   // Given
   const cwd = 'notes';
 

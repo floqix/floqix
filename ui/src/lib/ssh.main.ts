@@ -12,13 +12,13 @@ import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
 
 export class Ssh {
-  // How long ssh waits for the host to answer before it gives up, in seconds.
+  // How long ssh waits for the host to answer before it times out, in seconds.
   private static readonly CONNECT_TIMEOUT_S = 10;
 
   // How often ssh checks that the host is still there once it's connected, in seconds, and
-  // how many checks in a row may go unanswered before it gives up: a connection the app
-  // keeps to a host (see HostConnection) can go dead without closing, as when the local
-  // machine sleeps, and then it ends within 45 seconds, so the app connects again.
+  // how many checks in a row may go unanswered before it disconnects: a connection the
+  // app keeps to a host (see HostConnection) can go dead without closing, as when the
+  // local machine sleeps, and then it ends within 45 seconds, so the app connects again.
   private static readonly ALIVE_INTERVAL_S = 15;
   private static readonly ALIVE_COUNT = 3;
 
@@ -48,7 +48,7 @@ export class Ssh {
   // shell, as the app may on a Linux host (see SshHost). It trusts only the host keys in the
   // known_hosts file knownHosts, or when acceptsNew is set, the host key it's presented with,
   // which it keeps in that file, as pair does. ssh itself prints only errors (LogLevel), so
-  // all else on its standard error is the command's.
+  // all else on its stderr is the command's.
   static run(folder: string, knownHosts: string, acceptsNew: boolean, user: string, host: string, port: number, command: string) {
     const args = acceptsNew ? Ssh.pairingArgs(folder, knownHosts, user, host, port) : Ssh.args(folder, user, host, port, knownHosts);
     return spawn('ssh', ['-o', 'LogLevel=ERROR', ...args, command], { windowsHide: true });

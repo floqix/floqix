@@ -22,7 +22,7 @@ import { FirstAppearance } from './lib/firstAppearance';
 //   and dragging keeps scrolling.
 // - The wheel over the column scrolls the list. With the keyboard on the column, the
 //   arrows move 48px, Page Up and Page Down most of a screen, Home and End to the ends.
-// - Any of these first stops the list following the newest message, as your own
+// - Any of these first stops the list following the latest message, as your own
 //   scrolling would (onUserScroll); pressing a tick, as a jump (onJump), which the list
 //   doesn't return from by itself, even close to the end while Claude works.
 //
@@ -53,7 +53,7 @@ export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMin
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     // On the ticks: the one pointed at, nearest the pointer. Where the ticks crowd, the
-    // strip on top under the pointer can be a neighbour's.
+    // hit target on top under the pointer can be a neighbour's.
     if (usable && event.button === 0 && event.target instanceof Element && event.target.closest('[data-turn-index]')) {
       const index = minimap.tickNearest(event.clientY);
       onJump();
@@ -190,12 +190,12 @@ function turnPreviews(messages: ChatMessage[]) {
   });
 }
 
-// Plain text from Markdown for a card, cut to limit characters with an ellipsis: a
-// code block becomes "code sample", a link its text, Markdown's marks become spaces,
+// Plain text from Markdown for a card, cut to limit characters with an ellipsis: a code
+// block becomes "code block", a link its text, Markdown's own characters become spaces,
 // and runs of white space one space.
 function previewText(markdown: string, limit: number) {
   const plain = markdown
-    .replace(/```[\s\S]*?```/g, ' code sample ')
+    .replace(/```[\s\S]*?```/g, ' code block ')
     .replace(/\[([^\]]+)]\([^)]*\)/g, '$1')
     .replace(/[*_`#>~]+/g, ' ')
     .replace(/\s+/g, ' ')

@@ -2,11 +2,11 @@
 // change" in CLAUDE.md, beside scripts/): Claude Code and the host server run in it, the
 // server runs claude for a connection, keeps it running through a dropped connection and
 // catches the next one up, ends each claude when the container stops, and keeps its
-// records, Claude's sign-in and the claude user's home folder, when the container is made
-// again. As claude signs in, the server has the app open its page, and brings the browser
-// back to claude. host-server setup sets a host up as the app's command runs it, the app's
-// key signs in to the container's SSH server, to the host server alone, and the host
-// proves the one-time pairing code the command piped setup, once.
+// records, Claude's sign-in and the claude user's home folder, when the container is
+// recreated. As claude signs in, the server has the app open its page, and brings the
+// browser back to claude. host-server setup sets a host up as the app's command runs it,
+// the app's key logs in to the container's SSH server, to the host server alone, and the
+// host proves the one-time pairing code the command piped setup, once.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -40,7 +40,7 @@ const VOLUMES = [
 const APP_ARGS = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--replay-user-messages'];
 const MESSAGE = `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'hi' } })}\n`;
 
-// Runs docker with args, and gives what it printed, both to its output and its errors.
+// Runs docker with args, and gives what it printed, both to stdout and to stderr.
 // It fails with what docker said when docker fails, unless it may (mayFail).
 function docker(args: string[], { mayFail = false } = {}) {
   const result = spawnSync('docker', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -105,23 +105,23 @@ function pages(events: ProcessEvent[]) {
   return events.flatMap((event) => (event.type === 'link' ? [event.url] : []));
 }
 
-// The app's container on a host, as host-server setup makes it from the app's command
-// (see src/setup/setup.ts), and one made before, as the docker run in CLAUDE.md makes it, for
-// setup to make again, each named after this run's. The check's own container signs in
-// to them over SSH, with keys it makes, as the app does from another computer.
+// The app's container on a host, as host-server setup creates it from the app's command
+// (see src/setup/setup.ts), and one from before, as the docker run in CLAUDE.md creates
+// it, for setup to recreate, each named after this run's. The check's own container logs
+// in to them over SSH, with keys it generates, as the app does from another machine.
 const SETUP_CONTAINER = `${NAME}-ssh`;
 const OLD_CONTAINER = `${NAME}-old`;
 const HELLO = `${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION } })}\n`;
 
-// Makes an app's key in the check's own container, at file there, and gives its public
-// key, as the app makes its own (see AppKey in the app).
-function makeAppKey(file: string) {
+// Generates an app's key in the check's own container, at file there, and gives its
+// public key, as the app generates its own (see AppKey in the app).
+function generateAppKey(file: string) {
   docker(['exec', NAME, 'ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'floqix-app', '-f', file]);
   return docker(['exec', NAME, 'cat', `${file}.pub`]).trim();
 }
 
 // Runs host-server setup as the app's command does, as root with Docker's socket, for
-// the app whose public key is key, making or keeping container, with its SSH server on
+// the app whose public key is key, creating or keeping container, with its SSH server on
 // port, or on any that's free, piping it the pairing code (code), as the command does, or
 // none, as an app's from before pairing doesn't. Gives how it ended and what it printed.
 function setup(key: string, container: string, port = '0', code?: string) {
@@ -177,10 +177,10 @@ function ssh(
 }
 
 // Pairs with container's SSH server from the check's own container as the app does the
-// first time it reaches a host: it signs in with the key at file there, trusting the key
-// the server shows, which ssh keeps in a known_hosts file of its own, says hello and asks
-// the host server to prove the code it was given for key, for a nonce of its own. Gives
-// what the host server answered to pair, the key ssh was shown, and the nonce.
+// first time it reaches a host: it logs in with the key at file there, trusting the host
+// key the server shows, which ssh keeps in a known_hosts file of its own, says hello and
+// asks the host server to prove the code it was given for key, for a nonce of its own.
+// Gives what the host server answered to pair, the host key ssh was shown, and the nonce.
 function pairWith(container: string, file: string, key: string) {
   const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
   docker(['exec', NAME, 'rm', '-f', '/tmp/known_hosts_pairing']);
@@ -289,13 +289,13 @@ async function main() {
     await app.until((events) => pages(events).length > 0, 60000);
     const page = new URL(pages(app.events)[0]);
     assert.equal(page.protocol, 'https:');
-    const back = new URL(page.searchParams.get('redirect_uri') ?? '');
-    assert.match(back.href, /^http:\/\/localhost:\d+\/callback$/);
+    const callback = new URL(page.searchParams.get('redirect_uri') ?? '');
+    assert.match(callback.href, /^http:\/\/localhost:\d+\/callback$/);
     // A made-up code, which claude rejects without signing anyone in, so what this checks
-    // is that the browser gets to claude, and claude's answer to the browser.
-    back.search = 'code=made-up&state=made-up';
-    const answer = await app.request('visit', { process: 'signing-in', url: back.href });
-    assert.equal(answer.status, 400, JSON.stringify(answer));
+    // is that the callback gets to claude, and claude's response to the browser.
+    callback.search = 'code=made-up&state=made-up';
+    const response = await app.request('visit', { process: 'signing-in', url: callback.href });
+    assert.equal(response.status, 400, JSON.stringify(response));
     await app.request('kill', { process: 'signing-in' });
     await app.until(Testing.ended, 60000);
     await app.request('forget', { process: 'signing-in' });
@@ -306,14 +306,14 @@ async function main() {
     docker(['exec', NAME, 'sh', '-c', 'cd /opt/host-server && node --test "src/**/*.test.ts"']);
   });
 
-  // The SSH server's key, from the line setup printed, and two apps' keys.
+  // The SSH server's host key, from the line setup printed, and two apps' keys.
   let hostKey = '';
   let keyA = '';
   let keyB = '';
 
   await check('sets a host up with host-server setup, as the app’s command does', () => {
-    keyA = makeAppKey('/tmp/app_a');
-    keyB = makeAppKey('/tmp/app_b');
+    keyA = generateAppKey('/tmp/app_a');
+    keyB = generateAppKey('/tmp/app_b');
     const ran = setup(keyA, SETUP_CONTAINER);
     assert.equal(ran.status, 0, ran.printed);
     const line = ran.printed.split('\n').find((each) => each.startsWith('claude@')) ?? '';
@@ -325,7 +325,7 @@ async function main() {
     assert.match(docker(['exec', SETUP_CONTAINER, 'sh', '-c', "ps -eo user=,args= | grep '[s]shd -D'"]), /^claude\s/);
   });
 
-  await check('lets the app’s key in over SSH, to the host server alone', () => {
+  await check('logs the app in over SSH with its key, to the host server alone', () => {
     const hello = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
     assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION } });
@@ -337,7 +337,7 @@ async function main() {
     assert.match(ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { user: 'root' }).stderr, /Permission denied/);
   });
 
-  await check('keeps the container when setup runs again, and lets a second app’s key in', () => {
+  await check('keeps the container when setup runs again, and authorizes a second app’s key', () => {
     const id = docker(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim();
     for (const key of [keyA, keyB]) assert.equal(setup(key, SETUP_CONTAINER).status, 0);
     assert.equal(docker(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim(), id);
@@ -345,8 +345,8 @@ async function main() {
     for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(ssh(SETUP_CONTAINER, hostKey, file).status, 0, file);
   });
 
-  await check('pairs with an app whose command pipes setup a one-time code, which the host proves once', () => {
-    const keyC = makeAppKey('/tmp/app_c');
+  await check('pairs with an app whose command pipes setup a one-time pairing code, which the host proves once', () => {
+    const keyC = generateAppKey('/tmp/app_c');
     const code = randomBytes(16).toString('hex');
     const ran = setup(keyC, SETUP_CONTAINER, '0', code);
     assert.equal(ran.status, 0, ran.printed);
@@ -359,14 +359,14 @@ async function main() {
     assert.match(JSON.stringify(again.answer), /No pairing code is kept for this key/);
   });
 
-  await check('makes a container from before again, with its volumes and settings, or leaves it be when the port is taken', () => {
+  await check('recreates a container from before, with its volumes and environment variables, or leaves it as it was when the port is already in use', () => {
     docker(['run', '-d', '--name', OLD_CONTAINER, '--restart', 'unless-stopped', '-e', 'CLAUDE_CODE_OAUTH_TOKEN=check-token', '-v', `${OLD_CONTAINER}-workspace:/workspace`, NAME]);
     docker(['exec', OLD_CONTAINER, 'sh', '-c', 'echo kept > /workspace/marker']);
     const old = docker(['inspect', '-f', '{{.Id}}', OLD_CONTAINER]).trim();
-    const taken = publishedPort(SETUP_CONTAINER);
-    const refused = setup(keyA, OLD_CONTAINER, taken);
+    const inUse = publishedPort(SETUP_CONTAINER);
+    const refused = setup(keyA, OLD_CONTAINER, inUse);
     assert.equal(refused.status, 1, refused.printed);
-    assert.match(refused.printed, new RegExp(`Port ${taken} is already in use`));
+    assert.match(refused.printed, new RegExp(`Port ${inUse} is already in use`));
     assert.equal(docker(['inspect', '-f', '{{.Id}} {{.State.Running}}', OLD_CONTAINER]).trim(), `${old} true`);
     const made = setup(keyA, OLD_CONTAINER);
     assert.equal(made.status, 0, made.printed);
@@ -390,7 +390,7 @@ async function main() {
     assert.match(log, /waiting ended/);
   });
 
-  await check('keeps its records, Claude’s sign-in and the home folder, when the container is made again', async () => {
+  await check('keeps its records, Claude’s sign-in and the home folder, when the container is recreated', async () => {
     docker(['rm', NAME]);
     await startContainer();
     docker(['exec', NAME, 'test', '-f', '/home/claude/.claude/.claude.json']);

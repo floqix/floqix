@@ -21,7 +21,7 @@ const OUTPUT_LINE: Record<LinuxSetupOutputLine['kind'], string> = {
 };
 
 // One step of a chapter of a host's setup, as the user picked in a design review (see
-// AddLinuxHostStep's notes): its mark, its line in 13px with what it found, did or is
+// AddLinuxHostStep's notes): its indicator, its title in 13px with what it found, did or is
 // doing after it in 12px grey, how long it has taken at the right in 11px figures, and a
 // chevron. The row is a button that opens what the step ran on the host under it, in
 // 12px mono in a well, each command after a grey $, its errors in red; one that failed

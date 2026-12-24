@@ -1,7 +1,7 @@
 // Tests for host-server setup (setup.ts): how it reads what Docker says of its containers
-// and what it's given, the pairing code piped to it included, what it makes the
-// container with, and the line it prints for an app from before pairing.
-// scripts/check.ts runs it, with Docker, as the app's command does.
+// and what it's given, the pairing code piped to it included, what it creates the
+// container with, and the line it prints for an app from before pairing. scripts/check.ts
+// runs it, with Docker, as the app's command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Container } from './Container.ts';
@@ -125,9 +125,9 @@ test('recreates the container when it’s from another image, or has the server 
   assert.deepEqual(kept, [false, false, false]);
 });
 
-test('makes the container with its volumes, restarting unless stopped, with the server published', () => {
+test('creates the container with its volumes, restarting unless stopped, with the server published', () => {
   // Given
-  // No container before it, whose settings it would keep.
+  // No container before it, whose volumes and environment variables it would keep.
 
   // When
   const made = Setup.settings('floqix', 'ghcr.io/floqix/floqix', 2222);
@@ -150,7 +150,7 @@ test('makes the container with its volumes, restarting unless stopped, with the 
 
 test('publishes the server on any free port when it’s told 0', () => {
   // Given
-  // No container before it, whose settings it would keep.
+  // No container before it, whose volumes and environment variables it would keep.
 
   // When
   const made = Setup.settings('floqix', 'floqix', 0);
@@ -159,7 +159,7 @@ test('publishes the server on any free port when it’s told 0', () => {
   assert.deepEqual(made.HostConfig.PortBindings, { '2222/tcp': [{ HostPort: '' }] });
 });
 
-test('recreated, it keeps the volumes and the settings the container before was given, and nothing of its image', () => {
+test("recreated, it keeps the volumes and the environment variables the container before was given, and nothing of its image's", () => {
   // Given
   const old = container({
     env: ['PATH=/usr/bin', 'LANG=C.UTF-8', 'CLAUDE_CODE_OAUTH_TOKEN=token', 'FLOQIX_KEY=old'],

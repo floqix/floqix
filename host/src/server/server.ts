@@ -121,10 +121,10 @@ class Connection implements Listener {
   }
 
   // The params a request names (name), each checked to be what it should, as anything can
-  // come in on a connection. A request the app sent wrong is turned down, saying why.
+  // come in on a connection. An invalid request is rejected, saying why.
   private static text(params: Params, name: string) {
     const value = params[name];
-    if (typeof value !== 'string') throw new Refusal(`${name} has to be text.`);
+    if (typeof value !== 'string') throw new Refusal(`${name} has to be a string.`);
     return value;
   }
 
@@ -135,14 +135,14 @@ class Connection implements Listener {
 
   private static texts(params: Params, name: string) {
     const value = params[name];
-    if (!Array.isArray(value) || !value.every((each) => typeof each === 'string')) throw new Refusal(`${name} has to be a list of text.`);
+    if (!Array.isArray(value) || !value.every((each) => typeof each === 'string')) throw new Refusal(`${name} has to be an array of strings.`);
     return value;
   }
 
   private static count(params: Params, name: string, least: number) {
     const value = params[name];
     if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < least) {
-      throw new Refusal(`${name} has to be a whole number, ${least} or more.`);
+      throw new Refusal(`${name} has to be an integer, ${least} or more.`);
     }
     return value;
   }
@@ -165,7 +165,7 @@ class Connection implements Listener {
   }
 
   // Answers the request id, for method, with why it failed (error), which goes to the log
-  // too unless the request was only refused.
+  // too unless the request was only rejected.
   private replyFailure(id: number | string, method: string, error: unknown) {
     if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
     this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
@@ -248,7 +248,7 @@ class Connection implements Listener {
         return this.reply({ id, result: { proof } });
       }
       default:
-        throw new Refusal(`The host server has no request called ${method}.`);
+        throw new Refusal(`The host server has no method called ${method}.`);
     }
   }
 }

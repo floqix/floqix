@@ -13,8 +13,8 @@ import { ContainerImage } from '../containerImage.ts';
 import type { PullLine } from '../interfaces/PullLine.main.ts';
 import { ImagePull } from './imagePull.main.ts';
 
-// Whether the app's container is on the local machine: running; there, but stopped; or not
-// made yet.
+// Whether the app's container is on the local machine: running; there, but stopped; or
+// not created yet.
 export type ContainerState = 'running' | 'stopped' | 'missing';
 
 export class Docker {
@@ -22,9 +22,9 @@ export class Docker {
   // take a question without answering it while it starts.
   private static readonly ANSWER_MS = 10_000;
 
-  // The container's volumes, after its name, and where each goes in it, as the host's setup
-  // makes them (see Setup.VOLUMES in host/src/setup/setup.ts), so a container the app
-  // started and one a command did keep the same things.
+  // The container's volumes, after its name, and where each goes in it, as the host's
+  // setup creates them (see Setup.VOLUMES in host/src/setup/setup.ts), so a container the
+  // app started and one a command did keep the same things.
   private static readonly VOLUMES = [
     ['home', '/home/claude'],
     ['claude', '/home/claude/.claude'],
@@ -52,14 +52,14 @@ export class Docker {
     }
   }
 
-  // Downloads the container's image, the newest there is, handing onLine each line Docker
+  // Downloads the container's image, the latest, handing onLine each line Docker
   // says of it.
   pull(onLine: (line: PullLine) => void, signal: AbortSignal) {
     return ImagePull.run(ContainerImage.NAME, ContainerImage.TAG, onLine, signal);
   }
 
-  // Makes the container and starts it, from the image that's here, which docker downloads
-  // itself when there's none.
+  // Creates the container and starts it, from the image that's here, which docker
+  // downloads itself when there's none.
   async create(signal: AbortSignal) {
     await Docker.run(this.createArgs(), signal);
   }
@@ -78,9 +78,9 @@ export class Docker {
     return child;
   }
 
-  // What create hands docker, for tests: the container as the host's setup makes it (see
-  // Setup.settings), but with no port of the local machine's, as the app reaches it with
-  // docker, so nothing else on the network does.
+  // What create hands docker, for tests: the container as the host's setup creates it
+  // (see Setup.settings), but with no port of the local machine's, as the app reaches it
+  // with docker, so nothing else on the network does.
   createArgs() {
     return [
       'run',

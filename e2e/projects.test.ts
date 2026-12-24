@@ -16,11 +16,11 @@ function sessionRow(title: string) {
   return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
 }
 
-// An app with a project, Garden, holding one session, Tab 1, which is open.
+// An app with a project, Garden, holding one session, Session 1, which is open.
 async function garden(t: TestContext) {
   const folders = AppFolders.make(t);
   const folder = folders.repository('garden', { 'notes.txt': 'The community garden opened in April.\n' });
-  folders.sessions({ tabs: [{ id: 1, title: 'Tab 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
+  folders.sessions({ tabs: [{ id: 1, title: 'Session 1', projectId: 1 }], selectedId: 1, nextId: 2, projects: [{ id: 1, name: 'Garden', path: folder, open: true }], nextProjectId: 2 });
   const app = await folders.startApp({ claude: [new Turn().thinking().reply('The beds are watered.').lines] });
   return { app, folders };
 }
@@ -31,7 +31,7 @@ async function openGardenMenu(app: App) {
   await app.click('Project actions for Garden');
 }
 
-test("the Projects heading's + opens New project on the project's name and folder, while there's nowhere to run it but this computer", { timeout: TIMEOUT }, async (t) => {
+test("the Projects heading's + opens New project on the project's name and folder, while there's nowhere to run it but the local machine", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
 
@@ -120,7 +120,7 @@ test('deleting a project asks first', { timeout: TIMEOUT }, async (t) => {
   Screenshots.check({ 'projects-delete-asks': await app.screenshot() });
 });
 
-test('Delete in the popup deletes the project, and the sessions in it', { timeout: TIMEOUT }, async (t) => {
+test('Delete in the dialog deletes the project, and the sessions in it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await garden(t);
   await openGardenMenu(app);
@@ -141,7 +141,7 @@ test("a project's + opens a new session in it", { timeout: TIMEOUT }, async (t) 
 
   // When
   await app.click('New session in Garden');
-  await app.find(sessionRow('Tab 2'));
+  await app.find(sessionRow('Session 2'));
 
   // Then
   Screenshots.check({ 'projects-new-session': await app.screenshot() });
@@ -153,7 +153,7 @@ test("a project's chevron folds its sessions away", { timeout: TIMEOUT }, async 
 
   // When
   await app.click({ name: 'Toggle Garden sessions' });
-  await app.waitUntilGone(sessionRow('Tab 1'));
+  await app.waitUntilGone(sessionRow('Session 1'));
 
   // Then
   Screenshots.check({ 'projects-folded': await app.screenshot() });
@@ -166,7 +166,7 @@ test("a project folded away shows how many of its sessions are unread, in its na
   // As the text box slides down after the chat's first message, which another tab would
   // leave partway.
   await app.waitUntilStill('Prompt');
-  await app.click('New tab');
+  await app.click('New session');
   await app.find({ name: 'Toggle Garden sessions, 1 unread' });
 
   // When

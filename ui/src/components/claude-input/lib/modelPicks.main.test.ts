@@ -24,7 +24,7 @@ test('aliases, model IDs and the effort levels claude takes all go to claude', (
   assert.deepEqual(problems, [undefined, undefined, undefined, undefined, undefined, undefined]);
 });
 
-test('a model named like one of claude\'s options is turned down', () => {
+test('a model named like one of claude\'s options is rejected', () => {
   // Given
   const pick = { model: '--dangerously-skip-permissions', effort: null };
 
@@ -35,7 +35,7 @@ test('a model named like one of claude\'s options is turned down', () => {
   assert.equal(problem, 'The app doesn\'t know the model "--dangerously-skip-permissions".');
 });
 
-test('an effort level claude doesn\'t take is turned down', () => {
+test('an effort level claude doesn\'t take is rejected', () => {
   // Given
   const pick = { model: null, effort: 'ultra' };
 

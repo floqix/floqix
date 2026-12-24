@@ -16,7 +16,7 @@ function count(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-// What a search left out, as the end of the line under the popup's title, such as ",
+// What a search left out, as the end of the line under the dialog's title, such as ",
 // leaving out 19 skill folders made for other tools and 4 in tests", or ''.
 function leftOut({ leftOutForOtherTools: otherTools, leftOutAsTests: tests }: SkillSearch) {
   if (otherTools > 0 && tests > 0) return `, leaving out ${count(otherTools, 'skill folder')} made for other tools and ${tests} in tests`;
@@ -31,14 +31,14 @@ const NOTES: Record<Exclude<Holdback, undefined>, string> = {
   'same-name': 'Same name as one in your list',
 };
 
-// The popup that adds skills from a folder, while open is set: first it searches the
+// The dialog that adds skills from a folder, while open is set: first it searches the
 // folder picked (folder) and says so, then lists the skills found in it, one row for
 // each, with a checkbox, and Add, which hands the ones checked to onAdd. The line under
 // the title says how many skill folders the search left out, as made for other tools or
 // in tests (see SkillFolders.searchForSkills). A skill found in several folders, each
 // with a SKILL.md that gives its name, adds one of these copies: Claude Code's, in a
 // .claude folder, or else the first, and its copies button lists them all, to pick
-// another (see FoundRow). A skill already in the list (added) shows greyed out, saying
+// another (see FoundRow). A skill already in the list (added) shows disabled, saying
 // so, and one with the same name as a skill in the list starts unchecked, saying so; the
 // rest start checked. When the folder has none, or the search failed, it says so, with
 // Choose another folder (onChooseAnother). When the search stopped before it had looked
@@ -50,7 +50,7 @@ const NOTES: Record<Exclude<Holdback, undefined>, string> = {
 // a checkbox, the name in 14px medium with the copy's folder after it in 12px grey, and a
 // line in 12px grey under them, with Cancel and the near-black Add at the bottom right
 // over a hairline. While it searches, a spinner and a line in grey. It's as wide as the
-// app's widest popup, 560px.
+// app's widest dialog, 560px.
 interface AddSkillsDialogProps {
   open: boolean;
   folder: string;
@@ -147,7 +147,7 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
               </p>
             )}
             {/* The box keeps its whole height, so that the list scrolls, rather than the
-                box shrinking to fit the popup and cutting its rows off. */}
+                box shrinking to fit the dialog and cutting its rows off. */}
             <div className="shrink-0 overflow-hidden rounded-md border border-border">
               {groups.map((group) => (
                 <FoundRow
@@ -187,11 +187,11 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
 // it adds picked and Claude Code's saying so; picking another (onChoose) adds that one
 // instead.
 //
-// Its look: the name keeps its room, and the folder after it is cut short when the row
-// is narrow. The copies are in 12px, each 4px above and below, with their radio buttons
-// in line with the skill's name, and the copies button is the Skills page's quiet
-// button, with the chevron of things that fold away before its count, turning down
-// while they're open.
+// Its look: the name keeps its room, and the folder after it is truncated when the row is
+// narrow. The copies are in 12px, each 4px above and below, with their radio buttons in
+// line with the skill's name, and the copies button is the Skills page's quiet button,
+// with the chevron of things that fold away before its count, turning down while they're
+// open.
 interface FoundRowProps {
   group: FoundGroup;
   chosen: FoundSkill;

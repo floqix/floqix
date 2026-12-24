@@ -46,7 +46,7 @@ async function hostConnection(t: TestContext) {
   return { server, connection, told };
 }
 
-test('connects to the host, and says so, without showing the try, which the app made by itself', async (t) => {
+test('connects to the host, and says so, without showing the attempt, which the app made by itself', async (t) => {
   // Given
   const { connection, told } = await hostConnection(t);
 
@@ -70,7 +70,7 @@ test('claude runs as root only on an SSH host that was set up as root', () => {
   assert.deepEqual(asRoot, [false, false, true]);
 });
 
-test('a try you ask for shows as connecting until it ends', async (t) => {
+test('an attempt you ask for shows as connecting until it ends', async (t) => {
   // Given
   const { connection, told } = await hostConnection(t);
 
@@ -82,7 +82,7 @@ test('a try you ask for shows as connecting until it ends', async (t) => {
   assert.deepEqual(told, ['connecting', 'connected']);
 });
 
-test("a try you ask for that fails shows as connecting, then offline, as the host doesn't answer", async (t) => {
+test("an attempt you ask for that fails shows as connecting, then offline, as the host doesn't answer", async (t) => {
   // Given
   const connection = new HostConnection(HOST, () => Promise.reject(new Error('Nothing answered at build-box.')), OWN);
   t.after(() => connection.close());

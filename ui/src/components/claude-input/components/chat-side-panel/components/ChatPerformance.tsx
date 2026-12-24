@@ -1,7 +1,7 @@
 import { Activity } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 
-// How the chat's session is doing and what it takes from the computer, in the side
+// How the session is doing and the system resources it uses, in the side
 // panel's Performance tab: nothing yet, as the user asked for the tab first and what's in
 // it later. Under the title, Performance, a line says "Nothing yet", and in the middle,
 // what will show there.
@@ -20,7 +20,7 @@ export function ChatPerformance() {
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-8 pb-16 text-center">
         <Activity size={20} aria-hidden="true" className="text-passive" />
         <p className="max-w-[300px] text-control text-muted-foreground">
-          How this chat’s session is doing, and what it takes from the computer, will show here.
+          How this session is doing, and the system resources it uses, will show here.
         </p>
       </div>
     </div>

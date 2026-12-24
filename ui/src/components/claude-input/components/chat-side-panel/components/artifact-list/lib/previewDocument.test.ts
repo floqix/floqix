@@ -50,7 +50,7 @@ test("a doctype later in the page isn't the page's", () => {
   assert.ok(page.startsWith(POLICY_TAG));
 });
 
-test('the policy lets the page load from the web, and nothing from this computer or the app', () => {
+test('the policy lets the page load from the web, and nothing from the local machine or the app', () => {
   // When
   const page = PreviewDocument.withPolicy('<p>Pricing</p>');
 

@@ -1,5 +1,5 @@
 // Tests for finding where the commits in a chat's side panel are on the web
-// (commitPageFinder.ts), with a stand-in for the main process. npm test runs them.
+// (commitPageFinder.ts), with a mock of the main process. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CommitPage, CommitRequest } from '../../../../../../../lib/bridge.ts';

@@ -31,12 +31,12 @@ export class LoginEnvironment {
 
   // What shell, given by its path, sets as the user logs in to a terminal, or null when it
   // doesn't say within limitMs. It's asked to print this once it has read its startup files,
-  // between two marks, as those may print something too.
+  // between two delimiters, as those may print something too.
   static ofShell(shell: string | null, limitMs = LoginEnvironment.SHELL_MS): Promise<Environment | null> {
     if (!shell) return Promise.resolve(null);
-    const mark = crypto.randomUUID();
-    const marked = new RegExp(`${mark}(\\{.*\\})${mark}`, 's');
-    const print = `'${process.execPath}' -p '"${mark}" + JSON.stringify(process.env) + "${mark}"'`;
+    const delimiter = crypto.randomUUID();
+    const delimited = new RegExp(`${delimiter}(\\{.*\\})${delimiter}`, 's');
+    const print = `'${process.execPath}' -p '"${delimiter}" + JSON.stringify(process.env) + "${delimiter}"'`;
     const answer = Promise.withResolvers<Environment | null>();
     // It leads a group of its own, so that all it started can end with it, and has no
     // terminal, which a shell that thinks it has one could stop to wait for.
@@ -45,7 +45,7 @@ export class LoginEnvironment {
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => {
       printed += chunk;
-      const [, json] = marked.exec(printed) ?? [];
+      const [, json] = delimited.exec(printed) ?? [];
       if (json !== undefined) answer.resolve(LoginEnvironment.without(JSON.parse(json)));
     });
     child.once('error', () => answer.resolve(null));
@@ -63,7 +63,7 @@ export class LoginEnvironment {
     });
   }
 
-  // Ends a shell that took too long, whose process is pid, with all it started.
+  // Ends a shell that timed out, whose process is pid, with all it started.
   private static endGroup(pid: number | undefined) {
     if (pid === undefined) return;
     try {

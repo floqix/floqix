@@ -8,7 +8,7 @@ const MAX_LENGTH = 100;
 // it. Enter, or clicking away, keeps the new name and calls onRename(name); Escape calls
 // onCancel and keeps the old one. A name that's empty once its spaces at either end are
 // gone, or the same as before, changes nothing, as if cancelled. currentName also names
-// the field for screen readers, as "Rename Tab 1".
+// the field for screen readers, as "Rename Session 1".
 //
 // Its look: just the text, 14px in near-black, with no box, no outline and no
 // background of its own, so the name looks edited in place. With roomAtEnd it stops 36px

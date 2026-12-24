@@ -21,15 +21,16 @@ import { HostMenu } from './components/HostMenu';
 // it's renamed (renamed-glow, see SidebarTab.css): at full strength for 150ms, then
 // fading out over a second, easing in and out, as the user picked in a design review,
 // and then onGlowEnd. Under reduced motion it doesn't light up. ref is its button, which
-// the popups that added the host give focus to as they close.
+// the dialogs that added the host give focus to as they close.
 //
-// Its ⋯ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
+// Its ⋮ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
 // go too when it has any (hasProjects), then calls onRemove. Nothing on the host changes.
 //
 // Its look: a 36px row, 10px in, of 14px grey text that darkens as you point at it, with
 // the 4% tint, a 14px icon 8px before the name, a warning triangle while it's offline or
 // not set up, a folder while it connects, or once reached, a box for a container or
-// servers for a Linux host, and the 12px state at the row's end. The ⋯, there as the app has no settings to remove a host in, is a
+// servers for a Linux host, and the 12px state at the row's end. The ⋮, there as the app
+// has no settings to remove a host in, is a
 // quiet 24px button 4px in from the row's end, as on a project's row.
 interface HostRowProps {
   ref?: Ref<HTMLButtonElement>;
@@ -50,7 +51,7 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
   const offline = status === 'offline';
   const reached = status === 'connected';
 
-  // The button is both this row's own, for the popup that asks before removing the host
+  // The button is both this row's own, for the dialog that asks before removing the host
   // to hand focus back to, and ref's.
   function setButton(button: HTMLButtonElement | null) {
     rowRef.current = button;
@@ -133,8 +134,8 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
         title={`Remove ${host.name}?`}
         description={
           hasProjects
-            ? `This forgets ${host.name} on this computer, with its projects and their sessions here. Nothing on ${host.name} changes.`
-            : `This forgets ${host.name} on this computer. Nothing on ${host.name} changes.`
+            ? `This removes ${host.name} from Floqix, with its projects and their sessions. Nothing on ${host.name} changes.`
+            : `This removes ${host.name} from Floqix. Nothing on ${host.name} changes.`
         }
         confirmLabel="Remove"
         onConfirm={handleRemoveConfirm}

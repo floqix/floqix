@@ -10,7 +10,7 @@ import { ChevronDown } from '@mynaui/icons-react';
 // row under 28rem wide, a container, it has no chevron and 6px at its sides rather than 8,
 // to leave its words more room, and in a crowded one (data-crowded, see TextBox), it has
 // no chevron under 42rem. It can shrink, as the model label before it could, so a row too
-// narrow for them cuts them short rather than overflowing. It takes a ref and any other
+// narrow for them truncates them rather than overflowing. It takes a ref and any other
 // prop a button takes, so Radix's DropdownMenu.Trigger, with asChild, can open its menu
 // from it.
 interface PickerButtonProps extends ComponentProps<'button'> {}

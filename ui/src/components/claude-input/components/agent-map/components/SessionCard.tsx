@@ -1,6 +1,6 @@
 // The conversation's card, over the chat's map of its subagents (see AgentMap), as the
 // Claude Code extension for VS Code draws its session's card, as the user asked. Our own
-// code, written to work as the extension's card does, in the app's popup, with its
+// code, written to work as the extension's card does, in the app's dialog, with its
 // colours and text styles.
 
 import type { RefObject } from 'react';
@@ -14,7 +14,7 @@ import { Dialog } from '@/components/common/dialog/Dialog';
 // The states the card counts, in the extension's order.
 const STATES: AgentState[] = ['working', 'finished', 'failed', 'stopped'];
 
-// The conversation (session) in a popup over the map, titled with its dot and title,
+// The conversation (session) in a dialog over the map, titled with its dot and title,
 // with whether Claude is working on it and how full its context window is under them in
 // the grey, such as "Working · 20.0k tokens in context". Under that, how many subagents
 // it has started, and how many of them are in each state, such as "2 working", in the

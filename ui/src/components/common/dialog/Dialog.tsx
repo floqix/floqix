@@ -29,7 +29,7 @@ function buttonsSized(size: string) {
 // The buttons of a dialog: 32px tall, 12px in at the sides, with 14px text.
 export const DIALOG_BUTTONS = buttonsSized('h-8 px-3 text-label');
 
-// The same buttons at a smaller size, for a page rather than a popup: 28px tall, 10px in
+// The same buttons at a smaller size, for a page rather than a dialog: 28px tall, 10px in
 // at the sides, with 12px text, such as the Skills page's Add skills and the Performance
 // page's Clear. Use these as they are: a class added to change one of their sizes would
 // sit beside the class it means to replace, not replace it.
@@ -44,7 +44,7 @@ export const DialogClose = RadixDialog.Close;
 const QUIET_BUTTON =
   'isolate inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none select-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] before:pointer-events-none before:absolute before:inset-1 before:-z-10 before:rounded-[inherit] before:bg-interactive-hover before:opacity-0 before:transition-none before:duration-150 before:ease-[cubic-bezier(0.23,1,0.32,1)] hover:text-foreground hover:before:inset-0 hover:before:opacity-100 hover:before:transition-[inset] focus-visible:text-foreground focus-visible:before:inset-0 focus-visible:before:opacity-100 focus-visible:before:transition-[inset] active:before:inset-0 active:before:bg-interactive-active active:before:opacity-100 active:before:transition-[inset] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none motion-reduce:before:inset-0 motion-reduce:before:transition-none!';
 
-// A popup over the window while open is set, titled title, with description in grey
+// A dialog over the window while open is set, titled title, with description in grey
 // under the title when there is one, and then its body (children), such as fields and
 // its buttons. The ✕, Escape or a click outside close it through onOpenChange(false).
 //
@@ -57,11 +57,11 @@ const QUIET_BUTTON =
 // over 80ms while the panel fades in and grows from 95% over 120ms; closing, they go over
 // 60ms and 70ms. Under reduced motion the panel doesn't animate.
 //
-// With back, it's a popup over another that goes back to it, such as a subagent's card
+// With back, it's a dialog over another that goes back to it, such as a subagent's card
 // over the chat's map of its subagents (see AgentMap): an arrow before the title, as the
 // Claude Code extension for VS Code draws its cards, goes back through
-// onOpenChange(false), as Escape and a click outside do. As the user asked, every popup
-// keeps its ✕ all the same, which there closes both it and the popup under it, through
+// onOpenChange(false), as Escape and a click outside do. As the user asked, every dialog
+// keeps its ✕ all the same, which there closes both it and the dialog under it, through
 // onCloseBoth. With closeDisabled, such as while what it asked for is under way, the ✕
 // and the arrow are disabled.
 //
@@ -112,7 +112,7 @@ export function Dialog({
     focusOnOpen.current.focus();
   }
 
-  // The ✕ of a popup over another closes both (see back above).
+  // The ✕ of a dialog over another closes both (see back above).
   function handleCloseBoth() {
     if (onCloseBoth) onCloseBoth();
     else onOpenChange(false);

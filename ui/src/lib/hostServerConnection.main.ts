@@ -19,8 +19,8 @@ import type { Method, ProcessEvent, Response } from '../../../host/src/protocol.
 import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
-// (see Docker.connect and Ssh.connect), started, whose input and output are the
-// connection's and whose errors say what went wrong, or a mock of them (see
+// (see Docker.connect and Ssh.connect), started, whose stdin and stdout are the
+// connection's and whose stderr says what went wrong, or a mock of them (see
 // MockHostServer). The connection ends as its output does, and kill ends it.
 export type ConnectCommand = Pick<ChildProcessWithoutNullStreams, 'stdin' | 'stdout' | 'stderr' | 'kill'>;
 
@@ -31,11 +31,11 @@ export class HostServerConnection {
   // together.
   static readonly PROTOCOL_VERSION = 1;
 
-  // How long open waits for the server to answer hello, in ms, before it gives up: the
+  // How long open waits for the server to answer hello, in ms, before it times out: the
   // command has started by then, so this is the container answering.
   private static readonly HELLO_MS = 20_000;
 
-  // The most of what the command says on its errors that's kept, its last, to say why the
+  // The most of what the command says on stderr that's kept, its last, to say why the
   // connection ended.
   private static readonly MAX_ERRORS = 4096;
 
@@ -43,11 +43,11 @@ export class HostServerConnection {
   // What the server sends: the answers to requests, and the events of the processes the
   // connection follows, a line each.
   private readonly received = new JsonLines<Response | EventMessage>();
-  // The requests sent that haven't been answered yet, by their ids.
+  // The requests sent that haven't been answered yet, by their IDs.
   private readonly unanswered = new Map<string, PromiseWithResolvers<unknown>>();
   private readonly eventListeners = new Set<(event: ProcessEvent) => void>();
   private readonly closeListeners = new Set<() => void>();
-  // The end of what the command has said on its errors.
+  // The end of what the command has said on stderr.
   private errors = '';
   // Why the connection ended, once it has.
   private endedBecause: string | undefined;
@@ -88,7 +88,7 @@ export class HostServerConnection {
   }
 
   // Sends the host server a request (see Requests in host/src/interfaces/Requests.ts), and
-  // resolves with its answer, or rejects with why the server turned it down, or why the
+  // resolves with its answer, or rejects with why the server rejected it, or why the
   // connection ended before it answered.
   request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {
     if (this.endedBecause !== undefined) return Promise.reject(new Error(this.endedBecause));

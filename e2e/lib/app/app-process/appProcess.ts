@@ -11,7 +11,7 @@ import { Wait } from '../wait.ts';
 
 // The app's process: Electron, running the app from ui/ on what `npm run build` put in
 // ui/dist/, as `npm start` runs it, but hidden (see ui/main.ts), so it never shows a
-// window, here or on GitHub's machines, in the folders a test starts it in (see
+// window, here or on GitHub's runners, in the folders a test starts it in (see
 // AppFolders), with what it prints kept, for when the test fails.
 export class AppProcess {
   private static readonly UI = path.join(import.meta.dirname, '..', '..', '..', '..', 'ui');
@@ -103,11 +103,10 @@ export class AppProcess {
 
   // The app's command line: hidden, with its data in folders, its DevTools on a port that
   // Chromium picks and prints as it starts (port 0), its page's console printed, and
-  // drawing on the processor, as on GitHub's machines, which have no graphics card, as a
-  // graphics card smooths the edges of icons a little differently; with Chromium's own
-  // stand-in for a microphone, which beeps twice a second, as GitHub's machines have none,
-  // and yours would hear the room; then claude's stand-in and the rest of what options ask
-  // for.
+  // rendering on the CPU, as GitHub's runners have no GPU, and a GPU antialiases the
+  // edges of icons a little differently; with Chromium's fake microphone, which beeps
+  // twice a second, as GitHub's runners have none, and yours would hear the room; then
+  // the mock claude and the rest of what options ask for.
   private static commandLine(folders: AppFolders, options: AppOptions) {
     return [
       AppProcess.UI,
@@ -117,14 +116,14 @@ export class AppProcess {
       '--enable-logging',
       '--disable-gpu',
       '--use-fake-device-for-media-stream',
-      ...AppProcess.claudeStandIn(folders, options),
+      ...AppProcess.mockClaude(folders, options),
       ...(options.args ?? []),
     ];
   }
 
-  // The switch for the stand-in for claude that options ask for, if any (see AppOptions):
+  // The flag for the mock claude that options ask for, if any (see AppOptions):
   // the app's own, or one that answers with the turns given, from a file in folders.
-  private static claudeStandIn(folders: AppFolders, options: AppOptions) {
+  private static mockClaude(folders: AppFolders, options: AppOptions) {
     if (options.claude === true) return ['--mock-claude'];
     if (!options.claude) return [];
     const script = { turns: options.claude, outputs: options.outputs ?? {} };

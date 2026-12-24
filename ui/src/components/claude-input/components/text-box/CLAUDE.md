@@ -7,7 +7,7 @@ The box you type a message into, with the row of tools under it. It starts one l
 - The send button's Stop and Stopping states are part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
 - While Claude waits on you to allow or deny something, the box gives its place to the card noted in `components/permission-prompt/CLAUDE.md`, and keeps what you were writing.
 - While Claude waits on your answer to the questions it asks you, which the conversation asks (see `QuestionStep`), the box stays, and what you send from it answers them in your own words.
-- While the chat can't send, as while its session's host is offline, its hint says when you can, and it keeps what you write but sends nothing.
+- While the chat can't send, as while its session's host is offline, its placeholder says when you can, and it keeps what you write but sends nothing.
 - The + menu's Skills, which installs skills in the session, and the pill that counts them are noted in `components/add-menu/CLAUDE.md`.
 - The model and effort pickers after the context meter are noted in `components/model-picker/CLAUDE.md`.
 - In a narrow box, as beside an open preview, the model, effort and permission mode pickers lose their arrows, so their names still fit beside the microphone. While something takes some of their room, such as the agents pill, they lose them in a somewhat wider box too.
@@ -19,28 +19,28 @@ With the + and its menu's Files, by dropping files on the box, or by pasting the
 - Pasting files, such as a screenshot, attaches them, as in the Claude Code extension for VS Code, which the user asked for. A copy that holds text as well, as from Excel or Word, pastes its text too, which the user chose over the extension, where only the files go in.
 - As the user asked, images go inside the message, ahead of its text, so Claude sees them without opening them, as the extension sends them.
 
-## Speaking a prompt instead of typing it
+## Dictating a prompt instead of typing it
 
-The microphone beside the send button turns the row under the text into a bar, with an ✕, the waveform of your voice, for how long you've been speaking, and a ✓. The ✓ puts everything you said in the box at once, at the cursor, for you to read and change, and the ✕ throws it away. Nothing is sent until you send it.
+The microphone beside the send button turns the row under the text into a bar, with an ✕, the waveform of your voice, for how long you've been speaking, and a ✓. The ✓ inserts everything you said at once, at the cursor, for you to read and change, and the ✕ cancels it. Nothing is sent until you send it.
 
 - The user picked the bar from a design review, over words that come up in the box as you speak, and over one button that's the microphone until there's something to send.
-- While you speak, Enter in the box is the ✓, and Escape anywhere in the chat the ✕, so Escape stops Claude only once the bar is gone. A key you hold down does one thing only: it doesn't go on to send what you said, to end the edit you spoke into or to stop Claude, and an Escape that closes something else, such as a page in the side panel, doesn't go on to throw away what you're saying.
-- What you say goes in the message you began in, so no edit of a queued message can begin or end while you speak.
-- What you say is turned into text on this computer, so your voice never leaves it. That takes a speech model, 78 MB, which the app offers to download, once, when you first click the microphone, and never downloads by itself. It knows only English for now.
-- It's turned into text while you go on speaking, so after the ✓ the words take a few seconds to come, however long you spoke.
+- While you dictate, Enter in the box is the ✓, and Escape anywhere in the chat the ✕, so Escape stops Claude only once the bar is gone. A key you hold down does one thing only: it doesn't go on to send what you said, to end the edit you dictated into or to stop Claude, and an Escape that closes something else, such as a page in the side panel, doesn't go on to cancel the dictation.
+- What you say goes in the message you began in, so no edit of a queued message can begin or end while you dictate.
+- What you say is transcribed on the local machine, so your voice never leaves it. That takes a speech model, 78 MB, which the app offers to download, once, when you first click the microphone, and never downloads by itself. It supports only English for now.
+- It's transcribed while you go on speaking, so after the ✓ the words take a few seconds to come, however long you spoke.
 - The microphone goes off by itself once no words have come for about a minute, and when the box goes out of sight, as when you open another session or Claude asks for your permission. What you said until then goes in the box.
-- When something keeps it from working, such as no microphone, or no words in what it heard, a line over the text says so and what to do. When it's the speech model, which a failing disk can damage, the app offers to download it again, and keeps what you said until it's there. It checks the model each time it loads it, as a damaged one can still write words, only not the ones you said.
-- Claude Code has a voice mode of its own, but the service of Anthropic's that writes it down is for its own apps, so the app can't use it.
+- When something keeps it from working, such as no microphone, or no speech in what it heard, a line over the text says so and what to do. When it's the speech model, which a failing disk can corrupt, the app offers to download it again, and keeps what you said until it's there. It checks the model each time it loads it, as a corrupted one can still transcribe, only not the words you said.
+- Claude Code has voice dictation of its own, but the service of Anthropic's that transcribes it is for its own apps, so the app can't use it.
 
 ## AgentsPill: the button that opens the agent map
 
 Once the conversation has started a subagent, a small round button after the context meter that says how many subagents are at work, "2 agents", after a dot that's green while one works, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the agent map (see `../agent-map/CLAUDE.md`).
 
 - As the user asked, it's the agents pill of the Claude Code extension for VS Code, which shows the subagents under its message box (see `src/components/claude-input/components/agent-step/CLAUDE.md` for where to read the extension's look), and it counts as the extension does: only the subagents at work, so it says "0 agents" once they've all ended. One in the background counts until claude says it has ended, after its turn too.
-- Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the count, and the model's name is cut short instead.
+- Where we differ from the extension: where its row is too narrow, the extension drops the count and shows a path icon before the dot; ours keeps the count, and the model's name is truncated instead.
 
-## CommandsPill: the button that opens the popup of commands in the background
+## CommandsPill: the button that opens the dialog of commands in the background
 
-Once the conversation has run a command in the background, a pill after the agents pill, in its look, that says how many commands are running, "1 command", after a square that's green while one runs, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the popup of the chat's commands (see `../commands-dialog/CLAUDE.md`).
+Once the conversation has run a command in the background, a pill after the agents pill, in its look, that says how many commands are running, "1 command", after a square that's green while one runs, red once one failed, and grey otherwise. Pointing at it says the state. Clicking it opens the chat's commands dialog (see `../commands-dialog/CLAUDE.md`).
 
 - As the user asked, the square is the size of the agents pill's dot, so the two pills read apart by shape and alike by colour.

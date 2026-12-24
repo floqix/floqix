@@ -4,9 +4,9 @@ import type { PlanUsage } from '@/lib/bridge';
 // How much of your Claude plan is used, as the newest report of it in any chat's answers
 // said (see UsageLimits in src/components/claude-input/lib/tab-claude/usageLimits.main.ts),
 // or undefined until an answer has brought one. One reading for the whole app, as the
-// plan is the account's: the sign under every chat's text box, the banner over the chat
-// and Settings' Usage tab show the same one. It's kept in the page's localStorage, so
-// it's there again when the app starts, with when claude reported it.
+// plan is the account's: the indicator under every chat's text box, the banner over the
+// chat and Settings' Usage tab show the same one. It's kept in the page's localStorage,
+// so it's there again when the app starts, with when claude reported it.
 //
 // One AccountUsage keeps it for the whole page, a service that components are handed
 // rather than import: renderer.tsx makes it as the page loads and provides it

@@ -1,21 +1,21 @@
 import type { TurnLine } from './interfaces/TurnLine.ts';
 
-// A turn for claude's stand-in to answer a message with (see AppOptions.claude): what
+// A turn for the mock claude to answer a message with (see AppOptions.claude): what
 // claude prints, in stream-json, as Claude works and answers, written a step at a time,
 // such as new Turn().call('read-1', 'Read', { file_path: 'notes.txt' }).result('read-1',
 // '…').reply('…'). Each step comes STEP after the one before, from START, unless wait()
 // moves the time on. The turn ends (see end) three tenths of a second past a whole second
 // (LEEWAY), so the chat says "Worked for 2s" of a turn of a few steps even when the app
-// takes up to seven tenths of a second more than the stand-in to see it through.
+// takes up to seven tenths of a second more than the mock to see it through.
 export class Turn {
-  // When a turn's first step comes, in milliseconds after the stand-in takes in the
+  // When a turn's first step comes, in milliseconds after the mock takes in the
   // message: once it has opened the turn, with its start and its echo of the message, at
   // 1683 ms (see MockClaudeCli.ECHO_AT).
   private static readonly START = 1800;
   private static readonly STEP = 50;
   private static readonly LEEWAY = 300;
 
-  // The model the stand-in works with, as it names it (see MockClaudeCli.MODEL), which a
+  // The model the mock works with, as it names it (see MockClaudeCli.MODEL), which a
   // turn's usage is reported under.
   private static readonly MODEL = 'claude-opus-5-5';
 
@@ -76,15 +76,15 @@ export class Turn {
   }
 
   // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
-  // tells it to: its call to the app's own tool, as the call with the ID id; claude handing
-  // the app the MCP message for it, in a request with the ID request, which the turn waits
-  // on until the app answers (see ArtifactServer in ui/src/lib/artifactServer.main.ts);
-  // and what the tool answered.
+  // tells it to, in the call with the ID id (see appTool).
   report(id: string, request: string, artifact: object) {
-    const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'report_artifact', arguments: artifact } };
-    return this.call(id, 'mcp__floqix__report_artifact', artifact)
-      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
-      .result(id, 'Done: it shows in the side panel beside the chat.');
+    return this.appTool(id, request, 'report_artifact', artifact, 'Done: it shows in the side panel beside the chat.');
+  }
+
+  // Claude setting the status of the task its session works on (status, as the Tasks page
+  // names it), in the call with the ID id (see appTool).
+  setTaskStatus(id: string, request: string, status: string) {
+    return this.appTool(id, request, 'set_task_status', { status }, `T-1 is at ${status} now. It was at In progress.`);
   }
 
   // How close the account is to its usage limit, as claude reports it during a turn:
@@ -121,10 +121,21 @@ export class Turn {
   }
 
   // claude exiting with code, as when it fails, rather than printing the rest of the turn,
-  // whether its answer has come or not: the stand-in's own line, which it prints nothing
+  // whether its answer has come or not: the mock's own line, which it prints nothing
   // for (see MockClaudeCli.play).
   exit(code: number) {
     return this.add({ type: 'exit', code });
+  }
+
+  // Claude calling one of the app's own tools (name) with input, as the call with the ID
+  // id: claude hands the app the MCP message for it, in a request with the ID request, which
+  // the turn waits on until the app answers (see AppMcpServer in ui/src/lib/app-mcp-server/),
+  // and Claude is told answer.
+  private appTool(id: string, request: string, name: string, input: object, answer: string) {
+    const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: input } };
+    return this.call(id, `mcp__floqix__${name}`, input)
+      .add({ type: 'control_request', request_id: request, request: { subtype: 'mcp_message', server_name: 'floqix', message } })
+      .result(id, answer);
   }
 
   // A message of Claude's with content, from the subagent started by the call parent

@@ -3,7 +3,7 @@
 // the repository's root, for the format), parsed a line at a time as it comes. Each command
 // the script runs and each line that prints go to listener, as does how much of a download
 // has come. The values the script gives the app, by name, are kept here (told), and go to
-// listener too, and so is the last line of its errors, which says why when it fails.
+// listener too, and so is the last line of its stderr, which says why when it fails.
 import { stripVTControlCharacters } from 'node:util';
 import type { LinuxSetupOutputLine } from '../../../../../../../../../../lib/bridge.ts';
 import type { ScriptListener } from '../interfaces/ScriptListener.main.ts';
@@ -32,12 +32,12 @@ export class ScriptOutput {
     this.listener = listener;
   }
 
-  // The script printed text to its standard output.
+  // The script printed text to its stdout.
   readonly print = (text: string) => {
     for (const line of this.printed.read(text)) this.takePrinted(line);
   };
 
-  // The script printed text to its standard error.
+  // The script printed text to its stderr.
   readonly printError = (text: string) => {
     for (const line of this.errors.read(text)) this.takeError(line);
   };
@@ -54,7 +54,7 @@ export class ScriptOutput {
     return this.values.get(name);
   }
 
-  // The last line of the script's errors, or an empty one when it had none.
+  // The last line of the script's stderr, or an empty one when it printed none.
   lastError() {
     return this.lastErrorLine;
   }

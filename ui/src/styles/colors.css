@@ -42,12 +42,12 @@
 
   /* Near-black: the text you read and act on, and an icon you point at. A title,
      a name, a reply, what you type, a quiet button's icon while pointed at, and
-     the text of a popup or menu. Text with no colour of its own takes it (body, in
+     the text of a dialog or menu. Text with no colour of its own takes it (body, in
      index.css). */
   --color-foreground: oklch(0.18 0 0);
 
   /* Grey: secondary text and icons outside the chat. A sidebar row or heading at
-     rest, a hint, a menu row at rest, the line under a popup's title, a field's
+     rest, a hint, a menu row at rest, the line under a dialog's title, a field's
      placeholder, the model under the text box, a bullet in a reply, and a comment
      in a reply's code. */
   --color-muted-foreground: oklch(0.48 0 0);
@@ -59,7 +59,7 @@
   /* The chat's grey, 64% of near-black: muted text and icons in the chat, the
      conversation and the text box. "Worked for 12s", a step's line, a reply's
      time, a file tile's details, the queued messages' count, and the buttons made
-     for the chat, such as copy, edit, delete, reorder and add, with the grip of a
+     for the chat, such as copy, edit, delete, reorder and add, with the grip icon of a
      dragged tab. */
   --color-chat-muted: color-mix(in oklch, var(--color-foreground) 64%, transparent);
 
@@ -99,16 +99,16 @@
      In this repo: src/pages/ReviewPage.tsx. */
   --color-review-text: color-mix(in oklch, var(--color-foreground) 72%, transparent);
 
-  /* White, for text and icons on a dark fill: the send button's arrow, a popup's
+  /* White, for text and icons on a dark fill: the send button's arrow, a dialog's
      red button, a permission prompt's Allow once and its chevron, and the window's
      close button while pointed at. */
   --color-on-dark: oklch(1 0 0);
 
-  /* Black, for text on a light fill (see on-dark): a popup's grey button, such as
+  /* Black, for text on a light fill (see on-dark): a dialog's grey button, such as
      Cancel, and a permission prompt's Deny. */
   --color-on-light: oklch(0 0 0);
 
-  /* Near-white, for text on primary: a popup's main button, such as Create
+  /* Near-white, for text on primary: a dialog's main button, such as Create
      project. */
   --color-primary-foreground: oklch(0.97 0 0);
 
@@ -133,12 +133,12 @@
      jump-to-latest button while pointed at. */
   --color-card: oklch(1 0 0);
 
-  /* White, floating over everything: a tooltip and its arrow, a menu, a popup. Edged
+  /* White, floating over everything: a tooltip and its arrow, a menu, a dialog. Edged
      with border-overlay and lifted with shadow-popover. */
   --color-popover: oklch(1 0 0);
 
   /* A quiet grey fill: your message bubble, the jump-to-latest button, a turn's
-     preview card, a popup's grey button, such as Cancel, a permission prompt's
+     preview card, a dialog's grey button, such as Cancel, a permission prompt's
      Deny, and the track behind a page's tabs, such as the Performance page's. */
   --color-secondary: oklch(0.955 0 0);
 
@@ -149,11 +149,11 @@
   /* The checkbox of a task in a reply (accent-color). */
   --color-accent: oklch(0.945 0 0);
 
-  /* Near-black, the fill of the one main action: the send button, and a popup's
+  /* Near-black, the fill of the one main action: the send button, and a dialog's
      main button, such as Create project. */
   --color-primary: oklch(0.24 0 0);
 
-  /* A text field's fill in a popup, 2% of black, and a search field's and a
+  /* A text field's fill in a dialog, 2% of black, and a search field's and a
      checkbox's.
      In this repo: src/components/sidebar/components/projects-section/components/new-project-dialog/NewProjectDialog.tsx,
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/components/AddressFields.tsx
@@ -215,7 +215,7 @@
      Claude's thinking, and a quote's bar in a reply. */
   --color-border-strong: oklch(0 0 0 / 4%);
 
-  /* The faint edge of what floats: a tooltip, a menu, a popup, a turn's preview
+  /* The faint edge of what floats: a tooltip, a menu, a dialog, a turn's preview
      card. */
   --color-border-overlay: color-mix(in oklch, var(--color-foreground) 2%, transparent);
 
@@ -228,7 +228,7 @@
      In this repo: src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.css. */
   --color-timeline-line: oklch(0 0 0 / 10%);
 
-  /* The edge of the box beside an item of Claude's plan in a subagent, 20% of black.
+  /* The edge of the box beside one of Claude's todos in a subagent, 20% of black.
      In this repo: src/components/claude-input/components/agent-step/components/timeline-step/TimelineStep.tsx. */
   --color-todo-border: oklch(0 0 0 / 20%);
 
@@ -284,7 +284,7 @@
      In this repo: src/components/common/RenameField.tsx. */
   --color-selection: color-mix(in oklab, var(--color-working) 25%, transparent);
 
-  /* Over the app behind a popup, 45% of near-black. */
+  /* Over the app behind a dialog, 45% of near-black. */
   --color-scrim: color-mix(in oklch, var(--color-foreground) 45%, transparent);
 
   /* A thin scrollbar's thumb, 26% of near-black: the text box, the queued messages,
@@ -302,12 +302,12 @@
   /* ---- Status ---- */
 
   /* The red: what failed or went wrong, and deleting. The alert on a tab whose run
-     failed, "The agent ran into a problem", a failed step or subagent, lines a change took away,
-     a field that's wrong, Delete in a menu, a popup's red button, and the context
-     meter and usage-limit sign once full. */
+     failed, "Claude ran into a problem", a failed step or subagent, lines a change took away,
+     a field that's wrong, Delete in a menu, a dialog's red button, and the context
+     meter and usage-limit indicator once full. */
   --color-destructive: #9d0006;
 
-  /* The working blue: the spinner of a tab whose agent is working. The glow of a
+  /* The working blue: the spinner of a tab that Claude is working in. The glow of a
      renamed tab and the selection in a name are mixed from it. */
   --color-working: #2563eb;
 
@@ -318,21 +318,21 @@
   --color-success: #16a34a;
 
   /* Orange, for what needs a look: Bypass Permissions in the permission mode menu,
-     a steer that failed, and the note that a diff was cut short. */
+     a steer that failed, and the note that a diff was truncated. */
   --color-warning: #c2412d;
 
   /* The line under Bypass Permissions' name, the orange at 80%.
      In this repo: src/components/claude-input/components/text-box/components/permission-mode-picker/components/BypassPermissionsOption.tsx. */
   --color-warning-muted: color-mix(in oklab, var(--color-warning) 80%, transparent);
 
-  /* Amber, for a limit coming up: the context meter past 70%, the usage-limit sign
+  /* Amber, for a limit coming up: the context meter past 70%, the usage-limit indicator
      before the limit, and the warning beside the highest effort level. */
   --color-caution: #d97706;
 
-  /* The heading of the usage-limit sign's tooltip, the amber or, once the limit is
+  /* The heading of the usage-limit indicator's tooltip, the amber or, once the limit is
      reached, the red, with 20% of near-black; and in the red, the line of a step of a
      container's or a host's setup that failed.
-     In this repo: src/components/claude-input/components/text-box/components/usage-limit-sign/UsageLimitSign.css
+     In this repo: src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      and src/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles.ts. */
   --color-caution-heading: color-mix(in srgb, var(--color-caution) 80%, var(--color-foreground));
   --color-destructive-heading: color-mix(in srgb, var(--color-destructive) 80%, var(--color-foreground));
@@ -350,7 +350,7 @@
      background, and of the commands pill while one runs, takes it too, so the colour says
      the state and the shape the kind.
      In this repo: src/components/claude-input/components/AgentDot.tsx,
-     src/components/claude-input/components/CommandMark.tsx,
+     src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx
      and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-agents-working: #89d185;
@@ -367,8 +367,10 @@
      allow an edit: the amber with 20% of near-black, as the user picked in a design
      review, which holds 4.1:1 on the sidebar and 3.6:1 on a selected row, where the
      amber itself holds 2.9:1. Also the hand on a step of setting a container or a host
-     up that waits on you, with its words, and its chapter's Needs you.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     up that waits on you, with its words, and its chapter's Needs you, and the icons of
+     a task that needs your input or your review.
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/status-indicator/StatusIndicator.tsx,
+     src/components/tasks-page/components/StatusIcon.tsx,
      and in src/components/sidebar/components/projects-section/components/new-project-dialog/:
      components/StepStatusIcon.tsx, lib/setupStepStyles.ts and
      components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx. */
@@ -378,18 +380,19 @@
      was stopped, and of the agents pill under the text box while no subagent works; and
      the square of a command in the background that finished or was stopped, and of the
      commands pill while none runs.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/status-indicator/StatusIndicator.tsx,
      src/components/claude-input/components/AgentDot.tsx,
-     src/components/claude-input/components/CommandMark.tsx,
+     src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx
      and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
 
-  /* The glow of a tab just renamed, of a host's row just added, and of a commit or pull
-     request just arrived in a chat's side panel, the working blue at 14%.
+  /* The glow of a tab just renamed, of a host's row just added, of a commit or pull
+     request just arrived in a chat's side panel, and of a task just created, the working
+     blue at 14%.
      In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/SidebarTab.css,
      src/components/sidebar/components/projects-section/components/host-row/HostRow.tsx
-     and src/components/claude-input/components/chat-side-panel/components/artifact-list/components/ArrivalGlow.tsx. */
+     and src/components/common/ArrivalGlow.tsx. */
   --color-renamed-glow: color-mix(in oklab, var(--color-working) 14%, transparent);
 
   /* The fill of a line a diff adds (the green at 10%) or takes away (the red): in a
@@ -421,11 +424,11 @@
      and src/components/common/Switch.tsx. */
   --color-meter-track: color-mix(in oklch, var(--color-foreground) 6%, transparent);
 
-  /* A graph of how busy the whole computer is: its line, the orange at 80%, and the
+  /* A graph of how busy the whole system is: its line, the orange at 80%, and the
      area under it, the orange at 15%.
      In this repo: CpuGraph.tsx (see meter-track). */
-  --color-graph-computer: color-mix(in oklab, var(--color-warning) 80%, transparent);
-  --color-graph-computer-fill: color-mix(in oklab, var(--color-warning) 15%, transparent);
+  --color-graph-system: color-mix(in oklab, var(--color-warning) 80%, transparent);
+  --color-graph-system-fill: color-mix(in oklab, var(--color-warning) 15%, transparent);
 
   /* The area under a graph of the app itself, primary at 10%, under a line in
      primary.
@@ -463,19 +466,19 @@
 
   /* ---- Shadows ---- */
 
-  /* The barely-there lift under what floats: a tooltip, a menu, a popup, a turn's
+  /* The barely-there lift under what floats: a tooltip, a menu, a dialog, a turn's
      preview card. */
   --shadow-popover: 0 4px 12px -4px oklch(0.18 0 0 / 5%);
 
   /* A filled button's bevel: a faint light line along the top inside, a dark one
-     along the bottom, and a 1% shadow under it. The send button and a popup's
+     along the bottom, and a 1% shadow under it. The send button and a dialog's
      buttons (see button below). */
   --shadow-control: inset 0 1px 0 oklch(1 0 0 / 12%), inset 0 -1px 0 oklch(0 0 0 / 8%), 0 1px 3px oklch(0 0 0 / 1%);
 
   /* A 1px line of 6% near-black under a small raised button: jump-to-latest, the open
      tab of a page, such as the Performance page's, and the system picked for the command
      Add a container has you run. And under the banner that says a newer version of the
-     app is out (UpdateBanner.tsx), and a switch's knob (Switch.tsx). */
+     app is out (UpdateBanner.tsx), and a switch's thumb (Switch.tsx). */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }
 
@@ -483,7 +486,7 @@
    as [--button-color:var(--color-primary)], and takes bg-button, border-button-edge,
    hover:bg-button-hover and active:bg-button-active for its edge 13% darker than the
    fill, and the fill 7% darker while pointed at and 14% while pressed. Inline, so
-   each is mixed where the button sets its fill. The send button and a popup's
+   each is mixed where the button sets its fill. The send button and a dialog's
    buttons. */
 @theme inline {
   --color-button: var(--button-color);

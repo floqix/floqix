@@ -30,7 +30,7 @@ APP_HOME=/home/$APP_USER
 APP_KEYS=$APP_HOME/.ssh/authorized_keys
 SUDOERS=/etc/sudoers.d/$APP_USER
 
-# Prints why it can't go on, on standard error, and exits.
+# Prints why it can't go on, to stderr, and exits.
 stop() {
   echo "Floqix: $1" >&2
   exit 1

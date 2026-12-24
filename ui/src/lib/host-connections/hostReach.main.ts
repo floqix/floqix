@@ -17,7 +17,7 @@ import { Ssh } from '../ssh.main.ts';
 type Address = { host: string; port: number };
 
 export class HostReach {
-  // How long the host's addresses have to answer, in ms, before the app gives up on them.
+  // How long the host's addresses have to answer, in ms, before they time out.
   // ssh itself then waits 10s for the one that did.
   private static readonly ANSWER_MS = 8000;
 

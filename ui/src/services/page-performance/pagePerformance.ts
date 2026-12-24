@@ -15,7 +15,7 @@
 import { createContext, useContext, type ProfilerOnRenderCallback } from 'react';
 import type { ChannelTraffic, PerformanceMonitorBridge } from '@/lib/bridge';
 import type { Interaction } from '@/lib/interfaces/Interaction';
-import type { SlowFrame } from '@/lib/interfaces/SlowFrame';
+import type { LongAnimationFrame } from '@/lib/interfaces/LongAnimationFrame';
 import type { Render } from '@/lib/interfaces/Render';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { PageNow } from '@/lib/interfaces/PageNow';
@@ -26,7 +26,7 @@ import { RenderTotal } from './renderTotal';
 
 // An interaction as its slowest event has it, before its time is split into its parts
 // (see withParts).
-type Timed = Omit<Interaction, 'waiting' | 'handling' | 'drawing'>;
+type Timed = Omit<Interaction, 'inputDelay' | 'processingDuration' | 'presentationDelay'>;
 
 // What the page measures of its own speed (see the top of this file). It starts watching
 // as it's made, and keeps what it measures until it's cleared. It never stops, as there's
@@ -47,7 +47,7 @@ export class PagePerformance {
   // (see EventTimingOptions).
   private static readonly EVENT_OPTIONS: EventTimingOptions = { type: 'event', durationThreshold: 16, buffered: true };
 
-  // Whether the browser measures interactions and slow frames at all.
+  // Whether the browser measures interactions and long animation frames at all.
   private static readonly SUPPORTED = PerformanceObserver.supportedEntryTypes;
   private static readonly interactionsMeasured = PagePerformance.SUPPORTED.includes('event');
   private static readonly framesMeasured = PagePerformance.SUPPORTED.includes('long-animation-frame');
@@ -64,7 +64,7 @@ export class PagePerformance {
   private trafficStart: ChannelTraffic[] = [];
   private readonly interactions = new Map<number, Timed>();
   private events: TimedEvent[] = [];
-  private frames: SlowFrame[] = [];
+  private frames: LongAnimationFrame[] = [];
   private renders: Render[] = [];
   private readonly renderTotals = new Map<string, RenderTotal>();
 
@@ -168,7 +168,8 @@ export class PagePerformance {
     if (PagePerformance.interactionsMeasured) observer.observe(PagePerformance.EVENT_OPTIONS);
   }
 
-  // Has the browser tell it of each slow frame (see readFrame), where it measures them.
+  // Has the browser tell it of each long animation frame (see readFrame), where it
+  // measures them.
   private watchFrames() {
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) this.readFrame(entry);
@@ -200,7 +201,7 @@ export class PagePerformance {
     }
   }
 
-  // A slow frame the browser reports (see SlowFrame).
+  // A long animation frame the browser reports (see LongAnimationFrame).
   private readFrame(entry: PerformanceEntry) {
     if (entry.startTime < this.since) return;
     const layoutStart = PagePerformance.numberIn(entry, 'styleAndLayoutStart');
@@ -227,8 +228,8 @@ export class PagePerformance {
   }
 
   // A number or text the browser gives on an entry that TypeScript's types for the page
-  // don't have yet, such as a slow frame's (see readFrame): field of value, or 0 or ''
-  // when it isn't there or is something else.
+  // don't have yet, such as a long animation frame's (see readFrame): field of value, or
+  // 0 or '' when it isn't there or is something else.
   private static numberIn(value: unknown, field: string): number {
     const found: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
     return typeof found === 'number' ? found : 0;
@@ -246,8 +247,8 @@ export class PagePerformance {
   }
 
   // An interaction's time in its parts (see Interaction), from the events kept that ran
-  // from when it happened until the frame that showed it: waiting until the first of them
-  // started, handling them all, and drawing the rest.
+  // from when it happened until the frame that showed it: input delay until the first of
+  // them started, processing them all, and presentation delay for the rest.
   private static withParts(interaction: Timed, events: TimedEvent[]): Interaction {
     const paint = interaction.at + interaction.ms + PagePerformance.ROUNDING_MS;
     const reader = new ListReader(events);
@@ -255,14 +256,14 @@ export class PagePerformance {
     // kept in the order they ran.
     reader.skipSortedWhile((event) => event.start < interaction.at);
     const ran = reader.nextWhile((event) => event.start <= paint).filter((event) => event.end <= paint);
-    const waiting = ran.length > 0 ? ran[0].start - interaction.at : 0;
-    const allHandling = ran.reduce((sum, event) => sum + (event.end - event.start), 0);
-    const handling = Math.max(0, Math.min(allHandling, interaction.ms - waiting));
-    return { ...interaction, waiting, handling, drawing: Math.max(0, interaction.ms - waiting - handling) };
+    const inputDelay = ran.length > 0 ? ran[0].start - interaction.at : 0;
+    const processing = ran.reduce((sum, event) => sum + (event.end - event.start), 0);
+    const processingDuration = Math.max(0, Math.min(processing, interaction.ms - inputDelay));
+    return { ...interaction, inputDelay, processingDuration, presentationDelay: Math.max(0, interaction.ms - inputDelay - processingDuration) };
   }
 
-  // What called code in a slow frame: an event listener, a timer or a callback by name,
-  // or a script by its file's name.
+  // What called code in a long animation frame: an event listener, a timer or a callback
+  // by name, or a script by its file's name.
   private static invokerName(script: unknown) {
     const invoker = PagePerformance.textIn(script, 'invoker') || PagePerformance.textIn(script, 'invokerType');
     return /^[a-z]+:\/\//i.test(invoker) ? PagePerformance.fileName(invoker) : invoker;

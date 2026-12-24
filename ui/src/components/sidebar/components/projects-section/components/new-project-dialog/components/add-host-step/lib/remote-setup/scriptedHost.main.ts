@@ -20,8 +20,8 @@ export class ScriptedHost {
 
   // How long after each attempt at pairing the next one came, in ms.
   betweenPairings() {
-    const tries = this.asked.filter((each) => each.what === 'pair').map((each) => each.at);
-    return tries.slice(1).map((at, index) => at - (tries[index] ?? at));
+    const attempts = this.asked.filter((each) => each.what === 'pair').map((each) => each.at);
+    return attempts.slice(1).map((at, index) => at - (attempts[index] ?? at));
   }
 
   // The next of answers, or the last again once it's the only one left.

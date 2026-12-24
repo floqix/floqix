@@ -2,7 +2,7 @@
 # up (see "On a Linux host" in host/CLAUDE.md). The app shows what a script prints, and
 # parses it: a line that starts with "floqix$ " is a command it ran, one that starts with
 # "floqix: " gives the app a value, by name, and a script that fails says why on the last
-# line of its standard error.
+# line of its stderr.
 set -eu
 XDG_RUNTIME_DIR=/run/user/$(id -u)
 export XDG_RUNTIME_DIR

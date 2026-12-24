@@ -18,9 +18,9 @@ export class MockHosts {
   // Whether the app was started with --mock-hosts.
   static readonly ON = app.commandLine.hasSwitch('mock-hosts');
 
-  // How long a try to reach a mock host takes, in ms, about as long as reaching a host over
-  // SSH does, long enough for Retry to show it trying; and how long its claude takes to say
-  // something, about as long as one does in a container.
+  // How long an attempt to reach a mock host takes, in ms, about as long as reaching a
+  // host over SSH does, long enough for Retry to show it trying; and how long its claude
+  // takes to say something, about as long as one does in a container.
   private static readonly CONNECT_MS = 1200;
   private static readonly PACE_MS = 400;
 

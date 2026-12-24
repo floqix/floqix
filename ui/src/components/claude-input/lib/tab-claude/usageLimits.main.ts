@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how much of your Claude plan is used, from what claude reports of it during a
 // turn, for each answer of a chat's runs (see TabClaude in tabClaude.main.ts).
-// AccountUsage, in src/services/accountUsage.ts, shares it with every chat, and the sign
-// under the text box, the banner over the chat and Settings' Usage tab show it.
+// AccountUsage, in src/services/accountUsage.ts, shares it with every chat, and the
+// indicator under the text box, the banner over the chat and Settings' Usage tab show it.
 import type { PlanLimit, PlanUsage } from '../../../../lib/bridge.ts';
 import type { RateLimitInfo } from '../interfaces/RateLimitInfo.main.ts';
 import type { RateLimitWindow } from '../interfaces/RateLimitWindow.main.ts';

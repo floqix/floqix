@@ -132,10 +132,10 @@ export class SshHost implements SetupHost {
     return { kind: 'ssh' as const, user: SshHost.USER, addresses: [{ host: address, port }], hostKey: this.hostKey };
   }
 
-  // Why a script failed, by the exit code ssh ended with, and the last line of its errors
-  // (said): ssh couldn't authenticate or connect, or the script said why itself. Until the app
-  // trusts the host, that may be anyone's, so what it says there isn't passed on as the app's
-  // own words, beside a command the user is asked to run.
+  // Why a script failed, by ssh's exit code, and the last line of its stderr (said): ssh
+  // couldn't authenticate or connect, or the script said why itself. Until the app trusts the
+  // host, that may be anyone's, so what it says there isn't passed on as the app's own words,
+  // beside a command the user is asked to run.
   private failureOf(code: number | null, said: string) {
     const { address } = this.request;
     if (code !== SshHost.SSH_FAILED) {

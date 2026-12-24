@@ -5,21 +5,22 @@ import type { SortColumn } from '../../../../lib/taskRows.ts';
 type Widths = Record<SortColumn, number>;
 
 // The widths you've chosen, by dragging the edges between the column headers. A column
-// without one is as wide as it starts, and the names' never has one, as it takes what's
+// without one has its default width, and the names' never has one, as it takes what's
 // left.
 export type ChosenWidths = Partial<Widths>;
 
 // How the Tasks page's table shares out its width among its columns, so that it always
-// fits the page: each is as wide as you've chosen, or as it starts, and the tasks' names
+// fits the page: each has the width you've chosen, or its default, and the tasks' names
 // take what the others leave. When that's too little to read a name, the others give
 // width back to the names, from the nearest to them on. It also works out what a drag of
 // the edge between two column headers chooses (dragged).
 export class ColumnLayout {
   // The narrowest each column goes: room for its column header, with the arrow that shows
-  // while the table is sorted by it, clear of the next one, and for a few words of a name.
-  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 64, status: 56, priority: 60, created: 56 };
+  // while the table is sorted by it well clear of the next one, about 11px, or it would
+  // look like that one's, and for a few words of a name.
+  private static readonly NARROWEST: Widths = { id: 40, name: 80, project: 68, status: 64, priority: 68, created: 68 };
 
-  // Each column's width, 0 for one that has stepped aside. Such a column stays in the
+  // Each column's width, 0 for one that's hidden. Such a column stays in the
   // table, as the rows that span all of it would make an empty column in its place.
   private readonly widths: Widths;
 
@@ -29,11 +30,11 @@ export class ColumnLayout {
 
   // The layout of a table this wide (table), with the widths you've chosen (chosen).
   static fitting(table: number, chosen: ChosenWidths) {
-    const widths = ColumnLayout.starting(table);
+    const widths = ColumnLayout.defaults(table);
     for (const { column } of TaskColumns.ALL) {
       if (widths[column] > 0) widths[column] = chosen[column] ?? widths[column];
     }
-    const others = Object.values(widths).reduce((sum, width) => sum + width, TaskColumns.CHECKBOX_WIDTH);
+    const others = Object.values(widths).reduce((sum, width) => sum + width, TaskColumns.CHECKBOX_WIDTH + TaskColumns.MENU_WIDTH);
     const layout = new ColumnLayout({ ...widths, name: Math.floor(table - others) });
     return layout.widened('name', ColumnLayout.NARROWEST.name, [...layout.after('name'), ...layout.before('name')]);
   }
@@ -60,14 +61,14 @@ export class ColumnLayout {
     return this.widths[column];
   }
 
-  // Whether the table shows column, rather than it having stepped aside. The names always
+  // Whether the table shows column, rather than hides it. The names always
   // show, however little room there is.
   shows(column: SortColumn) {
     return column === 'name' || this.widths[column] > 0;
   }
 
   // The column after column's edge, or undefined when it has no edge to drag: the last one
-  // shown, whose edge is the table's own, and one that has stepped aside.
+  // shown, whose edge is the table's own, and one that's hidden.
   next(column: SortColumn): SortColumn | undefined {
     return this.shows(column) ? this.after(column)[0] : undefined;
   }
@@ -89,15 +90,17 @@ export class ColumnLayout {
     return moved.changedFrom(this);
   }
 
-  // How wide each column starts in a table this wide, the names' yet to be worked out.
-  // Where the table is narrower than 42rem, ID and Created step aside, as their cells do
-  // (see TaskRow), and narrower than 36rem, Status and Priority keep room for their icons
-  // alone, so the names have room to be read. Priority is the last column there, with no
-  // column header after it to keep clear of, so it starts under its narrowest.
-  private static starting(table: number): Widths {
+  // Each column's default width in a table this wide, the names' yet to be worked out.
+  // Each leaves the same gap, about 19px, between its longest text, such as In progress,
+  // and the next column's, and Created holds a date with its year. Where the table is
+  // narrower than 42rem, ID and Created are hidden, as their cells are (see TaskRow), and
+  // narrower than 36rem, Status and Priority are at their narrowest, with room for their
+  // icons alone, so the names have room to be read.
+  private static defaults(table: number): Widths {
     const shows = table >= 672;
     const words = table >= 576;
-    return { id: shows ? 56 : 0, name: 0, project: 96, status: words ? 112 : 56, priority: words ? 96 : 56, created: shows ? 64 : 0 };
+    const { status, priority } = ColumnLayout.NARROWEST;
+    return { id: shows ? 48 : 0, name: 0, project: 96, status: words ? 100 : status, priority: words ? 96 : priority, created: shows ? 84 : 0 };
   }
 
   // This layout with column widened to the width to, as far as the others (from) can make

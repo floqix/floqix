@@ -1,13 +1,13 @@
-// Runs in the main process (see the top of main.ts): a stand-in for claude that calls no
+// Runs in the main process (see the top of main.ts): a mock claude that calls no
 // model, which each chat works with in an app started with --mock-claude (see TabClaude in
 // tabClaude.main.ts), so the chat can be tried and checked at no cost.
 // It reads what the app writes as claude does, and answers each message with a turn: it
 // opens the turn as claude does (see OPENING), then prints the turn's messages, each at
 // its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
-// (see scriptFrom), and while Claude isn't signed in where it stands in for one, each says
-// so instead (see SIGNED_OUT). It answers the app's control requests as claude does, and a
-// stop ends the turn under way as claude ends it. A request of its own to the app, such as to use a
+// (see scriptFrom), and while Claude isn't signed in where it runs, each says so instead
+// (see SIGNED_OUT). It answers the app's control requests as claude does, and a stop ends
+// the turn under way as claude ends it. A request of its own to the app, such as to use a
 // tool, holds the rest of the turn until the app answers it, as claude waits on the
 // answer. A line of a turn of its own, { type: 'exit', code }, has it exit there with
 // code, printing nothing more, as claude does when it fails, such as while a command runs
@@ -291,8 +291,8 @@ export class MockClaudeCli extends ClaudeCli {
     this.mode = MockClaudeCli.modeOf(args);
   }
 
-  // What a stand-in does in place of its own turn (see MockScript), as the file at path
-  // says, as the e2e tests give an app started with --mock-claude=<file> (see
+  // What a mock claude does in place of its own turn (see MockScript), as the file at
+  // path says, as the e2e tests give an app started with --mock-claude=<file> (see
   // TabClaude in tabClaude.main.ts): JSON of { turns, outputs }, each turn a list of { at, line }, as
   // MockMessage has them, but for each line being one of claude's messages, as an object,
   // rather than its line of JSON, and outputs, which may be left out, the text each
@@ -471,7 +471,7 @@ export class MockClaudeCli extends ClaudeCli {
   }
 
   // Prints a line of the turn under way (message), as claude prints each, unless it's the
-  // stand-in's own { type: 'exit', code }, which has it exit there with code instead, as
+  // mock's own { type: 'exit', code }, which has it exit there with code instead, as
   // claude does when it fails: the turn stops, and nothing more is printed.
   private play(message: object) {
     const code = MockClaudeCli.exitCode(message);
@@ -485,7 +485,7 @@ export class MockClaudeCli extends ClaudeCli {
     this.exit(code);
   }
 
-  // The code a line of a turn (message) has the stand-in exit with, when it's
+  // The code a line of a turn (message) has the mock exit with, when it's
   // { type: 'exit', code }, or undefined.
   private static exitCode(message: object) {
     if (!('type' in message) || message.type !== 'exit' || !('code' in message)) return undefined;

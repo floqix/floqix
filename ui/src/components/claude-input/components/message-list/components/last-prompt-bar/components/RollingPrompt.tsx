@@ -10,10 +10,10 @@ const ROLL: Variants = {
   to: (up: boolean) => ({ opacity: 0, y: up ? 12 : -12 }),
 };
 
-// One of the messages you sent (text, the one at index among them), on one line, cut short
-// with an ellipsis. When another takes its place, it rolls over to it in 180ms, or changes
-// at once under reduced motion. It takes the text style and colour of what it's in, and
-// the room that leaves it.
+// One of the messages you sent (text, the one at index among them), on one line,
+// truncated with an ellipsis. When another takes its place, it rolls over to it in 180ms,
+// or changes at once under reduced motion. It takes the text style and colour of what
+// it's in, and the room that leaves it.
 interface RollingPromptProps {
   index: number;
   text: string;

@@ -21,6 +21,7 @@ import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { LatestAsk } from './lib/latestAsk';
 import { MessageToResend } from './lib/messageToResend';
+import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
 import { RunEvents } from './lib/runEvents';
@@ -112,21 +113,28 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // has answered it (see nextGoes), so the session stays marked failed until you've
 // picked it up again.
 //
-// onMessage(text) says what you said to the agent as you send it, but not a slash
-// command, so the sidebar can name the tab after it. onRename(title) says the name a
-// /rename gave the session, once claude reports it. onWorkingChange(working, at) says
-// when Claude starts working on a message you sent (true, when you sent it) and when
-// it's done, as onDone below has it (false, when its answer came), so the sidebar can
-// show it: an answer with a queued message to go next leaves Claude at work, and so, as
-// the user asked, do commands and subagents that work on in the background of an
-// answer, until they've ended and Claude has answered what came of them.
+// In a session that works on a task, the chat asks Claude to pick the task up while it's
+// at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
+// while there's none to send; see Sessions.taskPromptOf): once Claude isn't working and no
+// queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
+// it has gone.
+//
+// onMessage(text) says what you said to Claude as you send it, or as it goes again (see
+// sendAgain), but not a slash command, so the sidebar can name the session after it, and
+// put the task the session works on in progress. onRename(title) says the name a /rename
+// gave the session, once claude reports it. onWorkingChange(working, at) says when Claude
+// starts working on a message you sent (true, when you sent it) and when it's done, as
+// onDone below has it (false, when its answer came), so the sidebar can show it: an
+// answer with a queued message to go next leaves Claude at work, and so, as the user
+// asked, do commands and subagents that work on in the background of an answer, until
+// they've ended and Claude has answered what came of them.
 // onFailedChange(failed) says whether Claude's latest answer was an error, or a note
 // that none came, as the chat opens and whenever that changes; the next message you
 // send clears it. onDone(failed) says when Claude is done and waits for you: its answer
 // came, or what went wrong (failed), no queued message goes next, and nothing works on
 // in the background.
 //
-// The chat is the one of the tab numbered tabId. It starts from the conversation saved
+// The chat is the one of the tab with the ID tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills,
 // artifacts }; see Chat), when there is one, and the next message continues its claude
 // session. onConversationChange (conversation) hands over the conversation in that form
@@ -141,8 +149,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
 // installed, with the conversation, and Claude gets them as it's saved with them (see
-// SessionSkills in lib/session-skills/sessionSkills.main.ts). The usage-limit sign under
-// the text box opens Settings' Usage tab (onOpenUsage; see UsageLimitSign).
+// SessionSkills in lib/session-skills/sessionSkills.main.ts). The usage-limit indicator
+// under the text box opens Settings' Usage tab (onOpenUsage; see UsageLimitIndicator).
 //
 // What Claude made in the chat and reported, its artifacts, such as the commits it made
 // and the pull requests it opened (see ChatArtifacts in lib/chatArtifacts.ts), the chat
@@ -153,7 +161,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // page to show which renders as you type (see recordRender).
 //
 // A chat can start over while the app runs, as when the page reloads or a change to its
-// code is hot-loaded under npm run dev (see scripts/dev.ts): it then takes up its
+// code is hot-reloaded under npm run dev (see scripts/dev.ts): it then takes up its
 // conversation as it was last saved (see SessionStore.keptChat), and its queue and
 // what's in its text box as they were (see SessionStore.kept), and picks up what
 // Claude is doing from the main process (see the run events below), so nothing is
@@ -164,7 +172,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // A chat in a project on a host runs there (host): its claude runs on the host, in the
 // project's folder there (see TabClaude in lib/tab-claude/tabClaude.main.ts). While the
-// app can't reach the host (see HostStatuses), a strip across the top of the chat says
+// app can't reach the host (see HostStatuses), a banner across the top of the chat says
 // so, with Retry (HostOfflineBanner), and the text box keeps what you write but won't
 // send it, saying when you can. A rollback there leaves the files as they are, as the app
 // can't put back files on a host yet (see askRollback). When Claude isn't signed in there,
@@ -183,10 +191,10 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // ClaudeSession.forkedFolderNote in claudeSession.main.ts).
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
-// exchanges (see rollBack below): once you confirm (see RollbackDialog), the files Claude
-// changed since go back as they were, the chat drops the exchange and all after it, and
-// its next message goes on from claude's session as it was at the answer before it, in
-// a session of its own, as a fork's first message does (forkFrom).
+// turns (see rollBack below): once you confirm (see RollbackDialog), the files Claude
+// changed since are restored, the chat drops the turn and all after it, and its next
+// message goes on from claude's session as it was at the answer before it, in a session
+// of its own, as a fork's first message does (forkFrom).
 interface ClaudeInputProps {
   tabId: number;
   active?: boolean;
@@ -194,6 +202,8 @@ interface ClaudeInputProps {
   host?: Host;
   formerFolders?: string[];
   restored?: SavedChat;
+  taskPrompt?: string;
+  onTaskPromptSent?: () => void;
   onMessage?: (text: string) => void;
   onRename?: (title: string) => void;
   onWorkingChange?: (working: boolean, at: number) => void;
@@ -214,6 +224,8 @@ export function ClaudeInput({
   host,
   formerFolders,
   restored,
+  taskPrompt,
+  onTaskPromptSent,
   onMessage,
   onRename,
   onWorkingChange,
@@ -280,8 +292,8 @@ export function ClaudeInput({
   const [sidePanelTab, setSidePanelTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
-  // What you're saying into the text box instead of typing it, which the chat keeps for its
-  // Escape (see handleKeyDown).
+  // What you're dictating into the text box, which the chat keeps for its Escape (see
+  // handleKeyDown).
   const dictation = Dictation.useDictation();
   // The ID of the claude run working now (see ClaudeInput.main.ts), which messages can
   // be steered into (see QueuedMessages), or null.
@@ -350,6 +362,11 @@ export function ClaudeInput({
   // your next message, which goes first, so the session stays marked failed until you
   // pick it up again (see the queue below).
   const nextGoes = queue.length > 0 && queue[0].id !== editingId && !failed;
+  // Whether Claude is asked to pick up the session's task as soon as it isn't working, when
+  // no queued message goes first (see taskPrompt above): only while the app reaches the
+  // session's host, but even when Claude's latest answer was an error, as you've set the
+  // task to To do for Claude to go on with it.
+  const taskGoes = taskPrompt !== undefined && !hostUnavailable;
   const asking = permissions.length > 0;
   // What Claude waits on you for, apart: the questions it asks you, which the
   // conversation asks where Claude asked them (see QuestionStep), and the rest, to allow
@@ -365,9 +382,9 @@ export function ClaudeInput({
   const firstMessage = messages.find((message) => message.role === 'user')?.text.trim();
   const mapSession = { title: firstMessage || 'This session', working, context };
   // The commands the conversation has run in the background, for the pill after the
-  // agents pill and the popup of them it opens (see CommandsDialog), and the command whose
-  // card its line in the conversation has opened (see CommandCard), which stays while the
-  // card closes, so it fades out whole, and whether it's open.
+  // agents pill and the dialog it opens, which lists them (see CommandsDialog), and the
+  // command whose card its line in the conversation has opened (see CommandCard), which
+  // stays while the card closes, so it fades out whole, and whether it's open.
   const commands = useMemo(() => BackgroundCommands.ofChat(shown, working ? steps : null), [shown, steps, working]);
   const commandsSummary = useMemo(() => BackgroundCommands.summary(commands), [commands]);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -390,15 +407,15 @@ export function ClaudeInput({
 
   // Said before the window paints, so the sidebar learns that an answer was an error in
   // the same frame as it learns that the run ended, and never shows the tab for a frame
-  // with the green check of an answer that went well (see StatusMark).
+  // with the green check of an answer that went well (see StatusIndicator).
   useLayoutEffect(() => {
     onFailedChange?.(failed);
   }, [failed]);
 
   // Whether Claude waits on you, said once the chat has taken up its runs (caughtUp), as
   // only then does it know, so a chat that starts over leaves the tab as it was until
-  // then; and before the window paints, so the sidebar's mark changes in the same frame
-  // as the card that asks you comes or goes.
+  // then; and before the window paints, so the sidebar's indicator changes in the same
+  // frame as the card that asks you comes or goes.
   useLayoutEffect(() => {
     if (caughtUp) onAskingChange?.(asking);
   }, [asking, caughtUp]);
@@ -415,8 +432,9 @@ export function ClaudeInput({
   const atWork = caughtUp ? busy : opening?.atWork === true;
   // Tells the sidebar when the session starts working by itself, when it stops, and when
   // Claude is done: once its answer has come and nothing is at work, unless the next
-  // queued message goes now (see below), which keeps the session at work (see WorkReport).
-  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes, failed, messages }, onWorkingChange, onDone);
+  // queued message, or the one that asks Claude to pick up a task, goes now (see below),
+  // which keeps the session at work (see WorkReport).
+  const workReport = WorkReport.useWorkReport({ busy, working, nextGoes: nextGoes || taskGoes, failed, messages }, onWorkingChange, onDone);
 
   // Shows the prompt, with when it was sent and the files attached to it, and asks claude
   // (see ask) in the permission mode picked for it, with the model and effort level picked
@@ -427,13 +445,13 @@ export function ClaudeInput({
     const sentAt = Date.now();
     const id = crypto.randomUUID();
     setMessages((list) => [...list, { role: 'user', text, at: sentAt, files, runId: id }]);
-    if (!SlashCommand.matches(text)) onMessage?.(text);
     void ask(id, sentAt, text, permissionMode, files, pick);
   }
 
   // Sends a prompt in the conversation to the claude CLI (see ClaudeInput.main.ts), with
   // the files for Claude to read, in a new run with the ID id, from sentAt (a Date.now()
-  // time). What comes of it comes as run events (see below).
+  // time), and tells the sidebar (onMessage, onWorkingChange). What comes of it comes as
+  // run events (see below).
   async function ask(id: string, sentAt: number, text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     sentWith.current = { permissionMode, pick };
     runIdNow.current = id;
@@ -442,6 +460,7 @@ export function ClaudeInput({
     setPermissions([]);
     setStopping(false);
     setWorkingSince(sentAt);
+    if (!SlashCommand.matches(text)) onMessage?.(text);
     onWorkingChange?.(true, sentAt);
     const started = await BridgeRequest.result(() =>
       window.claude.ask({
@@ -562,7 +581,7 @@ export function ClaudeInput({
 
   // A subagent or command of an earlier answer that works on in the background, as claude
   // says of it now (call). While it works, it's kept apart (background), so the
-  // conversation, the map and the popup of commands show how it's doing without the
+  // conversation, the map and the commands dialog show how it's doing without the
   // conversation being saved each time; once it has ended, it goes into the answer that
   // took it, which keeps how it ended.
   function updateBackgroundCall(call: ToolStep) {
@@ -655,6 +674,15 @@ export function ClaudeInput({
     run(text, permissionMode, files, pick);
   }, [caughtUp, working, queue, editingId, failed]);
 
+  // When no queued message goes, Claude is asked to pick up the session's task, if it's at
+  // To do (see taskGoes), with the picks the text box has for the next message.
+  useEffect(() => {
+    if (!caughtUp || working || nextGoes || !taskGoes) return;
+    const { permissionMode, pick } = NextMessagePicks.of(sessionStore.kept(tabId, 'draft'));
+    onTaskPromptSent?.();
+    run(taskPrompt, permissionMode, [], pick);
+  }, [caughtUp, working, nextGoes, taskGoes]);
+
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
   // again as the answer that says you stopped it comes, for those you queued meanwhile,
   // which also comes when you deny what Claude asks for (see take). As the user asked,
@@ -687,8 +715,8 @@ export function ClaudeInput({
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
   // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
-  // that (repeat). While you speak into the text box, such an Escape throws away what you're
-  // saying instead, so it takes another to stop Claude.
+  // that (repeat). While you dictate into the text box, such an Escape cancels that
+  // instead, so it takes another to stop Claude.
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -785,20 +813,20 @@ export function ClaudeInput({
     });
   }
 
-  // Asks for a rollback to before the exchange that ends with the answer at index, as its
+  // Asks for a rollback to before the turn that ends with the answer at index, as its
   // Roll back button does (see Rollback.points): the confirmation opens, and asks the main
   // process what the rollback would do to the files, from claude's checkpoints in the
   // conversation's latest session. Not while Claude works, nor before the chat knows
   // whether it does (caughtUp). On a host, the files are left as they are, as the app
-  // can't put them back there yet, and the confirmation says so.
+  // can't restore them there yet, and the confirmation says so.
   async function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || !caughtUp) return;
     const asked = rollbackAsks.newAsk();
     setRollback({ index, busy: false });
     const session = claudeSession.latest();
-    let preview: RollbackPreview = { unavailable: 'the agent has no session to put them back from' };
-    if (host) preview = { unavailable: `they're on ${host.name}, where the app can't put files back yet` };
+    let preview: RollbackPreview = { unavailable: 'Claude has no session to restore them from' };
+    if (host) preview = { unavailable: `they're on ${host.name}, where the app can't restore files yet` };
     else if (session) {
       preview = await BridgeRequest.answer(
         () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),
@@ -816,18 +844,18 @@ export function ClaudeInput({
 
   // Rolls the conversation back as you confirmed (see askRollback), once the main process
   // has done its part (see 'claude:rollback' in ClaudeInput.main.ts): the files go back
-  // as they were, when the confirmation said they would; then the chat drops the exchange
-  // and all after it, and its next message goes on from claude's session as it was at the
-  // end of the answer before it (resumeAt), or starts a new conversation when there's
-  // none. The context reading goes with the answer it was taken after. When the main
-  // process couldn't, or Claude has started working since, nothing changes, and the
-  // confirmation says why.
+  // as they were, when the confirmation said they would; then the chat drops the turn and
+  // all after it, and its next message goes on from claude's session as it was at the end
+  // of the answer before it (resumeAt), or starts a new conversation when there's none.
+  // The context reading goes with the answer it was taken after. When the main process
+  // couldn't, or Claude has started working since, nothing changes, and the confirmation
+  // says why.
   async function rollBack() {
     const asked = rollback;
     if (!asked?.preview || asked.busy) return;
     const point = Rollback.points(messagesNow.current).get(asked.index);
     if (!point || working) {
-      const error = working ? 'The agent is working. Stop it before rolling back.' : "This can't be rolled back any more.";
+      const error = working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.";
       setRollback({ ...asked, error });
       return;
     }
@@ -854,7 +882,7 @@ export function ClaudeInput({
     <Activity mode={active ? 'visible' : 'hidden'}>
       {/* "user" turns the movement off when the system is set to reduce motion. */}
       <MotionConfig reducedMotion="user">
-        {/* Fills the panel beside the sidebar (see CentrePanel), under the strip that
+        {/* Fills the panel beside the sidebar (see CentrePanel), under the banner that
             says the host is offline, which runs across the whole panel, with the side
             panel at its right (ChatSidePanel). The conversation and the text box sit in a
             column that stays where it is in the window as the panels beside the chat
@@ -870,7 +898,7 @@ export function ClaudeInput({
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <div ref={ColumnArea.ref} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
-                  top right corner, and a strip that keeps your last message in view. */}
+                  top right corner, and a bar that keeps your last message in view. */}
               {started && (
                 <Profiler id={`conversation:${tabId}`} onRender={recordRender}>
                   <MessageList
@@ -909,7 +937,7 @@ export function ClaudeInput({
                       folder={cwd}
                       skills={skills}
                       placeholder={
-                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message the agent' : 'Explain how this project is structured'
+                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
                       }
                       unavailable={hostUnavailable}
                       working={working}
@@ -954,7 +982,7 @@ export function ClaudeInput({
           </div>
         </div>
         {/* Outside the chat's keys, so Escape in the map only closes it, and doesn't
-            stop Claude too. A hidden chat hides its map, its popup of commands and a
+            stop Claude too. A hidden chat hides its map, its commands dialog and a
             command's card, and a rollback's confirmation. */}
         <AgentMap
           open={mapOpen && active}

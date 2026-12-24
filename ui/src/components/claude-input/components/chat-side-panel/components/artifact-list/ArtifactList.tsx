@@ -21,7 +21,7 @@ function counted(count: number, noun: string) {
 // The side panel's Artifacts tab: what Claude made in the chat and reported, its
 // artifacts (artifacts, the first report first; see ChatArtifacts), by kind, as the user
 // picked from design reviews: the previews first, pages Claude made for you to look at,
-// the newest at the top, each on a card of its own with a small picture of its page (see
+// the newest at the top, each on a card of its own with a thumbnail of its page (see
 // PreviewCard); then the pull requests, the newest at the top, each on a card of its own
 // (see PullRequestCard); then the commits, the newest first, a line each, as git log lists
 // them (see CommitRow). Over them, the panel's title, Artifacts, with how many of each
@@ -41,7 +41,7 @@ function counted(count: number, noun: string) {
 // asked in the commit's repository: the folder Claude gave with it, when it gave one, else
 // the chat's (cwd), or where the app started, for a chat in no project. Whether it's
 // pushed, its line and its view share (see CommitPageFinder), so what git said as you
-// pointed at the line is there as the view opens. A chat on a host (host) is on a computer
+// pointed at the line is there as the view opens. A chat on a host (host) is on a machine
 // whose git and files the app can't reach yet.
 //
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey
@@ -120,7 +120,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-8 pb-16 text-center">
             <GitCommit size={20} aria-hidden="true" className="text-passive" />
             <p className="max-w-[300px] text-control text-muted-foreground">
-              The pages Claude makes for you to look at, the commits it makes and the pull requests it opens in this chat show here.
+              The pages Claude makes for you to look at, the commits it makes and the pull requests it opens in this session show here.
             </p>
           </div>
         ) : (

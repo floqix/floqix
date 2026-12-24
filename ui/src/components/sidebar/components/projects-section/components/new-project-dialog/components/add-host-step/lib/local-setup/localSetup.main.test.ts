@@ -53,7 +53,7 @@ test('says that the container on the local machine is reached as localhost, once
   assert.deepEqual(told.all, [{ step: 'docker' }, { step: 'start' }, { step: 'connected', reach: 'localhost' }]);
 });
 
-test('starts a container that is stopped, rather than make another', async (t) => {
+test('starts a container that is stopped, rather than create another', async (t) => {
   // Given
   const docker = new ScriptedDocker();
   docker.looks = ['stopped'];
@@ -66,7 +66,7 @@ test('starts a container that is stopped, rather than make another', async (t) =
   assert.deepEqual(docker.asked, ['find', 'start', 'connect']);
 });
 
-test('downloads and makes the container where there is none', async (t) => {
+test('downloads the image and creates the container where there is none', async (t) => {
   // Given
   const docker = new ScriptedDocker();
   docker.looks = ['missing'];
@@ -79,7 +79,7 @@ test('downloads and makes the container where there is none', async (t) => {
   assert.deepEqual(docker.asked, ['find', 'pull', 'create', 'connect']);
 });
 
-test('says how big the container it downloaded is, from when it starts', async (t) => {
+test('says how big the image it downloaded is, from when the container starts', async (t) => {
   // Given
   const docker = new ScriptedDocker();
   docker.looks = ['missing'];
@@ -133,7 +133,7 @@ test('says how much has come only once Docker has had a moment to say how big it
   ]);
 });
 
-test('says it is unpacking once every layer has come', async (t) => {
+test('says it is extracting the image once every layer has come', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
@@ -147,7 +147,7 @@ test('says it is unpacking once every layer has come', async (t) => {
   await clock.pass(1300);
 
   // Then
-  assert.deepEqual(told.last(), { step: 'unpack', size: 200 });
+  assert.deepEqual(told.last(), { step: 'extract', size: 200 });
 });
 
 test('starts the container from an image that is here already when the download fails', async (t) => {
@@ -164,28 +164,28 @@ test('starts the container from an image that is here already when the download 
   assert.deepEqual(told.last(), { step: 'connected', reach: 'localhost' });
 });
 
-test('says what kept the container from downloading when there is no image here to start', async (t) => {
+test('says what kept the image from downloading when there is none here to create the container from', async (t) => {
   // Given
   const docker = new ScriptedDocker();
   docker.looks = ['missing'];
   docker.pullEnds = Promise.resolve(new Error(OFFLINE));
-  docker.unmade = new Error('Unable to find image locally');
+  docker.createError = new Error('Unable to find image locally');
   const { setup, told } = setupWith(t, docker);
 
   // When
   await setup.run();
 
   // Then
-  const problem = { what: "The container didn't download.", fix: 'Check your internet connection, then try again.' };
+  const problem = { what: "The container's image didn't download.", fix: 'Check your internet connection, then try again.' };
   assert.deepEqual(told.last(), { step: 'failed', at: 'download', problem });
 });
 
-test("says what Docker said when it can't make the container", async (t) => {
+test("says what Docker said when it can't create the container", async (t) => {
   // Given
   const docker = new ScriptedDocker();
   docker.looks = ['missing'];
   docker.lines = WHOLE;
-  docker.unmade = new Error('docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system');
+  docker.createError = new Error('docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system');
   const { setup, told } = setupWith(t, docker);
 
   // When
@@ -201,7 +201,7 @@ test('tries again while the container that started is still coming up', async (t
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
   const coming = new Error("host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock");
-  docker.joins = [coming, coming, null];
+  docker.connectErrors = [coming, coming, null];
   const { setup, told } = setupWith(t, docker);
 
   // When
@@ -213,11 +213,11 @@ test('tries again while the container that started is still coming up', async (t
   assert.deepEqual(told.steps(), ['docker', 'start', 'connected']);
 });
 
-test('gives up on a container that is running but answers nothing for 30 seconds', async (t) => {
+test('times out on a container that is running but answers nothing for 30 seconds', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();
-  docker.joins = [new Error("The container didn't answer.")];
+  docker.connectErrors = [new Error("The container didn't answer.")];
   const { setup, told } = setupWith(t, docker);
 
   // When
@@ -233,7 +233,7 @@ test('gives up on a container that is running but answers nothing for 30 seconds
 test('says at once what to do about a container from an older version, which waiting would not change', async (t) => {
   // Given
   const docker = new ScriptedDocker();
-  docker.joins = [new Error('OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown')];
+  docker.connectErrors = [new Error('OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown')];
   const { setup, told } = setupWith(t, docker);
 
   // When
@@ -262,7 +262,7 @@ test('ends the download, and tells nothing more, once it is stopped', async (t) 
   assert.deepEqual({ asked: docker.asked, told: told.all }, { asked: ['find', 'pull', 'pull stopped'], told: [{ step: 'docker' }, { step: 'download', received: 0 }] });
 });
 
-test('makes no container once it is stopped while it downloads one', async (t) => {
+test('creates no container once it is stopped while it downloads the image', async (t) => {
   // Given
   const docker = new ScriptedDocker();
   docker.looks = ['missing'];

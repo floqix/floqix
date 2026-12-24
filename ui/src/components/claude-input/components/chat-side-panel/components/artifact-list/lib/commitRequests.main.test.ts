@@ -5,10 +5,10 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { CommitRequests } from './commitRequests.main.ts';
 
-// A whole path to a folder, as this system writes one.
+// An absolute path to a folder, as this system writes one.
 const FOLDER = path.resolve('webapp');
 
-test('a hash and whole paths are taken as they are', () => {
+test('a hash and absolute paths are taken as they are', () => {
   // Given
   const request = { sha: '3f2a9c1', folders: [FOLDER] };
 
@@ -41,7 +41,7 @@ test("a hash that isn't one, such as an option git would take, isn't taken", () 
   assert.equal(checked, undefined);
 });
 
-test("a folder that isn't a whole path isn't taken", () => {
+test("a folder that isn't an absolute path isn't taken", () => {
   // Given
   const request = { sha: '3f2a9c1', folders: ['webapp'] };
 

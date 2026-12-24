@@ -89,7 +89,7 @@ test('what the script told the app is there to ask for, and what it did not is n
   assert.deepEqual(told, ['x64', '', undefined]);
 });
 
-test('the last line of its errors is there once it has ended, though nothing ended it', () => {
+test('the last line of its stderr is there once it has exited, though no line break ended it', () => {
   // Given
   const output = new ScriptOutput();
   output.printError("Reading the package\nThe host doesn't have curl.");

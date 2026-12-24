@@ -33,7 +33,7 @@ const SYSTEM_PLACE = 'Comes with Floqix';
 const HIDDEN = app.commandLine.hasSwitch('hidden');
 const PICKED = app.commandLine.getSwitchValue('pick-folder');
 
-// --mock-claude has the app work with a stand-in for claude, which calls no model (see
+// --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
 // servers of its own (see MockMcpServers), so the MCP servers tab can be tried and checked
 // at no cost, and its servers removed and put back without touching Claude Code's
@@ -55,8 +55,8 @@ function listFile() {
   return path.join(app.getPath('userData'), 'skills.json');
 }
 
-// Whether something the page sent, or the list file holds, is a folder's full path.
-function isFullPath(value: unknown): value is string {
+// Whether something the page sent, or the list file holds, is a folder's absolute path.
+function isAbsolutePath(value: unknown): value is string {
   return typeof value === 'string' && path.isAbsolute(value);
 }
 
@@ -66,7 +66,7 @@ function savedFolders(): string[] {
   // The file holds what skills:save wrote, which is all that writes it; each entry is
   // still checked.
   const saved = JsonFile.read(listFile()) as { skills?: unknown } | undefined;
-  return Array.isArray(saved?.skills) ? saved.skills.filter(isFullPath) : [];
+  return Array.isArray(saved?.skills) ? saved.skills.filter(isAbsolutePath) : [];
 }
 
 Bridge.handle('skills:load', () => {
@@ -91,7 +91,7 @@ Bridge.handle('skills:load-system-skills', async () => {
 // does.
 Bridge.handle('skills:for-session', async (_event, folder) => {
   const personal = SkillFolders.personalSkillsFolder();
-  const sessionFolder = isFullPath(folder) ? folder : process.cwd();
+  const sessionFolder = isAbsolutePath(folder) ? folder : process.cwd();
   const skills = await Promise.all(savedFolders().map((each) => SkillFolders.readSkill(each, personal)));
   return skills
     .filter((skill) => !skill.missing)
@@ -105,7 +105,7 @@ Bridge.handle('skills:for-session', async (_event, folder) => {
 // JsonFile).
 Bridge.handle('skills:save', (_event, paths) => {
   if (!Array.isArray(paths)) return;
-  JsonFile.write(listFile(), { skills: paths.filter(isFullPath) });
+  JsonFile.write(listFile(), { skills: paths.filter(isAbsolutePath) });
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
@@ -119,7 +119,7 @@ Bridge.handle('skills:choose-folder', (event) => {
 });
 
 Bridge.handle('skills:search', (_event, folder) => {
-  if (!isFullPath(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
+  if (!isAbsolutePath(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
   return SkillFolders.searchForSkills(path.resolve(folder), SkillFolders.personalSkillsFolder());
 });
 
@@ -164,7 +164,7 @@ Bridge.handle('skills:put-back-mcp-server', (_event, name) => {
 // Shows the skill's SKILL.md picked out in its folder, which is the system's file
 // manager's way to show a file.
 Bridge.handle('skills:show-in-folder', (_event, folder) => {
-  if (!isFullPath(folder)) return;
+  if (!isAbsolutePath(folder)) return;
   const file = path.join(folder, 'SKILL.md');
   if (HIDDEN) console.log(`Hidden, so not showing ${file}`);
   else shell.showItemInFolder(file);

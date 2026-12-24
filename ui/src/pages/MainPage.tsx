@@ -16,8 +16,8 @@ import { PagePerformance } from '@/services/page-performance/pagePerformance';
 // version of the app is out (UpdateBanner) and the one that says when your plan's limit
 // is reached (UsageLimitBanner). The tabs, and what the panel shows, are kept by
 // Sessions, which says how they behave, and the page hands them to both, with each
-// chat's conversation as the app last closed with it (saved). The usage-limit sign and
-// banner open Settings' Usage tab. React's Profiler times the sidebar for the
+// chat's conversation as the app last closed with it (saved). The usage-limit indicator
+// and banner open Settings' Usage tab. React's Profiler times the sidebar for the
 // Performance page (see recordRender), as the panel times its chats and pages.
 interface MainPageProps {
   saved: SavedSessions | undefined;
@@ -30,7 +30,7 @@ export function MainPage({ saved }: MainPageProps) {
   return (
     // The page has the sidebar's grey, which shows around the panel. On Windows the
     // title bar runs across the top (WindowTitlebar), with the sidebar and the panel
-    // under it. A crash in the sidebar takes only its own place, at its starting width
+    // under it. A crash in the sidebar takes only its own place, at its default width
     // (see ErrorBoundary), as one in a chat or a page of the panel takes only its own.
     <div className="flex h-screen flex-col bg-sidebar">
       <WindowTitlebar />
@@ -46,7 +46,7 @@ export function MainPage({ saved }: MainPageProps) {
               onSelectTab={sessions.selectTab}
               onRenameTab={sessions.renameTab}
               onDeleteTab={sessions.deleteTab}
-              onTabSeenChange={sessions.setSeen}
+              onTabReadChange={sessions.setRead}
               onReorderTabs={sessions.reorderTabs}
               onAddProject={sessions.addProject}
               onToggleProject={sessions.toggleProject}
@@ -66,9 +66,13 @@ export function MainPage({ saved }: MainPageProps) {
           settingsTab={sessions.settingsTab}
           tasks={sessions.tasks}
           openTask={sessions.openTask}
+          taskDraft={sessions.taskDraft}
           projects={sessions.projects}
-          onNewTask={sessions.addTask}
-          onCreateTask={sessions.addTaskNamed}
+          onNewTask={() => sessions.openPage('new-task')}
+          onChangeTaskDraft={sessions.changeTaskDraft}
+          onDiscardTaskDraft={sessions.discardTaskDraft}
+          onCreateTask={sessions.createTask}
+          onCreateTaskNamed={sessions.createTaskNamed}
           onOpenTask={sessions.selectTask}
           onChangeTasks={sessions.changeTasks}
           onDeleteTasks={sessions.deleteTasks}
@@ -76,7 +80,9 @@ export function MainPage({ saved }: MainPageProps) {
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           hostOf={sessions.hostOf}
-          onTabMessage={sessions.nameAfterMessage}
+          taskPromptOf={sessions.taskPromptOf}
+          onTabTaskPromptSent={sessions.updatePickedUp}
+          onTabMessage={sessions.updateAfterMessage}
           onRenameTab={sessions.renameTab}
           onTabWorkingChange={sessions.updateWorking}
           onTabFailedChange={sessions.updateFailed}

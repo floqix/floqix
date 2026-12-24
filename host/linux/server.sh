@@ -1,6 +1,6 @@
 # Installs the host server in ~/.floqix/server, and in ~/.floqix/bin the command that runs it
 # and claude's browser, unless the same version of them (build) is there already. The app
-# sends the files on standard input, as JSON: each file's text, by its path.
+# sends the files on stdin, as JSON: each file's text, by its path.
 umask 077
 cd ~/.floqix
 

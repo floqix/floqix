@@ -65,7 +65,7 @@
 
         <div class="app-wrap">
           <figure class="app">
-            <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, one of them marked as waiting, and that session's chat, where in place of the message box it asks whether to make an edit to a file, with the diff, Deny and Allow once." fetchpriority="high">
+            <img src="images/app-asking.webp" width="1600" height="1013" alt="The Floqix window: four sessions in the sidebar, one of them marked as waiting, and that session's chat, where in place of the text box it asks whether to make an edit to a file, with the diff, Deny and Allow once." fetchpriority="high">
           </figure>
           <p class="label" aria-hidden="true"><i class="dot"></i>Asks before it acts<span>Waiting for you</span></p>
           <span class="crest" aria-hidden="true"><i></i><b></b></span>
@@ -88,11 +88,11 @@
           <canvas class="spine" aria-hidden="true"></canvas>
           <ol class="moments">
           <li class="moment">
-            <div class="text"><h3>Run sessions side by side</h3><p>Start as many chats as you like, each with its own Claude Code, on their own or under a project. The sidebar shows which are working, which have answered since you last looked, and which are waiting for you, and a system notification tells you when one needs you while the window is in the background.</p></div>
+            <div class="text"><h3>Run sessions side by side</h3><p>Start as many sessions as you like, each with its own Claude Code, on their own or under a project. The sidebar shows which are working, which have answered since you last looked, and which are waiting for you, and a system notification tells you when one needs you while the window is in the background.</p></div>
             <figure class="shot" style="--w:219px"><img src="images/sidebar.webp" width="476" height="500" loading="lazy" alt="The sidebar: one session on its own, and three under a project, one of them still working."></figure>
           </li>
           <li class="moment">
-            <div class="text"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen, then fold under one line, such as "Worked for 12m", once Claude answers. Messages you send while it works wait their turn, or you can steer one into the turn it's on. Escape stops Claude.</p></div>
+            <div class="text"><h3>Watch every step</h3><p>Commands, file reads, edits and Claude's thinking show as they happen, then fold under one line, such as "Worked for 12m", once Claude answers. Messages you send while it works are queued, or you can steer one into the turn it's on. Escape stops Claude.</p></div>
             <figure class="shot" style="--w:718px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/steps-narrow.webp" width="720" height="448"><img src="images/steps.webp" width="1560" height="448" loading="lazy" alt="A session's steps as Claude works: a command with its exit code, Claude's thinking, and the file it's editing."></picture></figure>
           </li>
           <li class="moment ask">
@@ -104,8 +104,8 @@
             <figure class="shot" style="--w:713px;--wn:331px"><picture><source media="(max-width: 900px)" srcset="images/edit-narrow.webp" width="720" height="572"><img src="images/edit.webp" width="1550" height="572" loading="lazy" alt="An edit Claude made to a file, with the lines it added and removed."></picture></figure>
           </li>
           <li class="moment">
-            <div class="text"><h3>Fork or roll back</h3><p>Fork any reply into a new session in a git worktree of its own, so the two never change each other's files. Or roll back to before a message: Claude forgets that exchange and everything after it, and the files it changed go back, from Claude Code's own checkpoints. Changes made by commands it ran stay as they are.</p></div>
-            <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="The Roll back to this point? popup, listing the files that will go back to how they were."></figure>
+            <div class="text"><h3>Fork or roll back</h3><p>Fork any reply into a new session in a Git worktree of its own, so the two never change each other's files. Or roll back to before a turn: Claude forgets that turn and everything after it, and the files it changed go back, from Claude Code's own checkpoints. Changes made by commands it ran stay as they are.</p></div>
+            <figure class="shot modal" style="--w:385px"><img src="images/rollback.webp" width="838" height="555" loading="lazy" alt="The Roll back to this point? dialog, listing the files that will go back to how they were."></figure>
           </li>
           <li class="moment">
             <div class="text"><h3>See every subagent</h3><p>When Claude starts subagents, the agent map shows them all, and the ones they start in turn: what state each is in, how long it has worked and how many tokens it has used. Open one for its prompt, its tool calls and its transcript, or stop it while it works.</p></div>
@@ -122,16 +122,16 @@
         <dl>
           <div><dt>Files in messages</dt><dd>Paste or drop files into a message. Claude sees images inside it, and gets other files to read.</dd></div>
           <div><dt>Context, model and effort</dt><dd>Under the text box: how full the context window is, the model and its effort level, and a warning as your account nears its usage limit.</dd></div>
-          <div><dt>Skills</dt><dd>A page of the skills on your computer, each a folder with a SKILL.md: what it's for, where Claude uses it, and its instructions.</dd></div>
-          <div><dt>Readable replies</dt><dd>Replies render as Markdown with highlighted code, and the files and folders they name open in your system's apps.</dd></div>
-          <div><dt>Performance</dt><dd>A page that measures what makes the app slow: how long keys take to show, slow frames, renders, the main process and CPU.</dd></div>
+          <div><dt>Skills</dt><dd>A page of the skills on your local machine, each a folder with a SKILL.md: its description, where Claude uses it, and its instructions.</dd></div>
+          <div><dt>Readable replies</dt><dd>Replies render as Markdown with syntax highlighting, and the files and folders they name open in your system's apps.</dd></div>
+          <div><dt>Performance</dt><dd>A page that measures what makes the app slow: how long keys take to show, long animation frames, renders, the main process and CPU.</dd></div>
         </dl>
       </div>
     </section>
 
     <section class="facts" aria-label="How Floqix runs">
       <div><h2>Your Claude Code</h2><p>Floqix runs the <code>claude</code> you already have, with your own sign-in and settings.</p></div>
-      <div><h2>One process per chat</h2><p>Each chat keeps its Claude Code running between messages, so what you allowed, the tools it loaded and the commands it left running are all still there.</p></div>
+      <div><h2>One process per session</h2><p>Each session keeps its Claude Code running between messages, so what you allowed, the tools it loaded and the commands it left running are all still there.</p></div>
       <div><h2>Open source</h2><p>Apache-2.0, on GitHub. No account and no telemetry.</p></div>
     </section>
 
@@ -142,7 +142,7 @@
             <h2 id="download-title">Download Floqix</h2>
             <p class="release-metadata"><span data-version>Latest release</span><span data-release-date></span><a href="https://github.com/floqix/floqix/releases/latest" data-release-notes>Release notes</a><span>Early development</span></p>
           </div>
-          <p>Install Claude Code and sign in to it first. Forking a chat into its own worktree also needs Git. Floqix is in early development. If something doesn't work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a> on GitHub.</p>
+          <p>Install Claude Code and sign in to it first. Forking a session into its own worktree also needs Git. Floqix is in early development. If something doesn't work as it should, please <a href="https://github.com/floqix/floqix/issues/new?template=problem.yml">open an issue</a> on GitHub.</p>
         </div>
         <div class="oses">
           <div class="os" id="os-win">
@@ -187,9 +187,9 @@
           <dd>No. It's an independent open-source project. Claude Code, which it runs, is made by Anthropic.</dd>
           <dt>Which Claude Code does it run?</dt>
           <dd>Yours: the <code>claude</code> that Claude Code's installer puts in <code>~/.local/bin</code>, or the one on your <code>PATH</code>.</dd>
-          <dt>Can it run sessions on another computer?</dt>
-          <dd>Yes, in a container on that computer, where they go on while yours sleeps or goes offline. It's still in development, so you turn it on first, in Settings. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet.</dd>
-          <dt>Which systems does it run on?</dt>
+          <dt>Can it run sessions on a remote host?</dt>
+          <dd>Yes, in a container on that host, where they go on while your local machine sleeps or goes offline. It's still in development, so you turn it on first, in Settings. Tabs beside each chat for terminals and files, and a board of sessions by status, aren't built yet.</dd>
+          <dt>Which operating systems does it run on?</dt>
           <dd>Windows, macOS and Linux. It's built on Windows, and its end-to-end tests run on all three.</dd>
         </dl>
       </div>

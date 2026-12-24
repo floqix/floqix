@@ -2,7 +2,7 @@
 // in, which start and end anywhere, for the server to take the app's requests by, a line
 // each (see protocol.ts). The line still coming is kept in pieces until its line break
 // comes, so a long one, such as a message with images, isn't copied again with each
-// chunk, and it keeps how long that line is so far, so the server can turn down one that's
+// chunk, and it keeps how long that line is so far, so the server can reject one that's
 // too long before all of it has come.
 export class IncomingLines {
   // The line still coming, in pieces, and how long it is so far, in characters.

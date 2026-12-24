@@ -4,15 +4,15 @@
 // SavedSessions is the type of what it keeps (see src/lib/bridge.ts).
 import fs from 'node:fs';
 import path from 'node:path';
-import { app } from 'electron';
-import type { Chat, SavedChat, SavedSessions } from './bridge.ts';
+import { app, BrowserWindow } from 'electron';
+import type { Chat, SavedChat, SavedSessions, SavedTabs, Task } from './bridge.ts';
 import { Bridge } from './bridge/bridge.main.ts';
 import { JsonFile } from './jsonFile.main.ts';
 
 export class SessionStore {
   // What else in the main process needs to know once a tab's conversation is saved or
   // deleted, such as the claude runs, which keep each answer until it's saved (see
-  // ClaudeInput.main.ts): each listener is called with the tab's number, and for a save
+  // ClaudeInput.main.ts): each listener is called with the tab's ID, and for a save
   // with the conversation as saved.
   private static readonly savedListeners: ((id: number, chat: Chat) => void)[] = [];
   private static readonly deletedListeners: ((id: number) => void)[] = [];
@@ -23,10 +23,9 @@ export class SessionStore {
   // Answers the page from the moment main.ts imports this file.
   static {
     // The sessions as they were last saved: { tabs, selectedId, nextId, chats }, chats
-    // being each tab's conversation by its number; undefined when none are saved yet.
-    // They're as the page saved them, which is all that writes these files.
+    // being each tab's conversation by its ID; undefined when none are saved yet.
     Bridge.handle('sessions:load', () => {
-      const saved = JsonFile.read(SessionStore.tabsFile()) as Omit<SavedSessions, 'chats'> | undefined;
+      const saved = SessionStore.savedTabs();
       for (const listener of SessionStore.tabsListeners) listener(saved);
       if (!Array.isArray(saved?.tabs)) return undefined;
       const chats: SavedSessions['chats'] = {};
@@ -51,18 +50,36 @@ export class SessionStore {
     });
   }
 
-  // A tab's number, as the page gives it, which also names its conversation's file.
+  // A tab's ID, as the page gives it, which also names its conversation's file.
   static isTabId(id: unknown): id is number {
     return typeof id === 'number' && Number.isSafeInteger(id) && id > 0;
   }
 
-  // Calls listener with the tab's number and its conversation each time a tab's
+  // The tabs, the projects, the hosts and the tasks as they're saved, or undefined when none
+  // are yet. The page writes all of it (see SessionStore.saveTabs in sessionStore.ts), but
+  // for the status of a task that Claude has just set (see setTaskStatus).
+  static savedTabs() {
+    return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
+  }
+
+  // Sets the status of the task whose ID is taskId, as Claude does for the task its session
+  // works on (see SetTaskStatusTool in app-mcp-server/): in the saved tasks, so a page
+  // that's reloading meanwhile opens with it, and in the page, which shows it, and saves it
+  // with the rest from then on.
+  static setTaskStatus(taskId: number, status: Task['status']) {
+    const saved = SessionStore.savedTabs();
+    if (!saved?.tasks) return;
+    JsonFile.write(SessionStore.tabsFile(), { ...saved, tasks: saved.tasks.map((task) => (task.id === taskId ? { ...task, status } : task)) });
+    for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'sessions:task-status', taskId, status);
+  }
+
+  // Calls listener with the tab's ID and its conversation each time a tab's
   // conversation is saved (see savedListeners).
   static onChatSaved(listener: (id: number, chat: Chat) => void) {
     SessionStore.savedListeners.push(listener);
   }
 
-  // Calls listener with the tab's number each time a tab's conversation is deleted.
+  // Calls listener with the tab's ID each time a tab's conversation is deleted.
   static onChatDeleted(listener: (id: number) => void) {
     SessionStore.deletedListeners.push(listener);
   }
@@ -88,8 +105,8 @@ export class SessionStore {
     return path.join(SessionStore.folder(), 'tabs.json');
   }
 
-  // The file with the conversation of the tab numbered id, named for its number, such as
-  // 3.json.
+  // The file with the conversation of the tab with the ID id, which it's named for, such
+  // as 3.json.
   private static chatFile(id: number) {
     return path.join(SessionStore.folder(), `${id}.json`);
   }

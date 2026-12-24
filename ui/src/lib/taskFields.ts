@@ -1,0 +1,54 @@
+import type { Project, Task } from './bridge.ts';
+
+// How a task's fields read, on the Tasks page and to Claude: its ID, its status and its
+// priority, each listed in the order its menu has them, the name of its project, and the
+// day it was created. Node runs it too, for the main process and the tests, and finds our
+// files by their paths, with .ts.
+export class TaskFields {
+  static readonly STATUSES: { value: Task['status']; label: string }[] = [
+    { value: 'none', label: 'No status' },
+    { value: 'todo', label: 'To do' },
+    { value: 'doing', label: 'In progress' },
+    { value: 'blocked', label: 'Blocked' },
+    { value: 'input', label: 'User input' },
+    { value: 'review', label: 'Review' },
+    { value: 'done', label: 'Done' },
+  ];
+
+  static readonly PRIORITIES: { value: Task['priority']; label: string }[] = [
+    { value: 'urgent', label: 'Urgent' },
+    { value: 'high', label: 'High' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'low', label: 'Low' },
+    { value: 'none', label: 'No priority' },
+  ];
+
+  // A day as a row says it, in the system's way of writing it: "Dec 18" this year, and
+  // "Dec 18, 2025" before.
+  private static readonly DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+  private static readonly DAY_AND_YEAR = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+
+  // The ID the app shows for a task, such as T-12, as Linear does for an issue.
+  static displayId(task: Task) {
+    return `T-${task.id}`;
+  }
+
+  static statusLabel(status: Task['status']) {
+    return TaskFields.STATUSES.find((each) => each.value === status)?.label ?? '';
+  }
+
+  static priorityLabel(priority: Task['priority']) {
+    return TaskFields.PRIORITIES.find((each) => each.value === priority)?.label ?? '';
+  }
+
+  // The name of the project whose ID is projectId, among projects, or "No project" for none.
+  static projectName(projectId: number | null, projects: Project[]) {
+    return projects.find((project) => project.id === projectId)?.name ?? 'No project';
+  }
+
+  // The day a task was created, such as "Dec 18".
+  static createdLabel(task: Task) {
+    const created = new Date(task.createdAt);
+    return created.getFullYear() === new Date().getFullYear() ? TaskFields.DAY.format(created) : TaskFields.DAY_AND_YEAR.format(created);
+  }
+}

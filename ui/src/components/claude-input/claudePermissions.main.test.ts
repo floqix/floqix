@@ -207,7 +207,7 @@ test('Write asks to write the file, with its content as added lines', () => {
   assert.deepEqual(request, expected);
 });
 
-test('a change too long to keep is cut short, and says so', () => {
+test('a change too long to keep is truncated, and says so', () => {
   // Given
   const content = 'x'.repeat(ClaudeSteps.MAX_PATCH * 2);
   const ask: ToolPermissionAsk = { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: 'C:\\project\\big.txt', content } };

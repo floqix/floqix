@@ -10,7 +10,7 @@ import { test, type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { FileLinks } from './fileLinks.main.ts';
 
-// A folder standing in for a project's, removed once the test is over, holding
+// A mock of a project's folder, removed once the test is over, holding
 // sub/notes.txt and "Open Source/shot 1.png". Its path is as fs.realpath gives it, as
 // FileLinks.linkedFile gives a file's.
 async function project(t: TestContext) {
@@ -62,7 +62,7 @@ test('a link names a file or folder from the folder Claude works in', async (t) 
   assert.deepEqual(named, expected);
 });
 
-test('a link names a file by its full path, a file: URL or a path from the home folder', async (t) => {
+test('a link names a file by its absolute path, a file: URL or a path from the home folder', async (t) => {
   // Given
   const folder = await project(t);
   const elsewhere = os.tmpdir();
@@ -148,7 +148,7 @@ test("a link through a symbolic link names the file it leads to", async (t) => {
   assert.deepEqual(named, { path: path.join(folder, 'sub', 'notes.txt'), isFolder: false });
 });
 
-test('a link never names a path on another computer', () => {
+test('a link never names a path on a network share', () => {
   // Given
   const folder = os.tmpdir();
   const links = ['file://server/share/notes.txt', '%5C%5Cserver%5Cshare%5Cnotes.txt', '%2F%2Fserver/share/notes.txt', './file:////server/share/notes.txt'];

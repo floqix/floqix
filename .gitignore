@@ -18,8 +18,8 @@ e2e/results/
 e2e/coverage/
 
 # Impeccable, the design skill the website is made with: its screenshots,
-# caches and session state stay on each computer. Its shared files
-# (config.json, design.json, surfaces/ and critique/ignore.md) are committed.
+# caches and session state stay on each machine. Its shared files (config.json,
+# design.json, surfaces/ and critique/ignore.md) are committed.
 **/.impeccable/config.local.json
 **/.impeccable/hook.cache.json
 **/.impeccable/hook.pending.json

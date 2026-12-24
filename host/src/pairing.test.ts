@@ -135,10 +135,10 @@ test('refuses a nonce that isn’t 16 bytes in hex, and keeps the code', () => {
   const nonces = ['', 'xyz', NONCE.slice(2), `${NONCE}\nmore`];
 
   // When
-  const turnedDown = nonces.filter((nonce) => Testing.failsWith(() => pairing.prove(KEY, nonce), Refusal));
+  const rejected = nonces.filter((nonce) => Testing.failsWith(() => pairing.prove(KEY, nonce), Refusal));
 
   // Then
-  assert.deepEqual({ turnedDown, proof: pairing.prove(KEY, NONCE) }, { turnedDown: nonces, proof: Pairing.proofOf(CODE, NONCE, HOST_KEY) });
+  assert.deepEqual({ rejected, proof: pairing.prove(KEY, NONCE) }, { rejected: nonces, proof: Pairing.proofOf(CODE, NONCE, HOST_KEY) });
 });
 
 test('keeps the codes where only the container’s own user can read them', (t: TestContext) => {

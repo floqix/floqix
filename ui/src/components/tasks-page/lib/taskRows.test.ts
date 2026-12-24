@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import type { Project, Task } from '../../../lib/bridge.ts';
 import { TaskRows, type TaskGroup } from './taskRows.ts';
 
-// A task numbered id, named name, with what's given; to do, with no project, description
-// or priority otherwise.
+// A task with the ID id, named name, with what's given; to do, with no project,
+// description or priority otherwise.
 function task(id: number, name: string, fields: Partial<Omit<Task, 'id' | 'name'>> = {}): Task {
   return { id, name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: id * 1000, ...fields };
 }
@@ -19,7 +19,7 @@ const PROJECTS = [project(1, 'Website'), project(2, 'Garden')];
 
 const ids = (tasks: Task[]) => tasks.map((each) => each.id);
 
-// Each group as its key and the numbers of the tasks in it.
+// Each group as its key and the IDs of the tasks in it.
 const groupIds = (groups: TaskGroup[]) => groups.map((group) => [group.key, ids(group.tasks)]);
 
 test('the search finds the words in a name or a description, in any case', () => {
@@ -77,15 +77,23 @@ test('sorting by project goes by the names of the projects, with the tasks in no
   assert.deepEqual(ids(sorted), [3, 2, 1, 4]);
 });
 
-test('sorting by status goes from to do to done', () => {
+test('sorting by status goes from no status, through to do, in progress, blocked, user input and review, to done', () => {
   // Given
-  const tasks = [task(1, 'A', { status: 'done' }), task(2, 'B', { status: 'todo' }), task(3, 'C', { status: 'doing' })];
+  const tasks = [
+    task(1, 'A', { status: 'done' }),
+    task(2, 'B', { status: 'input' }),
+    task(3, 'C', { status: 'todo' }),
+    task(4, 'D', { status: 'review' }),
+    task(5, 'E', { status: 'none' }),
+    task(6, 'F', { status: 'blocked' }),
+    task(7, 'G', { status: 'doing' }),
+  ];
 
   // When
   const sorted = TaskRows.sorted(tasks, { column: 'status', ascending: true }, PROJECTS);
 
   // Then
-  assert.deepEqual(ids(sorted), [2, 3, 1]);
+  assert.deepEqual(ids(sorted), [5, 3, 7, 6, 2, 4, 1]);
 });
 
 test('grouping by status puts the tasks under each status in turn, leaving out a status with none', () => {

@@ -3,7 +3,7 @@
 // on the user; or stopped on a problem.
 export type SetupStepState = 'pending' | 'running' | 'done' | 'found' | 'needs' | 'failed';
 
-// How a step's line looks by where it has got to, beside its mark (StepStatusIcon), in
+// How a step's line looks by where it has got to, beside its icon (StepStatusIcon), in
 // every setup New project shows: grey before it starts, medium-weight while it runs, and
 // medium-weight in the amber or red of what it asks of you. Kept whole for Tailwind to
 // find.

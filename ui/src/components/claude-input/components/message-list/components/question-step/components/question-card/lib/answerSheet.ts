@@ -1,9 +1,9 @@
 import { useRef, useSyncExternalStore } from 'react';
 import type { AskedQuestion } from '../../../../../../../../../lib/bridge.ts';
 
-// Where the answers have got to, each list by the question's place: the labels picked for
+// Where the answers have got to, each list by the question's index: the labels picked for
 // each (picks), whether Other is picked for each (otherPicked) and what's typed there
-// (otherText); and the question shown, by its place (shown).
+// (otherText); and the question shown, by its index (shown).
 type SheetState = {
   picks: string[][];
   otherPicked: boolean[];
@@ -48,14 +48,14 @@ export class AnswerSheet {
   // Where the answers are, which changes only when they do.
   readonly state = () => this.now;
 
-  // Whether the option labelled label is picked for the question numbered question.
+  // Whether the option labelled label is picked for the question at index question.
   isPicked(question: number, label: string) {
     return this.now.picks[question]?.includes(label) ?? false;
   }
 
-  // Picks the option labelled label for the question numbered question: in place of what
+  // Picks the option labelled label for the question at index question: in place of what
   // was picked, Other too, or, where you may pick more than one, beside it, where picking
-  // it again unpicks it.
+  // it again deselects it.
   pick(question: number, label: string) {
     if (!this.isMultiSelect(question)) {
       this.change({
@@ -69,13 +69,13 @@ export class AnswerSheet {
     this.change({ picks: AnswerSheet.replaced(this.now.picks, question, next) });
   }
 
-  // Whether Other is picked for the question numbered question.
+  // Whether Other is picked for the question at index question.
   isOtherPicked(question: number) {
     return this.now.otherPicked[question] ?? false;
   }
 
-  // Picks Other for the question numbered question, in place of what was picked, or,
-  // where you may pick more than one, beside it, where picking it again unpicks it.
+  // Picks Other for the question at index question, in place of what was picked, or,
+  // where you may pick more than one, beside it, where picking it again deselects it.
   pickOther(question: number) {
     if (!this.isMultiSelect(question)) {
       this.change({
@@ -87,28 +87,28 @@ export class AnswerSheet {
     this.change({ otherPicked: AnswerSheet.replaced(this.now.otherPicked, question, !this.isOtherPicked(question)) });
   }
 
-  // What's typed as Other for the question numbered question.
+  // What's typed as Other for the question at index question.
   otherText(question: number) {
     return this.now.otherText[question] ?? '';
   }
 
-  // Keeps text as what's typed as Other for the question numbered question.
+  // Keeps text as what's typed as Other for the question at index question.
   writeOther(question: number, text: string) {
     this.change({ otherText: AnswerSheet.replaced(this.now.otherText, question, text) });
   }
 
-  // Whether the question numbered question has an answer: an option picked, or Other
+  // Whether the question at index question has an answer: an option picked, or Other
   // with something typed.
   isAnswered(question: number) {
     return this.partsOf(question).length > 0;
   }
 
-  // The question shown, by its place.
+  // The question shown, by its index.
   shown() {
     return this.now.shown;
   }
 
-  // Shows the question numbered question.
+  // Shows the question at index question.
   show(question: number) {
     this.change({ shown: question });
   }
@@ -140,7 +140,7 @@ export class AnswerSheet {
     return this.questions[question]?.multiSelect ?? false;
   }
 
-  // The answer to the question numbered question: the labels of the options picked, then
+  // The answer to the question at index question: the labels of the options picked, then
   // what's typed as Other, when it's picked and not blank.
   private partsOf(question: number) {
     const parts = [...(this.now.picks[question] ?? [])];

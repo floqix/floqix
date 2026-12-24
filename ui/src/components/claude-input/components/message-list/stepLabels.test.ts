@@ -34,7 +34,7 @@ test('the folder matches whichever slashes either path is written with', () => {
   assert.deepEqual(named, ['src/a.ts', 'src\\a.ts']);
 });
 
-test('a file anywhere else keeps its whole path', () => {
+test('a file anywhere else keeps its absolute path', () => {
   // Given
   const files: [string, string][] = [
     ['/home/me/notes.md', '/home/me/app'],

@@ -41,8 +41,9 @@ export class SessionToResume {
     return { sessionId: this.sessionId, forkFrom: this.forkFrom ?? undefined };
   }
 
-  // claude's ID for the session the conversation is in, whose checkpoints a rollback puts
-  // the files back from: its own, or while it has none, the one it starts from; or null.
+  // claude's ID for the session the conversation is in, whose checkpoints a rollback
+  // restores the files from: its own, or while it has none, the one it starts from; or
+  // null.
   latest() {
     return this.sessionId ?? this.forkFrom?.sessionId ?? null;
   }
@@ -59,8 +60,8 @@ export class SessionToResume {
 
   // The conversation has been rolled back (see rollBack in ClaudeInput.tsx): its next
   // message goes on from claude's session as it was at resumeAt, the end of the answer
-  // before the exchange rolled back, in a session of its own, or starts a new
-  // conversation when there's none (null).
+  // before the turn rolled back, in a session of its own, or starts a new conversation
+  // when there's none (null).
   rolledBack(resumeAt: ForkPoint | null) {
     this.sessionId = null;
     this.forkFrom = resumeAt;

@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a claude started for one control request, or a few, which it answers without
 // calling the model, such as for the model and effort level it works with and the models
-// it offers (see ModelSettings in modelSettings.main.ts) or to put files back as they were
-// (see RewindFiles in rewindFiles.main.ts). It's let end, as closing its stdin does, once
-// it has answered them all, and ended once it has had its time.
+// it offers (see ModelSettings in modelSettings.main.ts) or to restore files to how they
+// were (see RewindFiles in rewindFiles.main.ts). It's let end, as closing its stdin does,
+// once it has answered them all, and ended once it has had its time.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
@@ -48,7 +48,7 @@ export class OneOffClaude {
   private stderr = '';
   // Why claude said a turn failed, if it did.
   private failure: string | undefined;
-  // Gives up on claude once it has had its time.
+  // Ends claude when it times out.
   private readonly timer: NodeJS.Timeout;
 
   private constructor(args: string[], cwd: string | undefined, requests: OneOffRequest[], ms: number) {
@@ -64,7 +64,7 @@ export class OneOffClaude {
 
   // Starts claude with args, in the folder cwd, or where the app was started when it's
   // undefined, asks it request, a control request with the ID id, and resolves with what
-  // came of it (see OneOffAnswer), giving up after ms milliseconds.
+  // came of it (see OneOffAnswer), timing out after ms milliseconds.
   static async ask({ args, cwd, id, request, ms }: { args: string[]; cwd: string | undefined; id: string; request: Record<string, unknown>; ms: number }): Promise<OneOffAnswer> {
     const answers = await OneOffClaude.askEach({ args, cwd, requests: [{ id, request }], ms });
     return answers.kind === 'answered' ? { kind: 'answered', response: answers.responses[0] } : answers;
@@ -72,8 +72,8 @@ export class OneOffClaude {
 
   // Starts claude with args, in the folder cwd, or where the app was started when it's
   // undefined, asks it each of requests, one after another, and resolves with what came of
-  // them (see OneOffAnswers), giving up after ms milliseconds, so one claude answers what
-  // would otherwise take one each.
+  // them (see OneOffAnswers), timing out after ms milliseconds, so one claude answers
+  // what would otherwise take one each.
   static askEach({ args, cwd, requests, ms }: { args: string[]; cwd: string | undefined; requests: OneOffRequest[]; ms: number }) {
     return new OneOffClaude(args, cwd, requests, ms).outcome.promise;
   }

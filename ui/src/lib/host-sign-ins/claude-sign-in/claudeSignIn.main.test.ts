@@ -1,6 +1,6 @@
 // ClaudeSignIn, on a mock host whose claude signs in as the real one does (see
-// MockHostServer), with the test as the browser: it goes where claude's page would send it
-// once you've signed in there.
+// MockHostServer), with the test as the browser: it goes to the OAuth callback that
+// claude's page would redirect it to once you've signed in there.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
@@ -63,14 +63,14 @@ function reaches(signIn: ClaudeSignIn, step: SignInState['step']) {
   return Testing.waitFor(() => signIn.state().step === step);
 }
 
-// Goes where claude's page (page) sends the browser once you've signed in there, with state
-// in place of the page's own, if given, and gives the answer, without going on to where it
-// sends the browser next.
-function comeBack(page: string, state?: string) {
+// Goes to the OAuth callback of claude's page (page), as the page redirects the browser
+// once you've signed in there, with state in place of the page's own, if given, and gives
+// the response, without going on to where that redirects it.
+function goToCallback(page: string, state?: string) {
   const { searchParams } = new URL(page);
-  const back = new URL(searchParams.get('redirect_uri') ?? '');
-  back.search = new URLSearchParams({ code: 'one-time', state: state ?? searchParams.get('state') ?? '' }).toString();
-  return fetch(back, { redirect: 'manual' });
+  const callback = new URL(searchParams.get('redirect_uri') ?? '');
+  callback.search = new URLSearchParams({ code: 'one-time', state: state ?? searchParams.get('state') ?? '' }).toString();
+  return fetch(callback, { redirect: 'manual' });
 }
 
 test("asks claude on the host whether it's signed in", async (t) => {
@@ -101,9 +101,9 @@ test('says which account Claude is signed in with on the host', async (t) => {
 
 test("tries at once to reach a host the app can't reach, to ask whether Claude is signed in there", async (t) => {
   // Given
-  let tries = 0;
+  let attempts = 0;
   const open = () => {
-    tries++;
+    attempts++;
     return Promise.reject(new Error('Nothing answered.'));
   };
   const connection = new HostConnection(HOST, open, NAMES);
@@ -116,7 +116,7 @@ test("tries at once to reach a host the app can't reach, to ask whether Claude i
   signIn.check();
 
   // Then
-  assert.equal(tries, 2);
+  assert.equal(attempts, 2);
 });
 
 test('signs Claude in on the host once the browser comes back from its page', async (t) => {
@@ -126,7 +126,7 @@ test('signs Claude in on the host once the browser comes back from its page', as
   await reaches(signIn, 'browser');
 
   // When
-  await comeBack(opened[0]);
+  await goToCallback(opened[0]);
   await reaches(signIn, 'signed-in');
 
   // Then
@@ -154,27 +154,27 @@ test("the browser goes on to Anthropic's page that says you've signed in", async
   await reaches(signIn, 'browser');
 
   // When
-  const answer = await comeBack(opened[0]);
+  const answer = await goToCallback(opened[0]);
 
   // Then
   assert.equal(answer.headers.get('location'), 'https://platform.claude.com/oauth/code/success?app=claude-code');
 });
 
-test("a browser that doesn't come from claude's page signs no one in", async (t) => {
+test("a callback that doesn't come from claude's page signs no one in", async (t) => {
   // Given
   const { host, opened, signIn } = await signInOn(t);
   signIn.signIn('browser');
   await reaches(signIn, 'browser');
 
   // When
-  const answer = await comeBack(opened[0], 'made-up');
+  const answer = await goToCallback(opened[0], 'made-up');
 
   // Then
   const came = { status: answer.status, signedIn: host.account.isSignedIn(), state: signIn.state() };
   assert.deepEqual(came, { status: 404, signedIn: false, state: { step: 'browser' } });
 });
 
-test("answers a request for an address it can't read as any other that isn't from claude's page", async (t) => {
+test("answers a request for a URL it can't parse as any other that isn't from claude's page", async (t) => {
   // Given
   const port = await freePort(t);
   const { signIn } = await signInOn(t, { port });
@@ -196,7 +196,7 @@ test("the browser is told to try again while the app can't reach the host", asyn
   servers[0].kill();
 
   // When
-  const answer = await comeBack(opened[0]);
+  const answer = await goToCallback(opened[0]);
 
   // Then
   const came = { status: answer.status, says: await answer.text(), state: signIn.state() };
@@ -248,7 +248,7 @@ test("says why once claude turns a code away, which ends its sign-in", async (t)
   assert.deepEqual(signIn.state(), { step: 'signed-out', problem });
 });
 
-test('takes a code when another program has the port the browser would come back to', async (t) => {
+test("takes a code when another program has the callback's port", async (t) => {
   // Given
   const { port } = await listener(t);
   const { opened, signIn } = await signInOn(t, { port });
@@ -261,7 +261,7 @@ test('takes a code when another program has the port the browser would come back
   assert.deepEqual(opened.map((url) => new URL(url).hostname), ['claude.ai']);
 });
 
-test("takes a code from a container of before the browser could come back to it", async (t) => {
+test('takes a code from a container from before the browser could come back to it', async (t) => {
   // Given
   const { opened, signIn } = await signInOn(t, { old: true });
 
@@ -314,7 +314,7 @@ test('takes a code instead, when you ask while it waits for the browser', async 
   assert.deepEqual(opened.map((url) => new URL(url).hostname), ['claude.com', 'claude.ai']);
 });
 
-test('waits for no browser when you ask for a code before its page has come', async (t) => {
+test('waits for no callback when you ask for a code before its page has come', async (t) => {
   // Given
   const port = await freePort(t);
   const { signIn } = await signInOn(t, { port });
@@ -336,7 +336,7 @@ test("the browser finds nothing to come back to once you've stopped signing in",
   signIn.stop();
 
   // When
-  const coming = comeBack(opened[0]);
+  const coming = goToCallback(opened[0]);
 
   // Then
   await assert.rejects(coming);

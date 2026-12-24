@@ -92,7 +92,7 @@ export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: 
 
 // One of the rows: its icon, its name over its note, and at its end why the app can't run
 // Claude there now, such as Offline (state), and the chevron, opening what it's for on a
-// click (onClick). While it can't be picked (unavailable), it's greyed out, with no
+// click (onClick). While it can't be picked (unavailable), it's disabled, with no
 // chevron, and takes no clicks.
 interface MachineRowProps {
   ref?: Ref<HTMLButtonElement>;

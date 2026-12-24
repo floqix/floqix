@@ -9,8 +9,8 @@
 // local machine.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
-// none: each comes as an event (link), and the page can send that browser back to claude,
-// which waits for it on the host, as claude's sign-in does (visit).
+// none: each comes as an event (link), and the page can redirect that browser back to
+// claude, which waits for it on the host, as claude's sign-in does (visit).
 //
 // The connection drops whenever the local machine sleeps or the network goes, and the host
 // server keeps claude running meanwhile. So each time the app connects again, it takes
@@ -19,7 +19,7 @@
 // server writes once. What's written while the app can't reach the host waits for the
 // connection. Once claude has ended, the host server forgets it.
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
-import type { PageAnswer } from '../../../../host/src/interfaces/PageAnswer.ts';
+import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import type { Host } from '../bridge.ts';
 import { ClaudeCli } from '../claudeCli.main.ts';
@@ -46,7 +46,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private started = false;
   // Set once the app has asked for claude to stop.
   private stopping = false;
-  // The number of the last of claude's events the app has.
+  // The sequence number of the last of claude's events the app has.
   private lastSeq = 0;
   // Set once claude has ended, or couldn't start, after which nothing is written to it.
   private over = false;
@@ -102,10 +102,10 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.kill();
   }
 
-  // Goes to url on the host for the browser on the local machine, which a page that claude
-  // opened sent back there, and resolves with what claude answered it, or rejects with why
-  // it couldn't, such as when the app can't reach the host.
-  visit(url: string): Promise<PageAnswer> {
+  // Goes to url on the host for the browser on the local machine, which a page that
+  // claude opened redirected there, and resolves with claude's response, or rejects with
+  // why it couldn't, such as when the app can't reach the host.
+  visit(url: string): Promise<PageResponse> {
     if (!this.server || this.server.isClosed()) return Promise.reject(new Error(`${this.connection.host.name} is offline.`));
     return this.server.request('visit', { process: this.name, url });
   }
@@ -201,7 +201,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private ended(exit: Exit) {
     this.over = true;
     this.connection.drop(this);
-    if (exit.lost) this.emit('error', new Error(`claude ended as ${this.whatRanIt()} on ${this.connection.host.name} stopped.`));
+    if (exit.lost) this.emit('error', new Error(`claude exited as ${this.whatRanIt()} on ${this.connection.host.name} stopped.`));
     // The host server names the signal as Node names it there.
     this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});

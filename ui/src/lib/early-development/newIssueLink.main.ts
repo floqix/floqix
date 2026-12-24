@@ -1,9 +1,9 @@
 // Runs in the main process (see earlyDevelopment.main.ts): the link that opens a new issue
 // on GitHub to report a problem, in the issue form .github/ISSUE_TEMPLATE/problem.yml at
-// the repository's root, with the app's version and the system it runs on filled in.
-// GitHub fills in a form's field from the query parameter named after the field's id, so
-// the names here are the ids of the form's fields. It needs nothing from Electron, so its
-// test runs in Node.
+// the repository's root, with the app's version and the operating system it runs on
+// filled in. GitHub fills in a form's field from the query parameter named after the
+// field's id, so the names here are the IDs of the form's fields. It needs nothing from
+// Electron, so its test runs in Node.
 export class NewIssueLink {
   // The repository's page for a new issue, and the form it opens there.
   private static readonly NEW_ISSUE = 'https://github.com/floqix/floqix/issues/new';

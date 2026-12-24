@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ReconnectDelay } from './reconnectDelay.main.ts';
 
-test('waits twice as long after each try that fails, up to a minute', () => {
+test('waits twice as long after each attempt that fails, up to a minute', () => {
   // Given
   const delay = new ReconnectDelay();
 
@@ -13,7 +13,7 @@ test('waits twice as long after each try that fails, up to a minute', () => {
   assert.deepEqual(waits, [2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000]);
 });
 
-test('waits a moment again once a try has worked', () => {
+test('waits a moment again once an attempt has succeeded', () => {
   // Given
   const delay = new ReconnectDelay();
   delay.next();

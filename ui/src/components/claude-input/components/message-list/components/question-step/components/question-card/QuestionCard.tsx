@@ -5,7 +5,7 @@ import type { AskedQuestion, PermissionRequest, SendResult } from '@/lib/bridge'
 import { ChoiceList } from './components/choice-list/ChoiceList';
 import { AnswerSheet } from './lib/answerSheet';
 
-// What the buttons share, as a permission request's (see PermissionPrompt): 28px tall
+// What the buttons share, as a permission prompt's (see PermissionPrompt): 28px tall
 // pills, 10px in at the sides, 12px text, a fill (--button-color) with a 1px edge 13%
 // darker and the filled buttons' bevel. Hover darkens the fill 7% and pressing 14%;
 // keyboard focus shows a 2px grey outline 2px out. While an answer is on its way, or
@@ -13,7 +13,7 @@ import { AnswerSheet } from './lib/answerSheet';
 const BUTTON =
   'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-button-edge bg-button bg-clip-padding px-2.5 text-small font-normal whitespace-nowrap shadow-control outline-none transition-[background-color,border-color,color,box-shadow,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] select-none hover:bg-button-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:bg-button-active disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none';
 
-// Skip: the grey of a permission request's Deny, with black text.
+// Skip: the grey of a permission prompt's Deny, with black text.
 const SKIP = `${BUTTON} [--button-color:var(--color-secondary)] text-on-light`;
 
 // Next and Send answers: the accent blue of Allow once, with white text.
@@ -42,7 +42,7 @@ interface QuestionCardProps {
 // you like." under it where you may pick more than one, and its options to pick from
 // (ChoiceList), with a preview beside them when they come with one. Under them, at the
 // right, Skip, which tells Claude you'd rather not answer and stops it, as Deny does on a
-// permission request; and Next, or Send answers on the last question, once the question
+// permission prompt; and Next, or Send answers on the last question, once the question
 // has an answer.
 //
 // Once you've clicked into it, a number key picks that option, the one after the last
@@ -51,7 +51,7 @@ interface QuestionCardProps {
 // window.claude.answerPermission, and the card goes once claude has them; if they can't
 // go, as when claude no longer waits on them, the reason shows in red over the buttons.
 //
-// Its look is a permission request's: the text box's own white box, its text 16px in from
+// Its look is a permission prompt's: the text box's own white box, its text 16px in from
 // its sides and 14px from its top and bottom.
 export function QuestionCard({ runId, request, questions }: QuestionCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -132,7 +132,7 @@ export function QuestionCard({ runId, request, questions }: QuestionCardProps) {
     <div
       ref={cardRef}
       role="group"
-      aria-label="Questions from the agent"
+      aria-label="Questions from Claude"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       className="rounded-2xl border bg-card px-4 py-3.5 outline-none"

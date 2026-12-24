@@ -6,7 +6,7 @@ import type { RunEvent } from '@/lib/bridge';
 // starts, it asks for all the main process has of its runs (see replayRuns in
 // ClaudeBridge), which comes the same way, after anything already on its way.
 export class RunEvents {
-  // Calls onEvent with each run event of the tab numbered tabId, the onEvent of the
+  // Calls onEvent with each run event of the tab with the ID tabId, the onEvent of the
   // chat's latest render, so it sees the chat as it is now.
   static useRunEvents(tabId: number, onEvent: (event: RunEvent) => void) {
     const latest = useRef<(event: RunEvent) => void>(undefined);

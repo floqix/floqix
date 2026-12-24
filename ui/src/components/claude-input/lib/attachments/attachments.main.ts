@@ -2,7 +2,7 @@
 // message that the page can't do itself (attachments.ts beside this file is the page's
 // part). The files are copied where Claude can read them, images go inside the message,
 // and the prompt names the copies (see messageContent). ClaudeInput.main.ts does this for
-// each message it sends or steers. A picture pasted into the text box is saved to disk
+// each message it sends or steers. An image pasted into the text box is saved to disk
 // first (see savePastedImage), for TextBox.main.ts.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -24,10 +24,10 @@ export class Attachments {
   // your own folders stay as out of its reach as before.
   static readonly FOLDER = path.join(os.tmpdir(), 'floqix', 'attachments');
 
-  // Where a picture pasted into the text box is saved until its message goes, which copies
+  // Where an image pasted into the text box is saved until its message goes, which copies
   // it into FOLDER as it does any file (see savePastedImage): a folder beside FOLDER, so
-  // Claude can't read a picture you pasted and then took off the message, with one folder
-  // in it per picture, so two pastes don't share a name.
+  // Claude can't read an image you pasted and then took off the message, with one folder
+  // in it per image, so two pastes don't share a name.
   static readonly PASTED = path.join(os.tmpdir(), 'floqix', 'pasted');
 
   // The kinds of image Claude can see in a message: each one's type, the extension a pasted
@@ -42,13 +42,13 @@ export class Attachments {
   ];
 
   // How many bytes of images a message carries inside it (see messageContent): as much as
-  // claude was seen to take in one message, a 17 MB picture, in a test on 2026-11-29.
+  // claude was seen to take in one message, a 17 MB image, in a test on 2026-11-29.
   // claude shrinks each image to what the model reads before sending it on, so a big
   // screenshot costs no more than a small one. Images past it are listed for Claude to
   // read, as other files are.
   private static readonly IMAGES_IN_MESSAGE_BYTES = 16 * 1024 * 1024;
 
-  // Saves a picture pasted into the text box, which isn't on disk, from its type and its
+  // Saves an image pasted into the text box, which isn't on disk, from its type and its
   // bytes (a Uint8Array), as image.png (or .jpg, .gif or .webp) in a new folder under
   // PASTED, and resolves with its path, for the message to carry as it would a file dropped
   // on the box. Rejects with what went wrong, such as a kind of file Claude can't read.
@@ -105,9 +105,9 @@ export class Attachments {
 
   // What a message to a session on a host says to claude: the prompt, with the images
   // attached to it (the copies' paths; see stage) inside it, ahead of the text, as
-  // messageContent puts them. claude there can't read a file on this computer, so the
+  // messageContent puts them. claude there can't read a file on the local machine, so the
   // images go without their paths, and a message with any other file, or with more images
-  // than go inside one, is turned down, saying which files can't go.
+  // than go inside one, is rejected, saying which files can't go.
   static async hostMessageContent(prompt: string, copies: string[]): Promise<MessageContent> {
     const { images, others } = await Attachments.imagesAndOthers(copies);
     if (others.length > 0) {

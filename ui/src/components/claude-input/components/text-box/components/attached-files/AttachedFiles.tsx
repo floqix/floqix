@@ -8,7 +8,7 @@ import { FileRowScroll } from './lib/fileRowScroll';
 // as a 56px square of itself (ImageTile), any other file as a card with its name, type
 // and size (FileCard), 8px apart, each with a button in its corner that takes it off the
 // message (RemoveButton, which calls onRemove with the file's id). Each file is
-// { id, name, size, preview }, where preview is an image's picture.
+// { id, name, size, preview }, where preview is an image's thumbnail.
 //
 // The row starts 12px in from the box's corner. A long row scrolls sideways, without a
 // scrollbar, and moves to its end when a file is added, so the new one shows. The space

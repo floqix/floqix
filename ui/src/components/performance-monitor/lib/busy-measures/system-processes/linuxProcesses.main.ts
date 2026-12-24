@@ -6,8 +6,8 @@ import fs from 'node:fs/promises';
 import type { SystemProcess } from '../SystemProcess.main.ts';
 
 export class LinuxProcesses {
-  // How many clock ticks a second Linux counts CPU time in, in /proc: USER_HZ, which is 100
-  // on every processor Electron runs on.
+  // How many clock ticks a second Linux counts CPU time in, in /proc: USER_HZ, which is
+  // 100 on every CPU architecture Electron runs on.
   private static readonly TICKS_PER_SECOND = 100;
 
   // Where, in a process's stat file, after the brackets around its name, its parent's ID

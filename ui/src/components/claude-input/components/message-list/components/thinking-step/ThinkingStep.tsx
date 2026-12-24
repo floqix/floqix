@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { MessageDots } from '@mynaui/icons-react';
 
 // The summary of Claude's thinking that claude sometimes sends between its steps: on a
-// 2px rail at its left, 12px in, a 14px mark and "Thought" in 11px grey over the summary
+// 2px rail at its left, 12px in, a 14px icon and "Thought" in 11px grey over the summary
 // (children), whose text is grey too (drawn with ReplyMarkdown's tone="thinking"). The
 // chat's grey is 64% of near-black.
 interface ThinkingStepProps {

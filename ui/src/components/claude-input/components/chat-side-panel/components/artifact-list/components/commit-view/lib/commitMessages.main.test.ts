@@ -1,7 +1,7 @@
 // Tests for the whole message of a commit Claude made, as git keeps it
-// (commitMessages.main.ts), on real repositories in a temporary folder, with git's own
-// settings for this computer left out. npm test runs them. They're skipped where git
-// isn't installed.
+// (commitMessages.main.ts), on real repositories in a temporary folder, with git's global
+// and system settings left out. npm test runs them. They're skipped where git isn't
+// installed.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -26,8 +26,8 @@ const MESSAGE = [
   'Co-Authored-By: Claude <noreply@anthropic.com>',
 ].join('\n');
 
-// A folder for a test's repository, removed once the test is over, with git's settings
-// for the user and the computer left out until then.
+// A folder for a test's repository, removed once the test is over, with git's global and
+// system settings left out until then.
 function scratch(t: TestContext) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-commit-messages-'));
   const config = path.join(folder, 'gitconfig');
@@ -65,7 +65,7 @@ function repository(t: TestContext) {
   return { folder, parent, hash: git(folder, 'rev-parse', 'HEAD') };
 }
 
-test("a commit's whole message is read as git keeps it, by its hash cut short", { skip: !HAS_GIT }, async (t) => {
+test("a commit's whole message is read as git keeps it, by its abbreviated hash", { skip: !HAS_GIT }, async (t) => {
   // Given
   const { folder, hash } = repository(t);
 

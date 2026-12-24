@@ -39,7 +39,7 @@ export class MockSshHost implements SetupHost {
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {
     for (const line of this.printedBy(script)) {
       await sleep(MockSshHost.LINE_MS, undefined, { signal });
-      // curl prints its progress bar to standard error.
+      // curl prints its progress bar to stderr.
       if (line.endsWith('%')) output.printError(`${line}\r`);
       else output.print(`${line}\n`);
     }

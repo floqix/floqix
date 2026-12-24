@@ -6,35 +6,35 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // A list of sessions in the sidebar (tabs), as both of its sections show them: the
 // sessions in no project under Sessions (SessionsSection), and a project's under it
 // (ProjectsSection), so a session looks and works the same wherever it is. Each is a
-// row showing what its agent is doing (SidebarTab); selectedId is the one you're in,
+// row showing what Claude is doing in it (SidebarTab); selectedId is the one you're in,
 // whose row is kept in view as it's selected and when the list shows, or null while
 // you're in none, as while the Performance page is open.
 //
 // A session can be selected, renamed or deleted from its row, which it reports through
-// onSelectTab(id), onRenameTab(id, title) and onDeleteTab(id); selecting it marks it
-// seen (see Sessions). Once seen, its status mark can mark it unseen again, reported
-// through onTabSeenChange(id, false). Dragging one moves it to another place in this
-// list (ReorderList), within the list's box, which is only as tall as its rows, and
-// hands the list's IDs in their new order to onReorderTabs(ids).
+// onSelectTab(id), onRenameTab(id, title) and onDeleteTab(id); selecting it marks it read
+// (see Sessions). Once read, its status indicator can mark it unread again, reported
+// through onTabReadChange(id, false). Dragging one moves it to another place in this list
+// (ReorderList), within the list's box, which is only as tall as its rows, and hands the
+// list's IDs in their new order to onReorderTabs(ids).
 //
-// Each tab has its id and title, and from its chat: whether its agent is working,
+// Each tab has its ID and title, and from its chat: whether Claude is working in it,
 // whether it waits on you to allow or deny something (asking), whether its latest answer
-// was an error (failed), when you last sent it a message (lastMessageAt), and whether an
-// answer has come that you haven't opened (unseen).
-// A session shows its error whether it's seen or not, until its agent works again (see
-// StatusMark). A fork's tab has the folder of
-// its own worktree, which deleting it removes, as its row says before it goes.
+// was an error (failed), when you last sent it a message (lastMessageAt), and whether
+// it's unread, an answer having come that you haven't opened (unseen). A session shows
+// its error whether it's read or not, until Claude works in it again (see
+// StatusIndicator). A fork's tab has the folder of its own worktree, which deleting it
+// removes, as its row says before it goes.
 interface SessionListProps {
   tabs: Tab[];
   selectedId: number | null;
   onSelectTab: (id: number) => void;
   onRenameTab: (id: number, title: string) => void;
   onDeleteTab: (id: number) => void;
-  onTabSeenChange: (id: number, seen: boolean) => void;
+  onTabReadChange: (id: number, read: boolean) => void;
   onReorderTabs: (ids: number[]) => void;
 }
 
-export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDeleteTab, onTabSeenChange, onReorderTabs }: SessionListProps) {
+export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDeleteTab, onTabReadChange, onReorderTabs }: SessionListProps) {
   // The selected session's row, when it's in this list, is kept in view as it's selected
   // and as the list shows (see SelectedRowInView).
   const listRef = SelectedRowInView.useSelectedRowInView<HTMLDivElement>(selectedId);
@@ -65,7 +65,7 @@ export function SessionList({ tabs, selectedId, onSelectTab, onRenameTab, onDele
                 onSelect={() => onSelectTab(tab.id)}
                 onRename={(title) => onRenameTab(tab.id, title)}
                 onDelete={() => onDeleteTab(tab.id)}
-                onMarkUnseen={() => onTabSeenChange(tab.id, false)}
+                onMarkUnread={() => onTabReadChange(tab.id, false)}
               />
             )}
           </ReorderItem>

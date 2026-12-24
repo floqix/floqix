@@ -8,7 +8,7 @@ Once Claude answers, its steps fold under this line, which opens onto them. Each
 
 ## WriteStep: each file Claude changes
 
-On a line of its own, such as "Edited src\notes.txt +1 −1", with its diff under it, open and never folded away. The line names the file by its path from the project's folder, or by its whole path when the file is anywhere else or the chat is in no project.
+On a line of its own, such as "Edited src\notes.txt +1 −1", with its diff under it, open and never folded away. The line names the file by its path from the project's folder, or by its absolute path when the file is anywhere else or the chat is in no project.
 
 - As the user asked, it shows a change as the Claude Code extension for VS Code does, open and in view. When the diff scrolls sideways, each added or removed line's band reaches as far as the longest line. An unchanged line drops its leading space, to line up with the changed ones, and the diff's scrollbar is thin and without a track, as the text box's is.
 - Also as the user asked, the line names the file by its path. A long path wraps, as the extension wraps one, but onto as many lines as it needs, where the extension stops at two, so the file's name always shows.
@@ -19,7 +19,7 @@ On its own rather than in a run, its row as a command's row is drawn, and under 
 
 ## TurnError: what a turn shows when Claude couldn't answer
 
-"The agent ran into a problem" and the reason, with its web addresses as links.
+"Claude ran into a problem" and the reason, with its URLs as links.
 
 ## SignInCard: what the chat shows when Claude isn't signed in on its host
 
@@ -32,8 +32,8 @@ In place of the error, a card that signs Claude in there, in your browser (see "
 
 ## TurnStopped: what a turn shows when you stopped Claude
 
-"The agent was interrupted by you" under "Worked for", then the row a turn ends on, with Roll back, which rolls the conversation back to before the turn, and Fork, which forks the conversation as the stop left it (see `components/reply-actions/CLAUDE.md`). It's part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
+"You stopped Claude" under "Worked for", then the row a turn ends on, with Roll back, which rolls the conversation back to before the turn, and Fork, which forks the conversation as the stop left it (see `components/reply-actions/CLAUDE.md`). It's part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
 
-## JumpToLatest: the button that takes you back to the newest message
+## JumpToLatest: the button that takes you back to the latest message
 
 It shows while you've scrolled away from it.

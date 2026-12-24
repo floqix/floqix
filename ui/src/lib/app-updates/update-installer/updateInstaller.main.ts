@@ -9,7 +9,7 @@
 // Windows, or on Linux from the AppImage or the .deb. On a Mac, until the app is signed
 // with a Developer ID, and in a copy run from source, Update opens the version's release
 // on GitHub, to download it there. Started with --mock-updater, a copy run from source
-// installs through a stand-in that downloads nothing (MockUpdater), so Claude's checks
+// installs through a mock that downloads nothing (MockUpdater), so Claude's checks
 // and the e2e tests can show what an installed copy does.
 // When installing a version that was ready fails, it's marked failed, so that its banner
 // and Settings offer Try again, and its release on GitHub, rather than a Restart to update
@@ -117,7 +117,7 @@ export class UpdateInstaller {
     for (const listener of UpdateInstaller.listeners) listener();
   }
 
-  // What installs a version for this copy: the stand-in, for a copy started with
+  // What installs a version for this copy: the mock, for a copy started with
   // --mock-updater, whose downloads stop halfway with --mock-updater=offline; or else
   // electron-updater's updater for how the copy was installed; or null when it can't
   // install a version itself (see UpdaterKind).

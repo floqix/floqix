@@ -8,7 +8,7 @@ import { StartSteps } from './startSteps.ts';
 const SIZE = 296_400_000;
 
 const DOCKER_FOUND = { id: 'docker', state: 'done', title: 'Docker is running' };
-const START_TO_COME = { id: 'start', state: 'pending', title: 'Start it' };
+const START_TO_COME = { id: 'start', state: 'pending', title: 'Start the container' };
 
 test('all three steps show from the start, with the app looking for Docker', () => {
   // Given
@@ -20,7 +20,7 @@ test('all three steps show from the start, with the app looking for Docker', () 
   // Then
   assert.deepEqual(steps, [
     { id: 'docker', state: 'running', title: 'Looking for Docker' },
-    { id: 'download', state: 'pending', title: 'Download the container' },
+    { id: 'download', state: 'pending', title: "Download the container's image" },
     START_TO_COME,
   ]);
 });
@@ -36,7 +36,7 @@ test("while Docker isn't there, its step needs you, and says what to do", () => 
   assert.deepEqual(docker, { id: 'docker', state: 'needs', title: "Docker isn't running", fix: problem.fix });
 });
 
-test('a download says how much of the container has come, once its size is known', () => {
+test('a download says how much of the image has come, once its size is known', () => {
   // Given
   const state = { step: 'download', received: 199_100_000, size: SIZE } as const;
 
@@ -44,11 +44,11 @@ test('a download says how much of the container has come, once its size is known
   const steps = StartSteps.of(state);
 
   // Then
-  const expected = [DOCKER_FOUND, { id: 'download', state: 'running', title: 'Downloading the container', detail: '199 of 296 MB', progress: 199_100_000 / SIZE }, START_TO_COME];
+  const expected = [DOCKER_FOUND, { id: 'download', state: 'running', title: "Downloading the container's image", detail: '199 of 296 MB', progress: 199_100_000 / SIZE }, START_TO_COME];
   assert.deepEqual(steps, expected);
 });
 
-test("a download says nothing of how much has come before Docker has said the container's size", () => {
+test("a download says nothing of how much has come before Docker has said the image's size", () => {
   // Given
   const state = { step: 'download', received: 0 } as const;
 
@@ -56,21 +56,21 @@ test("a download says nothing of how much has come before Docker has said the co
   const [, download] = StartSteps.of(state);
 
   // Then
-  assert.deepEqual(download, { id: 'download', state: 'running', title: 'Downloading the container' });
+  assert.deepEqual(download, { id: 'download', state: 'running', title: "Downloading the container's image" });
 });
 
-test("what has come is unpacked in the download's step, with the size that came", () => {
+test("what has come is extracted in the download's step, with the size that came", () => {
   // Given
-  const state = { step: 'unpack', size: SIZE } as const;
+  const state = { step: 'extract', size: SIZE } as const;
 
   // When
   const [, download] = StartSteps.of(state);
 
   // Then
-  assert.deepEqual(download, { id: 'download', state: 'running', title: 'Unpacking the container', detail: '296 MB' });
+  assert.deepEqual(download, { id: 'download', state: 'running', title: "Extracting the container's image", detail: '296 MB' });
 });
 
-test('a container it downloaded starts after the download is done', () => {
+test('the container starts after its image is downloaded', () => {
   // Given
   const state = { step: 'start', size: SIZE } as const;
 
@@ -78,7 +78,7 @@ test('a container it downloaded starts after the download is done', () => {
   const steps = StartSteps.of(state);
 
   // Then
-  const expected = [DOCKER_FOUND, { id: 'download', state: 'done', title: 'Downloaded the container', detail: '296 MB' }, { id: 'start', state: 'running', title: 'Starting it' }];
+  const expected = [DOCKER_FOUND, { id: 'download', state: 'done', title: "Downloaded the container's image", detail: '296 MB' }, { id: 'start', state: 'running', title: 'Starting the container' }];
   assert.deepEqual(steps, expected);
 });
 
@@ -90,19 +90,19 @@ test("a container that was here already is found, rather than downloaded, and it
   const steps = StartSteps.of(state);
 
   // Then
-  const expected = [DOCKER_FOUND, { id: 'download', state: 'found', title: 'The container is already here' }, { id: 'start', state: 'done', title: "It's running" }];
+  const expected = [DOCKER_FOUND, { id: 'download', state: 'found', title: 'The container is already here' }, { id: 'start', state: 'done', title: 'The container is running' }];
   assert.deepEqual(steps, expected);
 });
 
 test("a download that fails says why in its step, and what to do, with the start still to come", () => {
   // Given
-  const problem = { what: "The container didn't download.", fix: 'Check your internet connection, then try again.' };
+  const problem = { what: "The container's image didn't download.", fix: 'Check your internet connection, then try again.' };
 
   // When
   const steps = StartSteps.of({ step: 'failed', at: 'download', problem });
 
   // Then
-  assert.deepEqual(steps, [DOCKER_FOUND, { id: 'download', state: 'failed', title: "The container didn't download", fix: problem.fix }, START_TO_COME]);
+  assert.deepEqual(steps, [DOCKER_FOUND, { id: 'download', state: 'failed', title: "The container's image didn't download", fix: problem.fix }, START_TO_COME]);
 });
 
 test("a container that doesn't start says why in the start's step, after what it downloaded", () => {
@@ -115,7 +115,7 @@ test("a container that doesn't start says why in the start's step, after what it
   // Then
   const expected = [
     DOCKER_FOUND,
-    { id: 'download', state: 'done', title: 'Downloaded the container', detail: '296 MB' },
+    { id: 'download', state: 'done', title: "Downloaded the container's image", detail: '296 MB' },
     { id: 'start', state: 'failed', title: "The container didn't start", fix: problem.fix },
   ];
   assert.deepEqual(steps, expected);

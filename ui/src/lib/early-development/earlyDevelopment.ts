@@ -11,7 +11,7 @@ export class EarlyDevelopment {
   }
 
   // The link that opens a new issue on GitHub to report a problem, with this copy's
-  // version and system filled in, or null until the main process has answered.
+  // version and operating system filled in, or null until the main process has answered.
   static useNewIssueLink(): string | null {
     return EarlyDevelopment.useAnswer(() => window.earlyDevelopment.newIssueLink(), null);
   }

@@ -28,26 +28,26 @@ test("takes Anthropic's own pages, and no other", () => {
   assert.deepEqual(taken, [true, true, true, false, false, false, false, false]);
 });
 
-test('says where the page sends the browser back, and what shows it comes from this page', () => {
+test("gives the page's redirect URI, and the state that shows a request there comes from it", () => {
   // Given
   const page = SignInPage.of(FOR_A_BROWSER);
 
   // When
-  const back = page?.returnAddress();
+  const callback = page?.callback();
 
   // Then
-  assert.deepEqual(back, { address: new URL('http://localhost:41234/callback'), state: 'one-time' });
+  assert.deepEqual(callback, { redirectUri: new URL('http://localhost:41234/callback'), state: 'one-time' });
 });
 
-test('a page that shows a code sends the browser nowhere on the local machine', () => {
+test('a page that shows a code has no callback on the local machine', () => {
   // Given
   const page = SignInPage.of(FOR_A_CODE);
 
   // When
-  const back = page?.returnAddress();
+  const callback = page?.callback();
 
   // Then
-  assert.equal(back, undefined);
+  assert.equal(callback, undefined);
 });
 
 test('finds the link in what claude printed once all of it has come', () => {

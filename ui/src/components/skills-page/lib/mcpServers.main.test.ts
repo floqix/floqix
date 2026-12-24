@@ -24,8 +24,8 @@ test('a server claude starts shows its command, an argument with a space in quot
     {
       name: 'notes',
       status: 'connected',
-      scope: 'personal',
-      place: 'Personal',
+      scope: 'user',
+      place: 'User scope',
       configScope: 'user',
       transport: 'stdio',
       runs: 'node "my tools/notes.js" --fast',
@@ -35,7 +35,7 @@ test('a server claude starts shows its command, an argument with a space in quot
   assert.deepEqual(servers, expected);
 });
 
-test('a claude.ai connector waiting for you to sign in needs a sign-in, at its address', () => {
+test('a claude.ai connector waiting for you to sign in needs a sign-in, at its URL', () => {
   // Given
   const report = [
     {
@@ -77,7 +77,7 @@ test("a server that failed keeps why, in claude's words", () => {
   assert.deepEqual({ status: server?.status, problem: server?.problem, transport: server?.transport }, { status: 'failed', problem: 'ECONNREFUSED: Unable to connect.', transport: 'web' });
 });
 
-test('a server still connecting, or turned off, says so', () => {
+test('a server still connecting, or disabled, says so', () => {
   // Given
   const report = [
     { name: 'slow', status: 'pending', scope: 'user', config: { type: 'sse', url: 'https://slow.example/sse' } },
@@ -90,7 +90,7 @@ test('a server still connecting, or turned off, says so', () => {
   // Then
   assert.deepEqual(
     servers.map((server) => server.status),
-    ['off', 'connecting'],
+    ['disabled', 'connecting'],
   );
 });
 
@@ -188,7 +188,7 @@ test('a check where claude ends before it says gives what it said on stderr', ()
   const check = McpServers.checked(answer);
 
   // Then
-  assert.deepEqual(check, { problem: 'Claude Code ended before it said which MCP servers it has: Invalid API key' });
+  assert.deepEqual(check, { problem: 'Claude Code exited before it said which MCP servers it has: Invalid API key' });
 });
 
 test('a check where claude never answers says it ran out of time', () => {

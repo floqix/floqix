@@ -9,14 +9,14 @@ import type { Requests } from './interfaces/Requests.ts';
 
 export class OpenedLink {
   // Hands the server at socketPath the link url, which the process named process opens.
-  // Fails when the server can't be reached or turns the link down, saying why.
+  // Fails when the server can't be reached or rejects the link, saying why.
   static async handOver(socketPath: string, process: string, url: string) {
     const requests = [
       OpenedLink.request(1, 'hello', { protocol: Protocol.VERSION }),
       OpenedLink.request(2, 'openLink', { process, url }),
     ];
     for (const answer of await OpenedLink.answersTo(requests, socketPath)) {
-      if ('error' in answer) throw new Error(`the server didn't take the link: ${answer.error.message}`);
+      if ('error' in answer) throw new Error(`the server rejected the link: ${answer.error.message}`);
     }
   }
 

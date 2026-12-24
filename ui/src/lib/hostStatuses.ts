@@ -18,7 +18,7 @@ export class HostStatuses {
   // null outside it, where there's none.
   static readonly Context = createContext<HostStatuses | null>(null);
 
-  // Each host's status as the main process last said, by the host's number.
+  // Each host's status as the main process last said, by the host's ID.
   private readonly statuses = new Map<number, HostStatus>();
   // The hosts Add a host has just reached, which count as connected until the main process
   // has tried to reach them.
@@ -51,27 +51,27 @@ export class HostStatuses {
     return host.linux !== undefined && host.reach === undefined;
   }
 
-  // Whether the app can reach the host numbered id.
+  // Whether the app can reach the host with the ID id.
   statusOf(id: number): HostStatus {
     if (this.justReached.has(id)) return 'connected';
     return this.statuses.get(id) ?? 'offline';
   }
 
-  // Add a host has just reached the host numbered id, which the main process is asked to
-  // connect to now. It counts as connected until that try ends, however it ends.
+  // Add a host has just reached the host with the ID id, which the main process is asked
+  // to connect to now. It counts as connected until that attempt ends, however it ends.
   reached(id: number) {
     this.justReached.add(id);
     this.changed();
     void window.hosts.connect(id);
   }
 
-  // Tries to reach the host numbered id again now, as Retry asks.
+  // Tries to reach the host with the ID id again now, as Retry asks.
   retry(id: number) {
     void window.hosts.connect(id);
   }
 
-  // What the main process says of the host numbered id: its status now. A try that ends
-  // ends what Add a host's reaching it stood in for.
+  // What the main process says of the host with the ID id: its status now. A try that
+  // ends ends what Add a host's reaching it stood in for.
   private readonly take = (id: number, status: HostStatus) => {
     this.statuses.set(id, status);
     if (status !== 'connecting') this.justReached.delete(id);

@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts): the system's folder picker, which the
-// New project popup's Browse… and the Skills page's Add skills open (see
+// New project dialog's Browse… and the Skills page's Add skills open (see
 // NewProjectDialog.main.ts and SkillsPage.main.ts).
 import { BrowserWindow, dialog, type OpenDialogOptions, type WebContents } from 'electron';
 

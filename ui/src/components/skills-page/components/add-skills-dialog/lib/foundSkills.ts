@@ -1,4 +1,4 @@
-// The skills a search of a folder found, as the Add skills popup lists them (see
+// The skills a search of a folder found, as the Add skills dialog lists them (see
 // AddSkillsDialog). Nothing here reads the page, so its test runs it in Node, which
 // doesn't know the @/ alias, so it imports by path.
 import type { FoundSkill, Skill } from '../../../../../lib/bridge.ts';
@@ -7,13 +7,13 @@ import type { FoundSkill, Skill } from '../../../../../lib/bridge.ts';
 // the list already (in-list), or another skill there has its name (same-name).
 export type Holdback = 'in-list' | 'same-name' | undefined;
 
-// A skill a search found, as one row of the popup: its name; its copies, the folders
+// A skill a search found, as one row of the dialog: its name; its copies, the folders
 // whose SKILL.md gives that name, in the search's order, so the copies made for Claude
 // Code first; and what holds it back, if anything.
 export type FoundGroup = { name: string; copies: FoundSkill[]; holdback: Holdback };
 
 // The skills a search found, one for each name, given the skills in the list, with what
-// you've picked in the popup: which of them Add adds, and which copy of each.
+// you've picked in the dialog: which of them Add adds, and which copy of each.
 export class FoundSkills {
   // The skills found, by name, each with its copies and what holds it back.
   readonly groups: FoundGroup[];

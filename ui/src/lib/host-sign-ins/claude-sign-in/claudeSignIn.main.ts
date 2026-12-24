@@ -3,12 +3,13 @@
 // A host has a sign-in of its own, as the local machine's is never copied there (see
 // "Signing Claude in" in host/CLAUDE.md, at the repository's root), so the app runs
 // claude's own sign-in there (ClaudeLogin), opens its page in the browser here (openPage),
-// and you sign in on that page. Then either the browser comes back by itself, and the app
-// goes back to claude there for it (BrowserReturn), or the page shows a code, which you
-// give the app and it hands to claude: when you ask for that, and when the browser can't
-// come back, as with a container of before it could, or when another program here has the
-// port. The app sees neither the account's password nor the tokens claude gets, and neither
-// keeps nor logs the one-time code it passes on.
+// and you sign in on that page. Then either the page redirects the browser back by
+// itself, to its OAuth callback, which the app takes to claude there (CallbackServer), or
+// the page shows a code, which you give the app and it hands to claude: when you ask for
+// that, and when the callback can't come, as with a container from before it could, or
+// when another program here has its port. The app sees neither the account's password nor
+// the tokens claude gets, and neither keeps nor logs the one-time authorization code it
+// passes on.
 //
 // Where it has got to (state) is told each time it changes (see onState), and stays here
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
@@ -16,7 +17,7 @@
 import type { SignInState, SignInWay } from '../../bridge.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
-import { BrowserReturn } from './browserReturn.main.ts';
+import { CallbackServer } from './callbackServer.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
 
@@ -32,8 +33,8 @@ export class ClaudeSignIn {
   // claude's sign-in there, while it runs, and what you pressed last.
   private login: ClaudeLogin | undefined;
   private pressed: SignInPress | undefined;
-  // What waits for the browser to come back from claude's page, once it's to be opened.
-  private back: Promise<BrowserReturn | undefined> | undefined;
+  // What waits for the callback of claude's page, once that's to be opened.
+  private callbackServer: Promise<CallbackServer | undefined> | undefined;
 
   // Signs Claude in on the host connection reaches. openPage opens a page in the browser on
   // the local machine, and onState is told each new state.
@@ -101,14 +102,14 @@ export class ClaudeSignIn {
     return login;
   }
 
-  // Opens the page that sends the browser back, once claude has opened it, or else the one
-  // that shows a code, when there's none or the app can't wait for the browser.
+  // Opens the page that redirects the browser back, once claude has opened it, or else
+  // the one that shows a code, when there's none or the app can't wait for its callback.
   private async openForBrowser(press: SignInPress) {
     const page = await press.login.browserPage();
     if (!this.isLatest(press)) return;
-    const back = page && (await this.waitForBrowser(press.login, page));
+    const server = page && (await this.waitForCallback(press.login, page));
     if (!this.isLatest(press)) return;
-    if (!page || !back) {
+    if (!page || !server) {
       this.signIn('code');
       return;
     }
@@ -123,31 +124,31 @@ export class ClaudeSignIn {
     this.tell({ step: 'code' });
   }
 
-  // Waits for the browser to come back from page, once for each run of claude's sign-in,
-  // and has claude there answer it.
-  private waitForBrowser(login: ClaudeLogin, page: SignInPage) {
-    this.back ??= BrowserReturn.from(page, (url) => this.browserBack(login, url));
-    return this.back;
+  // Waits for page's callback, once for each run of claude's sign-in, and has claude
+  // there answer it.
+  private waitForCallback(login: ClaudeLogin, page: SignInPage) {
+    this.callbackServer ??= CallbackServer.from(page, (url) => this.answerCallback(login, url));
+    return this.callbackServer;
   }
 
-  // The browser has come back, to url, and gets what claude there answers. When the app
-  // can't reach the host, or claude rejects the browser's request, the sign-in waits for it
-  // again.
-  private async browserBack(login: ClaudeLogin, url: string) {
+  // The page's callback has come, at url, and the browser gets the response of claude
+  // there. When the app can't reach the host, or claude rejects the callback, the sign-in
+  // waits for it again.
+  private async answerCallback(login: ClaudeLogin, url: string) {
     const before = this.now;
     this.tell({ step: 'finishing' });
-    let answer;
+    let response;
     try {
-      answer = await login.visit(url);
-      return answer;
+      response = await login.visit(url);
+      return response;
     } finally {
-      const rejected = !answer || answer.status >= 400;
+      const rejected = !response || response.status >= 400;
       if (rejected && this.login === login) this.tell(before);
     }
   }
 
   // claude there says what's wrong with the code you gave (problem), and waits for another.
-  // What else it says on its errors isn't about a code.
+  // What else it says on stderr isn't about a code.
   private codeRejected(problem: string) {
     if (this.pressed?.way === 'code' && this.now.step === 'finishing') this.tell({ step: 'code', problem });
   }
@@ -169,11 +170,11 @@ export class ClaudeSignIn {
     await this.askClaude();
   }
 
-  // Lets go of claude's sign-in, and waits for the browser no more.
+  // Lets go of claude's sign-in, and waits for its callback no more.
   private letGo() {
     this.login = undefined;
-    void this.back?.then((back) => back?.close());
-    this.back = undefined;
+    void this.callbackServer?.then((server) => server?.close());
+    this.callbackServer = undefined;
   }
 
   // Tells what claude there says of its sign-in, unless another has started meanwhile.

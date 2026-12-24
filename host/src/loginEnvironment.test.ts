@@ -51,7 +51,7 @@ test('leaves out what says how the host server itself was started', { skip }, as
   assert.deepEqual(names, []);
 });
 
-test("gives up on a shell that never gets to what it's asked", { skip }, async () => {
+test("times out on a shell that never gets to what it's asked", { skip }, async () => {
   // Given
   const shell = shellThat('sleep 60');
 
@@ -73,7 +73,7 @@ test("doesn't wait for what the shell's startup files leave running", { skip }, 
   assert.equal(environment?.FLOQIX_TEST, 'at-once');
 });
 
-test("gives up on a shell that isn't there", async () => {
+test("has no environment from a shell that isn't there", async () => {
   // Given
   const shell = path.join(Testing.tempFolder(), 'no-shell');
 
@@ -84,7 +84,7 @@ test("gives up on a shell that isn't there", async () => {
   assert.equal(environment, null);
 });
 
-test('gives up for a user who has no shell', async () => {
+test('has no environment for a user who has no shell', async () => {
   // Given
   const shell = null;
 

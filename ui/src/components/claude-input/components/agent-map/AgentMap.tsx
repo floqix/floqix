@@ -1,6 +1,6 @@
 // The chat's map of its subagents, which the agents pill under the text box opens (see
 // AgentsPill), as the Claude Code extension for VS Code draws its agent map, as the user
-// asked. Our own code, written to work as the extension's map does, in the app's popup,
+// asked. Our own code, written to work as the extension's map does, in the app's dialog,
 // with its colours and text styles.
 
 import { useRef, useState, type ReactNode } from 'react';
@@ -20,7 +20,7 @@ import type { MapSession } from './lib/interfaces/MapSession';
 // The card open over the map: the conversation's, or a subagent's, by its call's ID.
 type Card = { kind: 'session' } | { kind: 'agent'; id: string };
 
-// The chat's subagents (see Subagents.ofChat) as a tree, in a popup titled "Agent map",
+// The chat's subagents (see Subagents.ofChat) as a tree, in a dialog titled "Agent map",
 // with how many there are and "click an agent for details" under the title: the
 // conversation's row (session) on the left, the subagents Claude started to its right,
 // and those a subagent started to that one's right, joined by hairlines (AgentMap.css),
@@ -32,7 +32,7 @@ type Card = { kind: 'session' } | { kind: 'agent'; id: string };
 // Clicking a row opens its card over the map (see AgentCard and SessionCard), whose back
 // arrow, Escape or a click outside goes back to the map, and whose ✕ closes the map with
 // it. The map scrolls when the tree
-// is bigger than the popup, and the conversation's row stays in view as it scrolls up
+// is bigger than the dialog, and the conversation's row stays in view as it scrolls up
 // and down. runId is the claude run working now, which a subagent at work can be stopped
 // in, and renderText draws a subagent's text and thinking in its transcript, as the
 // conversation draws Claude's own.
@@ -156,13 +156,13 @@ function Branch({ node, now, onSelect }: BranchProps) {
 // of its state, 6px before its name, in the 13px of a name on a card, medium, and under
 // them, 2px down, its figures in the grey's 11px, in line with the name. Each is a 220px
 // box with a hairline edge and 6px corners, 10px in at the sides and 6px at the top and
-// bottom, as the extension's are, if narrower, as our popup is; a name too long for it
+// bottom, as the extension's are, if narrower, as our dialog is; a name too long for it
 // ends in an ellipsis, and shows whole when pointed at. The conversation's row (main) is
 // 240px, its name semibold, as the extension sets it apart, and it stays in view as the
-// map scrolls up and down, on the popup's white.
+// map scrolls up and down, on the dialog's white.
 //
 // While pointed at, a soft grey fills it; keyboard focus shows a 2px grey outline 2px
-// out, as the popup's buttons do.
+// out, as the dialog's buttons do.
 interface MapRowProps {
   state: AgentState;
   name: string;

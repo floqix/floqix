@@ -6,10 +6,10 @@ import type { CommitMessageResult } from '../../../../../../../../../lib/bridge.
 import { RepositoryGit } from '../../../lib/repositoryGit.main.ts';
 
 export class CommitMessages {
-  // The whole message of the commit whose hash is sha, in full or cut short, as git keeps
-  // it in the first of folders that's there (see CommitMessageResult), without the blank
-  // lines git ends it with; not found when no folder is there, or when git can't find the
-  // commit, isn't installed or takes too long (see RepositoryGit).
+  // The whole message of the commit whose hash is sha, in full or abbreviated, as git
+  // keeps it in the first of folders that's there (see CommitMessageResult), without the
+  // blank lines git ends it with; not found when no folder is there, or when git can't
+  // find the commit, isn't installed or takes too long (see RepositoryGit).
   static async read(sha: string, folders: string[]): Promise<CommitMessageResult> {
     const folder = RepositoryGit.firstFolderThere(folders);
     if (!folder) return { unavailable: 'not-found' };

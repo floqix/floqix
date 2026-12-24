@@ -10,24 +10,24 @@ import { RollingPrompt } from './components/RollingPrompt';
 // for, and enough for its tooltip, as a message can be a long log you pasted.
 const TEXT_LIMIT = 600;
 
-// The strip over the conversation, which keeps your last message in view: the closest one
+// The bar over the conversation, which keeps your last message in view: the closest one
 // that has scrolled out of view above, on one line, a button that takes you to it. As you
 // get there, the one before it takes its place, rolling in (RollingPrompt). After it comes
 // which of your messages it is, such as "5 of 6", once you've sent more than one, then an
 // arrow that goes to it too, and one to the next message, or after the last, to the end of
 // the conversation. navigation says which messages those are and takes you to them.
 //
-// An arrow is greyed out while it has nowhere to go, and while neither has, as when all of
-// a short conversation is in view, the strip is empty. Pressing anything in it leaves the
+// An arrow is disabled while it has nowhere to go, and while neither has, as when all of
+// a short conversation is in view, the bar is empty. Pressing anything in it leaves the
 // cursor in the text box, so you can look back as you write, and the wheel over it scrolls
 // the conversation, as a click leaves the pointer on it.
 //
 // Its look: 44px tall, in the conversation's column. The message in 13px, in the chat's
-// grey, cut short with an ellipsis, all of it in its tooltip; on hover or keyboard focus it
-// turns near-black over 200ms, on a 4% fill that shows at once, 28px tall with 8px corners
-// and reaching 8px past the text, and 7% while pressed. The count in 12px, in the same grey
-// with even-width digits, 8px before the arrows, two quiet icon buttons (IconButton) 2px
-// apart, with 14px icons.
+// grey, truncated with an ellipsis, all of it in its tooltip; on hover or keyboard focus
+// it turns near-black over 200ms, on a 4% fill that shows at once, 28px tall with 8px
+// corners and reaching 8px past the text, and 7% while pressed. The count in 12px, in the
+// same grey with even-width digits, 8px before the arrows, two quiet icon buttons
+// (IconButton) 2px apart, with 14px icons.
 //
 // messages are the conversation's.
 interface LastPromptBarProps {

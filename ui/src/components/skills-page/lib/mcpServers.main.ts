@@ -14,13 +14,13 @@ type Source = { scope: McpServerScope; place: string; configScope?: McpConfigSco
 
 export class McpServers {
   // Claude Code's states for a server, by what the page calls each: connected; waiting
-  // for you to sign in; failed; still connecting; or turned off.
+  // for you to sign in; failed; still connecting; or disabled.
   private static readonly STATUSES: Record<string, McpServerStatus> = {
     connected: 'connected',
     'needs-auth': 'needs-sign-in',
     failed: 'failed',
     pending: 'connecting',
-    disabled: 'off',
+    disabled: 'disabled',
   };
 
   // Claude Code's scopes, which say where a server comes from, by what the page calls
@@ -30,13 +30,13 @@ export class McpServers {
   // SkillsPage.main.ts). Each of those three is in Claude Code's settings, under the same
   // name as claude mcp remove takes (configScope).
   private static readonly SCOPES: Record<string, Source> = {
-    user: { scope: 'personal', place: 'Personal', configScope: 'user' },
-    local: { scope: 'personal', place: 'Personal', configScope: 'local' },
+    user: { scope: 'user', place: 'User scope', configScope: 'user' },
+    local: { scope: 'local', place: 'Local scope', configScope: 'local' },
     project: { scope: 'project', place: 'Your home folder', configScope: 'project' },
     claudeai: { scope: 'claude.ai', place: 'claude.ai' },
     plugin: { scope: 'plugin', place: 'A plugin' },
-    enterprise: { scope: 'organization', place: 'Your organization' },
-    managed: { scope: 'organization', place: 'Your organization' },
+    enterprise: { scope: 'managed', place: 'Managed by your organization' },
+    managed: { scope: 'managed', place: 'Managed by your organization' },
   };
 
   // Where a server comes from when Claude Code names a scope the page doesn't know.
@@ -46,7 +46,7 @@ export class McpServers {
   private static readonly CONNECTOR = 'claude.ai ';
 
   // Claude Code's kinds of server, by how the page says claude reaches each: a program it
-  // starts; an address on the web, over HTTP, server-sent events or a WebSocket; a
+  // starts; a URL on the web, over HTTP, server-sent events or a WebSocket; a
   // connector on your claude.ai account; or the app that started claude, as the Agent
   // SDK runs an app's own tools.
   private static readonly TRANSPORTS: Record<string, McpTransport> = {
@@ -72,7 +72,7 @@ export class McpServers {
     }
     if (answer.kind === 'failed') return { problem: `Claude Code couldn't start: ${answer.error.message}` };
     const said = answer.stderr.trim();
-    return { problem: `Claude Code ended before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(answer.code)}.`}` };
+    return { problem: `Claude Code exited before it said which MCP servers it has${said ? `: ${said}` : `, with code ${String(answer.code)}.`}` };
   }
 
   // The servers claude reported (report), each as the page lists it, by name; a report
@@ -148,8 +148,8 @@ export class McpServers {
   }
 
   // What a server runs, by its config: the command claude starts, with its arguments, an
-  // argument with a space in it in double quotes, as a terminal takes it; or its address;
-  // or '' when its config says neither.
+  // argument with a space in it in double quotes, as a terminal takes it; or its URL; or
+  // '' when its config says neither.
   private static runsOf(config: ClaudeMcpServer['config']) {
     if (typeof config?.command === 'string') {
       const args = Array.isArray(config.args) ? config.args.filter((arg) => typeof arg === 'string') : [];

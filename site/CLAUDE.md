@@ -24,10 +24,10 @@ The visitor is a developer who works with agents, most likely already running Cl
 - `index.html`: the page. The hero; "How it works", six features in the order you meet them, down a spine of light; "And more"; three facts about how Floqix runs; the downloads; the questions; and the footer.
 - `styles.css`: all the styles, with the colours and type as custom properties at the top.
 - `field.js`: the field of light, drawn with WebGL: the hero's, a still frame where each ribbon is a session, laid out in units of the app window so the field follows the window at every width, and the spine down "How it works", which moves. Without WebGL the page keeps its CSS; with reduced motion the spine holds still too.
-- `page.js`: the download button for the visitor's system, and the links to the newest release.
+- `page.js`: the download button for the visitor's operating system, and the links to the latest release.
 - `images/`: crops of the app's real screenshots. `images/SOURCES.md` lists where each comes from.
 - `host.sh`: not part of the page, but the script that the app's Add a host has the user run on a Linux host (see "The script for Add a host").
-- `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its full address, https://floqix.com/social.png, as link previews need one: it's the one address on the page that isn't relative, so change it if the domain changes.
+- `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and `social.png`: the logo's files for the page, copies of those in `docs/logo/` (see the `CLAUDE.md` there), whose mark `index.html`'s header and footer also draw inline. The page names `social.png`, the card a shared link shows, by its absolute URL, https://floqix.com/social.png, as link previews need one: it's the one URL of the site's own that isn't relative, so change it if the domain changes.
 
 ## The hero
 
@@ -50,25 +50,25 @@ New project's Add a host shows a command to run on the Linux host being added, w
 - As the user asked, it sets up the credentials, so that the app asks for no username: it creates a system user, `floqix`, which the app logs in as on every host, with its own SSH key. Each command the app sends runs as the user who ran the script, whom sudo names, and who isn't root unless root ran it. That's why it needs sudo: a key in that user's own `authorized_keys` would need none, but the app would have to be told who they are. sudo's rule that lets the app do so has their username rather than their user ID, as the ID of an account that's gone can be someone else's next, unless the username has a character that sudo's rules would read as something else, such as an `@`.
 - As the user agreed, the app's key can run commands there. It gets no terminal and no forwarding (`restrict`), and the `floqix` user has no password.
 - **A merge that changes it publishes it**, to be run as root by whoever adds a host next, in every version of the app. So check it on a host for real before it merges, as `host/CLAUDE.md` says, and put nothing in it that the setup could do later, as the user. GitHub Pages may serve the old one for ten minutes more.
-- Every version of the app gets the newest script, so it has to keep taking the command that any released app shows: the pairing code on its standard input, and the app's public key as `$1`. It also has to leave what they rely on: the pairing code in `~/.floqix/pairing`, the user `floqix`, and a key that runs the command the app sends, in the user's home folder, or with none, `.floqix/bin/floqix connect`.
+- Every version of the app gets the newest script, so it has to keep taking the command that any released app shows: the pairing code on its stdin, and the app's public key as `$1`. It also has to leave what they rely on: the pairing code in `~/.floqix/pairing`, the user `floqix`, and a key that runs the command the app sends, in the user's home folder, or with none, `.floqix/bin/floqix connect`.
 - It installs nothing, so a host without an SSH server is told how to get one: that opens the host to the network, which is for the user to decide. Whatever stops it, it says what to do next, as Add a host can only wait. That includes the SSH server's own configuration: the script names the setting that keeps the `floqix` user from logging in, such as `AllowUsers`, as the app can tell only that the host refused its key.
 - The commands at its top undo it. They end the apps' connections first, as `userdel` leaves a user who's logged in.
-- It's POSIX sh, as the command runs it with `sh`, and all of it is in functions that its last line calls, so a download cut short runs nothing.
+- It's POSIX sh, as the command runs it with `sh`, and all of it is in functions that its last line calls, so a truncated download runs nothing.
 
 ## Downloads
 
-The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the newest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
+The page follows each new release with nothing to change here, as the user asked. `page.js` asks the GitHub API for the latest release as the page loads, replaces each download link with the file whose name ends the same way (`ENDINGS` in `page.js`), and fills in the version, the date and the release-notes link. If the release workflow changes how it names the installers, update `ENDINGS`.
 
-So nothing in `index.html` names a version. Its download links go to the newest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API turns the page away, as it does after 60 requests in an hour from one address.
+So nothing in `index.html` names a version. Its download links go to the latest release's page (`releases/latest`), where the visitor picks the file, and its version reads "Latest release" with no date, until `page.js` fills them in. That's what a visitor sees without JavaScript, or when GitHub's API rate-limits the page, as it does after 60 requests in an hour from one IP address.
 
 ## Publishing
 
 As the user decided on 19 December 2026, GitHub Pages publishes the site at https://floqix.com/, the user's own domain. `.github/workflows/website.yml` deploys `site/` each time a merge to `main` changes it, without the notes (`*.md`) or the images' `.json` files. So merging is publishing: check a change as "Checking a change" says before it merges. Pages can be turned off under the repository's Settings, Pages.
 
-- The domain is set in those settings, with HTTPS enforced, and not by a `CNAME` file, as the workflow deploys an artifact rather than a branch. GitHub's own address for the site, https://floqix.github.io/floqix/, and www.floqix.com redirect to it.
+- The domain is set in those settings, with HTTPS enforced, and not by a `CNAME` file, as the workflow deploys an artifact rather than a branch. GitHub's own URL for the site, https://floqix.github.io/floqix/, and www.floqix.com redirect to it.
 - Its DNS is at GoDaddy, which the user manages: four A records for the domain itself, to GitHub Pages' addresses (185.199.108.153 to 185.199.111.153), and `www` as a CNAME to `floqix.github.io`.
 - The page's links are relative, so it works at the domain's root and from GitHub's sub-folder alike. Keep them relative.
-- As the user asked on 19 December 2026, the README links the site under its title, and the repository's Website field on GitHub, in its About box, points to it too, so search engines can find the site through GitHub. If the address changes, change both.
+- As the user asked on 19 December 2026, the README links the site under its title, and the repository's Website field on GitHub, in its About box, points to it too, so search engines can find the site through GitHub. If the URL changes, change both.
 
 ## Keeping it true
 

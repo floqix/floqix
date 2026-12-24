@@ -1,5 +1,5 @@
 import type { Project, Task } from '../../../lib/bridge.ts';
-import { TaskFields } from './taskFields.ts';
+import { TaskFields } from '../../../lib/taskFields.ts';
 
 // A column the Tasks page's table sorts by.
 export type SortColumn = 'id' | 'name' | 'project' | 'status' | 'priority' | 'created';
@@ -24,7 +24,7 @@ export type TaskGroup = { key: string; tasks: Task[] } & (
 export class TaskRows {
   // The tasks whose name or description has the words typed into the search (query), in
   // any case; all of them while it's empty.
-  static found(tasks: Task[], query: string) {
+  static found<T extends Pick<Task, 'name' | 'description'>>(tasks: T[], query: string) {
     const words = query.trim().toLowerCase();
     if (!words) return tasks;
     return tasks.filter((task) => `${task.name} ${task.description}`.toLowerCase().includes(words));
@@ -89,7 +89,7 @@ export class TaskRows {
     return options.findIndex((each) => each.value === value);
   }
 
-  // The number of the project a task is for, among projects, or null for none.
+  // The ID of the project a task is for, among projects, or null for none.
   private static projectIdOf(task: Task, projects: Project[]) {
     return projects.some((project) => project.id === task.projectId) ? task.projectId : null;
   }

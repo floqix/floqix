@@ -2,20 +2,20 @@ import { useRef, useState } from 'react';
 import { ChevronRight } from '@mynaui/icons-react';
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
 import { CommandCard } from '@/components/claude-input/components/command-card/CommandCard';
-import { CommandMark } from '@/components/claude-input/components/CommandMark';
+import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { Dialog } from '@/components/common/dialog/Dialog';
 
-// The commands the chat has run in the background (commands), in a popup titled
+// The commands the chat has run in the background (commands), in a dialog titled
 // "Background commands", which the commands pill under the text box opens (see
 // CommandsPill), as the agents pill opens the agent map: how many there are and "click
 // one for its output" under the title, then a row for each, those running first, then
-// those that failed, then the rest, the last to end first. A row has the command's mark
-// (see CommandMark) and the description Claude gave it, with its state and how long it
-// has run at its right, counting up each second while it runs, and under them its
-// command line, with who started it when a subagent did (startedBy), and while it runs,
-// the last line it printed. Clicking a row opens its card over the popup (see
+// those that failed, then the rest, the last to end first. A row has the command's
+// indicator (see CommandIndicator) and the description Claude gave it, with its state and
+// how long it has run at its right, counting up each second while it runs, and under them
+// its command line, with who started it when a subagent did (startedBy), and while it
+// runs, the last line it printed. Clicking a row opens its card over the dialog (see
 // CommandCard), with its output and Stop command, from the tab's claude (tabId); the
 // card's back arrow, Escape or a click outside goes back to the list, and its ✕ closes
 // both.
@@ -45,7 +45,7 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
     setCardOpen(true);
   }
 
-  // Closing the popup closes its card too, so it opens on the list next time.
+  // Closing the dialog closes its card too, so it opens on the list next time.
   function handleOpenChange(next: boolean) {
     if (!next) setCardOpen(false);
     onOpenChange(next);
@@ -82,14 +82,14 @@ export function CommandsDialog({ open, onOpenChange, commands, startedBy, tabId 
   );
 }
 
-// A command's row in the list, a button that opens its card through onSelect: its mark,
-// 6px before its name, in the 13px of a name on a card, medium, with its state and time
-// in the grey's 11px at the right, as of now (a Date.now() time), and an arrow; under
-// them, in line with the name, its command line in mono and who started it when a
+// A command's row in the list, a button that opens its card through onSelect: its
+// indicator, 6px before its name, in the 13px of a name on a card, medium, with its state
+// and time in the grey's 11px at the right, as of now (a Date.now() time), and an arrow;
+// under them, in line with the name, its command line in mono and who started it when a
 // subagent did (startedBy), and while it runs, the last line it printed in mono, in the
 // chat's lighter grey. Each is a box with a hairline edge and 6px corners, 10px in at the
 // sides and 6px at the top and bottom, as the agent map's rows are, but as wide as the
-// popup; words too long for it end in an ellipsis. While pointed at, a soft grey fills
+// dialog; words too long for it end in an ellipsis. While pointed at, a soft grey fills
 // it; keyboard focus shows a 2px grey outline 2px out.
 interface CommandRowProps {
   command: BackgroundCommandCall;
@@ -112,7 +112,7 @@ function CommandRow({ command, startedBy, now, onSelect }: CommandRowProps) {
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <CommandMark state={background.state} />
+          <CommandIndicator state={background.state} />
           <span className="min-w-0 flex-1 truncate text-control font-medium text-foreground">{BackgroundCommands.nameOf(command)}</span>
           <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
             {BackgroundCommands.stateText(background)}

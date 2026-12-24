@@ -14,12 +14,12 @@ import type { FeatureInDevelopment } from '@/lib/interfaces/FeatureInDevelopment
 import { SwitchedOnFeatures } from './switchedOnFeatures';
 
 export class FeaturesInDevelopment {
-  // Containers and hosts, the app's container on the local machine or a remote host, and an
-  // SSH host, a Linux machine the app reaches over SSH, which a project's sessions run on,
-  // both behind one switch, as the user asked: until it's on, New project's Add a container
-  // or host, on its first step, is greyed out, and New project skips that step while neither
-  // has been added (see NewProjectDialog). Those already added stay either way. Its id keeps
-  // the name the code gives both, hosts, so a switch turned on before stays on.
+  // Containers and hosts, the app's container on the local machine or a remote host, and
+  // an SSH host, which a project's sessions run on, both behind one switch, as the user
+  // asked: until it's on, New project's Add a container or host, on its first step, is
+  // disabled, and New project skips that step while neither has been added (see
+  // NewProjectDialog). Those already added stay either way. Its id keeps the name the
+  // code gives both, hosts, so a switch turned on before stays on.
   static readonly HOSTS: FeatureInDevelopment = {
     id: 'hosts',
     name: 'Containers and hosts',
@@ -28,11 +28,11 @@ export class FeaturesInDevelopment {
 
   // Tasks, tickets you write for Claude, as the user asked: until it's on, the sidebar has
   // no Tasks row under Projects (see TasksRow), which opens the Tasks page, where you write
-  // tasks down, as Claude doesn't work on them yet.
+  // tasks down and have Claude pick them up.
   static readonly TASKS: FeatureInDevelopment = {
     id: 'tasks',
     name: 'Tasks',
-    what: 'Show Tasks in the sidebar, under Projects, which opens a page of the tasks you write down for Claude.',
+    what: 'Show Tasks in the sidebar, under Projects: a page of the tasks you write down for Claude, which picks up the ones you set to To do.',
   };
 
   // Each feature merged before it's finished, which the In development tab lists. Add one

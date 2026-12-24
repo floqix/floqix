@@ -1,8 +1,8 @@
 // A process's events (see ProcessEvent in protocol.ts), kept in a file of its own, one
 // line each: the event's message as it was sent, so the server can send it again as it
-// is. An event's number is that of its line, from 1, so nothing else needs keeping, and
-// the server keeps no events in memory, only where each line ends, which is how it reads
-// just the events a connection missed (see after).
+// is. An event's sequence number is the number of its line, from 1, so nothing else needs
+// keeping, and the server keeps no events in memory, only where each line ends, which is
+// how it reads just the events a connection missed (see after).
 import fs from 'node:fs';
 import { FileRange } from './fileRange.ts';
 import { LineReader } from './lineReader.ts';
@@ -13,11 +13,12 @@ export class EventLog {
   private size: number;
   private fd: number | undefined;
 
-  // Opens the events in file, which is made if it isn't there. A line the server was
-  // writing when it stopped, which has no line break yet, is cut off, as its event was
-  // never sent, and the next is numbered in its place. It's cut off through the file's
-  // path, before the file is opened for appending, as Windows, where the tests run too,
-  // doesn't let a file opened for appending be cut.
+  // Opens the events in file, which is made if it isn't there. The file is truncated
+  // before an incomplete line, one the server was writing when it stopped, which has no
+  // line break yet, as its event was never sent, and the next event gets its sequence
+  // number. It's truncated through its path, before it's opened for appending, as
+  // Windows, where the tests run too, doesn't let a file opened for appending be
+  // truncated.
   constructor(file: string) {
     this.file = file;
     fs.closeSync(fs.openSync(file, 'a'));
@@ -41,7 +42,8 @@ export class EventLog {
     this.ends.push(this.size);
   }
 
-  // The events after the one numbered after, as their lines, each with its line break.
+  // The events after the one whose sequence number is after, as their lines, each with
+  // its line break.
   after(after: number) {
     if (after >= this.ends.length) return '';
     return this.read(this.endOf(after), this.size);
@@ -53,8 +55,8 @@ export class EventLog {
     return this.read(this.endOf(this.ends.length - 1), this.size - 1);
   }
 
-  // Where the event numbered seq ends in the file, after its line break, which is where
-  // the next one starts: 0 for seq 0, before the first.
+  // Where the event whose sequence number is seq ends in the file, after its line break,
+  // which is where the next one starts: 0 for seq 0, before the first.
   private endOf(seq: number) {
     return seq > 0 ? this.ends[seq - 1] : 0;
   }

@@ -18,15 +18,15 @@ Developers who already use Claude Code, in a terminal or an editor, and have sta
 
 ## Product Purpose
 
-A desktop app for working with Claude Code. It runs Claude Code in chats, as many as you like, side by side; shows every step Claude takes as it works; asks before Claude edits a file or runs a command; and lets you fork a conversation into its own git worktree or roll it back to before a message. Success is a developer keeping several sessions going at once without losing track of what each is doing or control over what runs. *(inferred, from the README)*
+A desktop app for working with Claude Code. It runs Claude Code in chats, as many as you like, side by side; shows every step Claude takes as it works; asks before Claude edits a file or runs a command; and lets you fork a conversation into its own Git worktree or roll it back to before a message. Success is a developer keeping several sessions going at once without losing track of what each is doing or control over what runs. *(inferred, from the README)*
 
 ## Positioning
 
-Other apps also run several Claude Code sessions side by side in git worktrees, Anthropic's own desktop app among them, so that alone isn't what sets this one apart. What it can claim: it's open source (Apache-2.0) and runs the Claude Code you already have, with your own sign-in and settings; each chat keeps one Claude Code process alive from one message to the next, so what you've allowed, the tools it loaded and the commands it left running are still there; every step stays in view, down to each subagent's own timeline and an agent map of them all; the permission question takes the text box's place, with the diff or the command; and any reply can be forked into its own worktree or rolled back, files included, from Claude Code's own checkpoints. *(inferred)*
+Other apps also run several Claude Code sessions side by side in Git worktrees, Anthropic's own desktop app among them, so that alone isn't what sets this one apart. What it can claim: it's open source (Apache-2.0) and runs the Claude Code you already have, with your own sign-in and settings; each chat keeps one Claude Code process alive from one message to the next, so what you've allowed, the tools it loaded and the commands it left running are still there; every step stays in view, down to each subagent's own timeline and an agent map of them all; the permission question takes the text box's place, with the diff or the command; and any reply can be forked into its own worktree or rolled back, files included, from Claude Code's own checkpoints. *(inferred)*
 
 ## Operating Context
 
-It runs on the developer's own computer, beside their editor and terminal, and runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or the one on their `PATH`. It needs Claude Code installed and signed in, and Git to fork sessions. Install it from a release, or run it from source (Node.js 22.18 or later, then `npm install` and `npm start` in `ui/`). *(inferred)*
+It runs on the developer's local machine, beside their editor and terminal, and runs the `claude` that Claude Code's installer puts in `~/.local/bin`, or the one on their `PATH`. It needs Claude Code installed and signed in, and Git to fork sessions. Install it from a release, or run it from source (Node.js 22.18 or later, then `npm install` and `npm start` in `ui/`). *(inferred)*
 
 ## Capabilities and Constraints
 
@@ -36,7 +36,7 @@ It runs on the developer's own computer, beside their editor and terminal, and r
 - Features: sessions side by side, with which are working, which have answered and which are waiting for you, and a system notification when one needs you; every step in view, folding under "Worked for 12m" once Claude answers, with each changed file's diff and each subagent's timeline; Manual mode's question (deny, allow once, allow for the session, allow from now on) and the other permission modes (Accept Edits, Auto, Bypass Permissions, Don't Ask); fork and roll back; the agent map; the Skills page, with Claude given the skills installed in a chat's session; files pasted or dropped into a message; the context meter, model and effort level, a usage-limit warning, and Settings' Usage tab with how much of your plan is used; a Performance page. *(inferred, from the README)*
 - In development, so off until it's turned on in Settings: running a project's sessions away from the app, in a container, on the local machine or a remote host, or directly on a Linux machine the app reaches over SSH, an SSH host. *(inferred, from the README)*
 - Not built yet: tabs beside each chat for terminals and files; a board of sessions by status. *(inferred)*
-- Name: the app, the repository and the GitHub organization are all Floqix now. The newest release, v1.1.0, came out before the rename, so its installers are still named `agentic-ide-1.1.0-…` and the app they install still says Agentic IDE until the next release. *(inferred, from the README and the release)*
+- Name: the app, the repository and the GitHub organization are all Floqix now. The latest release, v1.1.0, came out before the rename, so its installers are still named `agentic-ide-1.1.0-…` and the app they install still says Agentic IDE until the next release. *(inferred, from the README and the release)*
 
 ## Brand Commitments
 

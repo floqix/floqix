@@ -1,5 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: every process running on the computer (see SystemProcess), for the
+// Electron: every process running on the system (see SystemProcess), for the
 // Performance page to measure each claude the app started, with everything running under
 // it (see ClaudeProcessMeasures). Node can't read another process's CPU time or memory,
 // so, as the user agreed, each system's own tool reads them, and nothing else branches on

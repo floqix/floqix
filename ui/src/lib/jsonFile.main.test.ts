@@ -15,13 +15,13 @@ function testFolder(t: TestContext) {
 test('reads back what it wrote', (t) => {
   // Given
   const file = path.join(testFolder(t), 'tabs.json');
-  JsonFile.write(file, { tabs: [{ id: 1, title: 'Tab 1' }], selectedId: 1 });
+  JsonFile.write(file, { tabs: [{ id: 1, title: 'Session 1' }], selectedId: 1 });
 
   // When
   const read = JsonFile.read(file);
 
   // Then
-  assert.deepEqual(read, { tabs: [{ id: 1, title: 'Tab 1' }], selectedId: 1 });
+  assert.deepEqual(read, { tabs: [{ id: 1, title: 'Session 1' }], selectedId: 1 });
 });
 
 test("makes the file's folder when it isn't there", (t) => {

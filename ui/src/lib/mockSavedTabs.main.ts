@@ -1,0 +1,52 @@
+// What the tests give a SessionTask in place of the sessions the app has saved, which only
+// SessionStore can read, as it needs Electron: two sessions, kept in memory, the first on
+// no task (ON_NO_TASK) and the second on T-12 (ON_TASK).
+import type { SavedTabs, Task } from './bridge.ts';
+import { SessionTask } from './sessionTask.main.ts';
+
+export class MockSavedTabs {
+  // The sessions' IDs.
+  static readonly ON_NO_TASK = 2;
+  static readonly ON_TASK = 3;
+
+  // The saved sessions as they are now, which a test may change, as you do in the app.
+  saved: SavedTabs;
+
+  // T-12 is in progress, with a name, a description, a project and a priority, unless a
+  // test gives it others (task).
+  constructor(task: Partial<Task> = {}) {
+    this.saved = {
+      tabs: [
+        { id: MockSavedTabs.ON_NO_TASK, title: 'Session 2', projectId: null },
+        { id: MockSavedTabs.ON_TASK, title: 'Water the tomatoes', projectId: 1, taskId: 12 },
+      ],
+      selectedId: MockSavedTabs.ON_NO_TASK,
+      nextId: 4,
+      projects: [{ id: 1, name: 'Garden', path: '/projects/garden', open: true }],
+      nextProjectId: 2,
+      tasks: [{ id: 12, name: 'Water the tomatoes', description: 'The south bed first.', projectId: 1, status: 'doing', priority: 'high', createdAt: 0, ...task }],
+      nextTaskId: 13,
+    };
+  }
+
+  // The task that the session whose ID is tabId works on, or undefined for none.
+  taskOf(tabId: number) {
+    return SessionTask.of(tabId, () => this.saved, this.saveStatus);
+  }
+
+  // T-12, as the session on it has it.
+  sessionTask() {
+    const task = this.taskOf(MockSavedTabs.ON_TASK);
+    if (!task) throw new Error('The session works on no task.');
+    return task;
+  }
+
+  // The status of each task, in turn.
+  statuses() {
+    return this.saved.tasks?.map((task) => task.status);
+  }
+
+  private readonly saveStatus = (taskId: number, status: Task['status']) => {
+    this.saved = { ...this.saved, tasks: this.saved.tasks?.map((task) => (task.id === taskId ? { ...task, status } : task)) };
+  };
+}

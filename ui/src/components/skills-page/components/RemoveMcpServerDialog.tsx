@@ -3,7 +3,7 @@ import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { McpServer, McpServerChange } from '@/lib/bridge';
 import { McpServerWords } from '@/components/skills-page/lib/mcpServerWords';
 
-// The popup that asks before an MCP server (server) is removed from Claude Code, while
+// The dialog that asks before an MCP server (server) is removed from Claude Code, while
 // open, as a skill's Remove asks: what removing it does, which depends on where it comes
 // from (see McpServerWords.removalOutcome), with Cancel and a red Remove. Remove has it
 // removed (onRemove), and while that's under way, it says Removing… and won't close; once

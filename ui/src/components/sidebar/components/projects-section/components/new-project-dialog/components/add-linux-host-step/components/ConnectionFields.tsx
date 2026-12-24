@@ -6,16 +6,16 @@ import type { ConnectionProblem } from '@/components/sidebar/components/projects
 const FIELD =
   'h-8 w-full min-w-0 rounded-md border border-transparent bg-field px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';
 const LABEL = 'text-control font-semibold text-foreground';
-const HINT = 'text-small-relaxed text-muted-foreground';
+const DESCRIPTION = 'text-small-relaxed text-muted-foreground';
 const PROBLEM = 'text-small-relaxed text-destructive';
 
 // Where the app reaches a Linux host, in Add a host: its address, a hostname or an IP address,
 // and beside it, 76px wide, the port its SSH server listens on, 22 unless it's another. It
 // asks for no username, as the user asked: the user who runs the command on the host is who
-// Claude runs as there (see AccessCommand). Each has its label over it, and under them the
-// hint, or what's wrong with one (problem) once Connect has checked them, in red, which marks
-// that field. Changes go to onAddressChange and onPortChange, and ref to the address, for the
-// dialog to focus.
+// Claude runs as there (see AccessCommand). Each has its label over it, and under them their
+// description, or once Connect has checked them, what's wrong with one (problem), in red,
+// with that field in red too. Changes go to onAddressChange and onPortChange, and ref to the
+// address, for the dialog to focus.
 interface ConnectionFieldsProps {
   ref?: Ref<HTMLInputElement>;
   address: string;
@@ -73,7 +73,7 @@ export function ConnectionFields({ ref, address, port, problem, onAddressChange,
           />
         </div>
       </div>
-      <p id={`${id}-note`} className={problem ? PROBLEM : HINT}>
+      <p id={`${id}-note`} className={problem ? PROBLEM : DESCRIPTION}>
         {problem ? problem.text : 'The address your local machine reaches it at, and the port its SSH server listens on.'}
       </p>
     </div>

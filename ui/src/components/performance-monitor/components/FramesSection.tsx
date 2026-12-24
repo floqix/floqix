@@ -15,7 +15,7 @@ const COLUMNS: MonitorColumn<Script>[] = [
       <>
         <span className="font-mono">{script.fn}</span>
         <span className="block font-mono text-muted-foreground">{script.file}</span>
-        {script.forcedLayout >= 1 && <span className="block text-muted-foreground">{PerformanceStats.formatMs(script.forcedLayout)} of it working out layout</span>}
+        {script.forcedLayout >= 1 && <span className="block text-muted-foreground">{PerformanceStats.formatMs(script.forcedLayout)} of it forced style and layout</span>}
       </>
     ),
   },
@@ -24,12 +24,12 @@ const COLUMNS: MonitorColumn<Script>[] = [
   { header: 'Frames', width: 72, cell: (script) => PerformanceStats.formatCount(script.frames) },
 ];
 
-// The Slow frames section of the Performance page: the frames of the page's since the
-// page loaded or you last cleared it (measures) that took more than 50ms, during which
-// it couldn't answer a key or a click: their share of the time up to now (a
-// performance.now() time), how many there were and the longest, how much of them went
-// on drawing, and the code that ran longest in them, with what called it, such as a key's
-// listener or a timer, and how many of them it ran in.
+// The Long animation frames section of the Performance page: the frames of the page's
+// since the page loaded or you last cleared it (measures) that took more than 50ms,
+// during which it couldn't respond to a key or a click: their share of the time up to now
+// (a performance.now() time), how many there were and the longest, how much of them went
+// on style, layout and paint, and the code that ran longest in them, with what called it,
+// such as a key's listener or a timer, and how many of them it ran in.
 interface FramesSectionProps {
   measures: PageMeasures;
   now: number;
@@ -38,8 +38,8 @@ interface FramesSectionProps {
 export function FramesSection({ measures, now }: FramesSectionProps) {
   if (!measures.framesMeasured) {
     return (
-      <MonitorSection title="Slow frames">
-        <MonitorRow label="This page's browser doesn't report slow frames." />
+      <MonitorSection title="Long animation frames">
+        <MonitorRow label="This page's browser doesn't report long animation frames." />
       </MonitorSection>
     );
   }
@@ -50,24 +50,24 @@ export function FramesSection({ measures, now }: FramesSectionProps) {
 
   return (
     <MonitorSection
-      title="Slow frames"
+      title="Long animation frames"
       description="The page runs the app's code and draws it on one thread, so while a frame takes more than 50 ms, your keys and clicks wait for it."
     >
       {summary.count === 0 ? (
-        <MonitorRow label="No slow frames" detail="Every frame since then took 50 ms or less." />
+        <MonitorRow label="No long animation frames" detail="Every frame since then took 50 ms or less." />
       ) : (
         <>
           <MonitorRow
-            label="Time in slow frames"
+            label="Time in long animation frames"
             detail={`${PerformanceStats.formatCount(summary.count)} ${summary.count === 1 ? 'frame' : 'frames'} over 50 ms, the longest ${PerformanceStats.formatMs(summary.longest)}.`}
-            tone={MonitorTones.slowFrameShare(summary.share)}
+            tone={MonitorTones.longFrameShare(summary.share)}
           >
             {PerformanceStats.formatPercent(summary.share)} of the time
           </MonitorRow>
-          <MonitorRow label="Drawing in them" detail="Style, layout and paint. The rest of their time went on the code below.">
+          <MonitorRow label="Style, layout and paint in them" detail="The rest of their time went on the code below.">
             {PerformanceStats.formatMs(drawing)} of {PerformanceStats.formatMs(summary.ms)}
           </MonitorRow>
-          <MonitorTable label="The code that ran longest in slow frames" columns={COLUMNS} rows={scripts} rowKey={(script) => script.source} />
+          <MonitorTable label="The code that ran longest in long animation frames" columns={COLUMNS} rows={scripts} rowKey={(script) => script.source} />
         </>
       )}
     </MonitorSection>

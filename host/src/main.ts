@@ -1,16 +1,16 @@
 // The host-server command (see CLAUDE.md, beside src/), which the container has:
 //
 //   host-server                 runs the server, as the container's main program, and the
-//                               container's SSH server once an app's key is let in
+//                               container's SSH server once an app's key is authorized
 //   host-server connect         joins its own input and output to the server, for the app,
 //                               which runs it through ssh and docker exec -i
-//   host-server setup <key>     starts the container on a host and lets the app's key in,
-//                               from the app's command (see setup.ts), which pipes it the
-//                               app's pairing code
-//   host-server authorize <key> lets an app's key in to the SSH server, which setup runs
-//                               in the container, keeps the pairing code setup hands it in
-//                               FLOQIX_PAIRING, if any (see pairing.ts), and prints the
-//                               server's key
+//   host-server setup <key>     starts the container on a host and authorizes the app's
+//                               key, from the app's command (see setup.ts), which pipes
+//                               it the app's pairing code
+//   host-server authorize <key> authorizes an app's key on the SSH server, which setup
+//                               runs in the container, keeps the pairing code setup hands
+//                               it in FLOQIX_PAIRING, if any (see pairing.ts), and prints
+//                               the server's host key
 //   host-server open-link <url> hands the server a page that claude opens in a browser,
 //                               for the app to open: claude runs it as its browser, with
 //                               its process's name in HOST_SERVER_PROCESS (see
@@ -44,15 +44,15 @@ const DATA = process.env.HOST_SERVER_DATA || '/var/lib/host-server';
 const BROWSER = process.env.HOST_SERVER_BROWSER || undefined;
 const LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);
 
-// What the server does goes to its errors, which docker logs shows.
+// What the server does goes to stderr, which docker logs shows.
 function log(message: string) {
   console.error(`host-server: ${message}`);
 }
 
 // Runs the server until it's told to stop, as docker stop does, with SIGTERM. Then it ends
 // every process it runs, which records how each ended, before it goes. In the container,
-// it runs the SSH server too, once a key has been let in, and proves the pairing codes
-// that apps' commands left.
+// it runs the SSH server too, once a key has been authorized, and proves the pairing
+// codes that apps' commands left.
 async function serve() {
   if (LOGIN) await LoginEnvironment.enter();
   const processes = new Processes({ dataDir: DATA, browser: BROWSER, log });
@@ -85,9 +85,9 @@ function connect() {
   process.stdout.on('error', () => socket.destroy());
 }
 
-// Lets the app's key (text) in, keeping the pairing code that came with it (code), if
-// any, first, so the app finds it once it can sign in, and prints the SSH server's key
-// once the server, which serve starts once there's a key, takes connections.
+// Authorizes the app's key (text), keeping the pairing code that came with it (code), if
+// any, first, so the app finds it once it can log in, and prints the SSH server's host
+// key once the server, which serve starts once there's a key, accepts connections.
 async function authorizeKey(text: string, code: string | undefined) {
   const key = Ssh.appKey(text);
   if (!key) {
@@ -105,7 +105,7 @@ async function authorizeKey(text: string, code: string | undefined) {
     new Pairing(DATA).offer(key, valid);
   }
   const hostKey = Ssh.authorize(DATA, key);
-  if (!(await Ssh.takesConnections())) {
+  if (!(await Ssh.acceptsConnections())) {
     log("the SSH server didn't start: docker logs says why");
     process.exitCode = 1;
     return;
@@ -113,8 +113,8 @@ async function authorizeKey(text: string, code: string | undefined) {
   console.log(hostKey);
 }
 
-// Runs program with args, joined to this program's own input and output, and ends with its
-// exit code, or with 127, as a shell does, when there's no such program.
+// Runs program with args, on this program's own stdin, stdout and stderr, and exits with
+// its exit code, or with 127, as a shell does, when there's no such program.
 async function run(program: string, args: string[]) {
   if (LOGIN) await LoginEnvironment.enter();
   const child = spawn(program, args, { stdio: 'inherit' });

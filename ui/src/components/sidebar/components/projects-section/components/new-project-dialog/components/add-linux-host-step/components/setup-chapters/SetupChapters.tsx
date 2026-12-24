@@ -74,7 +74,7 @@ export function SetupChapters({ steps, host, hostId, accessCommand, onRetry, onF
 // One of the three chapters of a host's setup (see SetupChapters): a heading that's a
 // button, which opens or folds it, and while open, its steps under the heading, the
 // whole chapter in a well, the canvas's grey with a hairline and 8px corners. The heading
-// has the chapter's mark; its title, 14px semibold, grey before it starts, with what's in
+// has the chapter's indicator; its title, 14px semibold, grey before it starts, with what's in
 // it under it in 12px grey while it's folded; or, once it has finished, the line that
 // says what it achieved, in 13px, with what else there's to say under it, such as what it
 // found already there; at the right, which of its steps it's on, "2 of 3", or "Needs you" in

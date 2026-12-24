@@ -11,17 +11,17 @@ export class GitRepository {
     GitRepository.git(folder, 'commit', '--quiet', '--message', 'Start');
   }
 
-  // Has the repository in folder a remote, origin, at address, which holds its latest
-  // commit, as pushing it leaves git's copy of the remote's main, with no server to push
-  // to. Gives the commit's full hash.
-  static push(folder: string, address: string) {
-    GitRepository.git(folder, 'remote', 'add', 'origin', address);
+  // Gives the repository in folder a remote, origin, at url, whose remote-tracking branch
+  // main is at its latest commit, as pushing it leaves it, with no server to push to.
+  // Gives the commit's full hash.
+  static push(folder: string, url: string) {
+    GitRepository.git(folder, 'remote', 'add', 'origin', url);
     GitRepository.git(folder, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
     return GitRepository.git(folder, 'rev-parse', 'HEAD');
   }
 
   // Runs git with args in folder, signed as no one, so it needs nothing of git's settings
-  // on this computer, and gives what it printed, trimmed. It throws when git fails.
+  // on this machine, and gives what it printed, trimmed. It throws when git fails.
   private static git(folder: string, ...args: string[]) {
     const run = spawnSync('git', ['-c', 'user.name=e2e', '-c', 'user.email=e2e@example.com', ...args], { cwd: folder, encoding: 'utf8' });
     if (run.status !== 0) throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
