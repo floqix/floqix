@@ -68,7 +68,7 @@ Claude there can't reach this computer's files, so for now:
 
 Nor can the app read the container's files yet, so the side panel lists the pages Claude previews there, but can't show them.
 
-A container signs Claude in with a sign-in of its own, as Anthropic's terms keep the app from copying this computer's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Until it has, the chat says to run `docker exec -it floqix claude` on the computer the container is on, where claude itself would say to run /login, which needs a terminal.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal.
 
 ## While the session's container is offline
 
