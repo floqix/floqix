@@ -33,6 +33,7 @@ jobs:
           RUN: ${{ github.event.workflow_run.id }}
           ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
         run: |
           mac=$(gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs" \
             --jq '.jobs[] | select(.conclusion == "cancelled" and (.labels | any(startswith("macos")))) | .id')
@@ -50,9 +51,11 @@ jobs:
           fi
 
           # Re-running an older run would cancel the newer one on its branch, and someone
-          # may have re-run this one already.
-          newest=$(gh run list --workflow e2e.yml --branch "$BRANCH" --limit 1 \
-            --json databaseId,attempt --jq '.[] | "\(.databaseId) \(.attempt)"')
+          # may have re-run this one already. A merge's run doesn't count against the daily
+          # one, as neither cancels the other (see concurrency in e2e.yml).
+          newest=$(gh run list --workflow e2e.yml --branch "$BRANCH" --limit 100 \
+            --json databaseId,attempt,event \
+            --jq 'map(select((.event == "schedule") == (env.EVENT == "schedule"))) | .[0] | "\(.databaseId) \(.attempt)"')
           if [ "$newest" != "$RUN $ATTEMPT" ]; then
             echo "The branch has a newer run than this one, or this one has been re-run."
             exit
