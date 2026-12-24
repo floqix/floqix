@@ -12,11 +12,11 @@ import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 // (onStartNow), though that takes the project past its limit, unless it can't run now, and
 // Change limit opens the project's settings on it (onChangeLimit).
 //
-// Its look is ThinkingRow's, so nothing moves as one takes the other's place: 28px tall,
-// 14px text in the chat's grey, its words starting 20px in, after the 13px hourglass, and
-// 8px between its parts. Then, 12px on, the small grey button and a link in 12px. In a
-// narrow chat they go on a line of their own, 4px under the words. Screen readers hear the
-// position as a status, so they announce each change.
+// Its look is ThinkingRow's, so its words are where that row's are as one takes the other's
+// place: 14px text in the chat's grey, in a line 28px tall, starting 20px in, after the 13px
+// hourglass, with 8px between its parts. Then, 12px on, the small grey button and a link in
+// 12px. In a narrow chat they go on a line of their own, 4px under the words. Screen readers
+// hear the position as a status, so they announce each change.
 interface WaitingRowProps {
   position: PositionInLine;
   projectName: string;
@@ -29,8 +29,8 @@ export function WaitingRow({ position, projectName, onStartNow, onChangeLimit }:
   const words = ConcurrencyLimitWords.position(position.position);
 
   return (
-    <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-label text-chat-muted">
-      <span className="flex min-w-0 items-start gap-2">
+    <div className="flex flex-wrap items-center gap-x-3 text-label text-chat-muted">
+      <span className="flex min-w-0 items-start gap-2 py-1">
         <span aria-hidden="true" className="flex h-5 w-3 shrink-0 items-center justify-start">
           <Hourglass size={13} strokeWidth={1.5} className="shrink-0" />
         </span>
