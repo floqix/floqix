@@ -64,10 +64,10 @@
 // save, as the user picked in design reviews: a field as you pick it, and the name and
 // description once you stop typing for a moment or leave the field (see TaskDraft, in
 // src/components/task-page/lib/), so a key doesn't draw every chat. The bar deletes the
-// rows selected (deleteTasks). Leaving a task's page deletes the task if it has neither a
-// name nor a description, as one New task made and nothing was typed into; so does
-// closing the app on it. Deleting a project, or the host it's on, leaves its tasks in no
-// project.
+// rows selected, and a row's menu its own (deleteTasks). Leaving a task's page deletes
+// the task if it has neither a name nor a description, as one New task made and nothing
+// was typed into; so does closing the app on it. Deleting a project, or the host it's on,
+// leaves its tasks in no project.
 //
 // Setting a task to To do has an agent pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
