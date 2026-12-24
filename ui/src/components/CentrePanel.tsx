@@ -31,7 +31,8 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 // what's written so far (taskDraft). Tasks, on either, goes back to it (onOpenTasks). They
 // report what you do to the tasks, by their IDs, and to the draft through onNewTask and the
 // props after it, show the projects a task can be for (projects), and find the session that
-// works on a task, if one does, with sessionOf. Every tab in tabs has its own chat
+// works on a task, if one does, with sessionOf. A task's page has a button that opens the
+// chat of that session, through onOpenSession. Every tab in tabs has its own chat
 // (ClaudeInput), which stays open, hidden, while another shows, so a reply that comes for
 // it is there when you go back. Each picks up its conversation where it was saved
 // (restored), works in its tab's folder (folderOf) on its host (hostOf), asks Claude to
@@ -67,12 +68,14 @@ interface CentrePanelProps {
   onChangeTaskDraft: (changes: Partial<TaskDraft>) => void;
   onDiscardTaskDraft: () => void;
   onCreateTask: () => void;
+  onCreateAndStartTask: () => void;
   onCreateTaskNamed: (name: string) => void;
   onOpenTask: (id: number) => void;
   onChangeTasks: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
   onMoveTask: (id: number, overId: number) => void;
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
+  onOpenSession: (id: number) => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   projectOf: (tab: Tab) => Project | undefined;
@@ -112,12 +115,14 @@ export function CentrePanel({
   onChangeTaskDraft,
   onDiscardTaskDraft,
   onCreateTask,
+  onCreateAndStartTask,
   onCreateTaskNamed,
   onOpenTask,
   onChangeTasks,
   onMoveTask,
   onDeleteTasks,
   onOpenTasks,
+  onOpenSession,
   restored,
   folderOf,
   projectOf,
@@ -241,6 +246,7 @@ export function CentrePanel({
                 projects={projects}
                 onChange={onChangeTaskDraft}
                 onCreate={onCreateTask}
+                onCreateAndStart={onCreateAndStartTask}
                 onCancel={onDiscardTaskDraft}
                 onBack={onOpenTasks}
               />
@@ -251,7 +257,14 @@ export function CentrePanel({
         {page === 'task' && openTask && (
           <ErrorBoundary key={openTask.id} fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="task" onRender={recordRender}>
-              <TaskPage task={openTask} projects={projects} onChange={(changes) => onChangeTasks([openTask.id], changes)} onBack={onOpenTasks} />
+              <TaskPage
+                task={openTask}
+                session={sessionOf(openTask)}
+                projects={projects}
+                onChange={(changes) => onChangeTasks([openTask.id], changes)}
+                onOpenSession={onOpenSession}
+                onBack={onOpenTasks}
+              />
             </Profiler>
           </ErrorBoundary>
         )}

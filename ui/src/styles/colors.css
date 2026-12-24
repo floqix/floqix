@@ -260,7 +260,7 @@
 
   /* The tint of what you point at or reach with the keyboard, 4% of near-black: a
      sidebar row, a quiet button, a menu's highlighted row. Also the faint fill of a
-     file's tile. */
+     file's tile, and of Start in a task's row, which shows on the row's own tint. */
   --color-interactive-hover: color-mix(in oklch, var(--color-foreground) 4%, transparent);
 
   /* The tint of what's pressed, open or picked, 7% of near-black: a pressed quiet

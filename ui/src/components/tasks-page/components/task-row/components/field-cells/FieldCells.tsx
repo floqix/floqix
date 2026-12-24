@@ -3,15 +3,14 @@ import { Folder, FolderOff } from '@mynaui/icons-react';
 import { PriorityIcon } from '@/components/tasks-page/components/PriorityIcon';
 import { PriorityMenu } from '@/components/tasks-page/components/PriorityMenu';
 import { ProjectMenu } from '@/components/tasks-page/components/ProjectMenu';
-import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
-import { StatusMenu } from '@/components/tasks-page/components/StatusMenu';
 import type { Project, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
+import { StatusCell } from './components/StatusCell';
 
 // The cells of a task's row (TaskRow) that hold its fields: its project (from projects), its
-// status, whose menu says what To do has Claude do (toDoNote, see ToDoNote), and its
-// priority, each a cell you click to change it from a menu (onChange), as Jira edits a
-// field in its cell, and the day it was created.
+// status, or Start until it has one (StatusCell, which says with toDoNote what Claude does
+// at To do), and its priority, each a cell you click to change it from a menu (onChange), as
+// Jira edits a field in its cell, and the day it was created.
 //
 // Their look: 12px, each of the first three with its icon, and the day in grey. Where the
 // table is narrower than 42rem, the day hides, its column narrowed to nothing (see
@@ -32,7 +31,6 @@ export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, o
   const displayId = TaskFields.displayId(task);
   const projectName = TaskFields.projectName(task.projectId, projects);
   const ProjectIcon = projects.some((project) => project.id === task.projectId) ? Folder : FolderOff;
-  const statusLabel = TaskFields.statusLabel(task.status);
   const priorityLabel = TaskFields.priorityLabel(task.priority);
 
   function handleProjectChange(projectId: number | null) {
@@ -56,12 +54,7 @@ export const FieldCells = memo(function FieldCells({ task, toDoNote, projects, o
         </ProjectMenu>
       </td>
       <td>
-        <div className="@container">
-          <StatusMenu label={`Status of ${displayId}: ${statusLabel}`} status={task.status} toDoNote={toDoNote} onChange={handleStatusChange}>
-            <StatusIcon status={task.status} />
-            <span className="truncate @max-[4.5rem]:hidden">{statusLabel}</span>
-          </StatusMenu>
-        </div>
+        <StatusCell task={task} toDoNote={toDoNote} onChange={handleStatusChange} />
       </td>
       <td>
         <div className="@container">

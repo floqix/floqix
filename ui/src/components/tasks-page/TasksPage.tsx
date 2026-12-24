@@ -26,18 +26,19 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), the day it was
-// created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
-// (onDeleteTasks). As Claude starts on a task, its row lights up together with that of its
-// session in the sidebar (sessionOf, the session that works on a task, if any does). The
-// rows are in the order you drag them into (ReorderList, onMoveTask).
+// status, with Start until it has one, and its priority, each changed in its cell
+// (onChangeTasks), the day it was created, and a ⋮ whose menu opens its page too, marks it
+// as done or deletes it (onDeleteTasks). As Claude starts on a task, its row lights up
+// together with that of its session in the sidebar (sessionOf, the session that works on a
+// task, if any does). The rows are in the order you drag them into (ReorderList,
+// onMoveTask).
 // A click on a column header sorts them by it instead, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or their
 // project (GroupHeadingRow), each group with an order of its own, so a row is dragged only
 // among those under its heading. While a column sorts the rows, they can't be dragged, as
 // the column says what order they're in, until a third click on it puts them back in
-// yours. The line over the table says so. Selecting rows brings up a bar that changes
-// them all at once or deletes them (SelectionBar), and the last row creates tasks by
+// yours. The line over the table says so. Selecting rows brings up a bar that starts,
+// changes or deletes them all at once (SelectionBar), and the last row creates tasks by
 // name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
 // one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
 // the rows are sorted, grouped and searched, which are selected and how far the table is
@@ -83,6 +84,8 @@ export function TasksPage({
   // The tasks whose rows are selected, of those shown, as the search may hide some.
   const selectedTasks = shown.filter((task) => selected.includes(task.id));
   const selectedIds = selectedTasks.map((task) => task.id);
+  // Those of them that have Start in their rows.
+  const startableIds = selectedTasks.filter((task) => task.status === 'none').map((task) => task.id);
 
   // A task's name, for screen readers as it's dragged.
   function nameOf(id: number) {
@@ -105,6 +108,12 @@ export function TasksPage({
 
   function handleSelectAll(checked: boolean | 'indeterminate') {
     setSelected(checked === true ? shown.map((task) => task.id) : []);
+  }
+
+  // The selection goes, as its tint would hide that the rows light up.
+  function handleStartSelected() {
+    onChangeTasks(startableIds, { status: 'todo' });
+    setSelected([]);
   }
 
   function handleChangeSelected(changes: Partial<Omit<Task, 'id'>>) {
@@ -210,8 +219,10 @@ export function TasksPage({
       {selectedTasks.length > 0 && (
         <SelectionBar
           count={selectedTasks.length}
+          startable={startableIds.length > 0}
           toDoNote={ToDoNote.ofAll(selectedTasks, sessionOf)}
           projects={projects}
+          onStart={handleStartSelected}
           onChange={handleChangeSelected}
           onDelete={handleDeleteSelected}
           onClear={handleClearSelection}

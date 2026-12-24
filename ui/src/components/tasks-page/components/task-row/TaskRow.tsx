@@ -6,7 +6,7 @@ import { ReorderGrip } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 import { ToDoNote } from '@/lib/toDoNote';
-import { FieldCells } from './components/FieldCells';
+import { FieldCells } from './components/field-cells/FieldCells';
 import { TaskMenu } from './components/TaskMenu';
 
 // How long after a task was created its row is new, in ms: about as long as it lights up.

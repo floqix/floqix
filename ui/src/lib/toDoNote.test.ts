@@ -57,3 +57,14 @@ test('one task selected has the note it has on its own', () => {
   // Then
   assert.equal(note, 'Claude picks it up again in its session');
 });
+
+test("Start's tooltip says that it sets the task to To do, and what Claude does then", () => {
+  // Given
+  const note = ToDoNote.of(TASK, SESSION);
+
+  // When
+  const tooltip = ToDoNote.startTooltip(note);
+
+  // Then
+  assert.equal(tooltip, 'Sets it to To do, and Claude picks it up again in its session');
+});

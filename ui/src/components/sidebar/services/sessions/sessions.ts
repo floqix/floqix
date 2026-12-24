@@ -75,11 +75,12 @@
 // New task, on the Tasks page, opens a page to write a task on in its place (page
 // 'new-task'), which ends in Create task, as the user picked in a design review. What you
 // write there is a draft (taskDraft: { name, description, projectId }), and no task until
-// Create task makes it one and goes back to the Tasks page (createTask). Leave the page
-// any other way, and the draft is there when New task opens it again, even once the app
-// has restarted; only the page's Cancel discards it (discardTaskDraft). A name typed into
-// the Tasks page's last row creates a task there at once (createTaskNamed), and leaves the
-// draft alone.
+// Create task makes it one and goes back to the Tasks page (createTask), as does Create and
+// start, which also has Claude pick it up (createAndStartTask). Leave the page any other
+// way, and the draft is there when New task opens it again, even once the app has
+// restarted; only the page's Cancel discards it (discardTaskDraft). A name typed into the
+// Tasks page's last row creates a task there at once (createTaskNamed), and leaves the draft
+// alone.
 //
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
@@ -375,6 +376,13 @@ export class Sessions {
   readonly createTask = () => {
     const task = this.newTask(this.now.taskDraft);
     this.change({ tasks: [...this.now.tasks, task], taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+  };
+
+  // Creates the task you wrote on the page New task opens, at To do, for Claude to start on
+  // it at once, and goes back to the Tasks page.
+  readonly createAndStartTask = () => {
+    const task: Task = { ...this.newTask(this.now.taskDraft), status: 'todo' };
+    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
   };
 
   // Discards what you wrote on the page New task opens, and goes back to the Tasks page.

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/menuStyles';
 
@@ -7,12 +7,14 @@ import { MenuStyles } from '@/components/common/menuStyles';
 const PICK_COLOURS = `${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
 
 // How the button that opens the menu looks (look): a cell of a row, quiet until you point
-// at it, as Jira's list edits a field in its cell; or a toolbar's button, with a grey
-// fill.
+// at it, as Jira's list edits a field in its cell; a toolbar's button, with a grey fill; or
+// the end of a split button, whose fill it shares, an arrow in 20px that darkens on its own.
 const LOOKS = {
   cell: 'flex h-7 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-small text-foreground outline-none hover:bg-interactive-hover focus-visible:bg-interactive-hover data-[state=open]:bg-interactive-active',
   toolbar:
     'flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-secondary px-2.5 text-small text-foreground outline-none hover:bg-interactive-active focus-visible:bg-interactive-active data-[state=open]:bg-interactive-active',
+  split:
+    'flex h-6 w-5 shrink-0 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground outline-none hover:bg-interactive-active hover:text-foreground focus-visible:bg-interactive-active data-[state=open]:bg-interactive-active data-[state=open]:text-foreground',
 };
 
 // A field of a task, or a choice of the Tasks page, picked from a dropdown: the button
@@ -26,6 +28,7 @@ const LOOKS = {
 // button's left end, 4px under it, a name too long for it truncated with an ellipsis. A
 // note is in 11px grey, as what each permission mode does is under its name.
 interface FieldMenuProps<V> {
+  ref?: Ref<HTMLButtonElement>;
   label: string;
   value: V | undefined;
   options: { value: V; label: string; icon?: ReactNode; note?: string }[];
@@ -34,7 +37,7 @@ interface FieldMenuProps<V> {
   children: ReactNode;
 }
 
-export function FieldMenu<V>({ label, value, options, look, onChange, children }: FieldMenuProps<V>) {
+export function FieldMenu<V>({ ref, label, value, options, look, onChange, children }: FieldMenuProps<V>) {
   // Radix hands back the picked row's index in options, as text.
   function handleValueChange(picked: string) {
     const option = options[Number(picked)];
@@ -44,7 +47,7 @@ export function FieldMenu<V>({ label, value, options, look, onChange, children }
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" aria-label={label} className={LOOKS[look]}>
+        <button ref={ref} type="button" aria-label={label} className={LOOKS[look]}>
           {children}
         </button>
       </DropdownMenu.Trigger>
