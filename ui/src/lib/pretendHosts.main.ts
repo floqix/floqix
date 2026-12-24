@@ -9,7 +9,7 @@ import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
-import { HostServerConnection } from './hostServerConnection.main.ts';
+import type { ConnectCommand } from './hostServerConnection.main.ts';
 import type { PretendHost } from './pretend-host-server/interfaces/PretendHost.main.ts';
 import { PretendAccount } from './pretend-host-server/pretendAccount.main.ts';
 import { PretendHostServer } from './pretend-host-server/pretendHostServer.main.ts';
@@ -28,10 +28,15 @@ export class PretendHosts {
   // each, trimmed, as the app keeps it.
   private static readonly hosts = new Map<string, PretendHost>();
 
+  // Whether Add a container has set up the host line says how to reach.
+  static has(line: string) {
+    return PretendHosts.hosts.has(line.trim());
+  }
+
   // Add a container has set up the host line says how to reach, so it answers from now on.
   static async reached(line: string) {
     const key = line.trim();
-    if (PretendHosts.hosts.has(key)) return;
+    if (PretendHosts.has(key)) return;
     PretendHosts.hosts.set(key, { account: new PretendAccount(), port: await PretendHosts.freePort(), paceMs: PretendHosts.PACE_MS });
   }
 
@@ -40,14 +45,14 @@ export class PretendHosts {
     return PretendHosts.hosts.get(line.trim())?.account.isSignedIn() ?? false;
   }
 
-  // A connection to the stand-in host server of the host line says how to reach, after a
-  // moment, when Add a container has set it up since the app started, or else a rejection,
-  // as for a host that doesn't answer.
-  static async open(line: string): Promise<HostServerConnection> {
+  // What joins the app to the stand-in host server of the host line says how to reach, in
+  // place of docker or ssh, after a moment, when Add a container has set it up since the
+  // app started, or else a rejection, as for a host that doesn't answer.
+  static async command(line: string): Promise<ConnectCommand> {
     await sleep(PretendHosts.CONNECT_MS);
     const host = PretendHosts.hosts.get(line.trim());
     if (!host) throw new Error("A stand-in container doesn't answer until Add a container has set it up.");
-    return HostServerConnection.open(new PretendHostServer(host));
+    return new PretendHostServer(host);
   }
 
   // A port of this computer's localhost that nothing listens at now, for a stand-in host's

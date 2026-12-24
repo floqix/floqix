@@ -4,11 +4,10 @@
 // exec for the app's container on this computer (Docker), or for a host on another
 // computer, ssh with the app's own key (Ssh), at the first of its addresses that answers,
 // trusting only the host's SSH key that the line gives (AppKey.pin).
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import net from 'node:net';
 import { AppKey } from '../appKey.main.ts';
-import { Docker } from '../docker.main.ts';
+import { Docker } from '../docker/docker.main.ts';
 import { HostLine, type HostTarget } from '../hostLine.ts';
 import type { ConnectCommand } from '../hostServerConnection.main.ts';
 import { Ssh } from '../ssh.main.ts';
@@ -26,18 +25,13 @@ export class HostReach {
   // started, or rejects with what kept it from starting: none of the host's addresses
   // answering, or no docker or ssh on this computer.
   static async command(target: HostTarget, folder: string): Promise<ConnectCommand> {
-    if (target.kind === 'local') return HostReach.started(Docker.connect());
+    if (target.kind === 'local') return new Docker().connect();
     const at = await HostReach.firstAnswering(target.addresses);
     if (!at) throw new Error(`Nothing answered at ${HostLine.addressesOf(target)}.`);
     await AppKey.pin(folder, target);
-    return HostReach.started(Ssh.connect(folder, target.user, at.host, at.port));
-  }
-
-  // child, once it has started, or a rejection with why it couldn't, such as ENOENT when
-  // the program isn't installed.
-  private static async started(child: ChildProcessWithoutNullStreams) {
-    await once(child, 'spawn');
-    return child;
+    const ssh = Ssh.connect(folder, target.user, at.host, at.port);
+    await once(ssh, 'spawn');
+    return ssh;
   }
 
   // The first of addresses that takes a connection on its port, all tried at once, or

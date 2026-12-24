@@ -1,4 +1,14 @@
-import type { AppKeyResult, HostCheckProblem, HostStatus, PairingRequest, SignInState, SignInWay, Unsubscribe } from '../bridge.ts';
+import type {
+  AppKeyResult,
+  HostCheckProblem,
+  HostStatus,
+  LocalSetupState,
+  PairingRequest,
+  RemoteSetupState,
+  SignInState,
+  SignInWay,
+  Unsubscribe,
+} from '../bridge.ts';
 
 // What the page asks of the main process about hosts: what New project's Add a container
 // asks (see AddHostStep.main.ts), the app's own SSH public key, for the snippets that let
@@ -25,6 +35,17 @@ export interface HostsBridge {
   pairedLine(check: string, request: PairingRequest): Promise<string | null>;
   // Ends the step under way of the check named check, if any.
   stopCheck(check: string): Promise<void>;
+  // Gets the container running on this computer, in place of any setup under way, telling
+  // where it has got to under the name setup.
+  startLocalSetup(setup: string): Promise<void>;
+  // Waits for the container on the computer request names, and pairs with it, in place of
+  // any setup under way, telling where it has got to under the name setup.
+  startRemoteSetup(setup: string, request: PairingRequest): Promise<void>;
+  // Stops the setup named setup, if it's under way.
+  stopSetup(setup: string): Promise<void>;
+  // Calls listener with a setup's name and where it has got to, each time it moves on.
+  onLocalSetup(listener: (setup: string, state: LocalSetupState) => void): Unsubscribe;
+  onRemoteSetup(listener: (setup: string, state: RemoteSetupState) => void): Unsubscribe;
   // Whether the app can reach each host it has, by the host's number.
   statuses(): Promise<[id: number, status: HostStatus][]>;
   // Tries to reach the host numbered id now, as Retry asks, and as a host just added

@@ -24,14 +24,16 @@ export class PretendEvents {
   // Whether what happens waits for its file.
   static readonly HELD = PretendEvents.FOLDER !== '';
 
-  // Whether event has happened, where it waits for its file.
-  static hasHappened(event: PretendEvent) {
+  // Whether event has happened: once afterMs have passed since then, as Date.now() had it,
+  // or once its file is there.
+  static hasHappened(event: PretendEvent, then: number, afterMs: number) {
+    if (!PretendEvents.HELD) return Date.now() - then >= afterMs;
     return fs.existsSync(path.join(PretendEvents.FOLDER, event));
   }
 
   // Resolves once event has happened: in afterMs, or once its file is there.
   static async happens(event: PretendEvent, afterMs: number) {
-    if (!PretendEvents.HELD) await sleep(afterMs);
-    else while (!PretendEvents.hasHappened(event)) await sleep(PretendEvents.LOOK_MS);
+    const now = Date.now();
+    while (!PretendEvents.hasHappened(event, now, afterMs)) await sleep(PretendEvents.LOOK_MS);
   }
 }

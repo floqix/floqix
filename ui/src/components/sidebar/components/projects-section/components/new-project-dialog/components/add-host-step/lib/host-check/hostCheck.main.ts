@@ -15,7 +15,7 @@ import net from 'node:net';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { HostCheckProblem } from '../../../../../../../../../../lib/bridge.ts';
 import { AppKey } from '../../../../../../../../../../lib/appKey.main.ts';
-import { Docker } from '../../../../../../../../../../lib/docker.main.ts';
+import { Docker } from '../../../../../../../../../../lib/docker/docker.main.ts';
 import { HostCheckStep } from '../hostCheckStep.main.ts';
 import { HostLine, type HostTarget } from '../../../../../../../../../../lib/hostLine.ts';
 import { HostServerConnection } from '../../../../../../../../../../lib/hostServerConnection.main.ts';
@@ -43,7 +43,7 @@ export class HostCheck {
   static step(check: string, line: string, step: number, folder: string): Promise<HostCheckProblem | null> {
     const target = HostLine.read(line);
     if ('problem' in target) return Promise.resolve({ what: target.problem, fix: '' });
-    if (target.kind === 'local') return HostCheck.talk(check, Docker.connect(), 'docker', 'this computer');
+    if (target.kind === 'local') return HostCheck.talkHere(check);
     if (step === 0) return HostCheck.reachAny(check, target.addresses);
     const at = HostCheck.reachedAt.get(check) ?? target.addresses[0];
     HostCheck.reachedAt.delete(check);
@@ -125,6 +125,15 @@ export class HostCheck {
       return { what: "This computer couldn't make the app's SSH key.", fix: error instanceof Error ? error.message : 'Try again.' };
     }
     return HostCheck.talk(check, Ssh.connect(folder, target.user, at.host, at.port), 'ssh', at.host, at.port);
+  }
+
+  // Joins the host server in the container on this computer, as talk does.
+  private static async talkHere(check: string) {
+    try {
+      return await HostCheck.talk(check, await new Docker().connect(), 'docker', 'this computer');
+    } catch (error) {
+      return HostCheck.startProblem('docker', error instanceof Error ? error : new Error(String(error)));
+    }
   }
 
   // Joins the host server through child, docker or ssh (program), says hello, and resolves

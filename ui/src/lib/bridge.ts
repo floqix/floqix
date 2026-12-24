@@ -252,10 +252,54 @@ export type FolderCheck = { path: string; error?: undefined } | { error: string;
 // what went wrong, in a sentence, and what to do about it, in another.
 export type HostCheckProblem = { what: string; fix: string };
 
-// A new host for Add a host to pair with (see hostPairing.main.ts): the address and port
-// the app reaches its container's SSH server at, as they were given, and the one-time
-// code its snippet piped the host.
+// What keeps Add a container from going on (see ContainerProblems in
+// containerProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
+// another.
+export type HostProblem = { what: string; fix: string };
+
+// The container on another computer that Add a container waits for (see RemoteSetup in
+// remoteSetup.main.ts): the address and port the app reaches its SSH server at, as they
+// were given, and the one-time code that the command to run there pipes it.
 export type PairingRequest = { address: string; port: number; code: string };
+
+// Where getting the container running on this computer has got to (see LocalSetup in
+// localSetup.main.ts):
+// - 'docker': the app is looking for Docker, and goes on while it isn't there, with why it
+//   isn't (problem), once it has looked.
+// - 'download': Docker is downloading the container's image: how much of it has come
+//   (received), and how big it is (size), once Docker has said, in bytes.
+// - 'unpack': all of the image has come, and Docker is unpacking it.
+// - 'start': the container is starting.
+// - 'connected': it's running and has answered the app, which reaches it by the line reach
+//   (see HostLine).
+// - 'failed': something keeps it from going on (problem) at a step (at).
+// From 'unpack' on, size is how big the image it downloaded is, and left out when it
+// downloaded none, as when the container was there already.
+export type LocalSetupState =
+  | { step: 'docker'; problem?: HostProblem }
+  | { step: 'download'; received: number; size?: number }
+  | { step: 'unpack'; size?: number }
+  | { step: 'start'; size?: number }
+  | { step: 'connected'; reach: string; size?: number }
+  | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
+
+// Where waiting for the container on another computer has got to (see RemoteSetup in
+// remoteSetup.main.ts):
+// - 'look': the app is looking for it at the address and port, with what it found there
+//   last (found): nothing yet, as it's still looking ('looking'); no answer ('nothing');
+//   that the network knows no computer by that name ('unknown'); the computer, with nothing
+//   on the port ('computer'); something on the port that doesn't let the app in, as nothing
+//   does until the command has run there ('stranger'); or the container, whose code from
+//   the command has lapsed, so the command has to run again ('lapsed').
+// - 'pair': something takes connections there, and the app is checking that it's the
+//   container the command started.
+// - 'connected': it is, and the app reaches it by the line reach (see HostLine).
+// - 'failed': something keeps the app from ever connecting (problem).
+export type RemoteSetupState =
+  | { step: 'look'; found: 'looking' | 'nothing' | 'unknown' | 'computer' | 'stranger' | 'lapsed' }
+  | { step: 'pair' }
+  | { step: 'connected'; reach: string }
+  | { step: 'failed'; problem: HostProblem };
 
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and

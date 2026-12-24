@@ -86,7 +86,7 @@ export class HostConnections {
   // Opens a connection to the host server on the host line says how to reach, or a
   // stand-in for it (see PretendHosts).
   private static async open(line: string) {
-    if (PretendHosts.ON) return PretendHosts.open(line);
+    if (PretendHosts.ON) return HostServerConnection.open(await PretendHosts.command(line));
     const target = HostLine.read(line);
     if ('problem' in target) throw new Error(target.problem);
     return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')));

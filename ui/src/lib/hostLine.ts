@@ -23,8 +23,9 @@ export class HostLine {
   // SSH's port.
   static readonly SSH_PORT = 22;
 
-  // What names this computer.
-  private static readonly LOCAL = ['localhost', '127.0.0.1', '::1'];
+  // What says to reach the app's container on this computer, and what else has named it.
+  static readonly THIS_COMPUTER = 'localhost';
+  private static readonly LOCAL = [HostLine.THIS_COMPUTER, '127.0.0.1', '::1'];
 
   // The user: letters, digits, dots, dashes and underscores, as Linux, macOS and Windows
   // name their users, never a dash first, which ssh would take for an option.

@@ -1,0 +1,281 @@
+// Tests for how Add a container gets the container running on this computer
+// (localSetup.main.ts), with a stand-in for Docker (ScriptedDocker) and a clock that the
+// tests move on: what it asks of Docker for each way it may find the container, what it
+// tells as it goes, and what it does when something goes wrong. npm test runs them.
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import type { LocalSetupState } from '../../../../../../../../../../lib/bridge.ts';
+import { SetupTestClock } from '../setupTestClock.main.ts';
+import { ToldStates } from '../toldStates.main.ts';
+import { LocalSetup } from './localSetup.main.ts';
+import { ScriptedDocker } from './scriptedDocker.main.ts';
+
+// What docker says when Docker isn't running, and when a download can't reach the internet.
+const NOT_RUNNING = 'error during connect: Get "http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.51/containers/floqix/json": The system cannot find the file specified.';
+const OFFLINE = 'failed to resolve reference "ghcr.io/floqix/floqix:latest": failed to do request: Head "https://ghcr.io/v2/floqix/floqix/manifests/latest": dial tcp: lookup ghcr.io: no such host';
+
+// What Docker says of a layer of 200 bytes that has come whole, and of one that's half
+// here.
+const WHOLE = [
+  { id: 'a', status: 'Downloading', progressDetail: { current: 200, total: 200 } },
+  { id: 'a', status: 'Download complete' },
+];
+const HALF = [{ id: 'b', status: 'Downloading', progressDetail: { current: 50, total: 100 } }];
+
+// A setup with docker, and what it tells, stopped once the test t ends.
+function setupWith(t: TestContext, docker: ScriptedDocker) {
+  const told = new ToldStates<LocalSetupState>();
+  const setup = new LocalSetup(docker, told.add);
+  t.after(() => setup.stop());
+  return { setup, told };
+}
+
+test('connects to a container that is running, and asks Docker for nothing more', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  const { setup } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(docker.asked, ['find', 'connect']);
+});
+
+test('says the container here is reached as localhost, once it has answered', async (t) => {
+  // Given
+  const { setup, told } = setupWith(t, new ScriptedDocker());
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(told.all, [{ step: 'docker' }, { step: 'start' }, { step: 'connected', reach: 'localhost' }]);
+});
+
+test('starts a container that is stopped, rather than make another', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['stopped'];
+  const { setup } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(docker.asked, ['find', 'start', 'connect']);
+});
+
+test('downloads and makes the container where there is none', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  const { setup } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(docker.asked, ['find', 'pull', 'create', 'connect']);
+});
+
+test('says how big the container it downloaded is, from when it starts', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.lines = WHOLE;
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(told.all, [{ step: 'docker' }, { step: 'download', received: 0 }, { step: 'start', size: 200 }, { step: 'connected', reach: 'localhost', size: 200 }]);
+});
+
+test('says why Docker does not answer, and goes on by itself once it does', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  docker.looks = [new Error(NOT_RUNNING), new Error(NOT_RUNNING), 'running'];
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  const running = setup.run();
+  await clock.pass(5000);
+  await running;
+
+  // Then
+  const problem = { what: "Docker isn't running.", fix: 'Start it, such as by opening Docker Desktop, and this goes on by itself.' };
+  assert.deepEqual(told.all, [{ step: 'docker' }, { step: 'docker', problem }, { step: 'start' }, { step: 'connected', reach: 'localhost' }]);
+});
+
+test('says how much has come only once Docker has had a moment to say how big it all is', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.lines = [...WHOLE, ...HALF];
+  docker.pullEnds = new Promise(() => {});
+  const { setup, told } = setupWith(t, docker);
+  void setup.run();
+
+  // When
+  await clock.pass(900);
+  const early = told.last();
+  await clock.pass(400);
+  const later = told.last();
+
+  // Then
+  assert.deepEqual([early, later], [
+    { step: 'download', received: 0 },
+    { step: 'download', received: 250, size: 300 },
+  ]);
+});
+
+test('says it is unpacking once every layer has come', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.lines = WHOLE;
+  docker.pullEnds = new Promise(() => {});
+  const { setup, told } = setupWith(t, docker);
+  void setup.run();
+
+  // When
+  await clock.pass(1300);
+
+  // Then
+  assert.deepEqual(told.last(), { step: 'unpack', size: 200 });
+});
+
+test('starts the container from an image that is here already when the download fails', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.pullEnds = Promise.resolve(new Error(OFFLINE));
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(told.last(), { step: 'connected', reach: 'localhost' });
+});
+
+test('says what kept the container from downloading when there is no image here to start', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.pullEnds = Promise.resolve(new Error(OFFLINE));
+  docker.unmade = new Error('Unable to find image locally');
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  const problem = { what: "The container didn't download.", fix: 'Check that this computer is online, then try again.' };
+  assert.deepEqual(told.last(), { step: 'failed', at: 'download', problem });
+});
+
+test("says what Docker said when it can't make the container", async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.lines = WHOLE;
+  docker.unmade = new Error('docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system');
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  const problem = { what: "The container didn't start.", fix: 'docker: Error response from daemon: mkdir /var/lib/docker/volumes/floqix-home: read-only file system' };
+  assert.deepEqual(told.last(), { step: 'failed', at: 'start', problem, size: 200 });
+});
+
+test('tries again while the container that started is still coming up', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  const coming = new Error("host-server: can't reach the server at /tmp/host-server.sock: connect ENOENT /tmp/host-server.sock");
+  docker.joins = [coming, coming, null];
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  const running = setup.run();
+  await clock.pass(2000);
+  await running;
+
+  // Then
+  assert.deepEqual(told.steps(), ['docker', 'start', 'connected']);
+});
+
+test('gives up on a container that is running but answers nothing for 30 seconds', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  docker.joins = [new Error("The container didn't answer.")];
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  const running = setup.run();
+  await clock.pass(31_000);
+  await running;
+
+  // Then
+  const problem = { what: "The container is running, but didn't answer.", fix: "The container didn't answer." };
+  assert.deepEqual(told.last(), { step: 'failed', at: 'start', problem });
+});
+
+test('says at once what to do about a container from an older version, which waiting would not change', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.joins = [new Error('OCI runtime exec failed: exec failed: unable to start container process: exec: "host-server": executable file not found in $PATH: unknown')];
+  const { setup, told } = setupWith(t, docker);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.equal(told.last()?.step, 'failed');
+});
+
+test('ends the download, and tells nothing more, once it is stopped', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  docker.looks = ['missing'];
+  docker.lines = WHOLE;
+  docker.pullEnds = new Promise(() => {});
+  const { setup, told } = setupWith(t, docker);
+  void setup.run();
+  await clock.pass(100);
+
+  // When
+  setup.stop();
+  await clock.pass(5000);
+
+  // Then
+  assert.deepEqual({ asked: docker.asked, told: told.all }, { asked: ['find', 'pull', 'pull stopped'], told: [{ step: 'docker' }, { step: 'download', received: 0 }] });
+});
+
+test('stops looking for Docker once it is stopped', async (t) => {
+  // Given
+  const clock = new SetupTestClock(t);
+  const docker = new ScriptedDocker();
+  docker.looks = [new Error(NOT_RUNNING)];
+  const { setup } = setupWith(t, docker);
+  const running = setup.run();
+  await clock.pass(100);
+
+  // When
+  setup.stop();
+  await clock.pass(10_000);
+  await running;
+
+  // Then
+  assert.deepEqual(docker.asked, ['find']);
+});
