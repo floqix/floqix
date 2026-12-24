@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
@@ -18,6 +18,10 @@ const NEW_FOR_MS = 1200;
 // change in their cells (FieldCells, from projects, onChange), and a ⋮ whose menu edits the
 // task, marks it as done or deletes it (TaskMenu, onDelete). What you do is reported with
 // the task's ID.
+//
+// A click on the row itself, rather than on one of its buttons, selects it alone
+// (onSelectOnly). A Shift-click anywhere on it, its buttons included, selects every row
+// from the one last clicked to this one (onSelectRange), and does nothing else.
 //
 // The row is dragged to another position in the ReorderList around it: press it anywhere
 // but on the checkbox, a cell that opens a menu or the ⋮, and move the pointer 8px, or
@@ -45,12 +49,14 @@ interface TaskRowProps {
   projects: Project[];
   selected: boolean;
   onSelect: (id: number, selected: boolean) => void;
+  onSelectOnly: (id: number) => void;
+  onSelectRange: (id: number) => void;
   onOpen: (id: number) => void;
   onChange: (ids: number[], changes: Partial<Omit<Task, 'id'>>) => void;
   onDelete: (ids: number[]) => void;
 }
 
-export function TaskRow({ task, session, projects, selected, onSelect, onOpen, onChange, onDelete }: TaskRowProps) {
+export function TaskRow({ task, session, projects, selected, onSelect, onSelectOnly, onSelectRange, onOpen, onChange, onDelete }: TaskRowProps) {
   const displayId = TaskFields.displayId(task);
   const { item, reordering, reorderable, handle } = ItemReorder.useItemReorder(task.id);
   const { ref: dragRef, onPointerDown: startDrag, ...dragProps } = handle;
@@ -71,15 +77,44 @@ export function TaskRow({ task, session, projects, selected, onSelect, onOpen, o
     if (isNew && document.activeElement === document.body) nameRef.current?.focus();
   }, [isNew]);
 
-  // A press on one of the row's other buttons is that button's. So is one in a menu or a
-  // dialog that the row opened, which reaches the row too, as React hands an event on to
-  // what drew the element, wherever on the page that is.
+  // Whether an event is on the row, rather than in a menu or a dialog that the row opened,
+  // whose events reach the row too, as React hands an event on to what drew the element,
+  // wherever on the page that is.
+  function isInRow(event: MouseEvent<HTMLTableRowElement>) {
+    return event.target instanceof Element && event.currentTarget.contains(event.target);
+  }
+
+  // A press on one of the row's other buttons is that button's.
   function handlePointerDown(event: PointerEvent<HTMLTableRowElement>) {
-    const pressed = event.target instanceof Element ? event.target : null;
-    if (!event.currentTarget.contains(pressed)) return;
-    const button = pressed?.closest('button');
+    if (!isInRow(event)) return;
+    const button = event.target instanceof Element ? event.target.closest('button') : null;
     if (button && button !== nameRef.current) return;
     startDrag?.(event);
+  }
+
+  // A press with Shift held is the start of a Shift-click, so it neither starts a drag nor
+  // opens a cell's menu, which opens on the press.
+  function handlePointerDownCapture(event: PointerEvent<HTMLTableRowElement>) {
+    if (event.shiftKey && isInRow(event)) event.stopPropagation();
+  }
+
+  // Shift would have the browser select the text between the two clicks.
+  function handleMouseDown(event: MouseEvent<HTMLTableRowElement>) {
+    if (event.shiftKey && isInRow(event)) event.preventDefault();
+  }
+
+  // Taken before the row's buttons get it, so a Shift-click on the name doesn't open the task.
+  function handleClickCapture(event: MouseEvent<HTMLTableRowElement>) {
+    if (!event.shiftKey || !isInRow(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onSelectRange(task.id);
+  }
+
+  function handleClick(event: MouseEvent<HTMLTableRowElement>) {
+    if (!isInRow(event)) return;
+    if (event.target instanceof Element && event.target.closest('button')) return;
+    onSelectOnly(task.id);
   }
 
   function handleCheckedChange(state: boolean | 'indeterminate') {
@@ -96,7 +131,11 @@ export function TaskRow({ task, session, projects, selected, onSelect, onOpen, o
   return (
     <tr
       {...item}
+      onPointerDownCapture={handlePointerDownCapture}
       onPointerDown={handlePointerDown}
+      onMouseDown={handleMouseDown}
+      onClickCapture={handleClickCapture}
+      onClick={handleClick}
       className={[
         'group/row h-10 border-b border-divider has-[[data-arrival-glow]]:relative',
         reordering ? 'relative z-1 opacity-60' : '',
