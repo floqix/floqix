@@ -2,8 +2,9 @@ import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
-import type { Project, Task } from '@/lib/bridge';
+import type { Project, Tab, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
+import { ToDoNote } from '@/lib/toDoNote';
 import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
 import { CreateTaskRow } from './components/CreateTaskRow';
 import { FieldMenu } from './components/FieldMenu';
@@ -25,21 +26,25 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // picked from a design review: the tasks (tasks) in a table, a task to a row and a field
 // to a column, as Jira's list and GitHub Projects' table lay out work items (TaskRow):
 // its ID, its name, which opens its page (onOpenTask), its project (from projects), its
-// status and its priority, each changed in its cell (onChangeTasks), the day it was
-// created, and a ⋮ whose menu opens its page too, marks it as done or deletes it
-// (onDeleteTasks). The rows are in the order you drag them into (ReorderList, onMoveTask).
+// status, with Start until it has one, and its priority, each changed in its cell
+// (onChangeTasks), the day it was created, and a ⋮ whose menu opens its page too, marks it
+// as done or deletes it (onDeleteTasks). As Claude starts on a task, its row lights up
+// together with that of its session in the sidebar (sessionOf, the session that works on a
+// task, if any does). The rows are in the order you drag them into (ReorderList,
+// onMoveTask).
 // A click on a column header sorts them by it instead, and dragging the edge between two
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or their
 // project (GroupHeadingRow), each group with an order of its own, so a row is dragged only
 // among those under its heading. While a column sorts the rows, they can't be dragged, as
 // the column says what order they're in, until a third click on it puts them back in
-// yours. The line over the table says so. Selecting rows brings up a bar that changes
-// them all at once or deletes them (SelectionBar), and the last row creates tasks by
-// name, one after another (CreateTaskRow, onCreateTask). New task opens a page to write
-// one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
-// the rows are sorted, grouped and searched, which are selected and how far the table is
-// scrolled last while the page is open, and while a page opened from it is, so going back
-// from one finds the table as you left it (see CentrePanel).
+// yours. The line over the table says so. Selecting rows brings up a bar that starts,
+// changes or deletes them all at once (SelectionBar), and the last row creates tasks by
+// name, one after another (CreateTaskRow, onCreateTask). A click on a row selects it alone,
+// and a Shift-click on another then selects every row between the two. New task opens a
+// page to write one on (onNewTask), and the search keeps the rows its words find (see
+// TasksHeader). How the rows are sorted, grouped and searched, which are selected and how
+// far the table is scrolled last while the page is open, and while a page opened from it
+// is, so going back from one finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
@@ -51,6 +56,7 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 interface TasksPageProps {
   tasks: Task[];
   projects: Project[];
+  sessionOf: (task: Task) => Tab | undefined;
   onNewTask: () => void;
   onCreateTask: (name: string) => void;
   onOpenTask: (id: number) => void;
@@ -59,15 +65,31 @@ interface TasksPageProps {
   onDeleteTasks: (ids: number[]) => void;
 }
 
-export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask, onChangeTasks, onMoveTask, onDeleteTasks }: TasksPageProps) {
+export function TasksPage({
+  tasks,
+  projects,
+  sessionOf,
+  onNewTask,
+  onCreateTask,
+  onOpenTask,
+  onChangeTasks,
+  onMoveTask,
+  onDeleteTasks,
+}: TasksPageProps) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TaskSort | null>(null);
   const [grouping, setGrouping] = useState<Grouping>('none');
   const [selected, setSelected] = useState<number[]>([]);
+  // The task whose row was last clicked, checked or unchecked, which a Shift-click selects from.
+  const [anchorId, setAnchorId] = useState<number | null>(null);
   const found = TaskRows.found(tasks, query);
   const shown = sort ? TaskRows.sorted(found, sort, projects) : found;
-  // The rows selected, of those shown, as the search may hide some.
-  const selectedShown = shown.filter((task) => selected.includes(task.id)).map((task) => task.id);
+  const groups = TaskRows.grouped(shown, grouping, projects);
+  // The tasks whose rows are selected, of those shown, as the search may hide some.
+  const selectedTasks = shown.filter((task) => selected.includes(task.id));
+  const selectedIds = selectedTasks.map((task) => task.id);
+  // Those of them that have Start in their rows.
+  const startableIds = selectedTasks.filter((task) => task.status === 'none').map((task) => task.id);
 
   // A task's name, for screen readers as it's dragged.
   function nameOf(id: number) {
@@ -86,18 +108,36 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
 
   function handleSelect(id: number, on: boolean) {
     setSelected(on ? [...selected, id] : selected.filter((each) => each !== id));
+    setAnchorId(id);
+  }
+
+  function handleSelectOnly(id: number) {
+    setSelected([id]);
+    setAnchorId(id);
+  }
+
+  // The anchor stays where it is, so another Shift-click selects from the same row.
+  function handleSelectRange(id: number) {
+    setSelected(TaskRows.range(groups, anchorId, id));
+    if (!shown.some((task) => task.id === anchorId)) setAnchorId(id);
   }
 
   function handleSelectAll(checked: boolean | 'indeterminate') {
     setSelected(checked === true ? shown.map((task) => task.id) : []);
   }
 
+  // The selection goes, as its tint would hide that the rows light up.
+  function handleStartSelected() {
+    onChangeTasks(startableIds, { status: 'todo' });
+    setSelected([]);
+  }
+
   function handleChangeSelected(changes: Partial<Omit<Task, 'id'>>) {
-    onChangeTasks(selectedShown, changes);
+    onChangeTasks(selectedIds, changes);
   }
 
   function handleDeleteSelected() {
-    onDeleteTasks(selectedShown);
+    onDeleteTasks(selectedIds);
     setSelected([]);
   }
 
@@ -146,9 +186,9 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
       <div className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
         <div className="centre-column @container px-6 pb-20">
           <table className="w-full table-fixed border-collapse text-left">
-            <ColumnHeaders shown={shown.length} selected={selectedShown.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
+            <ColumnHeaders shown={shown.length} selected={selectedIds.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
             {/* The rows of a group are in a tbody of their own, which they're dragged within. */}
-            {TaskRows.grouped(shown, grouping, projects).map((group) => (
+            {groups.map((group) => (
               <Fragment key={group.key}>
                 {group.by !== 'none' && (
                   <tbody>
@@ -161,9 +201,12 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
                       <TaskRow
                         key={task.id}
                         task={task}
+                        session={sessionOf(task)}
                         projects={projects}
-                        selected={selectedShown.includes(task.id)}
+                        selected={selectedIds.includes(task.id)}
                         onSelect={handleSelect}
+                        onSelectOnly={handleSelectOnly}
+                        onSelectRange={handleSelectRange}
                         onOpen={onOpenTask}
                         onChange={onChangeTasks}
                         onDelete={onDeleteTasks}
@@ -191,10 +234,13 @@ export function TasksPage({ tasks, projects, onNewTask, onCreateTask, onOpenTask
           </table>
         </div>
       </div>
-      {selectedShown.length > 0 && (
+      {selectedTasks.length > 0 && (
         <SelectionBar
-          count={selectedShown.length}
+          count={selectedTasks.length}
+          startable={startableIds.length > 0}
+          toDoNote={ToDoNote.ofAll(selectedTasks, sessionOf)}
           projects={projects}
+          onStart={handleStartSelected}
           onChange={handleChangeSelected}
           onDelete={handleDeleteSelected}
           onClear={handleClearSelection}

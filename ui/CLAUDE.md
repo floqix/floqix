@@ -56,6 +56,16 @@ The app is written in TypeScript, with strict checking, which catches a wrong ar
 - TypeScript only checks: Vite and Node remove the types as they load each file, and nothing of ours is compiled into another file but the preload (the `run-floqix` skill says how).
 - What the page and the main process send each other is typed in one place, `src/lib/bridge.ts`: the data, such as sessions, messages, Claude's steps and its answers; each channel, with its arguments and answer (`Requests`) or what it carries (`Events`); and what the page gets as `window.claude` and the rest (`Bridges`). Its interfaces are each in their own file in `src/lib/interfaces/`, and `bridge.ts` exports them all with its type aliases, so the rest of the app imports them from `bridge.ts`. `preload.ts` makes each of those functions, the main process answers through `Bridge.handle()` and `Bridge.send()` in `src/lib/bridge/bridge.main.ts`, and TypeScript checks all three against `bridge.ts`. For the page to ask something new, add its channel to `Requests`, its function to the bridge it belongs in, such as `ClaudeBridge`, its line to `preload.ts`, and its `Bridge.handle()` beside the part of the app it's for.
 
+## What the app tells Claude
+
+As the user asked, what the app tells Claude is light, and never overrides what the user prefers. It says that Claude runs in Floqix, and the standard way to do things there: a default, which holds until the user asks for another way, in the chat or in instructions such as a `CLAUDE.md`. Keep to that wherever the app tells Claude something:
+
+- The app's MCP server (`src/lib/app-mcp-server/`): its tools' descriptions, and its instructions, on how to reach you while something runs in the background and, in a session on a task, on the task. A session on a host has only these, so what Claude has to know there too goes here, even where the skill says more of it.
+- The app's own skill, `harness` (see `plugin/CLAUDE.md`), for what doesn't fit in a tool's description.
+- What the app adds to Claude Code's system prompt (`FileLinks.PROMPT`).
+
+Every session carries all of this but the skill's text, whatever it works on, so say each thing in one place, and only what Claude couldn't tell without it.
+
 ## Running the app
 
 Everything about running the app is in the `run-floqix` skill (`.claude/skills/run-floqix/SKILL.md` in this folder): setting up a worktree with `npm install`, `npm start` and `npm run dev`, building, type-checking and testing, how the TypeScript runs, checking the app without putting anything on the user's screen, the state that must come through a reload or a hot reload, and telling the user when a merge means their running app needs a restart. Use it before you install, start, build, test or check the app, and before you merge a change to `main.ts`, `preload.ts` or a `.main.ts` file.

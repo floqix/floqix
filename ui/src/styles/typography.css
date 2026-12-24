@@ -177,6 +177,8 @@
      (what each permission mode does, under its name), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
      (why a commit's menu can't open it on GitHub yet, under the rows it disables), and
+     src/components/tasks-page/components/FieldMenu.tsx
+     (what To do has Claude do, under it in the menu of a task's statuses), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/host-kind-list/components/ChoiceTile.tsx
      (what each kind of host is, under its name). */
   --text-caption-snug: 11px;

@@ -69,7 +69,7 @@ function shopSessions(folder: string) {
 const ON_GITHUB = 'https://github.com/acme/shop';
 
 // A page Claude made for you to look at, as a mockup: a pricing page's three plans, its
-// styles in it, as the app's harness skill tells Claude to keep them.
+// styles in it, as the app's report_artifact tool tells Claude to keep them.
 const PRICING_PAGE = `<!doctype html>
 <html><head><title>Pricing</title><style>
 body { margin: 0; padding: 32px; font-family: sans-serif; background: #f6f6f8; color: #1c1d21; }
