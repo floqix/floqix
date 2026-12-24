@@ -24,7 +24,7 @@ With the + and its menu's Files, by dropping files on the box, or by pasting the
 The microphone beside the send button turns the row under the text into a bar, with an ✕, the waveform of your voice, for how long you've been speaking, and a ✓. The ✓ puts everything you said in the box at once, at the cursor, for you to read and change, and the ✕ throws it away. Nothing is sent until you send it.
 
 - The user picked the bar from a design review, over words that come up in the box as you speak, and over one button that's the microphone until there's something to send.
-- While you speak, Enter in the box is the ✓, and Escape anywhere in the chat the ✕, so Escape stops Claude only once the bar is gone. A key you hold down does only that: it doesn't go on to send what you said, or to stop Claude.
+- While you speak, Enter in the box is the ✓, and Escape anywhere in the chat the ✕, so Escape stops Claude only once the bar is gone. A key you hold down does one thing only: it doesn't go on to send what you said, to end the edit you spoke into or to stop Claude, and an Escape that closes something else, such as a page in the side panel, doesn't go on to throw away what you're saying.
 - What you say goes in the message you began in, so no edit of a queued message can begin or end while you speak.
 - What you say is turned into text on this computer, so your voice never leaves it. That takes a speech model, 78 MB, which the app offers to download, once, when you first click the microphone, and never downloads by itself. It knows only English for now.
 - It's turned into text while you go on speaking, so after the ✓ the words take a few seconds to come, however long you spoke.

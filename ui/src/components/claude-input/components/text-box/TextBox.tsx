@@ -314,18 +314,16 @@ export function TextBox({
     setModifierHeld(SendKeys.holdsSteer(event));
     // While you speak, Escape is the bar's ✕, which the chat takes, from here as from
     // anywhere else in it.
-    if (event.key === 'Escape' && editing && !speaking) {
-      event.preventDefault();
-      onCancelEdit();
-      return;
-    }
-    if (!SendKeys.isSend(event)) return;
+    const cancelsEdit = event.key === 'Escape' && editing !== null && !speaking;
+    if (!cancelsEdit && !SendKeys.isSend(event)) return;
     event.preventDefault();
-    // Held down, Enter does one thing only: otherwise, one still held from the microphone's
-    // button or the bar's ✓ would send what you said as soon as it's in the box.
+    // Held down, a key does one thing only: otherwise, an Enter still held from the
+    // microphone's button or the bar's ✓ would send what you said as soon as it's in the
+    // box, and an Escape still held from the bar's ✕ would end the edit you spoke into.
     if (event.repeat) return;
+    if (cancelsEdit) onCancelEdit();
     // While you speak, Enter is the bar's ✓, which sends nothing.
-    if (speaking) void dictation.finish();
+    else if (speaking) void dictation.finish();
     else if (editing) saveEdit();
     else if (!SendKeys.holdsSteer(event) || !working) send();
     else if (sendable) steer();

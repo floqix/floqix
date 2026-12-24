@@ -124,6 +124,21 @@ async function withMicrophone(t: TestContext, claude?: TurnLine[][]) {
   return AppFolders.make(t).startApp({ args: ['--mock-speech=and the pots'], claude });
 }
 
+// An app with that microphone, in which Claude runs the tests and two messages are queued,
+// the first of them open in the text box for an edit.
+async function editingQueued(t: TestContext) {
+  const app = await withMicrophone(t, [RUNNING_TESTS]);
+  await app.send('Check the build');
+  await app.find(/^Run the tests/);
+  await app.send('Then build it');
+  await app.waitUntilStill('Then build it');
+  await app.send('And update the docs');
+  await app.waitUntilStill('And update the docs');
+  await app.click({ name: 'Edit queued message', nth: 0 });
+  await app.find('Editing queued message');
+  return app;
+}
+
 test('the microphone first offers to download the speech model', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp();
@@ -181,15 +196,7 @@ test("the bar's ✓ puts what you said in the box, at the cursor", { timeout: TI
 
 test('while you speak, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await withMicrophone(t, [RUNNING_TESTS]);
-  await app.send('Check the build');
-  await app.find(/^Run the tests/);
-  await app.send('Then build it');
-  await app.waitUntilStill('Then build it');
-  await app.send('And update the docs');
-  await app.waitUntilStill('And update the docs');
-  await app.click({ name: 'Edit queued message', nth: 0 });
-  await app.find('Editing queued message');
+  const app = await editingQueued(t);
 
   // When
   await app.click('Speak your prompt');
@@ -214,6 +221,20 @@ test('Escape throws away what you said, wherever you are in the chat, and leaves
 
   // Then
   Screenshots.check({ 'text-box-thrown-away': await app.screenshot({ mask: [THINKING_ROW] }) });
+});
+
+test('Escape held down throws away what you said, but neither ends an edit nor stops Claude', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await editingQueued(t);
+  await app.click('Speak your prompt');
+  await app.find('0:01');
+
+  // When
+  await app.hold('Escape');
+  await app.waitUntilGone('Your voice');
+
+  // Then
+  Screenshots.check({ 'text-box-escape-held': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
 test("the permission mode picker lists Claude Code's permission modes", { timeout: TIMEOUT }, async (t) => {
