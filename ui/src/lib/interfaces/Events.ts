@@ -1,4 +1,4 @@
-import type { HostStatus, RunEvent } from '../bridge.ts';
+import type { HostStatus, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
@@ -12,4 +12,5 @@ export interface Events {
   'updates:status': [status: UpdateStatus];
   'speech:model-status': [status: SpeechModelStatus];
   'hosts:status': [id: number, status: HostStatus];
+  'hosts:sign-in': [id: number, state: SignInState];
 }

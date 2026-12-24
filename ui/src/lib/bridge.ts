@@ -262,6 +262,29 @@ export type PairingRequest = { address: string; port: number; code: string };
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
 
+// Where signing Claude in on a host has got to (see ClaudeSignIn in claudeSignIn.main.ts):
+// - 'checking': claude there is being asked whether it's signed in.
+// - 'signed-out': it isn't, with why the last try to sign it in came to nothing (problem).
+// - 'opening': claude's sign-in is starting there, and its page is about to open.
+// - 'browser': its page is open in your browser, which comes back to the app by itself.
+// - 'code': its page is open in your browser, and shows a code for you to give the app,
+//   with what claude says is wrong with the last one you gave (problem).
+// - 'finishing': the browser has come back, or claude has the code, and it's signing in.
+// - 'signed-in': it's signed in, with the account's email address, when claude names one
+//   (account), which it doesn't for a token or an API key.
+export type SignInState =
+  | { step: 'checking' }
+  | { step: 'signed-out'; problem?: string }
+  | { step: 'opening' }
+  | { step: 'browser' }
+  | { step: 'code'; problem?: string }
+  | { step: 'finishing' }
+  | { step: 'signed-in'; account?: string };
+
+// How you sign Claude in on a host: on a page that sends your browser back to the app
+// (browser), or one that shows a code you give the app (code).
+export type SignInWay = 'browser' | 'code';
+
 // The app's own SSH public key, for the snippets that let it in to a host (see
 // appKey.main.ts), or what kept it from being made.
 export type AppKeyResult = { key: string; error?: undefined } | { error: string; key?: undefined };

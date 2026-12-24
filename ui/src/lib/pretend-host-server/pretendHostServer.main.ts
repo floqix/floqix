@@ -1,0 +1,90 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: a stand-in for the host server on a host, joined to the app as docker exec or
+// ssh would join it (see ConnectCommand), for an app started with --mock-hosts (see
+// PretendHosts), and for the tests of signing Claude in on a host. It answers hello, and
+// runs a claude that's asked about its sign-in (see PretendClaude), and turns down every
+// other: a chat on a stand-in host works with the stand-in for claude (--mock-claude),
+// which needs no host.
+import { setTimeout as sleep } from 'node:timers/promises';
+import { PassThrough } from 'node:stream';
+import type { ProcessEvent } from '../../../../host/src/protocol.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { JsonLines } from '../jsonLines.main.ts';
+import type { PretendHost } from './interfaces/PretendHost.main.ts';
+import type { PretendRequest } from './interfaces/PretendRequest.main.ts';
+import { PretendClaude } from './pretendClaude.main.ts';
+
+export class PretendHostServer {
+  // Where the app writes its requests, where the answers come back, and the errors, as a
+  // command's input, output and errors are.
+  readonly stdin = new PassThrough();
+  readonly stdout = new PassThrough();
+  readonly stderr = new PassThrough();
+  // The requests that come in, a line each, as the app writes them.
+  private readonly requests = new JsonLines<PretendRequest>();
+  private readonly host: PretendHost;
+  // The claudes running, by the names the app gave them.
+  private readonly claudes = new Map<string, PretendClaude>();
+
+  // The host server on host.
+  constructor(host: PretendHost) {
+    this.host = host;
+    this.stdin.setEncoding('utf8');
+    this.stdin.on('data', (chunk: string) => {
+      for (const request of this.requests.read(chunk)) void this.take(request);
+    });
+  }
+
+  // Ends it, as ending the command would: its output ends.
+  kill() {
+    this.stdout.end();
+    this.stderr.end();
+    return true;
+  }
+
+  // Takes a request that came in, and answers it after a moment, never at once, as nothing
+  // over a connection is.
+  private async take(request: PretendRequest) {
+    await sleep(this.host.paceMs ?? 0);
+    this.answer(request);
+  }
+
+  // Answers a request as the host server would, with what the claude it's for does after it.
+  private answer({ id, method, params }: PretendRequest) {
+    const claude = this.claudes.get(params.process ?? '');
+    if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION } });
+    else if (method === 'list') this.send({ id, result: { processes: [] } });
+    else if (method === 'start' && PretendClaude.takes(params.args ?? [])) this.start(id, params);
+    else if (method === 'visit' && claude) this.send({ id, result: claude.visit(params.url ?? '') });
+    else if (method === 'write' && claude) {
+      this.send({ id, result: {} });
+      claude.write(params.data ?? '');
+    } else if (method === 'kill' && claude) {
+      this.send({ id, result: {} });
+      claude.kill();
+    } else if (method === 'forget') this.send({ id, result: {} });
+    else {
+      this.send({ id, error: { message: 'A stand-in container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } });
+    }
+  }
+
+  // Starts a claude that's asked about its sign-in, as the app asked (params). A host server
+  // of before it could hand on the pages claude opens leaves links out of its answer.
+  private start(id: PretendRequest['id'], { process = '', args = [], links = false }: PretendRequest['params']) {
+    const claude = new PretendClaude(process, this.host, (event) => this.tell(event));
+    this.claudes.set(process, claude);
+    const handsLinksOn = links && !this.host.old;
+    this.send({ id, result: { seq: 0, input: 0, running: true, ...(handsLinksOn ? { links: true } : {}) } });
+    claude.start(args, handsLinksOn);
+  }
+
+  // Sends the app what a claude did.
+  private tell(event: ProcessEvent) {
+    if (event.type === 'exit') this.claudes.delete(event.process);
+    this.send({ method: 'event', params: event });
+  }
+
+  private send(message: unknown) {
+    this.stdout.write(`${JSON.stringify(message)}\n`);
+  }
+}

@@ -1,11 +1,12 @@
-import type { AppKeyResult, HostCheckProblem, HostStatus, PairingRequest, Unsubscribe } from '../bridge.ts';
+import type { AppKeyResult, HostCheckProblem, HostStatus, PairingRequest, SignInState, SignInWay, Unsubscribe } from '../bridge.ts';
 
 // What the page asks of the main process about hosts: what New project's Add a container
 // asks (see AddHostStep.main.ts), the app's own SSH public key, for the snippets that let
 // it in to a host, and checking that the app can reach a host, and pairing with a new one,
-// a step at a time, so it can say which is under way; and whether the app can reach each
-// host it has, which the sidebar and the chats show (see HostConnections in
-// hostConnections.main.ts).
+// a step at a time, so it can say which is under way; whether the app can reach each host
+// it has, which the sidebar and the chats show (see HostConnections in
+// hostConnections.main.ts); and signing Claude in on each (see HostSignIns in
+// hostSignIns.main.ts).
 export interface HostsBridge {
   // The app's public key, made the first time it's asked for, or what kept it from
   // being made.
@@ -32,6 +33,20 @@ export interface HostsBridge {
   // Calls listener with a host's number and its status each time its status changes, and
   // when a try to reach it that you asked for ends.
   onStatus(listener: (id: number, status: HostStatus) => void): Unsubscribe;
+  // Where signing Claude in has got to on each host it has been asked about, by the host's
+  // number.
+  signIns(): Promise<[id: number, state: SignInState][]>;
+  // Asks claude on the host numbered id whether it's signed in, unless it's being signed in
+  // now.
+  checkSignIn(id: number): Promise<void>;
+  // Opens claude's page in your browser, to sign it in on the host numbered id, the way
+  // given, or opens it again.
+  signIn(id: number, way: SignInWay): Promise<void>;
+  // Gives claude on the host numbered id the code its page showed you.
+  giveSignInCode(id: number, code: string): Promise<void>;
+  // Calls listener with a host's number and where signing Claude in there has got to, each
+  // time it moves on.
+  onSignIn(listener: (id: number, state: SignInState) => void): Unsubscribe;
   // Whether the hosts are stand-ins, as in an app started with --mock-hosts (see
   // PretendHosts), where New project's Add a host plays a stand-in setup, as the real one
   // over SSH isn't built yet.

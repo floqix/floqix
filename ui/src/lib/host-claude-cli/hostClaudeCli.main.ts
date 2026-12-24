@@ -27,6 +27,9 @@ import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
+  // The folder the projects in the app's container work in, which every container has.
+  static readonly WORKSPACE = '/workspace';
+
   readonly name: string;
   private readonly connection: HostConnection;
   private readonly args: string[];

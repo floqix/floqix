@@ -20,7 +20,7 @@ import { HostLine } from '../hostLine.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostReach } from './hostReach.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
-import { PretendHosts } from '../pretend-hosts/pretendHosts.main.ts';
+import { PretendHosts } from '../pretendHosts.main.ts';
 import { SessionStore } from '../sessionStore.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.

@@ -1,0 +1,294 @@
+// ClaudeSignIn, on a stand-in host whose claude signs in as the real one does (see
+// PretendHostServer), with the test as the browser: it goes where claude's page would send
+// it once you've signed in there.
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import net, { type AddressInfo } from 'node:net';
+import { test, type TestContext } from 'node:test';
+import { Testing } from '../../../../../host/src/testing.ts';
+import type { Host, SignInState } from '../../bridge.ts';
+import { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostProcessNames } from '../../hostProcessNames.main.ts';
+import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import type { PretendHost } from '../../pretend-host-server/interfaces/PretendHost.main.ts';
+import { PretendAccount } from '../../pretend-host-server/pretendAccount.main.ts';
+import { PretendHostServer } from '../../pretend-host-server/pretendHostServer.main.ts';
+import { ClaudeSignIn } from './claudeSignIn.main.ts';
+
+const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
+const NAMES = new HostProcessNames('0123abcd');
+
+// A program that listens at a port of this computer's localhost, which it lets go of once
+// the test is done, and the port.
+async function listener(t: TestContext) {
+  const server = net.createServer();
+  t.after(() => server.close());
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return { server, port: (server.address() as AddressInfo).port };
+}
+
+// A port of this computer's localhost that nothing listens at.
+async function freePort(t: TestContext) {
+  const { server, port } = await listener(t);
+  server.close();
+  await once(server, 'close');
+  return port;
+}
+
+// Signing Claude in on a stand-in host (options says how it differs from one that's just
+// been set up), with the pages it opened and each state it told, all ended once the test
+// is done.
+async function signInOn(t: TestContext, options: Partial<PretendHost> = {}) {
+  const host: PretendHost = { account: new PretendAccount(), port: options.port ?? (await freePort(t)), ...options };
+  const servers: PretendHostServer[] = [];
+  const open = () => {
+    const server = new PretendHostServer(host);
+    servers.push(server);
+    return HostServerConnection.open(server);
+  };
+  const connection = new HostConnection(HOST, open, NAMES);
+  t.after(() => connection.close());
+  connection.connect();
+  const opened: string[] = [];
+  const states: SignInState[] = [];
+  const signIn = new ClaudeSignIn(connection, (url) => opened.push(url), (state) => states.push(state));
+  t.after(() => signIn.stop());
+  return { host, servers, opened, states, signIn };
+}
+
+// Waits until the sign-in has got to step.
+function reaches(signIn: ClaudeSignIn, step: SignInState['step']) {
+  return Testing.waitFor(() => signIn.state().step === step);
+}
+
+// Goes where claude's page (page) sends the browser once you've signed in there, with state
+// in place of the page's own, if given, and gives the answer, without going on to where it
+// sends the browser next.
+function comeBack(page: string, state?: string) {
+  const { searchParams } = new URL(page);
+  const back = new URL(searchParams.get('redirect_uri') ?? '');
+  back.search = new URLSearchParams({ code: 'one-time', state: state ?? searchParams.get('state') ?? '' }).toString();
+  return fetch(back, { redirect: 'manual' });
+}
+
+test("asks claude on the host whether it's signed in", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-out' });
+});
+
+test('says which account Claude is signed in with on the host', async (t) => {
+  // Given
+  const account = new PretendAccount();
+  account.signIn();
+  const { signIn } = await signInOn(t, { account });
+
+  // When
+  signIn.check();
+  await Testing.waitFor(() => signIn.state().step !== 'checking');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: PretendAccount.EMAIL });
+});
+
+test('signs Claude in on the host once the browser comes back from its page', async (t) => {
+  // Given
+  const { opened, states, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  await comeBack(opened[0]);
+  await reaches(signIn, 'signed-in');
+
+  // Then
+  const steps = states.map((state) => state.step);
+  assert.deepEqual([...new Set(steps)], ['opening', 'browser', 'finishing', 'signed-in']);
+});
+
+test("the browser goes on to Anthropic's page that says you've signed in", async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  const answer = await comeBack(opened[0]);
+
+  // Then
+  assert.equal(answer.headers.get('location'), 'https://platform.claude.com/oauth/code/success?app=claude-code');
+});
+
+test("a browser that doesn't come from claude's page signs no one in", async (t) => {
+  // Given
+  const { host, opened, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  const answer = await comeBack(opened[0], 'made-up');
+
+  // Then
+  const came = { status: answer.status, signedIn: host.account.isSignedIn(), state: signIn.state() };
+  assert.deepEqual(came, { status: 404, signedIn: false, state: { step: 'browser' } });
+});
+
+test("the browser is told to try again while the app can't reach the host", async (t) => {
+  // Given
+  const { servers, opened, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+  servers[0].kill();
+
+  // When
+  const answer = await comeBack(opened[0]);
+
+  // Then
+  const came = { status: answer.status, says: await answer.text(), state: signIn.state() };
+  const says = "Floqix couldn't reach the container to finish signing Claude in. Once it's connected again, reload this page.";
+  assert.deepEqual(came, { status: 502, says, state: { step: 'browser' } });
+});
+
+test('signs Claude in with the code its page shows', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // When
+  signIn.giveCode('whole\n#code ');
+  await reaches(signIn, 'signed-in');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: PretendAccount.EMAIL });
+});
+
+test("says what's wrong with a code that isn't whole, and waits for another", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // When
+  signIn.giveCode('half');
+  await reaches(signIn, 'code');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'code', problem: "That doesn't look like the full code. Copy all of it, including the # in the middle." });
+});
+
+test("says why once claude turns a code away, which ends its sign-in", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // When
+  signIn.giveCode('wrong#code');
+  await reaches(signIn, 'signed-out');
+
+  // Then
+  const problem =
+    "That code wasn't accepted. It may be incomplete, expired, already used, or from an earlier sign-in attempt. Sign in again to get a new code.";
+  assert.deepEqual(signIn.state(), { step: 'signed-out', problem });
+});
+
+test('takes a code when another program has the port the browser would come back to', async (t) => {
+  // Given
+  const { port } = await listener(t);
+  const { opened, signIn } = await signInOn(t, { port });
+
+  // When
+  signIn.signIn('browser');
+  await reaches(signIn, 'code');
+
+  // Then
+  assert.deepEqual(opened.map((url) => new URL(url).hostname), ['claude.ai']);
+});
+
+test("takes a code from a container of before the browser could come back to it", async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t, { old: true });
+
+  // When
+  signIn.signIn('browser');
+  await reaches(signIn, 'code');
+
+  // Then
+  assert.deepEqual(opened.map((url) => new URL(url).hostname), ['claude.ai']);
+});
+
+test("opens no page that isn't one of Anthropic's", async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t, { page: 'https://claude.example.com/sign-in' });
+
+  // When
+  signIn.signIn('browser');
+  await reaches(signIn, 'signed-out');
+
+  // Then
+  const problem = "The app didn't open the page to sign in on, as it isn't one of Anthropic's.";
+  assert.deepEqual({ opened, state: signIn.state() }, { opened: [], state: { step: 'signed-out', problem } });
+});
+
+test('opens the same page again when asked again', async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  signIn.signIn('browser');
+  await Testing.waitFor(() => opened.length === 2);
+
+  // Then
+  assert.equal(opened[1], opened[0]);
+});
+
+test('takes a code instead, when you ask while it waits for the browser', async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  signIn.signIn('code');
+  await reaches(signIn, 'code');
+
+  // Then
+  assert.deepEqual(opened.map((url) => new URL(url).hostname), ['claude.com', 'claude.ai']);
+});
+
+test("the browser finds nothing to come back to once you've stopped signing in", async (t) => {
+  // Given
+  const { opened, signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+  signIn.stop();
+
+  // When
+  const coming = comeBack(opened[0]);
+
+  // Then
+  await assert.rejects(coming);
+});
+
+test('a chat that finds Claude signed out leaves a sign-in under way as it is', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t);
+  signIn.signIn('browser');
+  await reaches(signIn, 'browser');
+
+  // When
+  signIn.signedOut();
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'browser' });
+});

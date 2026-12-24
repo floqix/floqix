@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
-import { PretendHosts } from '../../../../../../lib/pretend-hosts/pretendHosts.main.ts';
+import { PretendHosts } from '../../../../../../lib/pretendHosts.main.ts';
 
 // Whether the hosts are stand-ins, as in an app started with --mock-hosts: only then can
 // Add a host set a Linux host up, with a stand-in setup, until the real one over SSH is
