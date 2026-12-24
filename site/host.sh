@@ -111,6 +111,9 @@ write_code() {
 # Exits when the SSH server's configuration keeps the app's user out: when it doesn't allow
 # public key authentication, or allows only the users it names, and not this one.
 check_ssh_access() {
+  # Debian's and Ubuntu's sshd needs this directory even to print its configuration, and
+  # it may not be there until someone first connects, which is when they start sshd.
+  mkdir -p /run/sshd
   config=$("$(command -v sshd || echo /usr/sbin/sshd)" -T -C "user=$APP_USER,host=localhost,addr=127.0.0.1" 2>/dev/null || true)
   if printf '%s\n' "$config" | grep -qx 'pubkeyauthentication no'; then
     stop "The SSH server on this host doesn't allow public key authentication, which Floqix needs. Set PubkeyAuthentication to yes in its configuration, restart it, then run the command again."
