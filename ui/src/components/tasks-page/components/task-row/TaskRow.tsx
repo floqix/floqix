@@ -81,8 +81,16 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
     onDelete();
   }
 
+  // Only a new row is relative, for the glow to fill: Chromium draws the lines around a
+  // selected row lighter when it is.
   return (
-    <tr className={`group/row relative h-10 border-b border-divider ${selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover'}`}>
+    <tr
+      className={[
+        'group/row h-10 border-b border-divider',
+        isNew ? 'relative' : '',
+        selected ? 'bg-interactive-active' : 'hover:bg-interactive-hover',
+      ].join(' ')}
+    >
       <td>
         {isNew && <ArrivalGlow />}
         <span className={`flex justify-center ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
