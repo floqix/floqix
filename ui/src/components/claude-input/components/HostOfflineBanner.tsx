@@ -17,7 +17,9 @@ const SMALL_BUTTON =
 // Its look: on white, with the hairline under it, 16px in at the sides and 8px from top
 // and bottom, in 12px text: a 13px wifi-off and the words in the orange of what needs a
 // look (warning), then in grey what you're seeing, and the small grey Retry with its
-// 14px arrow. It names the host, as the app's chat has no top bar to name it.
+// 14px arrow. It names the host, as the app's chat has no top bar to name it. Where they
+// don't fit on one line, as with a long hostname in a narrow window, the words wrap, with
+// the wifi-off beside the first line, and Retry stays whole beside them.
 interface HostOfflineBannerProps {
   host: Host;
   status: Exclude<HostStatus, 'connected'>;
@@ -36,15 +38,25 @@ export function HostOfflineBanner({ host, status, saved, onRetry }: HostOfflineB
 
   return (
     <div role="status" className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-4 py-2 text-small">
-      <span
-        className="inline-flex min-w-0 shrink-0 items-center gap-1.5 text-warning"
-        title={`The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. You can read this chat, and send once ${host.name} connects.`}
-      >
-        <WifiOff size={13} aria-hidden="true" className="shrink-0" />
-        {host.name}
-        {notSetUp ? " hasn't been set up" : ' is offline'}
-      </span>
-      {note !== undefined && <span className="min-w-0 truncate text-muted-foreground">· {note}</span>}
+      <div className="flex min-w-0 items-start gap-1.5">
+        <span className="flex h-lh shrink-0 items-center text-warning">
+          <WifiOff size={13} aria-hidden="true" />
+        </span>
+        <p className="min-w-0 wrap-anywhere text-muted-foreground">
+          <span
+            className={`text-warning ${note === undefined ? '' : 'mr-2'}`}
+            title={`The app can't reach ${host.name}${host.name === host.address ? '' : ` at ${host.address}`}. You can read this chat, and send once ${host.name} connects.`}
+          >
+            {host.name}
+            {notSetUp ? " hasn't been set up" : ' is offline'}
+          </span>
+          {note !== undefined && (
+            <>
+              <wbr />· {note}
+            </>
+          )}
+        </p>
+      </div>
       {!notSetUp && (
         <button type="button" disabled={status === 'connecting'} onClick={handleRetry} className={SMALL_BUTTON}>
           {status === 'connecting' ? (
