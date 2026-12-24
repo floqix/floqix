@@ -42,7 +42,7 @@ function counted(count: number, noun: string) {
 // the chat's (cwd), or where the app started, for a chat in no project. Whether it's
 // pushed, its line and its view share (see CommitPageFinder), so what git said as you
 // pointed at the line is there as the view opens. A chat on a host (host) is on a machine
-// whose git and files the app can't reach yet.
+// whose git the app can't reach yet, though it can read its previews' pages.
 //
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey
 // line, 16px in and clear of the panel's tabs and button in its top right corner (see
@@ -136,7 +136,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
                         <PreviewCard
                           preview={preview}
                           folder={cwd}
-                          host={host?.name}
+                          host={host}
                           shown={shown && !viewing}
                           arrived={arrivals.arrived(key)}
                           openerRef={focus.openerRef(key)}
@@ -198,7 +198,7 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
             key={previewing}
             preview={shownPreview}
             folder={cwd}
-            host={host?.name}
+            host={host}
             shown={shown}
             backArrow={focus.backArrow}
             onBack={backFromPreview}

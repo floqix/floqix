@@ -1,6 +1,6 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the page of a preview Claude made, a page it wrote for you to look at (see
-// PreviewArtifact in src/lib/bridge.ts), as its file holds it now, for the preview's card
+// PreviewArtifact in src/lib/bridge.ts), as its file on the local machine holds it now, for the preview's card
 // and view in the chat's side panel (see ArtifactList.main.ts).
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';

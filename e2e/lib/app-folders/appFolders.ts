@@ -69,8 +69,8 @@ export class AppFolders {
   }
 
   // A project's folder named name, holding files, each by its path in the folder, and a
-  // git repository with them committed, with message as the commit's, so a session in it
-  // can be forked. The commit's hash is the same in every run.
+  // git repository with them committed, with message as the commit's, so a fork of a
+  // session in it gets a worktree. The commit's hash is the same in every run.
   repository(name: string, files: Record<string, string>, message = 'Start') {
     const folder = this.folder(name);
     for (const [file, text] of Object.entries(files)) this.write([name, ...file.split('/')], text);

@@ -2,7 +2,7 @@
 // see THIRD_PARTY_NOTICES.md. Modified from the original: taking a Date.now() time, and
 // keeping itself up to date as the time passes (see TimeAgo).
 
-import { TimeAgo } from './lib/timeAgo';
+import { TimeAgo } from '@/lib/timeAgo';
 
 // How long since you last sent a message in the tab (at, a Date.now() time). While Claude
 // works on it, that's how long it has been at it. It shows at the right of the row: 10px

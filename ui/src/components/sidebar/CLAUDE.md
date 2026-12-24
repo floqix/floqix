@@ -30,7 +30,7 @@ The Settings row, the last at the sidebar's foot, under the Performance row, whi
 
 ## Forks
 
-A fork of a session opens as a session right under it, and works in a git worktree of its own, which `lib/forks/worktrees.main.ts` makes and removes. Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+A fork of a session opens as a session right under it, and in a git repository, works in a git worktree of its own, made and removed on the machine the session runs on, by the host server on a host and by the app on the local machine, with the same code (`host/src/worktrees/`, at the repository's root). Its notes are in `src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
 
 ## Notifications when Claude is done
 
