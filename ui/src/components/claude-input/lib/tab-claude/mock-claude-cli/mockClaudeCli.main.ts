@@ -8,7 +8,10 @@
 // (see scriptFrom). It answers the app's control requests as claude does, and a stop ends
 // the turn under way as claude ends it. A request of its own to the app, such as to use a
 // tool, holds the rest of the turn until the app answers it, as claude waits on the
-// answer. It needs nothing of Electron's, so the tests beside it can load it.
+// answer. A line of a turn of its own, { type: 'exit', code }, has it exit there with
+// code, printing nothing more, as claude does when it fails, such as while a command runs
+// in the background (see play). It needs nothing of Electron's, so the tests beside it can
+// load it.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { ClaudeCli } from '../../claudeCli.main.ts';
@@ -416,7 +419,29 @@ export class MockClaudeCli extends ClaudeCli {
     const message = this.queue.shift();
     if (!message) return;
     const lines = [...this.opening(message), ...this.turns.next()];
-    this.turn = new PrintingTurn(lines, (line) => this.print(this.ofSession(line)), () => this.turnPrinted());
+    this.turn = new PrintingTurn(lines, (line) => this.play(line), () => this.turnPrinted());
+  }
+
+  // Prints a line of the turn under way (message), as claude prints each, unless it's the
+  // stand-in's own { type: 'exit', code }, which has it exit there with code instead, as
+  // claude does when it fails: the turn stops, and nothing more is printed.
+  private play(message: object) {
+    const code = MockClaudeCli.exitCode(message);
+    if (code === undefined) {
+      this.print(this.ofSession(message));
+      return;
+    }
+    this.turn?.stop();
+    this.turn = null;
+    this.queue.splice(0);
+    this.exit(code);
+  }
+
+  // The code a line of a turn (message) has the stand-in exit with, when it's
+  // { type: 'exit', code }, or undefined.
+  private static exitCode(message: object) {
+    if (!('type' in message) || message.type !== 'exit' || !('code' in message)) return undefined;
+    return typeof message.code === 'number' ? message.code : undefined;
   }
 
   // The lines a turn for message opens with, at the times claude printed them: its start,
@@ -457,11 +482,12 @@ export class MockClaudeCli extends ClaudeCli {
     this.emit('stdout', `${JSON.stringify(message)}\n`);
   }
 
-  // Exits, as claude does once its stdin has closed and it has done what it was told, a
-  // moment later, as a process's end comes after what it printed.
-  private exit() {
+  // Exits with code, as claude does once its stdin has closed and it has done what it was
+  // told, with 0, or when it fails (see play), a moment later, as a process's end comes
+  // after what it printed.
+  private exit(code = 0) {
     if (this.exited) return;
     this.exited = true;
-    setImmediate(() => this.emit('close', 0, null));
+    setImmediate(() => this.emit('close', code, null));
   }
 }

@@ -77,6 +77,13 @@ export class AppFolders {
     return folder;
   }
 
+  // Has the repository in folder (see repository) pushed to address, such as one on
+  // GitHub, though nothing is sent there (see GitRepository.push), and gives the full hash
+  // of its latest commit.
+  push(folder: string, address: string) {
+    return GitRepository.push(folder, address);
+  }
+
   // Writes the sessions the app opens with into its data folder, as the app saves them
   // (see SessionStore in ui/src/lib/sessionStore.main.ts): tabs, its tabs, projects and
   // hosts, and chats, each tab's conversation by the tab's number.

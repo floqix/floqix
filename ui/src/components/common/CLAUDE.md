@@ -11,7 +11,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `ToolbarSearch`, the search over a page's list, a quiet icon that opens a field, such as the Skills page's and the Tasks page's.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
-- `CopyButton`, in `copy-button/`, which copies a message's text.
+- `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋯.
 - `MeterBar`, a thin round-ended bar filled by its parts' shares, such as the Performance page's and Settings' Usage tab's.
 - `Checkbox`, such as each skill's in the Skills page's Add skills popup, which shows a dash when it's partly checked, as the Tasks page's box that selects every row is while only some are; and `RadioItem`, a radio button drawn as the checkbox, round, such as each copy of a skill there.

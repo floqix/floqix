@@ -6,8 +6,7 @@
 // type and goes back to the Tasks page, where a task left blank is gone (see
 // ui/src/components/tasks-page/ and ui/src/components/task-page/, and the notes in their
 // folders). Tasks is a feature in development, off until it's turned on in Settings' In
-// development tab, as a developer does, which a copy run as the tests run it shows only
-// when it's started with --in-development (see FeaturesInDevelopment in
+// development tab, as a user does (see FeaturesInDevelopment in
 // ui/src/services/features-in-development/). So every other test's sidebar ends with
 // Projects.
 import { test, type TestContext } from 'node:test';
@@ -52,10 +51,10 @@ function daysBefore(days: number) {
   return App.NOW - days * 86_400_000;
 }
 
-// Starts the app in folders, with Settings' In development tab, turns Tasks on there, as a
-// developer does, and goes back to the chat of Tab 1, the session it opened on.
+// Starts the app in folders, turns Tasks on in Settings' In development tab, as a user
+// does, and goes back to the chat of Tab 1, the session it opened on.
 async function tasksOn(folders: AppFolders) {
-  const app = await folders.startApp({ args: ['--in-development'] });
+  const app = await folders.startApp();
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Tasks' });
@@ -123,7 +122,7 @@ async function selectTask(app: App, name: string, key: string) {
 
 test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await AppFolders.make(t).startApp({ args: ['--in-development'] });
+  const app = await AppFolders.make(t).startApp();
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
 
