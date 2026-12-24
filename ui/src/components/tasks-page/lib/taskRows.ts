@@ -63,6 +63,17 @@ export class TaskRows {
     return [{ key: 'all', by: 'none', tasks }];
   }
 
+  // The IDs of the tasks from the row of the task fromId to the row of toId, both included,
+  // whichever comes first, in the order the table shows them in its groups. Only toId when
+  // the table doesn't show fromId, or there's none (null).
+  static range(groups: TaskGroup[], fromId: number | null, toId: number) {
+    const ids = groups.flatMap((group) => group.tasks.map((task) => task.id));
+    const from = ids.findIndex((id) => id === fromId);
+    const to = ids.indexOf(toId);
+    if (from === -1) return [toId];
+    return ids.slice(Math.min(from, to), Math.max(from, to) + 1);
+  }
+
   private static compare(a: Task, b: Task, column: SortColumn, projects: Project[]) {
     switch (column) {
       case 'id':
