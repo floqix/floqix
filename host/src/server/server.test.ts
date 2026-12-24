@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Pairing } from '../pairing.ts';
@@ -123,6 +126,26 @@ async function detachAndGoOn(app: RecordingConnection) {
   await app.request('kill', { process: 'quiet', signal: 'SIGKILL' });
   await Testing.waitFor(async () => processesOf(await app.request('list', {}))?.[0]?.running === false);
   return before;
+}
+
+// An app that has started the process 'signing-in', whose links it opens. The process has
+// opened one, which sends the browser back to where it waits, in the container (page), and
+// it answers the browser once it's let to (answer).
+async function signingIn(t: TestContext) {
+  const app = await greeted(t);
+  const answered = Promise.withResolvers<void>();
+  const waiting = http.createServer((_request, response) => void answered.promise.then(() => response.end('Signed in.')));
+  waiting.listen(0, '127.0.0.1');
+  await once(waiting, 'listening');
+  t.after(() => {
+    answered.resolve();
+    waiting.close();
+  });
+  // A server that listens at a port has an address of this kind.
+  const page = `http://localhost:${(waiting.address() as AddressInfo).port}/callback`;
+  await app.request('start', { process: 'signing-in', args: [], cwd: Testing.tempFolder(), links: true });
+  await app.request('openLink', { process: 'signing-in', url: `https://example.com/sign-in?redirect_uri=${encodeURIComponent(page)}` });
+  return { app, page, answer: answered.resolve };
 }
 
 test('turns down an app’s requests until it has said hello', async (t) => {
@@ -260,6 +283,17 @@ test('turns down writing to a process it hasn’t got', async (t) => {
   assert.ok(turnedDown(response, /no process named nobody/), JSON.stringify(response));
 });
 
+test('turns down links that aren’t true or false', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.raw('{"id": 12, "method": "start", "params": {"process": "x", "args": [], "cwd": "/", "links": "yes"}}', 12);
+
+  // Then
+  assert.ok(turnedDown(response, /links has to be true or false/), JSON.stringify(response));
+});
+
 test('goes on after what it turns down', async (t) => {
   // Given
   const app = await greeted(t);
@@ -376,6 +410,44 @@ test('takes each request of an app that detaches from a process, and goes on wit
 
   // Then
   assert.deepEqual(notTaken(app), []);
+});
+
+test('goes back to a process for the browser, and answers with what it answered', async (t) => {
+  // Given
+  const { app, page, answer } = await signingIn(t);
+  answer();
+
+  // When
+  const response = await app.request('visit', { process: 'signing-in', url: `${page}?code=one-time` });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { status: 200, text: 'Signed in.' } });
+});
+
+test('goes on answering while a process it went back to takes its time', async (t) => {
+  // Given
+  const { app, page, answer } = await signingIn(t);
+  const visit = app.request('visit', { process: 'signing-in', url: page });
+
+  // When
+  await app.request('list', {});
+  answer();
+  await visit;
+  const inOrder = app.asked.slice(-2).map(({ method }) => method);
+
+  // Then
+  assert.deepEqual(inOrder, ['list', 'visit']);
+});
+
+test('turns down going where no link of the process sent the browser', async (t) => {
+  // Given
+  const { app, page } = await signingIn(t);
+
+  // When
+  const response = await app.request('visit', { process: 'signing-in', url: `${page}/other` });
+
+  // Then
+  assert.ok(turnedDown(response, /No link of the process/), JSON.stringify(response));
 });
 
 test('won’t listen where a server answers already', async (t) => {

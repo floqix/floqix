@@ -11,10 +11,15 @@
 //                               in the container, keeps the pairing code setup hands it in
 //                               FLOQIX_PAIRING, if any (see pairing.ts), and prints the
 //                               server's key
+//   host-server open-link <url> hands the server a page that claude opens in a browser,
+//                               for the app to open: claude runs it as its browser, with
+//                               its process's name in HOST_SERVER_PROCESS (see
+//                               openedLink.ts)
 //
 // The server listens at HOST_SERVER_SOCKET and keeps its records in HOST_SERVER_DATA, when
 // they're set, as the tests set them. The container leaves them to the defaults below.
 import net from 'node:net';
+import { OpenedLink } from './openedLink.ts';
 import { Pairing } from './pairing.ts';
 import { PipedInput } from './pipedInput.ts';
 import { Processes } from './processes/processes.ts';
@@ -101,6 +106,7 @@ try {
   else if (command === 'connect' && rest.length === 0) connect();
   else if (command === 'setup') await Setup.run(rest.join(' '), process.env, await PipedInput.read(process.stdin));
   else if (command === 'authorize') await authorizeKey(rest.join(' '), process.env.FLOQIX_PAIRING);
+  else if (command === 'open-link') await OpenedLink.handOver(SOCKET, process.env.HOST_SERVER_PROCESS ?? '', rest.join(' '));
   else {
     log('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');
     process.exitCode = 2;

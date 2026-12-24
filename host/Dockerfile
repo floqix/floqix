@@ -63,6 +63,12 @@ COPY src/ /opt/host-server/src/
 RUN printf '#!/bin/sh\nexec node /opt/host-server/src/main.ts "$@"\n' > /usr/local/bin/host-server \
     && chmod 755 /usr/local/bin/host-server
 
+# What claude runs as its browser as the app signs it in, as the container has none: it
+# hands the page to the host server, which has the app open it (see src/openedLink.ts). A
+# program of its own, as claude takes a browser's name alone, with no arguments.
+RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-server-browser \
+    && chmod 755 /usr/local/bin/host-server-browser
+
 # The SSH server's config, which the host server runs it with, as claude, on port 2222,
 # once an app's key is let in. host-server setup publishes the port on the host.
 COPY sshd_config /etc/floqix/sshd_config

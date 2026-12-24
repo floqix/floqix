@@ -16,20 +16,23 @@ The host server runs claude for the app, each claude a process the app names, an
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more, such as those left when it last quit (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other computers that use the host too.
 - Every event of a process, a piece of its output, an error or its end, is numbered from 1 and kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process is numbered too, so it can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on this computer (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it.
+- When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as the container has none, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
-- `main.ts`: the `host-server` command. `host-server` serves, `host-server connect` joins its input and output to the server, `host-server setup` sets a host up, and `host-server authorize` lets an app's key in, as setup runs it in the container.
+- `main.ts`: the `host-server` command. `host-server` serves, `host-server connect` joins its input and output to the server, `host-server setup` sets a host up, `host-server authorize` lets an app's key in, as setup runs it in the container, and `host-server open-link` hands the server a page that claude opens in a browser.
 - `server/`: the socket, and the requests each connection sends (`server.ts`), with the classes only it uses:
   - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in, as `server.ts` takes its requests.
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
+  - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and going back to the process where they send the browser.
   - `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `refusal.ts`: the error a request is turned down with, saying why, which `server.ts` and `processes.ts` throw.
+- `openedLink.ts`: a page that claude opens in a browser, handed to the server, which `main.ts` does for `host-server open-link`.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `ssh.ts`: the container's SSH server, and the keys it lets in.
 - `pairing.ts`: the one-time pairing codes that apps' snippets leave, and the proof of one that `pair` answers with.
@@ -127,7 +130,17 @@ As a merge publishes `latest`, it reaches every host set up from then on before 
 
 ## Signing Claude in
 
-A host signs in once, with a sign-in of its own: this computer's is never copied there. The user asked whether the app could copy it in, as the container is their own: Anthropic's terms say developers "may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow", whoever's computer it is, so the app doesn't (see "Authentication and credential use" at https://code.claude.com/docs/en/legal-and-compliance). They do let the user sign in to the unmodified `claude` there with their own subscription. Any one of:
+A host signs in once, with a sign-in of its own: this computer's is never copied there. The user asked whether the app could copy it in, as the container is their own: Anthropic's terms say developers "may not collect, store, or intermediate Claude.ai credentials or session tokens — sign-in to a Claude account must complete through Anthropic's own flow", whoever's computer it is, so the app doesn't (see "Authentication and credential use" at https://code.claude.com/docs/en/legal-and-compliance). They do let the user sign in to the unmodified `claude` there with their own subscription.
+
+As the user asked, that takes no terminal: the app runs claude's own sign-in there, `claude auth login`, and you sign in on Claude's page in your browser. The app never sees the account's password or the tokens claude gets, which stay in the container. It passes on one thing, the one-time code that the page sends the browser back with, straight to claude, and neither keeps it nor logs it:
+
+- claude opens its page in the browser that `BROWSER` names, which the host server sets to `host-server-browser` (see `Dockerfile`) for a process started with `links`. That hands the page to the server, which sends it to the app, and the app opens it in the browser on its own computer.
+- The page then sends the browser back to claude, at a port of `localhost` that claude picked and waits at in the container. The app listens at that port on its own computer, and has the server go there for the browser (`visit`), which goes only to an address that a page of that process named. It's what forwarding the port over SSH would do, which the container's SSH server lets no one do.
+- Where the browser can't come back, as with a container from before `links`, or when the port is taken on the app's computer, the page shows a code instead, which you paste into the app, and it writes that to claude.
+
+The terms don't say whether an app may pass that code on, so ask Anthropic before a version that signs Claude in this way goes out.
+
+Any one of these signs it in without the app:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any computer, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
@@ -150,6 +163,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - the host server is the container's main program, under tini, as the `claude` user;
 - Claude Code runs: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
 - the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
+- claude's sign-in has the app open its page, and answers the browser that the server brings back to it, here with a made-up code, which signs no one in;
 - a claude started as the app starts it keeps running through a dropped connection. The next connection sends it a message, twice, as the app sends again what it isn't sure arrived, and claude takes it once. That connection gets everything it missed;
 - the host server's tests pass in the container;
 - `host-server setup`, run as the app's snippet runs it, starts a container with the SSH server published, as `claude`, and prints the line with its port and the SSH server's key;

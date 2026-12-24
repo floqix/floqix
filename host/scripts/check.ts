@@ -3,10 +3,10 @@
 // server runs claude for a connection, keeps it running through a dropped connection and
 // catches the next one up, ends each claude when the container stops, and keeps its
 // records, Claude's sign-in and the claude user's home folder, when the container is made
-// again. host-server setup sets
-// a host up as the app's snippet runs it, the app's key signs in to the container's SSH
-// server, to the host server alone, and the host proves the one-time pairing code the
-// snippet piped setup, once.
+// again. As claude signs in, the server has the app open its page, and brings the browser
+// back to claude. host-server setup sets a host up as the app's snippet runs it, the app's
+// key signs in to the container's SSH server, to the host server alone, and the host
+// proves the one-time pairing code the snippet piped setup, once.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -98,6 +98,11 @@ function messages(events: ProcessEvent[]): ClaudeMessage[] {
         return {};
       }
     });
+}
+
+// The pages a process opened in a browser, which the app is to open.
+function pages(events: ProcessEvent[]) {
+  return events.flatMap((event) => (event.type === 'link' ? [event.url] : []));
 }
 
 // The app's container on a host, as host-server setup makes it from the app's snippet
@@ -274,6 +279,26 @@ async function main() {
     const said = messages(app.events);
     assert.ok(said.some((message) => message.type === 'system' && message.subtype === 'init'), 'claude never started its turn');
     assert.equal(said.filter((message) => message.type === 'user' && message.message?.content === 'hi').length, 1);
+    await app.close();
+  });
+
+  await check('has the app open claude’s sign-in page, and brings the browser back to claude', async () => {
+    const app = await connect();
+    const started = await app.request('start', { process: 'signing-in', args: ['auth', 'login'], cwd: '/workspace', links: true });
+    assert.equal(started.links, true);
+    await app.until((events) => pages(events).length > 0, 60000);
+    const page = new URL(pages(app.events)[0]);
+    assert.equal(page.protocol, 'https:');
+    const back = new URL(page.searchParams.get('redirect_uri') ?? '');
+    assert.match(back.href, /^http:\/\/localhost:\d+\/callback$/);
+    // A made-up code, which claude turns away without signing anyone in, so what this
+    // checks is that the browser gets to claude, and claude's answer to the browser.
+    back.search = 'code=made-up&state=made-up';
+    const answer = await app.request('visit', { process: 'signing-in', url: back.href });
+    assert.equal(answer.status, 400, JSON.stringify(answer));
+    await app.request('kill', { process: 'signing-in' });
+    await app.until(Testing.ended, 60000);
+    await app.request('forget', { process: 'signing-in' });
     await app.close();
   });
 

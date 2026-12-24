@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { BrowserLinks } from './browserLinks.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import type { Exit } from '../interfaces/Exit.ts';
 import type { Listener } from '../interfaces/Listener.ts';
@@ -15,6 +16,7 @@ import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import type { ProcessInfo } from '../interfaces/ProcessInfo.ts';
 import type { ProcessState } from '../interfaces/ProcessState.ts';
+import type { StartedProcess } from '../interfaces/StartedProcess.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from '../protocol.ts';
@@ -25,14 +27,16 @@ export class Processes {
   private readonly dataDir: string;
   private readonly command: string;
   private readonly commandArgs: string[];
+  private readonly browser: string;
   private readonly log: (message: string) => void;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
-  constructor({ dataDir, command = 'claude', commandArgs = [], log = () => {} }: ProcessesOptions) {
+  constructor({ dataDir, command = 'claude', commandArgs = [], browser = '/usr/local/bin/host-server-browser', log = () => {} }: ProcessesOptions) {
     this.dataDir = dataDir;
     this.command = command;
     this.commandArgs = commandArgs;
+    this.browser = browser;
     this.log = log;
     fs.mkdirSync(dataDir, { recursive: true });
     this.addFromBefore();
@@ -66,12 +70,14 @@ export class Processes {
     return proc;
   }
 
-  // The environment claude runs in: the server's, without NODE_OPTIONS, which is for the
-  // server, as Node runs it. The claude that Anthropic's package installs isn't Node, but
-  // reads it all the same, and given an option it doesn't know, exits at once (see the
-  // app's claudeCommand.main.ts).
-  private static claudeEnvironment() {
-    return Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_OPTIONS'));
+  // The environment proc's claude runs in: the server's, without NODE_OPTIONS, which is for
+  // the server, as Node runs it. The claude that Anthropic's package installs isn't Node,
+  // but reads it all the same, and given an option it doesn't know, exits at once (see the
+  // app's claudeCommand.main.ts). When the app opens its links, it has a browser too, which
+  // hands them to the server, and the process's name, for that to say whose they are.
+  private environmentOf(proc: Process) {
+    const servers = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_OPTIONS'));
+    return proc.links ? { ...servers, BROWSER: this.browser, HOST_SERVER_PROCESS: proc.name } : servers;
   }
 
   // How a process was started, from its .json file, or undefined when that isn't one.
@@ -140,9 +146,10 @@ export class Processes {
   }
 
   // Starts claude with args in the folder cwd, as the process named name, which listener
-  // follows from its first event. Turned down for a name that can't name a process, or
-  // names one already, and for a folder that isn't there.
-  start(name: string, args: string[], cwd: string, listener: Listener): ProcessState {
+  // follows from its first event. With links, the app opens the pages it opens in a
+  // browser. Turned down for a name that can't name a process, or names one already, and
+  // for a folder that isn't there.
+  start(name: string, args: string[], cwd: string, listener: Listener, { links = false } = {}): StartedProcess {
     if (!Protocol.PROCESS_NAME.test(name)) {
       throw new Refusal(`"${name}" can't name a process: use letters, digits, dots, dashes and underscores.`);
     }
@@ -151,10 +158,11 @@ export class Processes {
     const started = { args, cwd, startedAt: new Date().toISOString() };
     this.writeStarted(name, started);
     const proc = this.newProcess(name, started);
+    if (links) proc.links = new BrowserLinks();
     proc.listeners.add(listener);
     this.processes.set(name, proc);
     this.run(proc);
-    return Processes.stateOf(proc);
+    return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
   }
 
   // Writes how the process named name was started (started) to its .json file, and
@@ -168,7 +176,7 @@ export class Processes {
   // Runs claude for proc, with its arguments in its folder, and records what it does as
   // the process's events: its output, its errors, and its end.
   private run(proc: Process) {
-    const child = spawn(this.command, [...this.commandArgs, ...proc.args], { cwd: proc.cwd, env: Processes.claudeEnvironment() });
+    const child = spawn(this.command, [...this.commandArgs, ...proc.args], { cwd: proc.cwd, env: this.environmentOf(proc) });
     proc.child = child;
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
@@ -240,6 +248,29 @@ export class Processes {
     const proc = this.known(name);
     if (!proc.child) throw new Refusal(`${name} has ended.`);
     proc.child.kill(signal);
+  }
+
+  // The pages the process named name opens in a browser. Turned down when the app doesn't
+  // open them for it.
+  private linksOf(name: string) {
+    const { links } = this.known(name);
+    if (!links) throw new Refusal(`The app doesn't open the links of ${name}.`);
+    return links;
+  }
+
+  // Has the app open the page at url, which the process named name opens in a browser.
+  // Turned down once the process has ended, as its end is its last event.
+  openLink(name: string, url: string) {
+    const proc = this.known(name);
+    this.linksOf(name).add(url);
+    if (!proc.child) throw new Refusal(`${name} has ended.`);
+    this.record(proc, { type: 'link', url });
+  }
+
+  // Goes to url, where a page that the process named name opened sent the browser back to,
+  // and resolves with what the process answered there (see BrowserLinks).
+  visit(name: string, url: string) {
+    return this.linksOf(name).visit(url);
   }
 
   // Every process, the one that started first first.

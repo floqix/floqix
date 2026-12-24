@@ -141,6 +141,12 @@ class Connection implements Listener {
     return value;
   }
 
+  private static flag(params: Params, name: string) {
+    const value = params[name];
+    if (value !== undefined && typeof value !== 'boolean') throw new Refusal(`${name} has to be true or false.`);
+    return value === true;
+  }
+
   private static signal(params: Params) {
     if (params.signal === undefined) return undefined;
     const known = Protocol.SIGNALS.find((each) => each === params.signal);
@@ -150,6 +156,13 @@ class Connection implements Listener {
 
   private reply(response: Response) {
     this.send(`${JSON.stringify(response)}\n`);
+  }
+
+  // Answers the request id, for method, with why it failed (error), which goes to the log
+  // too unless the request was only turned down.
+  private replyFailure(id: number | string, method: string, error: unknown) {
+    if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
+    this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
   }
 
   private handle(line: string) {
@@ -167,8 +180,7 @@ class Connection implements Listener {
     try {
       this.answer(id, method, Connection.isObject(request.params) ? request.params : {});
     } catch (error) {
-      if (!(error instanceof Refusal)) this.log(`${method} failed: ${error instanceof Error ? error.stack : String(error)}`);
-      this.reply({ id, error: { message: error instanceof Error ? error.message : String(error) } });
+      this.replyFailure(id, method, error);
     }
   }
 
@@ -185,8 +197,11 @@ class Connection implements Listener {
     if (!this.greeted) throw new Refusal('Say hello first, with the version of the protocol the app speaks.');
     const { processes } = this;
     switch (method) {
-      case 'start':
-        return this.reply({ id, result: processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), this) });
+      case 'start': {
+        const links = Connection.flag(params, 'links');
+        const started = processes.start(Connection.text(params, 'process'), Connection.texts(params, 'args'), Connection.text(params, 'cwd'), this, { links });
+        return this.reply({ id, result: started });
+      }
       case 'attach': {
         const attachment = processes.attach(Connection.text(params, 'process'), Connection.count(params, 'after', 0), this);
         this.reply({ id, result: attachment.result });
@@ -204,6 +219,16 @@ class Connection implements Listener {
       case 'kill':
         processes.kill(Connection.text(params, 'process'), Connection.signal(params));
         return this.reply({ id, result: {} });
+      case 'openLink':
+        processes.openLink(Connection.text(params, 'process'), Connection.text(params, 'url'));
+        return this.reply({ id, result: {} });
+      case 'visit':
+        // The process answers in its own time, which the requests after this don't wait for.
+        processes.visit(Connection.text(params, 'process'), Connection.text(params, 'url')).then(
+          (result) => this.reply({ id, result }),
+          (error: unknown) => this.replyFailure(id, method, error),
+        );
+        return;
       case 'list':
         return this.reply({ id, result: { processes: processes.list() } });
       case 'forget':
