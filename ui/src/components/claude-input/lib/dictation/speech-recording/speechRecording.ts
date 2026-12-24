@@ -8,14 +8,19 @@ import { StretchCutter } from './stretch-cutter/stretchCutter';
 // speaking, so once you stop, only the last is left to wait for.
 //
 // It calls onHeard as each piece of sound comes, and onOver when it's time to stop: the
-// microphone went away, or nobody has spoken for a while, as when you forgot it was on.
+// microphone went away, or no words have come for a while, as when you forgot it was on.
 export class SpeechRecording {
   // How long a piece of sound is, in seconds.
   private static readonly PIECE = 0.06;
 
-  // How many stretches in a row without a word mean that nobody has spoken for a while: two
+  // How many stretches in a row without a word mean that none have come for a while: two
   // take from 28 seconds to a minute.
   private static readonly QUIET_STRETCHES = 2;
+
+  // How long it goes on listening once you're done, in milliseconds: sound takes a moment to
+  // get here from the microphone, more from a wireless one, and your last word can come out
+  // as another when its end is cut off.
+  private static readonly LAST_WORD_MS = 300;
 
   private readonly onHeard: () => void;
   private readonly onOver: () => void;
@@ -42,6 +47,13 @@ export class SpeechRecording {
     if (this.stopped) return;
     this.stopped = true;
     this.microphone?.close();
+  }
+
+  // Turns it off once all you've said has come through, unless it's off already.
+  async finish() {
+    if (this.stopped) return;
+    await new Promise((resolve) => setTimeout(resolve, SpeechRecording.LAST_WORD_MS));
+    this.stop();
   }
 
   // Everything you said, once it's stopped, or undefined when some of it couldn't be turned

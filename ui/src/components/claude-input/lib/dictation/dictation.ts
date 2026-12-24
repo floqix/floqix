@@ -109,8 +109,9 @@ export class Dictation {
       this.cancel();
       return;
     }
-    recording.stop();
     this.change({ phase: 'writing', note: null });
+    await recording.finish();
+    if (this.recording !== recording) return;
     const words = await recording.words();
     if (this.recording !== recording) return;
     if (words === undefined) this.change({ phase: 'stuck', note: 'not-written' });

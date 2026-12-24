@@ -4,9 +4,9 @@ import { BridgeRequest } from '@/components/claude-input/lib/bridgeRequest';
 // text (see SpeechBridge).
 export class SpeechStretch {
   private readonly samples: Float32Array;
-  // Its text, once it's asked for, and once it has come.
+  // Its text, once it's asked for.
   private asked: Promise<string | undefined> | undefined;
-  private written: string | undefined;
+  private wordless = false;
 
   constructor(samples: Float32Array) {
     this.samples = samples;
@@ -19,9 +19,10 @@ export class SpeechStretch {
     return this.asked;
   }
 
-  // Whether it has been turned into text and nothing is said in it.
+  // Whether its text was asked for and no words came: nothing is said in it, or it couldn't
+  // be turned into text.
   isWordless() {
-    return this.written === '';
+    return this.wordless;
   }
 
   private async write() {
@@ -30,7 +31,7 @@ export class SpeechStretch {
       console.error("Couldn't turn speech into text:", answer.error);
       this.asked = undefined;
     }
-    this.written = answer.text;
-    return this.written;
+    this.wordless = !answer.text;
+    return answer.text;
   }
 }
