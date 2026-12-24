@@ -16,7 +16,7 @@ const MARKS = {
 // its name while a figure it leads with is worth a look or likely slows the app (tone,
 // see MonitorTones), in the figure's orange or red.
 //
-// Its look: Add a container's tabs (see TabStyles), the name and a 14px mark 6px
+// Its look: the app's tabs across the top (see TabStyles), the name and a 14px mark 6px
 // apart, in the middle of the tab.
 interface MonitorTabProps {
   value: string;

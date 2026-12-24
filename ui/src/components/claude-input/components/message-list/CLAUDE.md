@@ -21,6 +21,15 @@ On its own rather than in a run, its row as a command's row is drawn, and under 
 
 "The agent ran into a problem" and the reason, with its web addresses as links.
 
+## SignInCard: what the chat shows when Claude isn't signed in on its host
+
+In place of the error, a card that signs Claude in there, in your browser (see "ClaudeSignInPanel" in `src/components/CLAUDE.md`). Once you have, your message goes again by itself, and the card gives way to a line under it that says which account Claude is signed in as (`SignedInLine`). As the user picked in a design review, that takes no terminal, where the chat used to give a command to run in one. That review is in the commit that added it, `90d8213f`.
+
+- Signing in from one chat goes on in every chat that waits for it on the same host.
+- A chat that you reopen, or where Claude turns out to be signed in already, sends nothing by itself: the card has Send your message again.
+- Until then it counts as a turn that ended in an error: the session has its red alert, and its queue waits (see "When a session is cut off" in `src/components/claude-input/CLAUDE.md`).
+- While the container is offline, the card says that you can sign in once it connects, as the text box says of sending.
+
 ## TurnStopped: what a turn shows when you stopped Claude
 
 "The agent was interrupted by you" under "Worked for", then the row a turn ends on, with Roll back, which rolls the conversation back to before the turn, and Fork, which forks the conversation as the stop left it (see `components/reply-actions/CLAUDE.md`). It's part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.

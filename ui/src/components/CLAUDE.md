@@ -42,6 +42,7 @@ components/
 - `common/` holds general-purpose pieces that aren't about any one part of the app, such as buttons that any part of the app could use (`common/CLAUDE.md` lists them). Put such a piece there even while only one component uses it, laid out by the same rules as above. A button that only makes sense in one place, such as a queued message's Steer, stays with its component.
 - `common/dialog/` holds the dialogs that any part of the app could use, including `Dialog`, the popup every dialog is drawn in. A new general-purpose dialog goes there too, laid out by the same rules as above. A dialog that only makes sense in one place, such as the New project popup (`NewProjectDialog`), stays with its component and is built on `Dialog`.
 - `ui/` belongs to the shadcn/ui CLI (see `ui/CLAUDE.md`), so its components stay where the CLI puts them, with the names it gives them.
+- Keep every file's path, from the repository's root, to 168 characters, as long as the longest one is now. git on Windows refuses a path over 260 characters, and a worktree's own folder can take 90 of them. Where another folder would go past that, leave a small component that only one other uses in that one's file, as `CommandBox` does with its chips and its Copy button.
 
 ## CentrePanel: the centre panel beside the sidebar
 
@@ -56,6 +57,13 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 - As the user picked from a design review, a new task has a button that creates it. New task used to make the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
 - Leave it any other way, such as for a session, and what you wrote is there when New task opens it again, even once the app has restarted. Only Cancel discards it.
 - Create task is never greyed out: without a name, it asks for one, under the name, and puts the cursor there.
+
+## ClaudeSignInPanel: signing Claude in on a host
+
+Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
+
+- The page opens only when you press the button, so no browser window comes up over what you're doing.
+- Wherever a host's sign-in shows, it's the same one, so signing in at one place goes on at the others.
 
 ## UpdateButton: the button that takes the app to another version
 

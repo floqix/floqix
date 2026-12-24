@@ -13,12 +13,12 @@ import { TestHostServer } from '../testHostServer.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
 
-// The names of this copy of the app's processes, and of another's, as on another computer.
+// The names of this copy of the app's processes, and of another's, as on another machine.
 const OWN = new HostProcessNames('0123abcd');
 const OTHERS = new HostProcessNames('fedcba98');
 
-// A process the app runs on the host, which starts the stand-in for claude there the first
-// time the app connects, in folder.
+// A process the app runs on the host, which starts the mock claude there the first time the
+// app connects, in folder.
 class StartingProcess implements HostProcess {
   readonly name = OWN.newName('tab1');
   private readonly folder: string;

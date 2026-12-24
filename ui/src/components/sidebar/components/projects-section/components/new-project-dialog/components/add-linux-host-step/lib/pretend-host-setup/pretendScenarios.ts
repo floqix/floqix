@@ -1,4 +1,5 @@
-import { HostSetupSteps, type SetupStepId, type SetupStepState } from '../hostSetupSteps.ts';
+import type { SetupStepState } from '../../../../lib/setupStepStyles.ts';
+import { HostSetupSteps, type SetupStepId } from '../hostSetupSteps.ts';
 import type { LinuxHost } from '../interfaces/LinuxHost.ts';
 import type { SetupOutputLine } from '../interfaces/SetupOutputLine.ts';
 import type { SetupStep } from '../interfaces/SetupStep.ts';

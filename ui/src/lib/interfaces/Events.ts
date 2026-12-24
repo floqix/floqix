@@ -1,4 +1,4 @@
-import type { HostStatus, RunEvent } from '../bridge.ts';
+import type { HostStatus, LocalSetupState, RemoteSetupState, RunEvent, SignInState } from '../bridge.ts';
 import type { ClaudeSettings } from './ClaudeSettings.ts';
 import type { SpeechModelStatus } from './SpeechModelStatus.ts';
 import type { Task } from './Task.ts';
@@ -13,5 +13,8 @@ export interface Events {
   'window:maximized': [maximized: boolean];
   'updates:status': [status: UpdateStatus];
   'speech:model-status': [status: SpeechModelStatus];
+  'hosts:local-setup': [setup: string, state: LocalSetupState];
+  'hosts:remote-setup': [setup: string, state: RemoteSetupState];
   'hosts:status': [id: number, status: HostStatus];
+  'hosts:sign-in': [id: number, state: SignInState];
 }

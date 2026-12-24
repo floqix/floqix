@@ -11,9 +11,9 @@ export class RecordingMockClaudeCli extends MockClaudeCli {
   private unfinishedLine = '';
 
   // A mock claude started with args, as MockClaudeCli takes them, which does as script
-  // says, or answers every message with its own turn.
-  constructor(args: string[] = [], script?: MockScript) {
-    super(args, '/project', script);
+  // says, or answers every message with its own turn, while isSignedIn says it's signed in.
+  constructor(args: string[] = [], script?: MockScript, isSignedIn?: () => boolean) {
+    super(args, '/project', script, isSignedIn);
     this.on('stdout', (text) => {
       const lines = (this.unfinishedLine + text).split('\n');
       this.unfinishedLine = lines.pop() ?? '';

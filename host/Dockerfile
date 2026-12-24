@@ -56,12 +56,18 @@ RUN useradd --create-home --shell /bin/bash --uid 1000 claude \
 # The host server, as the host-server command: host-server serves, as the container's
 # main program, under tini, and host-server connect is how the app reaches it, through
 # the SSH server or docker exec -i. host-server setup starts the container on a host, from
-# the app's snippet. It needs no packages, so only its package.json, which says its files
+# the app's command. It needs no packages, so only its package.json, which says its files
 # are ES modules, and its src/ come in, with its tests, which can run here too.
 COPY package.json /opt/host-server/
 COPY src/ /opt/host-server/src/
 RUN printf '#!/bin/sh\nexec node /opt/host-server/src/main.ts "$@"\n' > /usr/local/bin/host-server \
     && chmod 755 /usr/local/bin/host-server
+
+# What claude runs as its browser as the app signs it in, as the container has none: it
+# hands the page to the host server, which has the app open it (see src/openedLink.ts). A
+# program of its own, as claude takes a browser's name alone, with no arguments.
+RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-server-browser \
+    && chmod 755 /usr/local/bin/host-server-browser
 
 # The SSH server's config, which the host server runs it with, as claude, on port 2222,
 # once an app's key is let in. host-server setup publishes the port on the host.
@@ -73,7 +79,7 @@ ENV CLAUDE_CONFIG_DIR=/home/claude/.claude \
 USER claude
 WORKDIR /workspace
 
-# What docker run is given after the image goes to host-server, so the app's snippet runs
+# What docker run is given after the image goes to host-server, so the app's command runs
 # setup with no more than `ghcr.io/floqix/floqix setup "<key>"`, and given nothing, it
 # serves.
 ENTRYPOINT ["tini", "--", "host-server"]
