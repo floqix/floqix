@@ -1,10 +1,10 @@
-# The toolbox (see CLAUDE.md, beside this file): Linux, with Node and Docker's command
-# line, for testing, building and checking the rest of the repository the same way on any
-# machine that has Docker. compose.yaml mounts the repository into it, with this machine's
-# Docker, which builds and runs the containers it asks for.
+# The toolbox (see CLAUDE.md, beside this file): Linux, with Node and the Docker CLI, for
+# testing, building and checking the rest of the repository the same way on any machine
+# that has Docker. compose.yaml mounts the repository into it, with this machine's Docker,
+# which builds and runs the containers it asks for.
 #
 # Node comes with Docker's official Node image, for the same Debian release as the host's
-# container, and Docker's command line with Docker's own: the docker command, buildx,
+# container, and the Docker CLI with Docker's own: the docker command, buildx,
 # which builds images for it, and the certificate authorities they trust, which Node's
 # slim image leaves out. Without those, a build that has to pull an image, as every build
 # on GitHub does, fails, as buildx fetches the registry's token itself and can't trust

@@ -149,7 +149,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 - [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
 - [`host/`](host/): the app's container: the Docker image with Claude Code, and the host server.
-- [`toolbox/`](toolbox/): a container with Node and Docker's command line, for testing, building and checking the repository the same way on any machine.
+- [`toolbox/`](toolbox/): a container with Node and the Docker CLI, for testing, building and checking the repository the same way on any machine.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.

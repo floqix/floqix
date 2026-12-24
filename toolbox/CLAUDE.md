@@ -1,6 +1,6 @@
 # toolbox
 
-A container for testing, building and checking the rest of the repository the same way on any machine that has Docker: Linux, with Node and Docker's command line. `compose.yaml` mounts the repository into it, at `/repo`, and this machine's Docker, so the images it builds and the containers it starts are this machine's, beside the toolbox rather than inside it. `Dockerfile` makes it from Docker's official Node and Docker images, with nothing from apt.
+A container for testing, building and checking the rest of the repository the same way on any machine that has Docker: Linux, with Node and the Docker CLI. `compose.yaml` mounts the repository into it, at `/repo`, and this machine's Docker socket, so the images it builds and the containers it starts are this machine's, beside the toolbox rather than inside it. `Dockerfile` builds it from Docker's official Node and Docker images, with nothing from apt.
 
 ## Running it
 
@@ -21,7 +21,7 @@ Each run first installs the host server's packages for Linux, in place of the re
 
 ## Keep in mind
 
-- What the toolbox runs with Docker runs on this machine's Docker, which can't see the toolbox's own folders: a path such as `/repo` in `docker run -v` would be one on Docker's side, not the repository. So `host/scripts/check.ts` gives the containers it starts volumes, never folders. `docker build` is fine, as the docker command sends Docker the folder to build from.
-- Anything that runs in the toolbox can do whatever this machine's Docker can, through the socket `compose.yaml` mounts.
-- The first run makes the toolbox's image, `floqix-toolbox`. After a change to `Dockerfile`, add `--build` after `run` to make it again.
+- What the toolbox runs with Docker runs on this machine's Docker daemon, which can't see the toolbox's own folders: a path such as `/repo` in `docker run -v` would be one on the machine itself, not the repository. So `host/scripts/check.ts` gives the containers it starts volumes, never folders. `docker build` is fine, as the CLI sends the daemon the folder to build from.
+- Anything that runs in the toolbox can do whatever this machine's Docker daemon can, through the socket `compose.yaml` mounts.
+- The first run builds the toolbox's image, `floqix-toolbox`. After a change to `Dockerfile`, add `--build` after `run` to rebuild it.
 - To remove it from a machine: `docker image rm floqix-toolbox` and `docker volume rm floqix-toolbox_npm-cache`.

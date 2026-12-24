@@ -1,4 +1,5 @@
-// The download button for the visitor's system, and links to the newest release.
+// The download button for the visitor's operating system, and links to the latest
+// release.
 (() => {
 
   // The primary button downloads the Windows installer. On a Mac or Linux it names
@@ -18,7 +19,7 @@
     }
   }
 
-  // Point every download at the newest release's files, matched by how their names
+  // Point every download at the latest release's files, matched by how their names
   // end, so the links follow new releases. The links in the HTML are the fallback.
   const ENDINGS = {
     win: /-win-x64\.exe$/,
