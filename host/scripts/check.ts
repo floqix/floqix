@@ -385,7 +385,7 @@ async function main() {
     const code = randomBytes(16).toString('hex');
     const ran = setup(keyC, SETUP_CONTAINER, '0', code);
     assert.equal(ran.status, 0, ran.printed);
-    assert.match(ran.printed, /container is ready, with its SSH server on port \d+/);
+    assert.match(ran.printed, /container is ready\. The app connects to the Floqix server in it on port \d+/);
     assert.doesNotMatch(ran.printed, /claude@/);
     const paired = pairWith(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.equal(paired.shown, hostKey);
