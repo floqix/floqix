@@ -10,7 +10,7 @@ import type { ModelFile } from './ModelFile.main.ts';
 // that's there is whole, whatever stopped a download before, such as the app quitting.
 // Those there already aren't downloaded again.
 //
-// get asks for an address, as fetch does, and onProgress is called each time more comes.
+// get requests a URL, as fetch does, and onProgress is called each time more comes.
 export class ModelDownload {
   private readonly folder: string;
   private readonly files: ModelFile[];

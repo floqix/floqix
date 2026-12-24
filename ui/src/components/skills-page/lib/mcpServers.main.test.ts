@@ -35,7 +35,7 @@ test('a server claude starts shows its command, an argument with a space in quot
   assert.deepEqual(servers, expected);
 });
 
-test('a claude.ai connector waiting for you to sign in needs a sign-in, at its address', () => {
+test('a claude.ai connector waiting for you to sign in needs a sign-in, at its URL', () => {
   // Given
   const report = [
     {

@@ -5,8 +5,8 @@ import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { PullRequestArtifact } from '@/lib/bridge';
 import { ArrivalGlow } from './ArrivalGlow';
 
-// Where the pull request is, by its address (url): on GitHub, or elsewhere, such as on
-// GitLab, for what its button says. An address that isn't one is elsewhere.
+// Where the pull request is, by its URL (url): on GitHub, or elsewhere, such as on
+// GitLab, for what its button says. One that can't be parsed is elsewhere.
 function isOnGitHub(url: string) {
   try {
     return new URL(url).hostname === 'github.com';
@@ -17,12 +17,12 @@ function isOnGitHub(url: string) {
 
 // A pull request Claude opened in the chat (pullRequest, as it reported it, with when), on
 // a card of its own: its icon, green while it's open and grey while it's a draft, as
-// GitHub colours it, and its title, or its address when Claude gave none. Under them, its
+// GitHub colours it, and its title, or its URL when Claude gave none. Under them, its
 // number, whether it's open or a draft, and when Claude opened it, as the chat writes a
 // time (see ChatTime); the branch it merges from and into, as far as Claude said; and how
 // many of the commits Claude made in the chat are on that branch (commits), when any are.
 // Then Open on GitHub, or Open in browser for one elsewhere, which opens it in your
-// browser, and a button that copies its address. It lights up as it arrives (arrived; see
+// browser, and a button that copies its URL. It lights up as it arrives (arrived; see
 // ArrivalGlow).
 //
 // Its look: a white card with the hairline and 10px corners, 12px in, as a design

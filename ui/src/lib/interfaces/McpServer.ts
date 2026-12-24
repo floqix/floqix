@@ -8,7 +8,7 @@ import type { McpTool } from './McpTool.ts';
 // claude.ai, the plugin's name, or, for a system MCP server, Comes with Floqix; for one in
 // Claude Code's own settings, which of them it's in (configScope), as claude mcp remove
 // takes it; how Claude Code reaches it (transport) and what it runs (runs): the command it
-// starts, or the address it reaches; its tools; and, for a system MCP server, what it's
+// starts, or the URL it reaches; its tools; and, for a system MCP server, what it's
 // for (description).
 export interface McpServer {
   name: string;

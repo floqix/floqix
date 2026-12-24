@@ -33,16 +33,16 @@ export class DevServerUnderTest {
       fs.rmSync(root, { recursive: true, force: true });
     });
     await server.listen();
-    const address = new URL(server.resolvedUrls?.local[0] ?? '');
+    const url = new URL(server.resolvedUrls?.local[0] ?? '');
 
-    const socket = new WebSocket(`ws://${address.host}/?token=${server.config.webSocketToken}`, 'vite-hmr');
+    const socket = new WebSocket(`ws://${url.host}/?token=${server.config.webSocketToken}`, 'vite-hmr');
     const served = new DevServerUnderTest(root, socket, warnings);
     await new Promise((resolve, reject) => {
       socket.addEventListener('open', resolve, { once: true });
       socket.addEventListener('error', reject, { once: true });
     });
     t.after(() => socket.close());
-    await (await fetch(new URL('/src/page.js', address))).text();
+    await (await fetch(new URL('/src/page.js', url))).text();
     return served;
   }
 

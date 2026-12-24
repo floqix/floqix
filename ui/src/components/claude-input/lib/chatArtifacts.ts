@@ -28,7 +28,7 @@ export class ChatArtifacts {
 
   // A name for the artifact that stays the same through every report of it, such as for
   // React's key: a commit by its repository's folder and its hash cut short, a pull
-  // request by its address, and a preview by its file.
+  // request by its URL, and a preview by its file.
   static keyOf(artifact: Artifact) {
     if (artifact.kind === 'commit') return `commit ${artifact.folder ?? ''} ${artifact.sha.slice(0, ChatArtifacts.SHORT_SHA)}`;
     if (artifact.kind === 'pull_request') return `pull_request ${artifact.url}`;
@@ -36,7 +36,7 @@ export class ChatArtifacts {
   }
 
   // Whether two reports are of the same thing: the same commit, in the same repository, by
-  // its hash, which either may give cut short; the same pull request, by its address; or
+  // its hash, which either may give cut short; the same pull request, by its URL; or
   // the same preview, by its file.
   private static same(a: Artifact, b: Artifact) {
     if (a.kind === 'commit' && b.kind === 'commit') {

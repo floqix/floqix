@@ -27,9 +27,9 @@ export class DevTools {
     });
   }
 
-  // The address of the connection to the page that Chromium, its DevTools listening at
-  // address, such as 127.0.0.1:9222, lists, or undefined while it lists none, as before
-  // the app has opened its window.
+  // The WebSocket URL of the page that Chromium, its DevTools listening at address, such
+  // as 127.0.0.1:9222, lists, or undefined while it lists none, as before the app has
+  // opened its window.
   static async pageAt(address: string) {
     const response = await fetch(`http://${address}/json/list`);
     // As Chromium says the list is.

@@ -7,7 +7,7 @@ import type { CommitPage } from '@/lib/bridge';
 // The rows of the menu of a commit's line in the chat's side panel (see CommitRow), in
 // either kind of menu it opens in (menu), the ⋯'s or a right-click's: Open on GitHub, which
 // opens the commit's page (page) in your browser, or Open in browser, for a page on another
-// site than GitHub's, and Copy link, which copies the page's address; then, below a line,
+// site than GitHub's, and Copy link, which copies the page's URL; then, below a line,
 // Copy hash, which copies the commit's hash (sha), as Claude gave it. Until the page is
 // found, the first two are greyed out, as the user picked from a design review, with why
 // under them, such as that the commit isn't pushed yet, or that the app can't check in a

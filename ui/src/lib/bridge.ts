@@ -197,7 +197,7 @@ export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 
 // Something Claude made in a chat, an artifact, which it reports for the chat's side panel
 // to show: a commit, a pull request, or a preview, a page it made for you to look at.
-// Each is told apart from the rest by its hash, its address or its file, so a second
+// Each is told apart from the rest by its hash, its URL or its file, so a second
 // report of the same one updates it.
 export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 
@@ -210,7 +210,7 @@ export type { CommitRequest } from './interfaces/CommitRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
 // CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a branch
-// of one of the repository's remotes holds it, the address of the commit's page on that
+// of one of the repository's remotes holds it, the URL of the commit's page on that
 // remote's site (url), and whether the site is GitHub (onGitHub); or why there's none
 // (unavailable): no remote's branch holds it yet (not-pushed), the repository has no
 // remote on the web (no-remote), or git couldn't find the commit (not-found).
@@ -301,7 +301,7 @@ export type McpConfigScope = 'user' | 'local' | 'project';
 export type McpServerScope = 'personal' | 'claude.ai' | 'plugin' | 'project' | 'organization' | 'other' | 'system';
 
 // How Claude Code reaches an MCP server: a program it starts on the local machine
-// (stdio), an address on the web (web), a connector on your claude.ai account
+// (stdio), a URL on the web (web), a connector on your claude.ai account
 // (claude.ai), or the app itself, which answers claude's messages for it (app).
 export type McpTransport = 'stdio' | 'web' | 'claude.ai' | 'app';
 

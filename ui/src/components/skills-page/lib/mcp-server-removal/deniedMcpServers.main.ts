@@ -4,8 +4,8 @@
 // it loads no server named there. The Skills page blocks a server there that it can't
 // take out of where it comes from, such as a connector on your claude.ai account, and
 // stops blocking it to put it back (see McpServerRemoval). Only the list changes, and of
-// it only the entries that name a server (serverName), as others name a command or an
-// address: the rest of the settings are written back as they were.
+// it only the entries that name a server (serverName), as others name a command or a URL:
+// the rest of the settings are written back as they were.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -101,7 +101,7 @@ export class DeniedMcpServers {
   }
 
   // The name of the server entry blocks, or undefined for an entry that names a command
-  // or an address instead.
+  // or a URL instead.
   private static nameIn(entry: unknown) {
     return typeof entry === 'object' && entry !== null && 'serverName' in entry && typeof entry.serverName === 'string' ? entry.serverName : undefined;
   }

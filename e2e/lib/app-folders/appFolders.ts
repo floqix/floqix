@@ -77,11 +77,11 @@ export class AppFolders {
     return folder;
   }
 
-  // Has the repository in folder (see repository) pushed to address, such as one on
-  // GitHub, though nothing is sent there (see GitRepository.push), and gives the full hash
-  // of its latest commit.
-  push(folder: string, address: string) {
-    return GitRepository.push(folder, address);
+  // Has the repository in folder (see repository) pushed to url, such as one on GitHub,
+  // though nothing is sent there (see GitRepository.push), and gives the full hash of its
+  // latest commit.
+  push(folder: string, url: string) {
+    return GitRepository.push(folder, url);
   }
 
   // Writes the sessions the app opens with into its data folder, as the app saves them

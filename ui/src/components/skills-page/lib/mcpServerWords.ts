@@ -19,7 +19,7 @@ export class McpServerWords {
   }
 
   // The line under a server's name on its row: what it's for, when the app knows, as for
-  // a system MCP server; or else what it runs, its command or its address; or else where
+  // a system MCP server; or else what it runs, its command or its URL; or else where
   // it comes from.
   static line(server: McpServer) {
     return server.description || server.runs || server.place;
@@ -92,7 +92,7 @@ export class McpServerWords {
     return 'Floqix answers it itself: claude hands it each call, with no program or port of its own.';
   }
 
-  // Whether a server's details show what it runs, its command or address, under how it
+  // Whether a server's details show what it runs, its command or URL, under how it
   // runs: all but the app's own, which runs nothing.
   static showsWhatRuns(server: McpServer) {
     return server.transport !== 'app' && server.runs !== '';

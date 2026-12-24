@@ -19,7 +19,7 @@ On its own rather than in a run, its row as a command's row is drawn, and under 
 
 ## TurnError: what a turn shows when Claude couldn't answer
 
-"The agent ran into a problem" and the reason, with its web addresses as links.
+"The agent ran into a problem" and the reason, with its URLs as links.
 
 ## TurnStopped: what a turn shows when you stopped Claude
 

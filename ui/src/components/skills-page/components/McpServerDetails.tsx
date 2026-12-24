@@ -15,7 +15,7 @@ const WIDTH_KEY = 'skill-details-width';
 // to resize it, with its ✕ (onClose): its name and where it comes from; what it's for, for
 // one that comes with Floqix; whether Claude Code connects to it, and if not why; where
 // Claude has it; its tools, with what each does when the app knows; and how it runs, with
-// its command or address. A removed server's say only that it's removed, as claude says
+// its command or URL. A removed server's say only that it's removed, as claude says
 // nothing more of it.
 //
 // Its buttons, by the server: for one of yours, Check again while Claude Code doesn't

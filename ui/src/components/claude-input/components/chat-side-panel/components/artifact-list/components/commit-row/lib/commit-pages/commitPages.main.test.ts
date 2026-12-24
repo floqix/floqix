@@ -1,8 +1,8 @@
 // Tests for where a commit Claude made is on the web (commitPages.main.ts), on real
 // repositories in a temporary folder, with git's global and system settings left out.
 // A remote's branch is set as git push leaves it, without a server to push to: the remote
-// is added with its address on GitHub, and git's copy of its branch moved to the commit.
-// npm test runs them. They're skipped where git isn't installed.
+// is added with its URL on GitHub, and git's copy of its branch moved to the commit. npm
+// test runs them. They're skipped where git isn't installed.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -51,10 +51,10 @@ function repository(t: TestContext) {
   return { folder, hash: git(folder, 'rev-parse', 'HEAD') };
 }
 
-// Has the repository in folder a remote named name at address, whose branch main holds
+// Has the repository in folder a remote named name at url, whose branch main holds
 // the commit with the hash hash, as pushing it there would leave git's copy of that branch.
-function pushed(folder: string, name: string, address: string, hash: string) {
-  git(folder, 'remote', 'add', name, address);
+function pushed(folder: string, name: string, url: string, hash: string) {
+  git(folder, 'remote', 'add', name, url);
   git(folder, 'update-ref', `refs/remotes/${name}/main`, hash);
 }
 

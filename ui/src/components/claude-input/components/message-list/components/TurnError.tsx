@@ -1,25 +1,25 @@
-// Adapted from the reference design's ending for a failed turn, and how it links web
-// addresses in the reason; see THIRD_PARTY_NOTICES.md. Modified from the original: with
-// Myna's alert icon, only its failed ending (not a stop, a usage limit or a refused
-// login), and an empty row where it has its Retry, copy, roll back and fork buttons.
+// Adapted from the reference design's ending for a failed turn, and how it links the URLs
+// in the reason; see THIRD_PARTY_NOTICES.md. Modified from the original: with Myna's
+// alert icon, only its failed ending (not a stop, a usage limit or a refused login), and
+// an empty row where it has its Retry, copy, roll back and fork buttons.
 
 import type { ReactNode } from 'react';
 import { DangerCircle } from '@mynaui/icons-react';
 
-// A web address in an error's text, and the punctuation after one that ends its
-// sentence rather than belonging to it. The address is captured, so the text split at
-// each one keeps it: the text before the first address, the first, the text between it
-// and the next, and so on, to the text after the last.
-const WEB_ADDRESS = /(\bhttps?:\/\/[^\s<>"'`]+)/iu;
+// A URL in an error's text, and the punctuation after one that ends its sentence rather
+// than belonging to it. The URL is captured, so the text split at each one keeps it: the
+// text before the first URL, the first, the text between it and the next, and so on, to
+// the text after the last.
+const WEB_URL = /(\bhttps?:\/\/[^\s<>"'`]+)/iu;
 const TRAILING_PUNCTUATION = /[),.;!?}\]]+$/u;
 
-// The error's text as it was reported, with each web address in it made a link, which
+// The error's text as it was reported, with each URL in it made a link, which
 // opens in the browser (see main.ts). A link is the theme's link blue (link), with a 45%
 // underline 2px below the text (link-underline); pointing at it darkens both (link-hover)
 // and the underline to 75% (link-hover-underline), over 150ms.
 function linkified(text: string) {
-  return text.split(WEB_ADDRESS).flatMap((piece, index): ReactNode[] => {
-    // Every other piece, from the first, is text between addresses.
+  return text.split(WEB_URL).flatMap((piece, index): ReactNode[] => {
+    // Every other piece, from the first, is text between URLs.
     if (index % 2 === 0) return [piece];
     const href = piece.replace(TRAILING_PUNCTUATION, '');
     if (!URL.canParse(href)) return [piece];

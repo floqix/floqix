@@ -46,7 +46,7 @@ export class McpServers {
   private static readonly CONNECTOR = 'claude.ai ';
 
   // Claude Code's kinds of server, by how the page says claude reaches each: a program it
-  // starts; an address on the web, over HTTP, server-sent events or a WebSocket; a
+  // starts; a URL on the web, over HTTP, server-sent events or a WebSocket; a
   // connector on your claude.ai account; or the app that started claude, as the Agent
   // SDK runs an app's own tools.
   private static readonly TRANSPORTS: Record<string, McpTransport> = {
@@ -148,8 +148,8 @@ export class McpServers {
   }
 
   // What a server runs, by its config: the command claude starts, with its arguments, an
-  // argument with a space in it in double quotes, as a terminal takes it; or its address;
-  // or '' when its config says neither.
+  // argument with a space in it in double quotes, as a terminal takes it; or its URL; or
+  // '' when its config says neither.
   private static runsOf(config: ClaudeMcpServer['config']) {
     if (typeof config?.command === 'string') {
       const args = Array.isArray(config.args) ? config.args.filter((arg) => typeof arg === 'string') : [];

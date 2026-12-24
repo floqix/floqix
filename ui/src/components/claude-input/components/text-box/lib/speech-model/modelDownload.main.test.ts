@@ -17,7 +17,7 @@ function modelFolder(t: TestContext) {
   return folder;
 }
 
-// A file of a model that holds content, at an address named after it.
+// A file of a model that holds content, at a URL named after it.
 function fileOf(name: string, content: string): ModelFile {
   return { name, url: `https://models.test/${name}`, bytes: content.length, sha256: crypto.createHash('sha256').update(content).digest('hex') };
 }
@@ -30,7 +30,7 @@ function contents(folder: string) {
 const ENCODER = fileOf('encoder.onnx', 'what hears');
 const DECODER = fileOf('decoder.onnx', 'what writes');
 
-// Answers an address with the file there.
+// Answers a request for a URL with the file there.
 async function get(url: string) {
   return new Response({ [ENCODER.url]: 'what hears', [DECODER.url]: 'what writes' }[url]);
 }
@@ -153,7 +153,7 @@ test("keeps nothing of a file that isn't the one it should be", async (t) => {
   assert.deepEqual(contents(folder), {});
 });
 
-test('fails when the address has no file', async (t) => {
+test('fails when the URL has no file', async (t) => {
   // Given
   const download = new ModelDownload(modelFolder(t), [ENCODER], async () => new Response('Not found', { status: 404 }), () => {});
 

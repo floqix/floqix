@@ -3,7 +3,7 @@
 // needs-auth or failed, with why it failed (error); where it comes from (scope), such as
 // user or claudeai; how claude reaches it (config): what kind of server it is (type), such
 // as stdio, http or claudeai-proxy, with the command it starts and its arguments, or its
-// address (url); and its tools, each with its name. Each field is checked before use, as
+// URL (url); and its tools, each with its name. Each field is checked before use, as
 // claude wrote it.
 export interface ClaudeMcpServer {
   name?: unknown;

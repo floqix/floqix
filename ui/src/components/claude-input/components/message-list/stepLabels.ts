@@ -172,8 +172,7 @@ export class StepLabels {
     return step.type === 'tool' && step.status === 'failed' && !StepLabels.exitedNonZero(step);
   }
 
-  // The site a web address (url) is on, such as example.com, or undefined when it isn't
-  // one.
+  // The site url is on, such as example.com, or undefined when it isn't a URL.
   private static hostOf(url: string | undefined) {
     try {
       return url && new URL(url).host;

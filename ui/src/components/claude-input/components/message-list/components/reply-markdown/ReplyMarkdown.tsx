@@ -27,9 +27,9 @@ function keepFileLinks(url: string, key: 'href' | 'src') {
   return key === 'href' && !defaultUrlTransform(url) && DROPPED_FILE_LINK.test(url) ? `./${url}` : url;
 }
 
-// Whether a link's target, as the reply wrote it, is a file or folder: not a web or mail
-// address, which starts with its scheme, such as https:, and not a place in the reply
-// itself, such as a footnote (#...).
+// Whether a link's target, as the reply wrote it, is a file or folder: not a URL, which
+// starts with its scheme, such as https: or mailto:, and not a place in the reply itself,
+// such as a footnote (#...).
 function isFileLink(href: string) {
   return !href.startsWith('#') && !/^[a-z][a-z\d+.-]+:/iu.test(href);
 }
