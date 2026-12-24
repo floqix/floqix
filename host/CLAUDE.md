@@ -48,7 +48,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 ## Setting a host up
 
-As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/components/remote-setup-steps/lib/`):
+As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/lib/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |

@@ -1,7 +1,7 @@
 import { useId, type ChangeEvent, type Ref } from 'react';
 import { Check, Spinner } from '@mynaui/icons-react';
-import type { RemoteHostView } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/lib/RemoteHostView';
-import { WaitingWords, type HostLookup } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/remote-setup-steps/lib/waitingWords';
+import type { ContainerHostView } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/ContainerHostView';
+import { WaitingWords, type HostLookup } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/waitingWords';
 import { LoopAnimation } from '@/lib/loopAnimation';
 
 // The look of a field, as New project's own (NewProjectDialog), with its own room at its
@@ -11,17 +11,18 @@ const FIELD =
   'h-8 w-full min-w-0 rounded-md border border-transparent bg-field py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';
 const LABEL = 'text-control font-semibold text-foreground';
 
-// Where the app reaches the container on a remote host (host), as the user asked: the
-// host's address, a hostname or an IP address, and beside it, 76px wide, the port of the
-// host that the command publishes the container's SSH server on. The app looks for the host
-// as soon as it has an address, and the field says at its end what it found, so a wrong
-// address shows before you go to the host. Under them, in red, what's wrong with one that
-// can't be right, which marks that field. Once the app is connected (connected), they can't
-// be changed any more, as the container is added. Changes go to onAddressChange and
-// onPortChange, and ref to the address, for the dialog to focus.
+// Where the app reaches the container's host (host), as the user asked: the host's address,
+// a hostname or an IP address, the local machine's or a remote host's, and beside it, 76px
+// wide, the port of the host that the command for a remote one publishes the container's
+// SSH server on. The app looks for the host as soon as it has an address, and the field
+// says at its end what it found, so a wrong address shows before you go to the host. Under
+// them, in red, what's wrong with one that can't be right, which marks that field. Once the
+// app is connected (connected), they can't be changed any more, as the container is added.
+// Changes go to onAddressChange and onPortChange, and ref to the address, for the dialog to
+// focus.
 interface AddressFieldsProps {
   ref?: Ref<HTMLInputElement>;
-  host: RemoteHostView;
+  host: ContainerHostView;
   connected: boolean;
   onAddressChange: (address: string) => void;
   onPortChange: (port: string) => void;
