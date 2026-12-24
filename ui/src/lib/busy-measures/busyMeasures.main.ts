@@ -92,15 +92,9 @@ export class BusyMeasures {
   // read. One that has ended is left out. With none to measure, the computer's processes
   // aren't read.
   static async claudeProcesses(claudes: number[]): Promise<ClaudeProcessReading[] | null> {
-    if (claudes.length === 0) {
-      BusyMeasures.claudes.forget();
-      return [];
-    }
+    if (claudes.length === 0) return [];
     const processes = await SystemProcesses.list();
-    if (!processes) {
-      BusyMeasures.claudes.forget();
-      return null;
-    }
+    if (!processes) return null;
     // Timed as the list comes rather than as it's asked for: the first on Windows waits
     // about a second for PowerShell to start.
     return BusyMeasures.claudes.measure(processes, Date.now(), claudes, os.availableParallelism());
@@ -120,9 +114,10 @@ export class BusyMeasures {
 
   // Starts measuring the claude processes with the IDs claudes, unless they're measured
   // already, and waits START_MS for a first measure: from one reading of the computer's
-  // processes to the next, so the first here starts it.
+  // processes to the next, so the first here starts it. A reading from more than IDLE_MS
+  // ago, as when no claude ran since, is too old to measure from.
   private static async startOnClaudes(claudes: number[]) {
-    if (claudes.length === 0 || BusyMeasures.claudes.hasStarted()) return;
+    if (claudes.length === 0 || BusyMeasures.claudes.hasReadingSince(Date.now() - BusyMeasures.IDLE_MS)) return;
     await BusyMeasures.claudeProcesses(claudes);
     await sleep(BusyMeasures.START_MS);
   }

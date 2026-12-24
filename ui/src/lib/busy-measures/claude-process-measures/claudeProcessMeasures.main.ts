@@ -31,9 +31,10 @@ export class ClaudeProcessMeasures {
       .map((under) => ClaudeProcessMeasures.reading(under, last.cpuSeconds, seconds * Math.max(1, cores)));
   }
 
-  // Whether it has a last reading, which the next measures from.
-  hasStarted() {
-    return this.last !== undefined;
+  // Whether it has a reading from since or later (a Date.now() time), which the next
+  // measures from.
+  hasReadingSince(since: number) {
+    return this.last !== undefined && this.last.at >= since;
   }
 
   // Forgets the last reading, so that the next one starts measuring again.
