@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Folder, FolderOff } from '@mynaui/icons-react';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -50,8 +50,9 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
   const statusLabel = TaskFields.statusLabel(task.status);
   const priorityLabel = TaskFields.priorityLabel(task.priority);
   const nameRef = useRef<HTMLButtonElement>(null);
+  const [glowed, setGlowed] = useState(false);
   // The clock may have been set back since, which puts the task's time ahead of now.
-  const isNew = Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
+  const isNew = !glowed && Math.abs(Date.now() - task.createdAt) < NEW_FOR_MS;
 
   useEffect(() => {
     if (isNew && document.activeElement === document.body) nameRef.current?.focus();
@@ -81,8 +82,12 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
     onDelete();
   }
 
-  // Only a new row is relative, for the glow to fill: Chromium draws the lines around a
-  // selected row lighter when it is.
+  function handleGlowEnd() {
+    setGlowed(true);
+  }
+
+  // The glow goes once it has played, and only a row that has it is relative, for it to
+  // fill, as Chromium draws the lines around a selected row lighter when the row is.
   return (
     <tr
       className={[
@@ -92,7 +97,7 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
       ].join(' ')}
     >
       <td>
-        {isNew && <ArrivalGlow />}
+        {isNew && <ArrivalGlow onEnd={handleGlowEnd} />}
         <span className={`flex justify-center ${selected ? '' : 'opacity-0 group-hover/row:opacity-100 has-[:focus-visible]:opacity-100'}`}>
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>

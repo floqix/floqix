@@ -2,12 +2,18 @@
 // or preview in a chat's side panel, or a task just created on the Tasks page: the blue a
 // session's row lights up in once it's renamed, and a host's row once it's added (see
 // HostRow), at full strength for 150ms, then fading out over a second, easing in and out.
-// It fills what it's in, which is relative and gives it its corners, and stays, unseen,
-// once it has played. Under reduced motion it doesn't show.
-export function ArrivalGlow() {
+// It fills what it's in, which is relative and gives it its corners. Once it has played,
+// onEnd lets what it's in take it out; without one it stays, unseen. Under reduced motion
+// it doesn't show, and never ends.
+interface ArrivalGlowProps {
+  onEnd?: () => void;
+}
+
+export function ArrivalGlow({ onEnd }: ArrivalGlowProps) {
   return (
     <span
       aria-hidden="true"
+      onAnimationEnd={onEnd}
       className="pointer-events-none absolute inset-0 animate-out rounded-[inherit] bg-renamed-glow fade-out-0 delay-150 duration-1000 ease-in-out fill-mode-both motion-reduce:hidden"
     />
   );
