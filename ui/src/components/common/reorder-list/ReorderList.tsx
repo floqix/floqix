@@ -75,8 +75,8 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, onReorde
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${nameOf(own(active.id))}, in position ${position(active.id)}.`,
     onDragOver: ({ active, over }) => (over ? `${nameOf(own(active.id))} is in position ${position(over.id)}.` : undefined),
-    onDragEnd: ({ active, over }) =>
-      over ? `${nameOf(own(active.id))} dropped in position ${position(over.id)}.` : `${nameOf(own(active.id))} dropped where it was.`,
+    // The new order is in by then (see handleDragEnd), so the item is where it was dropped.
+    onDragEnd: ({ active }) => `${nameOf(own(active.id))} dropped in position ${position(active.id)}.`,
     onDragCancel: ({ active }) => `${nameOf(own(active.id))} returned to position ${position(active.id)}.`,
   };
 
