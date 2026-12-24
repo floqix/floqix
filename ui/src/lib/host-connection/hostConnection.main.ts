@@ -13,6 +13,8 @@
 // here runs any more, such as one left when the app last quit while the host couldn't be
 // reached (see sweep).
 import type { Host, HostStatus } from '../bridge.ts';
+import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
+import type { Method } from '../../../../host/src/protocol.ts';
 import type { HostProcessNames } from '../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
@@ -80,6 +82,14 @@ export class HostConnection {
   // HostProcessNames.newName).
   newProcessName(purpose: string) {
     return this.names.newName(purpose);
+  }
+
+  // Sends the host server a request that's about no process of the app's, such as for a
+  // page Claude made there, and resolves with its answer, or rejects with why the server
+  // rejected it, or that the app can't reach the host, or no longer can.
+  request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {
+    if (!this.server) return Promise.reject(new Error(`${this.host.name} is offline.`));
+    return this.server.request(method, params);
   }
 
   // Runs process on the host: it's told of the connection now, if the app has one, and of

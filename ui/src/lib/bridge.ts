@@ -210,6 +210,7 @@ export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 export type ReportedArtifact = Artifact & { reportedAt: number };
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
+export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
 
 // Where a commit Claude made is on the web, as git in its repository says (see
 // CommitPages in artifact-list's components/commit-row/lib/commit-pages/): once a
@@ -228,12 +229,14 @@ export type CommitPage =
 export type CommitMessageResult = { message: string; unavailable?: undefined } | { unavailable: 'not-found'; message?: undefined };
 
 // A page Claude made for you to look at, a preview, as its file holds it now (see
-// PreviewPages in artifact-list's lib/): the page's HTML (html); or why it can't be shown
-// (unavailable): there's no such file (not-found), the file isn't a page, one whose name
-// ends in .html or .htm (not-a-page), or it's bigger than the panel shows (too-big).
+// PreviewPages in artifact-list's lib/, and HostPreviewPages for one on a host): the
+// page's HTML (html); or why it can't be shown (unavailable): there's no such file
+// (not-found), the file isn't a page, one whose name ends in .html or .htm (not-a-page),
+// it's bigger than the panel shows (too-big), the app can't reach the host it's on
+// (offline), or that host's server is from before it could read pages (outdated).
 export type PreviewPage =
   | { html: string; unavailable?: undefined }
-  | { unavailable: 'not-found' | 'not-a-page' | 'too-big'; html?: undefined };
+  | { unavailable: 'not-found' | 'not-a-page' | 'too-big' | 'offline' | 'outdated'; html?: undefined };
 
 export type { AskRequest } from './interfaces/AskRequest.ts';
 export type { SteerRequest } from './interfaces/SteerRequest.ts';
