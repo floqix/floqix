@@ -1,23 +1,23 @@
 import { useEffect, useEffectEvent, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 
-// Where the strip you drag and its line sit, by the edge they're on, kept whole for
+// Where the strip you drag and its line sit, by the edge the handle is on, kept whole for
 // Tailwind to find. The line stops 28px inside the sidebar's top and bottom, and 20px
-// inside a side panel's.
+// inside a side panel's, or 16% of the way in on something as short as a column header.
 const STRIP = { left: '-left-1.5', right: '-right-1.5' };
-const LINE = { left: 'inset-y-5', right: 'inset-y-7' };
+const LINE = { left: 'inset-y-[min(1.25rem,16%)]', right: 'inset-y-[min(1.75rem,16%)]' };
 
-// The edge you drag to resize the element it's put in, such as a panel (ResizablePanel):
-// its right edge, or with edge="left" its left one. That element has a position, for the
-// strip to lie on its edge, and keeps its own size. A press on the edge starts a drag of
-// it (onStart), each move of the pointer after it says how far across the window it is
-// (onMove), as an EdgeDrag asks for both, and the drag ends (onEnd) once you let go. A
-// double-click asks for the size it started at (onReset). resizing says that the edge is
-// being dragged.
+// The resize handle of the element it's put in, such as a panel (ResizablePanel), which
+// you drag to resize the element: it lies along its right edge, or with edge="left" its
+// left one. The element has a position, for the handle to lie on its edge, and keeps its
+// own size. A press on the handle starts a drag (onStart), each move of the pointer after
+// it says how far across the window it is (onMove), as an EdgeDrag asks for both, and the
+// drag ends (onEnd) once you let go. A double-click asks for the size it started at
+// (onReset). resizing says that the handle is being dragged.
 //
 // Its look: a 12px strip centred on the edge. At rest it draws nothing; on hover, and
 // while you drag it, a soft 2px line fades in, from 90% to its full height, over 120ms.
-interface ResizeEdgeProps {
+interface ResizeHandleProps {
   edge: keyof typeof STRIP;
   resizing: boolean;
   onStart: (event: PointerEvent<HTMLElement>) => void;
@@ -26,9 +26,9 @@ interface ResizeEdgeProps {
   onReset: () => void;
 }
 
-export function ResizeEdge({ edge, resizing, onStart, onMove, onEnd, onReset }: ResizeEdgeProps) {
+export function ResizeHandle({ edge, resizing, onStart, onMove, onEnd, onReset }: ResizeHandleProps) {
   // A drag also ends if the window loses focus mid-drag, such as on Alt+Tab, when the
-  // button's release may never reach us, or if the edge goes, such as when Ctrl+Shift+B
+  // button's release may never reach us, or if the handle goes, such as when Ctrl+Shift+B
   // closes the chat's side panel, which would otherwise leave the clear layer below over
   // the whole window.
   const end = useEffectEvent(onEnd);
@@ -42,7 +42,7 @@ export function ResizeEdge({ edge, resizing, onStart, onMove, onEnd, onReset }: 
     };
   }, [resizing]);
 
-  // A press of the main button on the edge starts a drag of it.
+  // A press of the main button on the handle starts a drag of it.
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
     onStart(event);
@@ -80,7 +80,7 @@ export function ResizeEdge({ edge, resizing, onStart, onMove, onEnd, onReset }: 
       </div>
       {/* While dragging, a clear layer over the whole window keeps the resize cursor
           wherever the pointer goes and stops text being selected. It's put in the page's
-          body, so nothing the edge sits in can move or clip it. */}
+          body, so nothing the handle sits in can move or clip it. */}
       {resizing && createPortal(<div className="fixed inset-0 z-50 cursor-col-resize select-none" />, document.body)}
     </>
   );

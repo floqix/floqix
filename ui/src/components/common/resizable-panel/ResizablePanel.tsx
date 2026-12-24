@@ -1,5 +1,5 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react';
-import { ResizeEdge } from '@/components/common/ResizeEdge';
+import { ResizeHandle } from '@/components/common/ResizeHandle';
 import { PanelSlide } from './lib/panelSlide';
 import { PanelWidth } from './lib/panel-width/panelWidth';
 
@@ -13,7 +13,7 @@ const CONTENT = { left: 'left-0', right: 'right-0' };
 const SLIDE =
   'transition-[width,max-width] duration-300 ease-[linear(0,0.333_12.5%,0.642_25%,0.813_37.5%,0.902_50%,0.949_62.5%,0.974_75%,0.986_87.5%,1)] motion-reduce:transition-none';
 
-// A panel whose edge you drag to resize it (ResizeEdge): its right edge, such as the
+// A panel whose edge you drag to resize it (ResizeHandle): its right edge, such as the
 // sidebar's, or with edge="left" its left edge, such as a side panel's (SidePanel). Its
 // width in px stays between minWidth and maxWidth, a double-click on the edge goes back
 // to defaultWidth, and the width is remembered between runs in localStorage, under
@@ -88,7 +88,7 @@ export function ResizablePanel({
         {children}
       </div>
       {open && (
-        <ResizeEdge
+        <ResizeHandle
           edge={edge}
           resizing={width.resizing()}
           onStart={handleResizeStart}

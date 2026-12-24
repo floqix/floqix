@@ -1,9 +1,9 @@
 import type { PointerEvent } from 'react';
 
-// A drag of an edge that resizes something (see ResizeEdge) under way, such as a
-// panel's (PanelWidth), from the press on the edge until the pointer lets go: it keeps up
-// with the pointer however fast it moves, in either direction, and knows whether it has
-// moved the edge yet, as a press alone changes nothing.
+// A drag of an edge that resizes something under way, such as a panel's (PanelWidth),
+// from the press on its resize handle (ResizeHandle) until the pointer lets go: it keeps
+// up with the pointer however fast it moves, in either direction, and knows whether it
+// has moved the edge yet, as a press alone changes nothing.
 export class EdgeDrag {
   // The handle that has the pointer, and where the drag started.
   private readonly handle: HTMLElement;
