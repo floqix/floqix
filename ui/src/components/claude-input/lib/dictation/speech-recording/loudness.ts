@@ -1,5 +1,5 @@
-// How loud a moment of sound is, for the waveform of your voice and for where to cut a long
-// recording (see StretchCutter).
+// How loud a moment of sound is, for the waveform of your voice and for where to split a
+// long recording (see SpeechSegmenter).
 export class Loudness {
   // What counts as silence and as the loudest, in decibels below the loudest sound there
   // can be: a quiet room is 60 down or more, and speech mostly from 35 to 15.

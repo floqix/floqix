@@ -1,12 +1,12 @@
 // Runs in the speech process (see speechProgram.main.ts), without Electron, so its test can
 // load it.
 
-// What the speech model hears sound as (see Transcriber): how loud it is in each of 80
-// bands, from low to high, a hundred times a second, over 30 seconds, with silence after
-// sound that's shorter. It's worked out as it was for the speech Whisper learned from, which
-// its results depend on: a Fourier transform of each 25 ms, its power gathered in bands
-// evenly spaced as the ear hears pitch (the mel scale), and its logarithm, down to 80 dB
-// below the loudest.
+// The log-mel spectrogram that the speech model hears sound as (see Transcriber): how
+// loud it is in each of 80 bands, from low to high, a hundred times a second, over 30
+// seconds, with silence after sound that's shorter. It's worked out as it was for the
+// speech Whisper learned from, which its results depend on: a Fourier transform of each
+// 25 ms, its power gathered in bands evenly spaced as the ear hears pitch (the mel
+// scale), and its logarithm, down to 80 dB below the loudest.
 export class Spectrogram {
   static readonly BANDS = 80;
   static readonly FRAMES = 3000;

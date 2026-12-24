@@ -1,10 +1,10 @@
 import { BridgeRequest } from '@/components/claude-input/lib/bridgeRequest';
 
-// A stretch of what you say, half a minute of it at most, which the speech model
+// A segment of what you say, half a minute of it at most, which the speech model
 // transcribes (see SpeechBridge).
-export class SpeechStretch {
+export class SpeechSegment {
   private readonly samples: Float32Array;
-  // Its text, once it's asked for.
+  // Its transcription, once it's asked for.
   private asked: Promise<string | undefined> | undefined;
   private wordless = false;
 

@@ -26,7 +26,7 @@ test('spells a letter whose bytes are in two tokens', () => {
   assert.equal(text, 'café');
 });
 
-test('spells nothing for a token without a piece', () => {
+test('spells nothing for an ID without a token', () => {
   // Given
   const vocabulary = new Vocabulary({ Run: 0 });
 
