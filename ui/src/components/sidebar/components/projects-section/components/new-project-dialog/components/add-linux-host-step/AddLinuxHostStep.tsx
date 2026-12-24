@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { AccessLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/accessLine';
 import { ConnectionDetails, type ConnectionProblem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/connectionDetails';
+import { HostSetupRuns } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupRuns';
 import { HostSetupStatus } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupStatus';
 import type { HostSetupRun } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/HostSetupRun';
 import type { LinuxHost } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/LinuxHost';
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
 import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
+import type { Host } from '@/lib/bridge';
 import { ConnectionFields } from './components/ConnectionFields';
 import { HostCommand } from './components/HostCommand';
 import { SetupChapters } from './components/setup-chapters/SetupChapters';
@@ -28,28 +30,27 @@ function noSubscription() {
 // sets it up, as the user picked in a design review (see CLAUDE.md beside it). First,
 // two numbered steps, as Add a container's New container has: where the app reaches the
 // computer (ConnectionFields), and the line to run there (AccessLine), which lets the
-// app in. Connect checks the fields and starts the setup (startSetup), and the step then
-// shows it in three chapters (SetupChapters), with the line beside the buttons saying
-// where it is, which a screen reader hears.
+// app in. Connect checks the fields and starts the setup (HostSetupRuns), and the step
+// then shows it in three chapters (SetupChapters), with the line beside the buttons
+// saying where it is, which a screen reader hears.
 //
-// The host is added (onAdd) as soon as the app has reached it and checked it's the
-// computer the line ran on, so it stays added whatever comes after, and a step that
-// fails can be fixed with Claude (onFixWithClaude), which works on it from this
-// computer. Stop, while it runs, or Back, once a step has failed, goes back to the
-// fields, as they were. Once it's ready, New project on the host goes on to a project
-// there (onContinue), and takes the focus. Back, before Connect, goes back to where the
-// project runs (onBack).
+// The host is added (onAdd), as the app keeps hosts, named by its address, with the user
+// Claude runs as there and its SSH port, as soon as the app has reached it and checked
+// it's the computer the line ran on, so it stays added whatever comes after. A step that
+// fails can be fixed with Claude (onFixWithClaude), which works on it from this computer,
+// once there's somewhere for it to go; until then the step offers Try again alone. Stop,
+// while it runs, or Back, once a step has failed, goes back to the fields, as they were.
+// Once it's ready, New project on the host goes on to a project there (onContinue), and
+// takes the focus. Back, before Connect, goes back a step (onBack).
 interface AddLinuxHostStepProps {
   addressRef?: Ref<HTMLInputElement>;
-  // Starts setting host up: the real setup over SSH once it's built, or PretendHostSetup.
-  startSetup: (host: LinuxHost) => HostSetupRun;
   onBack: () => void;
-  onAdd: (host: LinuxHost) => void;
-  onFixWithClaude: (host: LinuxHost, step: SetupStep) => void;
-  onContinue: (host: LinuxHost) => void;
+  onAdd: (host: Pick<Host, 'name' | 'address' | 'linux'>) => void;
+  onFixWithClaude?: (host: LinuxHost, step: SetupStep) => void;
+  onContinue: () => void;
 }
 
-export function AddLinuxHostStep({ addressRef, startSetup, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
+export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
   const appKey = AppKey.useAppKey();
   // The pairing code of the line, made once for each time the step opens.
   const [code] = useState(AccessLine.newCode);
@@ -74,7 +75,8 @@ export function AddLinuxHostStep({ addressRef, startSetup, onBack, onAdd, onFixW
     if (!setup || added.current === setup.run) return;
     if (steps.some((step) => step.id === 'verify' && step.state === 'done')) {
       added.current = setup.run;
-      onAdd(setup.host);
+      const { address, user, port } = setup.host;
+      onAdd({ name: address, address, linux: { user, port } });
     }
   }, [setup, steps, onAdd]);
 
@@ -94,7 +96,7 @@ export function AddLinuxHostStep({ addressRef, startSetup, onBack, onAdd, onFixW
       return;
     }
     setProblem(undefined);
-    setSetup({ host: checked.host, run: startSetup(checked.host) });
+    setSetup({ host: checked.host, run: HostSetupRuns.start(checked.host) });
   }
 
   function handleStop() {
@@ -106,18 +108,24 @@ export function AddLinuxHostStep({ addressRef, startSetup, onBack, onAdd, onFixW
   }
 
   function handleFixWithClaude(step: SetupStep) {
-    if (setup) onFixWithClaude(setup.host, step);
+    if (setup) onFixWithClaude?.(setup.host, step);
   }
 
   function handleContinue() {
-    if (setup) onContinue(setup.host);
+    onContinue();
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
       <div className={BODY}>
         {setup ? (
-          <SetupChapters steps={steps} host={setup.host} line={line} onRetry={handleRetry} onFixWithClaude={handleFixWithClaude} />
+          <SetupChapters
+            steps={steps}
+            host={setup.host}
+            line={line}
+            onRetry={handleRetry}
+            onFixWithClaude={onFixWithClaude ? handleFixWithClaude : undefined}
+          />
         ) : (
           <ol className="flex flex-col">
             <NumberedStep number={1} title="Where the app reaches it">
