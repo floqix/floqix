@@ -62,6 +62,7 @@ import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
+import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
@@ -96,7 +97,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // the button in the chat's top right corner, or Ctrl+Shift+B anywhere in the chat, opens
 // and closes (ChatSidePanel). Each chat's starts closed, opens by itself as Claude reports
 // a new commit, pull request or preview in it, until you close it, and stays as you leave
-// it until the app closes (see SidePanelOpening and kept).
+// it until the app closes (see SidePanelOpening and kept). In a window too narrow for both,
+// it opens in the chat's place, and only when you open it (see toggleSidePanel).
 //
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
@@ -327,6 +329,14 @@ export function ClaudeInput({
   // The side panel's tab you last opened (see ChatSidePanel), from the first time you
   // change it, and Artifacts until then.
   const [sidePanelTab, setSidePanelTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
+  // The row the chat and its side panel are in, whether it's too narrow for both, and
+  // whether you've opened the side panel in the chat's place there, which lasts until
+  // there's room for both again: then it's open or closed as sidePanel says.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const tooNarrow = SidePanelRoom.useTooNarrow(rowRef);
+  const [inPlace, setInPlace] = useState(false);
+  if (inPlace && !tooNarrow) setInPlace(false);
+  const sidePanelCovers = tooNarrow && inPlace;
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
   // What you're dictating into the text box, which the chat keeps for its Escape (see
@@ -757,8 +767,11 @@ export function ClaudeInput({
     if (sidePanelTab) sessionStore.keep(tabId, 'sidePanelTab', sidePanelTab);
   }, [sidePanelTab]);
 
+  // Opens the side panel or closes it: beside the chat, or where there isn't room for both,
+  // in the chat's place, which covers the chat only when you ask it to, never by itself.
   function toggleSidePanel() {
-    setSidePanel(SidePanelOpening.toggled);
+    if (tooNarrow) setInPlace(!inPlace);
+    else setSidePanel(SidePanelOpening.toggled);
   }
 
   // Whether the session may run now, with a message, or with your answer to what Claude
@@ -902,9 +915,10 @@ export function ClaudeInput({
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
   // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
-  // that (repeat). While you dictate into the text box, such an Escape cancels that
-  // instead, so it takes another to stop Claude. While what you sent waits for the
-  // session's turn to run, they take it back (see stopWaiting).
+  // that (repeat). While the side panel covers the chat, such an Escape closes the panel
+  // instead, and while you dictate into the text box, it cancels that, so it takes another
+  // to stop Claude. While what you sent waits for the session's turn to run, they take it
+  // back (see stopWaiting).
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -915,6 +929,11 @@ export function ClaudeInput({
       return;
     }
     if (event.repeat) return;
+    if (event.key === 'Escape' && sidePanelCovers) {
+      event.preventDefault();
+      toggleSidePanel();
+      return;
+    }
     if (event.key === 'Escape' && dictation.isOn()) {
       event.preventDefault();
       dictation.cancel();
@@ -1129,13 +1148,14 @@ export function ClaudeInput({
             edge, or 44px to its right. As the user asked, that keeps room at the right
             for the conversation's scrollbar (see TurnMinimap), 24px wide, 4px in from
             the edge and 16px clear of the text, so when the side panel narrows the chat,
-            the column narrows and the scrollbar stays. */}
+            the column narrows and the scrollbar stays. Where the side panel covers the
+            chat, the chat is out of reach. */}
         <div onKeyDown={handleKeyDown} className="flex h-full flex-col bg-background">
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
-          <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <div ref={ColumnArea.ref} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
+          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+            <div ref={ColumnArea.ref} inert={sidePanelCovers} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
                   top right corner, and a bar that keeps your last message in view. */}
               {started && (
@@ -1193,6 +1213,7 @@ export function ClaudeInput({
                       takenBack={takenBack}
                       permissions={permissionRequests}
                       signingIn={signInHost !== undefined}
+                      covered={sidePanelCovers}
                       dictation={dictation}
                       context={context}
                       agents={agents}
@@ -1218,7 +1239,8 @@ export function ClaudeInput({
             </div>
             <ChatSidePanel
               tabId={tabId}
-              open={SidePanelOpening.isOpen(sidePanel)}
+              open={tooNarrow ? inPlace : SidePanelOpening.isOpen(sidePanel)}
+              covering={tooNarrow}
               active={active}
               tab={sidePanelTab ?? 'artifacts'}
               artifacts={artifacts}

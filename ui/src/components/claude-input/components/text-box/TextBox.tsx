@@ -142,7 +142,9 @@ const DICTATION_HINTS = {
 // While the conversation ends in the card that signs Claude in on the chat's host
 // (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
 // card has gone, unless something else took the focus, as it does once the session no
-// longer waits its turn, whose row has buttons too (see WaitingRow).
+// longer waits its turn, whose row has buttons too (see WaitingRow), and once the chat's
+// side panel no longer covers the box (covered; see ChatSidePanel), which turns the
+// microphone off as it does.
 interface TextBoxProps {
   tabId: number;
   folder: string | undefined;
@@ -158,6 +160,7 @@ interface TextBoxProps {
   takenBack: TakenBackMessage | null;
   permissions: PermissionRequest[];
   signingIn: boolean;
+  covered: boolean;
   dictation: Dictation;
   context: ContextReading | undefined;
   agents: SubagentSummary | undefined;
@@ -193,6 +196,7 @@ export function TextBox({
   takenBack,
   permissions,
   signingIn,
+  covered,
   dictation,
   context,
   agents,
@@ -218,10 +222,12 @@ export function TextBox({
   RowFit.useRowFit(rowRef, textareaRef);
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it, as it is once
-  // the session no longer waits its turn (see PermissionPromptFocus). Apart, as an answer of
-  // yours can begin to wait its turn just as the card you gave it on goes.
+  // the session no longer waits its turn, or nothing covers the box (see
+  // PermissionPromptFocus). Apart, as an answer of yours can begin to wait its turn just as
+  // the card you gave it on goes.
   PermissionPromptFocus.useReturnToBox(asking || signingIn, textareaRef);
   PermissionPromptFocus.useReturnToBox(waiting !== undefined, textareaRef);
+  PermissionPromptFocus.useReturnToBox(covered, textareaRef);
   // What's in the box, as its chat last kept it, the text and files of a queued message
   // while you edit it, and those of a message you take back (see TextBoxContents). Each
   // puts the cursor in the box as it comes, and so does an edit ending.
@@ -243,7 +249,7 @@ export function TextBox({
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
   // What you dictate, which goes in the box once you finish.
-  Dictation.useSpokenWords(dictation, !asking, (words) => {
+  Dictation.useSpokenWords(dictation, !asking && !covered, (words) => {
     if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
   });
   const dictating = dictation.isOn();

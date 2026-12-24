@@ -13,23 +13,25 @@ const ROOM_BESIDE = 480;
 // A panel at the right of a page, beside what it's about, such as the details of the
 // skill picked in the Skills page's list (SkillDetails). Drag its left edge to resize
 // it (see ResizablePanel); each side panel remembers its own width between runs, under
-// storageKey. It scrolls on its own. At its top are its title, a grey line under it
-// (subtitle) and its ✕ (onClose), then a row of buttons (actions), and under them what
-// it says (children), in sections (SidePanelSection).
+// storageKey. Where the page hasn't room for both (covering; see SidePanelRoom), it
+// covers what it's about until it's closed. It scrolls on its own. At its top are its
+// title, a grey line under it (subtitle) and its ✕ (onClose), then a row of buttons
+// (actions), and under them what it says (children), in sections (SidePanelSection).
 //
-// Its look: a hairline at its left, 16px in, its sections 24px apart; the title in 15px
-// semibold with a 12px grey line under it and the ✕ at the top right, the buttons 4px
-// apart in a row 12px under them.
+// Its look: in the panel's colour, with a hairline at its left where something is beside
+// it, 16px in, its sections 24px apart; the title in 15px semibold with a 12px grey line
+// under it and the ✕ at the top right, the buttons 4px apart in a row 12px under them.
 interface SidePanelProps {
   title: string;
   subtitle?: ReactNode;
   actions?: ReactNode;
   storageKey: string;
+  covering: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function SidePanel({ title, subtitle, actions, storageKey, onClose, children }: SidePanelProps) {
+export function SidePanel({ title, subtitle, actions, storageKey, covering, onClose, children }: SidePanelProps) {
   function handleClose() {
     onClose();
   }
@@ -41,9 +43,10 @@ export function SidePanel({ title, subtitle, actions, storageKey, onClose, child
       minWidth={MIN_WIDTH}
       maxWidth={MAX_WIDTH}
       roomBeside={ROOM_BESIDE}
+      covering={covering}
       storageKey={storageKey}
     >
-      <aside aria-label={title} className="flex h-full flex-col border-l border-border">
+      <aside aria-label={title} className={`flex h-full flex-col border-border bg-background ${covering ? '' : 'border-l'}`}>
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
           <div className="flex flex-col gap-6 p-4">
             <header className="flex flex-col gap-3">

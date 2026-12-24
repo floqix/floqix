@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { McpServer, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
+import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { McpServerDetails } from './components/McpServerDetails';
 import { McpServerList } from './components/McpServerList';
@@ -62,7 +63,8 @@ const TABS = {
 // line in 13px grey under it, and the search and Add skills at the right end, at the
 // title's height, as the user asked, so the line under the title has the room to
 // itself. The tabs are 24px under it, and the list 16px under them. The list is at most
-// 768px wide, in the middle of what the details leave of the panel.
+// 768px wide, in the middle of what the details leave of the panel. In a window too narrow
+// for both, the details cover the list until you close them (see SidePanelRoom).
 export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
@@ -91,6 +93,9 @@ export function SkillsPage() {
   const [confirming, setConfirming] = useState(false);
   const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
   const [confirmingServer, setConfirmingServer] = useState(false);
+  // The page, and whether it's too narrow for the details beside the list.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
 
   const list = skills ?? [];
   const shown = SkillLists.matching(list, query);
@@ -175,11 +180,12 @@ export function SkillsPage() {
   }
 
   return (
-    <Tabs.Root value={tab} onValueChange={handleTabChange} className="flex h-full min-h-0">
+    <Tabs.Root ref={pageRef} value={tab} onValueChange={handleTabChange} className="relative flex h-full min-h-0">
       {/* The list sits in a column that stays where it is in the window as the details
           beside it open, close or change width (see ColumnArea.ref). */}
       <div
         ref={ColumnArea.ref}
+        inert={tooNarrow && (selected !== undefined || selectedServer !== undefined)}
         className="min-w-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
       >
         <div className="centre-column flex flex-col gap-6 px-4 pt-6 pb-8">
@@ -266,6 +272,7 @@ export function SkillsPage() {
         <SkillDetails
           key={selected.path}
           skill={selected}
+          covering={tooNarrow}
           onClose={() => setSelectedPath(null)}
           onRemove={() => handleRemoveClick(selected)}
         />
@@ -274,6 +281,7 @@ export function SkillsPage() {
         <McpServerDetails
           key={McpServerLists.keyOf(selectedServer)}
           server={selectedServer}
+          covering={tooNarrow}
           checking={mcp.checking()}
           onCheckAgain={mcp.check}
           onRemove={() => handleRemoveServerClick(selectedServer)}
