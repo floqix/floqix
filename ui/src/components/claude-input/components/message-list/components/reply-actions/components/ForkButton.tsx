@@ -40,7 +40,8 @@ const FAILED = "Couldn't fork this session";
 //
 // After 400ms on it, or at once with keyboard focus, a tooltip under it says what it
 // does: white, 12px text, 8px corners, with a small pointed tip. It fades and grows in
-// over 150ms and doesn't take the pointer.
+// over 150ms and doesn't take the pointer. Why a fork failed can take a sentence or two,
+// or have a long path in it, so it wraps at 320px, rather than run off the window's edge.
 interface ForkButtonProps {
   onFork: () => Promise<ForkResult | undefined>;
   working: boolean;
@@ -102,7 +103,10 @@ export function ForkButton({ onFork, working, latest }: ForkButtonProps) {
           <Tooltip.Content
             side="bottom"
             sideOffset={0}
-            className="pointer-events-none z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md bg-popover px-3 py-1.5 text-small text-wrap text-foreground shadow-popover fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+            className={[
+              'pointer-events-none z-50 w-fit origin-(--radix-tooltip-content-transform-origin) animate-in rounded-md bg-popover px-3 py-1.5 text-small text-wrap text-foreground shadow-popover fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
+              error ? 'max-w-80 wrap-anywhere' : '',
+            ].join(' ')}
           >
             {name}
             <Tooltip.Arrow className="z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px] bg-popover fill-popover" />
