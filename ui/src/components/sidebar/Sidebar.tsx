@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
+import { HostsRow } from './components/HostsRow';
 import { PerformanceRow } from './components/PerformanceRow';
 import { ProjectsSection } from './components/projects-section/ProjectsSection';
 import { SessionsSection } from './components/sessions-section/SessionsSection';
@@ -10,12 +11,14 @@ import { TasksRow } from './components/TasksRow';
 // What the panel beside the sidebar shows: the chat of the session you're in, a page
 // that one of the sidebar's rows opened in its place, or a page the Tasks page opened in
 // its own place: a task's page, or the one New task opens to write a task on.
-export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 'task' | 'new-task';
+export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 'task' | 'new-task' | 'hosts';
 
 // The sidebar: its two sections, Sessions, then Projects, and under them the Tasks row
 // (TasksRow), which opens the Tasks page through onOpenPage('tasks'), and is selected
 // while it or a page it opened is open; it shows only while Tasks, a feature in
-// development, is turned on (see FeaturesInDevelopment). Sessions (SessionsSection) holds
+// development, is turned on (see FeaturesInDevelopment). The Hosts row (HostsRow), under
+// it, opens the Hosts page in the same way, and shows only while Containers and hosts is
+// turned on. Sessions (SessionsSection) holds
 // the sessions in no project, and its + asks for a new one through onAddTab(null).
 // Projects (ProjectsSection) holds the projects (projects), each with its sessions under
 // it, and adds, folds, renames and deletes them, and saves their settings, through
@@ -107,6 +110,7 @@ export function Sidebar({
             {...listProps}
           />
           <TasksRow selected={page === 'tasks' || page === 'task' || page === 'new-task'} onOpen={() => onOpenPage('tasks')} />
+          <HostsRow selected={page === 'hosts'} onOpen={() => onOpenPage('hosts')} />
         </div>
         <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
         <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />

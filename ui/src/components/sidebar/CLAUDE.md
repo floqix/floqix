@@ -1,6 +1,6 @@
 # Sidebar
 
-The left sidebar, with its two sections, Sessions and Projects, the Tasks row under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
+The left sidebar, with its two sections, Sessions and Projects, the Tasks and Hosts rows under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
 
 ## TasksRow
 
@@ -11,6 +11,10 @@ The Tasks row, under Projects: the word alone, which opens the Tasks page in the
 - As the user asked, tasks are a feature in development (see `src/components/settings-page/components/in-development-tab/CLAUDE.md`): the sidebar shows the row only while Tasks is turned on in Settings' In development tab, and otherwise ends with Projects.
 - It looks like the Performance row, 8px under Projects, as a heading is.
 - Before the Tasks page, a Tasks section here listed each task by its name, under a heading whose + made one, as the user picked from a design review, in the commit that added it, `6e44ccf0`. An earlier review, of how a task and the sessions Claude works on it in could fit together, came before that, with no pick made, in `d8a3ca45`.
+
+## HostsRow
+
+The Hosts row, under Tasks, which opens the Hosts page in the chat's place (see `src/components/hosts-page/CLAUDE.md`), and is selected while it's open. It looks like the Tasks row, and shows only while Containers and hosts is turned on in Settings' In development tab.
 
 ## PerformanceRow
 

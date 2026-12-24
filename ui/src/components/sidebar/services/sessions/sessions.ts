@@ -83,6 +83,8 @@
 // Tasks page's last row creates a task there at once (createTaskNamed), and leaves the draft
 // alone.
 //
+// The Hosts row, under Tasks, opens the Hosts page in the chat's place too (page 'hosts').
+//
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
 // taskPromptOf), while you stay on the page you're on. The task's row on the Tasks page
@@ -873,7 +875,7 @@ export class Sessions {
   private static openingPage(tasks: Task[], taskId: number | null): Page {
     const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
     if (kept === 'task') return tasks.some((task) => task.id === taskId) ? 'task' : 'tasks';
-    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' || kept === 'new-task' ? kept : 'chat';
+    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' || kept === 'new-task' || kept === 'hosts' ? kept : 'chat';
   }
 
   // The ID of the task whose page was open before a reload, or null.

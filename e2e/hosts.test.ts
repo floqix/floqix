@@ -9,6 +9,8 @@
 // SSH host tile, which sets a Linux host up, signs Claude in there and goes on to a project
 // there (see ui/src/components/sidebar/components/projects-section/ and the notes in its
 // folders).
+// The sidebar's Hosts row opens the Hosts page, a placeholder for now (see
+// ui/src/components/hosts-page/).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a time.
@@ -239,6 +241,18 @@ test("New project's Add a container or host is disabled, as Containers and hosts
 
   // Then
   Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
+});
+
+test('Hosts, in the sidebar once Containers and hosts is turned on, opens the Hosts page', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+
+  // When
+  await app.click({ selector: 'nav button', name: 'Hosts' });
+  await app.find({ selector: 'h1', name: 'Hosts' });
+
+  // Then
+  Screenshots.check({ 'hosts-page': await app.screenshot() });
 });
 
 test('New project asks first where the project runs: the local machine, a container, or Add a container or host, once Containers and hosts is turned on', { timeout: TIMEOUT }, async (t) => {
