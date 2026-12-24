@@ -22,13 +22,14 @@ const NOT_BLANK = '.*\\S.*';
 // (see TaskText), and the project goes to onProjectChange as you pick it. It opens with
 // the cursor at the end of the name or the description (cursorIn), ready to type on, which
 // also shows that the fields, which have no box, can be typed in. Tasks, over it, goes back
-// to the Tasks page (onBack), and foot holds the buttons the page ends in, if it has any.
+// to the Tasks page (onBack). note is what the page says across from Tasks, and foot holds
+// the buttons it ends in, if it has any.
 //
 // A task needs a name. In a form, as on the page New task opens, submitting it without one
 // asks for it instead, in red under the name, with the cursor there, until you type one.
 //
 // Its look: Tasks is a quiet button with a chevron before it, in a 40px bar across the
-// top, 8px in. Under it, the page scrolls on its own, with a thin scrollbar, in the
+// top, 8px in, with the note at its other end, 16px in. Under it, the page scrolls on its own, with a thin scrollbar, in the
 // panel's column (centre-column), which stays put as the panels beside it change (see
 // ColumnArea.ref), 40px in at the sides, 32px from the bar and, without a foot, 48px from
 // its end. The name is in the pages' 21px semibold heading, with "Task name" in light grey
@@ -46,12 +47,13 @@ interface TaskEditorProps {
   projects: Project[];
   projectId: number | null;
   cursorIn: 'name' | 'description';
+  note?: ReactNode;
   foot?: ReactNode;
   onProjectChange: (projectId: number | null) => void;
   onBack: () => void;
 }
 
-export function TaskEditor({ label, text, projects, projectId, cursorIn, foot, onProjectChange, onBack }: TaskEditorProps) {
+export function TaskEditor({ label, text, projects, projectId, cursorIn, note, foot, onProjectChange, onBack }: TaskEditorProps) {
   const projectFieldId = useId();
   const problemId = useId();
   const descriptionCursor = DescriptionCursor.useDescriptionCursor(cursorIn === 'description');
@@ -93,11 +95,12 @@ export function TaskEditor({ label, text, projects, projectId, cursorIn, foot, o
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center px-2">
+      <div className="flex h-10 shrink-0 items-center justify-between pr-4 pl-2">
         <button type="button" onClick={handleBack} className={PageButtons.QUIET_SM}>
           <ChevronLeft size={14} aria-hidden="true" />
           Tasks
         </button>
+        {note}
       </div>
       <div
         ref={ColumnArea.ref}
