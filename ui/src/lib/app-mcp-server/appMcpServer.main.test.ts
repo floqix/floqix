@@ -164,7 +164,7 @@ test('a call of a tool goes to the tool, and Claude is told what it says', () =>
 
   // Then
   const expected = {
-    reply: { jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: 'Done: it shows in the side panel beside the chat.' }] } },
+    reply: { jsonrpc: '2.0', id: 7, result: { content: [{ type: 'text', text: 'Done: it is listed in the side panel beside the chat.' }] } },
     reported: [{ kind: 'commit', sha: '3f2a9c1' }],
   };
   assert.deepEqual({ reply, reported }, expected);
