@@ -10,8 +10,8 @@
 // or ssh, and a container it has checked or paired with connects, while any other stays
 // offline. A chat in a container works with the stand-in for claude, as any chat in the
 // tests does. Adding containers is a feature in development, off until it's turned on in
-// Settings' In development tab, which the tests that add one turn it on in, as a developer
-// does (see FeaturesInDevelopment in ui/src/services/features-in-development/).
+// Settings' In development tab, which the tests that add one turn it on in, as a user does
+// (see FeaturesInDevelopment in ui/src/services/features-in-development/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -22,10 +22,6 @@ import { Turn } from './lib/turn.ts';
 const TIMEOUT = 300_000;
 
 const MOCK_HOSTS = ['--mock-hosts'];
-
-// The stand-in containers, and Settings' In development tab, which a copy run as the tests
-// run it shows only when it's asked to.
-const MOCK_HOSTS_IN_DEVELOPMENT = [...MOCK_HOSTS, '--in-development'];
 
 // Existing container's field, which takes localhost.
 const EXISTING_HOST_FIELD = { selector: 'input', name: 'localhost' };
@@ -39,7 +35,7 @@ const CONTAINER_TILE = { selector: 'button', name: /^Container The app's contain
 // claude, with Containers turned on in Settings' In development tab, then back on the chat
 // it opened on.
 async function hostsOn(t: TestContext, options: AppOptions = {}) {
-  const app = await AppFolders.make(t).startApp({ ...options, args: MOCK_HOSTS_IN_DEVELOPMENT });
+  const app = await AppFolders.make(t).startApp({ ...options, args: MOCK_HOSTS });
   await app.click({ selector: 'button', name: 'Settings' });
   await app.click({ selector: 'button', name: 'In development' });
   await app.click({ selector: '[role="switch"]', name: 'Containers' });

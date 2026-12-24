@@ -18,6 +18,7 @@ import { BackgroundCommands, type BackgroundCommandCall } from './lib/background
 import { BridgeRequest } from './lib/bridgeRequest';
 import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
+import { Dictation } from './lib/dictation/dictation';
 import { LatestAsk } from './lib/latestAsk';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
@@ -48,6 +49,7 @@ import type {
 import { HostStatuses } from '@/lib/hostStatuses';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
+import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 
@@ -102,7 +104,11 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // the edit. A message steered in, from the queue or straight from the text box, leaves
 // the queue and shows in the conversation as one you sent. As the user asked, stopping
 // Claude releases the messages waiting then: once Claude has stopped, they go at once,
-// as one message, rather than one per answer (see releaseQueue).
+// as one message, rather than one per answer (see releaseQueue). When Claude's answer
+// is an error instead, as when it runs into a problem or its work is cut off, the queue
+// waits until you've sent your next message, which goes first, and goes on once Claude
+// has answered it (see nextGoes), so the session stays marked failed until you've
+// picked it up again.
 //
 // onMessage(text) says what you said to the agent as you send it, but not a slash
 // command, so the sidebar can name the tab after it. onRename(title) says the name a
@@ -120,10 +126,15 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // The chat is the one of the tab numbered tabId. It starts from the conversation saved
 // when the app last closed (restored: { messages, sessionId, context, skills,
-// artifacts }), when there is one, and the next message continues its claude session.
-// onConversationChange (conversation) hands over the conversation in that form each time
-// it changes, so it can be saved, from its first message, or from the first skill
-// installed in its session before that. Queued messages aren't part of it.
+// artifacts }; see Chat), when there is one, and the next message continues its claude
+// session. onConversationChange (conversation) hands over the conversation in that form
+// each time it changes, so it can be saved, from its first message, or from the first
+// skill installed in its session before that, with whether the session is at work and
+// the queued messages. As the user asked, a session cut off for a reason you didn't mean
+// says so and is marked failed: a conversation the app was closed on while the session
+// was at work reopens with a note that says so, and with the messages that waited in its
+// queue waiting still (see RestoredChats.opened), and one whose claude ended by itself on
+// work in the background gets an answer that says so (see TabClaude.cutOff).
 //
 // Skills are installed in the session from the text box's + menu (see AddMenu), whose
 // Manage skills opens the Skills page (onOpenSkills). The chat keeps which skills are
@@ -214,7 +225,7 @@ export function ClaudeInput({
   // The conversation the chat starts from (see above).
   // Where the chat keeps its conversation and its queue (see SessionStore).
   const sessionStore = SessionStore.useSessionStore();
-  const [opening] = useState(() => sessionStore.keptChat(tabId) ?? restored);
+  const [opening] = useState<SavedChat | undefined>(() => sessionStore.keptChat(tabId) ?? restored);
   // Whether the app can reach the host the chat's session runs on, if it runs on one.
   const hostStatuses = HostStatuses.useHostStatuses();
   const hostStatus = host ? hostStatuses.statusOf(host.id) : 'connected';
@@ -226,7 +237,7 @@ export function ClaudeInput({
   // Where how much of your plan is used goes, as each answer reports it (see AccountUsage).
   const accountUsage = AccountUsage.useAccountUsage();
   const [messages, setMessages] = useState(() =>
-    BackgroundCommands.withStopped(Subagents.withBackgroundStopped(SessionStore.restoredMessages(opening))),
+    BackgroundCommands.withStopped(Subagents.withBackgroundStopped(RestoredChats.messagesOf(opening))),
   );
   // When Claude started on what it's working on (a Date.now() time), or null while it
   // isn't working.
@@ -252,14 +263,22 @@ export function ClaudeInput({
   // messages yet, as when the last one is uninstalled.
   const hadSkills = useRef(skills.length > 0);
   // The messages waiting their turn, the next first: each { id, text, files,
-  // permissionMode, pick }, as the text box handed it over.
-  const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? []);
+  // permissionMode, pick }, as the text box handed it over. A chat that starts over has
+  // them still, and so does one the app reopens on, which saved them with its
+  // conversation.
+  const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? opening?.queue ?? []);
   // Whether the side panel at the chat's right is open (see ChatSidePanel), or closed once
   // you've closed it, from the first time it opens, and closed until then (see
   // SidePanelOpening).
   const [sidePanel, setSidePanel] = useState(() => sessionStore.kept(tabId, 'sidePanel'));
+  // The side panel's tab you last opened (see ChatSidePanel), from the first time you
+  // change it, and Artifacts until then.
+  const [sidePanelTab, setSidePanelTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
+  // What you're saying into the text box instead of typing it, which the chat keeps for its
+  // Escape (see handleKeyDown).
+  const dictation = Dictation.useDictation();
   // The ID of the claude run working now (see ClaudeInput.main.ts), which messages can
   // be steered into (see QueuedMessages), or null.
   const [runId, setRunId] = useState<string | null>(null);
@@ -311,10 +330,13 @@ export function ClaudeInput({
   }, []);
   const started = messages.length > 0;
   const working = workingSince !== null;
-  // Whether the next queued message goes as soon as Claude isn't working, as it does
-  // unless you're editing it (see the queue below).
-  const nextGoes = queue.length > 0 && queue[0].id !== editingId;
   const failed = messages.at(-1)?.role === 'error';
+  // Whether the next queued message goes as soon as Claude isn't working, as it does
+  // unless you're editing it, or Claude's latest answer was an error: as the user asked
+  // of a session cut off or stopped by a problem, the queue then waits until you've sent
+  // your next message, which goes first, so the session stays marked failed until you
+  // pick it up again (see the queue below).
+  const nextGoes = queue.length > 0 && queue[0].id !== editingId && !failed;
   const asking = permissions.length > 0;
   // What Claude waits on you for, apart: the questions it asks you, which the
   // conversation asks where Claude asked them (see QuestionStep), and the rest, to allow
@@ -372,6 +394,12 @@ export function ClaudeInput({
   // tab's claude has other work under way, such as a command or subagent that works on in
   // the background of an answer, as the user asked (see claudeBusy).
   const busy = working || claudeBusy;
+  // Whether the session is at work, as the conversation is saved with it, so the app knows
+  // it was closed on that work when it reopens, as the user asked of a session cut off
+  // for a reason you didn't mean (see RestoredChats.opened): busy, once the chat has taken
+  // up what Claude does (caughtUp), and until then as it was saved, so a chat that starts
+  // over while Claude works doesn't save itself as idle meanwhile.
+  const atWork = caughtUp ? busy : opening?.atWork === true;
   // Tells the sidebar when the session starts working by itself, when it stops, and when
   // Claude is done: once its answer has come and nothing is at work, unless the next
   // queued message goes now (see below), which keeps the session at work (see WorkReport).
@@ -534,7 +562,9 @@ export function ClaudeInput({
   // messages, so what's handed over has the newest, and a fork's forkFrom goes once it's
   // there. Nothing is handed over until there's a conversation, or a skill installed,
   // and from then on each change is, even a rollback that leaves the conversation empty
-  // (see rollBack), so the empty one is saved in its place.
+  // (see rollBack), so the empty one is saved in its place. It goes with whether the
+  // session is at work (atWork) and the queued messages, as they change, for when the app
+  // reopens (see Chat).
   const handedOver = useRef(false);
   useEffect(() => {
     if (skills.length > 0) hadSkills.current = true;
@@ -546,33 +576,40 @@ export function ClaudeInput({
       context,
       ...(skills.length > 0 ? { skills } : {}),
       ...(artifacts.length > 0 ? { artifacts } : {}),
+      ...(atWork ? { atWork } : {}),
+      ...(queue.length > 0 ? { queue } : {}),
     });
-  }, [messages, context, skills, artifacts]);
+  }, [messages, context, skills, artifacts, atWork, queue]);
 
   // The queue is kept as it changes, so a chat that starts over still has it (see above).
   useEffect(() => {
     sessionStore.keep(tabId, 'queue', queue);
   }, [queue]);
 
-  // So is whether the side panel is open, from the first time it opens.
+  // So is whether the side panel is open, from the first time it opens, and its tab,
+  // from the first time you change it.
   useEffect(() => {
     if (sidePanel) sessionStore.keep(tabId, 'sidePanel', sidePanel);
   }, [sidePanel]);
+
+  useEffect(() => {
+    if (sidePanelTab) sessionStore.keep(tabId, 'sidePanelTab', sidePanelTab);
+  }, [sidePanelTab]);
 
   function toggleSidePanel() {
     setSidePanel(SidePanelOpening.toggled);
   }
 
-  // Once Claude stops working, the next queued message goes, unless you're editing it:
-  // then it waits for you, and the rest with it (nextGoes). Messages released by a stop
-  // go together, as one (see releaseQueue).
+  // Once Claude stops working, the next queued message goes, unless you're editing it,
+  // or Claude's latest answer was an error: then it waits for you, and the rest with it
+  // (nextGoes). Messages released by a stop go together, as one (see releaseQueue).
   useEffect(() => {
     if (!caughtUp || working || !nextGoes) return;
     const going = QueueRelease.next(queue, editingId);
     setQueue(queue.slice(going.length));
     const { text, permissionMode, files, pick } = QueueRelease.joined(going);
     run(text, permissionMode, files, pick);
-  }, [caughtUp, working, queue, editingId]);
+  }, [caughtUp, working, queue, editingId, failed]);
 
   // Releases the messages waiting in the queue, as stopping Claude does (see stop), and
   // again as the answer that says you stopped it comes, for those you queued meanwhile,
@@ -605,13 +642,22 @@ export function ClaudeInput({
   // StopKeys.isStopKey). Not a key that something in the chat has taken for itself
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
-  // denies what Claude asks for (see PermissionPrompt). Ctrl+Shift+B, or Cmd+Shift+B,
-  // opens and closes the side panel from anywhere in the chat (see SidePanelShortcut).
+  // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
+  // that (repeat). While you speak into the text box, such an Escape throws away what you're
+  // saying instead, so it takes another to stop Claude.
+  // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
+  // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
       toggleSidePanel();
+      return;
+    }
+    if (event.repeat) return;
+    if (event.key === 'Escape' && dictation.isOn()) {
+      event.preventDefault();
+      dictation.cancel();
       return;
     }
     if (!working || !StopKeys.isStopKey(event)) return;
@@ -620,9 +666,10 @@ export function ClaudeInput({
   }
 
   // A message from the text box: sent now, or queued while Claude works or while
-  // messages wait their turn, or while the chat is still taking up its runs. While Claude
-  // waits on your answer to the questions it asks you, it answers them in your own words
-  // instead (see answerInOwnWords).
+  // messages wait their turn, or while the chat is still taking up its runs. Messages
+  // that wait for it, after Claude's latest answer was an error (see nextGoes), don't
+  // hold it back: it goes first. While Claude waits on your answer to the questions it
+  // asks you, it answers them in your own words instead (see answerInOwnWords).
   function send(text: string, permissionMode: PermissionMode, files: SentFile[], pick: ModelPick) {
     const asked = questionRequests[0];
     const id = runIdNow.current;
@@ -630,7 +677,7 @@ export function ClaudeInput({
       void answerInOwnWords(id, asked.id, { text, files, permissionMode, pick });
       return;
     }
-    if (!caughtUp || working || queue.length > 0) {
+    if (!caughtUp || working || (queue.length > 0 && !failed)) {
       setQueue((list) => [...list, { id: crypto.randomUUID(), text, files, permissionMode, pick }]);
       return;
     }
@@ -828,6 +875,7 @@ export function ClaudeInput({
                       queue={queue}
                       editing={queue.find((message) => message.id === editingId) ?? null}
                       permissions={permissionRequests}
+                      dictation={dictation}
                       context={context}
                       agents={agents}
                       onOpenAgentMap={() => setMapOpen(true)}
@@ -852,10 +900,12 @@ export function ClaudeInput({
             <ChatSidePanel
               open={SidePanelOpening.isOpen(sidePanel)}
               active={active}
+              tab={sidePanelTab ?? 'artifacts'}
               artifacts={artifacts}
               cwd={cwd}
               host={host}
               onToggle={toggleSidePanel}
+              onTabChange={setSidePanelTab}
             />
           </div>
         </div>

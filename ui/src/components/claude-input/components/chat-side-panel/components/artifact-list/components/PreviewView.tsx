@@ -1,5 +1,6 @@
 import type { KeyboardEvent, RefObject } from 'react';
 import { ArrowLeft, ExternalLink, Refresh } from '@mynaui/icons-react';
+import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
 import type { PreviewArtifact, PreviewPage } from '@/lib/bridge';
 import { PreviewFiles } from '../lib/previewFiles';
@@ -26,7 +27,8 @@ function unshownNote(page: PreviewPage | undefined, shown: string) {
 // page can't show, the view says why, as for a chat on a host (host, its name), whose
 // files the app can't read yet.
 //
-// Its look: a commit's view's header, the title in 12px medium near-black over the file
+// Its look: a commit's view's header, clear of the panel's tabs and button in its top
+// right corner (see SidePanelCorner), the title in 12px medium near-black over the file
 // in 11px grey mono, then the page under a hairline, or what it says in 14px grey, 16px
 // in. It slides in from the right over 200ms, as a commit's view does, and not under
 // reduced motion.
@@ -68,7 +70,7 @@ export function PreviewView({ preview, folder, host, shown, backArrow, onBack }:
 
   return (
     <div onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
-      <header className="flex shrink-0 items-center gap-1 pt-2.5 pr-12 pb-2 pl-2">
+      <header className={`flex shrink-0 items-center gap-1 pt-2.5 pb-2 pl-2 ${SidePanelCorner.CLEAR}`}>
         <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
           <ArrowLeft size={14} aria-hidden="true" />
         </IconButton>

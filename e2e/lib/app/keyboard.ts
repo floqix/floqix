@@ -23,6 +23,9 @@ export class Keyboard {
     End: { key: 'End', code: 'End', keyCode: 35 },
   };
 
+  // How often a keyboard repeats a key that's held down for about half a second.
+  private static readonly REPEATS = 10;
+
   private readonly page: DevTools;
 
   constructor(page: DevTools) {
@@ -31,11 +34,13 @@ export class Keyboard {
 
   // Presses a key, by its name in KEYS, or a letter or a digit, with the modifiers held.
   async press(name: string, modifiers: Modifiers = {}) {
-    const key = Keyboard.KEYS[name] ?? Keyboard.character(name);
-    const text = Keyboard.typed(key, modifiers);
-    const pressed = { key: key.key, code: key.code, windowsVirtualKeyCode: key.keyCode, modifiers: Keyboard.held(modifiers) };
-    await this.page.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...pressed, ...(text && { text, unmodifiedText: text }) });
-    await this.page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...pressed });
+    await this.dispatch(name, modifiers, 0);
+  }
+
+  // Holds a key down, by its name as press takes it, so that the keyboard repeats it, then
+  // lets go.
+  async hold(name: string) {
+    await this.dispatch(name, {}, Keyboard.REPEATS);
   }
 
   // Types text into what has the focus, as one input, as a keyboard's input method does.
@@ -54,6 +59,16 @@ export class Keyboard {
       data.items.add(new File([bytes], ${JSON.stringify(name)}, { type: 'image/png' }));
       return document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     })()`);
+  }
+
+  private async dispatch(name: string, modifiers: Modifiers, repeats: number) {
+    const key = Keyboard.KEYS[name] ?? Keyboard.character(name);
+    const text = Keyboard.typed(key, modifiers);
+    const pressed = { key: key.key, code: key.code, windowsVirtualKeyCode: key.keyCode, modifiers: Keyboard.held(modifiers) };
+    const down = { type: text ? 'keyDown' : 'rawKeyDown', ...pressed, ...(text && { text, unmodifiedText: text }) };
+    await this.page.send('Input.dispatchKeyEvent', down);
+    for (const _ of Array(repeats)) await this.page.send('Input.dispatchKeyEvent', { ...down, autoRepeat: true });
+    await this.page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...pressed });
   }
 
   // The modifiers held, as the protocol says them: a bit for each.

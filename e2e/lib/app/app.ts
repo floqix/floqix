@@ -161,6 +161,11 @@ export class App {
     await this.keyboard.press(name, modifiers);
   }
 
+  // Holds a key down, by its name, for long enough that the keyboard repeats it.
+  async hold(name: string) {
+    await this.keyboard.hold(name);
+  }
+
   // Sends text to Claude from the chat's text box, as typing it there and pressing Enter
   // does. The box holds the text before Enter goes, or the test fails there, saying so,
   // rather than later, at what comes of a message that never went.

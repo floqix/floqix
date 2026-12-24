@@ -11,12 +11,12 @@ import { QueueReorder } from '../lib/queueReorder';
 // Claude works (canSteer), sends it into Claude's turn (see QueuedMessages); on the next
 // message to go (next), it shows the ↵ of Ctrl/Cmd+Enter, which steers it from the empty
 // text box, and the others keep the space, so every Steer is as wide. Edit (EditButton)
-// opens it in the text box; Delete (DeleteButton) takes it out of the queue. The grip
-// (ReorderButton), while two or more are queued (showGrip), drags it into another place,
-// or picks it up from the keyboard with Space, moves it with the arrow keys and drops
-// it with Space, Escape putting it back. While it's being steered (steering) its buttons
-// wait, and a line under it says so; a line in orange-red says why a steer failed
-// (error).
+// opens it in the text box; Delete (DeleteButton) takes it out of the queue; each waits
+// while it can't be (canEdit, canDelete). The grip (ReorderButton), while two or more are
+// queued (showGrip), drags it into another place, or picks it up from the keyboard with
+// Space, moves it with the arrow keys and drops it with Space, Escape putting it back.
+// While it's being steered (steering) its buttons wait, and a line under it says so; a
+// line in orange-red says why a steer failed (error).
 //
 // Its look: 40px tall, 12px in at the sides, the ring 12px in the chat's grey, 10px
 // before 12px text in near-black. Steer is a quiet 28px text button: 12px text in the
@@ -28,6 +28,8 @@ interface QueuedRowProps {
   message: QueuedMessage;
   next: boolean;
   canSteer: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   steering: boolean;
   error?: string;
   showGrip: boolean;
@@ -36,7 +38,19 @@ interface QueuedRowProps {
   onDelete: (id: string) => void;
 }
 
-export function QueuedRow({ message, next, canSteer, steering, error, showGrip, onSteer, onEdit, onDelete }: QueuedRowProps) {
+export function QueuedRow({
+  message,
+  next,
+  canSteer,
+  canEdit,
+  canDelete,
+  steering,
+  error,
+  showGrip,
+  onSteer,
+  onEdit,
+  onDelete,
+}: QueuedRowProps) {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
     id: message.id,
     disabled: !showGrip,
@@ -92,8 +106,8 @@ export function QueuedRow({ message, next, canSteer, steering, error, showGrip, 
               Steer
             </button>
           )}
-          <EditButton label="Edit queued message" disabled={steering} onEdit={handleEdit} />
-          <DeleteButton label="Delete queued message" disabled={steering} onDelete={handleDelete} />
+          <EditButton label="Edit queued message" disabled={steering || !canEdit} onEdit={handleEdit} />
+          <DeleteButton label="Delete queued message" disabled={steering || !canDelete} onDelete={handleDelete} />
           {showGrip && (
             <ReorderButton
               ref={setActivatorNodeRef}

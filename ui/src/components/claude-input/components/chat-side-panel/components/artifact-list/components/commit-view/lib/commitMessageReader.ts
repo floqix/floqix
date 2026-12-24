@@ -6,9 +6,10 @@ import type { CommitMessageResult, CommitRequest } from '@/lib/bridge';
 // made by useCommitMessageReader, which draws the view again as each comes. A commit's
 // message never changes, so each is read once, the first time the view shows its commit.
 export class CommitMessageReader {
-  // What was read of each commit, by its hash, and the hashes being read now.
+  // What was read of each commit, by its hash, and the answer to come for each being read
+  // now, undefined if reading it fails.
   private readonly results = new Map<string, CommitMessageResult>();
-  private readonly reading = new Set<string>();
+  private readonly reading = new Map<string, Promise<CommitMessageResult | undefined>>();
   // How many have been read, which changes as each comes, for React to see.
   private readCount = 0;
   private readonly listeners = new Set<() => void>();
@@ -28,17 +29,25 @@ export class CommitMessageReader {
     return this.results.get(sha);
   }
 
+  // What was read of the commit whose hash is sha, once git has answered, or undefined
+  // when it isn't being read, or reading it failed.
+  async onceRead(sha: string) {
+    return this.results.get(sha) ?? (await this.reading.get(sha));
+  }
+
   // Asks the main process for the whole message of the commit (request), unless it's read
   // or being read already. One that fails is asked for again the next time.
   read(request: CommitRequest) {
-    if (this.results.has(request.sha) || this.reading.has(request.sha)) return;
-    this.reading.add(request.sha);
-    window.artifacts.commitMessage(request).then(
-      (result) => this.take(request.sha, result),
-      () => {
-        this.reading.delete(request.sha);
-      },
-    );
+    const { sha } = request;
+    if (this.results.has(sha) || this.reading.has(sha)) return;
+    const answer = window.artifacts
+      .commitMessage(request)
+      .then(
+        (result) => this.take(sha, result),
+        () => undefined,
+      )
+      .finally(() => this.reading.delete(sha));
+    this.reading.set(sha, answer);
   }
 
   private readonly subscribe = (listener: () => void) => {
@@ -50,12 +59,12 @@ export class CommitMessageReader {
 
   private readonly count = () => this.readCount;
 
-  // Takes in what the main process read of the commit whose hash is sha (result), and
-  // draws the view again.
+  // Takes in what the main process read of the commit whose hash is sha (result), draws
+  // the view again, and gives it back.
   private take(sha: string, result: CommitMessageResult) {
-    this.reading.delete(sha);
     this.results.set(sha, result);
     this.readCount += 1;
     for (const listener of this.listeners) listener();
+    return result;
   }
 }

@@ -10,7 +10,7 @@ The general-purpose pieces (see `src/components/CLAUDE.md`). A piece with a fold
 - `menuStyles`, how the app's menus look, and `tabStyles`, in `lib/`, how its tabs across the top look, such as Add a container's, in New project, and the Performance page's.
 - `AddButton`, a round + such as the one under the text box.
 - `EditButton`, `DeleteButton` and `ReorderButton`, such as the buttons on a queued message.
-- `CopyButton`, in `copy-button/`, which copies a message's text.
+- `CopyButton`, in `copy-button/`, which copies a message's text, and `copiedCheck`, in `lib/`, the green check that any button that copies something shows for a moment once it has.
 - `IconButton`, a quiet button with an icon, such as a project's + and ⋯.
 - `MeterBar`, a thin round-ended bar filled by its parts' shares, such as the Performance page's and Settings' Usage tab's.
 - `Checkbox`, such as each skill's in the Skills page's Add skills popup, and `RadioItem`, a radio button drawn as the checkbox, round, such as each copy of a skill there.

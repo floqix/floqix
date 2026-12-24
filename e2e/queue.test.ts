@@ -1,9 +1,11 @@
 // The messages you send while Claude works, which wait their turn over the text box, to
-// be edited, deleted, moved, or sent all at once when you stop Claude (see
+// be edited, deleted, moved, or sent all at once when you stop Claude, and which wait for
+// your next message once Claude runs into a problem (see
 // ui/src/components/claude-input/components/text-box/components/queued-messages/).
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
+import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 import { Turn } from './lib/turn.ts';
 
@@ -32,6 +34,19 @@ async function queued(t: TestContext, messages: string[] = []) {
 async function sendToQueue(app: App, message: string) {
   await app.send(message);
   await app.waitUntilStill(message);
+}
+
+// An app whose Claude is running the tests for the message it was sent, with a message
+// sent after it waiting in the queue, and runs into a problem as the tests end, eight
+// seconds in, as when a request to the model fails; then it answers the messages after
+// with the turns given (answers).
+async function failingWithQueued(t: TestContext, answers: TurnLine[][] = []) {
+  const failing = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(8_000).result('bash-1', 'All 12 tests passed.').error('API Error: 529 Overloaded').lines;
+  const app = await AppFolders.make(t).startApp({ claude: [failing, ...answers] });
+  await app.send('Check the build');
+  await app.find(/^Run the tests/);
+  await sendToQueue(app, 'Then build it');
+  return app;
 }
 
 test('messages sent while Claude works wait in a queue over the text box', { timeout: TIMEOUT }, async (t) => {
@@ -111,4 +126,30 @@ test('Stop sends every queued message at once, as one message', { timeout: TIMEO
 
   // Then
   Screenshots.check({ 'queue-sent': await app.screenshot() });
+});
+
+test('once Claude runs into a problem, the queued messages wait, and the session is marked failed', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await failingWithQueued(t);
+
+  // When
+  await app.find('The agent ran into a problem');
+
+  // Then
+  Screenshots.check({ 'queue-held': await app.screenshot() });
+});
+
+test('after a problem, the next message you send goes first, and the queued ones go once Claude has answered it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const pickedUp = new Turn().thinking().reply('The tests pass now.').lines;
+  const built = new Turn().thinking().reply('The build works.').lines;
+  const app = await failingWithQueued(t, [pickedUp, built]);
+  await app.find('The agent ran into a problem');
+
+  // When
+  await app.send('Pick up where you stopped');
+  await app.find('The build works.');
+
+  // Then
+  Screenshots.check({ 'queue-held-resumed': await app.screenshot() });
 });
