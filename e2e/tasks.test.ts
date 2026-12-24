@@ -81,6 +81,11 @@ function taskName(name: string) {
   return { selector: 'td button', name };
 }
 
+// A task's ID in its row, which nothing opens from, so a click on it is one on the row.
+function taskId(id: string) {
+  return { selector: 'td', name: id };
+}
+
 // A session's row in the sidebar, by its title.
 function sessionRow(title: string) {
   return { selector: '[data-tab-row]', name: new RegExp(`^${title}( |$)`) };
@@ -395,6 +400,26 @@ test('selecting rows brings up a bar, whose Priority changes them all', { timeou
   await app.waitUntilGone({ selector: '[role="menu"]' });
 
   // Then
+  Screenshots.check({ 'tasks-selected': await app.screenshot() });
+});
+
+test('a click on a row and a Shift-click on another select the rows from one to the other', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await showEveryColumn(app);
+  await app.click(taskId('T-1'));
+
+  // When
+  await app.click(taskName('Find a compost supplier'), { modifiers: { shift: true } });
+  await app.find({ selector: '[role="checkbox"][aria-checked="true"]', name: 'Select T-2' });
+  await app.resize(800, 600);
+  await app.click({ selector: 'button', name: 'Set the priority of the selected tasks' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Urgent' });
+  await app.find({ selector: 'button', name: 'Priority of T-2: Urgent' });
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+
+  // Then
+  // The page looks as it does when the checkboxes select the same rows.
   Screenshots.check({ 'tasks-selected': await app.screenshot() });
 });
 
