@@ -54,8 +54,8 @@
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
 // teammate: { id, name, description, projectId, status, priority, createdAt }, projectId
-// being the project it's for, or null for none, status where it stands (to do, in
-// progress or done), priority how much it matters, and createdAt when it was made. A name
+// being the project it's for, or null for none, status where it stands (see Task), none
+// for a new one, priority how much it matters, and createdAt when it was made. A name
 // typed into the page's last row adds a task there (addTaskNamed); its New task makes one
 // with no name and opens the task's page in the page's place (page 'task', openTaskId), as
 // a click on a task's name opens its page, whose back button goes back to the Tasks page.
@@ -542,10 +542,10 @@ export class Sessions {
     return { id, title: `Tab ${id}`, projectId };
   }
 
-  // A new task named name, with the next number: to do, with no description, project or
+  // A new task named name, with the next number: with no description, project, status or
   // priority, made now.
   private newTask(name: string): Task {
-    return { id: this.taskIdSource.newId(), name, description: '', projectId: null, status: 'todo', priority: 'none', createdAt: Date.now() };
+    return { id: this.taskIdSource.newId(), name, description: '', projectId: null, status: 'none', priority: 'none', createdAt: Date.now() };
   }
 
   // The projects, with the one numbered projectId opened if it's folded, to show a new tab

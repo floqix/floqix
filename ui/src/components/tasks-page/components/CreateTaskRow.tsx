@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { Circle, Plus } from '@mynaui/icons-react';
+import { Plus } from '@mynaui/icons-react';
+import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 
 // The longest name a task takes, in characters, as long as a session's.
 const MAX_NAME = 100;
@@ -10,8 +11,8 @@ const MAX_NAME = 100;
 // for the next one; Escape, or leaving it empty, turns it back into the button.
 //
 // Its look: the button 36px tall, its + and words in 12px grey, near-black over a 4% tint
-// while you point at it; the field a white box with a card's hairline, 36px tall, with an
-// empty ring before the words, as a new task's row has.
+// while you point at it; the field a white box with a card's hairline, 36px tall, with the
+// icon of No status before the words, as a new task has none.
 interface CreateTaskRowProps {
   columns: number;
   onCreate: (name: string) => void;
@@ -50,7 +51,7 @@ export function CreateTaskRow({ columns, onCreate }: CreateTaskRowProps) {
       <td colSpan={columns} className="pt-1">
         {typing ? (
           <div className="flex h-9 items-center gap-2.5 rounded-md border border-border bg-card px-2.5">
-            <Circle size={14} aria-hidden="true" className="shrink-0 text-passive" />
+            <StatusIcon status="none" />
             <input
               autoFocus
               aria-label="New task's name"

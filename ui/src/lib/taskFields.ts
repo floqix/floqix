@@ -5,8 +5,12 @@ import type { Project, Task } from './bridge.ts';
 // TaskRows' tests run it in Node, which finds our files by their paths, with .ts.
 export class TaskFields {
   static readonly STATUSES: { value: Task['status']; label: string }[] = [
+    { value: 'none', label: 'No status' },
     { value: 'todo', label: 'To do' },
     { value: 'doing', label: 'In progress' },
+    { value: 'blocked', label: 'Blocked' },
+    { value: 'input', label: 'User input' },
+    { value: 'review', label: 'Review' },
     { value: 'done', label: 'Done' },
   ];
 
