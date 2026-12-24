@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { ContainerChecklist } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/ContainerChecklist';
-import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/NumberedStep';
+import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
 import type { Host } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';

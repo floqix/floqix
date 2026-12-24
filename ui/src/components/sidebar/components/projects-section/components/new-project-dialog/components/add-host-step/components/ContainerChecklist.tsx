@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
-import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/NumberedStep';
+import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import type { Host } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 

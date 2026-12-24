@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type Ref } from 'react';
 import { DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import { AccessCommand } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/accessCommand';
 import { ConnectionDetails, type ConnectionProblem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/connectionDetails';
@@ -6,6 +6,7 @@ import { HostSetupRun } from '@/components/sidebar/components/projects-section/c
 import { HostSetupStatus } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupStatus';
 import type { LinuxHost } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/LinuxHost';
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
+import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
 import type { Host } from '@/lib/bridge';
 import { ConnectionFields } from './components/ConnectionFields';
@@ -27,7 +28,7 @@ function noSubscription() {
 
 // Add a host, a step of the New project dialog that adds a Linux host and sets it up over
 // SSH, as the user picked in a design review (see CLAUDE.md beside it). First, two numbered
-// steps, as Add a container's New container has: the host's address (ConnectionFields), and
+// steps, as Add a container has for a remote host: the host's address (ConnectionFields), and
 // the command to run there (AccessCommand), which authorizes the app to run commands as the
 // user who runs it. Connect checks the fields and starts the setup (HostSetupRun), and the
 // step then shows it in three chapters (SetupChapters), with the line beside the buttons
@@ -126,7 +127,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
           />
         ) : (
           <ol className="flex flex-col">
-            <NumberedStep number={1} title="The host's address">
+            <NumberedStep number={1} title="Enter the host's address">
               <ConnectionFields
                 ref={addressRef}
                 address={address}
@@ -136,7 +137,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
                 onPortChange={setPort}
               />
             </NumberedStep>
-            <NumberedStep number={2} title={`Run this command on ${hostName}`} last>
+            <NumberedStep number={2} title={`Run this on ${hostName}`} last>
               {appKey?.error !== undefined && <p className="text-small-relaxed text-destructive">{appKey.error}</p>}
               {accessCommand !== undefined && <HostCommand command={accessCommand} host={hostName} copyLabel="Copy the command" />}
               <p className="text-small-relaxed text-muted-foreground">
@@ -174,35 +175,5 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
         </div>
       </div>
     </form>
-  );
-}
-
-// One of the step's numbered steps, as Add a container's New container numbers its own:
-// a 20px near-black badge with its number, with a 1px line down to the next one, beside
-// its title in 13px semibold, and under that what it holds.
-interface NumberedStepProps {
-  number: number;
-  title: string;
-  last?: boolean;
-  children: ReactNode;
-}
-
-function NumberedStep({ number, title, last = false, children }: NumberedStepProps) {
-  return (
-    <li className="grid grid-cols-[20px_minmax(0,1fr)] gap-x-3">
-      <div className="flex flex-col items-center">
-        <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-caption font-semibold text-primary-foreground tabular-nums">
-          {number}
-        </span>
-        {!last && <span className="my-1 w-px flex-1 bg-border" />}
-      </div>
-      <div className={`flex min-w-0 flex-col gap-2 ${last ? '' : 'pb-5'}`}>
-        <h3 className="text-control font-semibold text-foreground">
-          <span className="sr-only">Step {number}: </span>
-          {title}
-        </h3>
-        {children}
-      </div>
-    </li>
   );
 }

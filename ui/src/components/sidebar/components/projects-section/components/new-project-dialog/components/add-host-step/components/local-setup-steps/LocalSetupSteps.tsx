@@ -1,8 +1,8 @@
 import { MeterBar } from '@/components/common/MeterBar';
 import { ContainerChecklist } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/ContainerChecklist';
-import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/NumberedStep';
 import { StepLine } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepLine';
 import { TryAgain } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/TryAgain';
+import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import type { Host } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
 import { LocalSetupRun } from './lib/localSetupRun';
