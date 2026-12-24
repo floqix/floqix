@@ -20,9 +20,9 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 // Claude's turn as it runs the tests, which take a minute.
 const RUNNING_TESTS = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
 
-// A picture, drawn here so it's the same everywhere: a band of colour, from green on its
+// An image, drawn here so it's the same everywhere: a band of colour, from green on its
 // left to blue on its right when ramp is up, or the other way round.
-function picture(ramp: 'up' | 'down') {
+function image(ramp: 'up' | 'down') {
   const width = 48;
   const height = 32;
   // Each row is the same: a pixel for each column, its colour how far across it is.
@@ -35,12 +35,12 @@ function picture(ramp: 'up' | 'down') {
   return Png.encode({ width, height, pixels: Buffer.concat(Array.from({ length: height }, () => row)) });
 }
 
-// An app, and the files a test attaches in it: a picture, the garden's hose rota and its
+// An app, and the files a test attaches in it: an image, the garden's hose rota and its
 // list of beds.
 async function withFiles(t: TestContext) {
   const folders = AppFolders.make(t);
   const files = {
-    plan: folders.write(['files', 'bed-plan.png'], picture('up')),
+    plan: folders.write(['files', 'bed-plan.png'], image('up')),
     rota: folders.write(['files', 'rota.md'], '# Hose rota\n\nSaturdays: beds 1 to 12.\n'),
     beds: folders.write(['files', 'beds.csv'], 'bed,household\n1,Okafor\n2,Lindqvist\n'),
   };
@@ -75,12 +75,12 @@ test('a file dropped on the text box is attached to the message', { timeout: TIM
   Screenshots.check({ 'text-box-dropped': await app.screenshot() });
 });
 
-test('a picture pasted into the text box is attached to the message', { timeout: TIMEOUT }, async (t) => {
+test('an image pasted into the text box is attached to the message', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await withFiles(t);
 
   // When
-  await app.pastePicture('Prompt', 'screenshot.png', picture('down'));
+  await app.pasteImage('Prompt', 'screenshot.png', image('down'));
   await app.find({ selector: 'img' });
 
   // Then

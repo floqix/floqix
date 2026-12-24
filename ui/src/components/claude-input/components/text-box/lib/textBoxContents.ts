@@ -79,7 +79,7 @@ export class TextBoxContents {
   }
 
   // The files attached to it, each { id, name, size, path, preview }: preview is an
-  // image's picture.
+  // image's thumbnail.
   files(): AttachedFile[] {
     return this.now.files;
   }
@@ -117,7 +117,7 @@ export class TextBoxContents {
     if (added.length > 0) this.change({ ...this.now, files: [...this.now.files, ...added] });
   }
 
-  // Takes the file with the ID id off the message, letting go of its picture (see
+  // Takes the file with the ID id off the message, letting go of its thumbnail (see
   // MessageFiles.release).
   readonly remove = (id: string) => {
     const removed = this.now.files.find((file) => file.id === id);

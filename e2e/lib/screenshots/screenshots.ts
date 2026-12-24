@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DiffPicture } from './diffPicture.ts';
+import { DiffImage } from './diffImage.ts';
 import { Pieces } from '../pieces.ts';
 import { Png, type Image } from '../png/png.ts';
 
 // Checks a screenshot against the one kept in screenshots/ for this operating system, as
 // each system draws text, and the app's title bar, in its own way. When there's none to
-// compare with, or the two differ, it puts the new one in results/, with a picture of
-// where they differ, and the check fails. If the app looks as it should in the new one,
-// it goes into screenshots/ in place of the old (see e2e/CLAUDE.md).
+// compare with, or the two differ, it puts the new one in results/, with a diff image
+// that shows where they differ, and the check fails. If the app looks as it should in the
+// new one, it goes into screenshots/ in place of the old (see e2e/CLAUDE.md).
 export class Screenshots {
   private static readonly KEPT = path.join(import.meta.dirname, '..', '..', 'screenshots');
   private static readonly RESULTS = path.join(import.meta.dirname, '..', '..', 'results');
@@ -77,10 +77,10 @@ export class Screenshots {
     return `The app doesn't look as it does in screenshots/${file}: ${diff.differingPixels()} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`;
   }
 
-  // A picture of expected, faded, with the pixels where actual differs from it in red,
+  // The diff image: expected, faded, with the pixels where actual differs from it in red,
   // which says how many of them there are.
   private static compare(expected: Image, actual: Image) {
-    const diff = new DiffPicture(expected.width, expected.height);
+    const diff = new DiffImage(expected.width, expected.height);
     const expectedPixels = new Pieces(expected.pixels, 4);
     const actualPixels = new Pieces(actual.pixels, 4);
     while (expectedPixels.hasNext()) {

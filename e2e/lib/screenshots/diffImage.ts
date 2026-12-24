@@ -1,10 +1,11 @@
 import { Pieces } from '../pieces.ts';
 import type { Image } from '../png/png.ts';
 
-// A picture of where a screenshot differs from the one kept, made a pixel at a time, for
-// results/ when the two differ: the kept one, faded, with each pixel that differs in red.
-// It counts the pixels that differ as they're added, for the check to say how many.
-export class DiffPicture {
+// A diff image, which shows where a screenshot differs from the one kept, made a pixel at
+// a time, for results/ when the two differ: the kept one, faded, with each pixel that
+// differs in red. It counts the pixels that differ as they're added, for the check to say
+// how many.
+export class DiffImage {
   private readonly width: number;
   private readonly height: number;
   private readonly pixels: Buffer;
@@ -12,7 +13,7 @@ export class DiffPicture {
   private readonly places: Pieces;
   private differing = 0;
 
-  // A picture as wide and as high as the screenshots, in pixels.
+  // An image as wide and as high as the screenshots, in pixels.
   constructor(width: number, height: number) {
     this.width = width;
     this.height = height;

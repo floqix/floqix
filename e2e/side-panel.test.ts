@@ -109,7 +109,7 @@ async function shop(t: TestContext, width = 800) {
 }
 
 // Waits until app's page shows the preview's page, in a frame named for the preview's
-// title, or for its picture on its card.
+// title, or for its thumbnail on its card.
 function pageShown(app: App, title: string) {
   return app.until(`the frame of ${title}`, `document.querySelector(${JSON.stringify(`aside iframe[title="${title}"]`)}) !== null`);
 }
@@ -225,7 +225,7 @@ test("double-clicking the side panel's edge takes it back to its default width",
   Screenshots.check({ 'side-panel-reset': await app.screenshot() });
 });
 
-test('a page Claude reports as a preview shows on a card in the side panel, with a picture of it', { timeout: TIMEOUT }, async (t) => {
+test('a page Claude reports as a preview shows on a card in the side panel, with a thumbnail of it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await shop(t);
 
@@ -234,7 +234,7 @@ test('a page Claude reports as a preview shows on a card in the side panel, with
   await panel(app, true);
   await app.find(PREVIEWED);
   await app.find(FILE);
-  await pageShown(app, 'A picture of Pricing page, three plans');
+  await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
   Screenshots.check({ 'side-panel-preview': await app.screenshot() });
@@ -266,7 +266,7 @@ test("a preview's back arrow goes back to the list, and the panel to its width",
   // When
   await app.click('Back to the artifacts');
   await app.find('Open');
-  await pageShown(app, 'A picture of Pricing page, three plans');
+  await pageShown(app, 'Thumbnail of Pricing page, three plans');
 
   // Then
   Screenshots.check({ 'side-panel-preview-back': await app.screenshot() });

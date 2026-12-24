@@ -9,7 +9,7 @@ What Claude made in the chat, its artifacts, in the side panel's Artifacts tab, 
 
 ## PreviewCard
 
-A preview Claude made in the chat, a page it wrote as an HTML file for you to look at, such as a mockup, on a card: a small live picture of the page, its title, when Claude made or last changed it, its file, from the chat's folder when it's in it, and Open. A click on the picture opens it too.
+A preview Claude made in the chat, a page it wrote as an HTML file for you to look at, such as a mockup, on a card: a live thumbnail of the page, its title, when Claude made or last changed it, its file, from the chat's folder when it's in it, and Open. A click on the thumbnail opens it too.
 
 - As the user asked, Claude reports a page it wants you to see as a preview rather than opening a window or a browser itself, so a preview can't open in the wrong session's window, and you open it when you're ready.
 - When Claude reports the same file again, once it has changed the page, the card and the open preview show the page as it now is.
@@ -18,6 +18,6 @@ A preview Claude made in the chat, a page it wrote as an HTML file for you to lo
 
 A preview's page, in the side panel, in the list's place, as the user picked from a design review: the panel widens for it, leaving the chat a column beside it, and goes back to its width with the back arrow or Escape. Reload reads the file again, and Open in browser opens it in the app your system opens pages with.
 
-- The page shows in a frame of its own that's sandboxed: its scripts and forms work, but it can't reach the app or your files. It loads what it takes from the web, such as a script or a font from a CDN, but not the files beside it, so Claude keeps a preview's styles, scripts and pictures in its file.
+- The page shows in a frame of its own that's sandboxed: its scripts and forms work, but it can't reach the app or your files. It loads what it takes from the web, such as a script or a font from a CDN, but not the files beside it, so Claude keeps a preview's styles, scripts and images in its file.
 - Each chat's panel keeps its preview open while you're in another chat, and draws the page again when you come back, as it draws pages only for the chat you're in, with its panel open.
 - In a chat on a host, the view says it can't show pages there yet, as the app can't read the host's files.

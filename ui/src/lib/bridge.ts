@@ -322,7 +322,7 @@ export type MadeWorktree =
   | { folder: string; from: string; error?: undefined }
   | { error: string; folder?: undefined; from?: undefined };
 
-// A picture pasted into the text box, saved to disk: where it was saved and its file's
+// An image pasted into the text box, saved to disk: where it was saved and its file's
 // name, or what went wrong.
 export type SavedPaste = { path: string; name: string; error?: undefined } | { error: string; path?: undefined; name?: undefined };
 

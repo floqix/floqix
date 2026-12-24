@@ -79,8 +79,8 @@ export class SessionStore {
   }
 
   // Saves the conversation of the tab with the ID id, as ClaudeInput reports it (see
-  // Chat). An image's picture isn't saved, in a message or a queued one, as it lasts only
-  // as long as the page; the image shows as a file instead.
+  // Chat). An image's thumbnail isn't saved, in a message or a queued one, as it lasts
+  // only as long as the page; the image shows as a file instead.
   saveChat(id: number, chat: Chat) {
     this.chatsNow.set(id, chat);
     const messages = chat.messages.map((message) =>

@@ -80,7 +80,7 @@ const DICTATION_HINTS = {
 // Files attach from the menu of the + at the start of the row under the text (see
 // AddMenu), by dropping them on the box, or by pasting them into it (see handlePaste),
 // and show above the text until the message goes (see AttachedFiles). A message can be
-// files alone. Only files on disk attach, each once: a picture pasted from the clipboard,
+// files alone. Only files on disk attach, each once: an image pasted from the clipboard,
 // such as a screenshot, is saved to disk first. While files are dragged over it, the
 // box's white takes in 6% of the accent blue, mixed in oklch (drop-target), which leaves
 // it a very faint warm white.
@@ -230,7 +230,7 @@ export function TextBox({
   function send() {
     if (!sendable || unavailable !== undefined) return;
     onSend(text, permissionMode, MessageFiles.asSent(files), pick);
-    // The pictures go with the message, which shows them, so they're kept.
+    // The thumbnails go with the message, which shows them, so they're kept.
     contents.clear();
     recentSend.record();
     // A click leaves the focus on the button, which the empty box then
@@ -291,21 +291,20 @@ export function TextBox({
   }
 
   // Pasting files attaches them, as the Claude Code extension for VS Code does, which the
-  // user asked for: one copied in the system's file manager as if it were dropped, and a
-  // picture from the clipboard, which isn't on disk, once it's saved there (see
-  // MessageFiles.savePicture), from where it goes as a dropped file does. A copy that
-  // holds text as well, as from Excel or Word, pastes its text too, which the user
-  // chose over the extension, where only the files go in. A paste without files pastes
-  // its text as usual. A picture that lands after its message has gone stays in the box,
-  // for the next.
+  // user asked for: one copied in the system's file manager as if it were dropped, and an
+  // image from the clipboard, which isn't on disk, once it's saved there (see
+  // MessageFiles.saveImage), from where it goes as a dropped file does. A copy that holds
+  // text as well, as from Excel or Word, pastes its text too, which the user chose over
+  // the extension, where only the files go in. A paste without files pastes its text as
+  // usual. An image that lands after its message has gone stays in the box, for the next.
   async function handlePaste(event: ClipboardEvent<HTMLTextAreaElement>) {
     const pasted = Array.from(event.clipboardData.files);
     if (pasted.length === 0) return;
     if (!event.clipboardData.getData('text/plain')) event.preventDefault();
-    const pictures = MessageFiles.notOnDisk(pasted);
-    if (pictures.length < pasted.length) attach(pasted);
-    for (const picture of pictures) {
-      const file = await MessageFiles.savePicture(picture);
+    const images = MessageFiles.notOnDisk(pasted);
+    if (images.length < pasted.length) attach(pasted);
+    for (const image of images) {
+      const file = await MessageFiles.saveImage(image);
       if (file) contents.attach([file]);
     }
   }

@@ -21,8 +21,8 @@ const DROPPED_FILE_LINK = /^(?:[a-z]:|file:|[^:/?#]+\.[^:/?#]+:\d)/iu;
 
 // Keeps a link to a file or folder that Words would drop (see DROPPED_FILE_LINK) as a
 // relative link, behind ./, which Words lets through. Opening it takes the ./ off again
-// (see fileLinks.main.ts). Words checks every other link and picture as it would
-// without this.
+// (see fileLinks.main.ts). Words checks every other link and image as it would without
+// this.
 function keepFileLinks(url: string, key: 'href' | 'src') {
   return key === 'href' && !defaultUrlTransform(url) && DROPPED_FILE_LINK.test(url) ? `./${url}` : url;
 }

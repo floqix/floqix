@@ -21,7 +21,7 @@ function counted(count: number, noun: string) {
 // The side panel's Artifacts tab: what Claude made in the chat and reported, its
 // artifacts (artifacts, the first report first; see ChatArtifacts), by kind, as the user
 // picked from design reviews: the previews first, pages Claude made for you to look at,
-// the newest at the top, each on a card of its own with a small picture of its page (see
+// the newest at the top, each on a card of its own with a thumbnail of its page (see
 // PreviewCard); then the pull requests, the newest at the top, each on a card of its own
 // (see PullRequestCard); then the commits, the newest first, a line each, as git log lists
 // them (see CommitRow). Over them, the panel's title, Artifacts, with how many of each

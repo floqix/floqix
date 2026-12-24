@@ -4,7 +4,7 @@ import { X } from '@mynaui/icons-react';
 // The round button in an attached file's top-right corner that takes it off the message
 // (onRemove): 20px across, half over the tile's edge, with a 12px cross. Its grey fill
 // (18% of near-black on white) darkens to 26% and the cross to near-black on hover, over
-// 150ms, and a 2px ring of the box's white keeps it clear of any picture under it.
+// 150ms, and a 2px ring of the box's white keeps it clear of any image under it.
 // Keyboard focus shows a 2px grey outline 2px out.
 // Screen readers hear "Remove" and the file's name.
 interface RemoveButtonProps {

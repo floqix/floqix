@@ -56,7 +56,7 @@ Its files, where a class's folder holds the classes only it uses (see "A class's
 - `lib/app-folders/`: the folders a test starts the app in (`appFolders.ts`), with the class only it uses, `gitRepository.ts`, which makes a project's folder a git repository, so a session in it can be forked, or a commit in it opened on the web.
 - `lib/mocks.cts`: the mocks in the app's main process.
 - `lib/turn.ts`: a turn for the mock claude.
-- `lib/screenshots/`: compares a screenshot with the kept one (`screenshots.ts`), with the class only it uses, `diffPicture.ts`, which draws where they differ, and counts the pixels that do.
+- `lib/screenshots/`: compares a screenshot with the kept one (`screenshots.ts`), with the class only it uses, `diffImage.ts`, which draws where they differ, and counts the pixels that do.
 - `lib/png/`: reads and writes PNG files (`png.ts`), with the classes only it uses: `pngChunks.ts` reads a file's chunks, and `pngRows.ts` undoes its rows' filters.
 - `lib/pieces.ts`: a buffer's pieces of one size, one after another, such as an image's rows or a row's pixels.
 - `lib/**/*.test.ts`: the tests of the classes in `lib/`, for what the app's tests can't show, such as each of a PNG's filters.
@@ -76,7 +76,7 @@ Its files, where a class's folder holds the classes only it uses (see "A class's
 
 A change to what the app shows, such as in the sidebar, a chat or a dialog, fails each test whose screenshot shows it, until the kept screenshots show it too.
 
-When a screenshot's check fails, it puts the new screenshot in `results/`, which git ignores, and when it differs from the kept one, a picture of the difference beside it (`-diff.png`), with the pixels that differ in red. If the app looks as it should in the new screenshot, copy it into `screenshots/` in place of the old one, and commit it with the change. A test that checks several screenshots checks them all before it fails, so one run puts every new one in `results/`.
+When a screenshot's check fails, it puts the new screenshot in `results/`, which git ignores, and when it differs from the kept one, a diff image beside it (`-diff.png`), with the pixels that differ in red. If the app looks as it should in the new screenshot, copy it into `screenshots/` in place of the old one, and commit it with the change. A test that checks several screenshots checks them all before it fails, so one run puts every new one in `results/`.
 
 GitHub keeps each system's `results/` from a failed run, as `e2e-Windows`, `e2e-macOS` and `e2e-Linux`, and only GitHub can make the macOS and Linux screenshots. So before you merge a change to what the app shows, take all three from the same run on GitHub, with the GitHub CLI signed in (`gh auth login`):
 

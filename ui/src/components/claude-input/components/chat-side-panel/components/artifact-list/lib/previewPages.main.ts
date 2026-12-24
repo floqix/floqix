@@ -8,7 +8,7 @@ import type { PreviewPage } from '../../../../../../../lib/bridge.ts';
 
 export class PreviewPages {
   // The biggest page the panel shows, in bytes. A page holds its styles, scripts and
-  // pictures, as the panel shows its file alone, which a mockup's keep to a few MB.
+  // images, as the panel shows its file alone, which a mockup's keep to a few MB.
   private static readonly MOST_BYTES = 20 * 1024 * 1024;
 
   // The end of a page's file's name: .html or .htm, in any case, as Claude reports it (see

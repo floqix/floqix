@@ -5,7 +5,7 @@
 // What the chat tells of a file attached to a message: whether it's an image, and its
 // type and size, for its label.
 export class Attachments {
-  // Files the chat draws as pictures: the kinds of image Claude can read.
+  // Files the chat draws as thumbnails: the kinds of image Claude can read.
   private static readonly IMAGE = /\.(?:png|jpe?g|gif|webp|bmp)$/i;
 
   static isImageFile(name: string) {

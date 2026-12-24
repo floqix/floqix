@@ -4,7 +4,7 @@
 // as a path in it to a file beside it would otherwise lead into the app's own files, and
 // lets no form send what it holds anywhere.
 export class PreviewDocument {
-  // What the page may load, and from where: scripts, styles, pictures, fonts, sound and
+  // What the page may load, and from where: scripts, styles, images, fonts, sound and
   // video, and other pages in frames, from the web or written into the page, and what it
   // asks the web for, from the web; and nothing else.
   private static readonly POLICY = [

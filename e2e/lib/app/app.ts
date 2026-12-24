@@ -183,12 +183,12 @@ export class App {
     await this.mouse.dropFiles(x, y, files);
   }
 
-  // Pastes a picture into what target points at, once it has clicked it, as when a
+  // Pastes an image into what target points at, once it has clicked it, as when a
   // screenshot on the clipboard is pasted there: name, its file's name, and png, the
-  // picture.
-  async pastePicture(target: Target, name: string, png: Buffer) {
+  // image.
+  async pasteImage(target: Target, name: string, png: Buffer) {
     await this.click(target);
-    await this.keyboard.pastePicture(name, png);
+    await this.keyboard.pasteImage(name, png);
   }
 
   // Does open, which opens the page's file picker, such as a click on Files, and picks
