@@ -72,7 +72,12 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
           <Checkbox checked={selected} onCheckedChange={handleCheckedChange} aria-label={`Select ${displayId}`} />
         </span>
       </td>
-      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{displayId}</td>
+      {/* A span in the cell clips the text, here and under Created, rather than the cell:
+          Chromium draws the line under a cell that clips its own text lighter than under
+          the rest of the row. */}
+      <td className="pl-1.5 @max-2xl:invisible">
+        <span className="block truncate text-small text-muted-foreground tabular-nums">{displayId}</span>
+      </td>
       <td className="pr-3 pl-1.5">
         <button
           type="button"
@@ -104,7 +109,9 @@ export function TaskRow({ task, projects, selected, onSelect, onOpen, onChange, 
           </PriorityMenu>
         </div>
       </td>
-      <td className="truncate pl-1.5 text-small text-muted-foreground tabular-nums @max-2xl:invisible">{TaskFields.createdLabel(task)}</td>
+      <td className="pl-1.5 @max-2xl:invisible">
+        <span className="block truncate text-small text-muted-foreground tabular-nums">{TaskFields.createdLabel(task)}</span>
+      </td>
       <td>
         <span className="flex justify-center">
           <TaskMenu task={task} onEdit={handleOpen} onStatusChange={handleStatusChange} onDelete={handleDelete} />
