@@ -1,7 +1,7 @@
 import { useId, type ChangeEvent, type Ref } from 'react';
 import type { ConnectionProblem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/connectionDetails';
 
-// As in Add a container's address and port (AddressPortFields). Kept whole for Tailwind to
+// As in Add a container's address and port (AddressFields). Kept whole for Tailwind to
 // find.
 const FIELD =
   'h-8 w-full min-w-0 rounded-md border border-transparent bg-field px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';

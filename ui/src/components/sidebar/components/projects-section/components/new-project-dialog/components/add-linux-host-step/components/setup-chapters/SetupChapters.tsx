@@ -2,12 +2,13 @@ import { useId, useState } from 'react';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { HostSetupChapters } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupChapters';
 import { HostSetupStatus } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupStatus';
-import type { SetupChapterId, SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
+import type { SetupChapterId } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
 import type { LinuxHost } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/LinuxHost';
 import type { SetupChapter } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupChapter';
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
+import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/StepStatusIcon';
+import type { SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles';
 import { SetupStepRow } from './components/SetupStepRow';
-import { StepStatusIcon } from './components/StepStatusIcon';
 import { SetupTime } from './lib/setupTime';
 
 // A host's setup, told in three chapters, Connect, Install and Finish, as the user picked

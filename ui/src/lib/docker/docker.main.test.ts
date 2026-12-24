@@ -1,0 +1,67 @@
+// Tests for how the app makes its container on the local machine (docker.main.ts): the same
+// as a host's setup makes it (host/src/setup/setup.ts), so that a container keeps the same
+// things whichever of the two made it. npm test runs them. They run no docker, which a
+// machine that runs them may not have.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Setup } from '../../../../host/src/setup/setup.ts';
+import { ContainerImage } from '../containerImage.ts';
+import { Docker } from './docker.main.ts';
+
+// What follows each option called name in args.
+function valuesOf(args: string[], name: string) {
+  return args.filter((_arg, index) => args[index - 1] === name);
+}
+
+test("keeps the container's files in the volumes a host's setup does", () => {
+  // Given
+  const { HostConfig } = Setup.settings('floqix', ContainerImage.NAME, 2222);
+
+  // When
+  const args = new Docker().createArgs();
+
+  // Then
+  assert.deepEqual(valuesOf(args, '-v'), HostConfig.Binds);
+});
+
+test("restarts the container, and keeps its log, as a host's setup does", () => {
+  // Given
+  const { HostConfig } = Setup.settings('floqix', ContainerImage.NAME, 2222);
+
+  // When
+  const args = new Docker().createArgs();
+
+  // Then
+  const made = { restart: valuesOf(args, '--restart'), log: valuesOf(args, '--log-driver'), options: valuesOf(args, '--log-opt') };
+  const expected = {
+    restart: [HostConfig.RestartPolicy.Name],
+    log: [HostConfig.LogConfig.Type],
+    options: Object.entries(HostConfig.LogConfig.Config).map(([name, value]) => `${name}=${value}`),
+  };
+  assert.deepEqual(made, expected);
+});
+
+test("publishes none of the container's ports, as the app reaches it with docker", () => {
+  // Given
+  const docker = new Docker();
+
+  // When
+  const args = docker.createArgs();
+
+  // Then
+  assert.deepEqual(
+    args.filter((arg) => ['-p', '--publish', '-P', '--network'].includes(arg)),
+    [],
+  );
+});
+
+test('names the container and its volumes after the name it is given', () => {
+  // Given
+  const docker = new Docker('floqix-check');
+
+  // When
+  const args = docker.createArgs();
+
+  // Then
+  assert.deepEqual([valuesOf(args, '--name'), valuesOf(args, '-v')[0]], [['floqix-check'], 'floqix-check-home:/home/claude']);
+});
