@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { FollowEnd } from './followEnd';
 import type { MinimapGeometry } from './lib/interfaces/MinimapGeometry';
+import type { TurnPlace } from './lib/interfaces/TurnPlace';
+import type { TurnPlaces } from './lib/turnPlaces';
 
 // Measures what the turn minimap (TurnMinimap) draws: one tick for each turn, a message
 // you sent and everything up to the next one, and which turn you're reading.
@@ -58,27 +60,26 @@ export class Minimap {
   readonly trackRef: RefObject<HTMLDivElement | null> = { current: null };
   private readonly getList: () => HTMLElement | null;
   private readonly getContent: () => HTMLElement | null;
+  // Where each turn's message is in the list.
+  private readonly turns: TurnPlaces;
   private readonly listeners = new Set<() => void>();
   private snapshot = Minimap.NOTHING;
-  // Where each turn's message is in the list, measured again only when the content
-  // changes, or a tick is pressed.
-  private turnsKey = '';
-  private turnTops: number[] = [];
 
-  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null) {
+  private constructor(getList: () => HTMLElement | null, getContent: () => HTMLElement | null, turns: TurnPlaces) {
     this.getList = getList;
     this.getContent = getContent;
+    this.turns = turns;
   }
 
   // The minimap of a list, for the component that calls it, made once for it. listRef is
-  // the scrolling element and contentRef the element inside it that holds the messages.
-  // A message you sent carries data-turn-start; it and the elements after it, up to the
-  // next one, make its turn.
-  static useTurnMinimap(listRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>) {
+  // the scrolling element, contentRef the element inside it that holds the messages, and
+  // turns where the message that starts each turn is.
+  static useTurnMinimap(listRef: RefObject<HTMLElement | null>, contentRef: RefObject<HTMLElement | null>, turns: TurnPlaces) {
     const minimap = useRef<Minimap | null>(null);
     minimap.current ??= new Minimap(
       () => listRef.current,
       () => contentRef.current,
+      turns,
     );
 
     // While the list is shown: in a hidden tab React stops its effects.
@@ -97,11 +98,11 @@ export class Minimap {
     const track = this.trackRef.current;
     // Not shown, as in a hidden tab: nothing to measure.
     if (!list || !content || !track || list.clientHeight === 0) return;
-    const turnTops = this.turnTopsIn(list, content);
+    const turns = this.turns.all();
     const atEnd = Minimap.maxScrollOf(list) - list.scrollTop <= Minimap.AT_END_PX;
     this.publish({
-      markers: Minimap.ticks(turnTops.length, track.clientHeight),
-      current: Minimap.readingTurn(turnTops, Minimap.readingLine(list), atEnd),
+      markers: Minimap.ticks(turns.length, track.clientHeight),
+      current: Minimap.readingTurn(turns, Minimap.readingLine(list), atEnd),
       percent: Minimap.percentScrolled(list),
       atEnd,
       thumbHeight: Minimap.thumbHeight(list, track),
@@ -120,17 +121,13 @@ export class Minimap {
   }
 
   // Scrolls the list so the message that starts the turn at index sits
-  // FollowEnd.promptInset below its top, as far as the list goes. The turns are measured
+  // FollowEnd.promptInset below its top, as far as the list goes. The turns are found
   // afresh, so the press finds the message where it is now, whatever has changed size
   // since the last measure.
   scrollToTurn(index: number) {
     const list = this.getList();
-    const content = this.getContent();
-    if (!list || !content) return;
-    this.turnTops = Minimap.measureTurnTops(content);
-    const top = this.turnTops[index];
-    if (top === undefined) return;
-    this.scrollTo(top - FollowEnd.promptInset(list));
+    const turn = this.turns.afresh().at(index);
+    if (list && turn) this.scrollTo(turn.top - FollowEnd.promptInset(list));
   }
 
   // Scrolls the list as a scrollbar would for a press on its track at clientY, a place on
@@ -227,17 +224,6 @@ export class Minimap {
     for (const listener of this.listeners) listener();
   }
 
-  // Where each turn's message is in the list (see measureTurnTops), measured again only
-  // when the content has changed: its height, its width or how many elements it holds.
-  private turnTopsIn(list: HTMLElement, content: HTMLElement) {
-    const key = `${list.scrollHeight}x${list.clientWidth}x${content.childElementCount}`;
-    if (key !== this.turnsKey) {
-      this.turnsKey = key;
-      this.turnTops = Minimap.measureTurnTops(content);
-    }
-    return this.turnTops;
-  }
-
   // Whether a reader would see two measurements the same: the same turn read, scroll, end
   // and room, and the thumb and each tick within half a pixel.
   private static looksTheSame(before: MinimapGeometry, after: MinimapGeometry) {
@@ -296,22 +282,11 @@ export class Minimap {
     return Math.min(high, Math.max(low, value));
   }
 
-  // The top of each turn's message in the list's scrolled content. Layout offsets, which
-  // a message still rising into place doesn't change.
-  private static measureTurnTops(content: HTMLElement) {
-    const tops: number[] = [];
-    for (const element of content.children) {
-      if (element instanceof HTMLElement && element.hasAttribute('data-turn-start'))
-        tops.push(content.offsetTop + element.offsetTop);
-    }
-    return tops;
-  }
-
   // The turn being read: the last whose message has reached the reading line, the first
   // before any has, the last at the end of the list.
-  private static readingTurn(turnTops: number[], readingLine: number, atEnd: boolean) {
-    if (turnTops.length === 0) return -1;
-    if (atEnd) return turnTops.length - 1;
-    return Math.max(0, turnTops.findLastIndex((top) => top <= readingLine));
+  private static readingTurn(turns: TurnPlace[], readingLine: number, atEnd: boolean) {
+    if (turns.length === 0) return -1;
+    if (atEnd) return turns.length - 1;
+    return Math.max(0, turns.findLastIndex(({ top }) => top <= readingLine));
   }
 }

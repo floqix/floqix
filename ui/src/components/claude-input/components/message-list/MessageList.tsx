@@ -39,6 +39,7 @@ import { Minimap } from './minimap';
 import type { AgentItem } from './lib/interfaces/AgentItem';
 import { ScrollKeys } from './lib/scrollKeys';
 import { TurnHandlers } from './lib/turnHandlers';
+import { TurnPlaces } from './lib/turnPlaces';
 
 // The conversation, oldest first: what you sent as grey bubbles on the right (see
 // UserMessage), Claude's replies with their Markdown drawn (see ReplyMarkdown), what
@@ -338,8 +339,10 @@ export function MessageList({
   // Keeps you at the end of the conversation while you're there, with your latest
   // message near the top, and brings you back to it when you send one (see FollowEnd).
   const follow = FollowEnd.useFollowEnd(listRef, contentRef, spacerRef, messages, workingSince !== null);
+  // Where each message you sent is in the list.
+  const turns = TurnPlaces.useTurnPlaces(listRef, contentRef);
   // Where the minimap's ticks go and which turn you're reading.
-  const minimap = Minimap.useTurnMinimap(listRef, contentRef);
+  const minimap = Minimap.useTurnMinimap(listRef, contentRef, turns);
   // Which edges of the list fade out (see EdgeFade).
   const fade = EdgeFade.useEdgeFade(listRef, contentRef);
   // The step the live row names while Claude works on it, if any (see LiveStep).
