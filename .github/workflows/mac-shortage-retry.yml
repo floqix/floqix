@@ -1,8 +1,8 @@
 # Asks GitHub for a macOS runner again when it had none for the end-to-end tests
-# (e2e.yml). GitHub gives up on a job that no runner has picked up after about 15 minutes,
-# which happens often when it's short of Macs, and the run then counts as failed even if
-# every test passed. As the user asked, only that job is re-run: never tests that failed,
-# nor a run that was cancelled.
+# (e2e.yml). GitHub cancels a job that no runner has picked up after about 15 minutes,
+# which happens often when it's short of macOS runners, and the run then counts as failed
+# even if every test passed. As the user asked, only that job is re-run: never tests that
+# failed, nor a run that was cancelled.
 name: mac-shortage-retry
 
 on:

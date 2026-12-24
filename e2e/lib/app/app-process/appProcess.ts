@@ -103,10 +103,10 @@ export class AppProcess {
 
   // The app's command line: hidden, with its data in folders, its DevTools on a port that
   // Chromium picks and prints as it starts (port 0), its page's console printed, and
-  // rendering on the CPU, as GitHub's runners have no GPU, and a GPU smooths the edges
-  // of icons a little differently; with Chromium's fake microphone, which beeps twice a
-  // second, as GitHub's runners have none, and yours would hear the room; then the mock
-  // claude and the rest of what options ask for.
+  // rendering on the CPU, as GitHub's runners have no GPU, and a GPU antialiases the
+  // edges of icons a little differently; with Chromium's fake microphone, which beeps
+  // twice a second, as GitHub's runners have none, and yours would hear the room; then
+  // the mock claude and the rest of what options ask for.
   private static commandLine(folders: AppFolders, options: AppOptions) {
     return [
       AppProcess.UI,

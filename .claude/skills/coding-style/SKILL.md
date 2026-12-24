@@ -145,7 +145,7 @@ StopSignals.onStop(async (signal) => {
 
 - To tell what from how, ask of each line whether the code that calls the method would see any difference if it were done another way. If it wouldn't, the line is how, and goes behind a name.
 - A method either says what happens, step by step, or does one step itself, with what that step takes, as `Ssh.start()` looks for the config. Not both: a `serve()` that calls `Server.listen()` and then spells out `process.on('SIGINT')` reads at two levels at once.
-- Name a class for what it is and its public methods for what they do for the caller, such as `Ssh.start()` and `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.takesConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
+- Name a class for what it is and its public methods for what they do for the caller, such as `Ssh.start()` and `StopSignals.onStop()`, never for how they do it (see "Choosing names"). What it takes to do it, such as a path, a port or how long to wait, is the class's own: `Ssh.acceptsConnections()`, not `Ssh.listening(Ssh.PORT, 20000)`.
 - A class is for one thing too: its public methods are what it's for, and a job of its own inside it, such as finding where each line of a file ends, goes in a class of its own. "Counters" is this rule for a counter.
 - A component is for what it draws and what each event on it does. How it keeps a list at its end, measures an element or times something goes in a class with a hook, as following the end of the conversation goes in `FollowEnd.useFollowEnd()`.
 - Don't wrap what already says what it does: `server.close()` is a step as it stands. A class earns its place by putting how something is done behind a name for what is done, not by renaming a single call.
@@ -226,7 +226,7 @@ As the user asked, every test has three sections and one assertion, so each read
 
 - When a test would check separate things, such as what a call answers and what it leaves on disk, make it a test for each, named for what it checks. Set up what they share through a helper, so each still reads whole.
 - Cases of one rule, such as the inputs a parser takes, are a test each, or one assertion over all of them, such as `assert.deepEqual(names.map(Attachments.isImageFile), [true, false])`. Not a loop of assertions.
-- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with the kept one: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.until(Testing.ended)`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
+- The assertion is in `Then`, not in a helper the test calls, except where the check is more than an `assert`, such as the end-to-end tests' `Screenshots.check`, which compares a screenshot with its reference screenshot: that call is the test's one assertion. A wait that fails when it runs out of time isn't an assertion either: a wait for what the test does, such as `await listener.until(Testing.ended)`, goes in `When`, and one for what it sets up to be ready, such as claude having started, goes in `Given`.
 - When what you check is that something fails, `When` holds the call, as a promise or in a function, and `Then` asserts it:
 
   ```ts

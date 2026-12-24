@@ -1,11 +1,11 @@
 // Tests for DiffImage (diffImage.ts), which the screenshot's test makes only from a
-// screenshot that looks as the kept one does, so with no pixel that differs: how it draws
-// each kind of pixel, and how it counts those that differ.
+// screenshot that looks as its reference does, so with no pixel that differs: how it
+// draws each kind of pixel, and how it counts those that differ.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DiffImage } from './diffImage.ts';
 
-// A black pixel, as the kept screenshot has it.
+// A black pixel, as the reference screenshot has it.
 const BLACK = Buffer.from([0, 0, 0, 255]);
 
 test('draws a pixel that differs in red, and one that’s the same faded, in the order they come', () => {

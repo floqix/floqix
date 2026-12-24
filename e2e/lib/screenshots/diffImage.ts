@@ -1,10 +1,10 @@
 import { Pieces } from '../pieces.ts';
 import type { Image } from '../png/png.ts';
 
-// A diff image, which shows where a screenshot differs from the one kept, made a pixel at
-// a time, for results/ when the two differ: the kept one, faded, with each pixel that
-// differs in red. It counts the pixels that differ as they're added, for the check to say
-// how many.
+// A diff image, which shows where a screenshot differs from its reference screenshot,
+// made a pixel at a time, for results/ when the two differ: the reference one, faded,
+// with each pixel that differs in red. It counts the pixels that differ as they're added,
+// for the check to say how many.
 export class DiffImage {
   private readonly width: number;
   private readonly height: number;
@@ -27,7 +27,7 @@ export class DiffImage {
     this.places.next().set([255, 0, 0, 255]);
   }
 
-  // Adds a pixel that's the same in both, the kept one's (pixel), faded.
+  // Adds a pixel that's the same in both, the reference one's (pixel), faded.
   addSame(pixel: Buffer) {
     const brightness = 0.3 * pixel[0] + 0.59 * pixel[1] + 0.11 * pixel[2];
     const faded = Math.round(255 - (255 - brightness) * 0.2);

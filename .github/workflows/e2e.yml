@@ -1,8 +1,8 @@
 # Starts the app on Windows, macOS and Linux, uses it as a user would, and checks that
-# each screen it reaches looks as it does in the screenshots in e2e/screenshots/ (see
-# e2e/CLAUDE.md). Each run also measures how much of the app's code the tests ran, and
-# each merge's run updates the README's coverage badge for each system (see "Coverage" in
-# e2e/CLAUDE.md).
+# each screen it reaches looks as it does in the reference screenshots in e2e/screenshots/
+# (see e2e/CLAUDE.md). Each run also measures how much of the app's code the tests ran,
+# and each merge's run updates the README's coverage badge for each system (see "Coverage"
+# in e2e/CLAUDE.md).
 name: e2e
 
 on:
@@ -27,14 +27,14 @@ jobs:
       # Each system's result counts on its own, so one failing doesn't stop the others.
       fail-fast: false
       matrix:
-        # Set versions rather than -latest, so the screenshots change only when we change
-        # these, not when GitHub moves -latest to a newer system.
+        # Pinned versions rather than -latest, so the screenshots change only when we
+        # change these, not when GitHub moves -latest to a newer system.
         os: [windows-2025, macos-15, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     # As the user asked, 30 minutes: over twice what a run takes on macOS, the slowest
     # system, so a slow run still finishes, and one that hangs stops long before GitHub's
     # default of six hours. It doesn't count time spent waiting for a runner, and GitHub
-    # gives up by itself after about 15 minutes on a job that no runner picks up:
+    # itself cancels a job that no runner picks up after about 15 minutes:
     # mac-shortage-retry.yml then asks for a macOS runner again.
     timeout-minutes: 30
     steps:
@@ -81,7 +81,7 @@ jobs:
         working-directory: e2e
         run: xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" npm run coverage
 
-      - name: Keep the new screenshots
+      - name: Upload the new screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -89,7 +89,7 @@ jobs:
           path: e2e/results/
           if-no-files-found: ignore
 
-      # On the run's page: the table of the whole, then each file's, folded away.
+      # In the job's summary: the table of the whole, then each file's, collapsed.
       - name: Show the coverage
         shell: bash
         working-directory: e2e/coverage
@@ -102,8 +102,9 @@ jobs:
             echo '</details>'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The whole report, with each file line by line in index.html, kept with the run.
-      - name: Keep the coverage report
+      # The whole report, with each file line by line in index.html, as an artifact of the
+      # run.
+      - name: Upload the coverage report
         uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ runner.os }}

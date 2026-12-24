@@ -4,11 +4,10 @@ import type { Locator } from './interfaces/Locator.ts';
 import { Stillness } from './stillness.ts';
 import type { Check } from './wait.ts';
 
-// What a test points at on the page, as a user finds it: its text, or the name it has for
-// a screen reader (its aria-label, title or placeholder), the whole of it, or a pattern it
-// has in it, or a Locator, for when that isn't enough. Of the elements on the page that
-// have it, it's the innermost: a button's label rather than the button, which a click
-// still reaches.
+// What a test points at on the page, as a user finds it: its text, or its accessible name
+// (its aria-label, title or placeholder), the whole of it, or a pattern it has in it, or
+// a Locator, for when that isn't enough. Of the elements on the page that have it, it's
+// the innermost: a button's label rather than the button, which a click still reaches.
 export type Target = string | RegExp | Locator;
 
 // A Target as the page reads it, which takes no RegExp (see PAGE_FIND).

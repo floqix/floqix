@@ -16,7 +16,7 @@ import { Wait, type Check } from './wait.ts';
 // so it never shows a window, here or on GitHub's runners (see AppProcess), with its
 // page drawing offscreen at 800 by 600, which the test sees in screenshots and uses as a
 // user would, with the mouse and the keyboard, over Chromium's DevTools protocol. Each of
-// its waits gives up after a minute, saying what it waited for, and leaves what the page
+// its waits times out after a minute, saying what it waited for, and leaves what the page
 // showed then in results/.
 export class App {
   // When the app's clock says it is as it starts, in every run, in UTC (see mocks.cts).
@@ -256,7 +256,7 @@ export class App {
     return this.waitFor(`${PageElements.describe(target)} to show, in reach`, 100, this.elements.inReach(target));
   }
 
-  // Waits as Wait.until does, checking every interval ms, and when it gives up, fails as
+  // Waits as Wait.until does, checking every interval ms, and when it fails, does so as
   // failure says.
   private async waitFor<T>(what: string, interval: number, check: Check<T>) {
     try {
@@ -266,7 +266,7 @@ export class App {
     }
   }
 
-  // The error a wait that gave up with error fails the test with: error's message, where
+  // The error a wait that failed with error fails the test with: error's message, where
   // what the page showed then is kept (see Screenshots.keepFailed), and the end of what
   // the app printed.
   private async failure(error: unknown) {
