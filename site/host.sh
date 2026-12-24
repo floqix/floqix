@@ -11,16 +11,23 @@
 # runs as you, the user who ran sudo. The pairing code goes in your home directory, where
 # only you can read it, for the app to verify that it reached this host.
 #
-# It installs nothing. To undo it:
+# It installs nothing. To undo it, and end the connections of the apps you ran it for:
 #
-#   sudo userdel --remove floqix && sudo rm /etc/sudoers.d/floqix
+#   sudo loginctl terminate-user floqix
+#   sudo userdel --force --remove floqix; sudo rm /etc/sudoers.d/floqix
 #
 # The notes on it are in site/CLAUDE.md, at https://github.com/floqix/floqix.
-set -eu
+#
+# -f keeps the shell from taking a * in the SSH server's configuration for file names, and
+# LC_ALL has the shell, and what this runs, read and print the same in every language.
+set -euf
+LC_ALL=C
+export LC_ALL
 
 APP_USER=floqix
 APP_USER_COMMENT='The Floqix app'
 APP_HOME=/home/$APP_USER
+APP_KEYS=$APP_HOME/.ssh/authorized_keys
 SUDOERS=/etc/sudoers.d/$APP_USER
 
 # Prints why it can't go on, on standard error, and exits.
@@ -70,9 +77,19 @@ create_app_user() {
   useradd --system --create-home --home-dir "$APP_HOME" --shell /bin/sh --password '*' --comment "$APP_USER_COMMENT" "$APP_USER"
 }
 
+# Names you to sudo, in run_as: by your username, as someone else may get your user ID once
+# your account is gone, or by that ID when your username has characters that sudo's rules
+# would read as something else.
+name_you_to_sudo() {
+  case $user in
+    [!a-z_]* | *[!A-Za-z0-9._-]*) run_as="#$(id -u "$user")" ;;
+    *) run_as=$user ;;
+  esac
+}
+
 # Lets the app's user run commands as you, and as no one else who hasn't run this too.
 allow_running_as_you() {
-  rule="$APP_USER ALL=(#$uid) NOPASSWD: ALL"
+  rule="$APP_USER ALL=($run_as) NOPASSWD: ALL"
   rules=$(mktemp)
   if [ -f "$SUDOERS" ]; then grep -vxF "$rule" "$SUDOERS" >"$rules" || true; fi
   echo "$rule" >>"$rules"
@@ -87,16 +104,15 @@ allow_running_as_you() {
 # Claude Code's installer would otherwise take you for someone running it with sudo.
 authorize_key() {
   group=$(id -g "$APP_USER")
-  keys=$APP_HOME/.ssh/authorized_keys
   command='cd; unset SUDO_COMMAND SUDO_GID SUDO_HOME SUDO_UID SUDO_USER; ${SSH_ORIGINAL_COMMAND:-exec .floqix/bin/floqix connect}'
-  run='exec sudo -n -H -u '"'#$uid'"' -- /bin/sh -c \"'"$command"'\"'
+  run='exec sudo -n -H -u '"'$run_as'"' -- /bin/sh -c \"'"$command"'\"'
   install -d -m 700 -o "$APP_USER" -g "$group" "$APP_HOME/.ssh"
   # Made outside that directory, which is the app's user's own, so that nothing there can
   # have root write to another file.
   authorized=$(mktemp)
-  if [ -f "$keys" ]; then grep -vF "$key" "$keys" >"$authorized" || true; fi
+  if [ -f "$APP_KEYS" ]; then grep -vF "$key" "$APP_KEYS" >"$authorized" || true; fi
   printf '%s\n' "restrict,command=\"$run\" $key" >>"$authorized"
-  install -m 600 -o "$APP_USER" -g "$group" "$authorized" "$keys"
+  install -m 600 -o "$APP_USER" -g "$group" "$authorized" "$APP_KEYS"
   rm -f "$authorized"
   if command -v restorecon >/dev/null; then restorecon -R "$APP_HOME/.ssh"; fi
 }
@@ -104,24 +120,64 @@ authorize_key() {
 # Writes the pairing code to your .floqix directory, as the app's user, the way the app will
 # run its commands, so this fails here, saying why, if that user can't run commands as you.
 write_code() {
-  as_you="sudo -n -H -u '#$uid' -- /bin/sh -c 'umask 077; cd && mkdir -p .floqix && cat >.floqix/pairing'"
+  as_you="sudo -n -H -u '$run_as' -- /bin/sh -c 'umask 077; cd && mkdir -p .floqix && cat >.floqix/pairing'"
   printf '%s\n' "$code" | su -s /bin/sh -c "$as_you" "$APP_USER" || stop "The $APP_USER user can't run commands as $user. sudo said why above."
 }
 
-# Exits when the SSH server's configuration keeps the app's user out: when it doesn't allow
-# public key authentication, or allows only the users it names, and not this one.
+# Prints the values that the SSH server's configuration, config, gives a setting.
+setting() {
+  printf '%s\n' "$config" | sed -n "s/^$1 //p"
+}
+
+# Whether one of the patterns in $1 matches one of the names in $2.
+matches() {
+  for pattern in $1; do
+    for name in $2; do
+      case $name in $pattern) return 0 ;; esac
+    done
+  done
+  return 1
+}
+
+# Whether a setting that lists who may log in leaves out the names in $2. It may list some
+# for certain addresses alone, after an @, and the app's isn't known here.
+leaves_out() {
+  listed=$(setting "$1" | sed 's/@.*//')
+  [ -n "$listed" ] && ! matches "$listed" "$2"
+}
+
+# Whether a setting that lists who may not log in has one of the names in $2.
+shuts_out() {
+  matches "$(setting "$1" | grep -v @)" "$2"
+}
+
+# Exits, naming the setting that keeps the app's user from logging in, and what to do about it.
+refuse() {
+  stop "The SSH server on this host doesn't let the user $APP_USER log in, because of $1 in its configuration. $2, restart the SSH server, then run the command again."
+}
+
+# Exits when the SSH server's configuration keeps the app's user from logging in, as the app
+# itself can tell only that the host refused its key.
 check_ssh_access() {
   # Debian's and Ubuntu's sshd needs this directory even to print its configuration, and
   # it may not be there until someone first connects, which is when they start sshd.
   mkdir -p /run/sshd
   config=$("$(command -v sshd || echo /usr/sbin/sshd)" -T -C "user=$APP_USER,host=localhost,addr=127.0.0.1" 2>/dev/null || true)
-  if printf '%s\n' "$config" | grep -qx 'pubkeyauthentication no'; then
-    stop "The SSH server on this host doesn't allow public key authentication, which Floqix needs. Set PubkeyAuthentication to yes in its configuration, restart it, then run the command again."
+  [ -n "$config" ] || return 0
+
+  if [ "$(setting pubkeyauthentication)" = no ]; then refuse PubkeyAuthentication 'Set it to yes'; fi
+  methods=$(setting authenticationmethods)
+  if [ -n "$methods" ] && ! matches "$methods" 'any publickey'; then
+    refuse AuthenticationMethods "Set it to publickey for $APP_USER, in a Match User block"
   fi
-  allowed=$(printf '%s\n' "$config" | grep -E '^allow(users|groups) ' || true)
-  if [ -n "$allowed" ] && ! printf '%s\n' "$allowed" | grep -qw "$APP_USER"; then
-    stop "The SSH server on this host allows only the users its configuration names. Add $APP_USER to AllowUsers or AllowGroups there, restart it, then run the command again."
-  fi
+  files=$(setting authorizedkeysfile | sed "s|%h|$APP_HOME|g; s|%u|$APP_USER|g")
+  matches "$files" ".ssh/authorized_keys $APP_KEYS" || refuse AuthorizedKeysFile 'Add .ssh/authorized_keys to it'
+
+  groups=$(id -Gn "$APP_USER")
+  if shuts_out denyusers "$APP_USER"; then refuse DenyUsers "Change it so that it doesn't match $APP_USER"; fi
+  if leaves_out allowusers "$APP_USER"; then refuse AllowUsers "Add $APP_USER to it"; fi
+  if shuts_out denygroups "$groups"; then refuse DenyGroups "Change it so that it doesn't match $groups"; fi
+  if leaves_out allowgroups "$groups"; then refuse AllowGroups "Add $groups to it"; fi
 }
 
 # Everything runs from here, called on the last line, so a truncated download runs nothing.
@@ -133,7 +189,7 @@ main() {
   check_command
   check_host
   user=${SUDO_USER:-root}
-  uid=$(id -u "$user")
+  name_you_to_sudo
   create_app_user
   allow_running_as_you
   authorize_key
