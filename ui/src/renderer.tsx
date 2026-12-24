@@ -59,11 +59,12 @@ function draw(page: ReactNode) {
   );
 }
 
-// Started with --review=<Name> (see main.ts), the app opens on that design review
-// instead (see ReviewPage), and leaves the sessions alone. Otherwise the page draws once
+// Built into a design review's file, which names the review on the page's element (see
+// scripts/build-review.ts), or started with --review=<Name> (see main.ts), the page is that
+// review instead (see ReviewPage), and leaves the sessions alone. Otherwise it draws once
 // the sessions saved when the app last closed are read, so they're there from the start,
 // with the one Sessions that keeps them from then on, which the main page gets.
-const review = new URLSearchParams(location.search).get('review');
+const review = container.dataset.review ?? new URLSearchParams(location.search).get('review');
 if (review) {
   draw(<ReviewPage name={review} />);
 } else {

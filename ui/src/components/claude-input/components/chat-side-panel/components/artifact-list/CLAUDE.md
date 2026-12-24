@@ -19,5 +19,6 @@ A preview Claude made in the chat, a page it wrote as an HTML file for you to lo
 A preview's page, in the side panel, in the list's place, as the user picked from a design review: the panel widens for it, leaving the chat a column beside it, and goes back to its width with the back arrow or Escape. Reload reads the file again, and Open in browser opens it in the app your system opens pages with.
 
 - The page shows in a frame of its own that's sandboxed: its scripts and forms work, but it can't reach the app or your files. It loads what it takes from the web, such as a script or a font from a CDN, but not the files beside it, so Claude keeps a preview's styles, scripts and images in its file.
+- A link you click in the page opens in your browser, as every link in the app does, rather than in the page's place (see `ExternalLinks` in `src/lib/externalLinks.main.ts`). The page's own script can't open the browser by itself.
 - Each chat's panel keeps its preview open while you're in another chat, and draws the page again when you come back, as it draws pages only for the chat you're in, with its panel open.
 - In a chat on a host, the view says it can't show pages there yet, as the app can't read the host's files.
