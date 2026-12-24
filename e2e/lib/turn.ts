@@ -78,7 +78,7 @@ export class Turn {
   // Claude reporting what it made (artifact), such as a commit, as the app's harness skill
   // tells it to: its call to the app's own tool, as the call with the ID id; claude handing
   // the app the MCP message for it, in a request with the ID request, which the turn waits
-  // on until the app answers (see ArtifactServer in ui/src/lib/artifactServer.main.ts);
+  // on until the app answers (see AppMcpServer in ui/src/lib/app-mcp-server/);
   // and what the tool answered.
   report(id: string, request: string, artifact: object) {
     const message = { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'report_artifact', arguments: artifact } };

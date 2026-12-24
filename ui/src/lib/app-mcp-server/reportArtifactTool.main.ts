@@ -1,68 +1,27 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the app's own MCP server, which gives Claude a tool to report what it has
-// made in a chat, an artifact, for the chat's side panel to show: a commit it made, a
-// pull request it opened, or a preview, a page it wrote for you to look at (see Artifact
-// in src/lib/bridge.ts).
+// Electron: the tool of the app's own MCP server (see AppMcpServer in
+// appMcpServer.main.ts) that Claude reports what it has made in a session with, an
+// artifact, for the side panel to show: a commit it made, a pull request it opened, or a
+// preview, a page it wrote for you to look at (see Artifact in src/lib/bridge.ts).
 //
-// The server runs in the app rather than as a program of its own, as the Claude Agent
-// SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
-// the server declared as an "sdk" one (see args), and then hands the app each MCP message
-// for it on its stdout, as a control_request of subtype mcp_message, and waits for the
-// app's answer on its stdin, as it does for a permission request (see
-// claudePermissions.main.ts in src/components/claude-input/). So it needs no port, socket
-// or program, and works the same
-// for a chat whose claude runs on a host, as the host server passes claude's input and
-// output on as they are. As it starts, claude asks the server what it is (initialize) and
-// which tools it has (tools/list); it calls the tool (tools/call) when Claude does, as
-// mcp__floqix__report_artifact.
-//
-// Every chat's claude starts with the server (see args, among TabClaude's in
-// src/components/claude-input/lib/tab-claude/tabClaude.main.ts), and TabClaude hands the
-// server each of its messages (see handles and answer). Each artifact Claude reports goes
-// to the chat's page as a run event of type artifact, with when (see RunEvent in
-// bridge.ts), which the chat keeps with its conversation and its side panel shows, and is
-// kept for a chat that starts over (see ReportedArtifacts in claude-input's
-// lib/reportedArtifacts.main.ts). The app's own skill, harness, tells Claude when to
-// report (see plugin/CLAUDE.md in the app's folder). The Skills page lists the server as
-// one that comes with the app, with what it's for (see DESCRIPTION), which is why it's
-// here rather than with TabClaude.
+// Each artifact Claude reports goes to the chat's page as a run event of type artifact,
+// with when (see RunEvent in bridge.ts), which the chat keeps with its conversation and
+// its side panel shows, and is kept for a chat that starts over (see ReportedArtifacts in
+// claude-input's lib/reportedArtifacts.main.ts). The app's own skill, harness, tells
+// Claude when to report (see plugin/CLAUDE.md in the app's folder).
 import path from 'node:path';
-import type { Artifact } from './bridge.ts';
-import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
-import type { McpMessageRequest } from './interfaces/McpMessageRequest.main.ts';
+import type { Artifact } from '../bridge.ts';
+import type { AppMcpTool } from './AppMcpTool.main.ts';
 
-// What the tool answers Claude (see call): what it says, and whether it's an error that
-// Claude should fix and report again.
-type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean };
-
-export class ArtifactServer {
-  // The server's name, as claude knows it, which comes before its tool's name for Claude
-  // and in claude's permission rules (see TOOL_NAME).
-  static readonly NAME = 'floqix';
-
-  // The tool, as the server names it, and as Claude and claude's permission rules do.
-  static readonly TOOL = 'report_artifact';
-  static readonly TOOL_NAME = `mcp__${ArtifactServer.NAME}__${ArtifactServer.TOOL}`;
-
-  // What the server is for, as the Skills page says it under its name, where it lists the
-  // app's own MCP servers (see SystemMcpServers in skills-page's
-  // lib/systemMcpServers.main.ts).
-  static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a chat, in the chat's side panel: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
+export class ReportArtifactTool implements AppMcpTool {
+  // The tool, as the server names it.
+  static readonly NAME = 'report_artifact';
 
   // What Claude reads of when and how to call the tool, which the Skills page shows too.
-  static readonly TOOL_DESCRIPTION =
+  static readonly DESCRIPTION =
     "Shows the user something you made in this session, in the side panel beside the chat: a git commit you made, a pull request you opened, or a preview, a page you wrote as an HTML file for the user to look at, such as a mockup of a design. Call it once for each, right after git or gh says it's done, with the hash or the address it printed, or once you've written the page, with its file. To show the user a page, report it as a preview rather than opening it in a browser or a window yourself: they open it from the panel when they're ready. Calling it again for the same commit, pull request or file updates what the panel shows rather than adding another, and shows the page as the file now is. It changes nothing in the repository, on GitHub or in the file.";
 
-  // The server's own version, which it gives with its name as it starts (initialize).
-  private static readonly VERSION = '1.0.0';
-
-  // The version of MCP the server speaks when claude doesn't say which it speaks. When it
-  // does, the server answers in that one, as a server with only tools works the same in
-  // each.
-  private static readonly PROTOCOL_VERSION = '2025-06-18';
-
-  // The tool, as tools/list gives it to claude: its name, what Claude reads of when and
+  // The tool, as the server gives it to claude: its name, what Claude reads of when and
   // how to call it (description), and what it takes (inputSchema), in JSON Schema. Only
   // kind is required by the schema, as which other field is depends on it; call checks
   // the rest, and tells Claude what's missing. Its annotations say, in MCP's words, that
@@ -71,10 +30,10 @@ export class ArtifactServer {
   // searches for it, so _meta asks claude to load it from the start, as Claude Code's
   // documentation says, so that Claude knows it's there whenever it commits.
   private static readonly DEFINITION = {
-    name: ArtifactServer.TOOL,
+    name: ReportArtifactTool.NAME,
     annotations: { title: 'Report an artifact', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { 'anthropic/alwaysLoad': true },
-    description: ArtifactServer.TOOL_DESCRIPTION,
+    description: ReportArtifactTool.DESCRIPTION,
     inputSchema: {
       type: 'object',
       properties: {
@@ -157,72 +116,23 @@ export class ArtifactServer {
   // a line of text.
   private static readonly CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
 
-  // claude's arguments that start it with the server, declared as the Claude Agent SDK
-  // declares one it runs itself, so claude hands the app the server's messages (see
-  // answer), and with its tool allowed, so Claude calls it without asking you, as it
-  // changes nothing. claude adds the tools a later --allowedTools names to these, as for
-  // the rules you've allowed for a chat's session (see ClaudePermissions.grantArgs).
-  static args() {
-    return [
-      '--mcp-config',
-      JSON.stringify({ mcpServers: { [ArtifactServer.NAME]: { type: 'sdk', name: ArtifactServer.NAME } } }),
-      '--allowedTools',
-      ArtifactServer.TOOL_NAME,
-    ];
-  }
+  readonly name = ReportArtifactTool.NAME;
+  readonly definition = ReportArtifactTool.DEFINITION;
+  private readonly report: (artifact: Artifact) => void;
 
-  // Whether request, one that claude made of the app, is an MCP message for a server the
-  // app runs, which answer answers.
-  static handles(request: { subtype?: string } | undefined): request is McpMessageRequest {
-    return request?.subtype === 'mcp_message';
-  }
-
-  // claude's line answering its request with the ID id, an MCP message for a server the
-  // app runs (request; see handles), with what the server answers the message. A call of
-  // the tool hands report the artifact Claude reported, once it's checked. A message for
-  // a server the app doesn't run is answered with an error, as the Agent SDK answers
-  // one, so claude doesn't wait on it for ever.
-  static answer(id: string, request: McpMessageRequest, report: (artifact: Artifact) => void) {
-    const message = request.message ?? {};
-    const reply =
-      request.server_name === ArtifactServer.NAME
-        ? ArtifactServer.reply(message, report)
-        : ArtifactServer.error(message.id, -32601, `The app runs no MCP server named ${String(request.server_name)}.`);
-    return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { mcp_response: reply } } })}\n`;
-  }
-
-  // The server's answer to message, in JSON-RPC: who it is, for initialize; its tool, for
-  // tools/list; the tool's answer, for tools/call; and nothing, for ping. A notification,
-  // which waits for no answer, still gets an empty one, as claude waits for one to its
-  // request; and anything else the server doesn't do is an error.
-  private static reply(message: JsonRpcMessage, report: (artifact: Artifact) => void) {
-    const { id, method, params } = message;
-    if (method === 'initialize') {
-      const asked = params?.protocolVersion;
-      return ArtifactServer.result(id, {
-        protocolVersion: typeof asked === 'string' && asked ? asked : ArtifactServer.PROTOCOL_VERSION,
-        capabilities: { tools: {} },
-        serverInfo: { name: ArtifactServer.NAME, version: ArtifactServer.VERSION },
-      });
-    }
-    if (method === 'tools/list') return ArtifactServer.result(id, { tools: [ArtifactServer.DEFINITION] });
-    if (method === 'tools/call') {
-      if (params?.name !== ArtifactServer.TOOL) return ArtifactServer.error(id, -32602, `The server has no tool named ${String(params?.name)}.`);
-      return ArtifactServer.result(id, ArtifactServer.call(params.arguments, report));
-    }
-    if (method === 'ping') return ArtifactServer.result(id, {});
-    if (id === undefined || id === null) return { jsonrpc: '2.0', result: {} };
-    return ArtifactServer.error(id, -32601, `The server doesn't do ${String(method)}.`);
+  // The tool for a session, which hands report each artifact Claude reports in it.
+  constructor(report: (artifact: Artifact) => void) {
+    this.report = report;
   }
 
   // The tool's answer to a call with input, its arguments: the artifact goes to report,
   // and Claude is told it shows; or, when it can't be shown, Claude is told why, to fix
   // it and report it again.
-  private static call(input: unknown, report: (artifact: Artifact) => void): ToolResult {
-    const artifact = ArtifactServer.artifactOf(input);
-    if (typeof artifact === 'string') return { content: [{ type: 'text', text: artifact }], isError: true };
-    report(artifact);
-    return { content: [{ type: 'text', text: ArtifactServer.SHOWN }] };
+  call(input: unknown) {
+    const artifact = ReportArtifactTool.artifactOf(input);
+    if (typeof artifact === 'string') return { text: artifact, isError: true };
+    this.report(artifact);
+    return { text: ReportArtifactTool.SHOWN };
   }
 
   // The artifact Claude reported (input), checked and tidied: a hash in lower case, a
@@ -230,24 +140,24 @@ export class ArtifactServer {
   // file as a whole path to a page. Or what's wrong with it, in words for Claude. Fields
   // that don't go with its kind are left out.
   private static artifactOf(input: unknown): Artifact | string {
-    if (typeof input !== 'object' || input === null || Array.isArray(input)) return ArtifactServer.NOT_AN_OBJECT;
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return ReportArtifactTool.NOT_AN_OBJECT;
     // The tool's arguments, as Claude wrote them: each field is checked below before use.
     const fields = input as Record<string, unknown>;
-    const title = ArtifactServer.line(fields.title, ArtifactServer.TITLE_MAX);
-    const branch = ArtifactServer.line(fields.branch, ArtifactServer.NAME_MAX);
-    const folder = ArtifactServer.wholePath(fields.folder);
-    if (fields.folder !== undefined && folder === undefined) return ArtifactServer.NOT_A_FOLDER;
+    const title = ReportArtifactTool.line(fields.title, ReportArtifactTool.TITLE_MAX);
+    const branch = ReportArtifactTool.line(fields.branch, ReportArtifactTool.NAME_MAX);
+    const folder = ReportArtifactTool.wholePath(fields.folder);
+    if (fields.folder !== undefined && folder === undefined) return ReportArtifactTool.NOT_A_FOLDER;
 
     if (fields.kind === 'commit') {
       const sha = typeof fields.sha === 'string' ? fields.sha.trim().toLowerCase() : '';
-      if (!ArtifactServer.SHA.test(sha)) return ArtifactServer.NO_SHA;
+      if (!ReportArtifactTool.SHA.test(sha)) return ReportArtifactTool.NO_SHA;
       return { kind: 'commit', sha, ...(title && { title }), ...(branch && { branch }), ...(folder && { folder }) };
     }
     if (fields.kind === 'pull_request') {
-      const url = ArtifactServer.webAddress(fields.url);
-      if (!url) return ArtifactServer.NO_URL;
-      const number = ArtifactServer.numberOf(url);
-      const base = ArtifactServer.line(fields.base, ArtifactServer.NAME_MAX);
+      const url = ReportArtifactTool.webAddress(fields.url);
+      if (!url) return ReportArtifactTool.NO_URL;
+      const number = ReportArtifactTool.numberOf(url);
+      const base = ReportArtifactTool.line(fields.base, ReportArtifactTool.NAME_MAX);
       return {
         kind: 'pull_request',
         url: url.href,
@@ -260,11 +170,11 @@ export class ArtifactServer {
       };
     }
     if (fields.kind === 'preview') {
-      const file = ArtifactServer.pageOf(fields.file);
-      if (!file) return ArtifactServer.NO_FILE;
+      const file = ReportArtifactTool.pageOf(fields.file);
+      if (!file) return ReportArtifactTool.NO_FILE;
       return { kind: 'preview', file, ...(title && { title }) };
     }
-    return ArtifactServer.NO_KIND;
+    return ReportArtifactTool.NO_KIND;
   }
 
   // value's first line, without control characters or the spaces around it, cut short to
@@ -272,7 +182,7 @@ export class ArtifactServer {
   // text, or nothing's left.
   private static line(value: unknown, max: number) {
     if (typeof value !== 'string') return undefined;
-    const first = (value.split(/\r?\n/, 1)[0] ?? '').replace(ArtifactServer.CONTROL, '').trim();
+    const first = (value.split(/\r?\n/, 1)[0] ?? '').replace(ReportArtifactTool.CONTROL, '').trim();
     if (!first) return undefined;
     const characters = Array.from(first);
     return characters.length > max ? `${characters.slice(0, max - 1).join('').trimEnd()}…` : first;
@@ -281,8 +191,8 @@ export class ArtifactServer {
   // value as a whole path to a page, an HTML file, by the end of its name (see PAGE), or
   // undefined when it isn't one (see wholePath).
   private static pageOf(value: unknown) {
-    const file = ArtifactServer.wholePath(value);
-    return file && ArtifactServer.PAGE.test(file) ? file : undefined;
+    const file = ReportArtifactTool.wholePath(value);
+    return file && ReportArtifactTool.PAGE.test(file) ? file : undefined;
   }
 
   // value as a whole path, without the spaces around it, or undefined when it isn't one.
@@ -292,7 +202,7 @@ export class ArtifactServer {
     if (typeof value !== 'string') return undefined;
     const whole = value.trim();
     // replace, unlike test, starts afresh each time with CONTROL, which is global.
-    if (!whole || whole.length > ArtifactServer.PATH_MAX || whole.replace(ArtifactServer.CONTROL, '') !== whole) return undefined;
+    if (!whole || whole.length > ReportArtifactTool.PATH_MAX || whole.replace(ReportArtifactTool.CONTROL, '') !== whole) return undefined;
     return path.posix.isAbsolute(whole) || path.win32.isAbsolute(whole) ? whole : undefined;
   }
 
@@ -310,18 +220,8 @@ export class ArtifactServer {
   // A pull request's number, read from its address (url; see NUMBER), or undefined when
   // the address has none.
   private static numberOf(url: URL) {
-    const digits = ArtifactServer.NUMBER.exec(url.pathname)?.[1];
+    const digits = ReportArtifactTool.NUMBER.exec(url.pathname)?.[1];
     const number = digits === undefined ? NaN : Number(digits);
     return Number.isSafeInteger(number) && number > 0 ? number : undefined;
-  }
-
-  // A JSON-RPC answer to the request with the ID id: what it asked for (value), or an
-  // error, by its JSON-RPC code, with what went wrong (message).
-  private static result(id: JsonRpcMessage['id'], value: unknown) {
-    return { jsonrpc: '2.0', id: id ?? null, result: value };
-  }
-
-  private static error(id: JsonRpcMessage['id'], code: number, message: string) {
-    return { jsonrpc: '2.0', id: id ?? null, error: { code, message } };
   }
 }
