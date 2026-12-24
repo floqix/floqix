@@ -7,9 +7,9 @@ import type { Project, Task } from '@/lib/bridge';
 // pick goes to onChange, with nothing to save, as Linear's and Notion's pages keep theirs:
 // a project as you pick it, from projects, and the name and description once you stop
 // typing for a moment, as you leave the field, and as the page closes (see TaskText), so
-// that a key draws only this page. A task with no name yet, as one New task has just made,
-// opens with the cursor in its name. Tasks, over the page, goes back to the Tasks page
-// (onBack). The page is made afresh for each task (see CentrePanel).
+// that a key draws only this page. A task with no name, as New task made them before it
+// asked for one, opens with the cursor in its name. Tasks, over the page, goes back to the
+// Tasks page (onBack). The page is made afresh for each task (see CentrePanel).
 interface TaskPageProps {
   task: Task;
   projects: Project[];

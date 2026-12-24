@@ -29,8 +29,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // resizes their columns (ColumnHeaders); Group by puts the rows under their status or
 // their project (GroupHeadingRow). Selecting rows brings up a bar that changes them all at
 // once or deletes them (SelectionBar, onDeleteTasks), and the last row adds tasks by name,
-// one after another (CreateTaskRow, onCreateTask). New task makes a task and opens its
-// page (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
+// one after another (CreateTaskRow, onCreateTask). New task opens a page to write
+// one on (onNewTask), and the search keeps the rows its words find (see TasksHeader). How
 // the rows are sorted and grouped lasts while the page is open.
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column

@@ -67,14 +67,13 @@ export class SessionStore {
   }
 
   // Saves the tabs, the projects, the hosts and the tasks, as Sessions keeps them, with the
-  // number of the tab selected (selectedId) and the numbers the next new tab, project, host
-  // and task get (nextId, nextProjectId, nextHostId, nextTaskId). Whether a tab's agent is
-  // working, or asking you to allow something, isn't saved: none is when the app opens.
-  saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId }: OpenTabs) {
+  // number of the tab selected (selectedId), the numbers the next new tab, project, host
+  // and task get (nextId, nextProjectId, nextHostId, nextTaskId), and the task you're
+  // writing (taskDraft). Whether a tab's agent is working, or asking you to allow
+  // something, isn't saved: none is when the app opens.
+  saveTabs({ tabs, ...rest }: OpenTabs) {
     const kept = tabs.map(({ working: _working, asking: _asking, ...tab }) => tab);
-    window.sessions
-      .saveTabs({ tabs: kept, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId })
-      .catch(SessionStore.reportFailure);
+    window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);
   }
 
   // Calls listener each time Claude sets the status of the task its session works on, with

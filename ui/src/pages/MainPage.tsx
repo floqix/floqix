@@ -66,9 +66,13 @@ export function MainPage({ saved }: MainPageProps) {
           settingsTab={sessions.settingsTab}
           tasks={sessions.tasks}
           openTask={sessions.openTask}
+          taskDraft={sessions.taskDraft}
           projects={sessions.projects}
-          onNewTask={sessions.addTask}
-          onCreateTask={sessions.addTaskNamed}
+          onNewTask={() => sessions.openPage('new-task')}
+          onChangeTaskDraft={sessions.changeTaskDraft}
+          onDiscardTaskDraft={sessions.discardTaskDraft}
+          onCreateTask={sessions.createTask}
+          onCreateTaskNamed={sessions.createTaskNamed}
           onOpenTask={sessions.selectTask}
           onChangeTasks={sessions.changeTasks}
           onDeleteTasks={sessions.deleteTasks}
