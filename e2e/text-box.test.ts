@@ -135,8 +135,7 @@ async function editingQueued(t: TestContext) {
   await app.send('And update the docs');
   await app.waitUntilStill('And update the docs');
   await app.click({ name: 'Edit queued message', nth: 0 });
-  // The box slides into place as the edit begins, and the microphone with it.
-  await app.waitUntilStill('Editing queued message');
+  await app.find('Editing queued message');
   return app;
 }
 
