@@ -22,7 +22,7 @@ test('while a step waits on the user, the line says what to do', () => {
   const line = HostSetupStatus.line(all, HOST);
 
   // Then
-  assert.equal(line, 'Waiting for you: Sign Claude in on build-box.');
+  assert.equal(line, 'Waiting for you: sign Claude in on build-box.');
 });
 
 test('a step that failed stops the setup, and the line says which', () => {
@@ -33,7 +33,7 @@ test('a step that failed stops the setup, and the line says which', () => {
   const line = HostSetupStatus.line(all, HOST);
 
   // Then
-  assert.equal(line, "Setup stopped: Couldn't install Claude Code.");
+  assert.equal(line, "Setup stopped: couldn't install Claude Code.");
 });
 
 test('once every step is done, the host is ready', () => {

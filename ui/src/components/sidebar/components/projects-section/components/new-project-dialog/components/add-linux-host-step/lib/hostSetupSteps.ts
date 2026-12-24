@@ -128,7 +128,7 @@ export class HostSetupSteps {
         running: { title: "Checking Claude's sign-in", detail: '' },
         needs: {
           title: `Sign Claude in on ${host.address}`,
-          detail: "Run claude there and follow its sign-in. The app carries on by itself once you're signed in.",
+          detail: "Run this there, and follow its sign-in. The app carries on by itself once you're signed in.",
         },
         done: { title: 'Claude is signed in', detail: 'With your Claude account' },
         found: { title: 'Claude is already signed in', detail: 'With your Claude account' },

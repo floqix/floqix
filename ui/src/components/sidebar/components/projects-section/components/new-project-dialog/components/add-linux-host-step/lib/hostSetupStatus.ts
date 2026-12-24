@@ -26,10 +26,16 @@ export class HostSetupStatus {
         : `${host.address} is ready.`;
     }
     const failed = HostSetupStatus.failed(steps);
-    if (failed) return `Setup stopped: ${HostSetupSteps.title(failed, host)}.`;
+    if (failed) return `Setup stopped: ${HostSetupStatus.continued(HostSetupSteps.title(failed, host))}.`;
     const needs = steps.find((step) => step.state === 'needs');
-    if (needs) return `Waiting for you: ${HostSetupSteps.title(needs, host)}.`;
+    if (needs) return `Waiting for you: ${HostSetupStatus.continued(HostSetupSteps.title(needs, host))}.`;
     const running = steps.find((step) => step.state === 'running');
     return running ? `${HostSetupSteps.title(running, host)}…` : '';
+  }
+
+  // A step's line as it reads after a colon, in the middle of a sentence: with its first
+  // letter in lower case.
+  private static continued(title: string) {
+    return title.charAt(0).toLowerCase() + title.slice(1);
   }
 }

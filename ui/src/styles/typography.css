@@ -148,7 +148,13 @@
      with tabular-nums), commit-view/CommitView.tsx (the line under a commit's title in
      its own view, its hash and branch in font-mono, and when Claude made it, with
      tabular-nums) and PullRequestCard.tsx (the lines under a pull request's title, its
-     branches in font-mono). */
+     branches in font-mono), and in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
+     AddLinuxHostStep.tsx (the number on each of its steps, semibold, with
+     tabular-nums), components/HostCommand.tsx (where to run a command), and
+     components/setup-chapters/SetupChapters.tsx
+     and components/SetupStepRow.tsx (how long a chapter or a step took, with
+     tabular-nums). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -307,7 +313,11 @@
      panel's title, and the caption over each kind, font-medium), and, in its
      components/commit-view/, CommitView.tsx ("Commit" and its hash, at the top of a
      commit's own view) and components/CommitBody.tsx (the trailers that end a commit's
-     message, such as Co-Authored-By). */
+     message, such as Co-Authored-By), and in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/:
+     SetupChapters.tsx (what a chapter holds, or found already there, and
+     which of its steps it's on, or Needs you or Failed, font-medium) and
+     components/SetupStepRow.tsx (what a step found, did or is doing, after its line). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -351,7 +361,13 @@
      QuestionCard.tsx ("Pick as many as you like.") and
      components/choice-list/components/ChoiceRow.tsx (what an option means) and
      src/components/skills-page/components/SkillDetails.tsx
-     (a skill's instructions, in font-mono, as a code block in a reply). */
+     (a skill's instructions, in font-mono, as a code block in a reply), and in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
+     AddLinuxHostStep.tsx (the line beside its buttons, and the hint under the line to
+     run), components/ConnectionFields.tsx (the hint or the problem under its fields),
+     components/HostCommand.tsx (a command to run, in font-mono) and
+     components/setup-chapters/components/SetupStepRow.tsx
+     (what a step ran on the host, in font-mono). */
   --text-small-relaxed: 12px;
   --text-small-relaxed--line-height: 1.6;
 
@@ -437,7 +453,13 @@
      src/components/claude-input/components/chat-side-panel/components/artifact-list/:
      ArtifactList.tsx (what will show there, while there's nothing yet), and
      components/commit-row/CommitRow.tsx and components/PullRequestCard.tsx (a
-     commit's title, and a pull request's, font-medium). */
+     commit's title, and a pull request's, font-medium), and in
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
+     AddLinuxHostStep.tsx (each of its steps' titles, semibold),
+     components/ConnectionFields.tsx (a field's label, semibold), and
+     components/setup-chapters/SetupChapters.tsx
+     and components/SetupStepRow.tsx (what a finished chapter achieved, and a step's
+     line). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -513,7 +535,9 @@
      SettingsCardRow.tsx (a row's words), and updates-tab/UpdatesTab.tsx and
      in-development-tab/InDevelopmentTab.tsx (a tab's heading, medium), and the
      sidebar's Settings row,
-     src/components/sidebar/components/SettingsRow.tsx (medium). */
+     src/components/sidebar/components/SettingsRow.tsx (medium), and Add a host's fields,
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/ConnectionFields.tsx
+     (what you type in them). */
   --text-label: 14px;
   --text-label--line-height: 20px;
 
@@ -562,7 +586,9 @@
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (a reply's second- and third-level headings) and
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
-     (your message on a turn's card, in font-medium). */
+     (your message on a turn's card, in font-medium), and
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx
+     (the heading of a chapter of a host's setup). */
   --text-title: 14px;
   --text-title--line-height: 1.42;
   --text-title--font-weight: 600;
