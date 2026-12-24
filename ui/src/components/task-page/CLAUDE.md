@@ -1,6 +1,6 @@
 # TaskPage
 
-A task's page, which opens in the Tasks page's place when you click a task's name there, or make a task with its New task (see `src/components/tasks-page/CLAUDE.md`): the task's name as the page's heading, typed straight into, the project it's for under it, and under a line its description. What you type or pick is kept as you type, with nothing to save. A new task's page opens with the cursor in its name. Tasks, in a bar across its top, goes back to the Tasks page.
+A task's page, which opens in the Tasks page's place when you click a task's name there, pick Edit in its row's menu, or make a task with its New task (see `src/components/tasks-page/CLAUDE.md`): the task's name as the page's heading, typed straight into, the project it's for under it, and under a line its description. What you type or pick is kept as you type, with nothing to save. The page opens with the cursor at the end of the description, so you can type on at once, and a new task's with it in the name. Tasks, in a bar across its top, goes back to the Tasks page.
 
 - From a design review, the user picked this page, kept as you type, over a popup like New project's.
 - The Tasks page takes the new name once you stop typing for a moment or leave the field, rather than at each key: handing each key to the sessions drew every chat again, which made typing lag with many sessions open.
