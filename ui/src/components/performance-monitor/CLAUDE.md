@@ -7,9 +7,9 @@ The Performance page, which the sidebar's Performance row opens in the panel, in
   - Long animation frames: the page's frames over 50 ms, as the browser's Long Animation Frames API reports them, and the code that ran in them.
   - React renders: how often each part of the app rendered, only under `npm run dev`, as React times renders only in its development build.
 - Processes, what the app uses, live: CPU, in graphs of the whole system and of the app over two minutes; the CPU and memory of each of the app's processes and of each claude it started, with what runs under it; and the main process, its event loop delay, its memory, and the messages between it and the page since Clear.
-- Setup, how the app runs, now: what of that costs speed, such as the dev server, DevTools or rendering without the GPU, and the page: its elements, chats, animations and memory.
+- Setup, how the app runs, now: what of that costs speed, such as the dev server, DevTools or rendering without the GPU, and the page: its DOM elements, chats, animations and memory.
 
-A tab's name has a mark after it while a figure it leads with is worth a look, an orange triangle, or likely slows the app, a red circle, as its section colours that figure: Responsiveness for its keys' 95th percentile or its time in long animation frames, Processes for the main process's delay, and Setup for what costs speed or how many elements the page has.
+A tab's name has a mark after it while a figure it leads with is worth a look, an orange triangle, or likely slows the app, a red circle, as its section colours that figure: Responsiveness for its keys' 95th percentile or its time in long animation frames, Processes for the main process's event loop delay, and Setup for what costs speed or how many DOM elements the page has.
 
 What the page measures counts from when it loaded, or from Clear, so you can clear, use the app, and come back to see what was slow then. Opening a session goes back to its chat.
 

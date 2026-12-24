@@ -295,7 +295,7 @@ test("the line under your MCP servers unfolds those that come with Floqix, and f
 
   // When
   await app.click({ selector: 'button', name: /^floqix/ });
-  await app.find("What it's for");
+  await app.find('Description');
 
   // Then
   Screenshots.check({ 'skills-mcp-system': await app.screenshot() });

@@ -39,7 +39,7 @@ import { PerformanceStats } from './lib/performance-stats/performanceStats';
 //   - Main process: how late it runs, and the messages between it and the page.
 // - Setup, how the app runs, now:
 //   - Setup: how the app runs, such as from the dev server or with DevTools open.
-//   - Page: how many elements, chats and animations the page has, and its memory.
+//   - Page: how many DOM elements, chats and animations the page has, and its memory.
 // What the page measured counts from when it loaded, or from when you clear it, so you
 // can clear it, use the app, such as type in a chat, and come back to see what was slow
 // then. The chats' names come from tabs.

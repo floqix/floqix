@@ -51,7 +51,7 @@ function reading({ devServer = false, devTools = false, software = false, p99 = 
   };
 }
 
-// The page, with a thousand elements.
+// The page, with a thousand DOM elements.
 const PAGE: PageNow = { elements: 1_000, animations: 0, heapUsed: undefined, heapTotal: undefined };
 
 test("a key's time is fine under 50 ms, worth a look under 100 ms, and bad from there", () => {

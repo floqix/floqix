@@ -33,7 +33,7 @@ const PARTS = [
     key: 'presentationDelay',
     label: 'Presentation delay',
     tone: 'passive',
-    most: 'Most of it was presentation delay: style, layout and paint, and whatever else ran before the next frame. The more elements the page has, the longer style and layout take.',
+    most: 'Most of it was presentation delay: style, layout and paint, and whatever else ran before the next frame. The more DOM elements the page has, the longer style and layout take.',
   },
 ] as const;
 

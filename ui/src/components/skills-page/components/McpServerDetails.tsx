@@ -101,7 +101,7 @@ export function McpServerDetails({ server, checking, onCheckAgain, onRemove, onP
         </p>
       )}
       {server.description && (
-        <SidePanelSection title="What it's for">
+        <SidePanelSection title="Description">
           <p className="text-body text-foreground">{server.description}</p>
         </SidePanelSection>
       )}

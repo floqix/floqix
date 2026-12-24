@@ -6,7 +6,7 @@ The Skills page, which the sidebar's Skills row opens in the panel, in the chat'
 
 ## Skills
 
-The skills you've found on your local machine, each a folder with a SKILL.md in it, kept in the app's data folder. Each is listed with what it's for, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): where it is (Personal, a project's name, or the folder it's in), where Claude uses it, its SKILL.md and its files, with Show in folder and Remove, which asks first and takes it off the list without touching its folder.
+The skills you've found on your local machine, each a folder with a SKILL.md in it, kept in the app's data folder. Each is listed with what it's for, with a search over them. A click opens its details beside the list, in a side panel whose left edge you drag to resize it (`SidePanel`, see `src/components/common/CLAUDE.md`): where it is (Personal, a project's name, or the folder it's in), where Claude uses it, its SKILL.md and its supporting files, with Show in folder and Remove, which asks first and takes it off the list without touching its folder.
 
 After your skills come the ones that come with Floqix, its system skills (see `plugin/CLAUDE.md` in the app's folder), folded away under a quiet line that says how many there are, "2 system skills", until you click it to unfold them. A search finds them too, and the line counts the ones it matches. Their details say Comes with Floqix, and as they can't be removed, Remove is greyed out, and pointing at it says why. Show in folder still opens a system skill's folder.
 

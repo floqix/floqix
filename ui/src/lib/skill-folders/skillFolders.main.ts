@@ -86,9 +86,9 @@ export class SkillFolders {
   }
 
   // The skill in folder as it is now, given your personal skills' folder (personal): what
-  // its SKILL.md says, and the other files and folders in it, but for hidden ones, whose
-  // names start with a dot. When the folder or its SKILL.md is gone, it's marked missing,
-  // named for its folder.
+  // its SKILL.md says, and its supporting files, the other files and folders in it, but
+  // for hidden ones, whose names start with a dot. When the folder or its SKILL.md is
+  // gone, it's marked missing, named for its folder.
   static async readSkill(folder: string, personal: string): Promise<Skill> {
     const where = SkillFolders.whereIs(folder, personal);
     const fallback = path.basename(folder) || folder;
