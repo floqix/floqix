@@ -8,8 +8,8 @@ import { ReleaseCheck } from './releaseCheck.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
 
 export class RecentReleases {
-  // How long ago the releases before the latest may have come out, and how many of them
-  // the list has however long ago they did, when there are that many.
+  // How long ago the releases before the latest may have been published, and how many of
+  // them the list has however long ago they did, when there are that many.
   private static readonly WITHIN_MS = 14 * 24 * 60 * 60 * 1000;
   private static readonly AT_LEAST = 2;
 
@@ -21,10 +21,10 @@ export class RecentReleases {
 
   // The releases to list, newest first, from releases, the repository's releases as
   // GitHub's REST API lists them, when latest is GitHub's latest release and it's now, in
-  // ms since 1970: latest, then the releases before it that came out within two weeks of
-  // now, or the two before it, whichever are more. A draft, a pre-release, a release newer
-  // than latest, as one is while it's held back, and one older than OLDEST are left out,
-  // and so is everything when releases isn't a list.
+  // ms since 1970: latest, then the releases before it that were published within two
+  // weeks of now, or the two before it, whichever are more. A draft, a pre-release, a
+  // release newer than latest, as one is while it's held back, and one older than OLDEST
+  // are left out, and so is everything when releases isn't a list.
   static pick(releases: unknown, latest: string, now: number): AppRelease[] {
     if (!Array.isArray(releases)) return [];
     const listed = releases
@@ -38,8 +38,8 @@ export class RecentReleases {
     return [...newest, ...before.slice(0, RecentReleases.AT_LEAST), ...recent];
   }
 
-  // Whether release came out within two weeks of now. One whose date GitHub doesn't give
-  // didn't.
+  // Whether release was published within two weeks of now. One whose date GitHub doesn't
+  // give didn't.
   private static cameOutWithin(release: AppRelease, now: number) {
     return now - Date.parse(release.publishedAt) <= RecentReleases.WITHIN_MS;
   }

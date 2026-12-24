@@ -34,7 +34,7 @@ const NAME = 'text-path-name';
 // src\notes.txt, or by its absolute path when it's anywhere else, as the user asked. A
 // path too long for the line wraps at any character, as the Claude Code extension for
 // VS Code wraps one, so each line is full and the file's name always shows. The lines
-// it wraps onto start under "Edited", with the mark beside the first.
+// it wraps onto start under "Edited", with the icon beside the first.
 //
 // Under the line is the change itself, open and never folded away, as the Claude Code
 // extension for VS Code shows it, as the user asked, as a diff (see Diff.tsx beside

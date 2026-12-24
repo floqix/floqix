@@ -4,7 +4,7 @@
 // were, when the app reopens.
 //
 // Each tab's conversation is also kept here, as it is now, for a chat that starts over
-// while the app runs, such as when a change to its code is hot-loaded under npm run dev
+// while the app runs, such as when a change to its code is hot-reloaded under npm run dev
 // (see scripts/dev.ts): it takes up its conversation where it was (see keptChat), rather
 // than as the app opened. So is what else each chat has, its queued messages, which are
 // saved with its conversation too, and what's in its text box (see kept and keep). The

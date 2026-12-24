@@ -22,7 +22,7 @@ export class ClaudeMcpRemove {
   private settled = false;
   // What claude said, on stdout and on stderr, as it said it.
   private said = '';
-  // Gives up on claude once it has had its time.
+  // Ends claude when it times out.
   private readonly timer: NodeJS.Timeout;
 
   private constructor(name: string, scope: McpConfigScope, cwd: string) {
@@ -36,16 +36,16 @@ export class ClaudeMcpRemove {
     this.child.stdin.end();
   }
 
-  // Takes the server named name out of the Claude Code settings that scope says (see
+  // Removes the server named name from the Claude Code settings that scope says (see
   // McpConfigScope), as claude mcp remove does in the folder cwd: by default your home
-  // folder, where the Skills page asks claude which servers it has (see SkillsPage.main.ts),
-  // so a server in a folder's own settings comes out of that folder's. Resolves with what
-  // came of it, in claude's words when it couldn't.
+  // folder, where the Skills page asks claude which servers it has (see
+  // SkillsPage.main.ts), so a server in a folder's own settings is removed from that
+  // folder's. Resolves with what came of it, in claude's words when it couldn't.
   static run(name: string, scope: McpConfigScope, cwd = os.homedir()) {
     return new ClaudeMcpRemove(name, scope, cwd).outcome.promise;
   }
 
-  // claude's arguments for taking the server named name out of scope's settings, the name
+  // claude's arguments for removing the server named name from scope's settings, the name
   // last, after --, so that a name starting with a dash is taken as a name.
   static args(name: string, scope: McpConfigScope) {
     return ['mcp', 'remove', '--scope', scope, '--', name];

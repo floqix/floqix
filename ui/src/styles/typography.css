@@ -137,7 +137,7 @@
      red), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (the line under each place a project's sessions can run, such as
-     "In development" under Add a container or host while it's greyed out),
+     "In development" under Add a container or host while it's disabled),
      ChoiceTile.tsx (each thing a kind of host means), and in its Add a container, in
      add-host-step/components/: NumberedStep.tsx (each step's number, semibold, with
      tabular-nums) and remote-setup-steps/components/AddressFields.tsx (what the app
@@ -173,7 +173,7 @@
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
      (what each permission mode does, under its name), and
      src/components/claude-input/components/chat-side-panel/components/artifact-list/components/commit-row/components/CommitMenuItems.tsx
-     (why a commit's menu can't open it on GitHub yet, under the rows it greys out), and
+     (why a commit's menu can't open it on GitHub yet, under the rows it disables), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/ChoiceTile.tsx
      (what each kind of host is, and each place a container can run, under its name). */
   --text-caption-snug: 11px;

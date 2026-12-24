@@ -10,8 +10,8 @@ import { TimeAgo } from './lib/timeAgo';
 // on it, with "Last message 12m ago" as its tooltip. It moves on by itself as the time
 // passes (TimeAgo). It makes way for the row's trash button (see SidebarTab.css), hiding
 // at once while you point at the row with a mouse or keyboard focus is anywhere in it
-// (the row's data-tab-row), so the tooltip doesn't get to show; and for the grip while
-// the row is dragged to another place (data-reordering, from ReorderList).
+// (the row's data-tab-row), so the tooltip doesn't get to show; and for the grip icon
+// while the row is dragged to another position (data-reordering, from ReorderList).
 const MAKES_WAY =
   '[@media(hover:hover)_and_(pointer:fine)]:in-[[data-tab-row]:hover]:opacity-0 in-[[data-tab-row]:has(:focus-visible)]:opacity-0 in-[[data-reordering]]:opacity-0';
 

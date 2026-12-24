@@ -69,7 +69,7 @@ Under the text box, the + menu's Skills installs any of them in that session. Cl
 
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
-A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings comes out of them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
+A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
 
 ![The Skills page on its Skills tab, beside the MCP servers tab: five skills in a list, and the details of one, write-tests, with its description, where Claude uses it, and its SKILL.md.](docs/images/skills.png)
 

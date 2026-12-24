@@ -155,12 +155,12 @@ function offeredLabel(version: string, install: UpdateInstall | null) {
 }
 
 // The line under the version found: the version you have (running), and the day the one
-// found came out (publishedAt), when GitHub said.
+// found was released (publishedAt), when GitHub said.
 function youHave(running: string, publishedAt: string) {
   const published = new Date(publishedAt);
   if (Number.isNaN(published.getTime())) return `You have ${running}.`;
   const day = published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-  return `You have ${running}. This version came out on ${day}.`;
+  return `You have ${running}. This version was released on ${day}.`;
 }
 
 // When the app last looked (at, in ms since 1970): "at 2:05 PM" today, or "on 18 December

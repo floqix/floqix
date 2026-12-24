@@ -16,7 +16,7 @@ type Writing = { text: string; files: AttachedFile[] };
 // picked in any chat (see NextMessagePicks), as does the box of a chat kept before it
 // could pick them. They're kept for the chat of its tab as they change (see
 // SessionStore.kept), so a box that starts over with its chat, as when a change to its
-// code is hot-loaded under npm run dev, has them still.
+// code is hot-reloaded under npm run dev, has them still.
 //
 // To edit a queued message, the box takes the message's text and files, and keeps what
 // you were writing aside until the edit ends, when it puts it back. Meanwhile, what's

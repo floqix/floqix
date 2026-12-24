@@ -13,14 +13,14 @@ type OpenDialog = 'notes' | 'go-back' | null;
 // The Updates tab's list of recent versions (releases), newest first, to go back to an
 // earlier one when a newer one has a problem: as the user asked, GitHub's latest release
 // and the releases before it from the last two weeks, or the two before it, whichever
-// are more (see RecentReleases). Each row has its version, the day it came out and What's
-// new, which opens what it changed (ReleaseNotesDialog). The one the app runs (running)
-// says so, and the one the update banner stays closed for says Skipped. Each one older
-// than the one running has Go back, which asks first (GoBackDialog), then installs it in
-// place of the one running where this copy can, or opens its release on GitHub to
-// download the installer there, and has the banner stay closed for the version you left
-// until a newer one is out (DismissedUpdate). Each one newer has Update, as the card's
-// Update does (UpdateButton). The row of the version on its way to being installed
+// are more (see RecentReleases). Each row has its version, the day it was released and
+// What's new, which opens what it changed (ReleaseNotesDialog). The one the app runs
+// (running) says so, and the one the update banner stays closed for says Skipped. Each
+// one older than the one running has Go back, which asks first (GoBackDialog), then
+// installs it in place of the one running where this copy can, or opens its release on
+// GitHub to download the installer there, and has the banner stay closed for the version
+// you left until a newer one is out (DismissedUpdate). Each one newer has Update, as the
+// card's Update does (UpdateButton). The row of the version on its way to being installed
 // (installing), if any, says how far that has come in Go back's place, as the card's
 // Update does. Under the list, a link to every release on GitHub.
 //

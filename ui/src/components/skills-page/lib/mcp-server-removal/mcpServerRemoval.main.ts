@@ -3,7 +3,7 @@
 // picked from a design review, and putting one back. As the user agreed, removing it
 // holds for every Claude Code session on the local machine, in Floqix and in a terminal.
 //
-// A server in Claude Code's settings comes out of them, as claude mcp remove takes it out
+// A server in Claude Code's settings is removed from them, as claude mcp remove does
 // (see ClaudeMcpRemove). Any other, such as a connector on your claude.ai account, which
 // Floqix can't take out of where it comes from, is blocked by its name in your own Claude
 // Code settings instead (see DeniedMcpServers), and stays where it comes from, so putting

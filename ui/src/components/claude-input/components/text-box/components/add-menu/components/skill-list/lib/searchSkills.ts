@@ -68,7 +68,7 @@ export class SearchSkills {
     const typed = query.replace(/\s+/g, '-');
     if (name === typed) return 0;
     if (name.startsWith(typed)) return 1;
-    if (['-', '_', ':', '.'].some((mark) => name.includes(mark + typed))) return 2;
+    if (['-', '_', ':', '.'].some((separator) => name.includes(separator + typed))) return 2;
     if (name.includes(typed)) return 3;
     const description = skill.description.toLowerCase();
     if (query.split(/\s+/).every((word) => description.includes(word))) return 4;

@@ -30,10 +30,10 @@ export class HostConnection {
   private readonly statusListeners = new Set<(status: HostStatus) => void>();
   // The connection, while the app has one.
   private server: HostServerConnection | undefined;
-  // Whether a try to reach the host is under way, and whether you asked for it.
+  // Whether an attempt to reach the host is under way, and whether you asked for it.
   private trying = false;
   private asked = false;
-  // The next try, while one waits its time.
+  // The next attempt, while one waits its time.
   private retry: ReturnType<typeof setTimeout> | undefined;
   // Set once the app no longer has the host (see close).
   private closed = false;
@@ -50,7 +50,7 @@ export class HostConnection {
 
   // Whether the app can reach the host: connected while it can; connecting while it tries
   // because you asked; and offline otherwise, while it tries by itself too, so a host that
-  // doesn't answer doesn't keep showing a try.
+  // doesn't answer doesn't keep showing an attempt.
   status(): HostStatus {
     if (this.server) return 'connected';
     return this.trying && this.asked ? 'connecting' : 'offline';
@@ -61,9 +61,9 @@ export class HostConnection {
     this.statusListeners.add(listener);
   }
 
-  // Tries to reach the host now, unless the app has a connection to it, or a try is under
-  // way already. One you ask for (asked), as with Retry, shows as connecting until it
-  // ends, and so does one under way when you ask.
+  // Tries to reach the host now, unless the app has a connection to it, or an attempt is
+  // under way already. One you ask for (asked), as with Retry, shows as connecting until
+  // it ends, and so does one under way when you ask.
   connect(asked = false) {
     if (this.closed || this.server) return;
     if (asked) this.asked = true;
@@ -106,7 +106,7 @@ export class HostConnection {
   }
 
   // Tries to reach the host, and takes up the connection made, or else tries again later.
-  // A try you asked for that fails says why in the app's log.
+  // An attempt you asked for that fails says why in the app's log.
   private async tryToConnect() {
     this.trying = true;
     clearTimeout(this.retry);
@@ -143,7 +143,7 @@ export class HostConnection {
     this.retryLater();
   }
 
-  // Has the app try to reach the host again, after the wait the tries so far call for.
+  // Has the app try to reach the host again, after the wait the attempts so far call for.
   private retryLater() {
     if (this.closed) return;
     clearTimeout(this.retry);

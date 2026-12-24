@@ -31,7 +31,7 @@ export class HostServerConnection {
   // together.
   static readonly PROTOCOL_VERSION = 1;
 
-  // How long open waits for the server to answer hello, in ms, before it gives up: the
+  // How long open waits for the server to answer hello, in ms, before it times out: the
   // command has started by then, so this is the container answering.
   private static readonly HELLO_MS = 20_000;
 
@@ -88,7 +88,7 @@ export class HostServerConnection {
   }
 
   // Sends the host server a request (see Requests in host/src/interfaces/Requests.ts), and
-  // resolves with its answer, or rejects with why the server turned it down, or why the
+  // resolves with its answer, or rejects with why the server rejected it, or why the
   // connection ended before it answered.
   request<M extends Method>(method: M, params: Requests[M]['params']): Promise<Requests[M]['result']> {
     if (this.endedBecause !== undefined) return Promise.reject(new Error(this.endedBecause));

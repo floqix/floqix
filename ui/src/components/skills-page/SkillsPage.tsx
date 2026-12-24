@@ -51,8 +51,8 @@ const TABS = {
 // opens, each connected, failed or waiting for you to sign in (McpServerList, see
 // McpServerLists), with those removed, which Claude Code's settings now block, and those
 // that come with the app, its system MCP servers, each folded away as the system skills
-// are. While one of yours needs a look, its tab has a mark. A click on one opens its
-// details beside the list (McpServerDetails), whose Remove asks first, saying what
+// are. While one of yours needs a look, its tab has an indicator. A click on one opens
+// its details beside the list (McpServerDetails), whose Remove asks first, saying what
 // removing it does (RemoveMcpServerDialog), and then removes it from Claude Code, for
 // every session; a removed one's Put back has Claude Code load it again. Those that come
 // with the app can't be removed.

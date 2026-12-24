@@ -59,7 +59,7 @@
   /* The chat's grey, 64% of near-black: muted text and icons in the chat, the
      conversation and the text box. "Worked for 12s", a step's line, a reply's
      time, a file tile's details, the queued messages' count, and the buttons made
-     for the chat, such as copy, edit, delete, reorder and add, with the grip of a
+     for the chat, such as copy, edit, delete, reorder and add, with the grip icon of a
      dragged tab. */
   --color-chat-muted: color-mix(in oklch, var(--color-foreground) 64%, transparent);
 
@@ -350,7 +350,7 @@
      background, and of the commands pill while one runs, takes it too, so the colour says
      the state and the shape the kind.
      In this repo: src/components/claude-input/components/AgentDot.tsx,
-     src/components/claude-input/components/CommandMark.tsx,
+     src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx
      and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-agents-working: #89d185;
@@ -369,7 +369,7 @@
      amber itself holds 2.9:1. Also the hand on a step of setting a container or a host
      up that waits on you, with its words, and its chapter's Needs you, and the icons of
      a task that needs your input or your review.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/status-indicator/StatusIndicator.tsx,
      src/components/tasks-page/components/StatusIcon.tsx,
      and in src/components/sidebar/components/projects-section/components/new-project-dialog/:
      components/StepStatusIcon.tsx, lib/setupStepStyles.ts and
@@ -380,9 +380,9 @@
      was stopped, and of the agents pill under the text box while no subagent works; and
      the square of a command in the background that finished or was stopped, and of the
      commands pill while none runs.
-     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/StatusMark.tsx,
+     In this repo: src/components/sidebar/components/session-list/components/sidebar-tab/components/status-indicator/StatusIndicator.tsx,
      src/components/claude-input/components/AgentDot.tsx,
-     src/components/claude-input/components/CommandMark.tsx,
+     src/components/claude-input/components/CommandIndicator.tsx,
      src/components/claude-input/components/text-box/components/AgentsPill.tsx
      and src/components/claude-input/components/text-box/components/CommandsPill.tsx. */
   --color-status-quiet: color-mix(in oklch, var(--color-muted-foreground) 60%, transparent);
@@ -477,7 +477,7 @@
   /* A 1px line of 6% near-black under a small raised button: jump-to-latest, the open
      tab of a page, such as the Performance page's, and the system picked for the command
      Add a container has you run. And under the banner that says a newer version of the
-     app is out (UpdateBanner.tsx), and a switch's knob (Switch.tsx). */
+     app is out (UpdateBanner.tsx), and a switch's thumb (Switch.tsx). */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }
 

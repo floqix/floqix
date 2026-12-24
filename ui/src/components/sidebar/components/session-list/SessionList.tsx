@@ -12,8 +12,8 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 //
 // A session can be selected, renamed or deleted from its row, which it reports through
 // onSelectTab(id), onRenameTab(id, title) and onDeleteTab(id); selecting it marks it read
-// (see Sessions). Once read, its status mark can mark it unread again, reported through
-// onTabReadChange(id, false). Dragging one moves it to another place in this list
+// (see Sessions). Once read, its status indicator can mark it unread again, reported
+// through onTabReadChange(id, false). Dragging one moves it to another place in this list
 // (ReorderList), within the list's box, which is only as tall as its rows, and hands the
 // list's IDs in their new order to onReorderTabs(ids).
 //
@@ -21,9 +21,9 @@ import { SelectedRowInView } from './lib/selectedRowInView';
 // whether it waits on you to allow or deny something (asking), whether its latest answer
 // was an error (failed), when you last sent it a message (lastMessageAt), and whether
 // it's unread, an answer having come that you haven't opened (unseen). A session shows
-// its error whether it's read or not, until Claude works in it again (see StatusMark). A
-// fork's tab has the folder of its own worktree, which deleting it removes, as its row
-// says before it goes.
+// its error whether it's read or not, until Claude works in it again (see
+// StatusIndicator). A fork's tab has the folder of its own worktree, which deleting it
+// removes, as its row says before it goes.
 interface SessionListProps {
   tabs: Tab[];
   selectedId: number | null;

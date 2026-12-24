@@ -11,7 +11,7 @@ import { CopyAction } from './components/CopyAction';
 // Copy hash, which copies the commit's hash (sha), as Claude gave it, and Copy message,
 // which copies its whole message, once git has given it (message).
 //
-// Until the commit is pushed, the first two are greyed out, as in the menu of its line,
+// Until the commit is pushed, the first two are disabled, as in the menu of its line,
 // and the row ends with why (see CommitPageNote), unless the view says it already in place
 // of the message: in a chat on a host (host, its name), and of a commit git can't find.
 // Where the page is, finder knows (see CommitPageFinder). Until git has answered for this

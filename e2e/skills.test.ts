@@ -97,7 +97,7 @@ test('the line under your skills unfolds the system skills, which come with Floq
   Screenshots.check({ 'skills-system': await app.screenshot() });
 });
 
-test("a system skill's Remove is greyed out, and pointing at it says why", { timeout: TIMEOUT }, async (t) => {
+test("a system skill's Remove is disabled, and pointing at it says why", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await app.click({ selector: 'button', name: /system skills?$/ });
@@ -151,7 +151,7 @@ test('Add puts the skills checked on the Skills page, by name', { timeout: TIMEO
   Screenshots.check({ 'skills-added': await app.screenshot() });
 });
 
-test("a skill already on the page is greyed out the next time Add skills finds it", { timeout: TIMEOUT }, async (t) => {
+test("a skill already on the page is disabled the next time Add skills finds it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
   await addLibrary(app);

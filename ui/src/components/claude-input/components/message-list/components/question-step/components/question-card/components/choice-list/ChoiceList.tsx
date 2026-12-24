@@ -11,7 +11,7 @@ import { OptionPreview } from './lib/optionPreview';
 // key that picks it, which the card listens for. When the options come with previews,
 // the list takes the left half, and the right shows the preview of the option pointed
 // at, or else the one picked, or else the first, as plain text in the grey well in mono
-// that a permission request's command shows in (see OptionPreview). The rows' content,
+// that a permission prompt's command shows in (see OptionPreview). The rows' content,
 // and the well, sit 12px in from the list's edges, so a list 12px wider than what's
 // above it lines up with it.
 interface ChoiceListProps {

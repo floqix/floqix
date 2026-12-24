@@ -177,7 +177,7 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-test("New project's Add a container or host is greyed out, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
+test("New project's Add a container or host is disabled, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
   // New project asks where a project runs while there's a container to pick.
   const app = await offlineHost(t);

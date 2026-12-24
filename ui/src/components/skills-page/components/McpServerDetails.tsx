@@ -23,7 +23,7 @@ const WIDTH_KEY = 'skill-details-width';
 // Checking… until it has (checking), then Remove (onRemove), which asks first, as a
 // skill's does, as the user picked from a design review; for a removed one, Put back
 // (onPutBack), which says Putting back… while it's under way, and, when it couldn't be
-// done, why, in red, over the rest; and for one that comes with Floqix, Remove greyed out,
+// done, why, in red, over the rest; and for one that comes with Floqix, Remove disabled,
 // saying why.
 //
 // Its look is SidePanel's, with the page's grey buttons for Check again and Put back and

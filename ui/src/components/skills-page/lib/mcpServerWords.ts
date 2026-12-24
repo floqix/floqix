@@ -63,8 +63,8 @@ export class McpServerWords {
   // What follows from removing server, said under the question, by where it comes from.
   static removalOutcome(server: McpServer) {
     const everywhere = 'in Floqix and in a terminal';
-    if (server.configScope === 'project') return `It comes out of the .mcp.json in your home folder, so Claude won't have it in sessions there, ${everywhere}. To have it again, add it with claude mcp add.`;
-    if (server.configScope) return `It comes out of your Claude Code settings, so Claude won't have it in any session, ${everywhere}. To have it again, add it with claude mcp add.`;
+    if (server.configScope === 'project') return `This removes it from the .mcp.json in your home folder, so Claude won't have it in sessions there, ${everywhere}. To have it again, add it with claude mcp add.`;
+    if (server.configScope) return `This removes it from your Claude Code settings, so Claude won't have it in any session, ${everywhere}. To have it again, add it with claude mcp add.`;
     const blocked = `Your Claude Code settings will block it, so Claude won't have it in any session, ${everywhere}.`;
     if (server.scope === 'claude.ai') return `${blocked} It stays a connector on your claude.ai account, which you can remove on claude.ai.`;
     if (server.scope === 'plugin') return `${blocked} It still comes with its plugin.`;

@@ -7,12 +7,12 @@ import type { ReorderHandle } from '@/lib/interfaces/ReorderHandle';
 import { DeleteButton } from './components/DeleteButton';
 import { MarkUnreadButton } from './components/MarkUnreadButton';
 import { MessageAge } from './components/message-age/MessageAge';
-import { StatusMark } from './components/status-mark/StatusMark';
+import { StatusIndicator } from './components/status-indicator/StatusIndicator';
 import { TabMenu } from './components/TabMenu';
 
-// One tab in the sidebar: what Claude is doing in it (StatusMark: working, waiting on you
-// to allow or deny something (asking), whether its latest answer was an error, failed, or
-// is unread), the tab's title, and how long since you last sent it a message
+// One tab in the sidebar: what Claude is doing in it (StatusIndicator: working, waiting
+// on you to allow or deny something (asking), whether its latest answer was an error,
+// failed, or is unread), the tab's title, and how long since you last sent it a message
 // (lastMessageAt, a Date.now() time, or undefined before the first; see MessageAge). A
 // click selects the tab through onSelect, which also marks it read; the page keeps which
 // tab is selected, and what Claude is doing in each.
@@ -23,12 +23,12 @@ import { TabMenu } from './components/TabMenu';
 // session you rename or delete is the one you're in, as the user asked. Deleting asks
 // first (ConfirmDialog) and then calls onDelete. For a fork's tab (isFork), the dialog
 // says its worktree goes too.
-// Once the tab is read, unless Claude is at work in it, its status mark is also a button
-// (MarkUnreadButton, laid over it) that marks it unread again through onMarkUnread;
-// pointing at it turns the dot into the mark the tab would get, the green check, while
-// the red alert of a tab whose latest answer was an error stays as it is, as it shows
-// whether the tab is read or not (see StatusMark). An unread tab's mark is only a mark,
-// so a click on it, as anywhere else on the row, selects the tab.
+// Once the tab is read, unless Claude is at work in it, its status indicator is also a
+// button (MarkUnreadButton, laid over it) that marks it unread again through
+// onMarkUnread; pointing at it turns the dot into the indicator the tab would get, the
+// green check, while the red alert of a tab whose latest answer was an error stays as it
+// is, as it shows whether the tab is read or not (see StatusIndicator). An unread tab's
+// indicator is no button, so a click on it, as anywhere else on the row, selects the tab.
 // Renaming turns the title into a field to type the new name into (RenameField), once
 // the menu has faded out (TabMenu), and calls onRename(name) once you've given it one.
 // The row then lights up in the blue that selected the name and fades back over a
@@ -38,7 +38,7 @@ import { TabMenu } from './components/TabMenu';
 // The row's button is also where a drag to reorder the tabs starts (dragHandle, the
 // props SessionList's ReorderList hands it). While there are others to move it past
 // (reorderable), the pointer over it is an open hand, closing while pressed; and while
-// it's being dragged (reordering), its grip (ReorderGrip) shows at the row's end in
+// it's being dragged (reordering), its grip icon (ReorderGrip) shows at the row's end in
 // place of the time and the trash, and the row keeps the look of one you point at, the
 // 4% tint and the dark title, as the pointer stays on it while it moves (ReorderList's
 // layer takes the pointer meanwhile).
@@ -159,7 +159,7 @@ export function SidebarTab({
   if (renaming) {
     return (
       <div className={`relative flex h-8 w-full shrink-0 items-center gap-1.5 rounded-lg pr-1 pl-1.5 ${tint}`}>
-        <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
+        <StatusIndicator working={working} asking={asking} failed={failed} unread={unread} />
         <RenameField
           currentName={title}
           roomAtEnd={Boolean(lastMessageAt)}
@@ -199,7 +199,7 @@ export function SidebarTab({
           >
             {/* Hidden while the button over it is pointed at or has keyboard focus. */}
             <span className="flex group-has-[[data-read-mark]:hover]/tab:opacity-0 group-has-[[data-read-mark]_:focus-visible]/tab:opacity-0">
-              <StatusMark working={working} asking={asking} failed={failed} unread={unread} />
+              <StatusIndicator working={working} asking={asking} failed={failed} unread={unread} />
             </span>
             <span className={`min-w-0 flex-1 truncate ${needsYou ? 'font-semibold text-foreground' : ''}`}>{title}</span>
             {lastMessageAt && <MessageAge at={lastMessageAt} />}
@@ -207,7 +207,7 @@ export function SidebarTab({
           {!working && !needsYou && (
             <span data-read-mark="" className="absolute top-1 left-1 flex">
               <MarkUnreadButton onMarkUnread={onMarkUnread}>
-                <StatusMark working={false} failed={failed} unread />
+                <StatusIndicator working={false} failed={failed} unread />
               </MarkUnreadButton>
             </span>
           )}

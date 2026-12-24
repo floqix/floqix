@@ -15,7 +15,7 @@
 import type { Step, ToolStep } from '../../../../lib/bridge.ts';
 import type { StepLabel } from './lib/interfaces/StepLabel.ts';
 
-// The mark beside each kind of step (see StepRow).
+// The icon beside each kind of step (see StepRow).
 export type StepIcon = 'run' | 'write' | 'file-new' | 'read' | 'search' | 'find' | 'list' | 'web' | 'tool' | 'todos';
 
 export class StepLabels {

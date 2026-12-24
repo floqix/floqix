@@ -120,7 +120,7 @@ test("says that what's there hasn't authorized the app's key, and pairs once the
   ]);
 });
 
-test('waits longer between tries where it was refused, as an SSH server stops accepting connections from an address that fails often', async (t) => {
+test('waits longer between attempts where it was refused, as an SSH server stops accepting connections from an address that fails often', async (t) => {
   // Given
   const host = new ScriptedHost();
   host.pairings = [{ kind: 'refused' }];

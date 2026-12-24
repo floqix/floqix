@@ -7,7 +7,7 @@ The box you type a message into, with the row of tools under it. It starts one l
 - The send button's Stop and Stopping states are part of stopping Claude while it works, noted in `src/components/claude-input/CLAUDE.md`.
 - While Claude waits on you to allow or deny something, the box gives its place to the card noted in `components/permission-prompt/CLAUDE.md`, and keeps what you were writing.
 - While Claude waits on your answer to the questions it asks you, which the conversation asks (see `QuestionStep`), the box stays, and what you send from it answers them in your own words.
-- While the chat can't send, as while its session's host is offline, its hint says when you can, and it keeps what you write but sends nothing.
+- While the chat can't send, as while its session's host is offline, its placeholder says when you can, and it keeps what you write but sends nothing.
 - The + menu's Skills, which installs skills in the session, and the pill that counts them are noted in `components/add-menu/CLAUDE.md`.
 - The model and effort pickers after the context meter are noted in `components/model-picker/CLAUDE.md`.
 - In a narrow box, as beside an open preview, the model, effort and permission mode pickers lose their arrows, so their names still fit beside the microphone. While something takes some of their room, such as the agents pill, they lose them in a somewhat wider box too.

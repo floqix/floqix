@@ -51,7 +51,7 @@ export class McpStatusCheck {
   private startedAt = 0;
   // The servers claude named in its last answer, once it has given one.
   private last: unknown[] | undefined;
-  // Asks claude again (see took), and gives up on it once it has had its time.
+  // Asks claude again (see took), and ends it when it times out.
   private again: NodeJS.Timeout | undefined;
   private readonly timer: NodeJS.Timeout;
 
@@ -67,7 +67,7 @@ export class McpStatusCheck {
 
   // Starts claude in the folder cwd, with args after the app's own, asks it which MCP
   // servers it has until it has finished connecting to them, and resolves with what came
-  // of it (see McpStatusAnswer), giving up after ms milliseconds.
+  // of it (see McpStatusAnswer), timing out after ms milliseconds.
   static run({ args, cwd, ms }: { args: string[]; cwd: string; ms: number }) {
     return new McpStatusCheck(args, cwd, ms).outcome.promise;
   }

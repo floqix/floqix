@@ -4,11 +4,11 @@ import type { AppRelease } from '@/lib/bridge';
 
 // What's in the version of the app the update banner offers (release), which its What's
 // new opens (open): titled with its version, with the version you have (running) and the
-// day it came out under the title, then what its release's notes say changed, and Later,
-// which closes it, and Update (UpdateButton), which installs the version in place of the
-// one running where this copy can, and opens its release on GitHub otherwise, and closes
-// it either way. While the version downloads, or once it's ready, Update says so, as the
-// banner's does. Notes that list no changes leave the list out.
+// day it was released under the title, then what its release's notes say changed, and
+// Later, which closes it, and Update (UpdateButton), which installs the version in place
+// of the one running where this copy can, and opens its release on GitHub otherwise, and
+// closes it either way. While the version downloads, or once it's ready, Update says so,
+// as the banner's does. Notes that list no changes leave the list out.
 //
 // Its look is the app's dialog (Dialog) at its wider size: "What's new" in 12px medium
 // grey over the changes as a list in the reply's 14px text, and the buttons at its foot
@@ -35,7 +35,7 @@ export function WhatsNewDialog({ open, onOpenChange, release, running }: WhatsNe
       open={open}
       onOpenChange={onOpenChange}
       title={`Floqix ${release.version} is available`}
-      description={date ? `You have ${running}. This version came out on ${date}.` : `You have ${running}.`}
+      description={date ? `You have ${running}. This version was released on ${date}.` : `You have ${running}.`}
       wide
     >
       {release.changes.length > 0 && (

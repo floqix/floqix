@@ -160,7 +160,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // page to show which renders as you type (see recordRender).
 //
 // A chat can start over while the app runs, as when the page reloads or a change to its
-// code is hot-loaded under npm run dev (see scripts/dev.ts): it then takes up its
+// code is hot-reloaded under npm run dev (see scripts/dev.ts): it then takes up its
 // conversation as it was last saved (see SessionStore.keptChat), and its queue and
 // what's in its text box as they were (see SessionStore.kept), and picks up what
 // Claude is doing from the main process (see the run events below), so nothing is
@@ -406,15 +406,15 @@ export function ClaudeInput({
 
   // Said before the window paints, so the sidebar learns that an answer was an error in
   // the same frame as it learns that the run ended, and never shows the tab for a frame
-  // with the green check of an answer that went well (see StatusMark).
+  // with the green check of an answer that went well (see StatusIndicator).
   useLayoutEffect(() => {
     onFailedChange?.(failed);
   }, [failed]);
 
   // Whether Claude waits on you, said once the chat has taken up its runs (caughtUp), as
   // only then does it know, so a chat that starts over leaves the tab as it was until
-  // then; and before the window paints, so the sidebar's mark changes in the same frame
-  // as the card that asks you comes or goes.
+  // then; and before the window paints, so the sidebar's indicator changes in the same
+  // frame as the card that asks you comes or goes.
   useLayoutEffect(() => {
     if (caughtUp) onAskingChange?.(asking);
   }, [asking, caughtUp]);

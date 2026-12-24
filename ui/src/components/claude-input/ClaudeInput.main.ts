@@ -61,7 +61,7 @@ function isForkPoint(value: unknown): value is ForkPoint {
 // in TabClaude).
 //
 // A run is kept here as well as told to the page, so that a chat that starts over
-// while it works, as when the page reloads or a change to the chat's code is hot-loaded
+// while it works, as when the page reloads or a change to the chat's code is hot-reloaded
 // under npm run dev, takes it up where it is (see 'claude:replay-runs' below), and no
 // answer is lost on the way. So a chat going away doesn't stop its run: only its tab
 // being deleted does.

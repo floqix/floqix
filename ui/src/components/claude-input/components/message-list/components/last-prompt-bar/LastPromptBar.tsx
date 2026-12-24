@@ -17,7 +17,7 @@ const TEXT_LIMIT = 600;
 // arrow that goes to it too, and one to the next message, or after the last, to the end of
 // the conversation. navigation says which messages those are and takes you to them.
 //
-// An arrow is greyed out while it has nowhere to go, and while neither has, as when all of
+// An arrow is disabled while it has nowhere to go, and while neither has, as when all of
 // a short conversation is in view, the bar is empty. Pressing anything in it leaves the
 // cursor in the text box, so you can look back as you write, and the wheel over it scrolls
 // the conversation, as a click leaves the pointer on it.

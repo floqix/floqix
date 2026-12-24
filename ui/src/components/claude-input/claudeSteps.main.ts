@@ -125,11 +125,11 @@ export class ClaudeSteps {
   static callPatchLines(call: Record<string, unknown> = {}) {
     const edit = (each: unknown) => {
       const fields = each && typeof each === 'object' ? (each as Record<string, unknown>) : {};
-      return [...ClaudeSteps.markedLines(fields.old_string, '-'), ...ClaudeSteps.markedLines(fields.new_string, '+')];
+      return [...ClaudeSteps.diffLines(fields.old_string, '-'), ...ClaudeSteps.diffLines(fields.new_string, '+')];
     };
     if (Array.isArray(call.edits)) return call.edits.flatMap(edit);
-    if (typeof call.content === 'string') return ClaudeSteps.markedLines(call.content, '+');
-    if (typeof call.new_source === 'string') return ClaudeSteps.markedLines(call.new_source, '+');
+    if (typeof call.content === 'string') return ClaudeSteps.diffLines(call.content, '+');
+    if (typeof call.new_source === 'string') return ClaudeSteps.diffLines(call.new_source, '+');
     return edit(call);
   }
 
@@ -529,10 +529,11 @@ export class ClaudeSteps {
     };
   }
 
-  // text's lines, each after mark ('+' or '-'), as a diff draws them. None for no text.
-  private static markedLines(text: unknown, mark: string) {
+  // text's lines, each after indicator ('+' or '-'), as a diff has them. None for no
+  // text.
+  private static diffLines(text: unknown, indicator: string) {
     if (typeof text !== 'string' || text === '') return [];
-    return text.replace(/\r?\n$/, '').split(/\r?\n/).map((line) => `${mark}${line}`);
+    return text.replace(/\r?\n$/, '').split(/\r?\n/).map((line) => `${indicator}${line}`);
   }
 
   // The diff a write made, as unified-diff hunks (@@ -1,3 +1,3 @@ and their lines), from
@@ -549,7 +550,7 @@ export class ClaudeSteps {
         ...(hunk.lines ?? []),
       ]);
     } else if (typeof result?.content === 'string') {
-      lines = ClaudeSteps.markedLines(result.content, '+');
+      lines = ClaudeSteps.diffLines(result.content, '+');
     } else {
       lines = ClaudeSteps.callPatchLines(call);
     }

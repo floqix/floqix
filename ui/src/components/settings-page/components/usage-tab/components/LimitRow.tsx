@@ -74,7 +74,7 @@ export function LimitRow({ limit, now, divided }: LimitRowProps) {
   );
 }
 
-// What Claude Code says of a limit (state), with its mark, before when it resets:
+// What Claude Code says of a limit (state), after its icon, before when it resets:
 // "Nearing the limit ·" after an amber pie, "Usage credits are paying ·" after the same,
 // or "Limit reached ·" after a red clock, each 13px and medium in the darker shade of its
 // colour. Nothing while there's room.

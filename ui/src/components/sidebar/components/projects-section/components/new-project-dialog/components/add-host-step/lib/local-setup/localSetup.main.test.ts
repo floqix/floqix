@@ -213,7 +213,7 @@ test('tries again while the container that started is still coming up', async (t
   assert.deepEqual(told.steps(), ['docker', 'start', 'connected']);
 });
 
-test('gives up on a container that is running but answers nothing for 30 seconds', async (t) => {
+test('times out on a container that is running but answers nothing for 30 seconds', async (t) => {
   // Given
   const clock = new SetupTestClock(t);
   const docker = new ScriptedDocker();

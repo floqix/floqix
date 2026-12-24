@@ -14,7 +14,7 @@ import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
 
 export class MockDocker {
   // The layers of the container's image that take any time to download, with their sizes in
-  // bytes, as GitHub publishes it for an Intel or AMD processor.
+  // bytes, as GitHub publishes it for linux/amd64.
   private static readonly LAYERS = [
     { id: 'system', size: 29_900_000 },
     { id: 'tools', size: 213_200_000 },

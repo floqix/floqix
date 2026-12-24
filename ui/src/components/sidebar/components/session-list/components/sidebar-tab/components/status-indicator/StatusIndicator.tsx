@@ -1,15 +1,15 @@
 import { CheckCircle, DangerCircle, QuestionCircle, Spinner } from '@mynaui/icons-react';
 import { LoopAnimation } from '@/lib/loopAnimation';
-import { MarkPopIn, type Mark } from './lib/markPopIn';
+import { IndicatorPopIn, type Indicator } from './lib/indicatorPopIn';
 
-// How the marks draw Myna's icons: 12px, cropped to the 18-unit frame Myna draws in,
+// How the indicators draw Myna's icons: 12px, cropped to the 18-unit frame Myna draws in,
 // with the stroke thinned to match.
 const ICON = { size: 12, viewBox: '1.2 1.2 21.6 21.6', stroke: 1.35 };
-// The pop a mark comes in with.
+// The pop an indicator comes in with.
 const POP = 'animate-in fade-in-0 zoom-in-60 duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:animate-none';
 
-// Which mark a tab shows, from what Claude is doing in it (see Mark).
-function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
+// Which indicator a tab shows, from what Claude is doing in it (see Indicator).
+function indicatorOf({ working, asking, failed, unread }: StatusIndicatorProps): Indicator {
   if (asking) return 'asking';
   if (working) return 'working';
   if (failed) return 'alert';
@@ -23,12 +23,12 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // takes the spinner's place, in a darker amber than the light theme's (needs-input); a
 // question isn't an error, so it never takes the red. Once it's done, while its latest
 // answer is an error (failed), Myna's alert circle in the light theme's red
-// (destructive), whether you've opened the tab or not: as the user asked, the alert isn't
-// a mark of something unread but of a session that stopped on an error, so it stays until
-// Claude works again. Otherwise, while an answer you haven't opened waits in the tab
-// (unread), Myna's check in a circle in the light theme's success green (success); and
-// when there's nothing new in the tab, its answer read or none yet, a 6px dot in the
-// sidebar's grey at 60% (status-quiet).
+// (destructive), whether you've opened the tab or not: as the user asked, the alert
+// doesn't say that something is unread but that the session stopped on an error, so it
+// stays until Claude works again. Otherwise, while an answer you haven't opened waits in
+// the tab (unread), Myna's check in a circle in the light theme's success green
+// (success); and when there's nothing new in the tab, its answer read or none yet, a 6px
+// dot in the sidebar's grey at 60% (status-quiet).
 //
 // The check and the dot are the user's pick in a design review, so that a finished tab
 // isn't taken for a working one: at this size the spinner's eight spokes read as a ring,
@@ -36,29 +36,29 @@ function markOf({ working, asking, failed, unread }: StatusMarkProps): Mark {
 // green, as GitLab and Warp mark what's done with a green check; and the dot is solid, as
 // VS Code marks a session you've read. The question mark in a circle, in the darker
 // amber, is the user's pick in another design review: a ring like the check's and the
-// alert's, as a bare question mark in the lighter amber was the faintest mark in the
+// alert's, as a bare question mark in the lighter amber was the faintest indicator in the
 // sidebar at this size.
 //
 // A question mark that comes as Claude asks, or a check or an alert that comes as a
 // run ends, pops in once, from 60% of its size and clear to whole over 200ms on an
 // ease-out curve. It doesn't when the row appears with it, nor when you mark the tab
 // unread, as the button that does showed it already (MarkUnreadButton), nor under reduced
-// motion (see MarkPopIn).
+// motion (see IndicatorPopIn).
 //
-// Every mark is 12px, the dot's slot too, with 2px taken back on each side, so any mark
-// takes 8px of the row and every title starts at the same place. Screen readers skip
-// the mark.
-interface StatusMarkProps {
+// Every indicator is 12px, the dot's slot too, with 2px taken back on each side, so any
+// indicator takes 8px of the row and every title starts at the same place. Screen readers
+// skip the indicator.
+interface StatusIndicatorProps {
   working?: boolean;
   asking?: boolean;
   failed?: boolean;
   unread?: boolean;
 }
 
-export function StatusMark(props: StatusMarkProps) {
-  const mark = markOf(props);
+export function StatusIndicator(props: StatusIndicatorProps) {
+  const indicator = indicatorOf(props);
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
-  const popIn = MarkPopIn.useMarkPopIn(mark);
+  const popIn = IndicatorPopIn.useIndicatorPopIn(indicator);
   const popping = popIn.isPopping();
 
   function handleAnimationEnd() {
@@ -67,21 +67,21 @@ export function StatusMark(props: StatusMarkProps) {
 
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center px-1.5">
-      {mark === 'working' ? (
+      {indicator === 'working' ? (
         <Spinner {...ICON} ref={spin} className="-mx-0.5 shrink-0 text-working" />
-      ) : mark === 'asking' ? (
+      ) : indicator === 'asking' ? (
         <QuestionCircle
           {...ICON}
           onAnimationEnd={handleAnimationEnd}
           className={`-mx-0.5 shrink-0 text-needs-input ${popping ? POP : ''}`}
         />
-      ) : mark === 'alert' ? (
+      ) : indicator === 'alert' ? (
         <DangerCircle
           {...ICON}
           onAnimationEnd={handleAnimationEnd}
           className={`-mx-0.5 shrink-0 text-destructive ${popping ? POP : ''}`}
         />
-      ) : mark === 'answer' ? (
+      ) : indicator === 'answer' ? (
         <CheckCircle
           {...ICON}
           onAnimationEnd={handleAnimationEnd}

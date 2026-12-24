@@ -1,22 +1,23 @@
 import { useState, type RefObject } from 'react';
 import { MapText } from '@/components/claude-input/components/agent-map/mapText';
 import { CopiedNote } from '@/components/claude-input/components/command-card/lib/copiedNote';
-import { CommandMark } from '@/components/claude-input/components/CommandMark';
+import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
 import { OutputTail } from './components/OutputTail';
 
 // A command Claude ran in the background (command), in a dialog, as a subagent's card is
-// drawn over the agent map (see AgentCard): titled with its mark (see CommandMark) and
-// the description Claude gave it; under the title, in the grey, its state and how long it
-// has run, counting up each second while it runs, such as "Running · 1m 12s" or "Exited
-// 1 · 13s", and who started it, "Started by the main agent" or by the subagent that did
-// (startedBy). Under them, the end of what it has printed, following as it prints (see
-// OutputTail), from the tab's claude (tabId); and at the bottom, side by side and as wide
-// as each other, "Copy command", in the dialog's grey, and while it runs, "Stop command",
-// in its red, which asks claude to stop it, as "Stop agent" does, and says "Stopping…"
-// until it has stopped. When it couldn't, a line in red under them says so.
+// drawn over the agent map (see AgentCard): titled with its indicator (see
+// CommandIndicator) and the description Claude gave it; under the title, in the grey, its
+// state and how long it has run, counting up each second while it runs, such as "Running
+// · 1m 12s" or "Exited 1 · 13s", and who started it, "Started by the main agent" or by
+// the subagent that did (startedBy). Under them, the end of what it has printed,
+// following as it prints (see OutputTail), from the tab's claude (tabId); and at the
+// bottom, side by side and as wide as each other, "Copy command", in the dialog's grey,
+// and while it runs, "Stop command", in its red, which asks claude to stop it, as "Stop
+// agent" does, and says "Stopping…" until it has stopped. When it couldn't, a line in red
+// under them says so.
 //
 // Opened from the chat's commands dialog (back), it goes back there with its back
 // arrow, Escape or a click outside (onBack), and focus to its row (returnFocusTo), and
@@ -52,7 +53,7 @@ export function CommandCard({ open, command, startedBy, tabId, back = false, ret
       returnFocusTo={returnFocusTo}
       title={
         <span className="flex min-w-0 items-center gap-2">
-          <CommandMark state={background.state} />
+          <CommandIndicator state={background.state} />
           <span className="truncate">{BackgroundCommands.nameOf(command)}</span>
         </span>
       }

@@ -93,10 +93,10 @@ export function QueuedMessages({
     if (order) onReorder(order);
   }
 
-  // While a row is dragged, from its grip, which has the focus, Escape puts it back:
-  // dnd-kit does that, listening on the document. It's the drag's alone, so it's marked
-  // as taken, and the chat doesn't stop Claude with it as well (see handleKeyDown in
-  // ClaudeInput.tsx).
+  // While a row is dragged, from its drag handle, which has the focus, Escape puts it
+  // back: dnd-kit does that, listening on the document. It's the drag's alone, so it's
+  // marked as taken, and the chat doesn't stop Claude with it as well (see handleKeyDown
+  // in ClaudeInput.tsx).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (dragging && event.key === 'Escape') event.preventDefault();
   }
@@ -144,7 +144,7 @@ export function QueuedMessages({
                     canDelete={!dictating || message.id !== editingId}
                     steering={steering.isUnderWay(message.id)}
                     error={steering.errorOf(message.id)}
-                    showGrip={count > 1}
+                    showDragHandle={count > 1}
                     onSteer={handleSteer}
                     onEdit={onEdit}
                     onDelete={onDelete}

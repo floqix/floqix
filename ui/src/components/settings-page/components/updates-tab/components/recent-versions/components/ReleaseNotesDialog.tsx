@@ -4,8 +4,8 @@ import type { AppRelease } from '@/lib/bridge';
 
 // What's in a recent version (release), open while open is set, as the update banner's
 // What's new shows the version it offers (see WhatsNewDialog): "What's in Floqix 1.3.0",
-// with the day it came out under it, when GitHub says, then what its release's notes say
-// changed, and Close. A version older than the one running (older) has Go back too,
+// with the day it was released under it, when GitHub says, then what its release's notes
+// say changed, and Close. A version older than the one running (older) has Go back too,
 // which asks first (onGoBack), and a newer one Update (UpdateButton), which installs it
 // in place of the one running where this copy can, opens its release on GitHub otherwise,
 // and closes it either way; the one running (mine) has neither. While the version is on
@@ -29,7 +29,7 @@ export function ReleaseNotesDialog({ open, onOpenChange, release, mine, older, i
   const published = new Date(release.publishedAt);
   const description = Number.isNaN(published.getTime())
     ? undefined
-    : `It came out on ${published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
+    : `Released on ${published.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
 
   function handleGoBack() {
     onGoBack();

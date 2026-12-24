@@ -13,7 +13,7 @@ import { OneOffClaude, type OneOffAnswer } from './oneOffClaude.main.ts';
 export type Rewind = { files: string[]; error?: undefined } | { error: string; files?: undefined };
 
 export class RewindFiles {
-  // How long claude has to answer before it's given up on: it answers in a second or two,
+  // How long claude has to answer before it times out: it answers in a second or two,
   // without calling the model.
   private static readonly ANSWER_MS = 60_000;
 

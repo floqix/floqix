@@ -9,10 +9,10 @@ function render(code: string) {
   return DiffRenderer.renderer.render({ code, language: 'diff', meta: '', isIncomplete: false });
 }
 
-// Each line in a diff's HTML, in order: its kind, its mark and its text.
+// Each line in a diff's HTML, in order: its kind, its indicator and its text.
 function rowsOf(html: string | null) {
-  const row = /data-diff-line="(\w+)"><span data-diff-mark="" aria-hidden="true">(.)<\/span><span data-diff-text="">([^<]*)</g;
-  return [...(html ?? '').matchAll(row)].map(([, kind, mark, text]) => [kind, mark, text]);
+  const row = /data-diff-line="(\w+)"><span data-diff-indicator="" aria-hidden="true">(.)<\/span><span data-diff-text="">([^<]*)</g;
+  return [...(html ?? '').matchAll(row)].map(([, kind, indicator, text]) => [kind, indicator, text]);
 }
 
 test('a file line that git diff prints is no change', () => {
@@ -59,7 +59,7 @@ test("a diff's text puts no tag of its own in the page", () => {
   assert.equal(html?.includes('<img'), false);
 });
 
-test('each line gets its mark, and an unchanged line loses its leading space', () => {
+test('each line gets its indicator, and an unchanged line loses its leading space', () => {
   // Given
   const code = ' kept\n-gone\n+new\n';
 

@@ -32,9 +32,9 @@
 // that comes in it leaves it read, and coming into it marks it read, however you came:
 // from the sidebar, with a click or a right-click on its row, from a notification, or as
 // the app opens on it or deleting the tab you were in takes you there. Once read, its
-// status mark can make it unread again, even while you're in it, and then a click on its
-// row marks it read. An answer with a queued message to go next leaves the tab as it was,
-// as Claude goes on working (see ClaudeInput). While Claude waits on you in a tab to
+// status indicator can make it unread again, even while you're in it, and then a click on
+// its row marks it read. An answer with a queued message to go next leaves the tab as it
+// was, as Claude goes on working (see ClaudeInput). While Claude waits on you in a tab to
 // allow or deny something (asking), its row stands out as an unread tab's does, until you
 // answer (see SidebarTab), as the user asked.
 //
@@ -83,8 +83,8 @@
 // rather than import: renderer.tsx makes it from the sessions saved, once it has read
 // them, and provides it (Sessions.Context), and the main page gets it with
 // Sessions.useSessions. As it keeps them, rather than the main page, the page starting
-// over while the app runs, as when a change to its code is hot-loaded under npm run dev,
-// finds them as they were.
+// over while the app runs, as when a change to its code is hot-reloaded under npm run
+// dev, finds them as they were.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task } from '@/lib/bridge';
@@ -370,7 +370,7 @@ export class Sessions {
     this.change({ tabs: Sessions.inOrder(this.now.tabs, ids) });
   };
 
-  // Whether you've read the tab's latest answer, as its status mark marks it unread
+  // Whether you've read the tab's latest answer, as its status indicator marks it unread
   // again.
   readonly setRead = (id: number, read: boolean) => {
     this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, unseen: !read } : tab)) });

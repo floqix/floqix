@@ -43,8 +43,8 @@ function releaseOf(version: string, day: string, changes: string[]) {
 // The repository's releases, as GitHub's API lists them, newest first, around the clock's
 // 1 December 2026 (see App.NOW): the latest, 1.4.0, the day before; 1.3.0, eleven days
 // before; 1.2.0, a month before; and 1.1.0, before that. Settings lists 1.4.0, then 1.3.0
-// and 1.2.0, the two before it, as only 1.3.0 came out in the last two weeks, and never
-// 1.1.0, as the versions before 1.2.0 keep their sessions elsewhere.
+// and 1.2.0, the two before it, as only 1.3.0 was released in the last two weeks, and
+// never 1.1.0, as the versions before 1.2.0 keep their sessions elsewhere.
 const RELEASES = [
   releaseOf('1.4.0', '2026-11-30', ["Keep each chat's queued messages in a file of their own"]),
   releaseOf('1.3.0', '2026-11-20', ['Show the commands Claude runs in the background', 'Give every session the skills that come with the app']),

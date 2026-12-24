@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import { Tooltip } from 'radix-ui';
 
-// A button over a read tab's status mark that marks the tab unread again, such as to come
-// back to it later, reported through onMarkUnread. A tab is marked read by opening it
-// (see Sessions), so an unread tab has no button, as the user asked. Its icon (children)
-// is the mark the tab would get, which SidebarTab hands it: the green check of a new
-// answer, or the red alert when the latest answer was an error, which a tab shows whether
-// it's read or not (StatusMark). SidebarTab hides the status mark while the button is
-// pointed at or has keyboard focus, so the dot seems to turn into the check, and the
-// alert stays as it is. Otherwise the button shows nothing, and the mark under it shows
-// through.
+// A button over a read tab's status indicator that marks the tab unread again, such as to
+// come back to it later, reported through onMarkUnread. A tab is marked read by opening
+// it (see Sessions), so an unread tab has no button, as the user asked. Its icon
+// (children) is the indicator the tab would get, which SidebarTab hands it: the green
+// check of a new answer, or the red alert when the latest answer was an error, which a
+// tab shows whether it's read or not (StatusIndicator). SidebarTab hides the status
+// indicator while the button is pointed at or has keyboard focus, so the dot seems to
+// turn into the check, and the alert stays as it is. Otherwise the button shows nothing,
+// and the indicator under it shows through.
 //
 // Its look is the sidebar's quiet 24px icon button, as DeleteButton's: a fill 4px inside
 // the button that grows to its edge over 150ms and darkens from 4% to 7% while pressed,

@@ -4,4 +4,4 @@ Settings' Usage tab: how much of your Claude plan is used, as Claude last report
 
 - As the user picked in a design review, of four ways to show the plan's usage, this tab is where it shows while there's room: the indicator under the text box and the banner over the chat come only near or at a limit, and both open this tab.
 - Anthropic gives the limits only as percentages, never in tokens, so the tab shows percentages, as Claude Code's `/usage`, claude.ai and the Claude Code extension for VS Code do.
-- Claude reports the plan's usage only as it answers, so the figures are as fresh as the latest answer in any chat, and the app keeps them between runs. A limit that has reset since says so until the next answer.
+- Claude reports the plan's usage only as it answers, so the figures are as fresh as the latest answer in any session, and the app keeps them between runs. A limit that has reset since says so until the next answer.

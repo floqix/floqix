@@ -19,7 +19,8 @@ test("the sidebar's Performance row opens the Performance page, with its section
   await app.click({ selector: 'button', name: 'Performance' });
   await app.find({ selector: 'section h2', name: 'Typing' });
   const responsiveness = await app.texts({ selector: 'section h2' });
-  // A tab's name ends with what its mark means while it has one, such as Processes, worth a look.
+  // A tab's name ends with what its indicator means while it has one, such as Processes,
+  // worth a look.
   await app.click({ selector: '[role="tab"]', name: /^Processes/ });
   // The tab's last section, which shows once the main process has given its first reading.
   await app.find({ selector: 'section h2', name: 'Main process' });

@@ -9,12 +9,12 @@ import type { CommitPage } from '@/lib/bridge';
 // opens the commit's page (page) in your browser, or Open in browser, for a page on another
 // site than GitHub's, and Copy link, which copies the page's URL; then, below a line,
 // Copy hash, which copies the commit's hash (sha), as Claude gave it. Until the page is
-// found, the first two are greyed out, as the user picked from a design review, with why
+// found, the first two are disabled, as the user picked from a design review, with why
 // under them, such as that the commit isn't pushed yet, or that the app can't check in a
 // chat on a host (host, its name; see CommitPageNote).
 //
 // Its look, as the app's other menus (see menuStyles): Myna's 15px icons 10px before
-// 13px words, the greyed-out rows in light grey, and the note in 11px light grey on snug
+// 13px words, the disabled rows in light grey, and the note in 11px light grey on snug
 // lines, as it may wrap, lined up with the words.
 interface CommitMenuItemsProps {
   menu: typeof ContextMenu | typeof DropdownMenu;

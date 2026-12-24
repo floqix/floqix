@@ -1,16 +1,16 @@
 import type { ComponentProps } from 'react';
 import { GripVertical } from 'lucide-react';
 
-// A grip that drags something into another place in a list, such as a queued message,
-// made for dnd-kit's sortable lists: give it useSortable's setActivatorNodeRef as ref,
-// and its attributes and listeners as props, so a drag starts from it, or from the
-// keyboard with Space. label names what it moves for screen readers, such as "Drag to
+// A drag handle that moves something to another position in a list, such as a queued
+// message, made for dnd-kit's sortable lists: give it useSortable's setActivatorNodeRef
+// as ref, and its attributes and listeners as props, so a drag starts from it, or from
+// the keyboard with Space. label names what it moves for screen readers, such as "Drag to
 // reorder queued message", and pointing at it says "Drag to reorder". While disabled it
 // takes no drags.
 //
-// Its look: lucide's 14px grip at Myna's 1.5 stroke, in
-// the chat's grey (64% of near-black), in a 28px handle with no fill, which shows a
-// grabbing hand. There is no focus ring.
+// Its look: lucide's 14px grip icon at Myna's 1.5 stroke, in the chat's grey (64% of
+// near-black), in a 28px button with no fill, which shows a grabbing hand. There is no
+// focus ring.
 interface ReorderButtonProps extends ComponentProps<'button'> {
   label?: string;
 }

@@ -191,8 +191,8 @@ function turnPreviews(messages: ChatMessage[]) {
 }
 
 // Plain text from Markdown for a card, cut to limit characters with an ellipsis: a code
-// block becomes "code block", a link its text, Markdown's marks become spaces, and runs
-// of white space one space.
+// block becomes "code block", a link its text, Markdown's own characters become spaces,
+// and runs of white space one space.
 function previewText(markdown: string, limit: number) {
   const plain = markdown
     .replace(/```[\s\S]*?```/g, ' code block ')

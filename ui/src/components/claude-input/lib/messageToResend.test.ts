@@ -64,15 +64,15 @@ test("it doesn't know where to go on from when the answer before it doesn't say"
 test('messages steered in before Claude started go with it as one, and each stays where it was', () => {
   // Given
   const first = sent('Sum up the notes', { files: [PLAN], runId: 'run-1' });
-  const pictures = sent('', { files: [NOTES], steerId: 'steer-1' });
+  const filesOnly = sent('', { files: [NOTES], steerId: 'steer-1' });
   const second = sent('In French', { steerId: 'steer-2' });
 
   // When
-  const message = MessageToResend.in([first, pictures, second, signedOut()]);
+  const message = MessageToResend.in([first, filesOnly, second, signedOut()]);
   const now = message?.sentAgain('run-2', undefined);
 
   // Then
-  const expected = [{ ...first, runId: 'run-2' }, pictures, { ...second, signedIn: {} }];
+  const expected = [{ ...first, runId: 'run-2' }, filesOnly, { ...second, signedIn: {} }];
   assert.deepEqual({ text: message?.text, files: message?.files, now }, { text: 'Sum up the notes\n\nIn French', files: [PLAN, NOTES], now: expected });
 });
 

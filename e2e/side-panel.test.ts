@@ -170,7 +170,7 @@ test("Open on GitHub, under an open commit's title, opens the commit's page once
   await app.click({ name: 'Start', within: { selector: 'aside[aria-label="Side panel"]' } });
 
   // When
-  // It's greyed out until git has said that the commit is pushed.
+  // It's disabled until git has said that the commit is pushed.
   await app.click({ selector: 'button:enabled', name: 'Open on GitHub' });
   const line = await app.waitForPrinted(/Hidden, so not opening/);
 

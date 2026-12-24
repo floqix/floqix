@@ -61,7 +61,7 @@ export class Worktrees {
   // nothing else has (git branch -d). A folder that isn't in a fork's worktree, such as a
   // project's own, is left alone, and so is one that's no worktree of git's, whose .git
   // isn't a file. When git can't remove the worktree, as while a claude that's ending
-  // still works in it, its folder is deleted, with a few tries, and git forgets it.
+  // still works in it, its folder is deleted, with a few retries, and git forgets it.
   static async remove(folder: string) {
     const root = Worktrees.FORK_WORKTREE.exec(path.resolve(folder))?.[1];
     if (!root) return;
@@ -134,7 +134,7 @@ export class Worktrees {
 
   // Removes the fork's worktree at root from the main checkout main, with any changes in
   // it. When git can't, as while a claude that's ending still works in it, its folder is
-  // deleted, with a few tries, for git to forget it after.
+  // deleted, with a few retries, for git to forget it after.
   private static async deleteWorktree(main: string, root: string) {
     try {
       await Worktrees.git(main, ['worktree', 'remove', '--force', root]);

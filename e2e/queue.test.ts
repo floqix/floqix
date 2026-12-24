@@ -92,7 +92,7 @@ test('deleting a queued message takes it out of the queue', { timeout: TIMEOUT }
   Screenshots.check({ 'queue-deleted': await app.screenshot({ mask: [THINKING_ROW] }) });
 });
 
-test('dragging a queued message by its grip moves it', { timeout: TIMEOUT }, async (t) => {
+test('dragging a queued message by its drag handle moves it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await queued(t, ['Then build it', 'And update the docs']);
   await app.hover('And update the docs');

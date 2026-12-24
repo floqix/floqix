@@ -21,7 +21,7 @@ function whereClaudeUsesIt(skill: Skill) {
 // Remove (onRemove), which asks first; then its description, where Claude uses it, its
 // instructions, the rest of its SKILL.md as written, its folder and its supporting files,
 // the other files in it. For a skill whose folder is gone, it says so, with Remove alone.
-// A system skill, which comes with the app, can't be removed: its Remove is greyed out,
+// A system skill, which comes with the app, can't be removed: its Remove is disabled,
 // and says why (see UnavailableRemoveButton).
 //
 // Its look is SidePanel's, with a grey Show in folder and a quiet Remove with a trash

@@ -10,7 +10,7 @@ import { HostSignIns } from '@/services/hostSignIns';
 // First come the steps that get the container running and connected to (children, as many
 // as startSteps), which are different on the local machine (LocalSetupSteps) and on a
 // remote host (RemoteSetupSteps); then signing Claude in there (ClaudeSignInPanel), which
-// waits, greyed out, until there's a container to sign in on.
+// waits, disabled, until there's a container to sign in on.
 //
 // Once the app has connected to the container, reach says how it reaches it (see HostLine),
 // and the container, called name, is added at once (onAdd), so it stays added however the

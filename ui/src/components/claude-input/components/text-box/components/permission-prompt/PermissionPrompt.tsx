@@ -5,7 +5,7 @@ import { Diff } from '@/components/claude-input/components/Diff';
 import { StopKeys } from '@/components/claude-input/stopKeys';
 import { MenuStyles } from '@/components/common/menuStyles';
 import type { PermissionDecision, PermissionMode, PermissionRequest, SendResult } from '@/lib/bridge';
-import { PermissionCardFocus } from '../../lib/permissionCardFocus';
+import { PermissionPromptFocus } from '../../lib/permissionPromptFocus';
 import { ContentWidth } from './lib/contentWidth';
 
 // What the buttons share: 28px tall, 10px in at the sides, 12px text, a fill
@@ -78,9 +78,9 @@ export function PermissionPrompt({ runId, request, more, onModeChange }: Permiss
   const [menuMaxWidth, setMenuMaxWidth] = useState<number>();
 
   // The card takes the focus as it comes, unless something else has it (see
-  // PermissionCardFocus).
+  // PermissionPromptFocus).
   useEffect(() => {
-    if (PermissionCardFocus.isFreeForCard()) cardRef.current?.focus();
+    if (PermissionPromptFocus.isFreeForCard()) cardRef.current?.focus();
   }, []);
 
   async function answer(decision: PermissionDecision) {

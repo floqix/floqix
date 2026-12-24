@@ -52,7 +52,7 @@ export class HostStatuses {
   }
 
   // Add a host has just reached the host with the ID id, which the main process is asked
-  // to connect to now. It counts as connected until that try ends, however it ends.
+  // to connect to now. It counts as connected until that attempt ends, however it ends.
   reached(id: number) {
     this.justReached.add(id);
     this.changed();

@@ -38,7 +38,7 @@ test('the list has the latest release, then every release before it from the las
   assert.deepEqual(listed.map((each) => each.version), ['1.6.0', '1.5.0', '1.4.0', '1.3.0']);
 });
 
-test('the list has the two releases before the latest, when fewer came out in the last two weeks', () => {
+test('the list has the two releases before the latest, when fewer were published in the last two weeks', () => {
   // Given
   const releases = [
     release('1.5.0', '2026-12-18'),

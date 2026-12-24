@@ -62,7 +62,7 @@ export function AddressFields({ ref, host, connected, onAddressChange, onPortCha
               className={`${FIELD} pr-28 pl-3`}
             />
             <span role="status" className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-caption text-muted-foreground">
-              <LookupMark lookup={WaitingWords.lookup(host)} />
+              <LookupStatus lookup={WaitingWords.lookup(host)} />
             </span>
           </div>
         </div>
@@ -96,11 +96,11 @@ export function AddressFields({ ref, host, connected, onAddressChange, onPortCha
 // What the app has found of the host (lookup), at the end of its address, in 11px grey: a
 // spinner while it looks; Found after a green check once the host is reachable; and that
 // there's no answer yet, or that its hostname doesn't resolve.
-interface LookupMarkProps {
+interface LookupStatusProps {
   lookup: HostLookup | undefined;
 }
 
-function LookupMark({ lookup }: LookupMarkProps) {
+function LookupStatus({ lookup }: LookupStatusProps) {
   const spin = LoopAnimation.useSpin<SVGSVGElement>();
 
   if (lookup === 'looking') {

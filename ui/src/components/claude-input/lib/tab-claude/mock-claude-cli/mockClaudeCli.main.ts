@@ -5,9 +5,9 @@
 // opens the turn as claude does (see OPENING), then prints the turn's messages, each at
 // its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
-// (see scriptFrom), and while Claude isn't signed in where it stands in for one, each says
-// so instead (see SIGNED_OUT). It answers the app's control requests as claude does, and a
-// stop ends the turn under way as claude ends it. A request of its own to the app, such as to use a
+// (see scriptFrom), and while Claude isn't signed in where it runs, each says so instead
+// (see SIGNED_OUT). It answers the app's control requests as claude does, and a stop ends
+// the turn under way as claude ends it. A request of its own to the app, such as to use a
 // tool, holds the rest of the turn until the app answers it, as claude waits on the
 // answer. A line of a turn of its own, { type: 'exit', code }, has it exit there with
 // code, printing nothing more, as claude does when it fails, such as while a command runs

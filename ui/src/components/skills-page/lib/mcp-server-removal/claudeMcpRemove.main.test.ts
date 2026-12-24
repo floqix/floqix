@@ -48,7 +48,7 @@ function addServer(name: string, cwd: string) {
   });
 }
 
-test('claude is asked to take the server out of the settings by its name, after --, so a name starting with a dash is a name', () => {
+test('claude is asked to remove the server from the settings by its name, after --, so a name starting with a dash is a name', () => {
   // When
   const args = ClaudeMcpRemove.args('-notes', 'local');
 

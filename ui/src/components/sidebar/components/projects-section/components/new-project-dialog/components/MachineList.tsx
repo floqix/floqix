@@ -21,7 +21,7 @@ const ROW =
 // for the step that adds one (onAddHost). A host the app can't reach says Offline at its
 // row's end (see HostStatuses), and can still be picked. As the user asked, adding
 // containers and hosts is a feature in development (see FeaturesInDevelopment.HOSTS): until
-// it's turned on (canAddHost), Add a container or host is greyed out, takes no clicks, and
+// it's turned on (canAddHost), Add a container or host is disabled, takes no clicks, and
 // the keyboard passes over it, with "In development" under its name. firstRef is Local
 // machine's row, for the dialog to focus.
 //
@@ -79,7 +79,7 @@ export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: 
 
 // One of the rows: its icon, its name over its note, and at its end Offline while the
 // app can't reach its container (offline), and the chevron, opening what it's for on a
-// click (onClick). While it can't be picked (unavailable), it's greyed out, with no
+// click (onClick). While it can't be picked (unavailable), it's disabled, with no
 // chevron, and takes no clicks.
 interface MachineRowProps {
   ref?: Ref<HTMLButtonElement>;

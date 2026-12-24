@@ -174,9 +174,9 @@ export function ReorderItem({ id, children }: ReorderItemProps) {
   );
 }
 
-// The grip an item shows while it's being reordered: the look of ReorderButton's,
-// lucide's 14px grip at Myna's 1.5 stroke in the chat's grey (64% of near-black), in a
-// 24px box. Screen readers skip it.
+// The grip icon an item shows while it's being reordered: the look of ReorderButton's,
+// lucide's 14px grip icon at Myna's 1.5 stroke in the chat's grey (64% of near-black), in
+// a 24px box. Screen readers skip it.
 export function ReorderGrip() {
   return (
     <span aria-hidden="true" className="flex size-6 items-center justify-center text-chat-muted">

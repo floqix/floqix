@@ -8,8 +8,8 @@ import { IdSource } from '@/lib/idSource';
 // removed and the system ones are none until they're read.
 type Lists = { yours: McpServer[] | undefined; problem: string | undefined; checking: boolean; removed: McpServer[]; system: McpServer[] };
 
-// How much a server of yours needs a look, for the mark on the page's MCP servers tab
-// (see SkillsPageTabs): one failed to connect, or one waits for you to sign in.
+// How much a server of yours needs a look, for the indicator on the page's MCP servers
+// tab (see SkillsPageTabs): one failed to connect, or one waits for you to sign in.
 export type McpAttention = 'failed' | 'needs-sign-in';
 
 // The Skills page's MCP servers: yours, which claude says it has, each connected, failed

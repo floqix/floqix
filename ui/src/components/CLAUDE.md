@@ -5,7 +5,7 @@
 A component's `CLAUDE.md`, or a folder's, says what the user sees and does with it, at a high level and in a few lines. `TextBox`'s says that it's the box you type a message into, which grows with your text up to ten lines and then scrolls. The lower the component, the shorter its notes.
 
 - Leave out how the code works, such as which files, functions or state do what: an agent reads the code for that.
-- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission picker, as an agent sees in the code that they're there and reads their own notes for what they do.
+- Don't repeat what other notes say. A component's notes don't explain what the components in it add: `ClaudeInput`'s don't explain the model picker or the permission mode picker, as an agent sees in the code that they're there and reads their own notes for what they do.
 - "What goes in CLAUDE.md" in the repository's `ui/CLAUDE.md` says what else the notes hold.
 
 ## A component that only one other component uses goes in that component's folder
@@ -62,5 +62,5 @@ Signs Claude in on a host without a terminal, as the user asked, as the last ste
 Update, or Go back, wherever the app offers another version: the update banner and its What's new, and Settings' Updates tab, its recent versions and their dialogs. As the user asked, it installs the version in place of the one running, as VS Code and IntelliJ do, where the app can: a copy installed on Windows, or on Linux from the AppImage or the `.deb`, whose version's release carries the update files that takes (see "Operating systems" in `ui/CLAUDE.md`).
 
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
-- While Claude works in a chat, Restart to update asks first, as restarting stops it.
+- While Claude works in a session, Restart to update asks first, as restarting stops it.
 - Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a mock that downloads nothing, to try it (see the `run-floqix` skill).

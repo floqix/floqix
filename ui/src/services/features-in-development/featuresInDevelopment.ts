@@ -17,7 +17,7 @@ export class FeaturesInDevelopment {
   // Containers and hosts, the app's container on the local machine or a remote host, and
   // an SSH host, which a project's sessions run on, both behind one switch, as the user
   // asked: until it's on, New project's Add a container or host, on its first step, is
-  // greyed out, and New project skips that step while neither has been added (see
+  // disabled, and New project skips that step while neither has been added (see
   // NewProjectDialog). Those already added stay either way. Its id keeps the name the
   // code gives both, hosts, so a switch turned on before stays on.
   static readonly HOSTS: FeatureInDevelopment = {

@@ -4,9 +4,9 @@
 //
 // Each is kept here as well as told to the page, as a run's answers are (see runs in
 // ClaudeInput.main.ts), so that a chat that starts over, as when the page reloads or a
-// change to the chat's code is hot-loaded under npm run dev, takes in any that came while
-// there was no chat to take it (see 'claude:replay-runs' in ClaudeInput.main.ts). A chat
-// takes in a report it already has in place of the one it has (see
+// change to the chat's code is hot-reloaded under npm run dev, takes in any that came
+// while there was no chat to take it (see 'claude:replay-runs' in ClaudeInput.main.ts). A
+// chat takes in a report it already has in place of the one it has (see
 // ChatArtifacts.withReport in chatArtifacts.ts), so each is kept until its tab is deleted,
 // rather than only until the chat is saved with it.
 import type { Artifact, ReportedArtifact } from '../../../lib/bridge.ts';

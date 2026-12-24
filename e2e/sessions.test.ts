@@ -158,7 +158,7 @@ test('opening an unread session marks it read', { timeout: TIMEOUT }, async (t) 
   Screenshots.check({ 'sessions-read': await app.screenshot() });
 });
 
-test("the button over a read session's mark marks it unread again", { timeout: TIMEOUT }, async (t) => {
+test("the button over a read session's indicator marks it unread again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await answeredElsewhere(t);
   await app.click(sessionRow('Water the beds'));

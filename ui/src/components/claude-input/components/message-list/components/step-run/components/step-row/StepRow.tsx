@@ -24,7 +24,7 @@ import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
 import { ToolBody } from './components/ToolBody';
 
-// The mark beside each kind of step, from our icon set.
+// The icon beside each kind of step, from our icon set.
 const STEP_ICONS: Record<StepIcon, MynaIcon> = {
   read: FileText,
   search: Search,
@@ -51,7 +51,7 @@ function hasBody(step: ToolStep) {
 }
 
 // One step Claude took, a tool call (step, see
-// src/components/claude-input/claudeSteps.main.ts), on one line: a 12px mark for what
+// src/components/claude-input/claudeSteps.main.ts), on one line: a 12px icon for what
 // it did, what it did in the chat's grey ("Read"), and what it did it to after 4px
 // ("a.ts", a little darker), then how it went: a spinner while it runs, and once it's
 // over, "exit 1" for a command that exited non-zero, "failed" in red for a call that

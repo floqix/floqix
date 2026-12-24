@@ -38,7 +38,7 @@ const NOTES: Record<Exclude<Holdback, undefined>, string> = {
 // in tests (see SkillFolders.searchForSkills). A skill found in several folders, each
 // with a SKILL.md that gives its name, adds one of these copies: Claude Code's, in a
 // .claude folder, or else the first, and its copies button lists them all, to pick
-// another (see FoundRow). A skill already in the list (added) shows greyed out, saying
+// another (see FoundRow). A skill already in the list (added) shows disabled, saying
 // so, and one with the same name as a skill in the list starts unchecked, saying so; the
 // rest start checked. When the folder has none, or the search failed, it says so, with
 // Choose another folder (onChooseAnother). When the search stopped before it had looked
