@@ -27,9 +27,9 @@ export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {
   // Closes claude's stdin, which lets it end once it has done what it was told.
   abstract end(): void;
 
-  // The ID of the process it runs in on the local machine, for what the session takes to
-  // be measured (see ChatPerformance.main.ts), or undefined while it has none there, as on
-  // a host.
+  // The ID of the process it runs in on the local machine, which the session's CPU and
+  // memory usage is measured from (see ChatPerformance.main.ts), or undefined while it has
+  // none there, as on a host.
   pid(): number | undefined {
     return undefined;
   }

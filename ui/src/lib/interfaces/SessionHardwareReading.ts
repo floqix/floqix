@@ -1,5 +1,5 @@
-// What a session takes from the local machine, and what the whole system has in use there,
-// for the Performance tab of the session's side panel (see ChatPerformance.main.ts):
+// A session's CPU and memory usage on the local machine, beside the whole system's, for
+// the Performance tab of the session's side panel (see ChatPerformance.main.ts):
 // - session: the session's claude with everything still running under it, such as the
 //   commands its tools run (see ClaudeProcessReading): how many processes that is; how
 //   busy they were since the last reading, as a share of all the system's cores together,

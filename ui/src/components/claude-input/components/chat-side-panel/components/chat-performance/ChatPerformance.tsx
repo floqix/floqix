@@ -6,7 +6,7 @@ import { SystemUsageBar } from './components/SystemUsageBar';
 import { SessionReadings } from './lib/sessionReadings';
 import { SystemUsage } from './lib/systemUsage';
 
-// What the session whose ID is tabId takes from the local machine's CPU and memory, live,
+// The CPU and memory usage of the session whose ID is tabId, on the local machine, live,
 // in the side panel's Performance tab, as the user picked from a design review: a bar for
 // each, of all the system has, says how much this session uses, how much the rest of the
 // system does, and what's free (see SystemUsageBar). The session is its claude and
@@ -34,8 +34,8 @@ export function ChatPerformance({ tabId, host, shown }: ChatPerformanceProps) {
 
   // Why there's nothing to show, if there isn't.
   function unmeasured() {
-    if (host) return `This session runs on ${host.name}. Floqix can’t measure what it takes there yet.`;
-    if (reading === null) return 'Floqix couldn’t measure what this session takes, and keeps trying.';
+    if (host) return `This session runs on ${host.name}. Floqix can’t measure its CPU and memory usage there yet.`;
+    if (reading === null) return 'Floqix couldn’t measure this session’s CPU and memory usage. It’s still trying.';
     return undefined;
   }
 

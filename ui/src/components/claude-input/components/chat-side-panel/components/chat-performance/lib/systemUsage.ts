@@ -8,7 +8,7 @@ export class SystemUsage {
   readonly free: number;
   readonly total: number;
 
-  // From what the session takes (session) and what the whole system has in use, the
+  // From what the session uses (session) and what the whole system has in use, the
   // session's among it (inUse). The two are measured apart, a moment from each other, so
   // the session can seem to take more than the system has in use, which is then as much.
   private constructor(session: number, inUse: number, total: number) {

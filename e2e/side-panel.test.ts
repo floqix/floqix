@@ -1,9 +1,9 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
 // open and close, which opens by itself as Claude reports a new commit until you close
-// it, whose tabs, beside its button, switch between Artifacts and Performance, what the
-// session takes of the CPU and memory, whose left edge resizes it, which opens a commit in
-// a view of its own, and which shows the pages Claude makes for you to look at, widening
-// for one (see ui/src/components/claude-input/components/chat-side-panel/). What the
+// it, whose tabs, beside its button, switch between Artifacts and Performance, the
+// session's CPU and memory usage, whose left edge resizes it, which opens a commit in a
+// view of its own, and which shows the pages Claude makes for you to look at, widening for
+// one (see ui/src/components/claude-input/components/chat-side-panel/). What the
 // Performance tab shows is what it measures as the test runs, so its test checks what it's
 // made of rather than a screenshot.
 import assert from 'node:assert/strict';
@@ -192,7 +192,7 @@ test('Ctrl+Shift+B closes the side panel', { timeout: TIMEOUT }, async (t) => {
   Screenshots.check({ 'side-panel-closed': await app.screenshot() });
 });
 
-test("the side panel's Performance tab shows what the session takes of the CPU and memory", { timeout: TIMEOUT }, async (t) => {
+test("the side panel's Performance tab shows the session's CPU and memory usage", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FIX] });
   await app.send('Fix the sign-in redirect, and commit it');
@@ -204,7 +204,7 @@ test("the side panel's Performance tab shows what the session takes of the CPU a
   const bars = await app.texts({ selector: 'aside[aria-label="Side panel"] section' });
 
   // Then
-  // The figures are what the app takes as the test runs, so each reads as 0 here.
+  // The figures are the app's own usage as the test runs, so each reads as 0 here.
   const written = bars.map((bar) => bar.replace(/<?\d+%/g, '0%').replace(/[\d.]+ [KMGT]B/g, '0 GB'));
   assert.deepEqual(written, ['CPU 0% free This session 0% Rest 0%', 'Memory 0 GB free This session 0 GB Rest 0 GB']);
 });

@@ -8,7 +8,7 @@ import { SystemUsage } from './systemUsage.ts';
 
 const GB = 1_024 ** 3;
 
-// A reading of a session that takes cpu percent of the CPU and memory bytes, on a system
+// A reading of a session that uses cpu percent of the CPU and memory bytes, on a system
 // with busy percent of its CPU in use, and available of its 32 GB of memory.
 function reading({ cpu = 0, memory = 0, busy = 0, available = 32 * GB }: { cpu?: number; memory?: number; busy?: number | null; available?: number }): SessionHardwareReading {
   return { session: { processes: 1, cpu, memory }, system: { cpu: busy, memory: 32 * GB, availableMemory: available } };
@@ -48,7 +48,7 @@ test('a session measured as busier than the whole system leaves nothing to the r
   assert.deepEqual({ ...usage }, { session: 40, rest: 0, free: 60, total: 100 });
 });
 
-test('a session never takes more than there is', () => {
+test('a session never uses more than there is', () => {
   // Given
   const read = reading({ cpu: 104, busy: 99 });
 

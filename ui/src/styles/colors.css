@@ -149,9 +149,8 @@
   --color-accent: oklch(0.945 0 0);
 
   /* Near-black, the fill of the one main action: the send button, and a popup's
-     main button, such as Create project. Also what the app takes on the Performance
-     page's CPU graph, and what a session takes on the bars of its side panel's
-     Performance tab. */
+     main button, such as Create project. Also the app's part of the Performance page's
+     CPU graph, and a session's part of the bars in its side panel's Performance tab. */
   --color-primary: oklch(0.24 0 0);
 
   /* A text field's fill in a popup, 2% of black, and a search field's and a

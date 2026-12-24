@@ -287,7 +287,8 @@ export class MockClaudeCli extends ClaudeCli {
     this.next();
   }
 
-  // It runs in the app's main process, so a session with it takes what the app takes.
+  // It runs in the app's main process, so the CPU and memory usage of a session with it is
+  // the app's own.
   pid() {
     return process.pid;
   }

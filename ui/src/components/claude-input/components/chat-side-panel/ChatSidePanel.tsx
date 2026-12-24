@@ -28,17 +28,16 @@ const VIEW =
 // review: Artifacts, what Claude made in the chat, its artifacts (artifacts; see
 // ArtifactList), with where the chat works, its folder (cwd), and the host it runs on, if
 // any (host), for what git says of its commits and for its previews' files; and
-// Performance, what the chat's session, whose ID is tabId, takes from the CPU and memory,
-// measured only while it shows (see ChatPerformance). The tabs are icons in the panel's
-// top right corner, beside its button (see SidePanelTabs), and the open one (tab) names
-// itself in the panel's title; a tab picked goes to onTabChange. The button that opens and
-// closes the panel (SidePanelToggle) sits in the chat's top right corner, 8px in. While
-// open (open), the panel takes its room from the chat rather than covering it, so the
-// chat's column stays where it is unless the panel reaches into it (see centre-column); it
-// slides in from the right edge as it opens and back out as it closes, and its left edge
-// resizes it (see ResizablePanel). A click on the button hands over to onToggle. The
-// parent it sits in is a relative row, with the chat before it, that clips what slides
-// past it.
+// Performance, the CPU and memory usage of the chat's session, whose ID is tabId, measured
+// only while it shows (see ChatPerformance). The tabs are icons in the panel's top right
+// corner, beside its button (see SidePanelTabs), and the open one (tab) names itself in the
+// panel's title; a tab picked goes to onTabChange. The button that opens and closes the
+// panel (SidePanelToggle) sits in the chat's top right corner, 8px in. While open (open),
+// the panel takes its room from the chat rather than covering it, so the chat's column
+// stays where it is unless the panel reaches into it (see centre-column); it slides in
+// from the right edge as it opens and back out as it closes, and its left edge resizes it
+// (see ResizablePanel). A click on the button hands over to onToggle. The parent it sits
+// in is a relative row, with the chat before it, that clips what slides past it.
 //
 // A preview opens in the Artifacts tab, in the list's place, as the user picked from a
 // design review, and the panel widens for it, leaving the chat a column beside it, and

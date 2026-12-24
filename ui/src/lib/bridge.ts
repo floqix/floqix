@@ -341,7 +341,7 @@ export type { ChannelTraffic } from './interfaces/ChannelTraffic.ts';
 export type { EventLoopDelay } from './interfaces/EventLoopDelay.ts';
 export type { PerformanceReading } from './interfaces/PerformanceReading.ts';
 
-// ---- What a session takes from the system (see ChatPerformance.main.ts) ---------------
+// ---- A session's CPU and memory usage (see ChatPerformance.main.ts) --------------------
 
 export type { SessionHardwareReading } from './interfaces/SessionHardwareReading.ts';
 

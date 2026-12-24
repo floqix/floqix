@@ -10,9 +10,9 @@ export class SessionReadings {
   private static readonly INTERVAL_MS = 5_000;
 
   // The latest reading of the session whose ID is tabId, which draws the component again as
-  // each comes: undefined until the first has, and null when what the session takes
-  // couldn't be measured. It reads while shown says the tab shows, and starts over each
-  // time the tab shows again, so figures from before never pass for what's so now.
+  // each comes: undefined until the first has, and null when the session's usage couldn't
+  // be measured. It reads while shown says the tab shows, and starts over each time the
+  // tab shows again, so figures from before never pass for what's so now.
   static useSessionReading(tabId: number, shown: boolean) {
     const [reading, setReading] = useState<SessionHardwareReading | null>();
     // As the tab shows, before it's painted, so the figures from before don't flash up.
@@ -43,7 +43,7 @@ export class SessionReadings {
     };
   }
 
-  // What the session takes now, or null when it couldn't be measured, or the main process
+  // The session's usage now, or null when it couldn't be measured, or the main process
   // started before this page's code was written, so it doesn't know how.
   private static async read(tabId: number) {
     try {
