@@ -57,8 +57,9 @@ export class HostConnections {
   }
 
   // Keeps a connection to each of hosts that says how it's reached, made the first time
-  // and again when that changes, and closes those to hosts that have gone. A host added
-  // before the app kept how to reach it has none, and stays offline.
+  // and again when that changes, or when Claude runs as another user on a Linux host, which
+  // is reached the same way, and closes those to hosts that have gone. A host added before
+  // the app kept how to reach it has none, and stays offline.
   private static keep(hosts: ReachableHost[]) {
     const kept = new Set(hosts.map((host) => host.id));
     for (const [id, connection] of HostConnections.connections) {
@@ -68,7 +69,7 @@ export class HostConnections {
     }
     for (const host of hosts) {
       const now = HostConnections.connections.get(host.id);
-      if (now?.host.reach === host.reach) continue;
+      if (now?.host.reach === host.reach && now.host.linux?.user === host.linux?.user) continue;
       void now?.close();
       HostConnections.connections.set(host.id, HostConnections.connectionTo(host));
     }
