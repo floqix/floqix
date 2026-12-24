@@ -10,6 +10,18 @@ The app's planned layout: a left sidebar of sessions, projects and tasks, a tab 
 - Write the component in our stack: TypeScript, our shadcn/ui setup, and `@mynaui/icons-react` for icons. Don't edit a shadcn/ui component to restyle it: `src/components/ui/CLAUDE.md` says what you can change.
 - How a component's code is written, from its props and event handlers to its classes and who may style its elements, is in "Components" in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`, at the repository's root).
 - As the user asked, every dialog has an ✕ in its top right corner that closes it, even one that opens over another with a back arrow, where the ✕ closes both. Build a dialog on `Dialog` (`components/common/dialog/`), which draws the ✕; a dialog a design review draws in place has one too.
+- As the user asked, every UI component is tested at smaller widths, and where one would make no sense below some width, the app doesn't let it get that narrow (see Narrow windows below).
+
+### Narrow windows
+
+The narrowest the window gets is 640px (`minWidth` in `main.ts`): 200 for the sidebar at its narrowest, and 440 for the centre panel. Every component has to work there.
+
+- Before you merge a new component, or a change to one, look at it in the narrowest window too, holding all that it can at once: long names, and every button of a row showing. Nothing may be drawn over something else, cut off, or squeezed until it can't be read.
+- Have an end-to-end test show it holding as much, and write one if none does. Each screenshot a test takes is checked for all of that, at the test's own size and in the narrowest window, and the test fails on what's wrong (see "Narrow windows" in `e2e/CLAUDE.md`, at the repository's root).
+- As a component narrows, a name truncates, where you can read it whole elsewhere, such as in a tooltip or on the page it opens; other text wraps; what's beside something moves under it; what something next to it says too is left out, such as a word beside its icon, as the text box's row does (`RowFit`); and a side panel covers what it's about until it's closed (`SidePanelRoom`).
+- Go by the room the component has, not by the window's width, as the sidebar and the side panel leave it more or less: with `flex-wrap`, or a container query, `@container` around it and a variant such as `@max-md:` on what changes.
+- `shrink-0` is for what has to stay whole, such as an icon or a button. A row of nothing else is drawn over what's beside it once its room runs out, as the text box's was, so let such a row wrap, or leave some of it out.
+- What can't work in the room it has there needs a wider narrowest: its panel's (`minWidth` on `ResizablePanel`), or the window's, in `main.ts` and in `App.NARROWEST` in `e2e/lib/app/app.ts`.
 
 ## Typography
 
