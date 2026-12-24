@@ -3,8 +3,9 @@
 // would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts),
 // and for the tests of signing Claude in on a host. It answers hello, and runs a claude
 // that's asked about its sign-in (see MockClaudeAuth), and refuses to run any other: a chat
-// on a mock host works with the mock claude (--mock-claude), which needs no host. None of
-// its folders is in a git repository, so a fork there gets no worktree.
+// on a mock host works with the mock claude (--mock-claude), which needs no host. Any page
+// Claude previews there is the same one, PAGE, and none of its folders is in a git
+// repository, so a fork there gets no worktree.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -15,6 +16,9 @@ import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockClaudeAuth } from './mockClaudeAuth.main.ts';
 
 export class MockHostServer {
+  // The page it answers with, whatever file is asked for.
+  static readonly PAGE = '<!doctype html><title>Mock page</title><h1>A page on a mock host</h1>';
+
   // Where the app writes its requests, where the answers come back, and the errors, as a
   // command's input, output and errors are.
   readonly stdin = new PassThrough();
@@ -62,7 +66,9 @@ export class MockHostServer {
     } else if (method === 'kill' && claude) {
       this.send({ id, result: {} });
       claude.kill();
-    } else if (method === 'makeWorktree' && this.host.old) this.send({ id, error: { message: `The host server has no method called ${method}.` } });
+    } else if ((method === 'previewPage' || method === 'makeWorktree') && this.host.old) {
+      this.send({ id, error: { message: `The host server has no method called ${method}.` } });
+    } else if (method === 'previewPage') this.send({ id, result: { html: MockHostServer.PAGE } });
     else if (method === 'forget' || method === 'makeWorktree' || method === 'removeWorktree') this.send({ id, result: {} });
     else {
       this.send({ id, error: { message: 'A mock container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } });

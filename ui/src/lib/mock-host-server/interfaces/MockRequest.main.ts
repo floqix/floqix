@@ -3,5 +3,5 @@
 export interface MockRequest {
   id: string;
   method: string;
-  params: { process?: string; args?: string[]; links?: boolean; data?: string; url?: string };
+  params: { process?: string; args?: string[]; links?: boolean; data?: string; url?: string; file?: string };
 }

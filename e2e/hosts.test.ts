@@ -16,6 +16,7 @@
 // containers and hosts is a feature in development, off until it's turned on in Settings'
 // In development tab, which the tests that add one turn it on in, as a user does (see
 // FeaturesInDevelopment in ui/src/services/features-in-development/).
+import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -158,6 +159,25 @@ async function signedOutChat(t: TestContext) {
   await app.find('Sign Claude in on localhost');
   await app.find(SIGN_IN_BUTTON);
   return { app, events };
+}
+
+// A turn in which Claude reports a page it wrote in the container as a preview.
+const PREVIEWED = 'I drew the pricing page.';
+const PREVIEWING = new Turn().report('report-1', 'mcp-1', { kind: 'preview', file: '/workspace/pricing.html', title: 'Pricing page' }).reply(PREVIEWED).lines;
+
+// An app with a page that Claude made in the container on the local machine open in its
+// chat's side panel.
+async function previewedChat(t: TestContext) {
+  const { app } = await localContainer(t, { claude: [PREVIEWING] });
+  await app.click(SIGN_IN_BUTTON);
+  await app.find('Claude is signed in as you@example.com.');
+  await app.click({ selector: '[role="dialog"] button', name: /^New project/ });
+  await createSite(app);
+  await app.send('Draw the pricing page');
+  await app.find(PREVIEWED);
+  await app.click('Open');
+  await app.until("the preview's page", `document.querySelector('aside iframe[title="Pricing page"]') !== null`);
+  return app;
 }
 
 // The sessions of an app with a project, Site, in a container, build-box, which the app
@@ -630,4 +650,27 @@ test('Remove forgets the container, with its projects and their sessions', { tim
 
   // Then
   Screenshots.check({ 'hosts-removed': await app.screenshot() });
+});
+
+test('a page Claude made in a container shows in the side panel, read from there', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await previewedChat(t);
+
+  // When
+  const page = await app.until("the page's HTML", `document.querySelector('aside iframe[title="Pricing page"]').srcdoc`);
+
+  // Then
+  assert.match(String(page), /A page on a mock host/);
+});
+
+test('Open in browser opens a page Claude made in a container', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await previewedChat(t);
+
+  // When
+  await app.click('Open in browser');
+  const line = await app.waitForPrinted(/Hidden, so not opening \/workspace/);
+
+  // Then
+  assert.match(line, /Hidden, so not opening \/workspace\/pricing\.html$/);
 });

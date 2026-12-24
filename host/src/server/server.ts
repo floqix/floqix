@@ -6,6 +6,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { IncomingLines } from './incomingLines.ts';
+import { PreviewPages } from './previewPages.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Requests } from '../interfaces/Requests.ts';
 import type { Pairing } from '../pairing.ts';
@@ -252,6 +253,8 @@ class Connection implements Listener {
         return this.reply({ id, result: {} });
       case 'visit':
         return this.replyLater(id, method, processes.visit(Connection.text(params, 'process'), Connection.text(params, 'url')));
+      case 'previewPage':
+        return this.replyLater(id, method, PreviewPages.read(Connection.text(params, 'file')));
       case 'makeWorktree':
         return this.replyLater(id, method, Worktrees.make(Connection.folder(params)));
       case 'removeWorktree':

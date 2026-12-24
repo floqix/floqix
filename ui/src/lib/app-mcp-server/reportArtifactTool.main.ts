@@ -83,8 +83,9 @@ export class ReportArtifactTool implements AppMcpTool {
     },
   };
 
-  // What the tool tells Claude once it has the artifact.
-  private static readonly SHOWN = 'Done: it shows in the side panel beside the chat.';
+  // What the tool tells Claude once it has the artifact. It says no more than that it's
+  // listed, as a preview's page is read only once you look, and may not be there to show.
+  private static readonly SHOWN = 'Done: it is listed in the side panel beside the chat.';
 
   // What a report that can't be shown is missing, or has wrong, for Claude to fix.
   private static readonly NOT_AN_OBJECT = 'Report what you made as an object, with its kind.';
@@ -129,7 +130,7 @@ export class ReportArtifactTool implements AppMcpTool {
   }
 
   // The tool's answer to a call with input, its arguments: the artifact goes to report,
-  // and Claude is told it shows; or, when it can't be shown, Claude is told why, to fix
+  // and Claude is told it's listed; or, when it can't be shown, Claude is told why, to fix
   // it and report it again.
   call(input: unknown) {
     const artifact = ReportArtifactTool.artifactOf(input);
