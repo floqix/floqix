@@ -10,7 +10,7 @@
 // As the app quits, its processes on hosts end, as a claude on this computer ends with the
 // app: the quit waits a moment for the hosts to say so (see quit).
 //
-// In an app started with --mock-hosts, the hosts are stand-ins (see PretendHosts).
+// In an app started with --mock-hosts, the hosts are stand-ins (see MockHosts).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import type { Host, HostStatus } from '../bridge.ts';
@@ -20,7 +20,7 @@ import { HostLine } from '../hostLine.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostReach } from './hostReach.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
-import { PretendHosts } from '../pretendHosts.main.ts';
+import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../sessionStore.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.
@@ -84,9 +84,9 @@ export class HostConnections {
   }
 
   // Opens a connection to the host server on the host line says how to reach, or a
-  // stand-in for it (see PretendHosts).
+  // stand-in for it (see MockHosts).
   private static async open(line: string) {
-    if (PretendHosts.ON) return HostServerConnection.open(await PretendHosts.command(line));
+    if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(line));
     const target = HostLine.read(line);
     if ('problem' in target) throw new Error(target.problem);
     return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')));

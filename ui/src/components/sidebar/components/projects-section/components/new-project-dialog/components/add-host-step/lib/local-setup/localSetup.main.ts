@@ -13,7 +13,7 @@ import { ContainerProblems } from '../containerProblems.main.ts';
 import { ContainerSetup } from '../containerSetup.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';
 
-// What a setup asks of this computer's Docker, or of a stand-in for it (see PretendDocker).
+// What a setup asks of this computer's Docker, or of a stand-in for it (see MockDocker).
 export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'start'> & { connect(): Promise<ConnectCommand> };
 
 // What kept a setup from going on, as the state it ends in (state).

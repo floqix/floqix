@@ -111,7 +111,7 @@ import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
-import { PretendHosts } from '../../../../lib/pretendHosts.main.ts';
+import { MockHosts } from '../../../../lib/mockHosts.main.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -566,8 +566,8 @@ export class TabClaude {
   // tab's; or else the claude installed here. A session on a host is always in a project
   // there, whose folder claude starts in (cwd).
   private startCli(args: string[]): ClaudeCli {
-    const reach = PretendHosts.ON ? this.host?.host.reach : undefined;
-    const isSignedIn = () => reach === undefined || PretendHosts.isSignedIn(reach);
+    const reach = MockHosts.ON ? this.host?.host.reach : undefined;
+    const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
     if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT, isSignedIn);
     if (this.host) return new HostClaudeCli(this.host, this.host.newProcessName(`tab${this.tabId}`), args, this.cwd ?? '');
     return new RealClaudeCli(args, this.cwd);

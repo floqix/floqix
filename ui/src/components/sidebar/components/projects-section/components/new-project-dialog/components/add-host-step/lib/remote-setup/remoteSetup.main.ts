@@ -13,7 +13,7 @@ import { ContainerProblems } from '../containerProblems.main.ts';
 import { ContainerSetup } from '../containerSetup.main.ts';
 import type { RemoteHost } from './remoteHost.main.ts';
 
-// What a setup asks of the other computer, or of a stand-in for one (see PretendRemoteHost).
+// What a setup asks of the other computer, or of a stand-in for one (see MockRemoteHost).
 export type SetupHost = Pick<RemoteHost, 'look' | 'pair'>;
 
 export class RemoteSetup extends ContainerSetup<RemoteSetupState> {

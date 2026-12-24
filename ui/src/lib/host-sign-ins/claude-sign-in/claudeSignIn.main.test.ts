@@ -1,5 +1,5 @@
 // ClaudeSignIn, on a stand-in host whose claude signs in as the real one does (see
-// PretendHostServer), with the test as the browser: it goes where claude's page would send
+// MockHostServer), with the test as the browser: it goes where claude's page would send
 // it once you've signed in there.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -10,9 +10,9 @@ import type { Host, SignInState } from '../../bridge.ts';
 import { HostConnection } from '../../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
-import type { PretendHost } from '../../pretend-host-server/interfaces/PretendHost.main.ts';
-import { PretendAccount } from '../../pretend-host-server/pretendAccount.main.ts';
-import { PretendHostServer } from '../../pretend-host-server/pretendHostServer.main.ts';
+import type { MockHost } from '../../mock-host-server/interfaces/MockHost.main.ts';
+import { MockAccount } from '../../mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { ClaudeSignIn } from './claudeSignIn.main.ts';
 
 const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
@@ -39,11 +39,11 @@ async function freePort(t: TestContext) {
 // Signing Claude in on a stand-in host (options says how it differs from one that's just
 // been set up), with the pages it opened and each state it told, all ended once the test
 // is done.
-async function signInOn(t: TestContext, options: Partial<PretendHost> = {}) {
-  const host: PretendHost = { account: new PretendAccount(), port: options.port ?? (await freePort(t)), ...options };
-  const servers: PretendHostServer[] = [];
+async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
+  const host: MockHost = { account: new MockAccount(), port: options.port ?? (await freePort(t)), ...options };
+  const servers: MockHostServer[] = [];
   const open = () => {
-    const server = new PretendHostServer(host);
+    const server = new MockHostServer(host);
     servers.push(server);
     return HostServerConnection.open(server);
   };
@@ -86,7 +86,7 @@ test("asks claude on the host whether it's signed in", async (t) => {
 
 test('says which account Claude is signed in with on the host', async (t) => {
   // Given
-  const account = new PretendAccount();
+  const account = new MockAccount();
   account.signIn();
   const { signIn } = await signInOn(t, { account });
 
@@ -95,7 +95,7 @@ test('says which account Claude is signed in with on the host', async (t) => {
   await Testing.waitFor(() => signIn.state().step !== 'checking');
 
   // Then
-  assert.deepEqual(signIn.state(), { step: 'signed-in', account: PretendAccount.EMAIL });
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
 test('signs Claude in on the host once the browser comes back from its page', async (t) => {
@@ -180,7 +180,7 @@ test('signs Claude in with the code its page shows', async (t) => {
   await reaches(signIn, 'signed-in');
 
   // Then
-  assert.deepEqual(signIn.state(), { step: 'signed-in', account: PretendAccount.EMAIL });
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
 });
 
 test("says what's wrong with a code that isn't whole, and waits for another", async (t) => {

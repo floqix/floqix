@@ -4,16 +4,16 @@
 // container on another computer (see AppKey); and setting a container up, which goes on by
 // itself here, telling the page where it has got to, on this computer (LocalSetup) or on
 // another (RemoteSetup). In an app started with --mock-hosts, which runs neither docker
-// nor ssh (see PretendHosts), stand-ins for them do.
+// nor ssh (see MockHosts), stand-ins for them do.
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { AppKey } from '../../../../../../../../lib/appKey.main.ts';
-import { PretendHosts } from '../../../../../../../../lib/pretendHosts.main.ts';
+import { MockHosts } from '../../../../../../../../lib/mockHosts.main.ts';
 import { Docker } from '../../../../../../../../lib/docker/docker.main.ts';
 import { ContainerProblems } from './lib/containerProblems.main.ts';
 import { LocalSetup } from './lib/local-setup/localSetup.main.ts';
-import { PretendDocker } from './lib/pretendDocker.main.ts';
-import { PretendRemoteHost } from './lib/pretendRemoteHost.main.ts';
+import { MockDocker } from './lib/mockDocker.main.ts';
+import { MockRemoteHost } from './lib/mockRemoteHost.main.ts';
 import { RemoteHost } from './lib/remote-setup/remoteHost.main.ts';
 import { RemoteSetup } from './lib/remote-setup/remoteSetup.main.ts';
 import { SetupUnderWay } from './lib/setupUnderWay.main.ts';
@@ -32,7 +32,7 @@ Bridge.handle('hosts:app-key', async () => {
 // Gets the container running on this computer, in place of any setup under way.
 Bridge.handle('hosts:start-local-setup', (event, name) => {
   if (typeof name !== 'string') return;
-  const docker = PretendHosts.ON ? new PretendDocker() : new Docker();
+  const docker = MockHosts.ON ? new MockDocker() : new Docker();
   SetupUnderWay.start(name, new LocalSetup(docker, (state) => Bridge.send(event.sender, 'hosts:local-setup', name, state)), event.sender);
 });
 
@@ -42,7 +42,7 @@ Bridge.handle('hosts:start-local-setup', (event, name) => {
 Bridge.handle('hosts:start-remote-setup', (event, name, sent) => {
   const request = RemoteHost.requestOf(sent);
   if (typeof name !== 'string' || !request) return;
-  const host = PretendHosts.ON ? new PretendRemoteHost(request) : new RemoteHost(request, app.getPath('userData'));
+  const host = MockHosts.ON ? new MockRemoteHost(request) : new RemoteHost(request, app.getPath('userData'));
   SetupUnderWay.start(name, new RemoteSetup(host, (state) => Bridge.send(event.sender, 'hosts:remote-setup', name, state)), event.sender);
 });
 

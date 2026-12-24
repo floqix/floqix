@@ -2,8 +2,8 @@
 // thing asked of it as the test says, and keeps what it was asked, in order.
 import type { ContainerState } from '../../../../../../../../../../lib/docker/docker.main.ts';
 import type { PullLine } from '../../../../../../../../../../lib/interfaces/PullLine.main.ts';
-import { PretendAccount } from '../../../../../../../../../../lib/pretend-host-server/pretendAccount.main.ts';
-import { PretendHostServer } from '../../../../../../../../../../lib/pretend-host-server/pretendHostServer.main.ts';
+import { MockAccount } from '../../../../../../../../../../lib/mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../../../../../../../../../lib/mock-host-server/mockHostServer.main.ts';
 
 export class ScriptedDocker {
   readonly asked: string[] = [];
@@ -49,7 +49,7 @@ export class ScriptedDocker {
     this.asked.push('connect');
     const error = ScriptedDocker.next(this.joins);
     if (error) throw error;
-    return new PretendHostServer({ account: new PretendAccount(), port: 0 });
+    return new MockHostServer({ account: new MockAccount(), port: 0 });
   }
 
   // The next of answers, or the last again once it's the only one left.

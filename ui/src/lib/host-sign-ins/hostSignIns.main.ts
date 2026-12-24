@@ -11,16 +11,16 @@
 // stopped once the host goes.
 //
 // claude's page opens in the browser on this computer, or in an app started with
-// --mock-hosts, whose hosts are stand-ins, in a stand-in for it (PretendBrowser).
+// --mock-hosts, whose hosts are stand-ins, in a stand-in for it (MockBrowser).
 import { BrowserWindow } from 'electron';
 import type { SignInState } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { ExternalLinks } from '../externalLinks.main.ts';
 import { HostConnections } from '../host-connections/hostConnections.main.ts';
-import { PretendHosts } from '../pretendHosts.main.ts';
+import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../sessionStore.main.ts';
 import { ClaudeSignIn } from './claude-sign-in/claudeSignIn.main.ts';
-import { PretendBrowser } from './pretendBrowser.main.ts';
+import { MockBrowser } from './mockBrowser.main.ts';
 
 export class HostSignIns {
   private static readonly signIns = new Map<number, ClaudeSignIn>();
@@ -71,7 +71,7 @@ export class HostSignIns {
   // is, as the rest of its address belongs to that one sign-in.
   private static openPage(url: string) {
     const { origin, pathname } = new URL(url);
-    if (PretendHosts.ON) void PretendBrowser.open(url);
+    if (MockHosts.ON) void MockBrowser.open(url);
     else ExternalLinks.open(url, `${origin}${pathname}`);
   }
 
