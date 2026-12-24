@@ -15,12 +15,12 @@ type SessionNow = { busy: boolean; working: boolean; nextGoes: boolean; failed: 
 // another message goes now, which keeps it at work, as when you stop Claude with a
 // message waiting. Only then is the sidebar told that it stopped, so the tab isn't marked
 // as having an answer you haven't seen while Claude goes on to that message, or while its
-// commands and subagents work on in the background and Claude answers what came of them. A session at work without a run, such as one whose subagents work on as the
-// chat starts over, is told as working from the last message you sent. It's told before
-// the window paints, so the tab never shows a finished tab's mark for a frame on the way,
-// and this checks after every render rather than only when the session stops, as an
-// answer a chat takes up as it starts over comes while it wasn't at work (see takeUp in
-// ClaudeInput.tsx).
+// commands and subagents work on in the background and Claude answers what came of them. A
+// session at work without a run, such as one whose subagents work on as the chat starts
+// over, is told as working from the last message you sent. It's told before the window
+// paints, so the tab never shows a finished tab's mark for a frame on the way, and this
+// checks after every render rather than only when the session stops, as an answer a chat
+// takes up as it starts over comes while it wasn't at work (see takeUp in ClaudeInput.tsx).
 //
 // One WorkReport tells of one chat, made by useWorkReport for the chat that calls it.
 export class WorkReport {
