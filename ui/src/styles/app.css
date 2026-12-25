@@ -15,11 +15,11 @@
 @import "../components/claude-input/components/agent-map/AgentMap.css";
 @import "../components/claude-input/components/agent-step/components/timeline-step/TimelineStep.css";
 @import "../components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css";
-@import "../components/claude-input/components/message-list/components/step-run/StepRun.css";
-@import "../components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.css";
+@import "../components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.css";
+@import "../components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.css";
 @import "../components/claude-input/components/message-list/components/thinking-row/ThinkingRow.css";
 @import "../components/claude-input/components/message-list/components/turn-minimap/TurnMinimap.css";
-@import "../components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.css";
+@import "../components/claude-input/components/message-list/components/turn/components/user-message/components/message-fold/MessageFold.css";
 @import "../components/claude-input/components/message-list/MessageList.css";
 @import "../components/claude-input/components/text-box/components/queued-messages/QueuedMessages.css";
 @import "../components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css";

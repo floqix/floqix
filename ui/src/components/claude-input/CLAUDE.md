@@ -4,7 +4,7 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
-- Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/reply-actions/CLAUDE.md`.
+- Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
 - Every session on the local machine has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
 ## One claude for the whole chat
@@ -104,6 +104,6 @@ The diff under each file Claude changes and under each edit a subagent makes, dr
 
 ## RollbackDialog: "Roll back to this point?"
 
-The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
+The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/turn/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.
