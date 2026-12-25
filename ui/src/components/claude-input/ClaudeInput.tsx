@@ -28,6 +28,7 @@ import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
+import { RunEventHandlers } from './lib/run-event-handlers/runEventHandlers';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
@@ -692,18 +693,18 @@ export function ClaudeInput({
   // same way, after anything already on its way: so the chat takes up a run Claude is
   // still working on, and any answer that came while there was no chat to take it. Only
   // then does it know whether Claude is working (caughtUp).
-  RunEvents.useRunEvents(tabId, (event) => {
-    if (event.type === 'step') {
-      if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
-    } else if (event.type === 'permissions') {
-      if (event.runId === runIdNow.current) askFor(event.permissions);
-    } else if (event.type === 'answer') take(event.runId, event.answer);
-    else if (event.type === 'run') takeUp(event);
-    else if (event.type === 'background') updateBackgroundCall(event.call);
-    else if (event.type === 'busy') setClaudeBusy(event.busy);
-    else if (event.type === 'replayed') setCaughtUp(true);
-    else if (event.type === 'artifact') takeReport(event.artifact);
+  const runEvents = new RunEventHandlers({
+    isUnderWay: (id) => id === runIdNow.current,
+    showStep: (step) => setSteps((list) => withStep(list, step)),
+    askFor,
+    take,
+    takeUp,
+    updateBackgroundCall,
+    setClaudeBusy,
+    caughtUp: () => setCaughtUp(true),
+    takeReport,
   });
+  RunEvents.useRunEvents(tabId, (event) => runEvents.handle(event));
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
