@@ -32,6 +32,8 @@ export class HostConnections {
   private static readonly QUIT_MS = 2000;
 
   private static readonly connections = new Map<number, HostConnection>();
+  // What to call each time a host's status changes (see onStatus).
+  private static readonly statusListeners: ((id: number, status: HostStatus) => void)[] = [];
   // The names of the app's processes on hosts, made the first time they're needed, once
   // the app's data folder is known (see names).
   private static processNames: HostProcessNames | undefined;
@@ -55,6 +57,11 @@ export class HostConnections {
   // it runs its claude through.
   static of(id: number) {
     return HostConnections.connections.get(id);
+  }
+
+  // Calls listener each time the status of a host changes, by the host's ID.
+  static onStatus(listener: (id: number, status: HostStatus) => void) {
+    HostConnections.statusListeners.push(listener);
   }
 
   // Keeps a connection to each of hosts that says how it's reached, made the first time
@@ -100,9 +107,11 @@ export class HostConnections {
     return HostConnections.processNames;
   }
 
-  // Tells every window that the status of the host whose ID is id is now status.
+  // Tells every window, and the main process's listeners, that the status of the host whose
+  // ID is id is now status.
   private static tell(id: number, status: HostStatus) {
     for (const win of BrowserWindow.getAllWindows()) Bridge.send(win.webContents, 'hosts:status', id, status);
+    for (const listener of HostConnections.statusListeners) listener(id, status);
   }
 
   // The hosts in what the page saved (tabs) that say how they're reached, each checked, as

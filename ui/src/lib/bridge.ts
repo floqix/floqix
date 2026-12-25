@@ -206,9 +206,11 @@ export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 
 // An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
-// reported of it, and when it first did (reportedAt, a Date.now() time), or for a
-// preview, when it last did, as that's when its page last changed.
-export type ReportedArtifact = Artifact & { reportedAt: number };
+// reported of it, and when it first did (reportedAt, a Date.now() time), which is when
+// Claude made it; and for a preview it has reported again since, when it last did
+// (editedAt), as that's when its page last changed. A preview saved before the app kept
+// both has only the last, as its reportedAt.
+export type ReportedArtifact = Artifact & { reportedAt: number; editedAt?: number };
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
@@ -370,6 +372,14 @@ export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
+
+// How a skill stands in a folder on a host it's synced to (see SkillSync): copied there
+// (synced); being copied (syncing); waiting for the app to reach the host (waiting); or
+// one that couldn't be copied (failed).
+export type SkillSyncState = 'synced' | 'syncing' | 'waiting' | 'failed';
+
+export type { SkillSync } from './interfaces/SkillSync.ts';
+export type { SyncTarget } from './interfaces/SyncTarget.ts';
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/mcpServers.main.ts) ----------
 

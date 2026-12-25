@@ -14,7 +14,7 @@ const SHORT_SHA = 7;
 
 // A commit Claude made in the chat (commit, as it reported it, with when), on a line of
 // its own, as git log lists one: its abbreviated hash, the first line of its message,
-// truncated to the line, and when Claude made it, as the chat writes a time (see
+// truncated to the line, and the time Claude made it, under its day's heading (see
 // ChatTime), then an arrow that says the line opens. It lights up as it arrives (arrived;
 // see ArrivalGlow). The line is a button, which lineRef gets, and a click on it, or
 // Enter, opens the commit's own view (onOpen), as the user picked from a design review.
@@ -86,7 +86,7 @@ export function CommitRow({ commit, folders, host, finder, arrived, lineRef, onO
           >
             <span className="shrink-0 font-mono text-caption text-muted-foreground">{short}</span>
             <span className="min-w-0 flex-1 truncate text-control text-foreground">{commit.title}</span>
-            <span className="shrink-0 text-caption text-passive tabular-nums">{ChatTime.format(commit.reportedAt)}</span>
+            <span className="shrink-0 text-caption text-passive tabular-nums">{ChatTime.timeOfDay(commit.reportedAt)}</span>
             <ChevronRight size={12} stroke={2} aria-hidden="true" className="shrink-0 text-passive" />
           </button>
           <span className="flex shrink-0 opacity-0 transition-opacity duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover/commit:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 motion-reduce:transition-none">

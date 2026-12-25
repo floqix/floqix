@@ -55,6 +55,7 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 
 - As the user picked from a design review, a new task has a button that creates it. New task used to create the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
 - Leave it any other way, such as for a session, and what you wrote is there when New task opens it again, even once the app has restarted. Only Cancel discards it.
+- As the user asked, a new task starts with the project you last picked on this page, whether you created that task, with either button, or cancelled it, even once the app has restarted. No project counts as a pick too, and it's what the page starts with until you've picked one, or once that project is deleted. A project picked on a task's own page doesn't change it, and a task added by name in the table's last row is still in no project.
 - Create and start also has Claude start on the task at once, as Start does on the Tasks page, as the user picked from the design review that added Start (see `src/components/tasks-page/CLAUDE.md`).
 - Neither of the two is ever disabled: without a name, each asks for one, under the name, and puts the cursor there.
 

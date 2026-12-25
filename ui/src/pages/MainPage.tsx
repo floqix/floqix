@@ -70,6 +70,7 @@ export function MainPage({ saved }: MainPageProps) {
           openTask={sessions.openTask}
           taskDraft={sessions.taskDraft}
           projects={sessions.projects}
+          hosts={sessions.hosts}
           sessionOf={sessions.sessionOf}
           onNewTask={() => sessions.openPage('new-task')}
           onChangeTaskDraft={sessions.changeTaskDraft}

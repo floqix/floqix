@@ -51,8 +51,8 @@ jobs:
           fi
 
           # Re-running an older run would cancel the newer one on its branch, and someone
-          # may have re-run this one already. A merge's run doesn't count against the daily
-          # one, as neither cancels the other (see concurrency in e2e.yml).
+          # may have re-run this one already. One started by hand on main doesn't count against
+          # the daily one, as neither cancels the other (see concurrency in e2e.yml).
           newest=$(gh run list --workflow e2e.yml --branch "$BRANCH" --limit 100 \
             --json databaseId,attempt,event \
             --jq 'map(select((.event == "schedule") == (env.EVENT == "schedule"))) | .[0] | "\(.databaseId) \(.attempt)"')
