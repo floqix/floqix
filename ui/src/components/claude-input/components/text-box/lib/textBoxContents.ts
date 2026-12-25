@@ -5,7 +5,7 @@ import type { ModelPick, PermissionMode } from '@/lib/bridge';
 import type { AttachedFile } from '@/lib/interfaces/AttachedFile';
 import type { Draft } from '@/lib/interfaces/Draft';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
-import { SessionStore } from '@/lib/sessionStore';
+import { SessionStore } from '@/services/session-store/sessionStore';
 import { MessageFiles } from './messageFiles';
 
 // What you're writing in the box (text) and the files attached to it.

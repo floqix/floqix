@@ -3,7 +3,7 @@ import { DropdownMenu } from 'radix-ui';
 import { Check } from 'lucide-react';
 import { LastPick } from '@/components/claude-input/lib/lastPick';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { PickerStyles } from '../../lib/pickerStyles';
 import { ClaudeModels } from '../../services/claudeModels';
 import { PickerMenu } from '../picker-menu/PickerMenu';

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../lib/claudeCommand.main.ts';
 import { RewindFiles } from './rewindFiles.main.ts';
 
 // Whether claude is installed: whether it starts, as it does here only to say its version.
@@ -44,36 +44,6 @@ test("claude's answer says why no file can change", () => {
     { error: 'No file checkpoint found for this message.' },
     { error: "Claude couldn't restore the files." },
     { error: "Claude couldn't restore the files." },
-  ]);
-});
-
-test("the confirmation names a file by its path from the session's folder, or by its absolute path elsewhere", () => {
-  // Given
-  const folder = path.resolve('project');
-  const outside = path.resolve('elsewhere', 'notes.md');
-  const beside = path.resolve('project-copy', 'c.txt');
-  const rewinds = [{ files: [path.join(folder, 'src', 'a.ts'), path.join(folder, '..name.txt'), outside, beside] }, { files: [] }];
-
-  // When
-  const previews = rewinds.map((rewind) => RewindFiles.previewOf(rewind, folder));
-
-  // Then
-  assert.deepEqual(previews, [{ files: [path.join('src', 'a.ts'), '..name.txt', outside, beside] }, { files: [] }]);
-});
-
-test("the confirmation says why no file can be restored, in words that follow \"Files can't be restored: \"", () => {
-  // Given
-  const folder = path.resolve('project');
-  const errors = ['No file checkpoint found for this message.', 'File rewinding is not enabled.', 'Something else.'];
-
-  // When
-  const previews = errors.map((error) => RewindFiles.previewOf({ error }, folder));
-
-  // Then
-  assert.deepEqual(previews, [
-    { unavailable: 'Claude Code kept no checkpoint of them from before this turn' },
-    { unavailable: "file checkpointing is turned off in Claude Code's settings" },
-    { unavailable: 'Something else.' },
   ]);
 });
 

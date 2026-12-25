@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignInPanel';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import type { Host } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 import { HostSignIns } from '@/services/hostSignIns';
 
 // What the conversation ends with when Claude isn't signed in on the chat's host (host), in

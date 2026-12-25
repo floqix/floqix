@@ -22,6 +22,7 @@ export class AttachRequestHandler extends RequestHandler {
 
   handle(given: RequestInput) {
     const input = new AttachRequestInput(given);
-    return new AttachRequestOutput(this.processes.attach(input.process, input.after, this.listener));
+    const attachment = this.processes.attach(input.process, input.after, this.listener);
+    return new AttachRequestOutput(attachment.result, () => attachment.follow());
   }
 }

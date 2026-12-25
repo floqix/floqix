@@ -20,7 +20,7 @@ export type HostTarget =
 // again when it reaches the host, as it can't trust what the page sends.
 export class HostLine {
   // SSH's port.
-  static readonly SSH_PORT = 22;
+  private static readonly SSH_PORT = 22;
 
   // What says to reach the app's container on the local machine, and what else has named
   // it.

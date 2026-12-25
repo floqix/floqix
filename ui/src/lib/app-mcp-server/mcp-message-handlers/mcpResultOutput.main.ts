@@ -1,5 +1,5 @@
 // The answer to the message with the ID id, with what it asked for (result).
-import type { JsonRpcMessage } from '../../interfaces/JsonRpcMessage.main.ts';
+import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
 import { McpMessageOutput } from './mcpMessageOutput.main.ts';
 
 export class McpResultOutput extends McpMessageOutput {

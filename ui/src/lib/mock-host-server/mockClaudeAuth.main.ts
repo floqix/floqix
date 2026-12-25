@@ -8,8 +8,8 @@ import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
-import type { MockHost } from './interfaces/MockHost.main.ts';
-import { MockAccount } from './mockAccount.main.ts';
+import type { MockHost } from '../interfaces/MockHost.main.ts';
+import { MockAccount } from '../mockAccount.main.ts';
 
 export class MockClaudeAuth {
   // The state that shows a callback comes from claude's page, and a code that claude's

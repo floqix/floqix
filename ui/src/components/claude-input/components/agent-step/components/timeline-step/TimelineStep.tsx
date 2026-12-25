@@ -5,19 +5,17 @@
 import { memo, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion, type BezierDefinition } from 'motion/react';
 import { Diff } from '@/components/claude-input/components/Diff';
-import { Subagents } from '@/components/claude-input/subagents';
-import { ToolTitle } from '@/components/claude-input/toolTitle';
+import { Subagents } from '@/components/claude-input/lib/subagents';
+import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
 import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { ToolCallBox } from './components/tool-call-box/ToolCallBox';
+import { StepSummary } from './lib/stepSummary';
 import type { Todo } from './lib/Todo';
+import { ToolCallRows } from './lib/toolCallRows';
 
 const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint
-
-// Escape sequences a terminal reads as colours and cursor moves, which would show
-// here as clutter such as [0m.
-const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
 // The chat's grey, 64% of near-black, for what a step did, as a step's row names it; and
 // what it did it to, at 65%, a little darker.
@@ -40,7 +38,7 @@ function dotState(step: Step, live: boolean) {
 // animation, so it keeps off the page's main thread (see LoopAnimation.useLoopAnimation).
 const BLINK: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }];
 
-// One entry (step, see src/components/claude-input/claudeSteps.main.ts): the call that
+// One entry (step, see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts): the call that
 // started the subagent, or a step the subagent took. A tool call has its title (see
 // ToolTitle.of) on a 20px row, as a step's row in the conversation has it, then what came
 // of it under it, as the extension shows each tool (see Body), and then footer, when
@@ -119,59 +117,6 @@ function Title({ step }: TitleProps) {
   );
 }
 
-// The text of a command's result as claude gave it: its exit code first when it
-// exited non-zero, then what it printed.
-function commandOutput(step: ToolStep) {
-  const printed = (step.output ?? '').replace(ANSI, '').replace(/\r\n?/g, '\n');
-  return step.exitCode ? `Exit code ${step.exitCode}\n${printed}` : printed;
-}
-
-// A tool's input or answer that was too big to keep (see payload in
-// src/components/claude-input/claudeSteps.main.ts), in words: what it was and how big.
-function cutNote(what: string, size: number) {
-  const kb = size < 1024 ? `${size} B` : `${Math.round(size / 1024)} KB`;
-  return `This ${what} (${kb}) was larger than the app keeps, so it wasn't kept.`;
-}
-
-// What a call was given, as JSON, for a tool the extension has no drawing of its own for.
-function inputRow(step: ToolStep) {
-  const { cut, size, ...fields } = step.input ?? {};
-  if (cut && typeof size === 'number') return { label: 'IN', text: cutNote('input', size) };
-  return Object.keys(fields).length > 0 ? { label: 'IN', text: JSON.stringify(fields, null, 2) } : null;
-}
-
-// What a call answered, or why it failed.
-function outputRow(step: ToolStep) {
-  const result = step.result;
-  if (typeof result !== 'string' && result?.cut) return { label: 'OUT', text: cutNote('answer', result.size) };
-  return typeof result === 'string' && result.trim() ? { label: 'OUT', text: result, error: step.status === 'failed' } : null;
-}
-
-// How many files a search found, or how many lines it printed, as the extension says
-// it under the search's title.
-function searchSummary(tool: string, result: string) {
-  const lines = result.split(/\r?\n/).filter((line) => line.trim());
-  if (tool === 'Glob') {
-    const found = lines.length === 1 && lines[0].trim() === 'No files found' ? 0 : lines.length;
-    return found === 0 ? 'No files found' : `Found ${found} ${found === 1 ? 'file' : 'files'}`;
-  }
-  if (lines.length === 0 || /^No matches found/.test(lines[0].trim())) return 'No matches found';
-  return `${lines.length} ${lines.length === 1 ? 'line' : 'lines'} of output`;
-}
-
-// What a write did, as the extension says it under its title: how many lines a new
-// file has, or how many an edit added or took away.
-function writeSummary(step: ToolStep) {
-  const verb = step.tool === 'Write' ? 'Write' : 'Edit';
-  if (step.status === 'failed') return `${verb} failed`;
-  const additions = step.file?.additions ?? 0;
-  if (step.tool === 'Write') return `${additions} ${additions === 1 ? 'line' : 'lines'}`;
-  const change = additions - (step.file?.deletions ?? 0);
-  if (change > 0) return `Added ${change} ${change === 1 ? 'line' : 'lines'}`;
-  if (change < 0) return `Removed ${-change} ${change === -1 ? 'line' : 'lines'}`;
-  return 'Modified';
-}
-
 // What a tool call shows under its title, as the extension draws each tool: the
 // subagent's prompt for the call that started it, and why it failed if it did, but not
 // what it answered, which Claude's reply passes on; a command with what it printed; a
@@ -186,7 +131,7 @@ interface BodyProps {
 function Body({ step }: BodyProps) {
   const failed = step.status === 'failed';
   const result = typeof step.result === 'string' ? step.result : '';
-  const errorBox = failed ? <ToolCallBox rows={[outputRow(step)]} /> : null;
+  const errorBox = failed ? <ToolCallBox rows={[ToolCallRows.output(step)]} /> : null;
 
   if (Subagents.isAgentCall(step)) {
     const prompt = step.input?.prompt;
@@ -194,18 +139,17 @@ function Body({ step }: BodyProps) {
       <ToolCallBox
         rows={[
           typeof prompt === 'string' && prompt ? { label: 'IN', text: step.input.promptCut ? `${prompt}…` : prompt } : null,
-          failed ? outputRow(step) : null,
+          failed ? ToolCallRows.output(step) : null,
         ]}
       />
     );
   }
   if (step.kind === 'command') {
-    const output = step.status === 'running' ? '' : commandOutput(step);
     return (
       <ToolCallBox
         rows={[
           { label: 'IN', text: typeof step.input?.command === 'string' ? step.input.command : '' },
-          output.trim() ? { label: 'OUT', text: output, error: failed } : null,
+          ToolCallRows.commandOutput(step),
         ]}
       />
     );
@@ -214,7 +158,7 @@ function Body({ step }: BodyProps) {
     if (step.status === 'running') return null;
     return (
       <>
-        <OutputLine>{writeSummary(step)}</OutputLine>
+        <OutputLine>{StepSummary.ofWrite(step)}</OutputLine>
         {failed && step.error ? <ToolCallBox rows={[{ label: 'OUT', text: step.error, error: true }]} /> : null}
         {!failed && step.file?.patch ? (
           <div className={`my-2 ${TimelineEnd.ENDS_TIMELINE}`}>
@@ -231,7 +175,7 @@ function Body({ step }: BodyProps) {
     case 'Glob':
     case 'Grep':
       if (failed) return errorBox;
-      return step.status === 'done' ? <OutputLine output={result}>{searchSummary(step.tool, result)}</OutputLine> : null;
+      return step.status === 'done' ? <OutputLine output={result}>{StepSummary.ofSearch(step.tool, result)}</OutputLine> : null;
     case 'WebFetch':
       if (failed) return errorBox;
       return step.status === 'done' && typeof step.input?.url === 'string' && step.input.url ? (
@@ -246,7 +190,7 @@ function Body({ step }: BodyProps) {
       );
     default:
       // An MCP server's tool shows only what it answered, as in the extension.
-      return <ToolCallBox rows={[step.tool?.startsWith('mcp__') ? null : inputRow(step), outputRow(step)]} />;
+      return <ToolCallBox rows={[step.tool?.startsWith('mcp__') ? null : ToolCallRows.input(step), ToolCallRows.output(step)]} />;
   }
 }
 

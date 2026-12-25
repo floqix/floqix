@@ -5,9 +5,9 @@
 import { useState, type ReactNode, type RefObject } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
-import { MapText } from '@/components/claude-input/components/agent-map/mapText';
+import { MapText } from '@/components/claude-input/lib/mapText';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
-import { ToolTitle } from '@/components/claude-input/toolTitle';
+import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS, Dialog } from '@/components/common/dialog/Dialog';
 import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';

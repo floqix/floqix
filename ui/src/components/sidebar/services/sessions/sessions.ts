@@ -108,21 +108,25 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
-import { HostLine } from '@/lib/hostLine';
-import { IdSource } from '@/lib/idSource';
-import { SessionStore } from '@/lib/sessionStore';
+import { SessionStore } from '@/services/session-store/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { ConcurrencyLimit } from './concurrencyLimit';
+import { ForkWorktrees } from './forkWorktrees';
+import { HostList } from './hostList';
+import { ItemFactory } from './itemFactory';
+import { ItemName } from './itemName';
 import { KeptPage } from './keptPage';
 import { Notifications } from './notifications';
 import { OpeningSessions } from './openingSessions';
+import { ProjectList } from './projectList';
 import { TabList } from './tabList';
 import { TaskOrder } from './taskOrder';
 import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
 import { TaskStarts } from './taskStarts';
+import { TaskTabs } from './taskTabs';
 import type { Page } from '../../Sidebar';
 
 // The sessions as they are at one moment: the tabs, the projects, the hosts, the tasks and
@@ -137,10 +141,6 @@ type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' |
 };
 
 export class Sessions {
-  // The longest name a tab takes, in characters, as long as a name you type in the
-  // sidebar can be (see RenameField).
-  private static readonly MAX_TITLE = 100;
-
   // Hands the one Sessions down from renderer.tsx to the main page. It holds null
   // outside it, where there's none.
   static readonly Context = createContext<Sessions | null>(null);
@@ -148,12 +148,8 @@ export class Sessions {
   // Where the sessions are saved as they change.
   private readonly store: SessionStore;
   private now: SessionsNow;
-  // Where the IDs of new tabs, projects, hosts and tasks come from. IDs aren't reused, so
-  // a new tab never takes the place of one you deleted.
-  private readonly tabIdSource: IdSource;
-  private readonly projectIdSource: IdSource;
-  private readonly hostIdSource: IdSource;
-  private readonly taskIdSource: IdSource;
+  // Where new tabs, projects, hosts and tasks come from.
+  private readonly items: ItemFactory;
   // What to tell each time the sessions change.
   private readonly listeners = new Set<() => void>();
 
@@ -163,10 +159,7 @@ export class Sessions {
     this.store = store;
     const keptTaskId = KeptPage.taskId();
     const opening = OpeningSessions.from(saved);
-    this.tabIdSource = new IdSource(opening.nextId);
-    this.projectIdSource = new IdSource(opening.nextProjectId);
-    this.hostIdSource = new IdSource(opening.nextHostId);
-    this.taskIdSource = new IdSource(opening.nextTaskId);
+    this.items = new ItemFactory(opening);
     const page = KeptPage.page(opening.tasks, keptTaskId);
     this.now = {
       tabs: page === 'chat' ? TabList.withRead(opening.tabs, opening.selectedId) : opening.tabs,
@@ -254,12 +247,12 @@ export class Sessions {
 
   // A new tab, in the project with the ID projectId or in none (null), selected.
   readonly addTab = (projectId: number | null) => {
-    const tab = this.newTab(projectId);
+    const tab = this.items.newTab(projectId);
     this.change({
       tabs: [...this.now.tabs, tab],
       selectedId: tab.id,
       page: 'chat',
-      projects: this.withProjectOpen(projectId),
+      projects: ProjectList.withOpen(this.now.projects, projectId),
     });
   };
 
@@ -280,6 +273,9 @@ export class Sessions {
     const hostId = this.projectOf(tab)?.hostId;
     return hostId === undefined ? undefined : this.now.hosts.find((host) => host.id === hostId);
   };
+
+  // The ID of that host, or undefined for the local machine.
+  private readonly hostIdOf = (tab: Tab) => this.hostOf(tab)?.id;
 
   // Where a tab's session is in its project's line while it waits its turn to run (see
   // ConcurrencyLimit), or undefined while it doesn't.
@@ -316,22 +312,22 @@ export class Sessions {
     const source = this.now.tabs.find((tab) => tab.id === id);
     if (!source) return {};
     const hostId = this.hostOf(source)?.id;
-    const made = await window.forks.makeWorktree(this.folderOf(source) ?? null, hostId);
+    const made = await ForkWorktrees.make(this.folderOf(source), hostId);
     if (made.error !== undefined) return { error: made.error };
     // The tab may have been deleted meanwhile, with its project or on its own.
     if (!this.now.tabs.some((tab) => tab.id === id)) {
-      if (made.folder !== undefined) Sessions.removeWorktree(made.folder, hostId);
+      if (made.folder !== undefined) ForkWorktrees.remove(made.folder, hostId);
       return {};
     }
     const { folder, formerFolders } =
       made.folder === undefined ? source : { folder: made.folder, formerFolders: [...(source.formerFolders ?? []), made.from] };
-    const tab: Tab = { ...this.newTab(source.projectId), title: Sessions.titleFrom(`Fork of ${source.title}`), folder, formerFolders };
+    const tab: Tab = { ...this.items.newTab(source.projectId), title: ItemName.from(`Fork of ${source.title}`), folder, formerFolders };
     this.store.saveChat(tab.id, chat);
     this.change({
       tabs: TabList.withTabUnder(this.now.tabs, id, tab),
       selectedId: tab.id,
       page: 'chat',
-      projects: this.withProjectOpen(source.projectId),
+      projects: ProjectList.withOpen(this.now.projects, source.projectId),
     });
     return {};
   };
@@ -345,7 +341,7 @@ export class Sessions {
       selectedId: id,
       page: 'chat',
       tabs: TabList.withRead(this.now.tabs, id),
-      projects: this.withProjectOpen(projectId),
+      projects: ProjectList.withOpen(this.now.projects, projectId),
     });
   };
 
@@ -365,15 +361,15 @@ export class Sessions {
   // Creates the task you wrote on the page New task opens, which is then empty for the next
   // one but for its project, and goes back to the Tasks page.
   readonly createTask = () => {
-    const task = this.newTask(this.now.taskDraft);
+    const task = this.items.newTask(this.now.taskDraft);
     this.change({ tasks: [...this.now.tasks, task], taskDraft: this.nextTaskDraft(), page: 'tasks' });
   };
 
   // Creates the task you wrote on the page New task opens, at To do, for Claude to start on
   // it at once, and goes back to the Tasks page.
   readonly createAndStartTask = () => {
-    const task: Task = { ...this.newTask(this.now.taskDraft), status: 'todo' };
-    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: this.nextTaskDraft(), page: 'tasks' });
+    const task: Task = { ...this.items.newTask(this.now.taskDraft), status: 'todo' };
+    this.change({ tasks: [...this.now.tasks, task], tabs: TaskTabs.withStarted(this.now.tabs, [task], this.items), taskDraft: this.nextTaskDraft(), page: 'tasks' });
   };
 
   // Discards what you wrote on the page New task opens, but for the project you picked, and
@@ -384,7 +380,7 @@ export class Sessions {
 
   // Creates a task named name, typed into the Tasks page, which stays open.
   readonly createTaskNamed = (name: string) => {
-    this.change({ tasks: [...this.now.tasks, this.newTask({ ...OpeningSessions.EMPTY_DRAFT, name })] });
+    this.change({ tasks: [...this.now.tasks, this.items.newTask({ ...OpeningSessions.EMPTY_DRAFT, name })] });
   };
 
   // The task you open from the Tasks page, whose page opens in its place.
@@ -400,7 +396,7 @@ export class Sessions {
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
-    this.change({ tasks, tabs: this.withTabsOn(TaskStarts.of(before, tasks)) });
+    this.change({ tasks, tabs: TaskTabs.withStarted(this.now.tabs, TaskStarts.of(before, tasks), this.items) });
   };
 
   // The task you dragged, the one with the ID id, to the position of the one with the ID
@@ -479,7 +475,7 @@ export class Sessions {
   // A name you gave the tab, in the sidebar or with /rename, which messages then leave
   // alone.
   readonly renameTab = (id: number, name: string) => {
-    const title = Sessions.titleFrom(name);
+    const title = ItemName.from(name);
     if (!title) return;
     this.change({ tabs: this.now.tabs.map((tab) => (tab.id === id ? { ...tab, title, renamed: true } : tab)) });
   };
@@ -489,7 +485,7 @@ export class Sessions {
   // name as it was.
   readonly updateAfterMessage = (id: number, text: string) => {
     const { tabs } = this.now;
-    const title = Sessions.titleFrom(text);
+    const title = ItemName.from(text);
     this.change({
       tabs: title ? tabs.map((tab) => (tab.id === id && !tab.renamed ? { ...tab, title } : tab)) : tabs,
       tasks: this.tasksAfter('message', id),
@@ -504,11 +500,11 @@ export class Sessions {
     this.store.deleteChat(id);
     const { tabs, selectedId } = this.now;
     const gone = tabs.find((tab) => tab.id === id);
-    if (gone) this.removeWorktreesOf([gone]);
+    if (gone) ForkWorktrees.removeOf([gone], tabs, this.hostIdOf);
     const tasks = this.tasksAfter('deleted', id);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
-      const tab = this.newTab(gone?.projectId ?? null);
+      const tab = this.items.newTab(gone?.projectId ?? null);
       this.change({ tasks, tabs: [tab], selectedId: tab.id });
       return;
     }
@@ -522,10 +518,9 @@ export class Sessions {
   // A project from the New project dialog ({ name, path, hostId }), on the local machine,
   // or on the host with the ID hostId, open, with one new tab in it, selected, as the
   // user asked, so its chat is there to type into right away.
-  readonly addProject = ({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>) => {
-    const project: Project = { id: this.projectIdSource.newId(), name: Sessions.titleFrom(name), path, open: true };
-    if (hostId !== undefined) project.hostId = hostId;
-    const tab = this.newTab(project.id);
+  readonly addProject = (given: Pick<Project, 'name' | 'path' | 'hostId'>) => {
+    const project = this.items.newProject(given);
+    const tab = this.items.newTab(project.id);
     this.change({
       projects: [...this.now.projects, project],
       tabs: [...this.now.tabs, tab],
@@ -539,16 +534,10 @@ export class Sessions {
   // project to pick it. One the app has already stays the one it was, with its projects, and
   // takes how the app reaches it now: a container, such as the local machine's when Add a
   // container starts it again, or a Linux host, as when Add a host sets it up again.
-  readonly addHost = ({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
+  readonly addHost = (given: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>): Host => {
     const { hosts } = this.now;
-    const known = hosts.find((each) => (linux ? Sessions.isLinuxHostAt(each, address, linux.port) : Sessions.isContainerAt(each, reach)));
-    const host: Host = {
-      id: known?.id ?? this.hostIdSource.newId(),
-      name: Sessions.titleFrom(name),
-      address: address.trim(),
-      ...(reach && { reach }),
-      ...(linux && { linux: { user: linux.user, port: linux.port } }),
-    };
+    const known = HostList.known(hosts, given);
+    const host = this.items.hostFrom(given, known);
     this.change({ hosts: known ? hosts.map((each) => (each === known ? host : each)) : [...hosts, host] });
     return host;
   };
@@ -561,7 +550,7 @@ export class Sessions {
   };
 
   readonly renameProject = (id: number, name: string) => {
-    const title = Sessions.titleFrom(name);
+    const title = ItemName.from(name);
     if (!title) return;
     this.change({
       projects: this.now.projects.map((project) => (project.id === id ? { ...project, name: title } : project)),
@@ -573,7 +562,7 @@ export class Sessions {
   // number. It applies at once: those in line run while there's room for them, and none that
   // runs is stopped (see ConcurrencyLimit).
   readonly saveProjectSettings = (id: number, { name, maxConcurrentSessions }: Pick<Project, 'name' | 'maxConcurrentSessions'>) => {
-    const title = Sessions.titleFrom(name);
+    const title = ItemName.from(name);
     this.change({
       projects: this.now.projects.map((project) =>
         project.id === id ? { ...project, name: title || project.name, maxConcurrentSessions } : project,
@@ -586,7 +575,11 @@ export class Sessions {
   readonly deleteProject = (id: number) => {
     // The chats go first, as a claude still at work in a worktree can keep it from going.
     const changes = this.deleteProjects([id]);
-    this.removeWorktreesOf(this.now.tabs.filter((tab) => tab.projectId === id));
+    ForkWorktrees.removeOf(
+      this.now.tabs.filter((tab) => tab.projectId === id),
+      this.now.tabs,
+      this.hostIdOf,
+    );
     this.change(changes);
   };
 
@@ -690,59 +683,14 @@ export class Sessions {
 
   private save() {
     const { tabs, selectedId, projects, hosts, tasks, taskDraft } = this.now;
-    this.store.saveTabs({
-      tabs,
-      selectedId,
-      nextId: this.tabIdSource.upcoming(),
-      projects,
-      nextProjectId: this.projectIdSource.upcoming(),
-      hosts,
-      nextHostId: this.hostIdSource.upcoming(),
-      tasks,
-      nextTaskId: this.taskIdSource.upcoming(),
-      taskDraft,
-    });
-  }
-
-  // A new tab, in the project with the ID projectId or in none (null), with the next ID.
-  private newTab(projectId: number | null): Tab {
-    const id = this.tabIdSource.newId();
-    return { id, title: `Session ${id}`, projectId };
+    const { nextId, nextProjectId, nextHostId, nextTaskId } = this.items.upcomingIds();
+    this.store.saveTabs({ tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft });
   }
 
   // The draft that follows the one you've created or discarded: empty, but for the project
   // you last picked, which it keeps.
   private nextTaskDraft(): TaskDraft {
     return { ...OpeningSessions.EMPTY_DRAFT, projectId: this.now.taskDraft.projectId };
-  }
-
-  // A new task as you've written it (draft), without the spaces around its name, with the
-  // next ID: with no status or priority, created now.
-  private newTask(draft: TaskDraft): Task {
-    return { ...draft, id: this.taskIdSource.newId(), name: draft.name.trim(), status: 'none', priority: 'none', createdAt: Date.now() };
-  }
-
-  // The tabs, for Claude to start on each of tasks now (taskStartedAt): in the tab it has
-  // in its project, or in a new one after the others, named after the task (see above). A
-  // tab that a task has in another project, from before you put the task in this one, stays
-  // there, no longer on the task.
-  private withTabsOn(tasks: Task[]): Tab[] {
-    const taskStartedAt = Date.now();
-    let { tabs } = this.now;
-    for (const task of tasks) {
-      const had = tabs.find((tab) => tab.taskId === task.id);
-      if (had?.projectId === task.projectId) {
-        tabs = tabs.map((each) => (each === had ? { ...each, taskStartedAt } : each));
-        continue;
-      }
-      const tab = this.newTab(task.projectId);
-      const title = Sessions.titleFrom(task.name) || Sessions.titleFrom(task.description) || tab.title;
-      tabs = [
-        ...tabs.map((each) => (each === had ? { ...each, taskId: undefined } : each)),
-        { ...tab, title, renamed: true, taskId: task.id, taskStartedAt },
-      ];
-    }
-    return tabs;
   }
 
   // Which sessions of a tab's project may run now (see ConcurrencyLimit). In no project, a
@@ -759,15 +707,6 @@ export class Sessions {
     return TaskProgress.after(event, tabs.filter((tab) => tab.id === id), tasks);
   }
 
-  // The projects, with the one whose ID is projectId opened if it's folded, to show a tab
-  // in it, a new one or one you open from outside the sidebar. A tab in no project (null)
-  // has nothing to open, and the projects stay as they are when there's nothing to open.
-  private withProjectOpen(projectId: number | null) {
-    const { projects } = this.now;
-    if (!projects.some((project) => project.id === projectId && !project.open)) return projects;
-    return projects.map((project) => (project.id === projectId ? { ...project, open: true } : project));
-  }
-
   // Deletes the chats of the tabs in the projects with the IDs ids, and gives back the
   // changes that take the projects and their tabs out of the sessions, and leave the
   // projects' tasks, and the one you're writing, in no project, for the caller to make. When
@@ -782,26 +721,14 @@ export class Sessions {
     for (const tab of gone) this.store.deleteChat(tab.id);
     const kept = {
       projects: projects.filter((project) => !ids.includes(project.id)),
-      tasks: Sessions.withProjectsGone(TaskProgress.after('deleted', gone, this.now.tasks), ids),
-      taskDraft: Sessions.withProjectsGone([taskDraft], ids)[0],
+      tasks: ProjectList.tasksWithout(TaskProgress.after('deleted', gone, this.now.tasks), ids),
+      taskDraft: ProjectList.tasksWithout([taskDraft], ids)[0],
     };
     if (rest.length === 0) {
-      const tab = this.newTab(null);
+      const tab = this.items.newTab(null);
       return { ...kept, tabs: [tab], selectedId: tab.id };
     }
     return { ...kept, tabs: rest, selectedId: gone.some((tab) => tab.id === selectedId) ? rest[0].id : selectedId };
-  }
-
-  // Removes the worktrees of the forks among gone, the tabs being deleted. A tab without a
-  // worktree has no folder of its own, and works in its project's, which stays. A worktree
-  // stays while another tab works in it, as a fork of a fork does when git ignores the
-  // folder that they work in there (see forkTab).
-  private removeWorktreesOf(gone: Tab[]) {
-    for (const tab of gone) {
-      const { folder, projectId } = tab;
-      const stillUsed = this.now.tabs.some((each) => !gone.includes(each) && each.projectId === projectId && each.folder === folder);
-      if (folder !== undefined && !stillUsed) Sessions.removeWorktree(folder, this.hostOf(tab)?.id);
-    }
   }
 
   // The tab whose chat you're in, in now (see openTabId).
@@ -812,36 +739,5 @@ export class Sessions {
   // The task whose page is open, in now (see openTaskId).
   private static openTaskIdOf(now: SessionsNow) {
     return now.page === 'task' ? now.openTaskId : null;
-  }
-
-  // The tasks, or the one you're writing, with those for any of the projects whose IDs are
-  // ids, which are going, in no project. When there are none, they're the same list.
-  private static withProjectsGone<T extends TaskDraft>(tasks: T[], ids: number[]) {
-    const forThem = (task: T) => task.projectId !== null && ids.includes(task.projectId);
-    return tasks.some(forThem) ? tasks.map((task) => (forThem(task) ? { ...task, projectId: null } : task)) : tasks;
-  }
-
-  // Removes the worktree of a fork that worked in folder, with any changes in it, on the
-  // host whose ID is hostId, or on the local machine (see Worktrees.remove in
-  // host/src/worktrees/worktrees.ts).
-  private static removeWorktree(folder: string, hostId: number | undefined) {
-    window.forks.removeWorktree(folder, hostId).catch((error: unknown) => console.error("Couldn't remove a fork's worktree:", error));
-  }
-
-  // Whether host is a container that the app reaches where the line reach does (see
-  // HostLine).
-  private static isContainerAt(host: Host, reach: string | undefined) {
-    return !host.linux && host.reach !== undefined && reach !== undefined && HostLine.reachSame(host.reach, reach);
-  }
-
-  // Whether host is a Linux host whose SSH server is at address, on port.
-  private static isLinuxHostAt(host: Host, address: string, port: number) {
-    return host.linux?.port === port && host.address.toLowerCase() === address.trim().toLowerCase();
-  }
-
-  // Text as a tab's name, such as a message or a name /rename gave: on one line, and cut
-  // to MAX_TITLE characters.
-  private static titleFrom(text: string) {
-    return Array.from(text.replace(/\s+/g, ' ').trim()).slice(0, Sessions.MAX_TITLE).join('');
   }
 }

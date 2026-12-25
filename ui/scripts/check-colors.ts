@@ -14,87 +14,13 @@
 //   bg-(--fill)
 // - one of shadcn/ui's colour names that colors.css doesn't set, such as
 //   text-card-foreground, which would draw shadcn's colour instead of ours
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { SourceFiles } from './lib/sourceFiles.ts';
+import { CheckReport } from './lib/checkReport.ts';
+import { ColorCheck } from './lib/colorCheck.ts';
+import { Palette } from './lib/palette.ts';
 
-const colorsFile = path.join(SourceFiles.SRC, 'styles', 'colors.css');
-const shadcnTheme = path.join(SourceFiles.SRC, 'index.css');
-const ignored = ['components/ui/', 'styles/colors.css', 'index.css'];
-
-// The palette's names: each --color-<name> and --shadow-<name> in colors.css.
-const palette = readFileSync(colorsFile, 'utf8');
-const colors = [...palette.matchAll(/^\s*--color-([a-z0-9-]+):/gm)].map((match) => match[1]);
-const shadows = [...palette.matchAll(/^\s*--shadow-([a-z0-9-]+):/gm)].map((match) => match[1]);
-
-// shadcn/ui's colour names that the palette leaves alone.
-const shadcnOnly = [...readFileSync(shadcnTheme, 'utf8').matchAll(/--color-([a-z0-9-]+):/g)]
-  .map((match) => match[1])
-  .filter((name) => !colors.includes(name));
-
-const UTILITY = String.raw`(?:bg|text|border(?:-[xytrblse])?|outline|ring|ring-offset|inset-ring|fill|stroke|decoration|divide|caret|accent|shadow|inset-shadow|from|via|to)`;
-const TAILWIND_COLORS =
-  'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe';
-const either = (names: string[]) => names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-
-const CHECKS: [RegExp, string][] = [
-  [/#[0-9a-fA-F]{3,8}(?![\w-])/g, 'a hex colour'],
-  [/\b(?:oklch|oklab|lch|lab|rgba?|hsla?|hwb|color|color-mix)\(/g, 'a colour function'],
-  [new RegExp(String.raw`(?<![\w-])${UTILITY}-(?:white|black|(?:${TAILWIND_COLORS})-\d{2,3})(?![\w-])`, 'g'), "one of Tailwind's colours"],
-  [new RegExp(String.raw`(?<![\w-])${UTILITY}-(?:${either(colors)})\/[\w.\[\]()%-]+`, 'g'), 'opacity on a palette colour'],
-  [new RegExp(String.raw`(?<![\w-])${UTILITY}-\((?!--color-)[^)]*\)`, 'g'), 'a variable that is not a palette colour'],
-];
-if (shadcnOnly.length) {
-  CHECKS.push([new RegExp(String.raw`(?<![\w-])${UTILITY}-(?:${either(shadcnOnly)})(?![\w-])`, 'g'), "a shadcn/ui colour the palette doesn't set"]);
-}
-
-// A named colour in a CSS value, or in a class's arbitrary value such as
-// shadow-[0_0_0_2px_white]: the common ones, as whole words.
-const NAMES = 'white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|pink|brown|cyan|magenta|navy|teal|maroon|olive|lime|aqua|fuchsia';
-const NAMED = new RegExp(String.raw`(?<![\w-])(?:${NAMES})(?![\w-])`, 'g');
-// Tailwind writes a space in an arbitrary value as _, so _ separates words there.
-CHECKS.push([new RegExp(String.raw`\[[^\]\s'"\x60]*?(?<![A-Za-z0-9-])(?:${NAMES})(?![A-Za-z0-9-])[^\]\s'"\x60]*\]`, 'g'), 'a named colour']);
-
-// The line a character offset falls on, counting from 1.
-const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length;
-
-// text, a file's, with each mask blanked, keeping the lines where they were, as a mask
-// only uses a colour's opacity, so its black is fine: a class that sets one, such as
-// [mask-image:linear-gradient(black,transparent)], and in CSS (css), a mask's value.
-function withoutMasks(text: string, css: boolean) {
-  const classes = text.replace(/\[(?:-webkit-)?mask(?:-image)?:[^\]\s'"\x60]*\]/g, SourceFiles.blank);
-  if (!css) return classes;
-  return classes.replace(/((?:-webkit-)?mask(?:-image)?\s*:)([^;{}]*)/g, (_match, property: string, value: string) => property + SourceFiles.blank(value));
-}
-
-// Each named colour in a value in text, the CSS of the file at where, as a problem, but in
-// a variable whose value is a palette colour and nothing else.
-function namedColorsInCss(where: string, text: string) {
-  const found: string[] = [];
-  for (const declaration of text.matchAll(/(?<=[{;\s])([a-z-]+)\s*:([^;{}]*)/g)) {
-    if (declaration[1].startsWith('--') && /^\s*var\(--color-[a-z0-9-]+\)\s*$/.test(declaration[2])) continue;
-    for (const match of declaration[2].matchAll(NAMED)) {
-      found.push(`${where}:${lineOf(text, declaration.index + declaration[0].indexOf(declaration[2]) + match.index)}  ${match[0]} (a named colour)`);
-    }
-  }
-  return found;
-}
-
-const problems: string[] = [];
-for (const file of SourceFiles.read(ignored)) {
-  const text = withoutMasks(file.text, file.css);
-  if (file.css) problems.push(...namedColorsInCss(file.where, text));
-  for (const [pattern, what] of CHECKS) {
-    for (const match of text.matchAll(pattern)) problems.push(`${file.where}:${lineOf(text, match.index)}  ${match[0]} (${what})`);
-  }
-}
-
-if (problems.length) {
-  console.error(
-    `Colours: ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}. Use one of the colours in ` +
-      'src/styles/colors.css instead, as a class such as text-muted-foreground or as var(--color-<name>) in CSS (see src/styles/CLAUDE.md).',
-  );
-  for (const problem of problems) console.error(`  ${problem}`);
-  process.exit(1);
-}
-console.log(`Colours: all colour comes from the ${colors.length} colours and ${shadows.length} shadows in src/styles/colors.css.`);
+CheckReport.end('Colours', ColorCheck.problems(), {
+  advice:
+    'Use one of the colours in src/styles/colors.css instead, as a class such as text-muted-foreground or as ' +
+    'var(--color-<name>) in CSS (see src/styles/CLAUDE.md).',
+  passed: `all colour comes from the ${Palette.COLORS.length} colours and ${Palette.SHADOWS.length} shadows in src/styles/colors.css.`,
+});

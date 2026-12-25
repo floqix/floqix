@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Artifact } from '../bridge.ts';
-import { ClaudeCommand } from '../../components/claude-input/claudeCommand.main.ts';
-import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
+import { ClaudeCommand } from '../claudeCommand.main.ts';
+import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
@@ -115,8 +115,11 @@ test("the answer is one line of claude's control_response, with the request's ID
 });
 
 test('it says who it is and that it has tools, in the version of MCP claude asks for', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-11-25' } };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize', params: { protocolVersion: '2025-11-25' } });
+  const { reply } = send(initialize);
 
   // Then
   // What it tells Claude (instructions) has tests of its own, below.
@@ -134,16 +137,22 @@ test('it says who it is and that it has tools, in the version of MCP claude asks
 });
 
 test('it speaks a version of MCP of its own when claude names none', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' });
+  const { reply } = send(initialize);
 
   // Then
   assert.equal(reply?.result?.protocolVersion, '2025-06-18');
 });
 
 test('it lists its tool, loaded from the start, with no task written down', () => {
+  // Given
+  const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  const { reply } = send(list);
 
   // Then
   const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
@@ -151,8 +160,12 @@ test('it lists its tool, loaded from the start, with no task written down', () =
 });
 
 test('it lists the tools for the tasks too, loaded from the start, once there are tasks', () => {
+  // Given
+  const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
+  const session = anyTask();
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, anyTask());
+  const { reply } = send(list, session);
 
   // Then
   const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
@@ -166,56 +179,81 @@ test('it lists the tools for the tasks too, loaded from the start, once there ar
 });
 
 test("every session's Claude is told from the start to ask you with a question when something has to keep running in the background", () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' });
+  const { reply } = send(initialize);
 
   // Then
   assert.match(reply?.result?.instructions ?? '', /^Floqix, the app you run in, tells the user when you end a turn, but not while .* in the background is still running.* ask with AskUserQuestion/);
 });
 
 test("the Claude of a session on a task is told that it works on one too, and to keep the task's status true", () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const session = onTask();
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, onTask());
+  const { reply } = send(initialize, session);
 
   // Then
   assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session works on a task from the user's Tasks page in Floqix.* keep the status true: call set_task_status /);
 });
 
 test('the Claude of a session on a host is told to run commands itself, as you may have no terminal there', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const session = { onHost: true };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { onHost: true });
+  const { reply } = send(initialize, session);
 
   // Then
   assert.match(reply?.result?.instructions ?? '', /ask with AskUserQuestion.*\n\nThis session is remote: .* may have no terminal there .* run commands yourself /);
 });
 
 test('a session on a host that works on a task is told of both', () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const session = { ...onTask(), onHost: true };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { ...onTask(), onHost: true });
+  const { reply } = send(initialize, session);
 
   // Then
   assert.match(reply?.result?.instructions ?? '', /\n\nThis session is remote: .*\n\nThis session works on a task /);
 });
 
 test("what Claude is told fits in the 2,048 characters claude takes of a server's instructions", () => {
+  // Given
+  const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
+  const session = { ...onTask(), onHost: true };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 0, method: 'initialize' }, { ...onTask(), onHost: true });
+  const { reply } = send(initialize, session);
 
   // Then
   assert.ok((reply?.result?.instructions ?? '').length <= 2048, `${reply?.result?.instructions?.length} characters`);
 });
 
 test('a notification gets an empty answer, as claude waits for one', () => {
+  // Given
+  const notification = { jsonrpc: '2.0', method: 'notifications/initialized' };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+  const { reply } = send(notification);
 
   // Then
   assert.deepEqual(reply, { jsonrpc: '2.0', result: {} });
 });
 
 test('a call of a tool goes to the tool, and Claude is told what it says', () => {
+  // Given
+  const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'commit', sha: '3f2a9c1' } } };
+
   // When
-  const { reply, reported } = send({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'commit', sha: '3f2a9c1' } } });
+  const { reply, reported } = send(call);
 
   // Then
   const expected = {
@@ -238,8 +276,11 @@ test('a session on a host reads the tasks as one on the local machine does', () 
 });
 
 test("what a tool can't do is an error to Claude, with what the tool says of it", () => {
+  // Given
+  const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'file' } } };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'report_artifact', arguments: { kind: 'file' } } });
+  const { reply } = send(call);
 
   // Then
   const expected = { content: [{ type: 'text', text: "kind must be 'commit', 'pull_request' or 'preview'." }], isError: true };
@@ -247,16 +288,22 @@ test("what a tool can't do is an error to Claude, with what the tool says of it"
 });
 
 test("a call of a tool the server doesn't have is an error", () => {
+  // Given
+  const call = { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'delete_everything', arguments: {} } };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'delete_everything', arguments: {} } });
+  const { reply } = send(call);
 
   // Then
   assert.equal(reply?.error?.code, -32602);
 });
 
 test("a method the server doesn't know is an error", () => {
+  // Given
+  const request = { jsonrpc: '2.0', id: 9, method: 'resources/list' };
+
   // When
-  const { reply } = send({ jsonrpc: '2.0', id: 9, method: 'resources/list' });
+  const { reply } = send(request);
 
   // Then
   assert.equal(reply?.error?.code, -32601);

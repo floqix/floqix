@@ -2,7 +2,7 @@ import type { ModelPick } from '@/lib/bridge';
 
 // The model and effort level last picked, in any chat, kept between runs, which a new
 // chat starts with (see NextMessagePicks), as it starts in the permission mode last picked
-// (see PermissionModePicker). A pick of one leaves the other as it was.
+// (see LastPermissionMode). A pick of one leaves the other as it was.
 export class LastPick {
   // Where the pick is kept in the page's storage.
   private static readonly KEY = 'model-pick';

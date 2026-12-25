@@ -11,7 +11,7 @@ import { Plus } from '@mynaui/icons-react';
 // chat's grey (64% of near-black). Pointing at it, or keyboard focus, shows a 4% fill
 // that starts 4px inside the button and grows to its edge over 150ms, and goes at once
 // when the pointer leaves; pressing deepens it to 7%. There is no focus ring.
-interface AddButtonProps extends ComponentProps<'button'> {
+interface AddButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
   label?: string;
 }
 

@@ -1,4 +1,4 @@
-import type { AgentState } from '@/components/claude-input/subagents';
+import type { AgentState } from '@/components/claude-input/lib/subagents';
 
 // The dot's colour for each state: the Claude Code extension for VS Code's busy green
 // while a subagent works, the red once it failed, and the quiet grey once it's done or

@@ -1,7 +1,7 @@
 // The MCP messages that the app's own server answers, each with a handler in a folder of its
 // own. A notification, which waits for no answer, still gets an empty one, as claude waits for
 // one to its request; and anything else the server doesn't do is an error.
-import type { AppMcpTool } from '../AppMcpTool.main.ts';
+import type { AppMcpTool } from '../interfaces/AppMcpTool.main.ts';
 import { InitializeMcpMessageHandler } from './initialize/initializeMcpMessageHandler.main.ts';
 import { McpErrorOutput } from './mcpErrorOutput.main.ts';
 import type { McpMessageHandler } from './mcpMessageHandler.main.ts';

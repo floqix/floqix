@@ -80,7 +80,7 @@ RUN printf '#!/bin/sh\nexec /usr/local/bin/node /opt/host-server/src/main.ts "$@
     && chmod 755 /usr/local/bin/host-server
 
 # What claude runs as its browser as the app signs it in, as the container has none: it
-# hands the page to the host server, which has the app open it (see src/openedLink.ts). A
+# hands the page to the host server, which has the app open it (see src/command-handlers/open-link/openedLink.ts). A
 # program of its own, as claude takes a browser's name alone, with no arguments.
 RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-server-browser \
     && chmod 755 /usr/local/bin/host-server-browser
