@@ -11,9 +11,10 @@ import { OptionPreview } from './lib/optionPreview';
 // key that picks it, which the card listens for. When the options come with previews,
 // the list takes the left half, and the right shows the preview of the option pointed
 // at, or else the one picked, or else the first, as plain text in the grey well in mono
-// that a permission prompt's command shows in (see OptionPreview). The rows' content,
-// and the well, sit 12px in from the list's edges, so a list 12px wider than what's
-// above it lines up with it.
+// that a permission prompt's command shows in (see OptionPreview). Where the two have less
+// than 28rem, half of it is too narrow for a preview, so the well goes under the list, as
+// wide as it. The rows' content, and the well, sit 12px in from the list's edges, so a
+// list 12px wider than what's above it lines up with it.
 interface ChoiceListProps {
   sheet: AnswerSheet;
   question: number;
@@ -74,11 +75,13 @@ export function ChoiceList({ sheet, question }: ChoiceListProps) {
 
   if (!previews) return list;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-3">
-      {list}
-      <pre className="mr-3 overflow-x-auto rounded-md border border-border-strong bg-background px-2.5 py-1.5 font-mono text-small-code whitespace-pre text-chat-muted [scrollbar-width:none]">
-        {previewed?.preview ? OptionPreview.textOf(previewed.preview) : ''}
-      </pre>
+    <div className="@container">
+      <div className="grid items-start gap-3 @md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @max-md:grid-cols-[minmax(0,1fr)]">
+        {list}
+        <pre className="overflow-x-auto rounded-md border border-border-strong bg-background px-2.5 py-1.5 font-mono text-small-code whitespace-pre text-chat-muted [scrollbar-width:none] @md:mr-3 @max-md:mx-3">
+          {previewed?.preview ? OptionPreview.textOf(previewed.preview) : ''}
+        </pre>
+      </div>
     </div>
   );
 }

@@ -47,13 +47,10 @@ export function UserMessage({ text, at, files = [], restored = false }: UserMess
 
   return (
     <div data-turn-start="" className="group/message flex flex-col items-end gap-1 not-first:mt-2">
-      {/* Files up to the bubble's widest, 78% of the column or 560px; a longer row
-          scrolls sideways, without a scrollbar. */}
+      {/* Files up to the bubble's widest, 78% of the column or 560px; more go on another
+          row. */}
       {files.length > 0 && (
-        <motion.div
-          {...enter}
-          className="max-w-[min(78%,560px)] overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
-        >
+        <motion.div {...enter} className="max-w-[min(78%,560px)]">
           <SentFiles files={files} />
         </motion.div>
       )}

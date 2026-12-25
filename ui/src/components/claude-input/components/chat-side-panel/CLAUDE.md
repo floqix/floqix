@@ -1,12 +1,21 @@
 # ChatSidePanel
 
-A panel at the right of the chat, with two tabs: Artifacts, what Claude made in the chat (see `components/artifact-list/CLAUDE.md`), and Performance, the session's CPU and memory usage (see `components/chat-performance/CLAUDE.md`). The button in the chat's top right corner, or Ctrl+Shift+B (Cmd+Shift+B on a Mac) anywhere in the chat, opens and closes it. It slides in from the right and takes its room from the chat rather than covering it, and the chat's column stays where it is unless the panel reaches into it. Drag its left edge to resize it, and double-click the edge to go back to its default width. Each chat's panel starts closed, and opens by itself as Claude reports a new commit, pull request or preview in the chat, which lights up in it as it arrives, until you close it: from then on it stays as you leave it, until the app closes. Its width is the same for every chat, and kept between runs.
+A panel at the right of the chat, with two tabs: Artifacts, what Claude made in the chat (see `components/artifact-list/CLAUDE.md`), and Performance, the session's CPU and memory usage (see `components/chat-performance/CLAUDE.md`). The button in the chat's top right corner, or Ctrl+Shift+B (Cmd+Shift+B on a Mac) anywhere in the chat, opens and closes it. It slides in from the right and takes its room from the chat rather than covering it, where the window has room for both (see "In a narrow window" below), and the chat's column stays where it is unless the panel reaches into it. Drag its left edge to resize it, and double-click the edge to go back to its default width. Each chat's panel starts closed, and opens by itself as Claude reports a new commit, pull request or preview in the chat, which lights up in it as it arrives, until you close it: from then on it stays as you leave it, until the app closes. Its width is the same for every chat, and kept between runs.
 
 - While a preview is open in it, as the user picked from a design review, the panel widens to leave the chat a column of 440px beside it, up to 1600px wide, and slides back to its width once you go back to the list, or open the Performance tab. Its width while it shows a preview is kept apart from its width for the list, so dragging the edge sets each on its own.
 
 - The user picked this from a design review: a button that stays in the top right corner.
 - The user picked the panel opening by itself from a design review of how you'd know Claude had made something, as Claude.ai opens an artifact beside the chat as Claude makes it. It was picked over a count on the panel's button, a line in the conversation where Claude made it, a pill under the text box, a note under the button, an item that flies into the button, and the line with the count.
 - The chat has no top bar yet, so the button sits in the chat's top right corner, and the conversation starts under it.
+
+## In a narrow window
+
+In a window without room for both, where the chat and the panel would have under 780px together, such as one 800px wide, the panel opens in the chat's place instead, over all of it, with no edge to drag. Beside it, the chat would get 212px there, too narrow for its text box.
+
+- It covers the chat only when you open it, never by itself, as you may be writing there. A new commit, pull request or preview is in it once you do.
+- Its button, Ctrl+Shift+B or Escape gives the chat back as you left it, with the focus where it was in it, or in the text box, unless you clicked the button, which keeps it. Escape there doesn't also stop Claude, which you can't see at work.
+- While it covers the chat, the session's row in the sidebar says when Claude waits on you, as it does while a page such as Settings is open.
+- Once the window has room for both, the panel is beside the chat again, open or closed as you left it there.
 
 ## Its tabs
 

@@ -9,7 +9,7 @@ import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../serverSettings.ts';
 import { Ssh } from '../ssh.ts';
-import { StopSignals } from './stopSignals.ts';
+import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { ClaudeUpdate } from './claudeUpdate.ts';

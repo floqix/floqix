@@ -7,11 +7,16 @@
 // HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
 // connection (see HostClaudeCli).
 //
+// It also has the connection to the host server on the local machine (local), which runs the
+// claudes of the chats there. The app starts that server itself, the first time one is needed
+// (see LocalHostServer), it ends with the app, and the page isn't told of it.
+//
 // As the app quits, its processes on hosts end, but for each claude still at work, which
 // runs on for the app to take up when it opens again (see HostClaudeRecords): the quit waits
 // a moment for the hosts to say so (see quit).
 //
 // In an app started with --mock-hosts, the hosts are mocks (see MockHosts).
+import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import type { Host, HostStatus } from '../bridge.ts';
@@ -22,6 +27,7 @@ import type { HostReach } from './host-reach/hostReach.main.ts';
 import { MockHostReach } from './host-reach/mockHostReach.main.ts';
 import { RealHostReach } from './host-reach/realHostReach.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
+import { LocalHostServer } from './localHostServer.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
@@ -36,6 +42,10 @@ export class HostConnections {
   private static readonly hostReach: HostReach = MockHosts.ON ? new MockHostReach() : new RealHostReach();
 
   private static readonly connections = new Map<number, HostConnection>();
+  // The connection to the host server on the local machine, once a chat has needed it, and
+  // that server, as last started.
+  private static localConnection: HostConnection | undefined;
+  private static localServer: LocalHostServer | undefined;
   // What to call each time a host's status changes (see onStatus).
   private static readonly statusListeners: ((id: number, status: HostStatus) => void)[] = [];
   // The names of the app's processes on hosts, made the first time they're needed, once
@@ -61,6 +71,14 @@ export class HostConnections {
   // it runs its claude through.
   static of(id: number) {
     return HostConnections.connections.get(id);
+  }
+
+  // The connection to the host server on the local machine, which is started now, unless it
+  // runs already.
+  static local() {
+    HostConnections.localConnection ??= new HostConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal, HostConnections.names());
+    HostConnections.localConnection.connect();
+    return HostConnections.localConnection;
   }
 
   // Calls listener each time the status of a host changes, by the host's ID.
@@ -102,6 +120,20 @@ export class HostConnections {
     return HostServerConnection.open(command, linux ? 'ssh-host' : 'container');
   }
 
+  // Starts the host server on the local machine, from the host folder, which is beside the
+  // app's both in the repository and in an installed copy, and opens a connection to it.
+  private static async openLocal() {
+    HostConnections.localServer = await LocalHostServer.start(path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts'));
+    return HostServerConnection.open(HostConnections.localServer, 'local-machine');
+  }
+
+  // Ends the claudes on the local machine, and the host server there, and resolves once it
+  // has ended.
+  private static async quitLocal() {
+    await HostConnections.localConnection?.quit();
+    await HostConnections.localServer?.ended;
+  }
+
   // The names of the app's processes on hosts.
   private static names() {
     HostConnections.processNames ??= HostProcessNames.inFolder(app.getPath('userData'));
@@ -132,15 +164,15 @@ export class HostConnections {
   }
 
   // Ends the app's processes on its hosts as it quits, but for those that outlive it (see
-  // the top of this file): the quit
-  // waits until each host has said so, or QUIT_MS has passed, then goes on, and the
-  // connections close.
+  // the top of this file): the quit waits until each host has said so, and the host server on
+  // the local machine has ended, or QUIT_MS has passed, then goes on, and the connections
+  // close.
   private static quit(event: { preventDefault(): void }) {
-    if (HostConnections.quitting || HostConnections.connections.size === 0) return;
+    if (HostConnections.quitting || (HostConnections.connections.size === 0 && !HostConnections.localConnection)) return;
     HostConnections.quitting = true;
     event.preventDefault();
     const closing = [...HostConnections.connections.values()].map((connection) => connection.quit());
     HostConnections.connections.clear();
-    void Promise.race([Promise.allSettled(closing), sleep(HostConnections.QUIT_MS)]).then(() => app.quit());
+    void Promise.race([Promise.allSettled([...closing, HostConnections.quitLocal()]), sleep(HostConnections.QUIT_MS)]).then(() => app.quit());
   }
 }

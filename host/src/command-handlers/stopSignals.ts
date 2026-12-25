@@ -19,6 +19,11 @@ export class StopSignals {
     process.on('SIGINT', signals.receive);
   }
 
+  // Has the server stop, as its first signal does.
+  static stop() {
+    process.emit('SIGTERM', 'SIGTERM');
+  }
+
   private readonly receive = (signal: NodeJS.Signals) => {
     if (this.stopping) return;
     this.stopping = true;

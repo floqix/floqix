@@ -36,16 +36,18 @@ export class PanelWidth {
     made.current ??= new PanelWidth(panel, sizing);
     const width = made.current;
     useSyncExternalStore(width.subscribe, width.snapshot);
-    width.drawWith(sizing, PanelWidth.useRoom(panel, sizing.roomBeside));
+    width.drawWith(sizing, PanelWidth.useRoom(panel, sizing.roomBeside !== undefined || sizing.covering));
     return width;
   }
 
   // The width it shows at while open: the width set, held within what roomBeside leaves
-  // it, as its maxWidth holds it.
+  // it, as its maxWidth holds it, or while it covers what's beside it, its parent's.
   shown() {
-    const { roomBeside } = this.sizing;
+    const { roomBeside, covering } = this.sizing;
     const width = this.widthSet();
-    return roomBeside === undefined || this.room === null ? width : this.clamp(this.room - roomBeside, width);
+    if (this.room === null) return width;
+    if (covering) return this.room;
+    return roomBeside === undefined ? width : this.clamp(this.room - roomBeside, width);
   }
 
   // Whether its edge is being dragged.
@@ -94,18 +96,18 @@ export class PanelWidth {
     PanelWidth.save(storageKey, defaultWidth);
   }
 
-  // How wide the panel's parent is, for roomBeside, or null until it's measured: measured
-  // before the window paints, and again as it changes, while the panel has a roomBeside.
-  private static useRoom(panel: RefObject<HTMLDivElement | null>, roomBeside: number | undefined) {
+  // How wide the panel's parent is, or null until it's measured: measured before the window
+  // paints, and again as it changes, while the panel's width depends on it (needed).
+  private static useRoom(panel: RefObject<HTMLDivElement | null>, needed: boolean) {
     const [room, setRoom] = useState<number | null>(null);
     useLayoutEffect(() => {
       const parent = panel.current?.parentElement;
-      if (!parent || roomBeside === undefined) return;
+      if (!parent || !needed) return;
       setRoom(parent.clientWidth);
       const observer = new ResizeObserver(() => setRoom(parent.clientWidth));
       observer.observe(parent);
       return () => observer.disconnect();
-    }, [roomBeside]);
+    }, [needed]);
     return room;
   }
 

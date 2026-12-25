@@ -51,8 +51,9 @@ const QUIET_BUTTON =
 // Its look: a white panel in the middle of the window, 420px wide, or with wide 560px
 // (less in a narrow window), with a faint edge and a soft shadow, and corners of 10px, or
 // 24px in a window narrower than 640px. The title is 14px semibold near-black, with a
-// 13px grey line under it, 20px in from the panel's edges. The ✕ in its top right corner
-// is a quiet 32px button, out of the Tab order, whose name says Escape closes it too.
+// 13px grey line under it, 20px in from the panel's edges, and a word too long for its line
+// in either, such as a path, breaks onto the next. The ✕ in its top right corner is a quiet
+// 32px button, out of the Tab order, whose name says Escape closes it too.
 // Behind it the window dims to 45% near-black, blurred by 1px. Opening, the window dims
 // over 80ms while the panel fades in and grows from 95% over 120ms; closing, they go over
 // 60ms and 70ms. Under reduced motion the panel doesn't animate.
@@ -154,7 +155,7 @@ export function Dialog({
               </button>
             </RadixDialog.Close>
           )}
-          <div className="flex shrink-0 flex-col gap-1 p-5 pr-12">
+          <div className="flex shrink-0 flex-col gap-1 p-5 pr-12 wrap-anywhere">
             {back ? (
               // The arrow sits 8px before the title, its own left edge in line with the
               // line under it.

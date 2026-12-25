@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, a command installs the same host server without the container, and the app reaches it the same way (see "One model for containers and SSH hosts" and "On an SSH host"), so a message that both send names neither.
+What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, a command installs the same host server without the container, and the app reaches it the same way (see "One model for containers and SSH hosts" and "On an SSH host"), so a message that both send names neither. And the app runs it on the local machine too, as a child process of its own, for the sessions there (see "On the local machine").
 
 ## The container
 
@@ -31,7 +31,9 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 - `main.ts`: the `host-server` command, which runs the command it's given.
 - `command-handlers/`: those commands (`commandHandlers.ts`), each with a handler in a folder of its own, with its input and output (see "Handlers" in the `coding-style` skill):
-  - `serve/`: `host-server`, which serves, with Claude Code's own update, which the server runs as it starts in the container (`claudeUpdate.ts`, see "Installing Claude Code"), and the signals that tell it to stop, such as `docker stop`'s, on which it stops once (`stopSignals.ts`).
+  - `serve/`: `host-server`, which serves, with Claude Code's own update, which the server runs as it starts in the container (`claudeUpdate.ts`, see "Installing Claude Code").
+  - `stdio/`: `host-server stdio`, which serves the one app that started it, over its input and output (see "On the local machine").
+  - `stopSignals.ts`: the signals that tell either to stop, such as `docker stop`'s, on which it stops once.
   - `connect/`: `host-server connect`, which joins its input and output to the server.
   - `setup/`: `host-server setup`, which sets a host up, with the classes only it uses:
     - `setup/`: setting the host up, a container's or an SSH host, by the same steps (`setup.ts`), with the classes only it uses:
@@ -182,9 +184,18 @@ The Node is nodejs.org's own build, for x86-64 or ARM64, whose SHA-256 the scrip
 
 **A merge that changes this folder publishes the server for SSH hosts**, as it does the container's image: the website's workflow packs it, once `npm run check:ssh-host` passes (see "Publishing" in `site/CLAUDE.md`). Hosts set up from then on get it, before any version of the app does.
 
+## On the local machine
+
+As the user asked, the host server runs claude for the sessions on the local machine too, so the code that runs a session is the same there, in a container and on an SSH host. The app starts it as a child process, `host-server stdio`, and talks to it over its stdin and stdout, in the same protocol (see `LocalHostServer` in the app's `src/lib/host-connections/`).
+
+- It ends with the app, with every claude it runs, as the user chose: they want the shared code, not sessions that go on once the app has closed. It does so as its stdin closes, which it does however the app ends, and on Windows too, which has no signal that a program can act on before it ends. So it keeps its records only for as long as it runs, in a temporary folder.
+- It runs on the app's own Electron, as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs: keep what depends on Linux out of `stdio` and what it uses.
+- Each `start` says which claude to run and its whole environment (`claude`), as the app finds them. On a host, the server finds claude itself, and rejects one that's given.
+- `start` and `attach` give the ID of each claude's process (`pid`), for the app to measure its CPU and memory usage.
+
 ## Which kind of host it is
 
-As the user asked, the host server knows whether it runs in the container or on an SSH host (`HOST_SERVER_KIND`, which `linux/floqix` sets), and rejects an app that expected the other, for the app to say so.
+As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `linux/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
 - The app finds the words of `src/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/lib/`), so change the two together.

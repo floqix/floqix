@@ -435,9 +435,9 @@
   /* The accent blue: the context meter's ring while there's room, the fill of a
      permission prompt's Allow once, a decision the turn waits on, such as the Next and
      Send answers of the card that asks Claude's questions (QuestionCard.tsx), and the
-     arrow on the banner that says a newer version of the app is out
-     (UpdateBanner.tsx). The minimap's focus ring and the text box's tint under dragged
-     files are mixed from it. */
+     icon of a banner that brings news, such as that a newer version of the app is out
+     (Banner.tsx). The minimap's focus ring and the text box's tint under dragged files
+     are mixed from it. */
   --color-accent-blue: #338ad3;
 
   /* A link, and code inside a line of a reply, in the accent's darker blue, and its
@@ -472,8 +472,9 @@
 
   /* A 1px line of 6% near-black under a small raised button: jump-to-latest, the open
      tab of a page, such as the Performance page's, and the system picked for the command
-     Add a container has you run. And under the banner that says a newer version of the
-     app is out (UpdateBanner.tsx), and a switch's thumb (Switch.tsx). */
+     Add a container has you run. And under a banner over the chat, such as the one that
+     says a newer version of the app is out (Banner.tsx), and a switch's thumb
+     (Switch.tsx). */
   --shadow-elevation-sm: 0 1px 0 oklch(0.18 0 0 / 6%);
 }
 

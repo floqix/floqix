@@ -11,7 +11,7 @@ import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
-import { Protocol, type Response } from '../protocol.ts';
+import { Protocol, type HostKind, type Response } from '../protocol.ts';
 import { RecordingConnection } from './recordingConnection.ts';
 import { Server } from './server.ts';
 import { SkillHash } from '../skillHash.ts';
@@ -20,12 +20,13 @@ import { Testing } from '../testing.ts';
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
 // A server for the test t, which runs the mock claude, and the mock of its installer, at a
-// socket of its own (at), and proves the pairing codes of pairing, if it's given any. It's
-// closed, and its processes ended, when the test ends.
-async function startServer(t: TestContext, pairing?: Pairing) {
+// socket of its own (at), as one that runs on kind, the container unless another is given,
+// and proves the pairing codes of pairing, if it's given any. It's closed, and its processes
+// ended, when the test ends.
+async function startServer(t: TestContext, pairing?: Pairing, kind?: HostKind) {
   const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller() });
   const at = Testing.socketPath();
-  const server = await Server.listen(at, processes, () => {}, pairing);
+  const server = await Server.listen(at, processes, () => {}, pairing, kind);
   t.after(async () => {
     server.close();
     await processes.shutdown(2000);
@@ -241,6 +242,28 @@ test('answers an app only once it has said hello with the server’s protocol', 
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { processes: [] } });
+});
+
+test('on the local machine, rejects an app that expects the container', async (t) => {
+  // Given
+  const app = await connectTo(t, await startServer(t, undefined, 'local-machine'));
+
+  // When
+  const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
+
+  // Then
+  assert.ok(rejected(response, /This is the local machine/));
+});
+
+test('rejects a claude that the app gives, except on the local machine', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('start', { process: 'chat', args: [], claude: { program: 'claude', env: {} } });
+
+  // Then
+  assert.ok(rejected(response, /Only the host server on the local machine runs a claude that the app gives/));
 });
 
 test('rejects a request that isn’t JSON', async (t) => {
