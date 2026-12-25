@@ -43,7 +43,7 @@ As the user asked, Claude is to say when it has made something, an artifact, for
 
 ## Commands in the background
 
-A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the dialog it opens, which lists them, with each command's card (see `components/commands-dialog/CLAUDE.md`).
+A command Claude leaves running in the background, such as a dev server or a test run, shows apart from the subagents but as they do, as the user picked from a design review: a line under its step in the conversation saying how it's doing (see `BackgroundCommandStep` in `components/message-list/components/turn-steps/CLAUDE.md`), a pill after the agents pill (see `components/text-box/CLAUDE.md`), and the dialog it opens, which lists them, with each command's card (see `components/commands-dialog/CLAUDE.md`).
 
 - As the user asked, a command's indicator is a square the size of a subagent's dot (`CommandIndicator`), in the same colours: green while it runs, red once it failed, grey once it's done. The colour says the state, and the shape says it's a command.
 - The app reads the end of each running command's output every two seconds, through the chat's claude, which costs no tokens, for the line under its step. A chat that opens on a command that was running when the app closed shows it stopped, as it ended with the app, unless it runs on a host, and says the app was closed before Claude had finished (see "When a session is cut off").
@@ -85,7 +85,7 @@ Claude there can't reach the local machine's files, so for now:
 
 The pages Claude previews there show in the side panel, and open in your browser, as on the local machine: the host server reads each one for the app (see `components/chat-side-panel/components/artifact-list/CLAUDE.md`). It's the only kind of file the app reads there.
 
-Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, Add a host and the same card make one when there's none.
+Claude signs in in a container with a sign-in of its own, as Anthropic's terms keep the app from copying the local machine's there (see "Signing Claude in" in `host/CLAUDE.md`, at the repository's root). Add a container installs Claude Code there, which the container comes without, and signs it in, and until it has, a chat there ends in a card that does (see "SignInCard" in `components/message-list/components/turn/CLAUDE.md`), where claude itself would say to run /login, which needs a terminal. On an SSH host, where Claude uses the user's own sign-in, Add a host and the same card make one when there's none.
 
 ## While the session's container is offline
 
@@ -100,7 +100,7 @@ What Claude waits on you to allow or deny is noted with the card that asks you, 
 
 ## Diff: a change, line by line
 
-The diff under each file Claude changes and under each edit a subagent makes, drawn as WriteStep's notes in `components/message-list/CLAUDE.md` say.
+The diff under each file Claude changes and under each edit a subagent makes, drawn as WriteStep's notes in `components/message-list/components/turn-steps/CLAUDE.md` say.
 
 ## RollbackDialog: "Roll back to this point?"
 
