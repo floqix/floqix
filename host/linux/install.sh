@@ -45,6 +45,9 @@ install_node() {
   "$work/$name/bin/node" --version >/dev/null || stop "Node.js $NODE_VERSION doesn't run on this host."
   rm -rf node
   mv "$work/$name" node
+  # The trap doesn't run once `exec` has replaced this shell.
+  rm -rf "$work"
+  trap - EXIT
 }
 
 # Puts the server's files in place of those from before, with the command that runs it and

@@ -48,6 +48,7 @@ async function main(name: string, distribution: string) {
     assert.equal(host.as('dev', 'whoami'), 'dev');
     assert.match(host.root("ps -eo user:20,args | grep '[s]shd.*-p 2222'"), /^dev\s/);
     assert.equal(host.as('dev', 'stat -c "%U %a" ~/.floqix'), 'dev 700');
+    assert.equal(host.as('dev', 'ls ~/.floqix'), 'bin\ndata\nnode\nserver');
     assert.equal(host.as('dev', 'systemctl --user is-enabled floqix'), 'enabled');
   });
 
