@@ -14,7 +14,7 @@ The Tasks row, under Projects: the word alone, which opens the Tasks page in the
 
 ## HostsRow
 
-The Hosts row, under Tasks, which opens the Hosts page in the chat's place (see `src/components/hosts-page/CLAUDE.md`), and is selected while it's open. It looks like the Tasks row, stays in view as that one does, and shows only while Containers and hosts is turned on in Settings' In development tab.
+The Hosts row, under Tasks, which opens the Hosts page in the chat's place (see `src/components/hosts-page/CLAUDE.md`), and is selected while it's open. It looks like the Tasks row, and stays in view as that one does.
 
 ## PerformanceRow
 

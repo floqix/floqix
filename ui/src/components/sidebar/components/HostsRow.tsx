@@ -1,12 +1,7 @@
-import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
-
 // The sidebar's Hosts row, under Tasks, whose click opens the Hosts page in the chat's
 // place (see HostsPage), and reports through onOpen, as the Tasks row opens its page.
 // While the Hosts page is open (selected), the row is selected, and screen readers hear it
 // as the current page.
-//
-// Hosts are a feature in development (see FeaturesInDevelopment.HOSTS): until Containers
-// and hosts is turned on in Settings' In development tab, the sidebar has no Hosts row.
 //
 // Its look is the Tasks row's (see TasksRow), 2px under it.
 interface HostsRowProps {
@@ -15,13 +10,9 @@ interface HostsRowProps {
 }
 
 export function HostsRow({ selected, onOpen }: HostsRowProps) {
-  const features = FeaturesInDevelopment.useFeaturesInDevelopment();
-
   function handleClick() {
     onOpen();
   }
-
-  if (!features.isOn(FeaturesInDevelopment.HOSTS.id)) return null;
 
   return (
     <button

@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
 import type { Host, HostKind, Project } from '@/lib/bridge';
-import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/add-host-step/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
 import { MachineList } from './components/MachineList';
@@ -58,11 +57,8 @@ const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 // straight on to setting it up at the address you give, as the user asked (AddHostStep). Once
 // that has reached the host and added it, it's picked, and the step goes on to the project
 // there. Picking a machine goes on to the project's name, and on the local machine or an SSH
-// host the folder it's in. While there's nowhere to run it but the local machine, as no host
-// has been added and Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens
-// straight on the name and folder, as it asks nothing
-// of the machine. It opens on the name on the host whose ID is initialHostId when it opens
-// from that host's row. As the Hosts page opens it, it starts on which kind of host to add,
+// host the folder it's in. It opens on the name on the host whose ID is initialHostId when
+// it opens from that host's row. As the Hosts page opens it, it starts on which kind of host to add,
 // or on the local machine's project (initialStep), with no step before it to go back to.
 //
 // On the local machine, the folder is typed in or picked with Browse…, which opens the
@@ -108,11 +104,6 @@ interface NewProjectDialogProps {
 }
 
 export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
-  const features = FeaturesInDevelopment.useFeaturesInDevelopment();
-  const canAddHost = features.isOn(FeaturesInDevelopment.HOSTS.id);
-  // Whether it asks where the project's sessions run: while there's anywhere to run them
-  // but the local machine.
-  const asksWhere = hosts.length > 0 || canAddHost;
   const [step, setStep] = useState<Step>('project');
   // Whether it has gone on from the step it opened on, which then fades in.
   const [stepped, setStepped] = useState(false);
@@ -144,8 +135,8 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
-    setStep(initialStep ?? (initialHostId === undefined && asksWhere ? 'machine' : 'project'));
-    setStepsBefore(initialStep === undefined && initialHostId !== undefined && asksWhere ? ['machine'] : []);
+    setStep(initialStep ?? (initialHostId === undefined ? 'machine' : 'project'));
+    setStepsBefore(initialStep === undefined && initialHostId !== undefined ? ['machine'] : []);
     setStepped(false);
     setHostId(initialHostId);
     setName('');
@@ -324,7 +315,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     >
       {(step === 'machine' || step === 'kind') && (
         <div key={step} className={stepLook}>
-          {step === 'machine' && <MachineList hosts={hosts} canAddHost={canAddHost} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddHost} />}
+          {step === 'machine' && <MachineList hosts={hosts} firstRef={firstMachineRef} onPick={handlePick} onAddHost={handleAddHost} />}
           {step === 'kind' && <HostKindList firstRef={firstKindRef} onAddContainer={handleAddContainer} onAddSshHost={handleAddSshHost} />}
           <div className="flex shrink-0 items-center justify-end gap-2 p-4 pt-3">
             <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>

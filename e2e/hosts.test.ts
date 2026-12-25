@@ -17,10 +17,7 @@
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents).
-// A chat in a container works with the mock claude, as any chat in the tests does. Adding
-// containers and hosts is a feature in development, off until it's turned on in Settings'
-// In development tab, which the tests that add one turn it on in, as a user does (see
-// FeaturesInDevelopment in ui/src/services/features-in-development/).
+// A chat in a container works with the mock claude, as any chat in the tests does.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -83,19 +80,8 @@ const TURN = new Turn().thinking().reply(REPLY).lines;
 // in its folder, by their names.
 type HostOptions = AppOptions & { held?: OutsideEvent[]; skill?: Record<string, string | Buffer> };
 
-// Turns on Containers and hosts in Settings' In development tab, in app, then goes back to
-// the chat it opened on.
-async function turnOnHosts(app: App) {
-  await app.click({ selector: 'button', name: 'Settings' });
-  await app.click({ selector: 'button', name: 'In development' });
-  await app.click({ selector: '[role="switch"]', name: 'Containers and hosts' });
-  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Containers and hosts' });
-  await app.click({ selector: '[data-tab-row]', name: /^Session 1/ });
-  await app.waitUntilGone({ selector: 'button', name: 'In development' });
-}
-
 // An app started with mocks of hosts, unless options give other args, and with options,
-// such as a mock claude, with Containers and hosts turned on; and what happens outside it.
+// such as a mock claude; and what happens outside it.
 async function hostsOn(t: TestContext, { held = [], skill, ...options }: HostOptions = {}) {
   const folders = AppFolders.make(t);
   if (skill) {
@@ -104,7 +90,6 @@ async function hostsOn(t: TestContext, { held = [], skill, ...options }: HostOpt
   }
   const events = new HeldEvents(folders, held);
   const app = await folders.startApp({ args: events.args, ...options });
-  await turnOnHosts(app);
   return { app, events };
 }
 
@@ -141,7 +126,7 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   return { app, events };
 }
 
-// Gives New project's Add a host, in app, with Containers and hosts turned on, the
+// Gives New project's Add a host, in app, the
 // address of a mock Linux host, once the command shows, which waits for the app to have
 // generated its key: until then, Copy is disabled.
 async function enterLinuxHost(app: App, address: string) {
@@ -299,20 +284,7 @@ async function signedInContainer(t: TestContext) {
   return app;
 }
 
-test("New project's Add a container or host is disabled, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  // New project asks where a project runs while there's a container to pick.
-  const app = await offlineHost(t);
-
-  // When
-  await app.click('New project');
-  await app.find('In development');
-
-  // Then
-  Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
-});
-
-test('Hosts, in the sidebar once Containers and hosts is turned on, opens the Hosts page, with the local machine alone', { timeout: TIMEOUT }, async (t) => {
+test('Hosts, in the sidebar, opens the Hosts page, with the local machine alone', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
 
@@ -418,7 +390,6 @@ test('Install, on the Hosts page, opens the panel, which installs Claude Code an
 test('a container that the app can\'t reach is offline on the Hosts page, with Retry', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await offlineHost(t);
-  await turnOnHosts(app);
 
   // When
   await openHosts(app);
@@ -434,7 +405,6 @@ test('in the narrowest window, the Hosts page keeps the names and Status, and le
   const [host] = LINUX_HOST_SESSIONS.hosts;
   const name = 'build-box-for-the-gardening-club.example.com';
   const app = await startedWith(t, { ...LINUX_HOST_SESSIONS, hosts: [{ ...host, name, address: name }] });
-  await turnOnHosts(app);
   await openHosts(app);
 
   // When
@@ -448,7 +418,6 @@ test('in the narrowest window, the Hosts page keeps the names and Status, and le
 test("Remove host, in a host's menu on the Hosts page, asks before it removes it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await startedWith(t, LINUX_HOST_SESSIONS);
-  await turnOnHosts(app);
   await openHosts(app);
 
   // When
@@ -460,7 +429,7 @@ test("Remove host, in a host's menu on the Hosts page, asks before it removes it
   Screenshots.check({ 'hosts-page-remove': await app.screenshot() });
 });
 
-test('New project asks first where the project runs: the local machine, a container, or Add a container or host, once Containers and hosts is turned on', { timeout: TIMEOUT }, async (t) => {
+test('New project asks first where the project runs: the local machine, a container, or Add a container or host', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
 
@@ -693,7 +662,7 @@ test("Add a container says why it can't connect to the container on a remote hos
   Screenshots.check({ 'hosts-remote-failed': await app.screenshot({ mask: [COMMAND] }) });
 });
 
-test('SSH host, in Add a container or host, goes on to Add a host once Containers and hosts is turned on, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
+test('SSH host, in Add a container or host, goes on to Add a host, in a copy started as a user starts it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t, { args: [] });
   await app.click('New project');
@@ -805,7 +774,6 @@ test('a project on a host that was never set up says so in its chat, and to add 
 test('Add a host, given a host the app has already, sets it up and keeps its projects', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await startedWith(t, LINUX_HOST_NOT_SET_UP_SESSIONS);
-  await turnOnHosts(app);
 
   // When
   await setUpLinuxHost(app);

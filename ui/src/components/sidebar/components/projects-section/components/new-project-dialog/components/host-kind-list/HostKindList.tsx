@@ -9,8 +9,6 @@ import { ChoiceTile } from './components/ChoiceTile';
 // Which kind a host is, is picked once, here, as it's added, so New project's first step
 // asks only where. Container goes on to Add a container (onAddContainer), and SSH host to
 // Add a host (onAddSshHost), for a Linux host where Claude runs directly, as you.
-// As the user asked, the switch that turns on adding a container turns on adding a host too
-// (see FeaturesInDevelopment.HOSTS), so both can be picked whenever this step shows.
 // firstRef is Container's tile, for the dialog to focus.
 //
 // Its look: the tiles 6px apart, 20px in from the dialog's sides, with a box for the

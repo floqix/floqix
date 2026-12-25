@@ -21,10 +21,7 @@ const ROW =
 // for the step that adds one (onAddHost). A host the app can't reach says Offline at its
 // row's end (see HostStatuses), and can still be picked. A Linux host that was never set up
 // says Not set up there, and to add it again under its name, and can't be, as a project on
-// it couldn't run. As the user asked, adding containers and hosts is a feature in
-// development (see FeaturesInDevelopment.HOSTS): until it's turned on (canAddHost), Add a
-// container or host can't be picked either, with "In development" under its name. firstRef
-// is Local machine's row, for the dialog to focus.
+// it couldn't run. firstRef is Local machine's row, for the dialog to focus.
 //
 // Its look: the rows 6px apart, 20px in from the dialog's sides, each with a 16px grey
 // icon, a monitor, a box for a container, servers for a Linux host, or a +, its name in
@@ -34,13 +31,12 @@ const ROW =
 // over it.
 interface MachineListProps {
   hosts: Host[];
-  canAddHost: boolean;
   firstRef?: Ref<HTMLButtonElement>;
   onPick: (hostId: number | undefined) => void;
   onAddHost: () => void;
 }
 
-export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: MachineListProps) {
+export function MachineList({ hosts, firstRef, onPick, onAddHost }: MachineListProps) {
   const hostStatuses = HostStatuses.useHostStatuses();
 
   // What a host's row says under its name: how the app runs Claude there.
@@ -80,10 +76,9 @@ export function MachineList({ hosts, canAddHost, firstRef, onPick, onAddHost }: 
         );
       })}
       <MachineRow
-        icon={<Plus size={16} aria-hidden="true" className={`shrink-0 ${canAddHost ? 'text-muted-foreground' : 'text-passive'}`} />}
+        icon={<Plus size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />}
         name="Add a container or host"
-        note={canAddHost ? "Where sessions keep going while you're offline" : 'In development'}
-        unavailable={!canAddHost}
+        note="Where sessions keep going while you're offline"
         onClick={onAddHost}
       />
     </div>
