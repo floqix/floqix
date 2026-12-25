@@ -18,13 +18,15 @@ const OWN = new HostProcessNames('0123abcd');
 const OTHERS = new HostProcessNames('fedcba98');
 
 // A process the app runs on the host, which starts the mock claude there the first time the
-// app connects, in folder.
+// app connects, in folder, and runs on as the app quits when it outlives it (outlives).
 class StartingProcess implements HostProcess {
   readonly name = OWN.newName('tab1');
   private readonly folder: string;
+  private readonly outlives: boolean;
 
-  constructor(folder: string) {
+  constructor(folder: string, outlives = false) {
     this.folder = folder;
+    this.outlives = outlives;
   }
 
   connected(server: HostServerConnection) {
@@ -32,6 +34,10 @@ class StartingProcess implements HostProcess {
   }
 
   take(_event: ProcessEvent) {}
+
+  outlivesApp() {
+    return this.outlives;
+  }
 }
 
 // A host server, and the app's connection to it, which records each status it tells, both
@@ -39,7 +45,7 @@ class StartingProcess implements HostProcess {
 async function hostConnection(t: TestContext) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), OWN);
+  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), OWN);
   t.after(() => connection.close());
   const told: HostStatus[] = [];
   connection.onStatus((status) => told.push(status));
@@ -183,4 +189,23 @@ test("closing ends the app's processes on the host", async (t) => {
   // Then
   const running = server.processes.list().filter((each) => each.running);
   assert.deepEqual(running, []);
+});
+
+test("quitting ends the app's processes on the host, but for those that outlive it", async (t) => {
+  // Given
+  const { server, connection } = await hostConnection(t);
+  const idle = new StartingProcess(server.folder);
+  const atWork = new StartingProcess(server.folder, true);
+  connection.run(idle);
+  connection.run(atWork);
+  connection.connect();
+  await Testing.waitFor(() => server.processes.list().filter((each) => each.running).length === 2);
+
+  // When
+  await connection.quit();
+  await Testing.waitFor(() => server.processes.list().some((each) => !each.running));
+
+  // Then
+  const running = server.processes.list().filter((each) => each.running).map((each) => each.process);
+  assert.deepEqual(running, [atWork.name]);
 });

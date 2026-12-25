@@ -2,7 +2,7 @@
 // test beside this file, which Node runs, can load it.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { HostsBridge, LinuxSetupState } from '../../../../../../../../../../lib/bridge.ts';
-import { AccessCommand } from '../accessCommand.ts';
+import { PairingCode } from '../../../../lib/pairingCode.ts';
 import { ConnectionDetails } from '../connectionDetails.ts';
 import { ConnectionWords } from '../connectionWords.ts';
 import { HostSetupSteps } from '../hostSetupSteps.ts';
@@ -33,11 +33,11 @@ export class HostSetupRun {
   // How often it looks at how long the step under way has taken, in ms.
   private static readonly TICK_MS = 100;
 
-  private static readonly EMPTY: HostConnectionView = { address: '', port: '22', host: null, overdue: false, settingUp: false };
+  private static readonly EMPTY: HostConnectionView = { address: '', port: '22', host: null, overdue: false, settingUp: false, stopped: false };
 
   // The pairing code in the command, the same for as long as Add a host is open, so that a
   // command you copied stays the right one.
-  readonly code = AccessCommand.newCode();
+  readonly code = PairingCode.create();
 
   private readonly bridge: HostSetupBridge;
   private now = HostSetupRun.EMPTY;
@@ -118,19 +118,33 @@ export class HostSetupRun {
     void this.bridge.retryLinuxSetup(this.setupId);
   };
 
-  // Stops the setup, and goes back to the fields, with no address, as the app would connect
-  // to it again by itself.
-  readonly startOver = () => {
-    this.changeAddress('');
+  // Goes back from the setup shown to the fields, as they were, and stops it, until resume or
+  // a change to the fields.
+  pause() {
+    if (!this.now.settingUp) return;
+    this.stop();
+    this.change({ settingUp: false, stopped: true });
+  }
+
+  // Sets the host up again after pause.
+  readonly resume = () => {
+    this.stop();
+    this.reset();
+    this.start();
   };
 
   // Stops what's under way, and sets the host at the address and port as they are now up,
   // once you've stopped typing.
   private startAfresh() {
     this.stop();
-    this.change({ problem: undefined, steps: undefined, host: null, settingUp: false });
-    this.waitFromNow();
+    this.reset();
     if (this.now.address.trim()) this.typedTimer = setTimeout(() => this.start(), HostSetupRun.TYPED_MS);
+  }
+
+  // Forgets what the last setup came to.
+  private reset() {
+    this.change({ problem: undefined, steps: undefined, host: null, settingUp: false, stopped: false });
+    this.waitFromNow();
   }
 
   // Sets the host up, or says what's wrong with its address or port.

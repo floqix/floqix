@@ -18,7 +18,8 @@
 // "TypeScript" in CLAUDE.md).
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
-import { DataFolder } from './src/lib/dataFolder.main.ts';
+import { AppInstance } from './src/lib/appInstance.main.ts';
+import { DevServerPage } from './src/lib/devServerPage.main.ts';
 import { ExternalLinks } from './src/lib/externalLinks.main.ts';
 
 // The parts of the page that need the main process (see above). Each answers the page
@@ -56,38 +57,8 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // maximize do nothing (see WindowTitlebar.main.ts).
 const HIDDEN = app.commandLine.hasSwitch('hidden');
 
-// --instance=<name> runs a separate copy of the app, called <name>, beside the one you
-// work in, such as to try out new changes while yours runs on undisturbed (`npm run
-// canary` starts one called canary). It keeps everything in a data folder of its own,
-// floqix-<name> beside the app's (in %APPDATA% on Windows): its sessions, settings,
-// window place and the page's storage. So it starts with none of yours and saves nothing
-// over them, and both can run at once. Its window's title ends with its name, such as
-// "Floqix (canary)", to tell the two apart, as in the taskbar. A folder given with
-// --user-data-dir, as Claude's checks give one (see "Checking the app" in the
-// run-floqix skill), is kept, so a check never touches the copy's own folder.
-function instanceName() {
-  if (!app.commandLine.hasSwitch('instance')) return undefined;
-  const name = app.commandLine.getSwitchValue('instance');
-  // The name goes into a folder's name. On any other name, such as none, the app stops,
-  // rather than start as the app you work in, on your sessions.
-  if (!/^[a-z0-9-]+$/i.test(name)) throw new Error(`--instance takes a name of letters, digits and dashes, not "${name}".`);
-  return name;
-}
-const INSTANCE = instanceName();
-
-// Has win's title end with the copy's name (instance), after the title the page gives it.
-function showInstanceInTitle(win: BrowserWindow, instance: string) {
-  win.on('page-title-updated', (event, title) => {
-    event.preventDefault();
-    win.setTitle(`${title} (${instance})`);
-  });
-}
-
-// The data folder, the app's or the copy's, moved over from the app's name before it was
-// Floqix on the first start after the rename (see DataFolder).
-if (!app.commandLine.hasSwitch('user-data-dir')) {
-  app.setPath('userData', DataFolder.take(app.getPath('appData'), app.name, INSTANCE));
-}
+// Before anything reads it: a copy started with --instance has a data folder of its own.
+AppInstance.setDataFolder();
 
 // --review=<Name> opens the app on the design review in src/pages/<Name>/ in place of the
 // sessions, to check it as it's made: the user opens it as a preview (see "Design reviews"
@@ -97,23 +68,6 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 // settings.
 const REVIEW = app.commandLine.getSwitchValue('review');
 if (REVIEW) app.setPath('userData', path.join(app.getPath('userData'), 'review'));
-
-// --dev-server=<url> loads the page from Vite's dev server at url instead of from dist/,
-// as `npm run dev` does (see scripts/dev.ts), so changes to the page's code reach the
-// app as they're saved. Only a server on the local machine is taken, as the page can ask
-// the main process for anything preload.ts offers.
-function devServerPage() {
-  const value = app.commandLine.getSwitchValue('dev-server');
-  if (!value) return undefined;
-  const page = URL.parse(value);
-  if (page?.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(page.hostname)) {
-    console.error(`Not loading the page from ${value}: only a dev server on the local machine is used.`);
-    return undefined;
-  }
-  if (REVIEW) page.searchParams.set('review', REVIEW);
-  return page.href;
-}
-const DEV_SERVER_PAGE = devServerPage();
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
@@ -139,7 +93,8 @@ app.whenReady().then(() => {
   // replacing the page or opening a second window.
   ExternalLinks.openOutside(win);
   // A separate copy of the app (--instance) puts its name after the page's title.
-  if (INSTANCE) showInstanceInTitle(win, INSTANCE);
-  if (DEV_SERVER_PAGE) win.loadURL(DEV_SERVER_PAGE);
+  AppInstance.showInTitle(win);
+  const devServerPage = DevServerPage.url(REVIEW);
+  if (devServerPage) win.loadURL(devServerPage);
   else win.loadFile('dist/index.html', REVIEW ? { query: { review: REVIEW } } : undefined);
 });

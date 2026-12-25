@@ -116,7 +116,7 @@ export type Answer = AnswerContent & {
   final: boolean;
 };
 
-// ---- Asking you before Claude acts (see claudePermissions.main.ts) ---------------------
+// ---- Asking you before Claude acts (see permissionRequests.main.ts) ---------------------
 
 export type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 

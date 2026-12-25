@@ -26,9 +26,10 @@ const BODY = 'min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-col
 // the command to run there (AccessCommand), which authorizes the app to run commands as the
 // user who runs it. As the user asked, there's nothing to press: the app looks for the host
 // from the moment it has an address (HostSetupRun), a line under the command says what it
-// waits for (ConnectionStatus), and once the command has run it connects, and both steps tick
-// themselves off. The step then shows the setup in three chapters (SetupChapters), with the
-// line beside the buttons saying where it is, which a screen reader hears.
+// waits for (ConnectionStatus), and once the command has run it connects, both steps tick
+// themselves off, and it says so (onConnect). The step then shows the setup, while settingUp
+// is set, in three chapters (SetupChapters), with the line beside the buttons saying where it
+// is, which a screen reader hears.
 //
 // The host is added (onAdd), as the app keeps hosts, named by its address, with how the app
 // reaches it, the user Claude runs as there and its SSH port, as soon as the app can run
@@ -38,27 +39,30 @@ const BODY = 'min-h-0 overflow-y-auto px-5 pt-1 pb-2 outline-none [scrollbar-col
 // works on it from the local machine, once there's somewhere for it to go; until then the
 // step offers Try again alone.
 //
-// Back, before the app has connected, goes back a step (onBack). Stop, while the setup runs,
-// or Back, once a step has failed, goes back to the fields, with no address in them, as the
-// app would connect to it again by itself. Once the host is added there's nothing to go back
-// from, and Sign in later goes on to a project there (onContinue) without signing Claude in,
-// which a chat there asks for when it needs it. Once Claude is signed in, New project on the
-// host takes its place, and the focus.
+// Back goes back a step (onBack), as New project's back arrow does: before the app has
+// connected, to which kind of host to add; and after it, where it says Stop while the setup
+// runs, to the address and the command, as they were, which stops the setup as settingUp
+// goes. The app then connects again only once you say so there, or change the address. Once
+// the host is added there's nothing to go back from, and Sign in later goes on to a project
+// there (onContinue) without signing Claude in, which a chat there asks for when it needs it.
+// Once Claude is signed in, New project on the host takes its place, and the focus.
 interface AddLinuxHostStepProps {
   addressRef?: Ref<HTMLInputElement>;
+  settingUp: boolean;
+  onConnect: () => void;
   onBack: () => void;
   onAdd: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
   onFixWithClaude?: (host: LinuxHost, step: SetupStep) => void;
   onContinue: () => void;
 }
 
-export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
+export function AddLinuxHostStep({ addressRef, settingUp, onConnect, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
   const appKey = AppKey.useAppKey();
   const signIns = HostSignIns.useHostSignIns();
   const run = HostSetupRun.useHostSetupRun(window.hosts);
   const view = run.view();
   // The host the setup shown is of, once the app has connected to it.
-  const settingUp = view.settingUp ? run.linuxHost() : undefined;
+  const host = settingUp && view.settingUp ? run.linuxHost() : undefined;
   // The host's ID, once it has been added.
   const [hostId, setHostId] = useState<number | undefined>(undefined);
   const signIn = hostId === undefined ? undefined : (signIns.stateOf(hostId) ?? { step: 'checking' });
@@ -66,19 +70,29 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
   const continueRef = useRef<HTMLButtonElement>(null);
   const command = appKey?.key === undefined ? undefined : AccessCommand.of(appKey.key, run.code);
   const connected = ConnectionWords.isConnected(view);
-  const ready = settingUp !== undefined && HostSetupStatus.isReady(steps);
-  const failed = settingUp !== undefined && HostSetupStatus.failed(steps) !== null;
+  const ready = host !== undefined && HostSetupStatus.isReady(steps);
+  const failed = host !== undefined && HostSetupStatus.failed(steps) !== null;
   const name = ConnectionWords.nameOf(view);
 
   // The host is added once the app can run Claude there.
   useEffect(() => {
-    const host = run.linuxHost();
-    if (!view.host || !host || hostId !== undefined) return;
-    const { address, port } = host;
+    const reached = run.linuxHost();
+    if (!view.host || !reached || hostId !== undefined) return;
+    const { address, port } = reached;
     const { id } = onAdd({ name: address, address, reach: view.host.reach, linux: { user: view.host.user, port } });
     signIns.check(id);
     setHostId(id);
   }, [view.host]);
+
+  // Once the app has connected, New project goes on to the setup, and once it has gone back
+  // from that, the setup stops.
+  useEffect(() => {
+    if (view.settingUp) onConnect();
+  }, [view.settingUp]);
+
+  useEffect(() => {
+    if (!settingUp) run.pause();
+  }, [settingUp]);
 
   // Coming back to the app's window, maybe from running the command, has the app look at once
   // whether it has run.
@@ -92,7 +106,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
   }, [ready]);
 
   function handleFixWithClaude(step: SetupStep) {
-    if (settingUp) onFixWithClaude?.(settingUp, step);
+    if (host) onFixWithClaude?.(host, step);
   }
 
   function handleContinue() {
@@ -102,10 +116,10 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
   return (
     <div className="flex min-h-0 flex-col">
       <div className={BODY}>
-        {settingUp ? (
+        {host ? (
           <SetupChapters
             steps={steps}
-            host={settingUp}
+            host={host}
             hostId={hostId}
             onRetry={run.retry}
             onFixWithClaude={onFixWithClaude ? handleFixWithClaude : undefined}
@@ -119,7 +133,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
                 port={view.port}
                 problem={view.problem}
                 lookup={ConnectionWords.lookup(view)}
-                connected={connected}
+                connected={connected && !view.stopped}
                 onAddressChange={run.changeAddress}
                 onPortChange={run.changePort}
               />
@@ -133,23 +147,23 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
               <p className="text-small-relaxed text-muted-foreground">
                 Run it as the user you want Claude to run as. It uses sudo to create a system user, floqix, which the app logs in as with its own SSH key.
               </p>
-              <ConnectionStatus view={view} onRetry={run.retry} />
+              <ConnectionStatus view={view} onRetry={run.retry} onResume={run.resume} />
             </NumberedStep>
           </ol>
         )}
       </div>
       <div className="flex shrink-0 items-center gap-3 p-4 pt-3">
         <p role="status" className="min-w-0 flex-1 pl-1 text-small-relaxed text-muted-foreground">
-          {settingUp && HostSetupStatus.line(steps, settingUp)}
+          {host && HostSetupStatus.line(steps, host)}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          {!settingUp && (
+          {!host && (
             <button type="button" onClick={onBack} className={DIALOG_BUTTONS.secondary}>
               Back
             </button>
           )}
-          {settingUp && hostId === undefined && (
-            <button type="button" onClick={run.startOver} className={DIALOG_BUTTONS.secondary}>
+          {host && hostId === undefined && (
+            <button type="button" onClick={onBack} className={DIALOG_BUTTONS.secondary}>
               {failed ? 'Back' : 'Stop'}
             </button>
           )}
@@ -158,9 +172,9 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
               Sign in later
             </button>
           )}
-          {settingUp && ready && (
+          {host && ready && (
             <button ref={continueRef} type="button" onClick={handleContinue} className={DIALOG_BUTTONS.primary}>
-              New project on {settingUp.address}
+              New project on {host.address}
             </button>
           )}
         </div>

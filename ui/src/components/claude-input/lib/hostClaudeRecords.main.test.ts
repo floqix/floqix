@@ -1,0 +1,63 @@
+// Tests for the records of the claudes at work on hosts (HostClaudeRecords in
+// hostClaudeRecords.main.ts). npm test runs them.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { test, type TestContext } from 'node:test';
+import { HostClaudeRecords } from './hostClaudeRecords.main.ts';
+import type { HostClaudeRecord } from './interfaces/HostClaudeRecord.main.ts';
+
+// A folder of the test's own, deleted once it's done.
+function tempFolder(t: TestContext) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'host-claudes-'));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  return folder;
+}
+
+// The record of a claude at work for the tab with the ID tabId.
+function recordOf(tabId: number): HostClaudeRecord {
+  return {
+    tabId,
+    hostId: 1,
+    cwd: '/workspace/app',
+    progress: { process: `floqix-0123abcd-tab${tabId}-000001`, seq: 7, inputs: 1, unconfirmed: [] },
+    session: 'session-1',
+    mode: 'default',
+    pick: { model: null, effort: null },
+    run: { id: 'run-1', turnStartedAt: 1000, stopping: false, answers: [], numbered: 0 },
+    held: undefined,
+    waiting: [],
+    untaken: [],
+    asked: [],
+    grants: { calls: [], rules: [], folders: [] },
+    times: {},
+    rateLimitAt: 0,
+  };
+}
+
+test('has no records before any are kept', (t) => {
+  // Given
+  const folder = tempFolder(t);
+
+  // When
+  const all = new HostClaudeRecords(folder).all();
+
+  // Then
+  assert.deepEqual(all, []);
+});
+
+test('the app that opens next has the records kept, but for those forgotten', (t) => {
+  // Given
+  const folder = tempFolder(t);
+  const records = new HostClaudeRecords(folder);
+  records.keep(recordOf(1));
+  records.keep(recordOf(2));
+  records.forget(1);
+
+  // When
+  const tabIds = new HostClaudeRecords(folder).all().map((record) => record.tabId);
+
+  // Then
+  assert.deepEqual(tabIds, [2]);
+});

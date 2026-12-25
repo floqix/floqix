@@ -125,17 +125,37 @@ test('once it has connected, the fields stay a moment, done, before the setup ta
   assert.deepEqual([atOnce, run.view().settingUp], [false, true]);
 });
 
-test('Stop goes back to the fields with no address, so nothing connects again by itself', (t) => {
-  // Given
+// The same, connected to it, and gone back from the setup shown.
+function pausedRun(t: TestContext) {
   const { run, bridge } = lookingRun(t);
   bridge.tell(CONNECTED);
   t.mock.timers.tick(CONNECTED_MS);
   bridge.asked.length = 0;
+  run.pause();
+  return { run, bridge };
+}
+
+test('going back from the setup stops it and keeps the address, without connecting again by itself', (t) => {
+  // Given
+  const { run, bridge } = pausedRun(t);
 
   // When
-  run.startOver();
-  t.mock.timers.tick(TYPED_MS);
+  run.windowFocused();
+  t.mock.timers.tick(60_000);
 
   // Then
-  assert.deepEqual([bridge.asked, run.view().address, run.view().settingUp], [['stop'], '', false]);
+  const { address, settingUp, stopped } = run.view();
+  assert.deepEqual([bridge.asked, address, settingUp, stopped], [['stop'], 'build-box', false, true]);
+});
+
+test('Try again, after going back from the setup, sets the same host up again', (t) => {
+  // Given
+  const { run, bridge } = pausedRun(t);
+  bridge.asked.length = 0;
+
+  // When
+  run.resume();
+
+  // Then
+  assert.deepEqual([bridge.asked, run.view().stopped], [[{ address: 'build-box', port: 22, code: run.code }], false]);
 });

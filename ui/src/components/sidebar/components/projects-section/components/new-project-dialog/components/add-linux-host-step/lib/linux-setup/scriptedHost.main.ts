@@ -6,7 +6,7 @@ import type { SetupHost } from '../interfaces/SetupHost.main.ts';
 import type { SetupScript } from '../interfaces/SetupScript.main.ts';
 import type { ScriptOutput } from '../script-output/scriptOutput.main.ts';
 import { SetupFailure } from '../setupFailure.main.ts';
-import type { ProbeResult } from '../sshHost.main.ts';
+import type { PortAnswer } from '../../../../lib/portProbe.main.ts';
 
 export class ScriptedHost implements SetupHost {
   // The pairing code of the command that ran there, and the line that reaches the host once
@@ -18,7 +18,7 @@ export class ScriptedHost implements SetupHost {
   readonly asked: string[] = [];
   // What each probe finds, in turn, and how many claude processes run there each time the
   // setup asks, or why it couldn't: the last one stands for every one after it.
-  probes: ProbeResult[] = ['open'];
+  probes: PortAnswer[] = ['open'];
   claudes: (number | null | SetupFailure)[] = [null, 0];
   // Whether the app knows it, and trusts its host key, from an earlier setup.
   known = false;
@@ -40,7 +40,7 @@ export class ScriptedHost implements SetupHost {
 
   async probe(_signal: AbortSignal) {
     this.asked.push('probe');
-    return ScriptedHost.next(this.probes) ?? 'no-response';
+    return ScriptedHost.next(this.probes) ?? 'no-answer';
   }
 
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {

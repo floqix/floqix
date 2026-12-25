@@ -18,4 +18,6 @@ export interface HostConnectionView {
   overdue: boolean;
   // Whether the app has connected, and shows the setup in place of the fields.
   settingUp: boolean;
+  // Whether you've gone back from that setup, which stopped it. Its steps stay as they were.
+  stopped: boolean;
 }

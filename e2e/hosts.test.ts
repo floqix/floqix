@@ -43,6 +43,9 @@ const COMMAND = { selector: 'code' };
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
 
+// The arrow before New project's title, which goes back a step.
+const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
+
 // Add a host's button once build-box is ready, which goes on to a project there. The host's
 // row in the sidebar, under the dialog, says the same.
 const LINUX_HOST_READY = { selector: '[role="dialog"] button', name: 'New project on build-box' };
@@ -517,6 +520,37 @@ test("a host that Add a host has set up goes on to a project there, which asks f
 
   // Then
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
+});
+
+test("the back arrow, once Add a host sets the host up, goes back to the command, with the address you typed, and stops", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await enterLinuxHost(app);
+  await app.find({ selector: 'button', name: 'Stop' });
+
+  // When
+  await app.click(BACK_ARROW);
+  await app.find('Stopped setting up build-box');
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-back': await app.screenshot({ mask: [COMMAND] }) });
+});
+
+test('the back arrow, on the project on a host that Add a host has just set up, goes back to the setup, as it ended', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await setUpLinuxHost(app);
+  await app.click(SIGN_IN_BUTTON);
+  await app.click(LINUX_HOST_READY);
+  await app.find('Its sessions run on build-box, as me, in its folder there.');
+
+  // When
+  await app.click(BACK_ARROW);
+  await app.find(LINUX_HOST_READY);
+
+  // Then
+  // It looks as it did before you went on.
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [SETUP_TIME] }) });
 });
 
 test('a project on a host that was never set up says so in its chat, and to add the host again', { timeout: TIMEOUT }, async (t) => {

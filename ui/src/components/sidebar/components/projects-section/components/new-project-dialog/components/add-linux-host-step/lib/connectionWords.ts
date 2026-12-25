@@ -33,8 +33,9 @@ export class ConnectionWords {
   }
 
   // What stopped the setup before it connected, if anything has.
-  static failure({ steps }: HostConnectionView) {
-    return steps?.find((step) => step.state === 'failed')?.problem ?? undefined;
+  static failure(view: HostConnectionView) {
+    const steps = [ConnectionWords.step(view, 'reach'), ConnectionWords.step(view, 'verify')];
+    return steps.find((step) => step?.state === 'failed')?.problem ?? undefined;
   }
 
   // Where connecting has got to.
@@ -44,6 +45,7 @@ export class ConnectionWords {
     const verify = ConnectionWords.step(view, 'verify');
     if (view.problem) return { state: 'pending', title: 'The app connects by itself once the address and the port are valid', notes: [] };
     if (!reach || !verify) return { state: 'pending', title: "Enter the host's address, and the app connects by itself", notes: [] };
+    if (view.stopped) return { state: 'pending', title: `Stopped setting up ${name}`, notes: [] };
     if (ConnectionWords.isConnected(view)) return { state: 'done', title: `Connected to ${name}`, notes: [] };
     if (ConnectionWords.failure(view) !== undefined) return { state: 'failed', title: `Couldn't connect to ${name}`, notes: [] };
     if (verify.waitsForCommand) {

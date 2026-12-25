@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
 import type { Step, ToolStep } from '../../lib/bridge.ts';
-import type { ContentBlock } from './ClaudeInput.main.ts';
+import type { ContentBlock } from './lib/interfaces/StreamMessage.main.ts';
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
@@ -1780,4 +1780,16 @@ test('a question call you replied to in your own words keeps your reply', () => 
   // Then
   const expected = { answers: undefined, reply: 'Neither, I want a list.' };
   assert.deepEqual({ answers: step?.answers, reply: step?.reply }, expected);
+});
+
+test('gives a subagent the times it had, once its messages have been read again', () => {
+  // Given
+  const steps = new ClaudeSteps();
+  steps.read(assistant([call('agent-1', 'Agent', { prompt: 'Look around', run_in_background: true })]));
+
+  // When
+  steps.setTimes({ 'agent-1': { startedAt: 1000 } });
+
+  // Then
+  assert.deepEqual(steps.times(), { 'agent-1': { startedAt: 1000 } });
 });

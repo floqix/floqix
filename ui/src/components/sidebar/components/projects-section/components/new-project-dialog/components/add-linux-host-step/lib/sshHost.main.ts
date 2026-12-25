@@ -15,29 +15,20 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import { once } from 'node:events';
 import fs from 'node:fs';
-import net from 'node:net';
 import path from 'node:path';
 import { AppKey } from '../../../../../../../../../lib/appKey.main.ts';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { HostServerConnection } from '../../../../../../../../../lib/hostServerConnection.main.ts';
 import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
+import { WrongHostKind } from '../../../../../../../../../lib/wrongHostKind.main.ts';
+import { PortProbe, type PortAnswer } from '../../../lib/portProbe.main.ts';
 import type { SetupHost } from './interfaces/SetupHost.main.ts';
 import type { SetupScript } from './interfaces/SetupScript.main.ts';
 import type { ScriptOutput } from './script-output/scriptOutput.main.ts';
 import { SetupFailure } from './setupFailure.main.ts';
 
-// What came of connecting to a host's port: it's open; the host refused the connection, as
-// nothing listens on the port; nothing responded; or the hostname couldn't be resolved.
-export type ProbeResult = 'open' | 'refused' | 'no-response' | 'unresolved';
-
 export class SshHost implements SetupHost {
-  // The app's user on the host, as site/host.sh names it.
-  private static readonly USER = 'floqix';
-
-  // How long the host has to respond to a probe, in ms.
-  private static readonly PROBE_MS = 3000;
-
   // ssh's exit code when it couldn't connect or authenticate, or its connection was lost.
   // Otherwise its exit code is the script's.
   private static readonly SSH_FAILED = 255;
@@ -59,24 +50,15 @@ export class SshHost implements SetupHost {
     this.folder = folder;
   }
 
-  async probe(signal: AbortSignal): Promise<ProbeResult> {
-    const probed = Promise.withResolvers<ProbeResult>();
-    const socket = net.connect({ host: this.request.address, port: this.request.port, signal });
-    socket.setTimeout(SshHost.PROBE_MS, () => probed.resolve('no-response'));
-    socket.once('connect', () => probed.resolve('open'));
-    socket.on('error', (error: NodeJS.ErrnoException) => probed.resolve(SshHost.resultOf(error.code)));
-    try {
-      return await probed.promise;
-    } finally {
-      socket.destroy();
-    }
+  probe(signal: AbortSignal): Promise<PortAnswer> {
+    return PortProbe.run(this.request, signal);
   }
 
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {
     signal.throwIfAborted();
     const { address, port } = this.request;
     await this.withKnownHosts(async (knownHosts) => {
-      const ssh = Ssh.run(this.folder, knownHosts, !this.trustsHostKey, SshHost.USER, address, port, script.command);
+      const ssh = Ssh.run(this.folder, knownHosts, !this.trustsHostKey, Ssh.USER, address, port, script.command);
       const code = await SshHost.exitCode(ssh, script.input, output, signal);
       if (code !== 0) throw this.failureOf(code, output.lastError());
       if (!this.trustsHostKey) this.hostKey = await SshHost.hostKeyIn(knownHosts);
@@ -100,7 +82,7 @@ export class SshHost implements SetupHost {
   runningClaudes() {
     const { address, port } = this.request;
     return this.withKnownHosts(async (knownHosts) => {
-      const ssh = Ssh.connect(this.folder, SshHost.USER, address, port, knownHosts);
+      const ssh = Ssh.connect(this.folder, Ssh.USER, address, port, knownHosts);
       // When it can't start, its output closes too, which ends the connection.
       ssh.on('error', () => {});
       const closed = once(ssh, 'close').then(
@@ -108,7 +90,7 @@ export class SshHost implements SetupHost {
         () => null,
       );
       try {
-        const server = await HostServerConnection.open(ssh);
+        const server = await HostServerConnection.open(ssh, 'ssh-host');
         const { processes } = await server.request('list', {}).finally(() => server.close());
         return processes.filter((each) => each.running).length;
       } catch (error) {
@@ -133,15 +115,19 @@ export class SshHost implements SetupHost {
   // How the app reaches the host, with the host key it presented.
   private target() {
     const { address, port } = this.request;
-    return { kind: 'ssh' as const, user: SshHost.USER, addresses: [{ host: address, port }], hostKey: this.hostKey };
+    return { kind: 'ssh' as const, user: Ssh.USER, addresses: [{ host: address, port }], hostKey: this.hostKey };
   }
 
   // Why a script failed, by ssh's exit code, and the last line of its stderr (said): ssh
-  // couldn't authenticate or connect, or the script said why itself. Until the app trusts the
-  // host, that may be anyone's, so what it says there isn't passed on as the app's own words,
-  // beside a command the user is asked to run.
+  // couldn't authenticate or connect, the host is the app's container, which runs no scripts,
+  // or the script said why itself. Until the app trusts the host, that may be anyone's, so
+  // what it says there isn't passed on as the app's own words, beside a command the user is
+  // asked to run.
   private failureOf(code: number | null, said: string) {
-    const { address } = this.request;
+    const { address, port } = this.request;
+    if (WrongHostKind.isContainer(said)) {
+      return new SetupFailure(`${address} on port ${port} is a container, not an SSH host. Enter the port of the host's own SSH server, such as 22, or go back and add this as a container.`);
+    }
     if (code !== SshHost.SSH_FAILED) {
       if (!this.trustsHostKey) return new SetupFailure(`${address} has no pairing code from this command yet.`, 'no-code');
       return new SetupFailure(said || `It failed with exit code ${code}.`);
@@ -180,11 +166,5 @@ export class SshHost implements SetupHost {
   // with, after the names it goes by.
   private static async hostKeyIn(file: string) {
     return (await fs.promises.readFile(file, 'utf8')).trim().split(' ').slice(1, 3).join(' ');
-  }
-
-  // What an error connecting to the host, by its code, says came of it.
-  private static resultOf(code: string | undefined): ProbeResult {
-    if (code === 'ECONNREFUSED') return 'refused';
-    return code === 'ENOTFOUND' || code === 'EAI_AGAIN' ? 'unresolved' : 'no-response';
   }
 }

@@ -15,7 +15,7 @@ function view(reach: Partial<SetupStep>, verify: Partial<SetupStep> = {}, fields
     { ...HostSetupSteps.pending('reach'), elapsed: 0, ...reach },
     { ...HostSetupSteps.pending('verify'), elapsed: 0, ...verify },
   ];
-  return { address: 'build-box', port: '22', steps, host: null, overdue: false, settingUp: false, ...fields };
+  return { address: 'build-box', port: '22', steps, host: null, overdue: false, settingUp: false, stopped: false, ...fields };
 }
 
 test('each part of connecting says what the app is doing, or waits for', () => {
@@ -29,6 +29,7 @@ test('each part of connecting says what the app is doing, or waits for', () => {
     view({ state: 'done' }, { state: 'running', problem: 'The SSH connection failed.' }),
     view({ state: 'done' }, { state: 'done' }),
     view({ state: 'done' }, { state: 'failed', problem: 'No SSH client.' }),
+    view({ state: 'done' }, { state: 'done' }, { stopped: true }),
   ];
 
   // When
@@ -44,6 +45,7 @@ test('each part of connecting says what the app is doing, or waits for', () => {
     "Can't connect to build-box yet",
     'Connected to build-box',
     "Couldn't connect to build-box",
+    'Stopped setting up build-box',
   ]);
 });
 

@@ -8,8 +8,9 @@ import { ChatSidePanel } from './components/chat-side-panel/ChatSidePanel';
 import { CommandCard } from './components/command-card/CommandCard';
 import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
 import { HostOfflineBanner } from './components/HostOfflineBanner';
-import { MessageList, renderStepText } from './components/message-list/MessageList';
+import { MessageList } from './components/message-list/MessageList';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
@@ -27,6 +28,7 @@ import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
+import { RunEventHandlers } from './lib/run-event-handlers/runEventHandlers';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
@@ -77,7 +79,6 @@ function withStep(steps: Step[], step: Step) {
 // A run of a chat's that the main process has, as it tells a chat that takes it up (see
 // takeUp below).
 type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
-
 
 // One chat with Claude: the box you type a message into (TextBox) and, above it, the
 // messages and Claude's replies so far (MessageList). Each ClaudeInput keeps its own
@@ -692,18 +693,18 @@ export function ClaudeInput({
   // same way, after anything already on its way: so the chat takes up a run Claude is
   // still working on, and any answer that came while there was no chat to take it. Only
   // then does it know whether Claude is working (caughtUp).
-  RunEvents.useRunEvents(tabId, (event) => {
-    if (event.type === 'step') {
-      if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
-    } else if (event.type === 'permissions') {
-      if (event.runId === runIdNow.current) askFor(event.permissions);
-    } else if (event.type === 'answer') take(event.runId, event.answer);
-    else if (event.type === 'run') takeUp(event);
-    else if (event.type === 'background') updateBackgroundCall(event.call);
-    else if (event.type === 'busy') setClaudeBusy(event.busy);
-    else if (event.type === 'replayed') setCaughtUp(true);
-    else if (event.type === 'artifact') takeReport(event.artifact);
+  const runEvents = new RunEventHandlers({
+    isUnderWay: (id) => id === runIdNow.current,
+    showStep: (step) => setSteps((list) => withStep(list, step)),
+    askFor,
+    take,
+    takeUp,
+    updateBackgroundCall,
+    setClaudeBusy,
+    caughtUp: () => setCaughtUp(true),
+    takeReport,
   });
+  RunEvents.useRunEvents(tabId, (event) => runEvents.handle(event));
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
@@ -1163,58 +1164,51 @@ export function ClaudeInput({
               )}
               {/* Centred until the first message, then docked at the bottom, 12px above the
                   panel's edge, in the panel's column (centre-column), which stays put as the
-                  panels beside it change. The move is a layout animation, and the box widens
-                  in the column over the same half second on an ease-out curve. */}
+                  panels beside it change. The box is as wide as the column from the start, as
+                  each page is, and the move is a layout animation. */}
               <motion.div
                 layout="position"
                 transition={{ layout: SETTLE }}
                 className={`centre-column ${started ? 'pb-3' : 'my-auto'}`}
               >
-                <div
-                  className={[
-                    'mx-auto transition-[max-width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
-                    started ? 'max-w-3xl' : 'max-w-2xl',
-                  ].join(' ')}
-                >
-                  <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
-                    <TextBox
-                      tabId={tabId}
-                      folder={cwd}
-                      skills={skills}
-                      placeholder={
-                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
-                      }
-                      unavailable={hostUnavailable}
-                      working={working}
-                      waiting={waits}
-                      stopping={stopping}
-                      runId={runId}
-                      queue={queued}
-                      editing={queue.find((message) => message.id === editingId) ?? null}
-                      takenBack={takenBack}
-                      permissions={permissionRequests}
-                      signingIn={signInHost !== undefined}
-                      dictation={dictation}
-                      context={context}
-                      agents={agents}
-                      onOpenAgentMap={() => setMapOpen(true)}
-                      commands={commandsSummary}
-                      onOpenCommands={() => setCommandsOpen(true)}
-                      onSend={send}
-                      onStop={messageWaits ? stopWaiting : stop}
-                      onAnswer={(given) => giveAnswer({ answer: given })}
-                      onSteered={addSteered}
-                      onEditQueued={setEditingId}
-                      onDeleteQueued={deleteQueued}
-                      onReorderQueue={reorderQueue}
-                      onSaveEdit={saveEdit}
-                      onCancelEdit={() => setEditingId(null)}
-                      onSkillsChange={setSkills}
-                      onOpenSkills={() => onOpenSkills?.()}
-                      onOpenUsage={() => onOpenUsage?.()}
-                    />
-                  </Profiler>
-                </div>
+                <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
+                  <TextBox
+                    tabId={tabId}
+                    folder={cwd}
+                    skills={skills}
+                    placeholder={
+                      questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
+                    }
+                    unavailable={hostUnavailable}
+                    working={working}
+                    waiting={waits}
+                    stopping={stopping}
+                    runId={runId}
+                    queue={queued}
+                    editing={queue.find((message) => message.id === editingId) ?? null}
+                    takenBack={takenBack}
+                    permissions={permissionRequests}
+                    signingIn={signInHost !== undefined}
+                    dictation={dictation}
+                    context={context}
+                    agents={agents}
+                    onOpenAgentMap={() => setMapOpen(true)}
+                    commands={commandsSummary}
+                    onOpenCommands={() => setCommandsOpen(true)}
+                    onSend={send}
+                    onStop={messageWaits ? stopWaiting : stop}
+                    onAnswer={(given) => giveAnswer({ answer: given })}
+                    onSteered={addSteered}
+                    onEditQueued={setEditingId}
+                    onDeleteQueued={deleteQueued}
+                    onReorderQueue={reorderQueue}
+                    onSaveEdit={saveEdit}
+                    onCancelEdit={() => setEditingId(null)}
+                    onSkillsChange={setSkills}
+                    onOpenSkills={() => onOpenSkills?.()}
+                    onOpenUsage={() => onOpenUsage?.()}
+                  />
+                </Profiler>
               </motion.div>
             </div>
             <ChatSidePanel
@@ -1239,7 +1233,7 @@ export function ClaudeInput({
           subagents={subagents}
           session={mapSession}
           runId={runId}
-          renderText={(step) => renderStepText(step, cwd)}
+          renderText={(step) => <StepText step={step} cwd={cwd} />}
         />
         <CommandsDialog open={commandsOpen && active} onOpenChange={setCommandsOpen} commands={commands} startedBy={startedBy} tabId={tabId} />
         {cardCommand && (

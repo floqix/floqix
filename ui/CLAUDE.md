@@ -60,7 +60,7 @@ The app is written in TypeScript, with strict checking, which catches a wrong ar
 
 As the user asked, what the app tells Claude is light, and never overrides what the user prefers. It says that Claude runs in Floqix, and the standard way to do things there: a default, which holds until the user asks for another way, in the chat or in instructions such as a `CLAUDE.md`. Keep to that wherever the app tells Claude something:
 
-- The app's MCP server (`src/lib/app-mcp-server/`): its tools' descriptions, and its instructions, on how to reach you while something runs in the background and, in a session on a task, on the task. A session on a host has only these, so what Claude has to know there too goes here, even where the skill says more of it.
+- The app's MCP server (`src/lib/app-mcp-server/`): its tools' descriptions, and its instructions, on how to reach you while something runs in the background, in a session on a host, on your having no terminal there, and in a session on a task, on the task. A session on a host has only these, so what Claude has to know there too goes here, even where the skill says more of it.
 - The app's own skill, `harness` (see `plugin/CLAUDE.md`), for what doesn't fit in a tool's description.
 - What the app adds to Claude Code's system prompt (`FileLinks.PROMPT`).
 
@@ -128,6 +128,16 @@ To do it:
 4. That signing turns on the hardened runtime, which keeps an app from the microphone unless its entitlements ask for it, and electron-builder's own, which it signs with, don't. So sign with a copy of those in `build/` (`entitlements` and `entitlementsInherit` under `mac` in `electron-builder.ts`) that has `com.apple.security.device.audio-input` too, or dictation will hear nothing on a Mac.
 5. Try it with `gh workflow run release.yml --ref <branch>` before it merges.
 
+## Going back
+
+As the user asked, the back button of every page goes back to the exact page you came from, with everything on it as you left it: what you typed and picked, what it had found, and where it was scrolled. That holds for anything that takes another's place, such as a page, a step of a dialog, a card over a list or a view in a panel, and for each state of one that looks like a page of its own, as Add a host's setup does, which goes back to the address and the command it was started from rather than past them.
+
+- Every way back from a page does the same: its back arrow, its Back button, Escape, and a click outside a dialog. So a page has one function that goes back, and each of them calls it.
+- Keep the steps you came through, as New project does (`stepsBefore` in `NewProjectDialog.tsx`), rather than work out the step before from the one you're on, which goes wrong once two steps lead to the same one.
+- Keep the page you go back to, or what's on it, while the next one shows: in `<Activity>` or `hidden`, as `CentrePanel` keeps the Tasks page and New project keeps Add a host, or in state that the component over both holds. `<Activity>` stops a page's effects while it's hidden, so use `hidden` for one with something under way.
+- Where a page can't be gone back from, such as Add a container once it has added one, show no way back, rather than one that goes somewhere else.
+- When you add a page or a step, or change one, go through it forwards and back, with its fields filled in, by each way back.
+
 ## Code from other projects
 
 When the `shadcn` package's version changes, re-run the shadcn commands in `src/CLAUDE.md` and `src/components/ui/CLAUDE.md`. shadcn/ui's entry in `THIRD_PARTY_NOTICES.md`, at the repository's root, changes only if its license or copyright line has changed.
@@ -135,3 +145,5 @@ When the `shadcn` package's version changes, re-run the shadcn commands in `src/
 ## UI direction
 
 The UI takes its text from the styles in `src/styles/typography.css`, and its colours from `src/styles/colors.css`. `src/CLAUDE.md` says how.
+
+As the user asked, what a chat and every page show is the same width, so going from one to another, such as from a session to Tasks, never makes it narrower or wider. This holds for a new page too. "CentrePanel" in `src/components/CLAUDE.md` says how.

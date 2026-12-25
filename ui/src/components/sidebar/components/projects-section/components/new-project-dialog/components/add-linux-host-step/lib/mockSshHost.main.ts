@@ -8,11 +8,12 @@ import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../../../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
+import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 import type { SetupHost } from './interfaces/SetupHost.main.ts';
 import type { SetupScript } from './interfaces/SetupScript.main.ts';
 import type { ScriptOutput } from './script-output/scriptOutput.main.ts';
 import { SetupFailure } from './setupFailure.main.ts';
-import type { ProbeResult } from './sshHost.main.ts';
+import type { PortAnswer } from '../../../lib/portProbe.main.ts';
 
 export class MockSshHost implements SetupHost {
   // How long a probe takes, and a line of a script's output, in ms.
@@ -22,8 +23,7 @@ export class MockSshHost implements SetupHost {
   // How long the command takes to run there, from when the app first looks, in ms.
   private static readonly COMMAND_MS = 6000;
 
-  // The app's user there, the user its command ran as, and the host key.
-  private static readonly APP_USER = 'floqix';
+  // The user the app's command ran as there, and the host key.
   private static readonly USER = 'me';
   private static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockHostKeyOfALinuxHostWithMockHosts';
 
@@ -37,7 +37,7 @@ export class MockSshHost implements SetupHost {
     this.request = request;
   }
 
-  async probe(signal: AbortSignal): Promise<ProbeResult> {
+  async probe(signal: AbortSignal): Promise<PortAnswer> {
     await sleep(MockSshHost.PROBE_MS, undefined, { signal });
     return 'open';
   }
@@ -66,7 +66,7 @@ export class MockSshHost implements SetupHost {
 
   async trustHostKey() {
     const { address, port } = this.request;
-    const line = HostLine.lineOf({ kind: 'ssh', user: MockSshHost.APP_USER, addresses: [{ host: address, port }], hostKey: MockSshHost.HOST_KEY });
+    const line = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockSshHost.HOST_KEY });
     MockHosts.reached(line);
     return line;
   }

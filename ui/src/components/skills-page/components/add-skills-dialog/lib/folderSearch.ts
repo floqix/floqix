@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { SkillSearch } from '@/lib/bridge';
 
 // The Add skills dialog's search of a folder for skills, which the main process runs (see
-// SkillFolders.searchForSkills in skillFolders.main.ts).
+// SkillFinder.search in skillFinder.main.ts).
 export class FolderSearch {
   // The search of folder, started as the dialog that calls it opens: what it found
   // (search), undefined until it's done, and whether it failed (failed). An answer that

@@ -1,0 +1,31 @@
+# The toolbox (see CLAUDE.md, beside this file). From the repository's folder:
+#
+#   docker compose -f host/toolbox/compose.yaml run --rm toolbox <command>
+#
+# where <command> is one of the host server's npm scripts (see host/package.json), such as
+# test, typecheck, build or check. Without one, npm lists them.
+name: floqix-toolbox
+services:
+  toolbox:
+    build: .
+    image: floqix-toolbox
+    working_dir: /host
+    volumes:
+      # The host folder: the one above this one.
+      - ..:/host
+      # This machine's Docker socket, whose daemon builds and runs what the toolbox asks
+      # for.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The host server's packages, for Linux, in place of the host folder's, which
+      # are this machine's: an anonymous volume, a new one for each run, empty to start with.
+      - /host/node_modules
+      # npm's cache, kept from run to run, so each run's install is quick.
+      - npm-cache:/root/.npm
+    environment:
+      # Not news in a toolbox, which takes npm as its Node image comes.
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    # Installs the host server's packages, and runs the npm script asked for. $$ is a $ to
+    # Compose, which reads a lone one as the start of a variable of its own.
+    entrypoint: ["sh", "-c", "npm ci --no-audit --no-fund --loglevel=error && exec npm run \"$$@\"", "toolbox"]
+volumes:
+  npm-cache:

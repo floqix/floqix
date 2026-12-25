@@ -7,8 +7,9 @@
 // HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
 // connection (see HostClaudeCli).
 //
-// As the app quits, its processes on hosts end, as a claude on the local machine ends with
-// the app: the quit waits a moment for the hosts to say so (see quit).
+// As the app quits, its processes on hosts end, but for each claude still at work, which
+// runs on for the app to take up when it opens again (see HostClaudeRecords): the quit waits
+// a moment for the hosts to say so (see quit).
 //
 // In an app started with --mock-hosts, the hosts are mocks (see MockHosts).
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -78,19 +79,19 @@ export class HostConnections {
   // A connection to host, which tries to reach it at once, and tells the page each time
   // its status changes.
   private static connectionTo(host: ReachableHost) {
-    const connection = new HostConnection(host, () => HostConnections.open(host.reach), HostConnections.names());
+    const connection = new HostConnection(host, () => HostConnections.open(host), HostConnections.names());
     connection.onStatus((status) => HostConnections.tell(host.id, status));
     connection.connect();
     return connection;
   }
 
-  // Opens a connection to the host server on the host line says how to reach, or a mock of
-  // it (see MockHosts).
-  private static async open(line: string) {
-    if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(line));
-    const target = HostLine.read(line);
+  // Opens a connection to the host server on host, or a mock of it (see MockHosts).
+  private static async open({ reach, linux }: ReachableHost) {
+    const kind = linux ? 'ssh-host' : 'container';
+    if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(reach), kind);
+    const target = HostLine.read(reach);
     if ('problem' in target) throw new Error(target.problem);
-    return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')));
+    return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')), kind);
   }
 
   // The names of the app's processes on hosts.
@@ -120,14 +121,15 @@ export class HostConnections {
     );
   }
 
-  // Ends the app's processes on its hosts as it quits (see the top of this file): the quit
+  // Ends the app's processes on its hosts as it quits, but for those that outlive it (see
+  // the top of this file): the quit
   // waits until each host has said so, or QUIT_MS has passed, then goes on, and the
   // connections close.
   private static quit(event: { preventDefault(): void }) {
     if (HostConnections.quitting || HostConnections.connections.size === 0) return;
     HostConnections.quitting = true;
     event.preventDefault();
-    const closing = [...HostConnections.connections.values()].map((connection) => connection.close());
+    const closing = [...HostConnections.connections.values()].map((connection) => connection.quit());
     HostConnections.connections.clear();
     void Promise.race([Promise.allSettled(closing), sleep(HostConnections.QUIT_MS)]).then(() => app.quit());
   }
