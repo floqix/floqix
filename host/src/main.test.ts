@@ -167,7 +167,7 @@ test('the server on an SSH host rejects an app that expects the container', asyn
 test('host-server stdio answers the app over its own input and output', async (t) => {
   // Given
   const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
-  t.after(() => server.child.kill());
+  t.after(() => server.child.stdin.end());
 
   // When
   server.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'local-machine' } })}\n`);
@@ -180,7 +180,7 @@ test('host-server stdio answers the app over its own input and output', async (t
 test('host-server stdio ends its claude, and then itself, once the app has gone', async () => {
   // Given
   const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
-  const claude = { program: process.execPath, env: {} };
+  const claude = { program: process.execPath, env: process.env };
   const start = { process: 'chat', args: ['-e', 'setInterval(() => {}, 1000); console.log("started")'], claude };
   server.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
   await Testing.waitFor(() => server.output().includes('started'));
