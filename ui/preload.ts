@@ -87,6 +87,7 @@ expose('hosts', {
   onStatus: subscribe('hosts:status'),
   signIns: invoke('hosts:sign-ins'),
   checkSignIn: invoke('hosts:check-sign-in'),
+  installClaude: invoke('hosts:install-claude'),
   signIn: invoke('hosts:sign-in'),
   giveSignInCode: invoke('hosts:give-sign-in-code'),
   onSignIn: subscribe('hosts:sign-in'),

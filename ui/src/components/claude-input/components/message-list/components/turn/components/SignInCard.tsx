@@ -9,7 +9,8 @@ import { HostSignIns } from '@/services/hostSignIns';
 // place of the error claude gives, as the user picked in a design review: a card that signs
 // it in there and then, in your browser (ClaudeSignInPanel), with no terminal. Once you
 // have, your message goes again by itself, and the card goes (see sendAgain in
-// ClaudeInput.tsx).
+// ClaudeInput.tsx). Where Claude Code isn't installed, as in a container that has been
+// recreated, the card installs it first, once you ask it to.
 //
 // It doesn't go by itself in a chat that has reopened since you sent it (restored), nor
 // when Claude turns out to be signed in already, as from a terminal there: then the card
@@ -38,9 +39,12 @@ export function SignInCard({ host, restored = false, onSendAgain }: SignInCardPr
   const sendAgainRef = useRef<HTMLButtonElement>(null);
   const state = signIns.stateOf(host.id);
   const signedIn = state?.step === 'signed-in';
-  const underWay = state !== undefined && state.step !== 'checking' && state.step !== 'signed-out';
+  const underWay = state !== undefined && state.step !== 'checking' && state.step !== 'not-installed' && state.step !== 'signed-out';
   const canSignIn = connected || underWay;
-  const title = signedIn ? `Claude is signed in on ${host.name}` : `Sign Claude in on ${host.name}`;
+  const installs = canSignIn && (state?.step === 'not-installed' || state?.step === 'installing');
+  let title = `Sign Claude in on ${host.name}`;
+  if (signedIn) title = `Claude is signed in on ${host.name}`;
+  else if (installs) title = `Install Claude Code on ${host.name}`;
   let about = `Sign in on Claude's page in your browser${onSendAgain && !restored ? ', and your message goes again by itself.' : ' to go on.'}`;
   if (!canSignIn) about = `You can sign in once ${host.name} connects.`;
 

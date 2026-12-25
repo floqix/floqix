@@ -49,7 +49,7 @@ export class WaitingWords {
     if (remoteSetup.found === 'unauthorized') return [`If something else on the host is using port ${port}, enter another port.`];
     if (!overdue || remoteSetup.found === 'unresolved' || remoteSetup.found === 'code-expired') return [];
     if (remoteSetup.found === 'port-closed') {
-      return ['If the command is still running there, give it time: the first time, it downloads about 300 MB.', 'If it has finished, check that it ended without an error.'];
+      return ['If the command is still running there, give it time: the first time, it downloads about 130 MB.', 'If it has finished, check that it ended without an error.'];
     }
     return [
       'If the command is still running there, give it time.',

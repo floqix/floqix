@@ -1,0 +1,58 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: one run of Claude Code's installer on a host, which ClaudeSignIn installs Claude
+// Code there with, before it signs Claude in. The installer is Anthropic's own, which the
+// host server downloads and runs there (see RealClaudeInstaller in host/src/), so neither
+// the app nor the container's image has Claude Code in it. The host server runs it
+// as it runs a claude, so it goes on while the app's connection to the host is down.
+import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
+import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import { HostUpdateWords } from '../../hostUpdateWords.ts';
+
+// How an install came out: undefined when Claude Code is installed, or else what went wrong,
+// in words for you.
+type InstallProblem = string | undefined;
+
+export class ClaudeInstaller extends HostClaudeCli {
+  // What the installer prints when Claude Code can't be installed: a line that says so, and
+  // why under it.
+  private static readonly FAILED = /✘.*\s+(.+)/;
+
+  private readonly result = Promise.withResolvers<InstallProblem>();
+  // What the installer has printed, on stdout and on stderr.
+  private printed = '';
+  private errors = '';
+
+  // Starts the installer on the host connection reaches, as soon as the app can reach it.
+  constructor(connection: HostConnection) {
+    super(connection, connection.newProcessName('install'), [], undefined);
+    this.on('stdout', (text) => (this.printed += text));
+    this.on('stderr', (text) => (this.errors += text));
+    this.on('error', (error) => {
+      this.result.resolve(HostServerConnection.lacksMethod(error) ? HostUpdateWords.tooOld(connection.host, 'install Claude Code') : ClaudeInstaller.problemOf(error.message));
+    });
+    this.on('close', (code) => this.result.resolve(code === 0 ? undefined : ClaudeInstaller.problemOf(this.why())));
+  }
+
+  // What went wrong, or undefined when Claude Code is installed, once the installer has ended.
+  outcome() {
+    return this.result.promise;
+  }
+
+  // The constructor above may call this before this class's own fields are set, so it uses
+  // none of them.
+  protected override requestStart(server: HostServerConnection) {
+    return server.request('install', { process: this.name });
+  }
+
+  // Why the installer failed, as it says: a download that failed on stderr, in its last line,
+  // and anything else on stdout.
+  private why() {
+    const said = this.errors.trim().split('\n').at(-1) || ClaudeInstaller.FAILED.exec(this.printed)?.[1];
+    return said?.trim() || 'its installer ended before it had finished.';
+  }
+
+  private static problemOf(why: string) {
+    return `Couldn't install Claude Code there: ${why}`;
+  }
+}

@@ -39,12 +39,12 @@ const ANSWER_ROW = <div aria-hidden="true" className="mt-1 h-7" />;
 // answer is a reply, what went wrong (see TurnError), or that you stopped it (see
 // TurnStopped). A note with no time, such as one saying the app closed before the answer
 // came, has no heading. When what went wrong at the conversation's end is that Claude isn't
-// signed in on the chat's host (signInHost), a card signs it in there, in place of the
-// error, with no heading unless Claude had started on it (see SignInCard, which sends your
-// message again through onSendAgain); a message that went again then says so under it (see
-// SignedInLine). working says whether Claude is working on a later message, waiting whether
-// it's to once it's the session's turn to run, latest whether this is the latest answer,
-// and endsConversation whether the conversation ends here.
+// signed in on the chat's host (signInHost), or isn't installed there, a card sees to it, in
+// place of the error, with no heading unless Claude had started on it (see SignInCard,
+// which sends your message again through onSendAgain); a message that went again then says
+// so under it (see SignedInLine). working says whether Claude is working on a later message,
+// waiting whether it's to once it's the session's turn to run, latest whether this is the
+// latest answer, and endsConversation whether the conversation ends here.
 // rollbackable says whether the conversation can be rolled back to before it (see
 // Rollback.points), which gives a reply its row even when it has no text to copy, so a
 // turn that only changed files isn't left without a way back.

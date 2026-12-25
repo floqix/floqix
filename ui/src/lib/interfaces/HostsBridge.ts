@@ -56,9 +56,12 @@ export interface HostsBridge {
   // Where signing Claude in has got to on each host it has been asked about, by the host's
   // ID.
   signIns(): Promise<[id: number, state: SignInState][]>;
-  // Asks claude on the host whose ID is id whether it's signed in, unless it's being signed
-  // in now.
+  // Asks claude on the host whose ID is id whether it's signed in, unless it's being
+  // installed or signed in now.
   checkSignIn(id: number): Promise<void>;
+  // Installs Claude Code on the host whose ID is id, unless it's there already, and then
+  // asks claude there whether it's signed in.
+  installClaude(id: number): Promise<void>;
   // Opens claude's page in your browser, to sign it in on the host whose ID is id, the way
   // given, or opens it again.
   signIn(id: number, way: SignInWay): Promise<void>;

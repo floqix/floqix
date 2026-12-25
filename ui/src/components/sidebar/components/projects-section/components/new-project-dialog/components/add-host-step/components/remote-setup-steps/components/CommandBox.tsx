@@ -104,7 +104,7 @@ export function CommandBox({ appKey, code, port, onCopy }: CommandBoxProps) {
             running there.
           </>
         )}{' '}
-        The first time, it downloads about 300 MB.
+        The first time, it downloads about 130 MB.
       </p>
     </div>
   );
