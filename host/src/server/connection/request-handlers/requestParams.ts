@@ -1,6 +1,7 @@
 // The params of a request, each checked to be what it should as it's read, as anything can
 // come in on a connection. An invalid one is rejected, saying why.
 import path from 'node:path';
+import type { ClaudeProgram } from '../../../interfaces/ClaudeProgram.ts';
 import { Protocol } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 
@@ -41,6 +42,21 @@ export class RequestParams {
     const value = this.params[name];
     if (value !== undefined && typeof value !== 'boolean') throw new Refusal(`${name} has to be true or false.`);
     return value === true;
+  }
+
+  // The claude to run called name, with its program and its environment, or undefined when the
+  // request leaves it out.
+  claudeIfAny(name: string): ClaudeProgram | undefined {
+    const value = this.params[name];
+    if (value === undefined) return undefined;
+    if (typeof value === 'object' && value !== null && 'program' in value && typeof value.program === 'string' && 'env' in value && RequestParams.isTexts(value.env)) {
+      return { program: value.program, env: value.env };
+    }
+    throw new Refusal(`${name} has to have a program, a string, and env, an object of strings.`);
+  }
+
+  private static isTexts(value: unknown): value is Record<string, string> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((each) => typeof each === 'string');
   }
 
   // The folder a request names. A relative path would start from the folder that the server

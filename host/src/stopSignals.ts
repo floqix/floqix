@@ -1,6 +1,7 @@
 // The signals that tell the host server to stop, docker stop's SIGTERM and Ctrl+C's SIGINT,
 // and what it does on them (see ServeCommandHandler): it stops once, on the first, and ends
-// when it has stopped.
+// when it has stopped. The app stops its local backend by a request instead (see
+// StopRequestHandler), as Windows has no signal that a program can act on before it ends.
 export class StopSignals {
   private readonly stop: (signal: NodeJS.Signals) => Promise<void>;
   // Set on the first signal, after which another does nothing, as the server is stopping
@@ -17,6 +18,11 @@ export class StopSignals {
     const signals = new StopSignals(stop);
     process.on('SIGTERM', signals.receive);
     process.on('SIGINT', signals.receive);
+  }
+
+  // Has the server stop, as SIGTERM does.
+  static stop() {
+    process.emit('SIGTERM', 'SIGTERM');
   }
 
   private readonly receive = (signal: NodeJS.Signals) => {

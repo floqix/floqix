@@ -1,5 +1,6 @@
 import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
+import type { ClaudeProgram } from './ClaudeProgram.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
@@ -10,14 +11,17 @@ export interface Requests {
   // Says which protocol the app speaks (see Protocol.VERSION), and the kind of host it
   // expects (kind), which the server rejects when it runs on the other. It comes before any
   // other request. An app from before that leaves kind out, and a server from before that
-  // ignores it.
-  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number } };
+  // ignores it. The local backend also answers which build of the server it is (build), as
+  // the app that started it named it, for a later version of the app to replace it.
+  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number; build?: string } };
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
   // opens in a browser comes as an event, for the app to open on the local machine, where
-  // you are.
-  start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
+  // you are. The local backend is also given the claude to run (claude), its program and the
+  // environment it runs in, as the backend may have been started long before, by an app with
+  // another PATH. Any other server rejects that.
+  start: { params: { process: string; args: string[]; cwd?: string; links?: boolean; claude?: ClaudeProgram }; result: StartedProcess };
   // Sends the connection the process's events after the one whose sequence number is
   // after: those it has had at once, just after the answer, and then each as it comes.
   attach: { params: { process: string; after: number }; result: ProcessState };
@@ -58,4 +62,8 @@ export interface Requests {
   // the app's key (key, as the command has it), for the app's nonce, with a proof tied to
   // the SSH server's host key (see Pairing), and spends the code.
   pair: { params: { key: string; nonce: string }; result: { proof: string } };
+  // Stops the server, as its signals do (see StopSignals), once it has answered: its
+  // processes end, and then the connection. Only the local backend takes it, and before hello
+  // too, so that an app that speaks another version of the protocol can replace it.
+  stop: { params: Empty; result: Empty };
 }
