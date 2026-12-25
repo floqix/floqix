@@ -1,0 +1,74 @@
+#!/bin/sh
+# Installs Floqix's host server on an SSH host, for the user who runs this, and has it set the
+# host up (see "On an SSH host" in host/CLAUDE.md, in Floqix's repository). site/host.sh runs
+# it as that user, from the files it downloaded, in ~/.floqix/server.new:
+#
+#   echo <code> | FLOQIX_PORT=<port> sh ~/.floqix/server.new/linux/install.sh '<public key>'
+#
+# All of it goes in ~/.floqix: the server's files, and a Node.js of its own to run them, from
+# nodejs.org. It can run again, which updates both. The rest, such as starting the server and
+# authorizing the key, is the host server's own setup, as in the container.
+set -eu
+umask 077
+cd ~/.floqix
+
+# The Node.js it runs on, with the SHA-256 checksums that nodejs.org published for it.
+NODE_VERSION=24.24.0
+NODE_SHA256_X64=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
+NODE_SHA256_ARM64=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8
+
+# Prints why it can't go on, to stderr, and exits.
+stop() {
+  echo "Floqix: $1" >&2
+  exit 1
+}
+
+# Installs that Node.js in ~/.floqix/node, unless it's there already.
+install_node() {
+  if [ "$(node/bin/node --version 2>/dev/null || true)" = "v$NODE_VERSION" ]; then return; fi
+  case $(uname -m) in
+    x86_64) arch=x64 sha256=$NODE_SHA256_X64 ;;
+    aarch64) arch=arm64 sha256=$NODE_SHA256_ARM64 ;;
+    *) stop "Claude Code needs an x86-64 or ARM64 processor, and this host's architecture is $(uname -m)." ;;
+  esac
+  name=node-v$NODE_VERSION-linux-$arch
+  # What an interrupted download left goes first.
+  rm -rf ./node.*
+  work=$(mktemp -d ./node.XXXXXX)
+  trap 'rm -rf "$work"' EXIT
+  echo "Downloading Node.js $NODE_VERSION…"
+  curl -fL --progress-bar -o "$work/node.tar.gz" "https://nodejs.org/dist/v$NODE_VERSION/$name.tar.gz" </dev/null ||
+    stop "Node.js didn't download from nodejs.org. Check this host's internet connection, then run the command again."
+  [ "$(sha256sum "$work/node.tar.gz" | cut -d ' ' -f 1)" = "$sha256" ] ||
+    stop "The checksum of the downloaded Node.js $NODE_VERSION doesn't match the one nodejs.org published."
+  tar -xzf "$work/node.tar.gz" -C "$work" "$name/bin/node" "$name/LICENSE"
+  "$work/$name/bin/node" --version >/dev/null || stop "Node.js $NODE_VERSION doesn't run on this host."
+  rm -rf node
+  mv "$work/$name" node
+  # The trap doesn't run once `exec` has replaced this shell.
+  rm -rf "$work"
+  trap - EXIT
+}
+
+# Puts the server's files in place of those from before, with the command that runs it and
+# claude's browser in ~/.floqix/bin, unless the same version of them is there already.
+install_server() {
+  if [ -x bin/floqix ] && [ "$(cat server.new/build)" = "$(cat server/build 2>/dev/null)" ]; then
+    rm -rf server.new
+    return
+  fi
+  echo 'Installing the Floqix server…'
+  mkdir -p bin
+  install -m 700 server.new/linux/floqix server.new/linux/floqix-browser bin
+  rm -rf server
+  mv server.new server
+}
+
+# Everything runs from here, called on the last line, as this file moves as it runs.
+main() {
+  install_node
+  install_server
+  exec bin/floqix setup "$1"
+}
+
+main "$@"

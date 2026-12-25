@@ -37,7 +37,7 @@ test("in a worktree, it's the main checkout's, which the worktree leaves behind 
   const folder = ArtifactsFolder.of(worktree);
 
   // Then
-  assert.equal(folder, path.join(main, 'artifacts'));
+  assert.equal(folder, path.join(main, '.artifacts'));
 });
 
 test("in a folder of the main checkout, it's at the checkout's root", { skip: !HAS_GIT }, (t) => {
@@ -50,5 +50,5 @@ test("in a folder of the main checkout, it's at the checkout's root", { skip: !H
   const folder = ArtifactsFolder.of(inside);
 
   // Then
-  assert.equal(folder, path.join(main, 'artifacts'));
+  assert.equal(folder, path.join(main, '.artifacts'));
 });

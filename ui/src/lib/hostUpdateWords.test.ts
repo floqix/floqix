@@ -15,7 +15,18 @@ test('an SSH host is added again on the port it was added on', () => {
   const steps = HostUpdateWords.steps(host);
 
   // Then
-  assert.equal(steps, 'To update it, wait until Claude is done there, restart Floqix, then add the host again from New project, at the same address, on port 2201.');
+  assert.equal(steps, 'To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201.');
+});
+
+test("an SSH host from before the app had an SSH server of its own there is added again on that server's port", () => {
+  // Given
+  const host: Host = { ...CONTAINER, linux: { user: 'dev', port: 22 } };
+
+  // When
+  const steps = HostUpdateWords.steps(host);
+
+  // Then
+  assert.equal(steps, 'To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2222.');
 });
 
 test('a container is recreated from the latest image', () => {

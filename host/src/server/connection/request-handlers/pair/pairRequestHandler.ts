@@ -1,4 +1,5 @@
 // Proves that this host knows the pairing code of an app (see Pairing).
+import os from 'node:os';
 import type { Pairing } from '../../../../pairing.ts';
 import { Refusal } from '../../../../refusal.ts';
 import { RequestHandler } from '../requestHandler.ts';
@@ -25,6 +26,6 @@ export class PairRequestHandler extends RequestHandler {
     const input = new PairRequestInput(given);
     const proof = this.pairing.prove(input.key, input.nonce);
     this.log('proved a pairing code');
-    return new PairRequestOutput({ proof });
+    return new PairRequestOutput({ proof, user: os.userInfo().username });
   }
 }

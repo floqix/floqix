@@ -1,28 +1,17 @@
-// Tests that the app understands what a host server says to one that expected the other kind
-// of host (wrongHostKind.main.ts), in the host server's own words. npm test runs them.
+// Tests for telling what a host server says to an app that expected the other kind of host
+// (wrongHostKind.main.ts), in the host server's own words. npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WrongHostKind as HostServerWords } from '../../../host/src/wrongHostKind.ts';
 import { WrongHostKind } from './wrongHostKind.main.ts';
 
-test('tells that it reached the container, where it expected an SSH host', () => {
+test("tells that the app reached the wrong kind of host, by the host server's words for each, and not by anything else it says", () => {
   // Given
-  const said = [HostServerWords.messageOf('container'), HostServerWords.messageOf('ssh-host'), 'Permission denied'];
+  const said = [HostServerWords.messageOf('container'), HostServerWords.messageOf('ssh-host'), 'This server speaks version 2 of the protocol: update the app.', ''];
 
   // When
-  const container = said.map((each) => WrongHostKind.isContainer(each));
+  const wrong = said.map((each) => WrongHostKind.isSaid(each));
 
   // Then
-  assert.deepEqual(container, [true, false, false]);
-});
-
-test('tells that it reached an SSH host, where it expected the container', () => {
-  // Given
-  const said = [HostServerWords.messageOf('container'), HostServerWords.messageOf('ssh-host'), 'Permission denied'];
-
-  // When
-  const sshHost = said.map((each) => WrongHostKind.isSshHost(each));
-
-  // Then
-  assert.deepEqual(sshHost, [false, true, false]);
+  assert.deepEqual(wrong, [true, true, false, false]);
 });

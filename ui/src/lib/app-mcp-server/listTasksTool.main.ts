@@ -11,15 +11,19 @@ export class ListTasksTool implements AppMcpTool {
   // The tool, as the server names it.
   static readonly NAME = 'list_tasks';
 
+  // What Claude reads of what the tool lists, which the Skills page shows too. It says that
+  // these aren't Claude's todos, as Claude Code calls those tasks too, and has a tool of its
+  // own that lists them.
+  static readonly DESCRIPTION =
+    "Lists every task on the user's Tasks page in Floqix, the app you run in, in the order they keep them, each with its ID, name, status, priority and project. These are the tasks they write down for Claude, as tickets, in all their projects, not your own todos.";
+
   // The tool, as the server gives it to claude (see ReportArtifactTool, whose _meta says
-  // why it's loaded from the start). It says that these aren't Claude's todos, as Claude
-  // Code calls those tasks too, and has a tool of its own that lists them.
+  // why it's loaded from the start).
   private static readonly DEFINITION = {
     name: ListTasksTool.NAME,
     annotations: { title: 'List the tasks', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { 'anthropic/alwaysLoad': true },
-    description:
-      "Lists every task on the user's Tasks page in Floqix, the app you run in, in the order they keep them, each with its ID, name, status, priority and project. These are the tasks they write down for Claude, as tickets, in all their projects, not your own todos.",
+    description: ListTasksTool.DESCRIPTION,
     inputSchema: { type: 'object', properties: {} },
   };
 

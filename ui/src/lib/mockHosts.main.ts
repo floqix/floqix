@@ -3,8 +3,8 @@
 // is reached. A mock claude (--mock-claude) works in their chats (see ClaudeInput.main.ts).
 // A host that Add a container or Add a host has set up since the app started (reached)
 // connects to a mock of its host server (MockHostServer) after a moment, as a host that
-// answers would, where Claude isn't signed in yet, as on a new one, and in a container, nor
-// is Claude Code installed. Any other stays offline, as a host that doesn't answer would.
+// answers would, where Claude Code isn't installed yet, nor Claude signed in, as on a new
+// one. Any other stays offline, as a host that doesn't answer would.
 // One at an address from 198.51.100.1 to 198.51.100.254, which RFC 5737 keeps for examples,
 // can't be set up (fails), to see what Add a container and Add a host say then.
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -38,22 +38,13 @@ export class MockHosts {
     return MockHosts.hosts.has(line.trim());
   }
 
-  // Add a host has set up the host line says how to reach, with Claude Code, so it answers
-  // from now on.
+  // Add a container or Add a host has set up the host line says how to reach, so it answers
+  // from now on, unless it did before. It comes without Claude Code, whose install a test can
+  // hold back, or have fail (see MockEvents).
   static reached(line: string) {
-    MockHosts.add(line, { account: new MockAccount(), paceMs: MockHosts.PACE_MS });
-  }
-
-  // The same for a container that Add a container has set up, which comes without Claude
-  // Code. A test can hold back its install, or have it fail (see MockEvents).
-  static reachedContainer(line: string) {
+    if (MockHosts.has(line)) return;
     const install = () => MockEvents.happens('installed', MockHosts.INSTALL_MS);
-    MockHosts.add(line, { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install });
-  }
-
-  // Keeps host as the one line says how to reach, unless it's there from before.
-  private static add(line: string, host: MockHost) {
-    if (!MockHosts.has(line)) MockHosts.hosts.set(line.trim(), host);
+    MockHosts.hosts.set(line.trim(), { account: new MockAccount(), paceMs: MockHosts.PACE_MS, install });
   }
 
   // Whether Claude Code is installed on the host line says how to reach.

@@ -1,5 +1,5 @@
-// Tests for how Add a container waits for the container on a remote host
-// (remoteSetup.main.ts), with a mock of that host (ScriptedHost) and a clock that the tests
+// Tests for how Add a container and Add a host wait for the host server on a remote host
+// (remoteSetup.main.ts), here in a container, with a mock of that host (ScriptedHost) and a clock that the tests
 // move on: what it says while there's nothing yet, and how it goes on by itself however the
 // container comes up. npm test runs them.
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ const REACH = 'claude@my-pc:2222 ssh-ed25519 AAAA';
 function setupWith(t: TestContext, host: ScriptedHost) {
   const clock = new SetupTestClock(t);
   const told = new ToldStates<RemoteSetupState>();
-  const setup = new RemoteSetup(host, told.add);
+  const setup = new RemoteSetup('container', host, told.add);
   t.after(() => setup.stop());
   return { clock, setup, told };
 }
@@ -38,7 +38,7 @@ test('connects by itself once the container is up, saying what it finds until th
     { step: 'look', found: 'no-answer' },
     { step: 'look', found: 'port-closed' },
     { step: 'pair' },
-    { step: 'connected', reach: REACH },
+    { step: 'connected', reach: REACH, user: 'claude' },
   ]);
 });
 
@@ -74,7 +74,7 @@ test('goes on looking for as long as it takes', async (t) => {
 test('takes a connection that drops for a container still starting, and tries again', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'dropped' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH }];
+  host.pairings = [{ kind: 'dropped' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH, user: 'claude' }];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -103,7 +103,7 @@ test("says that something else is there once the connection has dropped for long
 test("says that what's there hasn't authorized the app's key, and pairs once the command has run there", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.pairings = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH }];
+  host.pairings = [{ kind: 'refused' }, { kind: 'refused' }, { kind: 'paired', reach: REACH, user: 'claude' }];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -116,7 +116,7 @@ test("says that what's there hasn't authorized the app's key, and pairs once the
     { step: 'look', found: 'looking' },
     { step: 'pair' },
     { step: 'look', found: 'unauthorized' },
-    { step: 'connected', reach: REACH },
+    { step: 'connected', reach: REACH, user: 'claude' },
   ]);
 });
 
@@ -155,7 +155,7 @@ test('forgets why it was refused once the container is gone, as when the command
   // Given
   const host = new ScriptedHost();
   host.looks = ['open', 'port-closed', 'open'];
-  host.pairings = [{ kind: 'code-expired' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH }];
+  host.pairings = [{ kind: 'code-expired' }, { kind: 'dropped' }, { kind: 'paired', reach: REACH, user: 'claude' }];
   const { clock, setup, told } = setupWith(t, host);
 
   // When
@@ -170,7 +170,7 @@ test('forgets why it was refused once the container is gone, as when the command
     { step: 'look', found: 'code-expired' },
     { step: 'look', found: 'port-closed' },
     { step: 'pair' },
-    { step: 'connected', reach: REACH },
+    { step: 'connected', reach: REACH, user: 'claude' },
   ]);
 });
 

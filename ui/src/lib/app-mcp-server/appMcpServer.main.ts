@@ -46,12 +46,16 @@ export class AppMcpServer {
 
   // What the server is for, as the Skills page says it under its name, where it lists the
   // app's own MCP servers (see SystemMcpServers in skills-page's
-  // lib/systemMcpServers.main.ts), with the tools it gives Claude in every session. Those
-  // for tasks aren't among them, as tasks are still in development (see
-  // FeaturesInDevelopment in src/services/features-in-development/).
+  // lib/systemMcpServers.main.ts), with the tools it gives Claude: the one in every
+  // session, then those for the tasks, once you've written one down.
   static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup.";
-  static readonly TOOLS: McpTool[] = [{ name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION }];
+    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. Once you've written down a task, it also lets Claude list your tasks, read each one and set its status.";
+  static readonly TOOLS: McpTool[] = [
+    { name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION },
+    { name: ListTasksTool.NAME, description: ListTasksTool.DESCRIPTION },
+    { name: GetTaskTool.NAME, description: GetTaskTool.DESCRIPTION },
+    { name: SetTaskStatusTool.NAME, description: SetTaskStatusTool.DESCRIPTION_ON_NO_TASK },
+  ];
 
   // What the server tells every session's Claude, as claude starts: that the app doesn't
   // tell you that Claude needs you while a command or subagent works on in the background

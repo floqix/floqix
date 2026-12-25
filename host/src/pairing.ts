@@ -1,5 +1,5 @@
 // The one-time pairing codes that let an app check, the first time it reaches the
-// container's SSH server, that it reached this container and not something answering in
+// host server's SSH server, that it reached this host and not something answering in
 // its place, before it trusts the server's host key (see "Setting a host up" in
 // CLAUDE.md, beside src/). The app's command hands setup a random code with the app's
 // key, which authorize keeps here, beside the server's keys, for that key alone (offer).
@@ -50,7 +50,7 @@ export class Pairing {
   }
 
   // Keeps code for key, an app's public key, in place of any kept for it before, for 15
-  // minutes from now (in ms since 1970), where only the container's own user can read it.
+  // minutes from now (in ms since 1970), where only the user the host server runs as can read it.
   offer(key: string, code: string, now = Date.now()) {
     fs.mkdirSync(this.folder, { recursive: true, mode: 0o700 });
     fs.chmodSync(this.folder, 0o700);
@@ -65,8 +65,8 @@ export class Pairing {
   prove(key: string, nonce: string, now = Date.now()) {
     if (!Pairing.NONCE.test(nonce)) throw new Refusal('nonce has to be 16 random bytes, in hex.');
     const kept = this.take(key);
-    if (!kept) throw new Refusal('No pairing code is kept for this key: run the command that Add a container shows again.');
-    if (kept.until <= now) throw new Refusal('The pairing code has expired: run the command that Add a container shows again.');
+    if (!kept) throw new Refusal('No pairing code is kept for this key: run the command that the app shows again.');
+    if (kept.until <= now) throw new Refusal('The pairing code has expired: run the command that the app shows again.');
     return Pairing.proofOf(kept.code, nonce, SshKeys.publicKey(this.dataDir));
   }
 

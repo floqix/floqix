@@ -6,7 +6,7 @@
 // (see Worktrees in host/src/worktrees/worktrees.ts). Windows 10 and later come with
 // OpenSSH's client (C:\Windows\System32\OpenSSH\ssh.exe), macOS has always had it, and most
 // Linux systems have it, in openssh-client. Where there's none, it fails to start with
-// ENOENT, which Add a container says (see ContainerProblems). Every system's ssh is
+// ENOENT, which Add a container and Add a host say (see SetupProblems). Every system's ssh is
 // OpenSSH, so it takes the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
@@ -33,10 +33,9 @@ export class Ssh {
   // (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local command,
   // and trusts only the host keys the app has pinned (KnownHosts.pin), or given knownHosts,
   // those in that known_hosts file, never asking about one it doesn't know (BatchMode). It
-  // asks for no terminal (-T) and no command: the key authorized there then runs the app's
-  // connect command, which is all it can run in a container (see ContainerCommand), and on
-  // a Linux host unless it's given another (see run). The app's files are in its data
-  // folder (folder). windowsHide stops Windows from opening a console window for it.
+  // asks for no terminal (-T) and no command: the key authorized there runs the app's connect
+  // command, which is all it can run. The app's files are in its data folder (folder).
+  // windowsHide stops Windows from opening a console window for it.
   static connect(folder: string, user: string, host: string, port: number, knownHosts?: string) {
     return spawn('ssh', Ssh.args(folder, user, host, port, knownHosts), { windowsHide: true });
   }
@@ -47,16 +46,6 @@ export class Ssh {
   // pairing code (see PairingAttempt) before it pins it.
   static pair(folder: string, knownHosts: string, user: string, host: string, port: number) {
     return spawn('ssh', Ssh.pairingArgs(folder, knownHosts, user, host, port), { windowsHide: true });
-  }
-
-  // Logs in to host on port as user, as connect does, and runs command there, a script for its
-  // shell, as the app may on a Linux host (see SshHost). It trusts only the host keys in the
-  // known_hosts file knownHosts, or when acceptsNew is set, the host key it's presented with,
-  // which it keeps in that file, as pair does. ssh itself prints only errors (LogLevel), so
-  // all else on its stderr is the command's.
-  static run(folder: string, knownHosts: string, acceptsNew: boolean, user: string, host: string, port: number, command: string) {
-    const args = acceptsNew ? Ssh.pairingArgs(folder, knownHosts, user, host, port) : Ssh.args(folder, user, host, port, knownHosts);
-    return spawn('ssh', ['-o', 'LogLevel=ERROR', ...args, command], { windowsHide: true });
   }
 
   // What connect hands ssh, for tests.

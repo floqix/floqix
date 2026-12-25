@@ -13,7 +13,7 @@ export class ArtifactReport {
   private static readonly NO_URL =
     'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.';
   private static readonly NO_FILE =
-    "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/artifacts/pricing-page-three-layouts.html.";
+    "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/.artifacts/pricing-page-three-layouts.html.";
   private static readonly NOT_A_FOLDER = "folder must be the repository's folder as an absolute path, such as /home/me/project.";
 
   // The end of a page's file's name: .html or .htm, in any case.

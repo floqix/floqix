@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 
-// What to do about what keeps Add a container from going on (fix), in 12px grey, when
+// What to do about what keeps Add a container or Add a host from going on (fix), in 12px grey, when
 // there's anything to say, and under it Try again, which starts over (onRetry). Try again
 // takes the focus as it comes, as it's the way on.
 interface TryAgainProps {

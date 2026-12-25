@@ -1,22 +1,23 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: waiting for the app's container on a remote host, and pairing with it, for Add
-// a container (AddHostStep), all by itself from the moment it has an address, so that
-// nothing needs pressing once the command has run there. It looks at the address and port
-// again and again, for as long as the dialog is open, and tells what it finds there in the
-// meantime (RemoteSetupState), so a wrong address or a closed port shows while you can
-// still do something about it. Once something accepts connections there, it tries to pair
-// with it, again and again too, as what's there may be the container only just starting,
-// one from before that the command recreates, or something else altogether. It ends once
-// it's paired, or once something keeps it from ever being.
-import type { RemoteSetupState } from '../../../../../../../../../../lib/bridge.ts';
-import { ContainerProblems } from '../containerProblems.main.ts';
-import { ContainerSetup } from '../containerSetup.main.ts';
+// Electron: waiting for the host server that the app's command starts on a remote host, in a
+// container or on the host itself, and pairing with it, for Add a container and Add a host
+// (AddHostStep), all by itself from the moment it has an address, so that nothing needs
+// pressing once the command has run there. It looks at the address and port again and again,
+// for as long as the dialog is open, and tells what it finds there in the meantime
+// (RemoteSetupState), so a wrong address or a closed port shows while you can still do
+// something about it. Once something accepts connections there, it tries to pair with it,
+// again and again too, as what's there may be the host server only just starting, one from
+// before that the command replaces, or something else altogether. It ends once it's paired,
+// or once something keeps it from ever being.
+import type { HostKind, RemoteSetupState } from '../../../../../../../../../../lib/bridge.ts';
+import { SetupProblems } from '../setupProblems.main.ts';
+import { HostSetup } from '../hostSetup.main.ts';
 import type { RemoteHost } from './remoteHost.main.ts';
 
 // What a setup asks of the remote host, or of a mock of one (see MockRemoteHost).
 export type SetupHost = Pick<RemoteHost, 'look' | 'pair'>;
 
-export class RemoteSetup extends ContainerSetup<RemoteSetupState> {
+export class RemoteSetup extends HostSetup<RemoteSetupState> {
   // How long it waits before it looks again, in ms.
   private static readonly RETRY_MS = 1500;
 
@@ -25,19 +26,22 @@ export class RemoteSetup extends ContainerSetup<RemoteSetupState> {
   // every 6 seconds, for longer each time.
   private static readonly REFUSED_MS = 7000;
 
-  // How long the connection may go on dropping before it says that what's there isn't the
-  // container, in ms: longer than the container takes to start.
+  // How long the connection may go on dropping before it says that what's there isn't the host
+  // server, in ms: longer than it takes to start.
   private static readonly STARTING_MS = 15_000;
 
+  private readonly kind: HostKind;
   private readonly host: SetupHost;
   // Since when the connection has dropped each time, or undefined when it hasn't.
   private droppingSince: number | undefined;
   // Why what's there didn't pair with the app, until it no longer answers.
   private refusal: 'unauthorized' | 'code-expired' | undefined;
 
-  // A wait for the container on host, which tells what it finds there.
-  constructor(host: SetupHost, tell: (state: RemoteSetupState) => void) {
+  // A wait for the host server on host, a host of the kind given, which tells what it finds
+  // there.
+  constructor(kind: HostKind, host: SetupHost, tell: (state: RemoteSetupState) => void) {
     super(tell);
+    this.kind = kind;
     this.host = host;
   }
 
@@ -47,7 +51,7 @@ export class RemoteSetup extends ContainerSetup<RemoteSetupState> {
       await this.findSomething();
       if (!this.refusal) this.say({ step: 'pair' });
       const pairing = await this.host.pair(this.signal());
-      if (pairing.kind === 'paired') return this.say({ step: 'connected', reach: pairing.reach });
+      if (pairing.kind === 'paired') return this.say({ step: 'connected', reach: pairing.reach, user: pairing.user });
       if (pairing.kind === 'failed') return this.say({ step: 'failed', problem: pairing.problem });
       if (pairing.kind === 'dropped') await this.dropped();
       else await this.refused(pairing.kind);
@@ -55,7 +59,7 @@ export class RemoteSetup extends ContainerSetup<RemoteSetupState> {
   }
 
   protected failed(error: unknown): RemoteSetupState {
-    return { step: 'failed', problem: ContainerProblems.ofWaiting(error) };
+    return { step: 'failed', problem: SetupProblems.ofWaiting(this.kind, error) };
   }
 
   // Resolves once something accepts connections at the address and port, however long that
@@ -71,7 +75,7 @@ export class RemoteSetup extends ContainerSetup<RemoteSetupState> {
     }
   }
 
-  // The connection dropped before anything answered, as it does while the container starts.
+  // The connection dropped before anything answered, as it does while the host server starts.
   private async dropped() {
     this.droppingSince ??= Date.now();
     if (Date.now() - this.droppingSince >= RemoteSetup.STARTING_MS) this.sayRefused('unauthorized');
@@ -79,7 +83,7 @@ export class RemoteSetup extends ContainerSetup<RemoteSetupState> {
   }
 
   // What's there refused the app, as anything does until the command has run there, or
-  // didn't prove the code, which had expired. A container says so once, as the code goes
+  // didn't prove the code, which had expired. A host server says so once, as the code goes
   // with it, and then that it keeps none, which is still because the code expired.
   private async refused(why: 'refused' | 'code-expired') {
     this.droppingSince = undefined;

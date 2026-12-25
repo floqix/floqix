@@ -1,4 +1,4 @@
-// Builds a design review into one HTML file, artifacts/<Name>.html at the root of the main
+// Builds a design review into one HTML file, .artifacts/<Name>.html at the root of the main
 // checkout, for Claude to report as a preview (see "Design reviews" in src/pages/CLAUDE.md),
 // and prints the file's absolute path. `npm run build-review -- <Name>` runs it, <Name>
 // being the name of the review's main file, such as UnreadIndicatorReview, once the checks

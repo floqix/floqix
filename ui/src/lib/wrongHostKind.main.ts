@@ -4,15 +4,11 @@
 // host server's (see WrongHostKind in host/src/, at the repository's root), so change the two
 // together.
 export class WrongHostKind {
-  // Whether said, what a host server said, means that it runs in the app's container, where
-  // the app expected an SSH host.
-  static isContainer(said: string) {
-    return said.includes("This is Floqix's container, not an SSH host");
-  }
+  private static readonly SAID = ["This is Floqix's container, not an SSH host", "This is an SSH host, not Floqix's container"];
 
-  // Whether said, what a host server said, means that it runs on an SSH host, where the app
-  // expected its container.
-  static isSshHost(said: string) {
-    return said.includes("This is an SSH host, not Floqix's container");
+  // Whether said, what a host server answered hello with, means that it runs on the kind of
+  // host that the app didn't expect.
+  static isSaid(said: string) {
+    return WrongHostKind.SAID.some((each) => said.includes(each));
   }
 }

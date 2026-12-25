@@ -1,26 +1,22 @@
 // Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
-// shows once Tasks is turned on, and stays in view however many sessions there are; the
-// Tasks page it opens, a table with a row to each task, which you drag into another
-// order, and which fits in the narrowest window; the column headers, which sort the rows
-// instead until a third click, and the resize handles between them, which resize the
-// columns; a row's cells, which change a task's status from a menu, and the ⋮ at its end,
-// whose menu edits the task, marks it as done or deletes it; Group by; Show, which picks
-// the statuses shown, all but Done at first; the bar that comes up for the rows selected,
-// which changes or deletes them; the last row, which adds tasks by name; New task, which
-// opens a page to write a task on, where nothing is a task until Create task, which asks
-// for a name first, and what you've written stays until you create it or cancel; a task's
-// page, which opens ready to type on at the end of its description, keeps what you type and
-// goes back to the Tasks page, as you left it, as you do from a session; the images you
-// paste, drop or pick on either page, which go to Claude with the task; and a task set to
-// To do, from that menu or with Start, which its row, its page and the bar have while it
-// has no status, or created there with Create and start, which Claude picks up in a session
-// of its own, setting its status as it goes, and which Open, in the task's row, and Open
-// session, on its page, open (see ui/src/components/tasks-page/,
-// ui/src/components/task-page/ and NewTaskPage in ui/src/components/, and their notes).
-// Tasks is a feature in development, off until it's turned on in Settings' In development
-// tab, as a user does (see FeaturesInDevelopment in
-// ui/src/services/features-in-development/). So every other test's sidebar ends with
-// Projects.
+// stays in view however many sessions there are; the Tasks page it opens, a table with a
+// row to each task, which you drag into another order, and which fits in the narrowest
+// window; the column headers, which sort the rows instead until a third click, and the
+// resize handles between them, which resize the columns; a row's cells, which change a
+// task's status from a menu, and the ⋮ at its end, whose menu edits the task, marks it as
+// done or deletes it; Group by; Show, which picks the statuses shown, all but Done at
+// first; the bar that comes up for the rows selected, which changes or deletes them; the
+// last row, which adds tasks by name; New task, which opens a page to write a task on,
+// where nothing is a task until Create task, which asks for a name first, and what you've
+// written stays until you create it or cancel; a task's page, which opens ready to type
+// on at the end of its description, keeps what you type and goes back to the Tasks page,
+// as you left it, as you do from a session; the images you paste, drop or pick on either
+// page, which go to Claude with the task; and a task set to To do, from that menu or with
+// Start, which its row, its page and the bar have while it has no status, or created
+// there with Create and start, which Claude picks up in a session of its own, setting its
+// status as it goes, and which Open, in the task's row, and Open session, on its page,
+// open (see ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage
+// in ui/src/components/, and their notes).
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -118,20 +114,6 @@ function daysBefore(days: number) {
   return App.NOW - days * 86_400_000;
 }
 
-// Starts the app in folders, as options say (see AppOptions), turns Tasks on in Settings'
-// In development tab, as a user does, and goes back to the chat of Session 1, the session
-// it opened on.
-async function tasksOn(folders: AppFolders, options: AppOptions = {}) {
-  const app = await folders.startApp(options);
-  await app.click({ selector: 'button', name: 'Settings' });
-  await app.click({ selector: 'button', name: 'In development' });
-  await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.find({ selector: '[role="switch"][aria-checked="true"]', name: 'Tasks' });
-  await app.click(sessionRow('Session 1'));
-  await app.waitUntilGone({ selector: 'button', name: 'In development' });
-  return app;
-}
-
 // The folders of an app with a project, Garden, holding Session 1, which is open, and the
 // other sessions given (sessions), and the tasks given (tasks).
 function garden(t: TestContext, tasks: object[] = [], sessions: object[] = []) {
@@ -190,9 +172,9 @@ const DOOR_SESSION = {
 const COMPOST_SESSION = { id: 2, title: 'Find a compost supplier', projectId: 1, renamed: true, taskId: 2, lastMessageAt: App.NOW - 180 * 60_000 };
 
 // An app with Garden, as above, and its three tasks, started as options say (see
-// AppOptions), with Tasks turned on and its page open.
+// AppOptions), with the Tasks page open.
 async function gardenTasks(t: TestContext, options: AppOptions = {}): Promise<App> {
-  const app = await tasksOn(garden(t, GARDEN_TASKS), options);
+  const app = await garden(t, GARDEN_TASKS).startApp(options);
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
   return app;
@@ -253,28 +235,12 @@ async function selectTask(app: App, name: string, id: string) {
   await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
 
-test("the sidebar shows Tasks, under Projects, once it's turned on in Settings' In development tab", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const app = await AppFolders.make(t).startApp();
-  await app.click({ selector: 'button', name: 'Settings' });
-  await app.click({ selector: 'button', name: 'In development' });
-
-  // When
-  await app.click({ selector: '[role="switch"]', name: 'Tasks' });
-  await app.click(sessionRow('Session 1'));
-  await app.find(TASKS_ROW);
-  await app.waitUntilGone({ selector: 'button', name: 'In development' });
-
-  // Then
-  Screenshots.check({ 'tasks-turned-on': await app.screenshot() });
-});
-
 test('Tasks stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
   // Given
   const sessions = Array.from({ length: 30 }, (_, index) => ({ id: index + 2, title: `Session ${index + 2}`, projectId: 1 }));
 
   // When
-  const app = await tasksOn(garden(t, [], sessions));
+  const app = await garden(t, [], sessions).startApp();
   const tasks = await app.find(TASKS_ROW);
   const skills = await app.find({ selector: 'nav button', name: 'Skills' });
 
@@ -285,7 +251,7 @@ test('Tasks stays right over Skills when there are more sessions than fit in the
 
 test('Tasks opens a page with a row to each task, its project, status and priority', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t, GARDEN_TASKS));
+  const app = await garden(t, GARDEN_TASKS).startApp();
   // Wide enough for every column, which a narrower window narrows (see TasksPage).
   await app.resize(1000, 600);
 
@@ -301,7 +267,7 @@ test('in the narrowest window, a long name goes onto a second line beside its pr
   // Given
   const name = "Ask the council for a second tap by the garden's gate";
   const longNamed = { ...GARDEN_TASKS[1], id: 4, name, projectId: 1, createdAt: daysBefore(1) };
-  const app = await tasksOn(garden(t, [...GARDEN_TASKS, longNamed], [{ ...DOOR_SESSION, title: name, taskId: 4 }]));
+  const app = await garden(t, [...GARDEN_TASKS, longNamed], [{ ...DOOR_SESSION, title: name, taskId: 4 }]).startApp();
   await app.click(TASKS_ROW);
   await app.find(taskRow('Ask the council'));
 
@@ -341,7 +307,7 @@ test('double-clicking the edge puts them back to their default widths', { timeou
 test('the columns are as wide as you left them when the app starts again', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS);
-  const first = await tasksOn(folders);
+  const first = await folders.startApp();
   await first.click(TASKS_ROW);
   await showEveryColumn(first);
   await first.drag(RESIZE_HANDLE, RESIZE_BY);
@@ -372,7 +338,7 @@ test("a task's row dragged into another position stays there", { timeout: TIMEOU
 test('the tasks are in the order you dragged them into when the app starts again', { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t, GARDEN_TASKS);
-  const first = await tasksOn(folders);
+  const first = await folders.startApp();
   await first.click(TASKS_ROW);
   await first.drag(taskName("Fix the shed's door"), TO_THE_TOP);
   await first.close();
@@ -632,7 +598,7 @@ test("a name typed into the table's last row is still there when you come back t
 
 test('New task opens a page to write a task on, with the cursor in its name', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(AppFolders.make(t));
+  const app = await AppFolders.make(t).startApp();
   await app.click(TASKS_ROW);
   await app.find(TASKS_PAGE);
 
@@ -646,7 +612,7 @@ test('New task opens a page to write a task on, with the cursor in its name', { 
 
 test('Create task creates the task you wrote, which has a row on the Tasks page', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
 
   // When
@@ -659,7 +625,7 @@ test('Create task creates the task you wrote, which has a row on the Tasks page'
 
 test("Ctrl+Enter creates the task too, even on its project's button, which has the focus once you've picked one", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.waitForFocus({ selector: 'button', name: 'Garden', within: { selector: 'form' } });
 
@@ -674,7 +640,7 @@ test("Ctrl+Enter creates the task too, even on its project's button, which has t
 
 test('Create task asks for a name when the task has none', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
@@ -692,7 +658,7 @@ test('Create task asks for a name when the task has none', { timeout: TIMEOUT },
 
 test("what you've written of a new task is still there when you come back from a session", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.click(sessionRow('Session 1'));
   await app.find('Prompt');
@@ -709,7 +675,7 @@ test("what you've written of a new task is still there when you come back from a
 test("what you've written of a new task is still there when the app starts again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const folders = garden(t);
-  const first = await tasksOn(folders);
+  const first = await folders.startApp();
   await writeTask(first);
   await first.close();
 
@@ -726,7 +692,7 @@ test("what you've written of a new task is still there when the app starts again
 
 test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(AppFolders.make(t));
+  const app = await AppFolders.make(t).startApp();
   await app.click(TASKS_ROW);
   await app.click(NEW_TASK);
   await app.waitForFocus(NAME);
@@ -744,7 +710,7 @@ test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, 
 
 test('New task starts with the project you picked for the last task you created', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.click(CREATE_TASK);
   await app.find(taskRow('Water the new beds'));
@@ -759,7 +725,7 @@ test('New task starts with the project you picked for the last task you created'
 
 test('New task starts with the project you picked for a task you cancelled', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.click({ selector: 'button', name: 'Cancel' });
 
@@ -888,7 +854,7 @@ test('a task set to To do is picked up by Claude in a session of its own, which 
 
 test("deleting a task's session leaves the task's status as it was, and its row says the session was deleted", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t, GARDEN_TASKS, [COMPOST_SESSION]));
+  const app = await garden(t, GARDEN_TASKS, [COMPOST_SESSION]).startApp();
   await app.click(TASKS_ROW);
   await showEveryColumn(app);
 
@@ -901,7 +867,7 @@ test("deleting a task's session leaves the task's status as it was, and its row 
 
 test("a task's page says that its session was deleted, where Open session was", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t, GARDEN_TASKS, [COMPOST_SESSION]));
+  const app = await garden(t, GARDEN_TASKS, [COMPOST_SESSION]).startApp();
   await app.click(TASKS_ROW);
   await app.click(taskName('Find a compost supplier'));
   await app.find({ selector: 'button', name: 'Open session' });
@@ -916,7 +882,7 @@ test("a task's page says that its session was deleted, where Open session was", 
 test('picking To do again has Claude start on a task at To do whose session was deleted', { timeout: TIMEOUT }, async (t) => {
   // Given
   const [watering, ...others] = GARDEN_TASKS;
-  const app = await tasksOn(garden(t, [{ ...watering, status: 'todo', sessionDeleted: true }, ...others]), { claude: [WATERING] });
+  const app = await garden(t, [{ ...watering, status: 'todo', sessionDeleted: true }, ...others]).startApp({ claude: [WATERING] });
   await app.click(TASKS_ROW);
   await showEveryColumn(app);
 
@@ -997,7 +963,7 @@ test("Open session on a task's page opens the session Claude picked it up in", {
 
 test("an image pasted into a new task's description shows over it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
 
   // When
@@ -1014,7 +980,7 @@ test("images are picked with the + and dropped on a task's page, which says what
   const plan = folders.write(['files', 'bed-plan.png'], RampImage.png('up'));
   const shed = folders.write(['files', 'shed.png'], RampImage.png('down'));
   const rota = folders.write(['files', 'rota.md'], '# Hose rota');
-  const app = await tasksOn(folders);
+  const app = await folders.startApp();
   await app.click(TASKS_ROW);
   await app.click({ selector: 'button', name: 'Water the new beds' });
   await app.waitForFocus(DESCRIPTION);
@@ -1031,7 +997,7 @@ test("images are picked with the + and dropped on a task's page, which says what
 
 test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t));
+  const app = await garden(t).startApp();
   await writeTask(app);
   await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
 
@@ -1045,7 +1011,7 @@ test("clicking a task's image shows it large", { timeout: TIMEOUT }, async (t) =
 
 test("a task's images go to Claude with the message that starts it", { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t), { claude: [WATERING] });
+  const app = await garden(t).startApp({ claude: [WATERING] });
   await writeTask(app);
   await app.pasteImage(DESCRIPTION, 'beds.png', RampImage.png('up'));
 
@@ -1061,7 +1027,7 @@ test("a task's images go to Claude with the message that starts it", { timeout: 
 
 test('Create and start creates the task you wrote and has Claude pick it up', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t), { claude: [WATERING] });
+  const app = await garden(t).startApp({ claude: [WATERING] });
   await writeTask(app);
 
   // When
@@ -1106,7 +1072,7 @@ test("Open in a task's row opens the session Claude picked it up in, and unfolds
 
 test('pointing at Open says what its icon means, and how long ago you last sent a message there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const app = await tasksOn(garden(t, GARDEN_TASKS, [DOOR_SESSION]));
+  const app = await garden(t, GARDEN_TASKS, [DOOR_SESSION]).startApp();
   await app.click(TASKS_ROW);
 
   // When

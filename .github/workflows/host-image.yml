@@ -9,11 +9,11 @@
 name: Host image
 
 on:
-  # Each merge that changes the host, but not one that changes only notes (*.md), what the
-  # app installs on a Linux host (linux/), or the toolbox (toolbox/), which aren't in the
-  # image: a new image has the app's command recreate a host's container the next time it
-  # runs there, which ends the claude processes running in it. Nor one that changes only
-  # this workflow, so that changing how images are published doesn't publish one.
+  # Each merge that changes the host, but not one that changes only notes (*.md), what is
+  # only for an SSH host (linux/), which website.yml publishes, or the toolbox (toolbox/),
+  # which aren't in the image: a new image has the app's command recreate a host's container
+  # the next time it runs there, which ends the claude processes running in it. Nor one that
+  # changes only this workflow, so that changing how images are published doesn't publish one.
   push:
     branches: [main]
     paths: ['host/**', '!host/**/*.md', '!host/linux/**', '!host/toolbox/**']

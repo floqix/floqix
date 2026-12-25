@@ -75,6 +75,8 @@ export interface Requests {
   forget: { params: { process: string }; result: Empty };
   // Proves that this host knows the one-time pairing code the app's command gave it for
   // the app's key (key, as the command has it), for the app's nonce, with a proof tied to
-  // the SSH server's host key (see Pairing), and spends the code.
-  pair: { params: { key: string; nonce: string }; result: { proof: string } };
+  // the SSH server's host key (see Pairing), and spends the code. It answers with the
+  // user claude runs as too, which on an SSH host is whoever ran the command. A server from
+  // before that leaves it out.
+  pair: { params: { key: string; nonce: string }; result: { proof: string; user: string } };
 }

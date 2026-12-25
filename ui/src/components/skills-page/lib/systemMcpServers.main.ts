@@ -2,8 +2,9 @@
 // Electron: the MCP servers that come with the app, its system MCP servers, which every
 // chat's claude starts with (see TabClaude in claude-input's
 // lib/tab-claude/tabClaude.main.ts), as the Skills page lists them. For now there's one,
-// floqix, which gives Claude the tool to report what it made in the chat (see
-// AppMcpServer in src/lib/app-mcp-server/appMcpServer.main.ts).
+// floqix, which gives Claude the tool to report what it made in the chat, and once
+// you've written down a task, those for the tasks (see AppMcpServer in
+// src/lib/app-mcp-server/appMcpServer.main.ts).
 import type { McpServer } from '../../../lib/bridge.ts';
 import { AppMcpServer } from '../../../lib/app-mcp-server/appMcpServer.main.ts';
 

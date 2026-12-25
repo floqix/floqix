@@ -30,8 +30,9 @@ export class SetTaskStatusTool implements AppMcpTool {
 - Done: the task is finished, with nothing left for the user to look over, such as once they've told you they're happy with it.
 With id, it sets another task's. The user and the session that works on that task keep it up to date, so set it only when the user asks you to.`;
 
-  // What it's for in a session that works on none, which has no status of its own to keep.
-  private static readonly DESCRIPTION_ON_NO_TASK =
+  // What it's for in a session that works on none, which has no status of its own to keep,
+  // and as the Skills page shows it.
+  static readonly DESCRIPTION_ON_NO_TASK =
     "Sets the status of a task on the user's Tasks page in Floqix. The user and the session that works on the task keep it up to date, so set it only when the user asks you to.";
 
   // The rest of the tool, as the server gives it to claude (see ReportArtifactTool, whose

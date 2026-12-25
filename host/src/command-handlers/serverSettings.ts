@@ -2,6 +2,7 @@
 // and linux/floqix set. The container leaves all but UPDATE_CLAUDE to the defaults, here and
 // in Processes.
 import { Protocol, type HostKind } from '../protocol.ts';
+import { ShellWord } from './shellWord.ts';
 
 export class ServerSettings {
   // The socket the server listens at.
@@ -15,6 +16,24 @@ export class ServerSettings {
 
   // What the server runs on, which it tells an app that expected the other (see Handshake).
   static readonly KIND: HostKind = Protocol.HOST_KINDS.find((kind) => kind === process.env.HOST_SERVER_KIND) ?? 'container';
+
+  // The host-server command, by its path, which setup runs again to authorize a key, and the
+  // SSH server runs, to connect, as an app logs in.
+  static readonly COMMAND = process.env.HOST_SERVER_COMMAND || '/usr/local/bin/host-server';
+
+  // The one command an app's key may run on the SSH server, as its shell reads it.
+  static readonly CONNECT = `${ShellWord.of(ServerSettings.COMMAND)} connect`;
+
+  // The SSH server's config (sshd_config, beside src/).
+  static readonly SSHD_CONFIG = process.env.HOST_SERVER_SSHD_CONFIG || '/etc/floqix/sshd_config';
+
+  // The port the SSH server listens on. In the container it's always the same, which setup
+  // publishes on the host as the one the app was given.
+  static readonly SSH_PORT = Number(process.env.HOST_SERVER_SSH_PORT) || 2222;
+
+  // The version of the host server's files on an SSH host, a hash of them, which linux/floqix
+  // reads from beside them.
+  static readonly BUILD = process.env.HOST_SERVER_BUILD ?? '';
 
   // Whether claude and its programs run with the environment of a terminal of the user's
   // (see LoginEnvironment).

@@ -1,13 +1,13 @@
 // A mock of a remote host, for the tests of RemoteSetup, which answers each look at it, and
 // each attempt at pairing, as the test says, and keeps when it was asked, in order.
-import type { PortAnswer } from '../../../../lib/portProbe.main.ts';
+import type { PortAnswer } from '../portProbe.main.ts';
 import type { RemotePairing } from './remoteHost.main.ts';
 
 export class ScriptedHost {
   readonly asked: { what: 'look' | 'pair'; at: number }[] = [];
   // What it answers each time, in turn: the last answer stands for every one after it.
   looks: PortAnswer[] = ['open'];
-  pairings: RemotePairing[] = [{ kind: 'paired', reach: 'claude@my-pc:2222 ssh-ed25519 AAAA' }];
+  pairings: RemotePairing[] = [{ kind: 'paired', reach: 'claude@my-pc:2222 ssh-ed25519 AAAA', user: 'claude' }];
 
   async look(_signal: AbortSignal) {
     this.asked.push({ what: 'look', at: Date.now() });
