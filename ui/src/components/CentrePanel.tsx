@@ -2,6 +2,7 @@ import { Activity, Profiler, useState, type CSSProperties, type ReactNode } from
 import { ClaudeInput } from '@/components/claude-input/ClaudeInput';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { CrashPanel, ErrorBoundary } from '@/components/common/error-boundary/ErrorBoundary';
+import { HostsPage } from '@/components/hosts-page/HostsPage';
 import { PerformanceMonitor } from '@/components/performance-monitor/PerformanceMonitor';
 import { NewTaskPage } from '@/components/NewTaskPage';
 import { DEFAULT_WIDTH as SIDEBAR_WIDTH, type Page } from '@/components/sidebar/Sidebar';
@@ -23,7 +24,8 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 };
 
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
-// place, the page the sidebar opened (page), the Skills page (SkillsPage), the
+// place, the page the sidebar opened (page), the Skills page (SkillsPage), the Hosts page
+// (HostsPage), the
 // Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
 // (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
 // (TasksPage), which lists the tasks (tasks) and opens two more in its place: a task's page
@@ -218,6 +220,13 @@ export function CentrePanel({
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="settings" onRender={recordRender}>
               <SettingsPage tab={settingsTab} onOpenTab={onOpenSettings} />
+            </Profiler>
+          </ErrorBoundary>
+        )}
+        {page === 'hosts' && (
+          <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
+            <Profiler id="hosts" onRender={recordRender}>
+              <HostsPage />
             </Profiler>
           </ErrorBoundary>
         )}
