@@ -34,7 +34,7 @@ export function McpServerFold({ name, label, what, servers, open, selectedKey, o
   }
 
   return (
-    <section aria-label={name} className="flex flex-col gap-0.5">
+    <section aria-label={name} className="-mx-2 flex flex-col gap-0.5">
       <button
         type="button"
         aria-expanded={open}

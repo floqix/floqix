@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import type { HostProblem, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
 import { HostServerConnection } from '../../../../../../../../../../lib/hostServerConnection.main.ts';
 import { Ssh } from '../../../../../../../../../../lib/ssh.main.ts';
+import { WrongHostKind } from '../../../../../../../../../../lib/wrongHostKind.main.ts';
 import { ContainerProblems } from '../containerProblems.main.ts';
 
 // How an attempt at pairing ended:
@@ -30,9 +31,6 @@ export type PairingOutcome =
   | { kind: 'failed'; problem: HostProblem };
 
 export class PairingAttempt {
-  // The user the app logs in as, in every container.
-  static readonly USER = 'claude';
-
   // How long an attempt may take, in ms, as something that isn't an SSH server may accept
   // the connection and say nothing.
   private static readonly LONGEST_MS = 20_000;
@@ -53,7 +51,7 @@ export class PairingAttempt {
   constructor(folder: string, appKey: string, request: PairingRequest, knownHosts: string) {
     this.request = request;
     this.knownHosts = knownHosts;
-    this.child = Ssh.pair(folder, knownHosts, PairingAttempt.USER, request.address, request.port);
+    this.child = Ssh.pair(folder, knownHosts, Ssh.USER, request.address, request.port);
     this.child.stdout.setEncoding('utf8');
     this.child.stdout.on('data', (chunk: string) => {
       this.stdout += chunk;
@@ -68,7 +66,7 @@ export class PairingAttempt {
     this.late = setTimeout(() => this.stop(), PairingAttempt.LONGEST_MS);
     // What's written can't arrive when ssh has already ended, which close says.
     this.child.stdin.on('error', () => {});
-    const hello = { id: 1, method: 'hello', params: { protocol: HostServerConnection.PROTOCOL_VERSION } };
+    const hello = { id: 1, method: 'hello', params: { protocol: HostServerConnection.PROTOCOL_VERSION, kind: 'container' } };
     const pair = { id: 2, method: 'pair', params: { key: appKey, nonce: this.nonce } };
     this.child.stdin.write(`${JSON.stringify(hello)}\n${JSON.stringify(pair)}\n`);
   }
@@ -122,6 +120,7 @@ export class PairingAttempt {
   // The host server has answered both requests, hello and pair, a line each.
   private answered() {
     const [hello = '', pair = ''] = this.stdout.split('\n');
+    if (WrongHostKind.isSshHost(hello)) return this.end({ kind: 'failed', problem: ContainerProblems.sshHost(this.request.address, this.request.port) });
     if (ContainerProblems.isNewer(hello)) return this.end({ kind: 'failed', problem: ContainerProblems.newer(this.request.address) });
     const hostKey = this.provenKey(pair);
     this.end(hostKey ? { kind: 'paired', hostKey } : PairingAttempt.withoutProof(pair));

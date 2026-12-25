@@ -60,7 +60,7 @@ class ClaudeRecording {
 async function hostClaude(t: TestContext, { folder, homely = false, links }: { folder?: string; homely?: boolean; links?: boolean } = {}) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), NAMES);
+  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), NAMES);
   t.after(() => connection.close());
   connection.connect();
   const claude = new HostClaudeCli(connection, NAMES.newName('tab1'), ['-p'], homely ? undefined : (folder ?? server.folder), { links });
@@ -285,7 +285,7 @@ test("ends without starting claude when its input ends before the app has reache
 async function leftClaude(t: TestContext) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const open = async () => HostServerConnection.open(await server.connectCommand());
+  const open = async () => HostServerConnection.open(await server.connectCommand(), 'container');
   const earlier = new HostConnection(HOST, open, NAMES);
   earlier.connect();
   const claude = new HostClaudeCli(earlier, NAMES.newName('tab1'), ['-p'], server.folder);

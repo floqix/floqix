@@ -61,8 +61,9 @@ const TABS = {
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
 // line in 13px grey under it, and the search and Add skills at the right end, at the
 // title's height, as the user asked, so the line under the title has the room to
-// itself. The tabs are 24px under it, and the list 16px under them. The list is at most
-// 768px wide, in the middle of what the details leave of the panel.
+// itself. The tabs are 24px under it, and the list 16px under them. It all takes the
+// whole width of the panel's column (centre-column), as a chat does, and the rows reach
+// 8px past it at both sides, so their text lines up with the title.
 export function SkillsPage() {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
@@ -180,10 +181,10 @@ export function SkillsPage() {
           beside it open, close or change width (see ColumnArea.ref). */}
       <div
         ref={ColumnArea.ref}
-        className="min-w-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
+        className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
-        <div className="centre-column flex flex-col gap-6 px-4 pt-6 pb-8">
-          <header className="flex items-start justify-between gap-4 px-2">
+        <div className="centre-column flex flex-col gap-6 pt-6 pb-8">
+          <header className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-heading text-foreground">Skills</h1>
               <p className="text-control text-pretty text-muted-foreground">{TABS[tab].line}</p>
@@ -214,7 +215,7 @@ export function SkillsPage() {
                 </div>
               )}
               {shown.length > 0 && (
-                <section aria-label="Your skills" className="flex flex-col gap-0.5">
+                <section aria-label="Your skills" className="-mx-2 flex flex-col gap-0.5">
                   {shown.map((skill) => (
                     <SkillRow
                       key={skill.path}

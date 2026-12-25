@@ -93,6 +93,14 @@ export class ContainerProblems {
     return { what: `The container on ${where} is from a newer version of Floqix.`, fix: 'Update Floqix, then try again.' };
   }
 
+  // That the app reached an SSH host at address and port, where it expected a container.
+  static sshHost(address: string, port: number): HostProblem {
+    return {
+      what: `${address} on port ${port} is an SSH host, not a container.`,
+      fix: "Enter the port the container's SSH server is published on, such as 2222, or go back and add this as an SSH host.",
+    };
+  }
+
   // Whether said, what a container's host server said, means that the container is from a
   // newer version of the app: it refuses an app that doesn't speak its version of the
   // protocol, saying which of the two to update (see host/src/server/server.ts).

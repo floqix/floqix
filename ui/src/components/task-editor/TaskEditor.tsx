@@ -40,8 +40,9 @@ const NOT_BLANK = '.*\\S.*';
 // Its look: Tasks is a quiet button with a chevron before it, in a 40px bar across the
 // top, 8px in, with the note at its other end, 16px in. Under it, the page scrolls on its
 // own, with a thin scrollbar, in the panel's column (centre-column), which stays put as
-// the panels beside it change (see ColumnArea.ref), 40px in at the sides and 32px from
-// the bar. The name is in the pages' 21px semibold heading, with "Task name" in light grey while it's empty, 6px under the label; Project,
+// the panels beside it change (see ColumnArea.ref) and whose whole width it takes, as a
+// chat does, 32px from the bar. The name is in the pages' 21px semibold heading, with
+// "Task name" in light grey while it's empty, 6px under the label; Project,
 // in 13px grey, sits 12px before its 28px button; and the description is in the 14px body
 // text, ten lines tall at least, with its placeholder in light grey. They're 20px apart,
 // with a hairline under the project, and the images, 8px apart, between that and the
@@ -157,10 +158,10 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
       </div>
       <div
         ref={ColumnArea.ref}
-        className="min-h-0 flex-1 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
+        className="min-h-0 flex-1 scroll-pb-16 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
-        <div className="centre-column flex flex-col px-6 pt-8">
-          <div className="flex flex-col gap-5 px-4">
+        <div className="centre-column flex flex-col pt-8">
+          <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
               <p className="text-small font-medium text-muted-foreground">{label}</p>
               <input
@@ -216,7 +217,7 @@ export function TaskEditor({ label, text, images, projects, projectId, cursorIn,
             />
           </div>
           <div
-            className={`sticky bottom-0 mx-4 mt-5 flex items-center gap-2 border-t border-divider py-3 ${dragging ? 'bg-drop-target' : 'bg-background'}`}
+            className={`sticky bottom-0 mt-5 flex items-center gap-2 border-t border-divider py-3 ${dragging ? 'bg-drop-target' : 'bg-background'}`}
           >
             <div className="flex-1">
               <AddImagesButton onAdd={addImages} />
