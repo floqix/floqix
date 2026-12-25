@@ -1,7 +1,6 @@
 import { Box, Monitor, Servers } from '@mynaui/icons-react';
 import type { HostListing } from '../lib/HostListing';
 import { HostActionsMenu } from './HostActionsMenu';
-import { HostStatus } from './HostStatus';
 import { HostStatusCell } from './HostStatusCell';
 import { SessionCounts } from './SessionCounts';
 
@@ -12,8 +11,7 @@ const ICONS = { local: Monitor, container: Box, ssh: Servers };
 // opens and closes the panel beside the table (open, onToggle), its kind and address under
 // it, its status, with what puts a problem right (HostStatusCell), its sessions by what
 // Claude is doing in them (SessionCounts), but while the app can't reach it, as it can't tell
-// then, and a ⋮ (HostActionsMenu). In a very narrow table, where Status is hidden, the status
-// is under the name, in place of the kind and address, and the panel has what puts it right.
+// then, and a ⋮ (HostActionsMenu).
 //
 // Its look: a 52px row with a hairline under it, tinted 4% as you point at it and 7% while
 // its panel is open; the name in 13px medium near-black, underlined while you point at it,
@@ -51,14 +49,11 @@ export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSi
             >
               {listing.name}
             </button>
-            <span className="max-w-full truncate text-caption text-muted-foreground @max-xs:hidden">{listing.where}</span>
-            <span className="hidden max-w-full text-caption text-muted-foreground @max-xs:block">
-              <HostStatus status={listing.status} />
-            </span>
+            <span className="max-w-full truncate text-caption text-muted-foreground">{listing.where}</span>
           </span>
         </span>
       </td>
-      <td className="overflow-hidden pl-1.5 @max-xs:invisible">
+      <td className="pl-1.5">
         <HostStatusCell name={listing.name} status={listing.status} onRetry={onRetry} onInstall={onInstall} onSignIn={onSignIn} />
       </td>
       <td className="overflow-hidden pl-1.5 @max-md:invisible">

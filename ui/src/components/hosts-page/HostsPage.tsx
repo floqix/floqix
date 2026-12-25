@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { HostSignIns } from '@/services/hostSignIns';
 import { HostStatuses } from '@/services/hostStatuses';
 import { NewProjectOpener } from '@/services/newProjectOpener';
@@ -32,8 +33,8 @@ import { HostListings } from './lib/hostListings';
 // Its look is the Tasks page's: the heading, the search and the button as TasksHeader has
 // them, over a table with 36px column headers in 12px grey over a hairline, each as wide as
 // the panel's column (centre-column). In a narrow table, Sessions is hidden, as the names
-// and Status matter most, and in a very narrow one, such as beside the panel in a small
-// window, Status too, as each name then has it under it.
+// and Status matter most, and in a window too narrow for both, the panel covers the table
+// until you close it (see SidePanelRoom).
 interface HostsPageProps {
   hosts: Host[];
   projects: Project[];
@@ -49,6 +50,9 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
   const newProject = NewProjectOpener.useNewProjectOpener();
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // The page, and whether it's too narrow for the panel beside the table.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
   const listings = HostListings.of(
     { hosts, projects, tabs },
     (id) => statuses.statusOf(id),
@@ -107,23 +111,24 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
   }
 
   return (
-    <div className="flex h-full min-h-0">
+    <div ref={pageRef} className="relative flex h-full min-h-0">
       <section
         aria-label="Hosts"
         ref={ColumnArea.ref}
+        inert={tooNarrow && open !== undefined}
         className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         <div className="centre-column pt-6 pb-3">
-          <header className="flex items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-col gap-1">
+          <header className="@container">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
               <h1 className="text-heading text-foreground">Hosts</h1>
-              <p className="text-control text-pretty text-muted-foreground">{HostListings.summary(listings)}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {listings.length > 1 && <ToolbarSearch label="Search hosts" query={query} onQueryChange={setQuery} />}
-              <button type="button" aria-label="Add a container or host" onClick={handleAdd} className={PageButtons.PRIMARY_SM}>
-                Add
-              </button>
+              <div className="flex items-center gap-1 @md:row-span-2">
+                {listings.length > 1 && <ToolbarSearch label="Search hosts" query={query} onQueryChange={setQuery} />}
+                <button type="button" aria-label="Add a container or host" onClick={handleAdd} className={PageButtons.PRIMARY_SM}>
+                  Add
+                </button>
+              </div>
+              <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{HostListings.summary(listings)}</p>
             </div>
           </header>
         </div>
@@ -131,14 +136,14 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
           <table className="w-full table-fixed border-collapse text-left">
             <colgroup>
               <col />
-              <col className="w-40 @max-xs:w-0" />
+              <col className="w-40" />
               <col className="w-32 @max-md:w-0" />
               <col className="w-8" />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-background">
               <tr className="h-9 border-b border-border text-small text-muted-foreground">
                 <th className="pl-1.5 font-normal">Name</th>
-                <th className="overflow-hidden pl-1.5 font-normal @max-xs:invisible">Status</th>
+                <th className="pl-1.5 font-normal">Status</th>
                 <th className="overflow-hidden pl-1.5 font-normal @max-md:invisible">Sessions</th>
                 <th className="font-normal">
                   <span className="sr-only">Actions</span>
@@ -175,6 +180,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
         <HostPanel
           key={open.key}
           listing={open}
+          covering={tooNarrow}
           positionInLineOf={positionInLineOf}
           onOpenSession={onOpenSession}
           onNewProject={() => handleNewProject(open)}

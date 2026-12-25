@@ -1,6 +1,6 @@
 # Sidebar
 
-The left sidebar, with its two sections, Sessions and Projects, the Tasks and Hosts rows under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it.
+The left sidebar, with its two sections, Sessions and Projects, the Tasks and Hosts rows under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it. In a narrow window, the sidebar narrows, down to 200px, before the panel beside it does.
 
 ## TasksRow
 

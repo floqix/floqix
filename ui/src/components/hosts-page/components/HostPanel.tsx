@@ -18,9 +18,11 @@ const SIGN_IN_STATUSES: HostListing['status'][] = ['not-installed', 'installing'
 // Claude is signed out there, what installs it and signs Claude in (ClaudeSignInPanel); its sessions, each with its indicator, its project and
 // what Claude is doing in it, or where it is in line (positionInLineOf), which a click opens
 // (onOpenSession); and its projects, with New project to start another (onNewProject). While
-// the app can't reach the host, it says that this is as the app last had it.
+// the app can't reach the host, it says that this is as the app last had it. Where the page
+// hasn't room for both, it covers the table (covering; see SidePanel).
 interface HostPanelProps {
   listing: HostListing;
+  covering: boolean;
   positionInLineOf: (tab: Tab) => PositionInLine | undefined;
   onOpenSession: (id: number) => void;
   onNewProject: () => void;
@@ -28,7 +30,7 @@ interface HostPanelProps {
   onClose: () => void;
 }
 
-export function HostPanel({ listing, positionInLineOf, onOpenSession, onNewProject, onRetry, onClose }: HostPanelProps) {
+export function HostPanel({ listing, covering, positionInLineOf, onOpenSession, onNewProject, onRetry, onClose }: HostPanelProps) {
   const { host, name, where, status, projects, sessions } = listing;
   const kind = listing.kind === 'ssh' ? 'host' : 'container';
 
@@ -41,6 +43,7 @@ export function HostPanel({ listing, positionInLineOf, onOpenSession, onNewProje
       title={name}
       subtitle={where}
       storageKey="host-panel-width"
+      covering={covering}
       onClose={onClose}
       actions={
         status !== 'not-set-up' && (
