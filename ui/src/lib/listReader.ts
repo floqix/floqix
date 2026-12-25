@@ -1,7 +1,7 @@
 // Reads a list, or a text's characters, in order: one item at a time, the items that pass
 // a test, or past those before a point in a list kept in order. It keeps where it has got
 // to, so the code that goes through the list, such as a skill's frontmatter read line by
-// line (see SkillFolders), says what it reads rather than counting places.
+// line (see SkillFile), says what it reads rather than counting places.
 export class ListReader<T> {
   private readonly items: ArrayLike<T>;
   // The place of the next item to read.

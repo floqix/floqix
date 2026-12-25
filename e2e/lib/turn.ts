@@ -15,7 +15,7 @@ export class Turn {
   private static readonly STEP = 50;
   private static readonly LEEWAY = 300;
 
-  // The model the mock works with, as it names it (see MockClaudeCli.MODEL), which a
+  // The model the mock works with, as it names it (see RecordedTurns.MODEL), which a
   // turn's usage is reported under.
   private static readonly MODEL = 'claude-opus-5-5';
 

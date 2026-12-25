@@ -5,8 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Folders
 
 - `ui/` holds the app, Floqix's desktop app, with its notes in `ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
-- `host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its commands, such as `npm install` and `npm test`, run in that folder.
-- `toolbox/` holds the toolbox, a container with Node and the Docker CLI that mounts the repository, for testing, building and checking it the same way on any machine that has Docker, with its notes in `toolbox/CLAUDE.md`.
+- `host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its `toolbox/` holds the toolbox, a container for testing, building and checking them the same way on any machine that has Docker. Its commands, such as `npm install` and `npm test`, run in that folder.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
@@ -64,6 +63,15 @@ A release of the container image, the host's, is not a version: it publishes the
 ## Scope
 
 Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.
+
+## Containers and SSH hosts
+
+As the user asked, sessions in a container and on an SSH host work the same, and share their code, wherever that's feasible. When the user asks for something for one of them, a feature, a fix or a change of wording, ask yourself whether it holds for the other too, whichever word they used. If it does, do both in the same change, without waiting to be asked: it's part of what they asked for, not beyond "Scope".
+
+- Write it once, in what the two share, such as the host server, `HostConnection` and `HostClaudeCli`, rather than once for each. Where they have to differ, keep the difference in one small place, as `HostReach` keeps how the app connects to each.
+- They differ only where one can't do what the other does, or where the user chose so, such as how each is set up, the folder its projects are in, and what the app calls it (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`). When you leave one out, tell the user which, and why.
+- Check a change on both, or say which you didn't check.
+- As the user asked, a pull request for any of this makes clear which it's for. Its title names them, "containers", "SSH hosts" or "containers and SSH hosts", never "hosts" alone, which could mean either. Its description starts with a line that says so, "Applies to: containers and SSH hosts", or "Applies to: SSH hosts only", with why the other is left out, and says which of them it was checked on, and how. Commit messages and what you tell the user name them the same way.
 
 ## Coding style
 

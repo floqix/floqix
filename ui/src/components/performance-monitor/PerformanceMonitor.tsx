@@ -17,7 +17,8 @@ import { SetupSection } from './components/SetupSection';
 import { TypingSection } from './components/TypingSection';
 import { MonitorReadings } from './lib/monitorReadings';
 import { MonitorTones } from './lib/monitorTones';
-import { PerformanceStats } from './lib/performance-stats/performanceStats';
+import { FigureFormat } from '@/lib/figureFormat';
+import { PartNames } from './lib/partNames';
 
 // The Performance page, which takes the chat's place in the panel beside the sidebar
 // while it's open (see PerformanceRow in the sidebar): what could make the app slow,
@@ -68,15 +69,15 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
   }
 
   // A part of the app that React's Profilers time, by its ID, named after its tab when
-  // it's a part of a chat (see PerformanceStats.partName).
+  // it's a part of a chat (see PartNames.partName).
   function partName(id: string) {
-    return PerformanceStats.partName(id, tabs);
+    return PartNames.partName(id, tabs);
   }
 
   const latest = readings.at(-1);
   const previous = readings.at(-2);
   const since = new Date(measures.sinceDate).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const ago = PerformanceStats.formatAgo(measures.sinceDate, Date.now());
+  const ago = FigureFormat.ago(measures.sinceDate, Date.now());
 
   return (
     // The page sits in a column that stays where it is in the window as the panels

@@ -16,13 +16,13 @@ const COLUMNS: MonitorColumn<Script>[] = [
       <>
         <span className="font-mono">{script.fn}</span>
         <span className="block font-mono text-muted-foreground">{script.file}</span>
-        {script.forcedLayout >= 1 && <span className="block text-muted-foreground">{PerformanceStats.formatMs(script.forcedLayout)} of it forced style and layout</span>}
+        {script.forcedLayout >= 1 && <span className="block text-muted-foreground">{FigureFormat.ms(script.forcedLayout)} of it forced style and layout</span>}
       </>
     ),
   },
   { header: 'Called by', width: 160, cell: (script) => <span className="font-mono text-muted-foreground">{script.invoker || '—'}</span> },
-  { header: 'Time', width: 72, cell: (script) => <span className="font-medium">{PerformanceStats.formatMs(script.ms)}</span> },
-  { header: 'Frames', width: 72, cell: (script) => PerformanceStats.formatCount(script.frames) },
+  { header: 'Time', width: 72, cell: (script) => <span className="font-medium">{FigureFormat.ms(script.ms)}</span> },
+  { header: 'Frames', width: 72, cell: (script) => FigureFormat.count(script.frames) },
 ];
 
 // The Long animation frames section of the Performance page: the frames of the page's
@@ -60,13 +60,13 @@ export function FramesSection({ measures, now }: FramesSectionProps) {
         <>
           <MonitorRow
             label="Time in long animation frames"
-            detail={`${PerformanceStats.formatCount(summary.count)} ${summary.count === 1 ? 'frame' : 'frames'} over 50 ms, the longest ${PerformanceStats.formatMs(summary.longest)}.`}
+            detail={`${FigureFormat.count(summary.count)} ${summary.count === 1 ? 'frame' : 'frames'} over 50 ms, the longest ${FigureFormat.ms(summary.longest)}.`}
             tone={MonitorTones.longFrameShare(summary.share)}
           >
             {FigureFormat.percent(summary.share)} of the time
           </MonitorRow>
           <MonitorRow label="Style, layout and paint in them" detail="The rest of their time went on the code below.">
-            {PerformanceStats.formatMs(drawing)} of {PerformanceStats.formatMs(summary.ms)}
+            {FigureFormat.ms(drawing)} of {FigureFormat.ms(summary.ms)}
           </MonitorRow>
           <MonitorTable label="The code that ran longest in long animation frames" columns={COLUMNS} rows={scripts} rowKey={(script) => script.source} />
         </>
