@@ -3,10 +3,11 @@
 // skill folders and adds the ones picked, a skill's details beside the list, the search,
 // and Remove; its MCP servers tab, which lists the servers Claude Code has, as the mock
 // claude has them, with those that come with Floqix folded away, a server's details, and
-// removing a server; the page in the narrowest window, where the details cover the list;
-// and the + menu under a chat's text box, which installs a skill from the page in the
-// chat's session (see ui/src/components/skills-page/ and ui/src/components/claude-input/
-// components/text-box/components/add-menu/).
+// removing a server; the page in the narrowest window, where the details cover the list
+// until you close them; and the + menu under a chat's text box, which installs a skill from
+// the page in the chat's session (see ui/src/components/skills-page/ and
+// ui/src/components/claude-input/components/text-box/components/add-menu/).
+import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -195,6 +196,22 @@ test("in a window too narrow for both, a skill's details cover the list", { time
 
   // Then
   Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("Escape closes a skill's details that cover the list, with the focus back on the skill's row", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.find('Instructions (SKILL.md)');
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone('Instructions (SKILL.md)');
+
+  // Then
+  const { focused } = await app.find({ selector: 'button', name: /^compost/ });
+  assert.equal(focused, true);
 });
 
 test('in the narrowest window, what the page says of its skills goes under its search and Add skills', { timeout: TIMEOUT }, async (t) => {

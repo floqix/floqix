@@ -13,7 +13,7 @@ A panel at the right of the chat, with two tabs: Artifacts, what Claude made in 
 In a window without room for both, where the chat and the panel would have under 780px together, such as one 800px wide, the panel opens in the chat's place instead, over all of it, with no edge to drag. Beside it, the chat would get 212px there, too narrow for its text box.
 
 - It covers the chat only when you open it, never by itself, as you may be writing there. A new commit, pull request or preview is in it once you do.
-- Its button, Ctrl+Shift+B or Escape gives the chat back, with the cursor in the text box unless you clicked the button. Escape there doesn't also stop Claude, which you can't see at work.
+- Its button, Ctrl+Shift+B or Escape gives the chat back as you left it, with the focus where it was in it, or in the text box, unless you clicked the button, which keeps it. Escape there doesn't also stop Claude, which you can't see at work.
 - While it covers the chat, the session's row in the sidebar says when Claude waits on you, as it does while a page such as Settings is open.
 - Once the window has room for both, the panel is beside the chat again, open or closed as you left it there.
 

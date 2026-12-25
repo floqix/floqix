@@ -18,7 +18,7 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 - As the user asked, a row doesn't say where its skill is: only the details do.
 - The user picked Add skills' one row for each skill, however many copies the folder holds, from a design review, after the impeccable repository listed one skill 27 times, as `npx skills` offers each skill once and Font Book offers the copies of a font to pick from.
 - The list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
-- As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/components/CLAUDE.md`). In a window too narrow for both, such as one 800px wide, they cover it until you close them, as beside them it would get 212px, a word to a line in places.
+- As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/components/CLAUDE.md`). In a window too narrow for both, such as one 800px wide, they cover it, as beside them it would get 212px, a word to a line in places. Their ✕ or Escape then gives it back as you left it, with the focus on the row they're about.
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
 
 ## MCP servers

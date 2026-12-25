@@ -2,12 +2,12 @@ import { useRef, useState } from 'react';
 import { Tabs } from 'radix-ui';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import type { Host, ReportedArtifact } from '@/lib/bridge';
+import { FocusUnderPanel } from '@/lib/focusUnderPanel';
 import type { ChatUiState } from '@/lib/interfaces/ChatUiState';
 import { ArtifactList } from './components/artifact-list/ArtifactList';
 import { ChatPerformance } from './components/chat-performance/ChatPerformance';
 import { SidePanelTabs } from './components/SidePanelTabs';
 import { SidePanelToggle } from './components/SidePanelToggle';
-import { FocusUnderPanel } from './lib/focusUnderPanel';
 
 // How the panel is sized, in px (see PanelSizing): 500 to start with, at least 340, at
 // most 900, and never leaving the chat beside it under 560, its width kept between runs

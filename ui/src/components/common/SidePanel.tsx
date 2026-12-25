@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { X } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
+import { FocusUnderPanel } from '@/lib/focusUnderPanel';
 
 // The width in px: 400 to start with, and from 340 to 640 by dragging the left edge,
 // always leaving what's beside the panel at least 480.
@@ -14,9 +15,10 @@ const ROOM_BESIDE = 480;
 // skill picked in the Skills page's list (SkillDetails). Drag its left edge to resize
 // it (see ResizablePanel); each side panel remembers its own width between runs, under
 // storageKey. Where the page hasn't room for both (covering; see SidePanelRoom), it
-// covers what it's about until it's closed. It scrolls on its own. At its top are its
-// title, a grey line under it (subtitle) and its ✕ (onClose), then a row of buttons
-// (actions), and under them what it says (children), in sections (SidePanelSection).
+// covers what it's about until it's closed, by its ✕ or Escape, with the focus back on
+// what opened it (see FocusUnderPanel). It scrolls on its own. At its top are its title, a
+// grey line under it (subtitle) and its ✕ (onClose), then a row of buttons (actions), and
+// under them what it says (children), in sections (SidePanelSection).
 //
 // Its look: in the panel's colour, with a hairline at its left where something is beside
 // it, 16px in, its sections 24px apart; the title in 15px semibold with a 12px grey line
@@ -32,7 +34,18 @@ interface SidePanelProps {
 }
 
 export function SidePanel({ title, subtitle, actions, storageKey, covering, onClose, children }: SidePanelProps) {
+  const panelRef = useRef<HTMLElement>(null);
+  FocusUnderPanel.useFocusUnderPanel(covering, panelRef);
+
   function handleClose() {
+    onClose();
+  }
+
+  // Escape goes back to what the panel covers, unless something in the panel took it first,
+  // such as a tooltip closing.
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (!covering || event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
     onClose();
   }
 
@@ -46,7 +59,13 @@ export function SidePanel({ title, subtitle, actions, storageKey, covering, onCl
       covering={covering}
       storageKey={storageKey}
     >
-      <aside aria-label={title} className={`flex h-full flex-col border-border bg-background ${covering ? '' : 'border-l'}`}>
+      <aside
+        ref={panelRef}
+        tabIndex={covering ? -1 : undefined}
+        aria-label={title}
+        onKeyDown={handleKeyDown}
+        className={`flex h-full flex-col border-border bg-background outline-none ${covering ? '' : 'border-l'}`}
+      >
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
           <div className="flex flex-col gap-6 p-4">
             <header className="flex flex-col gap-3">
