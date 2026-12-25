@@ -1,5 +1,5 @@
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
-import { HostKindWords } from './hostKindWords.ts';
+import { HostKindWords } from '../../../../../../../../../lib/hostKindWords.ts';
 import type { HostSetupView } from './HostSetupView.ts';
 
 // What the app has found of the host, as its address says at its end: nothing

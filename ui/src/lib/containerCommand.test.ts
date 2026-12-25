@@ -4,7 +4,7 @@
 // itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
+import { HostLine } from './hostLine.ts';
 import { ContainerCommand } from './containerCommand.ts';
 
 // An app key, as AppKey gives it, and a pairing code, as PairingCode makes them.

@@ -123,7 +123,7 @@ When you design or change anything here:
 
 ## Setting a host up
 
-This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/lib/`):
+This is how a container is set up; what differs for an SSH host is in "On an SSH host". As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `src/lib/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |
@@ -150,7 +150,7 @@ The SSH server (`sshd_config`, `src/command-handlers/ssh.ts`, `src/sshKeys.ts`):
 
 ## On an SSH host
 
-New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `add-host-step/lib/`):
+New project's Add a host sets up an SSH host: a Linux host where Claude runs directly, as one of its users, with that user's tools and files. The user runs one command there, as themselves (see `SshHostCommand` in the app's `src/lib/`):
 
 ```sh
 echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 |

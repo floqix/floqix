@@ -45,7 +45,7 @@ Their legal section also asks for GitHub's written permission for any use of its
 
 ## The script for Add a host
 
-New project's Add a host shows a command to run on the Linux host being added, which downloads `host.sh` from https://floqix.com/host.sh and runs it as root (see `SshHostCommand` in the app's `add-host-step/lib/`). It does what takes root, then installs Floqix's host server as the user who ran it, which does the rest as in the container (see "On an SSH host" in `host/CLAUDE.md`). It's here for the command to be short, as the user found one with the whole script in it "very long" and "error prone", and asked for a more standard way.
+New project's Add a host shows a command to run on the Linux host being added, which downloads `host.sh` from https://floqix.com/host.sh and runs it as root (see `SshHostCommand` in the app's `src/lib/`). It does what takes root, then installs Floqix's host server as the user who ran it, which does the rest as in the container (see "On an SSH host" in `host/CLAUDE.md`). It's here for the command to be short, as the user found one with the whole script in it "very long" and "error prone", and asked for a more standard way.
 
 - As root it does two things only: it adds `floqix`, a second name for the user who ran it, which the app logs in as, so it asks for no username, and it keeps that user's services running while they're logged out. Put nothing else there: what can run as the user goes in `linux/install.sh` or the host server's own setup, and what a container needs too goes in the latter.
 - As the user asked, the app doesn't go through the host's own SSH server, and the script changes nothing about it. The app's key can only connect to Floqix's server.

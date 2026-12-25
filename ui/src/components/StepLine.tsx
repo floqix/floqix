@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepStatusIcon';
-import { SetupStepStyles, type SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/setupStepStyles';
+import { StepStatusIcon } from '@/components/StepStatusIcon';
+import { SetupStepStyles, type SetupStepState } from '@/lib/setupStepStyles';
 
 // Something the app does by itself in setting a host up: its icon (StepStatusIcon), its line in 13px (title), in the
 // look of where it has got to (SetupStepStyles), with what came of it after it in 12px grey

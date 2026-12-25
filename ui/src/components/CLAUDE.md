@@ -74,3 +74,7 @@ Update, or Go back, wherever the app offers another version: the update banner a
 - It downloads the version once you click it, saying how much has come, as the user chose, and then turns into Restart to update, which quits Floqix, installs the version and opens Floqix again. If you quit Floqix instead, the version installs as it quits. When the download fails, it turns into Try again.
 - While Claude works in a session on the local machine, Restart to update asks first, as restarting stops it. In one on a host, Claude works on.
 - Elsewhere, on a Mac and in a copy run from source, it opens the version's release on GitHub, to download the installer there. A copy run from source started with `--mock-updater` installs through a mock that downloads nothing, to try it (see the `run-floqix` skill).
+
+## What setting a host up and updating it share
+
+New project's Add a container and Add a host (see `add-host-step/CLAUDE.md` under `src/components/sidebar/components/projects-section/components/new-project-dialog/components/`) and a host's Update on the Hosts page (see `src/components/hosts-page/CLAUDE.md`) draw the same parts, so they're here: `CommandBox`, the command to run on a host, with Copy; `StepLine` and its `StepStatusIcon`, a line for each thing the app does by itself; `TryAgain`, under one that failed; and `LocalSetupSteps`, in `local-setup-steps/`, getting the container on the local machine running.

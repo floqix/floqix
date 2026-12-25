@@ -3,9 +3,9 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Host, HostKind, HostsBridge } from '../../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
-import { PairingCode } from '../pairingCode.ts';
+import { PairingCode } from '../../../../../../../../../../lib/pairingCode.ts';
 import type { HostSetupView } from '../HostSetupView.ts';
-import { SshHostCommand } from '../sshHostCommand.ts';
+import { SshHostCommand } from '../../../../../../../../../../lib/sshHostCommand.ts';
 
 // What a run asks of the main process, which is window.hosts in the app.
 export type SetupBridge = Pick<HostsBridge, 'startLocalSetup' | 'startRemoteSetup' | 'stopSetup' | 'onLocalSetup' | 'onRemoteSetup'>;

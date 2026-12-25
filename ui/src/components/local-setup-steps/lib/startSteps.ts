@@ -1,4 +1,4 @@
-import type { HostProblem, LocalSetupState } from '../../../../../../../../../../../lib/bridge.ts';
+import type { HostProblem, LocalSetupState } from '../../../lib/bridge.ts';
 import type { StartStep } from './StartStep.ts';
 
 // The three steps of getting the app's container running on the local machine, as Add a

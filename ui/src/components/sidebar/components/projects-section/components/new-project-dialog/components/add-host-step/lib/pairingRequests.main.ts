@@ -3,7 +3,7 @@
 // host, which can't be trusted.
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
-import { PairingCode } from './pairingCode.ts';
+import { PairingCode } from '../../../../../../../../../lib/pairingCode.ts';
 
 export class PairingRequests {
   // value as a pairing request: a kind of host, an address the app takes, a port, and a pairing
