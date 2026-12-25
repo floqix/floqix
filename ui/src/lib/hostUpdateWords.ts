@@ -8,12 +8,13 @@ export class HostUpdateWords {
   // that of the app which set it up last, so this app installs its own as Add a host sets
   // the host up again. That takes the port the host was added on as well as its address, as
   // the same address on another port is another host to the app (see Sessions.addHost), and
-  // Add a host starts from port 22. The old server goes on while a claude runs on it, so
-  // Floqix restarts first, which ends those it runs there (see "On a Linux host" in
-  // host/CLAUDE.md).
+  // Add a host starts from port 22. The old server goes on while a claude runs on it (see
+  // "On a Linux host" in host/CLAUDE.md). As Floqix quits, it ends those there that have
+  // nothing to do, but not one at work (see HostConnections), so Claude has to be done
+  // there before Floqix restarts.
   static steps({ linux }: Host) {
     return linux
-      ? `To update it, restart Floqix, then add the host again from New project, at the same address, on port ${linux.port}.`
+      ? `To update it, wait until Claude is done there, restart Floqix, then add the host again from New project, at the same address, on port ${linux.port}.`
       : 'To update it, recreate the container from the latest image.';
   }
 }

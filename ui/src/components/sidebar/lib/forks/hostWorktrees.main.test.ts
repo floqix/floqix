@@ -99,5 +99,5 @@ test('an SSH host whose host server is too old to make worktrees says how to upd
   const making = HostWorktrees.make(connection, '/home/dev/garden');
 
   // Then
-  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, restart Floqix, then add the host again from New project, at the same address, on port 2201\.$/);
+  await assert.rejects(making, /^Error: The host server on build-box is too old to fork a session\. To update it, wait until Claude is done there, restart Floqix, then add the host again from New project, at the same address, on port 2201\.$/);
 });
