@@ -70,7 +70,7 @@ test("a pull request reported again by its URL takes the first's place", () => {
   assert.deepEqual(artifacts, [FIX, { ...PULL_REQUEST, draft: true }]);
 });
 
-test("a preview reported again by its file takes the first's place, with what it adds and when it was last reported", () => {
+test("a preview reported again by its file takes the first's place, with what it adds, when it was first reported and when it was edited", () => {
   // Given
   const changed: ReportedArtifact = { kind: 'preview', file: PAGE, title: 'Pricing page, three layouts', reportedAt: 8_000 };
 
@@ -78,7 +78,30 @@ test("a preview reported again by its file takes the first's place, with what it
   const artifacts = ChatArtifacts.withReport([FIX, PREVIEW, PULL_REQUEST], changed);
 
   // Then
-  assert.deepEqual(artifacts, [FIX, changed, PULL_REQUEST]);
+  assert.deepEqual(artifacts, [FIX, { ...changed, reportedAt: 3_000, editedAt: 8_000 }, PULL_REQUEST]);
+});
+
+test("a preview's reports that come again, as when the page reloads, leave when it was made and edited as they were", () => {
+  // Given
+  const changed: ReportedArtifact = { ...PREVIEW, reportedAt: 8_000 };
+  const kept = [PREVIEW, changed].reduce(ChatArtifacts.withReport, []);
+
+  // When
+  const artifacts = [PREVIEW, changed].reduce(ChatArtifacts.withReport, kept);
+
+  // Then
+  assert.deepEqual(artifacts, [{ ...PREVIEW, editedAt: 8_000 }]);
+});
+
+test('a preview whose one report comes again has not been edited', () => {
+  // Given
+  const kept = [PREVIEW];
+
+  // When
+  const artifacts = ChatArtifacts.withReport(kept, PREVIEW);
+
+  // Then
+  assert.deepEqual(artifacts, [PREVIEW]);
 });
 
 test('a preview of another file is another preview, at the end', () => {

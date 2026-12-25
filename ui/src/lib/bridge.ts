@@ -205,9 +205,11 @@ export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 
 // An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
-// reported of it, and when it first did (reportedAt, a Date.now() time), or for a
-// preview, when it last did, as that's when its page last changed.
-export type ReportedArtifact = Artifact & { reportedAt: number };
+// reported of it, and when it first did (reportedAt, a Date.now() time), which is when
+// Claude made it; and for a preview it has reported again since, when it last did
+// (editedAt), as that's when its page last changed. A preview saved before the app kept
+// both has only the last, as its reportedAt.
+export type ReportedArtifact = Artifact & { reportedAt: number; editedAt?: number };
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 export type { PreviewRequest } from './interfaces/PreviewRequest.ts';

@@ -22,7 +22,7 @@ function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | 
   return undefined;
 }
 
-// A preview Claude made in the chat (preview, as it reported it, with when it last did),
+// A preview Claude made in the chat (preview, as it reported it, with when it did),
 // in a view of its own in the side panel, in the list's place, as the user picked from a
 // design review, the panel widening for it (see ChatSidePanel): a back arrow, which
 // backArrow gets, or Escape, back to the list (onBack); its title, or its file's name when
@@ -39,7 +39,7 @@ function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | 
 // in. It slides in from the right over 200ms, as a commit's view does, and not under
 // reduced motion.
 interface PreviewViewProps {
-  preview: PreviewArtifact & { reportedAt: number };
+  preview: PreviewArtifact & { reportedAt: number; editedAt?: number };
   folder: string | undefined;
   host?: Host;
   shown: boolean;
@@ -48,7 +48,7 @@ interface PreviewViewProps {
 }
 
 export function PreviewView({ preview, folder, host, shown, backArrow, onBack }: PreviewViewProps) {
-  const reader = PreviewPageReader.usePreviewPageReader(preview.file, host, preview.reportedAt, shown);
+  const reader = PreviewPageReader.usePreviewPageReader(preview.file, host, preview.editedAt ?? preview.reportedAt, shown);
   const hostStatuses = HostStatuses.useHostStatuses();
   const unreachable = host !== undefined && hostStatuses.statusOf(host.id) !== 'connected';
   const page = reader.page();
