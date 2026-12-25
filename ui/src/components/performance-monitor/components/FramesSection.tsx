@@ -2,14 +2,13 @@ import { MonitorRow } from '@/components/performance-monitor/components/MonitorR
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
+import type { ScriptSummary } from '@/components/performance-monitor/lib/interfaces/ScriptSummary';
 import { MonitorTones } from '@/components/performance-monitor/lib/monitorTones';
 import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
 import { FigureFormat } from '@/lib/figureFormat';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 
-type Script = ReturnType<typeof PerformanceStats.topScripts>[number];
-
-const COLUMNS: MonitorColumn<Script>[] = [
+const COLUMNS: MonitorColumn<ScriptSummary>[] = [
   {
     header: 'Code',
     cell: (script) => (

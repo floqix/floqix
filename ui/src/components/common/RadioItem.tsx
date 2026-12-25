@@ -11,7 +11,7 @@ import { RadioGroup } from 'radix-ui';
 // picked, its colours easing over 150ms. Pointing at it darkens its edge while it's
 // enabled; keyboard focus shows the app's grey outline 2px out. While disabled it fades
 // to 60%.
-export function RadioItem(props: ComponentProps<typeof RadioGroup.Item>) {
+export function RadioItem(props: Omit<ComponentProps<typeof RadioGroup.Item>, 'className' | 'style'>) {
   return (
     <RadioGroup.Item
       {...props}

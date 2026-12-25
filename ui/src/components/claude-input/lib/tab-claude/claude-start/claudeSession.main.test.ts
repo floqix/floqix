@@ -1,0 +1,149 @@
+// Tests for which of claude's sessions a chat's claude goes on in (claudeSession.main.ts).
+// Where a run's answers can be forked is tested beside forkPoints.main.ts. npm test runs
+// them.
+import assert from 'node:assert/strict';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import crypto from 'node:crypto';
+import { test } from 'node:test';
+import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
+import type { StreamMessage } from '../../interfaces/StreamMessage.main.ts';
+import { ClaudeSession } from './claudeSession.main.ts';
+
+const SESSION = '098f1c0a-4483-4dca-9ac9-46470b514f0a';
+const FORKED = '5d1c4f2e-8b1a-4c3d-9e2f-0a1b2c3d4e5f';
+const ENTRY = 'c94e60c8-1b51-48ed-8439-9e077be688b6';
+
+test("a chat's prompt continues its own session", () => {
+  // Given
+  const sessionId = SESSION;
+  const forkFrom = null;
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, ['--resume', SESSION]);
+});
+
+test('a fork with no session of its own yet starts one from the session it forks, cut at the reply', () => {
+  // Given
+  const sessionId = null;
+  const forkFrom = { sessionId: FORKED, at: ENTRY };
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, ['--resume', FORKED, '--fork-session', '--resume-session-at', ENTRY]);
+});
+
+test('a fork that has a session of its own goes on in it', () => {
+  // Given
+  const sessionId = SESSION;
+  const forkFrom = { sessionId: FORKED, at: ENTRY };
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, ['--resume', SESSION]);
+});
+
+test('a new chat starts a new session', () => {
+  // Given
+  const sessionId = null;
+  const forkFrom = null;
+
+  // When
+  const args = ClaudeSession.args(sessionId, forkFrom);
+
+  // Then
+  assert.deepEqual(args, []);
+});
+
+// Whether claude isn't installed, as the app can't find it to start it, asked only for
+// its version, which it gives without calling the model.
+function claudeIsMissing() {
+  return new Promise<boolean>((resolve) => {
+    const child = ClaudeCommand.spawn(['--version']);
+    child.stdout.resume();
+    child.stderr.resume();
+    child.on('error', (error: NodeJS.ErrnoException) => resolve(error.code === 'ENOENT'));
+    child.on('close', () => resolve(false));
+  });
+}
+
+// Starts claude as the app starts a fork of the session with the ID sessionId.
+function startFork(sessionId: string) {
+  const args = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'];
+  return ClaudeCommand.spawn([...args, ...ClaudeSession.args(null, { sessionId, at: crypto.randomUUID() })]);
+}
+
+// How claude (child) ended, given nothing to read: what it printed, and with what code it
+// exited. It fails with the error claude couldn't start with, if any.
+function ending(child: ChildProcessWithoutNullStreams) {
+  return new Promise<{ output: string; code: number | null }>((resolve, reject) => {
+    let output = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => (output += chunk));
+    child.stderr.on('data', (chunk: string) => (output += chunk));
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ output, code }));
+    child.stdin.on('error', () => {});
+    child.stdin.end();
+  });
+}
+
+// The result claude printed in output, the end of its answer, if it printed one.
+function resultIn(output: string) {
+  return output
+    .split('\n')
+    .map((line): StreamMessage | undefined => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return undefined;
+      }
+    })
+    .find((message) => message?.type === 'result');
+}
+
+// claude's --resume-session-at isn't in its --help, so a claude that stopped taking it
+// would only show as forks that never start. Started as the app starts a fork of a
+// session that isn't there, claude takes the arguments and looks for the session, which
+// it does without calling the model, and says it isn't there; a claude that doesn't know
+// one of them exits on it instead, printing no result. Skipped where claude isn't
+// installed.
+test('claude takes the arguments that fork a session, ending the turn with an error', { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const child = startFork(crypto.randomUUID());
+  t.after(() => child.kill());
+
+  // When
+  const ended = await ending(child);
+
+  // Then
+  assert.equal(resultIn(ended.output)?.is_error, true, `claude exited with code ${ended.code} without an error result: ${ended.output}`);
+});
+
+test("claude takes the arguments that fork a session, saying the session isn't there", { timeout: 60_000 }, async (t) => {
+  // Given
+  if (await claudeIsMissing()) {
+    t.skip('claude is not installed');
+    return;
+  }
+  const missing = crypto.randomUUID();
+  const child = startFork(missing);
+  t.after(() => child.kill());
+
+  // When
+  const ended = await ending(child);
+
+  // Then
+  assert.match(ended.output, new RegExp(`No conversation found with session ID: ${missing}`));
+});

@@ -4,7 +4,7 @@
 // installer printed in a container of the app's in December 2026, and goes as the host says
 // (see install in MockHost), after which Claude Code counts as installed there.
 import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
-import type { MockHost } from './interfaces/MockHost.main.ts';
+import type { MockHost } from '../interfaces/MockHost.main.ts';
 
 export class MockClaudeInstaller {
   private readonly name: string;

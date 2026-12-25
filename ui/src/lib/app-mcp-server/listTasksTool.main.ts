@@ -5,7 +5,7 @@
 // finds the ID to read that one with (see GetTaskTool).
 import type { SavedTasks } from '../savedTasks.main.ts';
 import { TaskFields } from '../taskFields.ts';
-import type { AppMcpTool } from './AppMcpTool.main.ts';
+import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 
 export class ListTasksTool implements AppMcpTool {
   // The tool, as the server names it.

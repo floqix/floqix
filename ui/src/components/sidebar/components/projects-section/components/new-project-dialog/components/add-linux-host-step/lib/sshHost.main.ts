@@ -17,6 +17,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppKey } from '../../../../../../../../../lib/appKey.main.ts';
+import { KnownHosts } from '../../../../../../../../../lib/knownHosts.main.ts';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { HostServerConnection } from '../../../../../../../../../lib/hostServerConnection.main.ts';
@@ -66,15 +67,15 @@ export class SshHost implements SetupHost {
   }
 
   isKnown() {
-    return AppKey.knows(this.folder, this.target());
+    return KnownHosts.knows(this.folder, this.target());
   }
 
   isHostKeyTrusted() {
-    return AppKey.trusts(this.folder, this.target());
+    return KnownHosts.trusts(this.folder, this.target());
   }
 
   async trustHostKey() {
-    await AppKey.pin(this.folder, this.target());
+    await KnownHosts.pin(this.folder, this.target());
     this.trustsHostKey = true;
     return HostLine.lineOf(this.target());
   }

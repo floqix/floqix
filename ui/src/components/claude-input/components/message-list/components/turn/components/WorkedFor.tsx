@@ -5,7 +5,7 @@
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronRight } from '@mynaui/icons-react';
-import { Duration } from '@/components/claude-input/components/message-list/duration';
+import { Duration } from '@/components/claude-input/components/message-list/lib/duration';
 
 // "Worked for 12s" above one of Claude's replies: how long Claude took, from sending the
 // prompt to the reply. A row as tall as the thinking row it takes over from, in the

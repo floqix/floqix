@@ -40,10 +40,13 @@ test("a line that doesn't read as a process is left out", () => {
 });
 
 test('ps lists this process, under the one that started it', { skip: process.platform !== 'darwin' }, async () => {
+  // Given
+  const { pid, ppid } = process;
+
   // When
   const processes = await MacProcesses.list();
 
   // Then
-  const found = processes?.find((each) => each.pid === process.pid);
-  assert.equal(found?.parentPid, process.ppid);
+  const found = processes?.find((each) => each.pid === pid);
+  assert.equal(found?.parentPid, ppid);
 });

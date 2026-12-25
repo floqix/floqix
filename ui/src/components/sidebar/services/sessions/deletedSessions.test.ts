@@ -11,16 +11,22 @@ const TASKS = TaskFields.STATUSES.map(({ value }, index): Task => ({ id: index +
 const TABS = TASKS.map((task): Tab => ({ id: task.id + 100, title: task.name, projectId: null, taskId: task.id }));
 
 test("deleting a task's session leaves the task's status as it was, whichever it is", () => {
+  // Given
+  const gone = TABS;
+
   // When
-  const after = DeletedSessions.marked(TASKS, TABS);
+  const after = DeletedSessions.marked(TASKS, gone);
 
   // Then
   assert.deepEqual(after, TASKS.map((task) => ({ ...task, sessionDeleted: true })));
 });
 
 test('only the tasks of the sessions deleted are marked', () => {
+  // Given
+  const gone = [TABS[2]];
+
   // When
-  const after = DeletedSessions.marked(TASKS, [TABS[2]]);
+  const after = DeletedSessions.marked(TASKS, gone);
 
   // Then
   assert.deepEqual(after.filter((task) => task.sessionDeleted).map((task) => task.name), ['doing']);

@@ -13,7 +13,7 @@ import { Checkbox as RadixCheckbox } from 'radix-ui';
 // stroke, when checked, or with a white dash when indeterminate, its colours easing over
 // 150ms. Pointing at it darkens its edge while it's enabled; keyboard focus shows the
 // app's grey outline 2px out. While disabled it fades to 60%.
-export function Checkbox(props: ComponentProps<typeof RadixCheckbox.Root>) {
+export function Checkbox(props: Omit<ComponentProps<typeof RadixCheckbox.Root>, 'className' | 'style'>) {
   return (
     <RadixCheckbox.Root
       {...props}

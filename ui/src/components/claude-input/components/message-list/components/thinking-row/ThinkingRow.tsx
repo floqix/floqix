@@ -5,7 +5,7 @@
 // as the user asked, a file's path wrapped onto more lines rather than truncated.
 
 import type { ReactNode } from 'react';
-import { Duration } from '@/components/claude-input/components/message-list/duration';
+import { Duration } from '@/components/claude-input/components/message-list/lib/duration';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { TimeSince } from './lib/timeSince';
 

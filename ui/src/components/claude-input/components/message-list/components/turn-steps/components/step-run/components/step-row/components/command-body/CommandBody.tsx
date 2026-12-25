@@ -1,15 +1,12 @@
 // Adapted from the reference design's opened command step; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: written for the steps this app keeps (see
-// src/components/claude-input/claudeSteps.main.ts), without the line above the command
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), without the line above the command
 // that says why it ran, which the row's own label already says here, what Claude typed
 // into the command, or fetching the whole of a long output.
 
 import { useMemo } from 'react';
+import { TerminalText } from '@/components/claude-input/lib/terminalText';
 import type { ToolStep } from '@/lib/bridge';
-
-// Escape sequences a terminal reads as colours and cursor moves, which would show
-// here as clutter such as [0m.
-const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
 // What a command step opens onto: one soft card (CommandBody.css) with the command on a
 // slightly darker band, and under a hairline what it printed, in the chat's grey, up to
@@ -21,7 +18,7 @@ interface CommandBodyProps {
 }
 
 export function CommandBody({ step }: CommandBodyProps) {
-  const output = useMemo(() => (step.output ?? '').replace(ANSI, '').replace(/\r\n?/g, '\n'), [step.output]);
+  const output = useMemo(() => TerminalText.plain(step.output ?? ''), [step.output]);
   const lines = output.split('\n');
   const shown = lines.length > 400 ? lines.slice(-400).join('\n') : output;
   const cut = step.outputCut || shown.length < output.length;

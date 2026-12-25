@@ -3,7 +3,7 @@ import { ArrowLeft, ExternalLink, Refresh } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { IconButton } from '@/components/common/IconButton';
 import type { Host, PreviewArtifact, PreviewPage } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 import { HostUpdateWords } from '@/lib/hostUpdateWords';
 import { PreviewFiles } from '../lib/previewFiles';
 import { PreviewPageReader } from '../lib/previewPageReader';

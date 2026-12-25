@@ -17,56 +17,77 @@ function moves(event: TaskEvent) {
 }
 
 test('a task at To do is in progress once Claude is asked to pick it up', () => {
+  // Given
+  const event = 'picked-up';
+
   // When
-  const moved = moves('picked-up');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['todo → doing']);
 });
 
 test('stopping a session before Claude picks its task up leaves the task without a status', () => {
+  // Given
+  const event = 'stopped-waiting';
+
   // When
-  const moved = moves('stopped-waiting');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['todo → none']);
 });
 
 test('a message puts a task that waited on you back in progress, but not one still to be picked up, done or at no status', () => {
+  // Given
+  const event = 'message';
+
   // When
-  const moved = moves('message');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['blocked → doing', 'input → doing', 'review → doing']);
 });
 
 test('a task that waited on your answer is in progress once Claude goes on', () => {
+  // Given
+  const event = 'working';
+
   // When
-  const moved = moves('working');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['input → doing']);
 });
 
 test('a task in progress waits on you while Claude asks you something', () => {
+  // Given
+  const event = 'asking';
+
   // When
-  const moved = moves('asking');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['doing → input']);
 });
 
 test("a task in progress waits on you once Claude is done without setting its status, and one Claude set stays", () => {
+  // Given
+  const event = 'done';
+
   // When
-  const moved = moves('done');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['doing → input']);
 });
 
 test('an error blocks a task that Claude was working on, or waited on you for', () => {
+  // Given
+  const event = 'failed';
+
   // When
-  const moved = moves('failed');
+  const moved = moves(event);
 
   // Then
   assert.deepEqual(moved, ['doing → blocked', 'input → blocked']);

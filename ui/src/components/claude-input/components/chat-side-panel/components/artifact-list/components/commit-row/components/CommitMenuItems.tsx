@@ -1,6 +1,6 @@
 import { Copy, ExternalLink, Github, Link } from '@mynaui/icons-react';
 import type { ContextMenu, DropdownMenu } from 'radix-ui';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { CommitPageNote } from '@/components/claude-input/components/chat-side-panel/components/artifact-list/lib/commitPageNote';
 import type { CommitPage } from '@/lib/bridge';
 

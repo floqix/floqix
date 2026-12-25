@@ -75,8 +75,11 @@ test("in any session, Claude is told to set another task's status only when you 
 });
 
 test("Claude is told the task's status, and what it was", () => {
+  // Given
+  const input = { status: 'Review' };
+
   // When
-  const { answer } = set('doing', { status: 'Review' });
+  const { answer } = set('doing', input);
 
   // Then
   assert.deepEqual(answer, { text: 'T-12 is at Review now. It was at In progress.' });

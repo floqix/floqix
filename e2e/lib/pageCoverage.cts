@@ -52,7 +52,7 @@ if ('type' in process && process.type === 'browser') {
 }
 
 // Writes the page's coverage to file, as V8 writes a process's to NODE_V8_COVERAGE, with
-// each script's url a file: URL, as coverage.ts takes only those: the preload's comes as
+// each script's url a file: URL, as CoverageReport takes only those: the preload's comes as
 // its path.
 async function save(page: Debugger, file: string) {
   // As the protocol says Profiler.takePreciseCoverage answers.

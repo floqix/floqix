@@ -6,15 +6,15 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import { EachSecond } from '@/components/claude-input/lib/eachSecond';
-import type { AgentState } from '@/components/claude-input/subagents';
+import type { AgentState } from '@/components/claude-input/lib/subagents';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
 import type { TextStep, ThinkingStep } from '@/lib/bridge';
-import { AgentTree } from './agentTree';
+import { AgentTree } from './lib/agentTree';
 import type { AgentNode } from './lib/interfaces/AgentNode';
 import { AgentCard } from './components/AgentCard';
 import { SessionCard } from './components/SessionCard';
-import { MapText } from './mapText';
+import { MapText } from '@/components/claude-input/lib/mapText';
 import type { MapSession } from './lib/interfaces/MapSession';
 
 // The card open over the map: the conversation's, or a subagent's, by its call's ID.

@@ -5,7 +5,7 @@
 // were (see RewindFiles in rewindFiles.main.ts). It's let end, as closing its stdin does,
 // once it has answered them all, and ended once it has had its time.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../lib/claudeCommand.main.ts';
 import { ControlRequests } from './controlRequests.main.ts';
 import { JsonLines } from '../../../lib/jsonLines.main.ts';
 import type { ControlResponse } from './interfaces/ControlResponse.main.ts';

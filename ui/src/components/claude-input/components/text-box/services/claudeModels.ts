@@ -1,7 +1,7 @@
 // The models claude offers, and the model and effort level Claude Code's settings give,
 // for the pickers under every chat's text box (see ModelPicker and EffortPicker). claude
 // is asked once, as the first picker shows (see ModelSettings in
-// src/components/claude-input/modelSettings.main.ts), as it takes a few seconds to start,
+// src/components/claude-input/lib/modelSettings.main.ts), as it takes a few seconds to start,
 // and each run of a chat that has picked neither says the settings again, so a change made
 // to them shows from the next message on.
 //

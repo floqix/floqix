@@ -1,5 +1,5 @@
 import { PlanLimitWords } from '@/lib/planLimitWords';
-import { AccountUsage } from '@/services/accountUsage';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { LimitRow } from './components/LimitRow';
 import { EachMinute } from './lib/eachMinute';
 import { UsageOutlook } from './lib/usageOutlook';
