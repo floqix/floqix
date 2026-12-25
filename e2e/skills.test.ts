@@ -3,7 +3,9 @@
 // skill folders and adds the ones picked, a skill's details beside the list, the search,
 // and Remove; its MCP servers tab, which lists the servers Claude Code has, as the mock
 // claude has them, with those that come with Floqix folded away, a server's details, and
-// removing a server; where a skill is synced, of the containers and hosts there are, in its
+// removing a server; its Plugins tab, which lists the plugins installed in Claude Code, as
+// the mock claude has them, with those built into Claude Code folded away, a plugin's
+// details, disabling one, and uninstalling one; where a skill is synced, of the containers and hosts there are, in its
 // row and its details; the page in the narrowest window, where the details cover the list
 // until you close them; and the + menu under a chat's text box, which installs a skill from
 // the page in the chat's session (see ui/src/components/skills-page/ and
@@ -106,6 +108,17 @@ async function mcpServersTab(t: TestContext) {
   await app.click({ selector: 'button', name: 'Skills' });
   await app.click({ selector: '[role="tab"]', name: /^MCP servers/ });
   await app.find({ selector: 'button', name: /^notes-db/ });
+  return app;
+}
+
+// An app with the mock claude (--mock-claude), which has plugins of each kind (see
+// ui/src/components/skills-page/lib/claude-plugins/mockClaudePlugins.main.ts), with the
+// Skills page open on its Plugins tab, once the tab lists them.
+async function pluginsTab(t: TestContext) {
+  const app = await AppFolders.make(t).startApp({ claude: true });
+  await app.click({ selector: 'button', name: 'Skills' });
+  await app.click({ selector: '[role="tab"]', name: 'Plugins' });
+  await app.find({ selector: 'button', name: /^release-notes/ });
   return app;
 }
 
@@ -432,6 +445,87 @@ test("the line under your MCP servers unfolds those that come with Floqix, and f
 
   // Then
   Screenshots.check({ 'skills-mcp-system': await app.screenshot() });
+});
+
+test("the Plugins tab says it can't ask Claude Code for its plugins where it isn't installed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp();
+  await app.click({ selector: 'button', name: 'Skills' });
+
+  // When
+  await app.click({ selector: '[role="tab"]', name: 'Plugins' });
+  await app.find("Claude Code isn't installed, so Floqix can't ask it for its plugins.");
+
+  // Then
+  Screenshots.check({ 'skills-plugins-no-claude': await app.screenshot() });
+});
+
+test('the Plugins tab lists the plugins installed in Claude Code, each enabled or disabled, with the built-in ones folded away', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: true });
+  await app.click({ selector: 'button', name: 'Skills' });
+
+  // When
+  await app.click({ selector: '[role="tab"]', name: 'Plugins' });
+  await app.find({ selector: 'button', name: /^release-notes/ });
+
+  // Then
+  Screenshots.check({ 'skills-plugins': await app.screenshot() });
+});
+
+test("a plugin's row opens its details, with what it gives Claude, and a managed one can't be changed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.resize(BESIDE, 600);
+
+  // When
+  await app.click({ selector: 'button', name: /^release-notes/ });
+  await app.find('Subagents (1)');
+
+  // Then
+  Screenshots.check({ 'skills-plugin-details': await app.screenshot() });
+});
+
+test("a plugin's Disable has Claude Code no longer load it, and its row says Disabled", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.resize(BESIDE, 600);
+  await app.click({ selector: 'button', name: /^code-review/ });
+
+  // When
+  await app.click({ selector: 'button', name: 'Disable' });
+  await app.find({ selector: 'button', name: 'Enable' });
+
+  // Then
+  Screenshots.check({ 'skills-plugin-disabled': await app.screenshot() });
+});
+
+test("a plugin's Uninstall asks first, and then takes it off the list", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.click({ selector: 'button', name: /^github/ });
+  await app.click({ selector: 'button', name: 'Uninstall' });
+
+  // When
+  await app.click({ selector: 'button', name: 'Uninstall', within: { selector: '[role="alertdialog"], [role="dialog"]' } });
+  await app.waitUntilGone({ selector: 'button', name: /^github/ });
+
+  // Then
+  Screenshots.check({ 'skills-plugin-uninstalled': await app.screenshot() });
+});
+
+test("the line under your plugins unfolds those built into Claude Code, whose details have no Uninstall", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await pluginsTab(t);
+  await app.resize(BESIDE, 600);
+  await app.click({ selector: 'button', name: /built-in plugins?$/ });
+
+  // When
+  await app.click({ selector: 'button', name: /^Spinner verbs/ });
+  await app.find('Built into Claude Code');
+
+  // Then
+  Screenshots.check({ 'skills-plugin-built-in': await app.screenshot() });
 });
 
 test("the + menu's Skills lists the Skills page's skills, to install in the chat's session", { timeout: TIMEOUT }, async (t) => {
