@@ -12,7 +12,8 @@ dist/
 ui/release/
 
 # The pages Claude made for the user to look at, such as design reviews (see "Artifacts" in
-# CLAUDE.md)
+# CLAUDE.md), and the folder they were in before, which may still hold some
+/.artifacts/
 /artifacts/
 
 # The e2e tests' new screenshots, from a run that failed (see e2e/CLAUDE.md)

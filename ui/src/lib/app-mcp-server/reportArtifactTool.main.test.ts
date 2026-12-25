@@ -15,7 +15,7 @@ function report(args: unknown) {
 
 // What Claude is told of a preview without a page's file as an absolute path.
 const NO_FILE =
-  "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/artifacts/pricing-page-three-layouts.html.";
+  "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/.artifacts/pricing-page-three-layouts.html.";
 
 // The reports Claude could get wrong, each with what it's told back.
 const WRONG = [

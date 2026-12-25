@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
 - `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md`. Its design is in `DESIGN.md`.
-- `artifacts/`, which git ignores and only the main checkout has, holds the pages sessions made for the user to look at (see "Artifacts").
+- `.artifacts/`, which git ignores and only the main checkout has, holds the pages sessions made for the user to look at (see "Artifacts").
 
 ## What goes in CLAUDE.md
 
@@ -36,7 +36,7 @@ Every session works in its own git worktree, never in the main checkout. Several
 
 ## Artifacts
 
-As the user asked, a page you make for them to look at is there for them to review once all else is done, so it has to outlast the code, the branch and the worktree you made it in. Keep it in `artifacts/` at the root of the main checkout, named for what it shows, so they can tell it from the others there, and report it from there with `report_artifact`. A design review is built into that folder (see "Design reviews" in `ui/src/pages/CLAUDE.md`). Copy any other page there from your worktree with a shell command, such as `cp`, as Claude Code keeps your file tools out of the main checkout while you work in a worktree. Never replace or delete a page that another session made: the user deletes those they're done with.
+As the user asked, a page you make for them to look at is there for them to review once all else is done, so it has to outlast the code, the branch and the worktree you made it in. Keep it in `.artifacts/` at the root of the main checkout, named for what it shows, so they can tell it from the others there, and report it from there with `report_artifact`. A design review is built into that folder (see "Design reviews" in `ui/src/pages/CLAUDE.md`). Copy any other page there from your worktree with a shell command, such as `cp`, as Claude Code keeps your file tools out of the main checkout while you work in a worktree. Never replace or delete a page that another session made: the user deletes those they're done with.
 
 ## Commits and pushes
 
