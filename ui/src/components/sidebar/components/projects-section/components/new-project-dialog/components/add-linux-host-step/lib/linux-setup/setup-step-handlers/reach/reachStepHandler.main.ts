@@ -1,6 +1,6 @@
 // Waits until the host accepts connections on its port, saying what's wrong in the
-// meantime. A hostname that can't be resolved won't change by waiting.
-import { SetupFailure } from '../../../setupFailure.main.ts';
+// meantime. Once it has, it's left alone until it's time to log in, as each connection
+// counts towards the limit of a firewall that has one.
 import type { PortAnswer } from '../../../../../../lib/portProbe.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
 import type { SetupProgress } from '../../setupProgress.main.ts';
@@ -32,7 +32,6 @@ export class ReachStepHandler extends SetupStepHandler {
     for (;;) {
       const result = await this.connection.probe();
       if (result === 'open') return new SetupStepOutput('done');
-      if (result === 'unresolved') throw new SetupFailure(ReachStepHandler.unreached(result, input));
       this.progress.waitFor(ReachStepHandler.unreached(result, input));
       await this.connection.wait(ReachStepHandler.PROBE_MS);
     }

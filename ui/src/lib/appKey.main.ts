@@ -49,8 +49,8 @@ export class AppKey {
   // Trusts target's key at each of its addresses, and no other key there: its line goes
   // into the app's known_hosts, in place of any that named one of its addresses.
   static async pin(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
-    const hosts = new Set(HostLine.knownHostsLine(target).split(' ')[0]?.split(','));
-    const kept = (await AppKey.trustedLines(folder)).filter((line) => !line.split(' ')[0]?.split(',').some((host) => hosts.has(host)));
+    const hosts = AppKey.namesOf(HostLine.knownHostsLine(target));
+    const kept = (await AppKey.trustedLines(folder)).filter((line) => !AppKey.namesOf(line).some((host) => hosts.includes(host)));
     await fs.promises.mkdir(AppKey.folderIn(folder), { recursive: true });
     await fs.promises.writeFile(AppKey.knownHostsFile(folder), `${[...kept, HostLine.knownHostsLine(target)].join('\n')}\n`, { mode: 0o600 });
   }
@@ -59,6 +59,17 @@ export class AppKey {
   // had it.
   static async trusts(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
     return (await AppKey.trustedLines(folder)).includes(HostLine.knownHostsLine(target));
+  }
+
+  // Whether the app trusts a key at one of target's addresses, whichever key that is.
+  static async knows(folder: string, target: Extract<HostTarget, { kind: 'ssh' }>) {
+    const hosts = AppKey.namesOf(HostLine.knownHostsLine(target));
+    return (await AppKey.trustedLines(folder)).some((line) => AppKey.namesOf(line).some((host) => hosts.includes(host)));
+  }
+
+  // The addresses that a line of known_hosts is for, as it names them.
+  private static namesOf(line: string) {
+    return line.split(' ')[0]?.split(',') ?? [];
   }
 
   // The lines of the app's known_hosts file, a host's key each, or none before it has one.

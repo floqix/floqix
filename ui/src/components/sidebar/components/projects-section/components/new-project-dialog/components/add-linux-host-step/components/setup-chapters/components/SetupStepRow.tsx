@@ -3,7 +3,6 @@ import { ClaudeSignInPanel } from '@/components/claude-sign-in-panel/ClaudeSignI
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { MeterBar } from '@/components/common/MeterBar';
-import { HostCommand } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/HostCommand';
 import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/StepStatusIcon';
 import { HostSetupSteps } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/hostSetupSteps';
 import type { LinuxHost } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/LinuxHost';
@@ -29,9 +28,8 @@ const OUTPUT_LINE: Record<LinuxSetupOutputLine['kind'], string> = {
 // on. A step with nothing to open, one that hasn't started or signing in to Claude, has no
 // chevron, and isn't a button.
 //
-// Under the row, whatever its state, what goes with the step: a download's thin bar; the
-// command that authorizes the app, to run on the host again, once the app has waited a while
-// for the host to respond, or couldn't verify it; what signs Claude in there, while the step
+// Under the row, whatever its state, what goes with the step: a download's thin bar;
+// what signs Claude in there, while the step
 // waits on the user (ClaudeSignInPanel), which takes the focus; and Try again once it failed,
 // which takes the focus too, with Fix with Claude beside it when there's somewhere for it to
 // go (onFixWithClaude).
@@ -40,13 +38,11 @@ interface SetupStepRowProps {
   host: LinuxHost;
   // The host's ID, once it has been added, to sign Claude in on.
   hostId: number | undefined;
-  // The command that authorizes the app there, to run again.
-  accessCommand: string | undefined;
   onRetry: () => void;
   onFixWithClaude?: (step: SetupStep) => void;
 }
 
-export function SetupStepRow({ step, host, hostId, accessCommand, onRetry, onFixWithClaude }: SetupStepRowProps) {
+export function SetupStepRow({ step, host, hostId, onRetry, onFixWithClaude }: SetupStepRowProps) {
   const outputId = useId();
   const retryRef = useRef<HTMLButtonElement>(null);
   // Whether the user opened or closed the output, and in which state of the step.
@@ -57,9 +53,8 @@ export function SetupStepRow({ step, host, hostId, accessCommand, onRetry, onFix
   const time = step.started === null ? '' : SetupTime.format(step.elapsed);
   // How much of a download has come, while one does.
   const downloaded = step.state === 'running' ? step.progress : null;
-  const asksForAccess = accessCommand !== undefined && HostSetupSteps.asksForAccess(step);
   const signsIn = step.state === 'needs';
-  const hasMore = downloaded !== null || asksForAccess || signsIn || open || step.state === 'failed';
+  const hasMore = downloaded !== null || signsIn || open || step.state === 'failed';
 
   // A step that failed takes the focus, for Try again.
   useEffect(() => {
@@ -108,7 +103,6 @@ export function SetupStepRow({ step, host, hostId, accessCommand, onRetry, onFix
       {hasMore && (
         <div className="flex flex-col gap-2 pt-1 pr-2 pb-2 pl-[34px]">
           {downloaded !== null && <MeterBar parts={[{ value: downloaded, tone: 'passive' }]} total={1} size="small" />}
-          {asksForAccess && <HostCommand command={accessCommand} host={host.address} />}
           {signsIn && <ClaudeSignInPanel hostId={hostId} focusOnArrival />}
           {open && (
             <div
