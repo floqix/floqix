@@ -1,10 +1,12 @@
-import type { McpCheck, McpServerChange } from '../bridge.ts';
+import type { McpCheck, McpServerChange, Unsubscribe } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
+import type { SkillSync } from './SkillSync.ts';
 
-// The skills on the Skills page, kept in the app's data folder, and finding more on disk;
+// The skills on the Skills page, kept in the app's data folder, finding more on disk, and
+// the hosts each is synced to;
 // and the MCP servers on its other tab, which Claude Code has (see SkillsPage.main.ts).
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
@@ -23,8 +25,17 @@ export interface SkillsBridge {
   showInFolder(path: string): Promise<void>;
   // The skills in the list whose folders are still there, in the order they were added,
   // as the + menu lists them for a chat whose session works in folder, or in the app's
-  // own folder when the chat has none (see SessionSkill).
-  forSession(folder: string | undefined): Promise<SessionSkill[]>;
+  // own folder when the chat has none (see SessionSkill). For a session on a host (onHost),
+  // none is there anyway, as Claude there loads none of the local machine's.
+  forSession(folder: string | undefined, onHost: boolean): Promise<SessionSkill[]>;
+  // Where each skill is synced, and how it stands there (see SkillSync).
+  loadSyncs(): Promise<SkillSync[]>;
+  // Syncs the skill in the folder skill to a project's folder on the host with the ID
+  // hostId from now on, trying again if it failed, or no longer (on), which deletes it
+  // there.
+  sync(skill: string, hostId: number, folder: string, on: boolean): Promise<void>;
+  // Calls listener with every sync each time one changes.
+  onSyncs(listener: (syncs: SkillSync[]) => void): Unsubscribe;
   // Asks claude which MCP servers Claude has in every session, and how each is, which
   // takes a few seconds, as claude connects to each (see McpCheck).
   checkMcpServers(): Promise<McpCheck>;

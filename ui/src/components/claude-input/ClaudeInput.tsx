@@ -2,7 +2,7 @@ import { Activity, Profiler, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { motion, MotionConfig } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { AgentMap } from './components/agent-map/AgentMap';
-import { MapText } from './components/agent-map/mapText';
+import { MapText } from './lib/mapText';
 import { ChatSidePanel } from './components/chat-side-panel/ChatSidePanel';
 import { CommandCard } from './components/command-card/CommandCard';
 import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
@@ -13,7 +13,6 @@ import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
-import type { AskedRollback } from './lib/interfaces/AskedRollback';
 import type { TakenBackMessage } from './lib/interfaces/TakenBackMessage';
 import { BackgroundCalls } from './lib/backgroundCalls';
 import { BackgroundCommands, type BackgroundCommandCall } from './lib/backgroundCommands';
@@ -21,23 +20,25 @@ import { BridgeRequest } from './lib/bridgeRequest';
 import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
+import { ForkedChat } from './lib/forkedChat';
 import { GivenAnswers } from './lib/givenAnswers';
 import { KeysOutsideChat } from './lib/keysOutsideChat';
-import { LatestAsk } from './lib/latestAsk';
+import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
+import { RollbackConfirmation } from './lib/rollback-confirmation/rollbackConfirmation';
 import { RunEventHandlers } from './lib/run-event-handlers/runEventHandlers';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
-import { SidePanelOpening } from './lib/sidePanelOpening';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
-import { StopKeys } from './stopKeys';
-import { Subagents } from './subagents';
-import { AccountUsage } from '@/services/accountUsage';
+import { StepList } from './lib/stepList';
+import { StopKeys } from './lib/stopKeys';
+import { Subagents } from './lib/subagents';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { HostSignIns } from '@/services/hostSignIns';
 import type {
   Answer,
@@ -48,7 +49,6 @@ import type {
   PermissionRequest,
   Project,
   ReportedArtifact,
-  RollbackPreview,
   RunEvent,
   SavedChat,
   SendResult,
@@ -56,25 +56,18 @@ import type {
   Step,
   ToolStep,
 } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
-import { SessionStore } from '@/lib/sessionStore';
+import { SessionStore } from '@/services/session-store/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
 const SETTLE: Transition = { duration: 0.5, ease: [0.22, 1, 0.36, 1] }; // ease-out-quint
-
-// The steps so far with step, which claude sent as it took it or as it changed, in the
-// place of the one with its ID, or added at the end.
-function withStep(steps: Step[], step: Step) {
-  const index = steps.findIndex((each) => each.id === step.id);
-  return index < 0 ? [...steps, step] : steps.with(index, step);
-}
 
 // A run of a chat's that the main process has, as it tells a chat that takes it up (see
 // takeUp below).
@@ -97,7 +90,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // the button in the chat's top right corner, or Ctrl+Shift+B anywhere in the chat, opens
 // and closes (ChatSidePanel). Each chat's starts closed, opens by itself as Claude reports
 // a new commit, pull request or preview in it, until you close it, and stays as you leave
-// it until the app closes (see SidePanelOpening and kept).
+// it until the app closes (see KeptSidePanel).
 //
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
@@ -211,7 +204,7 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // as it was. When this chat's folder is in a git repository, the fork works in a git
 // worktree of its own (cwd), and its first message tells its Claude the folders its
 // conversation worked in before it was forked (formerFolders), whose files are the other
-// sessions' (see ClaudeSession.forkedFolderNote in claudeSession.main.ts). Otherwise it
+// sessions' (see ForkNote in lib/message-sending/forkNote.main.ts). Otherwise it
 // works in this chat's folder too.
 //
 // While Claude isn't working, the conversation can be rolled back to before one of its
@@ -322,13 +315,6 @@ export function ClaudeInput({
   // see QueuedMessage). A chat that starts over has them still, and so does one the app
   // reopens on, which saved them with its conversation.
   const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? opening?.queue ?? []);
-  // Whether the side panel at the chat's right is open (see ChatSidePanel), or closed once
-  // you've closed it, from the first time it opens, and closed until then (see
-  // SidePanelOpening).
-  const [sidePanel, setSidePanel] = useState(() => sessionStore.kept(tabId, 'sidePanel'));
-  // The side panel's tab you last opened (see ChatSidePanel), from the first time you
-  // change it, and Artifacts until then.
-  const [sidePanelTab, setSidePanelTab] = useState(() => sessionStore.kept(tabId, 'sidePanelTab'));
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
   // What you're dictating into the text box, which the chat keeps for its Escape (see
@@ -377,11 +363,8 @@ export function ClaudeInput({
   // How the last message you sent since the chat opened went, in which permission mode and
   // with which model and effort level, for it to go again as it did (see sendAgain).
   const sentWith = useRef<{ permissionMode: PermissionMode; pick: ModelPick } | undefined>(undefined);
-  // The rollback you've asked for, while its confirmation is open (see rollBack), and
-  // which ask for one is the latest, so what the main process says of an earlier one that
-  // you closed goes nowhere.
-  const [rollback, setRollback] = useState<AskedRollback | null>(null);
-  const rollbackAsks = LatestAsk.useLatestAsk();
+  // The rollback you've asked for, while its confirmation is open (see rollBack).
+  const rollback = RollbackConfirmation.useRollbackConfirmation();
   // The run working now, the messages and the artifacts, as of the last change, for the
   // run events.
   const runIdNow = useRef<string | null>(null);
@@ -695,7 +678,7 @@ export function ClaudeInput({
   // then does it know whether Claude is working (caughtUp).
   const runEvents = new RunEventHandlers({
     isUnderWay: (id) => id === runIdNow.current,
-    showStep: (step) => setSteps((list) => withStep(list, step)),
+    showStep: (step) => setSteps((list) => StepList.withStep(list, step)),
     askFor,
     take,
     takeUp,
@@ -708,11 +691,11 @@ export function ClaudeInput({
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
-  // A new one opens the side panel, unless you've closed it (see SidePanelOpening), and
+  // A new one opens the side panel, unless you've closed it (see KeptSidePanel), and
   // lights up in it as it arrives (see ArtifactList).
   function takeReport(reported: ReportedArtifact) {
     const earlier = artifactsNow.current;
-    setSidePanel((panel) => SidePanelOpening.withReport(panel, earlier, reported));
+    sidePanel.takeReport(earlier, reported);
     setArtifacts((list) => ChatArtifacts.withReport(list, reported));
   }
 
@@ -749,19 +732,8 @@ export function ClaudeInput({
     sessionStore.keep(tabId, 'heldAnswers', givenAnswers.unsent());
   }, [givenAnswers]);
 
-  // So is whether the side panel is open, from the first time it opens, and its tab,
-  // from the first time you change it.
-  useEffect(() => {
-    if (sidePanel) sessionStore.keep(tabId, 'sidePanel', sidePanel);
-  }, [sidePanel]);
-
-  useEffect(() => {
-    if (sidePanelTab) sessionStore.keep(tabId, 'sidePanelTab', sidePanelTab);
-  }, [sidePanelTab]);
-
-  function toggleSidePanel() {
-    setSidePanel(SidePanelOpening.toggled);
-  }
+  // So is whether the side panel at the chat's right is open, and its tab.
+  const sidePanel = KeptSidePanel.useKeptSidePanel(tabId);
 
   // Whether the session may run now, with a message, or with your answer to what Claude
   // asked (answered), rather than wait its turn (see onRunOrWait above).
@@ -913,7 +885,7 @@ export function ClaudeInput({
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
-      toggleSidePanel();
+      sidePanel.toggle();
       return;
     }
     if (event.repeat) return;
@@ -1037,86 +1009,50 @@ export function ClaudeInput({
   }
 
   // Forks the conversation at the reply at index, as its Fork button asks (see
-  // MessageList): hands onFork a new conversation with the messages up to and including
-  // the reply, whose session starts from this one's as it was at the reply (forkFrom; see
-  // above), and resolves with what the page says of it, for the button to show. It takes
-  // the context reading too when nothing has answered since the reply, as the reading is
-  // then the reply's, and the skills installed in this session, which the fork has too.
+  // MessageList): hands onFork the new conversation (see ForkedChat), and resolves with what
+  // the page says of it, for the button to show.
   async function fork(index: number): Promise<ForkResult | undefined> {
-    const reply = messages[index];
-    if (!reply?.forkPoint || !onFork) return {};
-    const answeredSince = messages.slice(index + 1).some((message) => message.role !== 'user');
-    return onFork({
-      messages: messages.slice(0, index + 1),
-      sessionId: null,
-      forkFrom: reply.forkPoint,
-      context: answeredSince ? undefined : context,
-      ...(skills.length > 0 ? { skills } : {}),
-    });
+    const forked = ForkedChat.at(messages, index, { context, skills });
+    if (!forked || !onFork) return {};
+    return onFork(forked);
   }
 
   // Asks for a rollback to before the turn that ends with the answer at index, as its
-  // Roll back button does (see Rollback.points): the confirmation opens, and asks the main
-  // process what the rollback would do to the files, from claude's checkpoints in the
-  // conversation's latest session. Not while Claude works, or is about to once it's the
-  // session's turn to run, nor before the chat knows whether it does (caughtUp). On a host,
-  // the files are left as they are, as the app can't restore them there yet, and the
-  // confirmation says so.
-  async function askRollback(index: number) {
+  // Roll back button does (see Rollback.points): the confirmation opens, and says what the
+  // rollback would do to the files in the conversation's latest session. Not while Claude
+  // works, or is about to once it's the session's turn to run, nor before the chat knows
+  // whether it does (caughtUp).
+  function askRollback(index: number) {
     const point = Rollback.points(messages).get(index);
     if (!point || working || messageWaits || !caughtUp) return;
-    const asked = rollbackAsks.newAsk();
-    setRollback({ index, busy: false });
-    const session = claudeSession.latest();
-    let preview: RollbackPreview = { unavailable: 'Claude has no session to restore them from' };
-    if (host) preview = { unavailable: `they're on ${host.name}, where the app can't restore files yet` };
-    else if (session) {
-      preview = await BridgeRequest.answer(
-        () => window.claude.previewRollback({ sessionId: session, messageId: point.messageId, cwd: cwd ?? null }),
-        (unavailable): RollbackPreview => ({ unavailable }),
-      );
-    }
-    if (!alive.current || !rollbackAsks.isLatest(asked)) return;
-    setRollback((now) => (now?.index === index ? { ...now, preview } : now));
+    void rollback.ask(index, { messageId: point.messageId, sessionId: claudeSession.latest(), cwd: cwd ?? null, host });
   }
 
-  // The rollback's confirmation closing, as you cancel it, unless it's under way.
+  // The rollback's confirmation closing, as you cancel it.
   function closeRollback(open: boolean) {
-    if (!open) setRollback((now) => (now?.busy ? now : null));
+    if (!open) rollback.cancel();
   }
 
   // Rolls the conversation back as you confirmed (see askRollback), once the main process
-  // has done its part (see 'claude:rollback' in ClaudeInput.main.ts): the files go back
-  // as they were, when the confirmation said they would; then the chat drops the turn and
-  // all after it, and its next message goes on from claude's session as it was at the end
-  // of the answer before it (resumeAt), or starts a new conversation when there's none.
-  // The context reading goes with the answer it was taken after. When the main process
-  // couldn't, or Claude has started working since, nothing changes, and the confirmation
-  // says why.
+  // has done its part (see RollbackConfirmation.carryOut): the chat drops the turn and all
+  // after it, and its next message goes on from claude's session as it was at the end of the
+  // answer before it (resumeAt), or starts a new conversation when there's none. The context
+  // reading goes with the answer it was taken after. When the main process couldn't, or
+  // Claude has started working since, nothing changes, and the confirmation says why.
   async function rollBack() {
-    const asked = rollback;
-    if (!asked?.preview || asked.busy) return;
-    const point = Rollback.points(messagesNow.current).get(asked.index);
+    const index = rollback.confirmable();
+    if (index === undefined) return;
+    const point = Rollback.points(messagesNow.current).get(index);
     if (!point || working) {
-      const error = working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.";
-      setRollback({ ...asked, error });
+      rollback.refuse(working ? 'Claude is working. Stop it before rolling back.' : "This can't be rolled back any more.");
       return;
     }
-    setRollback({ ...asked, busy: true, error: undefined });
-    const restoreFiles = Boolean(asked.preview.files?.length);
-    const result = await BridgeRequest.result(() =>
-      window.claude.rollback({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null, restoreFiles }),
-    );
-    if (!alive.current) return;
-    const { error } = result;
-    if (error) {
-      setRollback((now) => now && { ...now, busy: false, error });
-      return;
-    }
+    const done = await rollback.carryOut({ tabId, sessionId: claudeSession.latest(), messageId: point.messageId, cwd: cwd ?? null });
+    if (!done || !alive.current) return;
     claudeSession.rolledBack(point.resumeAt);
     setContext(undefined);
     setMessages((list) => list.slice(0, point.start));
-    setRollback(null);
+    rollback.finish();
   }
 
   return (
@@ -1177,6 +1113,7 @@ export function ClaudeInput({
                   <TextBox
                     tabId={tabId}
                     folder={cwd}
+                    host={host}
                     skills={skills}
                     placeholder={
                       questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
@@ -1215,14 +1152,14 @@ export function ClaudeInput({
             </div>
             <ChatSidePanel
               tabId={tabId}
-              open={SidePanelOpening.isOpen(sidePanel)}
+              open={sidePanel.isOpen()}
               active={active}
-              tab={sidePanelTab ?? 'artifacts'}
+              tab={sidePanel.tab()}
               artifacts={artifacts}
               cwd={cwd}
               host={host}
-              onToggle={toggleSidePanel}
-              onTabChange={setSidePanelTab}
+              onToggle={sidePanel.toggle}
+              onTabChange={sidePanel.showTab}
             />
           </div>
         </div>
@@ -1249,11 +1186,11 @@ export function ClaudeInput({
           />
         )}
         <RollbackDialog
-          open={rollback !== null && active}
+          open={rollback.isOpen() && active}
           onOpenChange={closeRollback}
-          preview={rollback?.preview}
-          busy={rollback?.busy ?? false}
-          error={rollback?.error}
+          preview={rollback.preview()}
+          busy={rollback.isBusy()}
+          error={rollback.error()}
           onConfirm={rollBack}
         />
         {project && (

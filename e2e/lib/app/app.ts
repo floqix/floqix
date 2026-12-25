@@ -156,7 +156,7 @@ export class App {
 
   // Moves the mouse out of the way, to a place on the window's top edge where nothing
   // lights up, as before a screenshot.
-  async moveMouseAway() {
+  private async moveMouseAway() {
     await this.mouse.move(App.REST.x, App.REST.y);
   }
 

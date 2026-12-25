@@ -2,7 +2,7 @@
 // of its own.
 import type { Exit } from '../../../../../host/src/interfaces/Exit.ts';
 import type { ProcessEvent } from '../../../../../host/src/protocol.ts';
-import type { ClaudeCli } from '../../claudeCli.main.ts';
+import type { ClaudeCli } from '../../claude-cli/claudeCli.main.ts';
 import { ErrorEventHandler } from './error/errorEventHandler.main.ts';
 import { ExitEventHandler } from './exit/exitEventHandler.main.ts';
 import { LinkEventHandler } from './link/linkEventHandler.main.ts';

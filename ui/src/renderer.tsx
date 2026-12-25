@@ -3,12 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/ErrorBoundary';
 import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claudeModels';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
-import { HostStatuses } from '@/lib/hostStatuses';
-import { AccountUsage } from '@/services/accountUsage';
+import { HostStatuses } from '@/services/hostStatuses';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { HostSignIns } from '@/services/hostSignIns';
-import { SessionStore } from '@/lib/sessionStore';
+import { SkillSyncs } from '@/services/skillSyncs';
+import { SessionStore } from '@/services/session-store/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
 import { MainPage } from '@/pages/MainPage';
 import './styles/app.css';
@@ -26,6 +27,7 @@ import './styles/app.css';
 const pagePerformance = new PagePerformance();
 const hostStatuses = new HostStatuses();
 const hostSignIns = new HostSignIns();
+const skillSyncs = new SkillSyncs();
 const accountUsage = new AccountUsage();
 const claudeModels = new ClaudeModels();
 const sessionStore = new SessionStore();
@@ -44,15 +46,17 @@ function draw(page: ReactNode) {
     <PagePerformance.Context value={pagePerformance}>
       <HostStatuses.Context value={hostStatuses}>
         <HostSignIns.Context value={hostSignIns}>
-          <AccountUsage.Context value={accountUsage}>
-            <ClaudeModels.Context value={claudeModels}>
-              <SessionStore.Context value={sessionStore}>
-                <FeaturesInDevelopment.Context value={featuresInDevelopment}>
-                  <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
-                </FeaturesInDevelopment.Context>
-              </SessionStore.Context>
-            </ClaudeModels.Context>
-          </AccountUsage.Context>
+          <SkillSyncs.Context value={skillSyncs}>
+            <AccountUsage.Context value={accountUsage}>
+              <ClaudeModels.Context value={claudeModels}>
+                <SessionStore.Context value={sessionStore}>
+                  <FeaturesInDevelopment.Context value={featuresInDevelopment}>
+                    <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                  </FeaturesInDevelopment.Context>
+                </SessionStore.Context>
+              </ClaudeModels.Context>
+            </AccountUsage.Context>
+          </SkillSyncs.Context>
         </HostSignIns.Context>
       </HostStatuses.Context>
     </PagePerformance.Context>,

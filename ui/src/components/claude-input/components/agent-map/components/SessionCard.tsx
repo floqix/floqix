@@ -6,8 +6,8 @@
 import type { RefObject } from 'react';
 import { AgentDot } from '@/components/claude-input/components/AgentDot';
 import type { MapSession } from '@/components/claude-input/components/agent-map/lib/interfaces/MapSession';
-import { MapText } from '@/components/claude-input/components/agent-map/mapText';
-import { Subagents, type AgentState } from '@/components/claude-input/subagents';
+import { MapText } from '@/components/claude-input/lib/mapText';
+import { Subagents, type AgentState } from '@/components/claude-input/lib/subagents';
 import type { Subagent } from '@/components/claude-input/lib/interfaces/Subagent';
 import { Dialog } from '@/components/common/dialog/Dialog';
 

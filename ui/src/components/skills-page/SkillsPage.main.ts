@@ -7,20 +7,21 @@
 // those that come with the app, its system MCP servers, and those removed there that
 // Claude Code's settings now block, with removing one and putting one back (see
 // McpServerRemoval). The + menu under a chat's text box asks for the list of skills too,
-// to install skills from it in the chat's session (see SkillList).
-import os from 'node:os';
+// to install skills from it in the chat's session (see SkillList). Which hosts each skill is
+// synced to is SkillSyncs' (src/lib/skill-syncs/skillSyncs.main.ts), which this has check
+// them as the page opens, and drop those of a skill taken off the list.
 import path from 'node:path';
 import { app, shell } from 'electron';
-import type { McpCheck, SessionSkill, Skill } from '../../lib/bridge.ts';
+import type { SessionSkill, Skill } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
+import { SkillSyncs } from '../../lib/skill-syncs/skillSyncs.main.ts';
 import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
-import { McpServerRemoval } from './lib/mcp-server-removal/mcpServerRemoval.main.ts';
-import { McpServers } from './lib/mcpServers.main.ts';
-import { McpStatusCheck } from './lib/mcpStatusCheck.main.ts';
-import { MockMcpServers } from './lib/mockMcpServers.main.ts';
+import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
+import { MockClaudeMcp } from './lib/claude-mcp/mockClaudeMcp.main.ts';
+import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.main.ts';
 import { SavedSkills } from './lib/savedSkills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
@@ -36,21 +37,13 @@ const PICKED = app.commandLine.getSwitchValue('pick-folder');
 
 // --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
-// servers of its own (see MockMcpServers), so the MCP servers tab can be tried and checked
+// servers of its own (see MockClaudeMcp), so the MCP servers tab can be tried and checked
 // at no cost, and its servers removed and put back without touching Claude Code's
 // settings.
-const MOCK_SERVERS = app.commandLine.hasSwitch('mock-claude') ? new MockMcpServers() : undefined;
-
-// How long the app waits for claude to say which MCP servers it has, as it connects to
-// each: a server on the web can take a while to answer, and one that never does shows as
-// still connecting.
-const MCP_CHECK_MS = 30_000;
-
-// The check of the MCP servers under way, which a page that asks meanwhile shares, rather
-// than starting another claude.
-let mcpCheck: Promise<McpCheck> | undefined;
+const CLAUDE_MCP: ClaudeMcp = app.commandLine.hasSwitch('mock-claude') ? new MockClaudeMcp() : new RealClaudeMcp();
 
 Bridge.handle('skills:load', () => {
+  SkillSyncs.checkAll();
   const personal = SkillFolders.personalSkillsFolder();
   return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder, personal)));
 });
@@ -69,21 +62,23 @@ Bridge.handle('skills:load-system-skills', async () => {
 // chat whose session works in folder: claude starts there, or, for a chat with no
 // project, where the app started, as claude then does (see TabClaude in claude-input's
 // lib/tab-claude/tabClaude.main.ts). Each says why Claude loads it there anyway, if it
-// does.
-Bridge.handle('skills:for-session', async (_event, folder) => {
+// does, which it never does on a host (onHost), as the skills are on the local machine.
+Bridge.handle('skills:for-session', async (_event, folder, onHost) => {
   const personal = SkillFolders.personalSkillsFolder();
   const sessionFolder = SavedSkills.isFolder(folder) ? folder : process.cwd();
   const skills = await Promise.all(SavedSkills.folders().map((each) => SkillFolders.readSkill(each, personal)));
   return skills
     .filter((skill) => !skill.missing)
     .map(({ path: skillPath, name, description }): SessionSkill => {
-      const always = SkillFolders.alwaysOnIn(skillPath, sessionFolder, personal);
+      const always = onHost === true ? undefined : SkillFolders.alwaysOnIn(skillPath, sessionFolder, personal);
       return always ? { path: skillPath, name, description, always } : { path: skillPath, name, description };
     });
 });
 
 Bridge.handle('skills:save', (_event, paths) => {
-  if (Array.isArray(paths)) SavedSkills.save(paths);
+  if (!Array.isArray(paths)) return;
+  SavedSkills.save(paths);
+  SkillSyncs.keepSkills(SavedSkills.folders());
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
@@ -102,20 +97,8 @@ Bridge.handle('skills:search', (_event, folder) => {
 });
 
 // Asks claude which MCP servers Claude has in every session, and how each is, as the
-// page opens: in your home folder, as Claude Code's own settings and your claude.ai
-// account say them there, rather than in any project's, whose .mcp.json would add its own
-// (see McpServers).
-Bridge.handle('skills:check-mcp-servers', () => {
-  mcpCheck ??= checkMcpServers().finally(() => {
-    mcpCheck = undefined;
-  });
-  return mcpCheck;
-});
-
-async function checkMcpServers() {
-  const answer = MOCK_SERVERS ? MOCK_SERVERS.answer() : await McpStatusCheck.run({ args: [], cwd: os.homedir(), ms: MCP_CHECK_MS });
-  return McpServers.checked(answer);
-}
+// page opens (see ClaudeMcp).
+Bridge.handle('skills:check-mcp-servers', () => CLAUDE_MCP.check());
 
 // The MCP servers that come with the app, its system MCP servers, which every chat's
 // claude starts with (see SystemMcpServers).
@@ -123,20 +106,20 @@ Bridge.handle('skills:load-system-mcp-servers', () => SystemMcpServers.list());
 
 // The MCP servers removed on the page that your Claude Code settings now block, which
 // claude no longer says it has, A to Z.
-Bridge.handle('skills:load-removed-mcp-servers', () => McpServers.removed(MOCK_SERVERS ? MOCK_SERVERS.removed() : McpServerRemoval.removed()));
+Bridge.handle('skills:load-removed-mcp-servers', () => CLAUDE_MCP.removed());
 
 // Removes the MCP server the page sends from Claude Code, for every session (see
 // McpServerRemoval). It's one the page was given; its name is still checked, as it goes
 // to claude or into your settings.
 Bridge.handle('skills:remove-mcp-server', (_event, server) => {
   if (typeof server?.name !== 'string' || server.name === '') return { problem: "Floqix couldn't tell which MCP server to remove." };
-  return MOCK_SERVERS ? MOCK_SERVERS.remove(server) : McpServerRemoval.remove(server);
+  return CLAUDE_MCP.remove(server);
 });
 
 // Has Claude Code load the removed MCP server the page names again.
 Bridge.handle('skills:put-back-mcp-server', (_event, name) => {
   if (typeof name !== 'string' || name === '') return { problem: "Floqix couldn't tell which MCP server to put back." };
-  return MOCK_SERVERS ? MOCK_SERVERS.putBack(name) : McpServerRemoval.putBack(name);
+  return CLAUDE_MCP.putBack(name);
 });
 
 // Shows the skill's SKILL.md picked out in its folder, which is the system's file

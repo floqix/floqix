@@ -6,7 +6,7 @@
 
 import { ChartPie, ClockCircle } from '@mynaui/icons-react';
 import { Tooltip } from 'radix-ui';
-import { AccountUsage } from '@/services/accountUsage';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { UsageWarning } from './lib/usageWarning';
 
 // A warning beside the context meter under the text box, while Claude Code warns of one

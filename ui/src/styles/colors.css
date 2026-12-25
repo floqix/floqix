@@ -161,7 +161,7 @@
      (Add a container's address and port),
      src/components/claude-sign-in-panel/components/CodeForm.tsx (the code that signs
      Claude in on a container),
-     src/components/skills-page/components/ToolbarSearch.tsx (the Skills page's
+     src/components/common/ToolbarSearch.tsx (the Skills page's
      search), src/components/common/Checkbox.tsx and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/ConnectionFields.tsx
      (Add a host's address and port). */
@@ -275,7 +275,7 @@
   /* The window's buttons on Windows: the grey while pointed at (8% of near-black)
      and pressed (12%), and the close button's red, as Windows has them, while
      pointed at and pressed.
-     In this repo: src/components/window-titlebar/components/WindowControls.tsx. */
+     In this repo: src/components/window-titlebar/components/window-controls/WindowControls.tsx. */
   --color-titlebar-hover: color-mix(in oklch, var(--color-foreground) 8%, transparent);
   --color-titlebar-active: color-mix(in oklch, var(--color-foreground) 12%, transparent);
   --color-titlebar-close: #c42b1c;
@@ -421,7 +421,7 @@
      the bars and graphs of the Performance page, and the bars of Settings' Usage tab
      and of the side panel's Performance tab. Also a switch's track while it's off.
      In this repo: src/components/common/MeterBar.tsx,
-     src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
+     src/components/performance-monitor/components/cpu-section/components/cpu-graph/CpuGraph.tsx
      and src/components/common/Switch.tsx. */
   --color-meter-track: color-mix(in oklch, var(--color-foreground) 6%, transparent);
 

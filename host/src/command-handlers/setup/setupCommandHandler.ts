@@ -1,7 +1,7 @@
 // host-server setup <key>: starts the container on a host and authorizes the app's key (see
 // Setup), with the pairing code that the app's command pipes it.
-import { PipedInput } from '../../pipedInput.ts';
-import { Setup } from '../../setup/setup.ts';
+import { PipedInput } from './pipedInput.ts';
+import { Setup } from './setup/setup.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { SetupCommandInput } from './setupCommandInput.ts';

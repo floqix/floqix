@@ -18,11 +18,14 @@ const PULL_REQUEST: Artifact = {
 };
 
 test('a report is kept as Claude made it', () => {
+  // Given
+  const artifact = COMMIT;
+
   // When
-  const reported = ReportedArtifacts.keep(1, COMMIT);
+  const reported = ReportedArtifacts.keep(1, artifact);
 
   // Then
-  assert.deepEqual(reported, { ...COMMIT, reportedAt: reported.reportedAt });
+  assert.deepEqual(reported, { ...artifact, reportedAt: reported.reportedAt });
 });
 
 test('a report is kept with when it came', () => {

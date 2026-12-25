@@ -2,7 +2,7 @@
 // them.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import net, { type AddressInfo } from 'node:net';
+import net from 'node:net';
 import { test } from 'node:test';
 import { PortProbe } from './portProbe.main.ts';
 
@@ -10,7 +10,9 @@ import { PortProbe } from './portProbe.main.ts';
 async function listening() {
   const server = net.createServer((socket) => socket.destroy()).listen(0, '127.0.0.1');
   await once(server, 'listening');
-  return { server, port: (server.address() as AddressInfo).port };
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('The server has no port.');
+  return { server, port: address.port };
 }
 
 test('finds what accepts connections at the address and port', async (t) => {

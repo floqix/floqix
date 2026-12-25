@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: how much of your Claude plan is used, from what claude reports of it during a
 // turn, for each answer of a chat's runs (see TabClaude in tabClaude.main.ts).
-// AccountUsage, in src/services/accountUsage.ts, shares it with every chat, and the
+// AccountUsage, in src/services/account-usage/accountUsage.ts, shares it with every chat, and the
 // indicator under the text box, the banner over the chat and Settings' Usage tab show it.
 import type { PlanLimit, PlanUsage } from '../../../../lib/bridge.ts';
 import type { RateLimitInfo } from '../interfaces/RateLimitInfo.main.ts';
@@ -14,6 +14,36 @@ export class UsageLimits {
   // The window claude reports on for usage credits themselves, which isn't one of the
   // plan's limits.
   private static readonly CREDITS_WINDOW = 'overage';
+
+  // The last report claude made, and when it came (a Date.now() time).
+  private info: RateLimitInfo | undefined;
+  private at = 0;
+
+  // claude has just reported info.
+  reported(info: RateLimitInfo | undefined) {
+    this.info = info;
+    this.at = Date.now();
+  }
+
+  // claude reported info before the app last quit, at a time the app gives once it has read
+  // again all of what claude printed then (see setReportedAt).
+  reportedEarlier(info: RateLimitInfo | undefined) {
+    this.info = info;
+  }
+
+  setReportedAt(at: number) {
+    this.at = at;
+  }
+
+  // When the last report came.
+  reportedAt() {
+    return this.at;
+  }
+
+  // How much of your plan is used, by the last report (see reading).
+  latest() {
+    return UsageLimits.reading(this.info, this.at);
+  }
 
   // How much of your plan is used, from the last report of it claude made during a turn
   // (info, its rate_limit_info), which came at readAt (a Date.now() time): each limit it

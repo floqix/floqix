@@ -32,10 +32,13 @@ test('a kernel thread, whose status says no resident set, holds no memory', () =
 });
 
 test('/proc lists this process, under the one that started it', { skip: process.platform !== 'linux' }, async () => {
+  // Given
+  const { pid, ppid } = process;
+
   // When
   const processes = await LinuxProcesses.list();
 
   // Then
-  const found = processes?.find((each) => each.pid === process.pid);
-  assert.equal(found?.parentPid, process.ppid);
+  const found = processes?.find((each) => each.pid === pid);
+  assert.equal(found?.parentPid, ppid);
 });

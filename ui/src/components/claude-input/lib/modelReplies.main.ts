@@ -1,9 +1,9 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: what claude's answers say of the model it works with and the models it offers,
 // to its get_settings and initialize requests (see ModelSettings in
-// ../modelSettings.main.ts, and TabClaude in tabClaude.main.ts).
+// modelSettings.main.ts, and TabClaude in tabClaude.main.ts).
 import type { ClaudeSettings, ModelChoice } from '../../../lib/bridge.ts';
-import { ModelName } from '../modelName.main.ts';
+import { ModelName } from './modelName.main.ts';
 import type { InitializeReply } from './interfaces/InitializeReply.main.ts';
 import type { SettingsReply } from './interfaces/SettingsReply.main.ts';
 

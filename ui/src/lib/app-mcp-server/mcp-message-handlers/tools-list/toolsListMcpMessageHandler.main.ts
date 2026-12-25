@@ -1,5 +1,5 @@
 // Lists the tools the server has, each by its definition.
-import type { AppMcpTool } from '../../AppMcpTool.main.ts';
+import type { AppMcpTool } from '../../interfaces/AppMcpTool.main.ts';
 import { McpMessageHandler } from '../mcpMessageHandler.main.ts';
 import type { McpMessageInput } from '../mcpMessageInput.main.ts';
 import { McpResultOutput } from '../mcpResultOutput.main.ts';

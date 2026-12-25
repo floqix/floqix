@@ -14,19 +14,15 @@
 // measures each of these anyway, and tells it only of the slow ones.
 import { createContext, useContext, type ProfilerOnRenderCallback } from 'react';
 import type { ChannelTraffic, PerformanceMonitorBridge } from '@/lib/bridge';
-import type { Interaction } from '@/lib/interfaces/Interaction';
 import type { LongAnimationFrame } from '@/lib/interfaces/LongAnimationFrame';
-import type { Render } from '@/lib/interfaces/Render';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { PageNow } from '@/lib/interfaces/PageNow';
 import type { TimedEvent } from './interfaces/TimedEvent';
 import type { EventTimingOptions } from './interfaces/EventTimingOptions';
-import { ListReader } from '@/lib/listReader';
-import { RenderTotal } from './renderTotal';
-
-// An interaction as its slowest event has it, before its time is split into its parts
-// (see withParts).
-type Timed = Omit<Interaction, 'inputDelay' | 'processingDuration' | 'presentationDelay'>;
+import { FrameEntry } from './frameEntry';
+import { InteractionParts, type TimedInteraction } from './interactionParts';
+import { RenderRecords } from './render-records/renderRecords';
+import { UntypedFields } from './untypedFields';
 
 // What the page measures of its own speed (see the top of this file). It starts watching
 // as it's made, and keeps what it measures until it's cleared. It never stops, as there's
@@ -37,11 +33,6 @@ export class PagePerformance {
   private static readonly INTERACTIONS = 1_000;
   private static readonly EVENTS = 5_000;
   private static readonly FRAMES = 500;
-  private static readonly RENDERS = 5_000;
-
-  // The browser rounds an event's duration to 8ms, so the frames of events drawn together
-  // can differ by that much.
-  private static readonly ROUNDING_MS = 8;
 
   // Every event that takes 16ms, a frame, or more: the least the Event Timing API reports
   // (see EventTimingOptions).
@@ -62,11 +53,10 @@ export class PagePerformance {
   private keysBefore = 0;
   private clicksBefore = 0;
   private trafficStart: ChannelTraffic[] = [];
-  private readonly interactions = new Map<number, Timed>();
+  private readonly interactions = new Map<number, TimedInteraction>();
   private events: TimedEvent[] = [];
   private frames: LongAnimationFrame[] = [];
-  private renders: Render[] = [];
-  private readonly renderTotals = new Map<string, RenderTotal>();
+  private readonly renders = new RenderRecords();
 
   // Starts watching: takes what has passed between the page and the main process so far
   // as the start (see startTraffic), and has the browser tell it of each slow event and
@@ -99,8 +89,8 @@ export class PagePerformance {
     return {
       elements: document.getElementsByTagName('*').length,
       animations: document.getAnimations().filter((animation) => animation.playState === 'running').length,
-      heapUsed: PagePerformance.numberIn(memory, 'usedJSHeapSize') || undefined,
-      heapTotal: PagePerformance.numberIn(memory, 'totalJSHeapSize') || undefined,
+      heapUsed: UntypedFields.numberIn(memory, 'usedJSHeapSize') || undefined,
+      heapTotal: UntypedFields.numberIn(memory, 'totalJSHeapSize') || undefined,
     };
   }
 
@@ -109,11 +99,7 @@ export class PagePerformance {
   // itself (onRender={recordRender}). React reports renders only in its development
   // build, which the dev server runs (npm run dev); the built app's Profilers report none.
   readonly recordRender: ProfilerOnRenderCallback = (id, _phase, actualDuration, _baseDuration, startTime) => {
-    this.renders.push({ id, at: startTime, ms: actualDuration });
-    if (this.renders.length > PagePerformance.RENDERS * 2) this.renders = this.renders.slice(-PagePerformance.RENDERS);
-    const total = this.renderTotals.get(id) ?? new RenderTotal();
-    total.record(actualDuration);
-    this.renderTotals.set(id, total);
+    this.renders.record({ id, at: startTime, ms: actualDuration });
   };
 
   // What has been measured since the page loaded or was last cleared (see PageMeasures),
@@ -124,10 +110,10 @@ export class PagePerformance {
       sinceDate: this.sinceDate,
       keys: (performance.eventCounts.get('keydown') ?? 0) - this.keysBefore,
       clicks: (performance.eventCounts.get('pointerdown') ?? 0) - this.clicksBefore,
-      interactions: [...this.interactions.values()].map((interaction) => PagePerformance.withParts(interaction, this.events)),
+      interactions: [...this.interactions.values()].map((interaction) => InteractionParts.of(interaction, this.events)),
       frames: [...this.frames],
-      renders: this.renders.slice(-PagePerformance.RENDERS),
-      renderTotals: new Map([...this.renderTotals].map(([id, total]) => [id, total.summary()])),
+      renders: this.renders.latest(),
+      renderTotals: this.renders.totals(),
       interactionsMeasured: PagePerformance.interactionsMeasured,
       framesMeasured: PagePerformance.framesMeasured,
       trafficStart: this.trafficStart,
@@ -143,8 +129,7 @@ export class PagePerformance {
     this.interactions.clear();
     this.events = [];
     this.frames = [];
-    this.renders = [];
-    this.renderTotals.clear();
+    this.renders.clear();
     this.startTraffic();
   }
 
@@ -204,68 +189,7 @@ export class PagePerformance {
   // A long animation frame the browser reports (see LongAnimationFrame).
   private readFrame(entry: PerformanceEntry) {
     if (entry.startTime < this.since) return;
-    const layoutStart = PagePerformance.numberIn(entry, 'styleAndLayoutStart');
-    const scripts: unknown = Reflect.get(entry, 'scripts');
-    this.frames.push({
-      at: entry.startTime,
-      ms: entry.duration,
-      blocking: PagePerformance.numberIn(entry, 'blockingDuration'),
-      drawing: layoutStart > 0 ? Math.max(0, entry.startTime + entry.duration - layoutStart) : 0,
-      scripts: (Array.isArray(scripts) ? scripts : []).map((script: unknown) => {
-        const fn = PagePerformance.textIn(script, 'sourceFunctionName') || '(anonymous)';
-        const file = PagePerformance.fileName(PagePerformance.textIn(script, 'sourceURL')) || 'the page';
-        return {
-          invoker: PagePerformance.invokerName(script),
-          fn,
-          file,
-          source: `${fn} in ${file}`,
-          ms: PagePerformance.numberIn(script, 'duration'),
-          forcedLayout: PagePerformance.numberIn(script, 'forcedStyleAndLayoutDuration'),
-        };
-      }),
-    });
+    this.frames.push(FrameEntry.read(entry));
     if (this.frames.length > PagePerformance.FRAMES) this.frames = this.frames.slice(-PagePerformance.FRAMES);
-  }
-
-  // A number or text the browser gives on an entry that TypeScript's types for the page
-  // don't have yet, such as a long animation frame's (see readFrame): field of value, or
-  // 0 or '' when it isn't there or is something else.
-  private static numberIn(value: unknown, field: string): number {
-    const found: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
-    return typeof found === 'number' ? found : 0;
-  }
-  private static textIn(value: unknown, field: string): string {
-    const found: unknown = typeof value === 'object' && value !== null ? Reflect.get(value, field) : undefined;
-    return typeof found === 'string' ? found : '';
-  }
-
-  // A file's name from its URL, as the page loaded it: 'TextBox.tsx' for
-  // http://localhost:5173/src/.../TextBox.tsx?t=1, or the URL itself when it has none.
-  private static fileName(url: string) {
-    const name = url.split(/[?#]/)[0].split('/').pop();
-    return name || url;
-  }
-
-  // An interaction's time in its parts (see Interaction), from the events kept that ran
-  // from when it happened until the frame that showed it: input delay until the first of
-  // them started, processing them all, and presentation delay for the rest.
-  private static withParts(interaction: Timed, events: TimedEvent[]): Interaction {
-    const paint = interaction.at + interaction.ms + PagePerformance.ROUNDING_MS;
-    const reader = new ListReader(events);
-    // To the first of the events kept whose listeners started at or after it, as they're
-    // kept in the order they ran.
-    reader.skipSortedWhile((event) => event.start < interaction.at);
-    const ran = reader.nextWhile((event) => event.start <= paint).filter((event) => event.end <= paint);
-    const inputDelay = ran.length > 0 ? ran[0].start - interaction.at : 0;
-    const processing = ran.reduce((sum, event) => sum + (event.end - event.start), 0);
-    const processingDuration = Math.max(0, Math.min(processing, interaction.ms - inputDelay));
-    return { ...interaction, inputDelay, processingDuration, presentationDelay: Math.max(0, interaction.ms - inputDelay - processingDuration) };
-  }
-
-  // What called code in a long animation frame: an event listener, a timer or a callback
-  // by name, or a script by its file's name.
-  private static invokerName(script: unknown) {
-    const invoker = PagePerformance.textIn(script, 'invoker') || PagePerformance.textIn(script, 'invokerType');
-    return /^[a-z]+:\/\//i.test(invoker) ? PagePerformance.fileName(invoker) : invoker;
   }
 }

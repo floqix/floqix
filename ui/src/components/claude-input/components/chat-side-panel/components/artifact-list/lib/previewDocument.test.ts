@@ -8,24 +8,33 @@ import { PreviewDocument } from './previewDocument.ts';
 const POLICY_TAG = '<meta http-equiv="Content-Security-Policy" content="';
 
 test("the policy comes just after the page's doctype", () => {
+  // Given
+  const html = '<!doctype html>\n<html><body>Pricing</body></html>';
+
   // When
-  const page = PreviewDocument.withPolicy('<!doctype html>\n<html><body>Pricing</body></html>');
+  const page = PreviewDocument.withPolicy(html);
 
   // Then
   assert.ok(page.startsWith(`<!doctype html>${POLICY_TAG}`));
 });
 
 test('the page goes on after the policy as it was', () => {
+  // Given
+  const html = '<!DOCTYPE html>\n<html><body>Pricing</body></html>';
+
   // When
-  const page = PreviewDocument.withPolicy('<!DOCTYPE html>\n<html><body>Pricing</body></html>');
+  const page = PreviewDocument.withPolicy(html);
 
   // Then
   assert.ok(page.endsWith('">\n<html><body>Pricing</body></html>'));
 });
 
 test('a page without a doctype starts with the policy', () => {
+  // Given
+  const html = '<p>Pricing</p>';
+
   // When
-  const page = PreviewDocument.withPolicy('<p>Pricing</p>');
+  const page = PreviewDocument.withPolicy(html);
 
   // Then
   assert.ok(page.startsWith(POLICY_TAG));
@@ -43,16 +52,22 @@ test('what comes before a doctype stays before it: a byte order mark, spaces and
 });
 
 test("a doctype later in the page isn't the page's", () => {
+  // Given
+  const html = '<p>Pricing</p><!doctype html>';
+
   // When
-  const page = PreviewDocument.withPolicy('<p>Pricing</p><!doctype html>');
+  const page = PreviewDocument.withPolicy(html);
 
   // Then
   assert.ok(page.startsWith(POLICY_TAG));
 });
 
 test('the policy lets the page load from the web, and nothing from the local machine or the app', () => {
+  // Given
+  const html = '<p>Pricing</p>';
+
   // When
-  const page = PreviewDocument.withPolicy('<p>Pricing</p>');
+  const page = PreviewDocument.withPolicy(html);
 
   // Then
   const policy = page.slice(POLICY_TAG.length, page.indexOf('">'));

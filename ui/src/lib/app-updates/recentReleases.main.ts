@@ -4,7 +4,7 @@
 // release, with the releases before it from the last two weeks, or the two before it,
 // whichever are more. It needs nothing from Electron, so its test runs in Node.
 import type { AppRelease } from '../bridge.ts';
-import { ReleaseCheck } from './releaseCheck.main.ts';
+import { ReleaseCheck } from './release-check/releaseCheck.main.ts';
 import { VersionNumbers } from '../versionNumbers.ts';
 
 export class RecentReleases {

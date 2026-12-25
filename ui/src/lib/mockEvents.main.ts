@@ -11,10 +11,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 
 // What can happen: Docker starting on the local machine (docker-running), the container's
-// download coming (downloaded), the container starting on a remote host (container-up),
-// Claude Code being installed in the container (installed), and you signing in on Claude's
-// page (signed-in).
-export type MockEvent = 'docker-running' | 'downloaded' | 'container-up' | 'installed' | 'signed-in';
+// download coming (downloaded), the container starting on a remote host (container-up), the
+// app's command running on a Linux host (command-ran), Claude Code being installed in the
+// container (installed), and you signing in on Claude's page (signed-in).
+export type MockEvent = 'docker-running' | 'downloaded' | 'container-up' | 'command-ran' | 'installed' | 'signed-in';
 
 export class MockEvents {
   // How often it looks for an event's file, in ms.

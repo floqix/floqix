@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { StatusIcon } from '@/components/tasks-page/components/StatusIcon';
 import type { StatusFilter } from '@/components/tasks-page/lib/statusFilter';
 import { ToolbarButton } from '@/components/tasks-page/lib/toolbarButton';

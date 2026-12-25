@@ -1,4 +1,4 @@
-import type { SubagentSummaryState } from '@/components/claude-input/subagents';
+import type { SubagentSummaryState } from '@/components/claude-input/lib/subagents';
 import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/SubagentSummary';
 
 // What the pill says of the subagents when you point at it, as the Claude Code extension
