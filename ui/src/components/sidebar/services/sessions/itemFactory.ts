@@ -28,10 +28,13 @@ export class ItemFactory {
     return { id, title: `Session ${id}`, projectId };
   }
 
-  // A new project, open, on the local machine, or on the host with the ID hostId.
-  newProject({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>): Project {
+  // A new project, open, on the local machine, or on the host with the ID hostId, with the
+  // most of its sessions that may run at the same time (maxConcurrentSessions), if it has
+  // a limit.
+  newProject({ name, path, hostId, maxConcurrentSessions }: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>): Project {
     const project: Project = { id: this.projectIdSource.newId(), name: ItemName.from(name), path, open: true };
     if (hostId !== undefined) project.hostId = hostId;
+    if (maxConcurrentSessions !== undefined) project.maxConcurrentSessions = maxConcurrentSessions;
     return project;
   }
 

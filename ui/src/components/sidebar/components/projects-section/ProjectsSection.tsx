@@ -52,7 +52,7 @@ interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 
   tabs: Tab[];
   selectedId: number | null;
   onAddTab: (projectId: number) => void;
-  onAddProject: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
+  onAddProject: (project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => void;
   onToggleProject: (id: number) => void;
   onRenameProject: (id: number, name: string) => void;
   onSaveProjectSettings: (id: number, settings: Pick<Project, 'name' | 'maxConcurrentSessions'>) => void;
@@ -114,7 +114,7 @@ export function ProjectsSection({
     if (!next) setJustAddedId(addedInDialogId);
   }
 
-  function handleCreate(project: Pick<Project, 'name' | 'path' | 'hostId'>) {
+  function handleCreate(project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) {
     setCreating(false);
     fold.show();
     onAddProject(project);

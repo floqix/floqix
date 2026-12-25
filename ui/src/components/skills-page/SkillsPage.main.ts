@@ -6,8 +6,10 @@
 // manager; and, for its MCP servers tab, the MCP servers Claude has, which claude says,
 // those that come with the app, its system MCP servers, and those removed there that
 // Claude Code's settings now block, with removing one and putting one back (see
-// McpServerRemoval). The + menu under a chat's text box asks for the list of skills too,
-// to install skills from it in the chat's session (see SkillList). The skills in each
+// McpServerRemoval); and, for its Plugins tab, the plugins installed in Claude Code, with
+// enabling, disabling and uninstalling one (see ClaudePlugins). The + menu under a chat's
+// text box asks for the list of skills too, to install skills from it in the chat's
+// session (see SkillList). The skills in each
 // project's .claude/skills, which the page lists beside yours, are read where the project
 // is (see ProjectSkillsReader).
 import path from 'node:path';
@@ -23,6 +25,9 @@ import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
 import { MockClaudeMcp } from './lib/claude-mcp/mockClaudeMcp.main.ts';
 import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.main.ts';
 import { ProjectSkillsReader } from './lib/projectSkillsReader.main.ts';
+import type { ClaudePlugins } from './lib/claude-plugins/claudePlugins.main.ts';
+import { MockClaudePlugins } from './lib/claude-plugins/mockClaudePlugins.main.ts';
+import { RealClaudePlugins } from './lib/claude-plugins/real-claude-plugins/realClaudePlugins.main.ts';
 import { SavedSkills } from './lib/savedSkills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
@@ -38,10 +43,13 @@ const PICKED = app.commandLine.getSwitchValue('pick-folder');
 
 // --mock-claude has the app work with a mock claude, which calls no model (see
 // TabClaude in claude-input's lib/tab-claude/tabClaude.main.ts), and which has MCP
-// servers of its own (see MockClaudeMcp), so the MCP servers tab can be tried and checked
-// at no cost, and its servers removed and put back without touching Claude Code's
-// settings.
-const CLAUDE_MCP: ClaudeMcp = app.commandLine.hasSwitch('mock-claude') ? new MockClaudeMcp() : new RealClaudeMcp();
+// servers and plugins of its own (see MockClaudeMcp and MockClaudePlugins), so the MCP
+// servers and Plugins tabs can be tried and checked at no cost, and their servers removed
+// and put back, and plugins enabled, disabled and uninstalled, without touching Claude
+// Code's settings.
+const MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
+const CLAUDE_MCP: ClaudeMcp = MOCK_CLAUDE ? new MockClaudeMcp() : new RealClaudeMcp();
+const CLAUDE_PLUGINS: ClaudePlugins = MOCK_CLAUDE ? new MockClaudePlugins() : new RealClaudePlugins();
 
 Bridge.handle('skills:load', () => {
   const personal = SkillFolders.personalSkillsFolder();
@@ -131,6 +139,23 @@ Bridge.handle('skills:remove-mcp-server', (_event, server) => {
 Bridge.handle('skills:put-back-mcp-server', (_event, name) => {
   if (typeof name !== 'string' || name === '') return { problem: "Floqix couldn't tell which MCP server to put back." };
   return CLAUDE_MCP.putBack(name);
+});
+
+// Asks claude which plugins are installed in Claude Code, and whether each is enabled, as
+// the page opens (see ClaudePlugins).
+Bridge.handle('skills:check-plugins', () => CLAUDE_PLUGINS.check());
+
+// Has Claude Code load the plugin the page sends from now on, or no longer (enabled). It's
+// one the page was given; its ID is still checked, as it goes to claude.
+Bridge.handle('skills:set-plugin-enabled', (_event, plugin, enabled) => {
+  if (typeof plugin?.id !== 'string' || plugin.id === '' || typeof enabled !== 'boolean') return { problem: "Floqix couldn't tell which plugin to change." };
+  return CLAUDE_PLUGINS.setEnabled(plugin, enabled);
+});
+
+// Uninstalls the plugin the page sends from Claude Code, for every session.
+Bridge.handle('skills:uninstall-plugin', (_event, plugin) => {
+  if (typeof plugin?.id !== 'string' || plugin.id === '') return { problem: "Floqix couldn't tell which plugin to uninstall." };
+  return CLAUDE_PLUGINS.uninstall(plugin);
 });
 
 // Shows the skill's SKILL.md picked out in its folder, which is the system's file

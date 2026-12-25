@@ -1,12 +1,14 @@
-import type { McpCheck, McpServerChange } from '../bridge.ts';
+import type { McpCheck, McpServerChange, PluginCheck, PluginChange } from '../bridge.ts';
 import type { McpServer } from './McpServer.ts';
+import type { Plugin } from './Plugin.ts';
 import type { SessionSkill } from './SessionSkill.ts';
 import type { Skill } from './Skill.ts';
 import type { SkillSearch } from './SkillSearch.ts';
 import type { Project } from './Project.ts';
 
 // The skills on the Skills page, kept in the app's data folder, finding more on disk, and
-// the skills in each project's .claude/skills; and the MCP servers on its other tab, which Claude Code has (see SkillsPage.main.ts).
+// the skills in each project's .claude/skills; and the MCP servers and the plugins on its
+// other tabs, which Claude Code has (see SkillsPage.main.ts).
 export interface SkillsBridge {
   // The skills in the list, in the order they were added, each as its folder is now.
   load(): Promise<Skill[]>;
@@ -45,4 +47,11 @@ export interface SkillsBridge {
   removeMcpServer(server: McpServer): Promise<McpServerChange>;
   // Has Claude Code load a removed server again, by its name.
   putBackMcpServer(name: string): Promise<McpServerChange>;
+  // Asks claude which plugins are installed on the local machine, and whether each is
+  // enabled (see PluginCheck).
+  checkPlugins(): Promise<PluginCheck>;
+  // Has Claude Code load plugin from now on (enabled), or no longer.
+  setPluginEnabled(plugin: Plugin, enabled: boolean): Promise<PluginChange>;
+  // Uninstalls plugin from Claude Code, for every session.
+  uninstallPlugin(plugin: Plugin): Promise<PluginChange>;
 }

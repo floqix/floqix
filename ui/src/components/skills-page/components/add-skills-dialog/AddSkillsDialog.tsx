@@ -121,7 +121,7 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
                 : `No folder in ${folder} has a SKILL.md in it.`}
             {search?.stopped && ' The search stopped before it had looked everywhere, as the folder holds so many folders.'}
           </p>
-          <div className="flex shrink-0 justify-end gap-2 border-t border-border p-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
             <DialogClose asChild>
               <button type="button" className={DIALOG_BUTTONS.secondary}>
                 Cancel
@@ -163,7 +163,7 @@ export function AddSkillsDialog({ open, folder, added, onClose, onAdd, onChooseA
               ))}
             </div>
           </div>
-          <div className="flex shrink-0 justify-end gap-2 border-t border-border p-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
             <DialogClose asChild>
               <button type="button" className={DIALOG_BUTTONS.secondary}>
                 Cancel
