@@ -70,7 +70,7 @@ After Docker, OpenSSH, VS Code's Remote - SSH and Dev Containers, JetBrains' rem
 | environment variable | setting | What `docker run -e` gives a container, such as a token. |
 | Docker CLI, Docker daemon | Docker's command line, Docker | The `docker` command, and the service it hands the work to. Say Docker alone for the two together: "Docker isn't running". |
 | publish a port | | Make a container's port reachable on its host, as `docker run -p` does. |
-| host server | | The app's own program on a host, which runs claude there. |
+| host server | | The app's own program on a host, which runs claude there. The app runs it on the local machine too: "the host server on the local machine". |
 | hostname | name | What a host is reached by, when not by its IP address. An address field takes "a hostname or IP address". |
 | couldn't resolve the hostname | there's no computer called | What went wrong when a hostname has no address. |
 | username, user | login, account | Who the app logs in as on a host: "Username" as a label, "the user `claude`" in a sentence. |

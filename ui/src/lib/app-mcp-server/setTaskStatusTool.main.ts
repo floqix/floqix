@@ -68,13 +68,14 @@ With id, it sets another task's. The user and the session that works on that tas
   }
 
   // Sets the status of the task Claude names to the one it names (input), and tells Claude
-  // what it was. A task at To do stays there (see staysAtToDo).
+  // what it was. A task at To do stays there (see staysAtToDo),
+  // unless its session was deleted, as then none is to pick it up.
   call(input: unknown) {
     const wanted = SetTaskStatusTool.statusOf(input);
     if (!wanted) return { text: `status must be one of ${SetTaskStatusTool.STATUSES.map(({ label }) => label).join(', ')}.`, isError: true };
     const task = this.finder.find(input);
     if (!task) return { text: this.finder.notFound(input), isError: true };
-    if (task.status === 'todo') return { text: this.staysAtToDo(task) };
+    if (task.status === 'todo' && !task.sessionDeleted) return { text: this.staysAtToDo(task) };
     this.tasks.setStatus(task, wanted.value);
     return { text: `${TaskFields.displayId(task)} is at ${wanted.label} now. It was at ${TaskFields.statusLabel(task.status)}.` };
   }

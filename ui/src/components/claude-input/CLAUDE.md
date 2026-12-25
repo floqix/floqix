@@ -15,7 +15,7 @@ As the user asked, a chat keeps one claude from one message to the next, as the 
 
 As the user asked, whenever a session's work is cut off for a reason you didn't mean, the chat says so, as an error under its last message, and its row gets the red alert, never the done check, and the notification says it ran into a problem, so you see it and can pick the session up again with your next message. So does a turn that ends in an error of its own, as when a request to the model fails. The queue doesn't go on by itself after such an error, so the alert stays until you've picked the session up: the messages waiting in it wait until you've sent your next message, which goes first, and go on once Claude has answered it (see `components/text-box/components/queued-messages/CLAUDE.md`). Any new way a session can be cut off must do the same. What you mean to do, such as stopping Claude, denying what it asks, deleting the session or rolling it back, marks nothing. Each way a session can be cut off today:
 
-- The chat's claude ends during a turn, as when it crashes, is killed, can't start, or its container stops: the turn ends in the error it gave, such as "claude exited with code 1 without replying."
+- The chat's claude ends during a turn, as when it crashes, is killed, can't start, or its container or the host server that runs it stops: the turn ends in the error it gave, such as "claude exited with code 1 without replying."
 - It ends by itself between turns while a command or subagent works on in the background, which ends with it: an answer of its own says why claude ended, and that the work in the background stopped with it.
 - Messages waiting for a claude that exits say "Claude Code exited before it could start on this message."
 - The app closes, restarts, updates or crashes while a session on the local machine is at work, on a turn you sent, a turn Claude started by itself, or work in the background: the chat reopens saying "The app was closed before Claude answered." or "The app was closed before Claude had finished." Its queued messages come back with it, waiting as above, and the note says when they go. A session on a host works on instead (see "Sessions on a host"), and is cut off only if its claude ends meanwhile, which the chat says as above.
@@ -65,6 +65,12 @@ Started with `--mock-claude`, every chat works with a mock claude that calls no 
 - Started with `--mock-claude=<file>`, it answers with the turns the file holds instead, one for each message and the last again for every message after, as the e2e tests script them (see `e2e/lib/turn.ts`). A request for your permission in a turn holds the rest of it until the app answers, as claude's does, and a denial that stops Claude ends it. A line of its own, `{ "type": "exit", "code": 1 }`, has it exit there with that code, as claude does when it fails. The file also holds what each command in the background printed, for the app to read as it runs.
 - It runs in the app's own main process, so the side panel's Performance tab shows the app's own CPU and memory usage as the session's.
 - Only the chat's claude is mocked, with the MCP servers the Skills page lists, which are the mock's (see `src/components/skills-page/CLAUDE.md`): the models the text box offers to pick from, and rollbacks, still ask the claude that's installed.
+
+## Sessions on the local machine
+
+As the user asked, the claude of a chat on the local machine is run by the same code as one in a container or on an SSH host: the host server, which the app starts there as a child process the first time a chat needs it (see "On the local machine" in `host/CLAUDE.md`, at the repository's root). It ends with the app, and Claude with it (see "When a session is cut off").
+
+- The requests the app makes of claude outside a chat's conversation, such as for its models and its MCP servers, and rollbacks, don't go through it: the app runs claude itself for those.
 
 ## Sessions on a host
 

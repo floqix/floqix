@@ -81,7 +81,7 @@ A server's details remove it from Claude Code, for every session, after asking: 
 
 Write down what you want done as tasks, tickets for Claude to work on. Tasks in the sidebar, under Projects, opens a page with every task in a table, a row to each, which you drag into the order you want, and columns you can resize. You write tasks down there, change a task's project, status or priority in its row, or several tasks' at once, selected with a click and a Shift-click, and open a task's own page for its description.
 
-Press Start on a task, or set it to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done. Open, in the task's row, takes you to that session.
+Press Start on a task, or set it to To do, and Claude picks it up in a session of its own, in the task's project, and keeps its status up to date as it works: In progress, Blocked, User input when it needs you, Review or Done. Open, in the task's row, takes you to that session. Delete the session and the task keeps its status, and its row says the session was deleted.
 
 In any session, you can ask Claude about your tasks, such as which to do next, or have it mark those that are finished as done, as it can list them all, read each one and set its status.
 

@@ -28,7 +28,7 @@ export class Server {
   static async listen(socketPath: string, processes: Processes, log: (message: string) => void = () => {}, pairing?: Pairing, kind: HostKind = 'container') {
     if (await Server.answers(socketPath)) throw new Error(`A host server is running at ${socketPath} already.`);
     Server.removeOldSocketFile(socketPath);
-    const server = net.createServer((socket) => new Connection(socket, processes, log, pairing, kind));
+    const server = net.createServer((socket) => new Connection(socket, socket, processes, log, pairing, kind));
     await Server.startListening(server, socketPath);
     return server;
   }
