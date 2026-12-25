@@ -47,6 +47,9 @@ const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead'
 // ui/src/lib/mockHosts.main.ts).
 const FAILING_HOST = '198.51.100.10';
 
+// The arrow before New project's title, which goes back a step.
+const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
+
 // Add a host's button once build-box is ready, which goes on to a project there. The host's
 // row in the sidebar, under the dialog, says the same.
 const LINUX_HOST_READY = { selector: '[role="dialog"] button', name: 'New project on build-box' };
@@ -119,9 +122,9 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   return { app, events };
 }
 
-// Has New project's Add a host, in app, with Containers and hosts turned on, start setting
-// up the mock Linux host at address.
-async function connectLinuxHost(app: App, address: string) {
+// Enters address, that of a mock Linux host, in New project's Add a host, in app, with
+// Containers and hosts turned on, and presses Connect.
+async function connectToLinuxHost(app: App, address: string) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
@@ -130,10 +133,10 @@ async function connectLinuxHost(app: App, address: string) {
   await app.click({ selector: 'button', name: 'Connect' });
 }
 
-// Sets up the mock Linux host build-box, up to where it waits for Claude to be signed in
-// there. The mock is a new host, whose setup takes about 10 seconds.
+// The same for the mock Linux host build-box, up to where it waits for Claude to be signed
+// in there. The mock is a new host, whose setup takes about 10 seconds.
 async function setUpLinuxHost(app: App) {
-  await connectLinuxHost(app, 'build-box');
+  await connectToLinuxHost(app, 'build-box');
   await app.find(SIGN_IN_BUTTON);
 }
 
@@ -489,7 +492,7 @@ test('a step of Add a host that failed says why, and shows what it ran there, wi
   const { app } = await hostsOn(t);
 
   // When
-  await connectLinuxHost(app, FAILING_HOST);
+  await connectToLinuxHost(app, FAILING_HOST);
   await app.find({ selector: '[role="dialog"] button', name: 'Try again' });
 
   // Then
@@ -521,6 +524,37 @@ test("a host that Add a host has set up goes on to a project there, which asks f
 
   // Then
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
+});
+
+test("the back arrow, once you've pressed Connect in Add a host, goes back to the command, with the address you typed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await connectToLinuxHost(app, 'build-box');
+  await app.find({ selector: 'button', name: 'Stop' });
+
+  // When
+  await app.click(BACK_ARROW);
+  await app.find({ selector: 'button', name: 'Connect' });
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-back': await app.screenshot({ mask: [COMMAND] }) });
+});
+
+test('the back arrow, on the project on a host that Add a host has just set up, goes back to the setup, as it ended', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await setUpLinuxHost(app);
+  await app.click(SIGN_IN_BUTTON);
+  await app.click(LINUX_HOST_READY);
+  await app.find('Its sessions run on build-box, as me, in its folder there.');
+
+  // When
+  await app.click(BACK_ARROW);
+  await app.find(LINUX_HOST_READY);
+
+  // Then
+  // It looks as it did before you went on.
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [SETUP_TIME] }) });
 });
 
 test('a project on a host that was never set up says so in its chat, and to add the host again', { timeout: TIMEOUT }, async (t) => {
