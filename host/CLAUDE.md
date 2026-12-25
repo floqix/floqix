@@ -18,7 +18,7 @@ The host server runs claude for the app, each claude a process the app names, an
 
 - The app reaches it with `host-server connect`, which joins that command's input and output to the server's socket in the container, `/tmp/host-server.sock`: on a remote host, as the one command the container's SSH server lets the app's key run (see "Setting a host up"); on the local machine, with `docker exec -i floqix host-server connect`. Messages go a line of JSON each way, as `src/protocol.ts` says: the app's requests and their answers, and each process's events.
 - The first time an app connects, it asks the server to prove the one-time pairing code the app's command gave setup (`pair`), before it trusts the SSH server's host key (see "Setting a host up").
-- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION` (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. Of this folder, the app's code imports only types, which Node removes as it loads it, and `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
+- The app's Add a container, a step of its New project, reaches a host this way before it adds it, and pairs with a remote one, and the app keeps a connection to each host it has this way, and reconnects whenever it drops (see `HostConnection` in the app's `src/lib/host-connection/`). Each says hello with the app's own copy of `Protocol.VERSION` (see `HostServerConnection.PROTOCOL_VERSION` in `src/lib/hostServerConnection.main.ts`). Change the two together. Of this folder, the app's code imports only types, which Node removes as it loads it, and `Worktrees`, which makes the worktrees of forks on the local machine (see "Forks' worktrees"), and `SkillHash`, which tells whether a synced skill is the same on the host (see "Synced skills"), and its tests run this server itself (see `testHostServer.main.ts` in `src/lib/`).
 - The app names each process after the copy of the app that started it, and as it connects, ends any of its own that nothing in it runs any more. One at work when the app last quit isn't among them, as the app takes it up again as it opens, from its record (see `HostClaudeRecords` in the app's `src/components/claude-input/lib/`), reading its events from the first (see `HostProcessNames` in the app's `src/lib/`), leaving alone those of apps on other machines that use the host too.
 - Every event of a process, a piece of its output, an error or its end, gets a sequence number, from 1, and is kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process has a sequence number too, so the app can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it. Given no folder, it runs claude in the home folder.
@@ -60,6 +60,9 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
+- `synced-skills/`: the skills synced to a project here (`syncedSkills.ts`, see "Synced skills"), with the class only it uses:
+  - `gitExclude.ts`: keeping the sync folder out of the project's Git status.
+- `skillHash.ts`: the hash of a skill's files, which the app and the server each work out, to compare them.
 - `ssh.ts`: the container's SSH server, as the host server runs it.
 - `sshKeys.ts`: that server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
@@ -83,6 +86,27 @@ As the user asked, the app forks a session by one rule wherever it runs: when th
 
 - The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostWorktrees` in the app's `src/components/sidebar/lib/forks/`).
 - The app runs the same code itself for sessions on the local machine (see `forks.main.ts` there), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
+
+## Synced skills
+
+As the user asked, the app syncs skills from the local machine to a host, into `floqix_skill_sync` at the root of the project's folder, for every session in that project to have: `SyncedSkills`, in `src/synced-skills/`, lists, writes and removes them there (`syncedSkills`, `syncSkill` and `removeSyncedSkill`). The app decides which go where, and starts each claude with the folder (see "Synced to containers and hosts" in `ui/src/components/skills-page/CLAUDE.md`).
+
+- Each skill is in `floqix_skill_sync/.claude/skills/<name>`, as claude loads skills only from `.claude/skills` in a folder it's given with `--add-dir`, not from the folder itself. It finds those that come later too, once it's told to load its skills again.
+- In a Git repository, the folder is added to `.git/info/exclude`, so it never shows in `git status` or gets committed, and the project's own `.gitignore` stays as it is. `git clean -fdx` still deletes it, and the app's next check copies the skills again.
+- A sync folder that's a link is refused, as a cloned repository could have one that leads out of the project.
+- A server from before that has none of the three methods, so `Protocol.VERSION` didn't change for them, and the app then says on the Skills page how to update it.
+
+## One model for containers and SSH hosts
+
+As the user asked, a container and an SSH host are set up and connected to the same way, by the same code, which diverges only where it's absolutely necessary. The model is the container's: one command, run on the host, sets up the host server, which runs an SSH server of its own, on a port of its own, 2222 unless it's another, and authorizes the app's key there for `host-server connect` alone. The app doesn't go through the host's own SSH server.
+
+**SSH hosts don't work this way yet.** "On a Linux host" below describes what's there now: `site/host.sh` authorizes the app's key on the host's own SSH server, to run any command, and the app installs the rest over it. Until that's replaced, don't build more on it, and don't take it as the design to follow.
+
+When you design or change anything here:
+
+- Start from how the container does it, and have the SSH host run the same code: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, the steps that add one.
+- What has to differ is what the container gets from its image or from Docker, and an SSH host can't: how the host server and its Node get there, what keeps the server running (Docker's restart policy, or systemd), and whose user, files and environment Claude has. Keep each of those in one small place, behind what the two share.
+- Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why.
 
 ## Setting a host up
 
@@ -130,7 +154,7 @@ How it differs from the container:
 - `~/.floqix/bin/floqix connect` joins the app to the server. The line that authorizes the app's key runs it (see `site/host.sh`), on every host set up so far, so it has to stay there and keep working.
 - The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address and port, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
 
-What the two share, as the user asked: the host server, the same code on each, and in the app, the user it logs in as, the pairing code, the probe of the port (`PortProbe`) and reading what the page sends (`PairingRequests`, in the New project dialog's `lib/`). The SSH servers themselves stay apart: an SSH host's is its own, set up by its administrator, and the container brings one. So does authorizing the key, as `site/host.sh` runs before anything of ours is on the host, and has to let the app run the setup's scripts there.
+What the two share, as the user asked: the host server, the same code on each, and in the app, the user it logs in as, the pairing code, the probe of the port (`PortProbe`) and reading what the page sends (`PairingRequests`, in the New project dialog's `lib/`). The SSH server and authorizing the key aren't shared yet, and are to be (see "One model for containers and SSH hosts").
 
 ## Which kind of host it is
 

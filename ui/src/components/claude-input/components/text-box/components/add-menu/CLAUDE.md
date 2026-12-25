@@ -10,4 +10,5 @@ Skills turns the menu into a list of the skills on the Skills page, with a searc
 - Which skills are installed is kept with the conversation, so they're there again when the app reopens, and in a fork of it.
 - Claude gets a skill as soon as it's installed, even in a chat it's already working in, so /name runs it at once, and it can read the files in the skill's folder without asking. Uninstalling takes it away as fast.
 - As the user asked, the skill stays in its own folder: the app links it into a folder it keeps for the chat, rather than copying it, and gives Claude its folder as an extra directory.
+- In a session in a container or on an SSH host, the same list syncs skills to the project there instead, for every session in it (see "Synced to containers and hosts" in `src/components/skills-page/CLAUDE.md`), as Claude there can't read the local machine's folders. None is Always on there. A row says while a skill is syncing, waits for the host or couldn't be synced, and the pill counts those that are synced.
 - The pill takes the agents pill's look (see AgentsPill in `../../CLAUDE.md`).
