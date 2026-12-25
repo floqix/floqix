@@ -61,7 +61,8 @@ type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'project';
 // the local machine, as no host has been added and Containers and hosts is off (see
 // FeaturesInDevelopment.HOSTS), it opens straight on the name and folder, as it asks nothing
 // of the machine. It opens on the name on the host whose ID is initialHostId when it opens
-// from that host's row.
+// from that host's row. As the Hosts page opens it, it starts on which kind of host to add,
+// or on the local machine's project (initialStep), with no step before it to go back to.
 //
 // On the local machine, the folder is typed in or picked with Browse…, which opens the
 // system's folder picker (see NewProjectDialog.main.ts) and, while the name is empty, names
@@ -98,13 +99,14 @@ interface NewProjectDialogProps {
   open: boolean;
   hosts: Host[];
   initialHostId?: number;
+  initialStep?: 'kind' | 'project';
   focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
   onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
 }
 
-export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
+export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focusOnHostAdded, onOpenChange, onCreate, onAddHost }: NewProjectDialogProps) {
   const features = FeaturesInDevelopment.useFeaturesInDevelopment();
   const canAddHost = features.isOn(FeaturesInDevelopment.HOSTS.id);
   // Whether it asks where the project's sessions run: while there's anywhere to run them
@@ -137,12 +139,12 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
   // Whether the step it's on goes back to one before it (see above).
-  const goesBack = asksWhere && step !== 'machine' && !hostAdded;
+  const goesBack = asksWhere && step !== 'machine' && !hostAdded && step !== initialStep;
 
   // Empty each time it opens, before it shows.
   useLayoutEffect(() => {
     if (!open) return;
-    setStep(initialHostId === undefined && asksWhere ? 'machine' : 'project');
+    setStep(initialStep ?? (initialHostId === undefined && asksWhere ? 'machine' : 'project'));
     setStepped(false);
     setHostAdded(false);
     setHostId(initialHostId);
