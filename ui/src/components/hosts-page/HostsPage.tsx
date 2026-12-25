@@ -19,9 +19,9 @@ import { HostListings } from './lib/hostListings';
 // table (HostPanel) with the host's sessions, which open with a click (onOpenSession), and
 // its projects; a second click, or the panel's ✕, closes it.
 //
-// Status holds what puts a problem right: Retry, on a host the app can't reach, and Sign in,
-// where Claude is signed out, which opens Claude's page in your browser, and the panel,
-// which goes on with the sign-in. As the page opens, and as a host connects, claude there is
+// Status holds what puts a problem right: Retry, on a host the app can't reach; Install, where
+// Claude Code isn't installed; and Sign in, where Claude is signed out, which opens Claude's
+// page in your browser. Those two open the panel too, which goes on with them. As the page opens, and as a host connects, claude there is
 // asked whether it's signed in, unless it's known to be.
 //
 // At the top, over the table, are the page's heading with a line under it that says how many
@@ -58,11 +58,11 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
   const open = shown.find((each) => each.key === openKey);
   const connected = hosts.filter((host) => !HostStatuses.neverSetUp(host) && statuses.statusOf(host.id) === 'connected').map((host) => host.id);
 
-  // One that was signed out may have been signed in since from a terminal there.
+  // Claude Code may have been installed, or Claude signed in, from a terminal there since.
   useEffect(() => {
     for (const id of connected) {
       const step = signIns.stateOf(id)?.step;
-      if (step === undefined || step === 'signed-out') signIns.check(id);
+      if (step === undefined || step === 'not-installed' || step === 'signed-out') signIns.check(id);
     }
   }, [connected.join()]);
 
@@ -80,6 +80,12 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
 
   function handleRetry({ host }: HostListing) {
     if (host) statuses.retry(host.id);
+  }
+
+  function handleInstall({ host, key }: HostListing) {
+    if (!host) return;
+    setOpenKey(key);
+    signIns.install(host.id);
   }
 
   function handleSignIn({ host, key }: HostListing) {
@@ -147,6 +153,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
                   open={listing === open}
                   onToggle={() => handleToggle(listing)}
                   onRetry={() => handleRetry(listing)}
+                  onInstall={() => handleInstall(listing)}
                   onSignIn={() => handleSignIn(listing)}
                   onNewProject={() => handleNewProject(listing)}
                   onRemove={() => handleRemove(listing)}

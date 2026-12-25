@@ -63,6 +63,7 @@ export class HostListings {
       `${listings.length} hosts`,
       count('offline') ? `${count('offline')} offline` : '',
       count('not-set-up') ? `${count('not-set-up')} not set up` : '',
+      count('not-installed') ? `${count('not-installed')} without Claude Code` : '',
       count('signed-out') ? `${count('signed-out')} signed out` : '',
       asking ? `${asking} ${asking === 1 ? 'session needs' : 'sessions need'} your input` : '',
     ]
@@ -71,12 +72,13 @@ export class HostListings {
   }
 
   // Whether Claude can work on host: what keeps the app from reaching it comes first, as
-  // nothing else can be known until it does, and then whether Claude is signed in there.
-  // Until claude there has said, it counts as connected.
+  // nothing else can be known until it does, then whether Claude Code is installed there, and
+  // then whether Claude is signed in.
+  // Until the host has said, it counts as connected.
   private static statusOf(host: Host, status: HostStatus, signIn: SignInState | undefined): HostListing['status'] {
     if (host.linux && host.reach === undefined) return 'not-set-up';
     if (status !== 'connected') return status;
-    if (signIn?.step === 'signed-out') return 'signed-out';
+    if (signIn?.step === 'not-installed' || signIn?.step === 'installing' || signIn?.step === 'signed-out') return signIn.step;
     return signIn && HostListings.SIGNING_IN.includes(signIn.step) ? 'signing-in' : 'connected';
   }
 

@@ -10,9 +10,12 @@ import { SessionWords } from '@/lib/sessionWords';
 import type { HostListing } from '../lib/HostListing';
 import { HostStatusCell } from './HostStatusCell';
 
+// The statuses that signing Claude in puts right, or is putting right.
+const SIGN_IN_STATUSES: HostListing['status'][] = ['not-installed', 'installing', 'signed-out', 'signing-in'];
+
 // The panel beside the Hosts page's table, for the host whose name you clicked (listing): its
-// status, with Retry while it's offline (onRetry), and where Claude is signed out there, what
-// signs it in (ClaudeSignInPanel); its sessions, each with its indicator, its project and
+// status, with Retry while it's offline (onRetry), and where Claude Code isn't installed or
+// Claude is signed out there, what installs it and signs Claude in (ClaudeSignInPanel); its sessions, each with its indicator, its project and
 // what Claude is doing in it, or where it is in line (positionInLineOf), which a click opens
 // (onOpenSession); and its projects, with New project to start another (onNewProject). While
 // the app can't reach the host, it says that this is as the app last had it.
@@ -55,7 +58,7 @@ export function HostPanel({ listing, positionInLineOf, onOpenSession, onNewProje
         {status === 'not-set-up' && (
           <p className="text-small text-muted-foreground">Add it again, at the same address, to set it up. That keeps its projects.</p>
         )}
-        {host && (status === 'signed-out' || status === 'signing-in') && (
+        {host && SIGN_IN_STATUSES.includes(status) && (
           <div className="pt-1">
             <ClaudeSignInPanel hostId={host.id} />
           </div>

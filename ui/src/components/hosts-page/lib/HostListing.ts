@@ -9,7 +9,7 @@ export interface HostListing {
   name: string;
   kind: 'local' | 'container' | 'ssh';
   where: string;
-  status: 'connected' | 'connecting' | 'offline' | 'not-set-up' | 'signed-out' | 'signing-in';
+  status: 'connected' | 'connecting' | 'offline' | 'not-set-up' | 'not-installed' | 'installing' | 'signed-out' | 'signing-in';
   projects: Project[];
   sessions: Tab[];
 }

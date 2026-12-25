@@ -2,19 +2,24 @@ import type { HostListing } from '../lib/HostListing';
 import { HostStatus } from './HostStatus';
 
 // Whether Claude can work on a host (status; see HostStatus), and after it what puts a
-// problem right, as a task's Status holds Start: Retry (onRetry) while it's offline, or,
-// where the row can sign Claude in (onSignIn), Sign in. Each is named for the host (name)
-// for screen readers.
+// problem right, as a task's Status holds Start: Retry (onRetry) while it's offline, or
+// in a row, Install where Claude Code isn't installed (onInstall), and Sign in where Claude
+// is signed out (onSignIn). Each is named for the host (name) for screen readers.
 interface HostStatusCellProps {
   name: string;
   status: HostListing['status'];
   onRetry: () => void;
+  onInstall?: () => void;
   onSignIn?: () => void;
 }
 
-export function HostStatusCell({ name, status, onRetry, onSignIn }: HostStatusCellProps) {
+export function HostStatusCell({ name, status, onRetry, onInstall, onSignIn }: HostStatusCellProps) {
   function handleRetry() {
     onRetry();
+  }
+
+  function handleInstall() {
+    onInstall?.();
   }
 
   function handleSignIn() {
@@ -25,6 +30,7 @@ export function HostStatusCell({ name, status, onRetry, onSignIn }: HostStatusCe
     <span className="flex min-w-0 items-center gap-1.5 text-small text-foreground">
       <HostStatus status={status} />
       {status === 'offline' && <FixButton label={`Retry ${name}`} words="Retry" onClick={handleRetry} />}
+      {status === 'not-installed' && onInstall && <FixButton label={`Install Claude Code on ${name}`} words="Install" onClick={handleInstall} />}
       {status === 'signed-out' && onSignIn && <FixButton label={`Sign in on ${name}`} words="Sign in" onClick={handleSignIn} />}
     </span>
   );

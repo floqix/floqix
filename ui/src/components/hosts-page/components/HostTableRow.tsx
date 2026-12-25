@@ -23,12 +23,13 @@ interface HostTableRowProps {
   open: boolean;
   onToggle: () => void;
   onRetry: () => void;
+  onInstall: () => void;
   onSignIn: () => void;
   onNewProject: () => void;
   onRemove: () => void;
 }
 
-export function HostTableRow({ listing, open, onToggle, onRetry, onSignIn, onNewProject, onRemove }: HostTableRowProps) {
+export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSignIn, onNewProject, onRemove }: HostTableRowProps) {
   const Icon = ICONS[listing.kind];
   const unreached = listing.status === 'offline' || listing.status === 'not-set-up';
 
@@ -58,7 +59,7 @@ export function HostTableRow({ listing, open, onToggle, onRetry, onSignIn, onNew
         </span>
       </td>
       <td className="overflow-hidden pl-1.5 @max-xs:invisible">
-        <HostStatusCell name={listing.name} status={listing.status} onRetry={onRetry} onSignIn={onSignIn} />
+        <HostStatusCell name={listing.name} status={listing.status} onRetry={onRetry} onInstall={onInstall} onSignIn={onSignIn} />
       </td>
       <td className="overflow-hidden pl-1.5 @max-md:invisible">
         {unreached ? <span className="text-small text-passive">–</span> : <SessionCounts sessions={listing.sessions} />}

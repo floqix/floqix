@@ -43,6 +43,8 @@ test('a host says what keeps Claude from working there, being offline before bei
   const statuses = [
     rows([CONTAINER]),
     rows([CONTAINER], 'connected', { step: 'checking' }),
+    rows([CONTAINER], 'connected', { step: 'not-installed' }),
+    rows([CONTAINER], 'connected', { step: 'installing' }),
     rows([CONTAINER], 'connected', signedOut),
     rows([CONTAINER], 'connected', { step: 'browser' }),
     rows([CONTAINER], 'connecting', signedOut),
@@ -51,7 +53,7 @@ test('a host says what keeps Claude from working there, being offline before bei
   ].map((each) => each[1]?.status);
 
   // Then
-  assert.deepEqual(statuses, ['connected', 'connected', 'signed-out', 'signing-in', 'connecting', 'offline', 'not-set-up']);
+  assert.deepEqual(statuses, ['connected', 'connected', 'not-installed', 'installing', 'signed-out', 'signing-in', 'connecting', 'offline', 'not-set-up']);
 });
 
 test("under a host's name is its kind, with what its name doesn't say of its address", () => {
