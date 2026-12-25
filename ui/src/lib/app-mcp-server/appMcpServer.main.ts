@@ -26,11 +26,13 @@
 // that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
 // rather than with TabClaude.
 import type { Artifact, McpTool } from '../bridge.ts';
-import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
 import type { McpMessageRequest } from '../interfaces/McpMessageRequest.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import type { AppMcpTool } from './AppMcpTool.main.ts';
 import { GetTaskTool } from './getTaskTool.main.ts';
+import { McpErrorOutput } from './mcp-message-handlers/mcpErrorOutput.main.ts';
+import { McpMessageHandlers } from './mcp-message-handlers/mcpMessageHandlers.main.ts';
+import { McpMessageInput } from './mcp-message-handlers/mcpMessageInput.main.ts';
 import { ReportArtifactTool } from './reportArtifactTool.main.ts';
 import { SetTaskStatusTool } from './setTaskStatusTool.main.ts';
 
@@ -74,13 +76,8 @@ export class AppMcpServer {
   // The server's own version, which it gives with its name as it starts (initialize).
   private static readonly VERSION = '1.0.0';
 
-  // The version of MCP the server speaks when claude doesn't say which it speaks. When it
-  // does, the server answers in that one, as a server with only tools works the same in
-  // each.
-  private static readonly PROTOCOL_VERSION = '2025-06-18';
-
   private readonly tools: AppMcpTool[];
-  private readonly instructions: string;
+  private readonly messages: McpMessageHandlers;
 
   // The server for a session, which hands report each artifact Claude reports in it, and
   // gives Claude the tools and the instructions for the task the session works on (task),
@@ -88,11 +85,12 @@ export class AppMcpServer {
   // (onHost).
   constructor(report: (artifact: Artifact) => void, { task, onHost = false }: { task?: SessionTask; onHost?: boolean } = {}) {
     this.tools = [new ReportArtifactTool(report), ...(task ? [new GetTaskTool(task), new SetTaskStatusTool(task)] : [])];
-    this.instructions = [
+    const instructions = [
       AppMcpServer.ATTENTION_INSTRUCTIONS,
       ...(onHost ? [AppMcpServer.HOST_INSTRUCTIONS] : []),
       ...(task ? [AppMcpServer.TASK_INSTRUCTIONS] : []),
     ].join('\n\n');
+    this.messages = new McpMessageHandlers({ name: AppMcpServer.NAME, version: AppMcpServer.VERSION }, instructions, this.tools);
   }
 
   // Whether request, one that claude made of the app, is an MCP message for a server the
@@ -122,47 +120,10 @@ export class AppMcpServer {
   // one, so claude doesn't wait on it for ever.
   answer(id: string, request: McpMessageRequest) {
     const message = request.message ?? {};
-    const reply =
+    const { reply } =
       request.server_name === AppMcpServer.NAME
-        ? this.reply(message)
-        : AppMcpServer.error(message.id, -32601, `The app runs no MCP server named ${String(request.server_name)}.`);
+        ? this.messages.handle(new McpMessageInput(message))
+        : new McpErrorOutput(message.id, -32601, `The app runs no MCP server named ${String(request.server_name)}.`);
     return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response: { mcp_response: reply } } })}\n`;
-  }
-
-  // The server's answer to message, in JSON-RPC: who it is, for initialize; its tools, for
-  // tools/list; what a tool answers, for tools/call; and nothing, for ping. A notification,
-  // which waits for no answer, still gets an empty one, as claude waits for one to its
-  // request; and anything else the server doesn't do is an error.
-  private reply(message: JsonRpcMessage) {
-    const { id, method, params } = message;
-    if (method === 'initialize') {
-      const asked = params?.protocolVersion;
-      return AppMcpServer.result(id, {
-        protocolVersion: typeof asked === 'string' && asked ? asked : AppMcpServer.PROTOCOL_VERSION,
-        capabilities: { tools: {} },
-        serverInfo: { name: AppMcpServer.NAME, version: AppMcpServer.VERSION },
-        instructions: this.instructions,
-      });
-    }
-    if (method === 'tools/list') return AppMcpServer.result(id, { tools: this.tools.map((tool) => tool.definition) });
-    if (method === 'tools/call') {
-      const tool = this.tools.find((each) => each.name === params?.name);
-      if (!tool) return AppMcpServer.error(id, -32602, `The server has no tool named ${String(params?.name)}.`);
-      const { text, isError } = tool.call(params?.arguments);
-      return AppMcpServer.result(id, { content: [{ type: 'text', text }], ...(isError && { isError }) });
-    }
-    if (method === 'ping') return AppMcpServer.result(id, {});
-    if (id === undefined || id === null) return { jsonrpc: '2.0', result: {} };
-    return AppMcpServer.error(id, -32601, `The server doesn't do ${String(method)}.`);
-  }
-
-  // A JSON-RPC answer to the request with the ID id: what it asked for (value), or an
-  // error, by its JSON-RPC code, with what went wrong (message).
-  private static result(id: JsonRpcMessage['id'], value: unknown) {
-    return { jsonrpc: '2.0', id: id ?? null, result: value };
-  }
-
-  private static error(id: JsonRpcMessage['id'], code: number, message: string) {
-    return { jsonrpc: '2.0', id: id ?? null, error: { code, message } };
   }
 }
