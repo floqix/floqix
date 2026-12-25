@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BookOpen, Check, ChevronLeft, CornerDownLeft, Search } from '@mynaui/icons-react';
-import type { SessionSkill, SkillSyncState } from '@/lib/bridge';
+import type { SessionSkill } from '@/lib/bridge';
 import { SearchSkills, type SkillListEntry } from './lib/searchSkills';
 
 // n skills, as "1 skill" or "120 skills".
@@ -10,10 +10,6 @@ function skillCount(n: number) {
 
 // What picking a skill does (on, off), and what one that's picked is (picked).
 const INSTALL_WORDS = { on: 'Install', off: 'Uninstall', picked: 'Installed' };
-const SYNC_WORDS = { on: 'Sync', off: 'Stop syncing', picked: 'Synced' };
-
-// What a skill's row says of a sync that isn't done.
-const SYNC_STATES = { syncing: 'Syncing…', waiting: 'Waiting for the host', failed: "Couldn't sync" };
 
 // The add menu's list of the skills on the Skills page (library, undefined until it's
 // read, or failed), which installs one in the chat's session with a click: a search
@@ -26,10 +22,6 @@ const SYNC_STATES = { syncing: 'Syncing…', waiting: 'Waiting for the host', fa
 // project's own (see SessionSkill), says Always on and can't be picked. recent is the
 // skills installed lately in any session, by folder, the latest first.
 //
-// For a session on a host, it syncs skills to the project there instead, for every session
-// in it, and a skill's row says how it stands there (syncStateOf, by the skill's folder;
-// see SkillSync) while that isn't synced.
-//
 // Its look: a 28px search field with the field's fill, and rows of 32px, the name in
 // near-black with what it's for after it in grey on the same line, and on the row under
 // the keyboard or pointer, with the add menu's 4% fill, what Enter or a click does, after
@@ -40,13 +32,12 @@ interface SkillListProps {
   failed: boolean;
   installed: string[];
   recent: string[];
-  syncStateOf?: (path: string) => SkillSyncState | undefined;
   onToggle: (skill: SessionSkill) => void;
   onBack: () => void;
   onManage: () => void;
 }
 
-export function SkillList({ library, failed, installed, recent, syncStateOf, onToggle, onBack, onManage }: SkillListProps) {
+export function SkillList({ library, failed, installed, recent, onToggle, onBack, onManage }: SkillListProps) {
   const [query, setQuery] = useState('');
   const [installedAtOpen] = useState(installed);
   const [recentAtOpen] = useState(recent);
@@ -55,7 +46,7 @@ export function SkillList({ library, failed, installed, recent, syncStateOf, onT
   const listId = useId();
   // The rows for what's typed, with the session's and the recent skills as they were
   // when the list opened (see SearchSkills.entries).
-  const entries = SearchSkills.entries(library ?? [], query, installedAtOpen, recentAtOpen, syncStateOf ? 'In this project' : undefined);
+  const entries = SearchSkills.entries(library ?? [], query, installedAtOpen, recentAtOpen);
   const pickable = entries.filter((entry) => entry.kind === 'skill' && !entry.skill.always);
   const active = pickable.find((entry) => entry.key === activeKey) ?? pickable[0];
   const optionId = (key: string) => `${listId}-${entries.findIndex((entry) => entry.key === key)}`;
@@ -105,7 +96,7 @@ export function SkillList({ library, failed, installed, recent, syncStateOf, onT
       <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
         <BookOpen size={20} aria-hidden="true" className="text-passive" />
         <p className="max-w-[40ch] text-control text-muted-foreground">
-          No skills yet. Add some on the Skills page, and they'll be here to {syncStateOf ? 'sync' : 'install'}.
+          No skills yet. Add some on the Skills page, and they'll be here to install.
         </p>
         <button
           type="button"
@@ -171,8 +162,7 @@ export function SkillList({ library, failed, installed, recent, syncStateOf, onT
                 id={optionId(entry.key)}
                 skill={entry.skill}
                 installed={installed.includes(entry.skill.path)}
-                words={syncStateOf ? SYNC_WORDS : INSTALL_WORDS}
-                syncState={syncStateOf?.(entry.skill.path)}
+                words={INSTALL_WORDS}
                 active={entry.key === active?.key}
                 onPick={() => handlePick(entry)}
                 onPoint={() => {
@@ -187,7 +177,7 @@ export function SkillList({ library, failed, installed, recent, syncStateOf, onT
       )}
       <div className="mt-1 flex items-center gap-2 border-t border-border px-2 pt-1.5 pb-0.5">
         <span className="min-w-0 flex-1 text-small text-pretty text-passive">
-          {library ? `${skillCount(library.length)} on the Skills page · Click to ${syncStateOf ? 'sync or stop syncing' : 'install or uninstall'}` : ''}
+          {library ? `${skillCount(library.length)} on the Skills page · Click to install or uninstall` : ''}
         </span>
         <button
           type="button"
@@ -202,8 +192,7 @@ export function SkillList({ library, failed, installed, recent, syncStateOf, onT
 }
 
 // A skill in the list: its name, and what it's for after it, truncated to fit. At its
-// right end, a check once it's installed, how its sync stands until it's done (syncState),
-// or Always on, for one Claude has anyway, which can't be picked; on the active row, what
+// right end, a check once it's installed, or Always on, for one Claude has anyway, which can't be picked; on the active row, what
 // Enter or a click does (words), such as Install or Uninstall, in its place. A click (onPick) picks it; pointing at it (onPoint) makes it the active
 // row.
 interface SkillOptionProps {
@@ -211,13 +200,12 @@ interface SkillOptionProps {
   skill: SessionSkill;
   installed: boolean;
   words: typeof INSTALL_WORDS;
-  syncState?: SkillSyncState;
   active: boolean;
   onPick: () => void;
   onPoint: () => void;
 }
 
-function SkillOption({ id, skill, installed, words, syncState, active, onPick, onPoint }: SkillOptionProps) {
+function SkillOption({ id, skill, installed, words, active, onPick, onPoint }: SkillOptionProps) {
   const always = Boolean(skill.always);
   let end: ReactNode;
   if (always) end = <span className="shrink-0 text-small text-passive">Always on</span>;
@@ -228,8 +216,6 @@ function SkillOption({ id, skill, installed, words, syncState, active, onPick, o
         {installed ? words.off : words.on}
       </span>
     );
-  else if (syncState && syncState !== 'synced')
-    end = <span className={`shrink-0 text-small ${syncState === 'failed' ? 'text-destructive' : 'text-passive'}`}>{SYNC_STATES[syncState]}</span>;
   else if (installed) end = <Check size={14} aria-label={words.picked} className="shrink-0 text-foreground" />;
 
   return (

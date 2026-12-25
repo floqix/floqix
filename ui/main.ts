@@ -41,7 +41,6 @@ import './src/components/task-editor/TaskEditor.main.ts';
 import './src/services/session-store/sessionStore.main.ts';
 import './src/lib/host-connections/hostConnections.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
-import './src/lib/skill-syncs/skillSyncs.main.ts';
 import './src/components/sidebar/lib/forks/forks.main.ts';
 import './src/components/sidebar/services/sessions/notifications.main.ts';
 import './src/lib/app-updates/appUpdates.main.ts';

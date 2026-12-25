@@ -364,13 +364,6 @@ export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
 
-// How a skill stands in a folder on a host it's synced to (see SkillSync): copied there
-// (synced); being copied (syncing); waiting for the app to reach the host (waiting); or
-// one that couldn't be copied (failed).
-export type SkillSyncState = 'synced' | 'syncing' | 'waiting' | 'failed';
-
-export type { SkillSync } from './interfaces/SkillSync.ts';
-export type { SyncTarget } from './interfaces/SyncTarget.ts';
 
 // ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
 

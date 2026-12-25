@@ -7,21 +7,22 @@
 // those that come with the app, its system MCP servers, and those removed there that
 // Claude Code's settings now block, with removing one and putting one back (see
 // McpServerRemoval). The + menu under a chat's text box asks for the list of skills too,
-// to install skills from it in the chat's session (see SkillList). Which hosts each skill is
-// synced to is SkillSyncs' (src/lib/skill-syncs/skillSyncs.main.ts), which this has check
-// them as the page opens, and drop those of a skill taken off the list.
+// to install skills from it in the chat's session (see SkillList). The skills in each
+// project's .claude/skills, which the page lists beside yours, are read where the project
+// is (see ProjectSkillsReader).
 import path from 'node:path';
 import { app, shell } from 'electron';
-import type { SessionSkill, Skill } from '../../lib/bridge.ts';
+import type { Project, SessionSkill, Skill } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
-import { SkillSyncs } from '../../lib/skill-syncs/skillSyncs.main.ts';
+import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
 import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
 import type { ClaudeMcp } from './lib/claude-mcp/claudeMcp.main.ts';
 import { MockClaudeMcp } from './lib/claude-mcp/mockClaudeMcp.main.ts';
 import { RealClaudeMcp } from './lib/claude-mcp/real-claude-mcp/realClaudeMcp.main.ts';
+import { ProjectSkillsReader } from './lib/projectSkillsReader.main.ts';
 import { SavedSkills } from './lib/savedSkills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
@@ -43,7 +44,6 @@ const PICKED = app.commandLine.getSwitchValue('pick-folder');
 const CLAUDE_MCP: ClaudeMcp = app.commandLine.hasSwitch('mock-claude') ? new MockClaudeMcp() : new RealClaudeMcp();
 
 Bridge.handle('skills:load', () => {
-  SkillSyncs.checkAll();
   const personal = SkillFolders.personalSkillsFolder();
   return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder, personal)));
 });
@@ -75,10 +75,21 @@ Bridge.handle('skills:for-session', async (_event, folder, onHost) => {
     });
 });
 
+// The skills in the .claude/skills of each project the page sends, its own projects, read
+// on the host each is on, or here (see ProjectSkillsReader). Those whose folder or ID
+// isn't as a project's are left out, as they came from the page.
+Bridge.handle('skills:load-project-skills', (_event, projects) => {
+  if (!Array.isArray(projects)) return [];
+  const valid = projects.filter(
+    (project: Project) =>
+      Number.isSafeInteger(project?.id) && typeof project.name === 'string' && typeof project.path === 'string' && (project.hostId === undefined || Number.isSafeInteger(project.hostId)),
+  );
+  return ProjectSkillsReader.read(valid, (hostId) => HostConnections.of(hostId));
+});
+
 Bridge.handle('skills:save', (_event, paths) => {
   if (!Array.isArray(paths)) return;
   SavedSkills.save(paths);
-  SkillSyncs.keepSkills(SavedSkills.folders());
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the

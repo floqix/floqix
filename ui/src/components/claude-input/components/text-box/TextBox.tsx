@@ -93,8 +93,8 @@ const DICTATION_HINTS = {
 // The menu of the + also installs skills in the chat's session: the session's skills
 // (skills, by folder) go to onSkillsChange as they change, the list of them is read for
 // the folder the session works in (folder), and the list's Manage skills opens the
-// Skills page (onOpenSkills; see AddMenu). In a session on a host (host), it syncs skills to
-// the project there instead.
+// Skills page (onOpenSkills; see AddMenu). In a session on a host (host), where Claude
+// can't reach the local machine's skills, its Skills is disabled.
 //
 // Files attach from the menu of the + at the start of the row under the text (see
 // AddMenu), by dropping them on the box, or by pasting them into it (see handlePaste),

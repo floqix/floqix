@@ -1,5 +1,4 @@
 import type { MockAccount } from '../mockAccount.main.ts';
-import type { MockSyncedSkills } from '../mock-host-server/mockSyncedSkills.main.ts';
 
 // A mock of a host, as its host server knows it (see MockHostServer): whether Claude is
 // signed in there (account); how Claude Code's installer goes there, while Claude Code isn't
@@ -9,8 +8,7 @@ import type { MockSyncedSkills } from '../mock-host-server/mockSyncedSkills.main
 // the page it opens in a browser, unless it's claude's own (page); how long it takes to
 // answer a request, in ms (paceMs); whether its host server is from before it could hand on
 // the pages claude opens, read those Claude makes, give a fork its worktree, install Claude
-// Code, or have synced skills (old); and the skills synced to it, from one connection to the
-// next (skills).
+// Code, or list a project's skills (old).
 export interface MockHost {
   account: MockAccount;
   install?: () => Promise<void>;
@@ -18,5 +16,4 @@ export interface MockHost {
   page?: string;
   paceMs?: number;
   old?: boolean;
-  skills?: MockSyncedSkills;
 }

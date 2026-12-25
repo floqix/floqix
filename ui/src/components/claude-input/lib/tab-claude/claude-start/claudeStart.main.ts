@@ -1,7 +1,6 @@
 // Starts the claude that a tab's chat works with (see TabClaude): which one it is, the one
 // that's installed, run by the host server there, one on the session's host, or the mock,
 // and what it's started with.
-import path from 'node:path';
 import { app } from 'electron';
 import { AppPlugin } from '../../../../../lib/appPlugin.main.ts';
 import { ClaudeCommand } from '../../../../../lib/claudeCommand.main.ts';
@@ -9,7 +8,6 @@ import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts'
 import { HostClaudeCli } from '../../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import { HostConnections } from '../../../../../lib/host-connections/hostConnections.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
-import { SyncTargets } from '../../../../../lib/syncTargets.ts';
 import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
@@ -107,14 +105,11 @@ export class ClaudeStart {
   }
 
   // What claude on a host starts with, besides what every claude does (see args): the
-  // project's sync folder, whose skills it loads (see SkillSyncs), whether or not it's there
-  // yet, as claude finds the skills that come later too; and the folders and rules you've
-  // allowed for the session, which claude there asked for. What the rest of localArgs gives
+  // folders and rules you've allowed for the session, which claude there asked for. What the rest of localArgs gives
   // is on the local machine, where claude can't reach it.
   private hostArgs() {
-    const { cwd, grants } = this.options;
-    const synced = cwd === undefined ? [] : [path.posix.join(SyncTargets.projectFolder(cwd), SyncTargets.SYNC_FOLDER)];
-    const folders = [...synced, ...grants.grantedFolders()];
+    const { grants } = this.options;
+    const folders = grants.grantedFolders();
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...grants.grantArgs()];
   }
 

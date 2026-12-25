@@ -83,7 +83,7 @@ As the user asked, Claude there knows that its session is remote and that you ma
 Claude there can't reach the local machine's files, so for now:
 
 - Only images go with a message, inside it: another file is rejected, saying so.
-- It has the skills synced to its project, which the + menu there picks (see "Synced to containers and hosts" in `src/components/skills-page/CLAUDE.md`), but not those that come with the app.
+- It has the project's own skills, and those on the host, but neither the local machine's nor those that come with the app, so the + menu's Skills is disabled there.
 - It isn't asked to link the files it names, which the chat couldn't open.
 - A rollback leaves the files as they are, saying so in its dialog.
 - The model and effort pickers offer what claude on the local machine offers, and Default names the model its Claude Code settings give. A pick goes to claude on the host.
