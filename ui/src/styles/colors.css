@@ -65,12 +65,12 @@
 
   /* The chat's passive grey, 48% of near-black: the folders of a file's path, on the
      line of a file Claude changed.
-     In this repo: src/components/claude-input/components/message-list/components/WriteStep.tsx. */
+     In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/WriteStep.tsx. */
   --color-chat-passive: color-mix(in oklch, var(--color-foreground) 48%, transparent);
 
   /* A file's name at the end of its path, after the folders (chat-passive), and each
      path in the list of files a rollback puts back, at 80% of near-black.
-     In this repo: src/components/claude-input/components/message-list/components/WriteStep.tsx
+     In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/WriteStep.tsx
      and src/components/claude-input/components/RollbackDialog.tsx. */
   --color-path-name: color-mix(in oklch, var(--color-foreground) 80%, transparent);
 
@@ -81,11 +81,11 @@
 
   /* What a step acted on, after what it did: the file in "Read a.ts", at 65% of
      near-black.
-     In this repo: src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx. */
+     In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/StepRow.tsx. */
   --color-step-target: color-mix(in oklch, var(--color-foreground) 65%, transparent);
 
   /* The command at the top of a command step's card, at 86% of near-black.
-     In this repo: src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.css. */
+     In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.css. */
   --color-command-text: color-mix(in oklch, var(--color-foreground) 86%, transparent);
 
   /* The lines of a diff, at 90% of near-black: of a file Claude changed, and in a
@@ -187,7 +187,7 @@
 
   /* A command step's card, white with a little of the grey, and the band its
      command sits on.
-     In this repo: src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.css. */
+     In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.css. */
   --color-command-card: color-mix(in srgb, var(--color-card) 82%, var(--color-muted));
   --color-command-line: color-mix(in srgb, var(--color-muted) 55%, transparent);
 
@@ -405,7 +405,7 @@
   --color-diff-removed: color-mix(in oklab, var(--color-destructive) 10%, transparent);
 
   /* The tree's lines down the left of an open run of tool calls, the grey at 15%.
-     In this repo: src/components/claude-input/components/message-list/components/step-run/StepRun.css. */
+     In this repo: src/components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.css. */
   --color-step-tree: color-mix(in srgb, var(--color-muted-foreground) 15%, transparent);
 
   /* The turn minimap's ticks: at rest (the grey at 40%), while you point at the

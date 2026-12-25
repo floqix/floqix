@@ -8,8 +8,9 @@ import { ChatSidePanel } from './components/chat-side-panel/ChatSidePanel';
 import { CommandCard } from './components/command-card/CommandCard';
 import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
 import { HostOfflineBanner } from './components/HostOfflineBanner';
-import { MessageList, renderStepText } from './components/message-list/MessageList';
+import { MessageList } from './components/message-list/MessageList';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
@@ -77,7 +78,6 @@ function withStep(steps: Step[], step: Step) {
 // A run of a chat's that the main process has, as it tells a chat that takes it up (see
 // takeUp below).
 type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
-
 
 // One chat with Claude: the box you type a message into (TextBox) and, above it, the
 // messages and Claude's replies so far (MessageList). Each ClaudeInput keeps its own
@@ -1241,7 +1241,7 @@ export function ClaudeInput({
           subagents={subagents}
           session={mapSession}
           runId={runId}
-          renderText={(step) => renderStepText(step, cwd)}
+          renderText={(step) => <StepText step={step} cwd={cwd} />}
         />
         <CommandsDialog open={commandsOpen && active} onOpenChange={setCommandsOpen} commands={commands} startedBy={startedBy} tabId={tabId} />
         {cardCommand && (

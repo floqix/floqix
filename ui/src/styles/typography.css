@@ -53,12 +53,12 @@
      src/components/sidebar/components/session-list/components/sidebar-tab/components/MessageAge.tsx
      (how long since you last sent a message in a tab, in the sans font
      with tabular-nums) and
-     src/components/claude-input/components/message-list/components/user-message/components/sent-files/components/SentFileCard.tsx
+     src/components/claude-input/components/message-list/components/turn/components/user-message/components/sent-files/components/SentFileCard.tsx
      (a sent file's type tag, and its size with tabular-nums),
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/StepRow.tsx
      ("exit 1", "failed" and "stopped" after a command, font-mono, with
      tabular-nums for the figures) and
-     src/components/claude-input/components/message-list/components/WriteStep.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/WriteStep.tsx
      (the lines a change added and took away, "failed" and "stopped", font-mono,
      with tabular-nums for the figures) and
      src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
@@ -89,18 +89,18 @@
      In this repo:
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (a code block's language),
-     src/components/claude-input/components/message-list/components/reply-actions/ReplyActions.tsx
+     src/components/claude-input/components/message-list/components/turn/components/reply-actions/ReplyActions.tsx
      (when a reply came, with tabular-nums),
-     src/components/claude-input/components/message-list/components/user-message/UserMessage.tsx
+     src/components/claude-input/components/message-list/components/turn/components/user-message/UserMessage.tsx
      (when you sent a message, with tabular-nums) and
      src/components/sidebar/components/UnreadCount.tsx
      (how many sessions under a project or a sidebar heading are unread, with
      tabular-nums),
-     src/components/claude-input/components/message-list/components/step-run/StepRun.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.tsx
      (how many of a run's commands exited non-zero, and how many calls you stopped) and
-     src/components/claude-input/components/message-list/components/thinking-step/ThinkingStep.tsx
+     src/components/claude-input/components/step-text/components/thinking-step/ThinkingStep.tsx
      ("Thought" over a summary of Claude's thinking) and
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      ("Arguments" over what a tool was called with) and
      src/components/claude-input/components/agent-step/AgentStep.tsx
      (how a subagent in the background is doing, under its call) and
@@ -112,7 +112,7 @@
      src/components/claude-input/components/text-box/components/CommandsPill.tsx
      (how many commands run in the background, such as "2 commands", with
      tabular-nums) and
-     src/components/claude-input/components/message-list/components/BackgroundCommandStep.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/BackgroundCommandStep.tsx
      (how a command in the background is doing, under its step, with the last line
      it printed in font-mono) and
      src/components/claude-input/components/commands-dialog/CommandsDialog.tsx
@@ -165,7 +165,7 @@
 
   /* 11px on tight lines (1.25), for a name over two lines in a small tile.
      In this repo:
-     src/components/claude-input/components/message-list/components/user-message/components/sent-files/components/SentFileCard.tsx
+     src/components/claude-input/components/message-list/components/turn/components/user-message/components/sent-files/components/SentFileCard.tsx
      (a sent file's tile, for its name). */
   --text-caption-tight: 11px;
   --text-caption-tight--line-height: 1.25;
@@ -189,9 +189,9 @@
      - a command and what it printed, opened from its row (font-mono)
      - the note in place of a tool's input or answer too big to keep
      In this repo:
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.tsx
      (a command and what it printed, font-mono) and
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (the note in place of a tool's input or answer too big to keep) and
      src/components/claude-input/components/agent-step/components/timeline-step/components/tool-call-box/ToolCallBox.tsx
      (what a step on a subagent's timeline was given and what came of it,
@@ -241,7 +241,7 @@
      src/components/claude-input/components/text-box/components/permission-mode-picker/components/
      (the names in the permission mode menu),
      src/components/common/copy-button/CopyButton.tsx (its tooltip),
-     src/components/claude-input/components/message-list/components/reply-actions/components/RollbackButton.tsx
+     src/components/claude-input/components/message-list/components/turn/components/reply-actions/components/RollbackButton.tsx
      (its tooltip),
      src/components/claude-input/components/RollbackDialog.tsx (what a rollback
      costs, its first line in font-medium, and the files it puts back, in
@@ -257,7 +257,7 @@
      (its tooltip, headed in font-medium, the counts in tabular-nums),
      src/components/claude-input/components/text-box/components/usage-limit-indicator/UsageLimitIndicator.css
      (its tooltip, headed in font-medium),
-     src/components/claude-input/components/message-list/components/user-message/components/message-fold/MessageFold.tsx
+     src/components/claude-input/components/message-list/components/turn/components/user-message/components/message-fold/MessageFold.tsx
      ("Show more" and "Show less"),
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
      (which of your messages the bar over the conversation shows, such as
@@ -278,13 +278,13 @@
      src/pages/ReviewPage.tsx
      (a design review's kicker, in font-medium, what an option follows, and
      the note under the recommendation),
-     src/components/claude-input/components/message-list/components/step-run/StepRun.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/StepRun.tsx
      (the line that sums up a run of tool calls, and how many failed),
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/StepRow.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/StepRow.tsx
      (what a step did and what it did it to, and "failed" and "stopped") and
-     src/components/claude-input/components/message-list/components/WriteStep.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/WriteStep.tsx
      ("Edited" and the file's path) and
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/command-body/CommandBody.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/command-body/CommandBody.tsx
      (the note under a long output) and
      src/components/claude-input/components/text-box/components/permission-prompt/PermissionPrompt.tsx
      (a permission prompt's Deny and Allow once, and why an answer couldn't go,
@@ -353,11 +353,11 @@
      In this repo:
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (code blocks in a reply),
-     src/components/claude-input/components/message-list/components/TurnError.tsx
+     src/components/claude-input/components/message-list/components/turn/components/TurnError.tsx
      (what went wrong when Claude couldn't answer),
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (why a tool call failed, in red, and what a tool answered, in font-mono),
-     src/components/claude-input/components/message-list/components/WriteStep.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/WriteStep.tsx
      (why a change failed, in red),
      src/components/claude-input/components/Diff.tsx
      (the note under a truncated diff),
@@ -374,7 +374,7 @@
      CommandBox.tsx (the command to run there, in font-mono, as a code block in a reply),
      and src/components/claude-sign-in-panel/ClaudeSignInPanel.tsx and its
      components/BusyLine.tsx (where signing Claude in on a container has got to),
-     src/components/claude-input/components/message-list/components/SignedInLine.tsx
+     src/components/claude-input/components/message-list/components/turn/components/SignedInLine.tsx
      (the account Claude was just signed in as, under your message) and
      src/pages/ReviewPage.tsx
      (each option's for and against) and
@@ -399,7 +399,7 @@
        way
      - what a tool was called with
      In this repo:
-     src/components/claude-input/components/message-list/components/step-run/components/step-row/components/ToolBody.tsx
+     src/components/claude-input/components/message-list/components/turn-steps/components/step-run/components/step-row/components/ToolBody.tsx
      (what a tool was called with),
      src/components/claude-input/components/Diff.tsx
      (the diff of a file Claude changed, or a subagent changed, or that Claude
@@ -530,11 +530,11 @@
      (what you type in them),
      src/components/claude-input/components/message-list/components/thinking-row/ThinkingRow.tsx
      (the "Thinking" label and its timer),
-     src/components/claude-input/components/message-list/components/WorkedFor.tsx
+     src/components/claude-input/components/message-list/components/turn/components/WorkedFor.tsx
      ("Worked for 12s"),
-     src/components/claude-input/components/message-list/components/TurnError.tsx
+     src/components/claude-input/components/message-list/components/turn/components/TurnError.tsx
      ("Claude ran into a problem"),
-     src/components/claude-input/components/message-list/components/TurnStopped.tsx
+     src/components/claude-input/components/message-list/components/turn/components/TurnStopped.tsx
      ("You stopped Claude", muted),
      src/components/common/error-boundary/ErrorBoundary.tsx
      ("The app hit an unexpected error." where a part of the app crashed, and
@@ -589,7 +589,7 @@
      In this repo:
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (Claude's replies) and
-     src/components/claude-input/components/message-list/components/user-message/UserMessage.tsx
+     src/components/claude-input/components/message-list/components/turn/components/user-message/UserMessage.tsx
      (your message bubbles) and
      src/components/claude-input/components/message-list/components/question-step/components/answered-questions/AnsweredQuestions.tsx
      (what you wrote in place of answering Claude's questions, as a message of
@@ -613,7 +613,7 @@
      (your message on a turn's card, in font-medium), and
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx
      (the heading of a chapter of a host's setup), and
-     src/components/claude-input/components/message-list/components/SignInCard.tsx
+     src/components/claude-input/components/message-list/components/turn/components/SignInCard.tsx
      (the title of the card that signs Claude in on a chat's container). */
   --text-title: 14px;
   --text-title--line-height: 1.42;
