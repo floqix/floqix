@@ -48,6 +48,9 @@ const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead'
 const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
 const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
 
+// The arrow before New project's title, which goes back a step.
+const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
+
 // Add a host's button once build-box is ready, which goes on to a project there. The host's
 // row in the sidebar, under the dialog, says the same.
 const LINUX_HOST_READY = { selector: '[role="dialog"] button', name: 'New project on build-box' };
@@ -120,16 +123,21 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   return { app, events };
 }
 
-// Sets up the mock Linux host build-box from New project's Add a host, in app, with
-// Containers and hosts turned on, up to where it waits for Claude to be signed in there. The
-// mock is a new host, whose setup takes about 10 seconds.
-async function setUpLinuxHost(app: App) {
+// Enters the address of the mock Linux host build-box in New project's Add a host, in app,
+// with Containers and hosts turned on, and presses Connect.
+async function connectToLinuxHost(app: App) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
   await app.click(ADDRESS_FIELD);
   await app.type('build-box');
   await app.click({ selector: 'button', name: 'Connect' });
+}
+
+// The same, up to where it waits for Claude to be signed in there. The mock is a new host,
+// whose setup takes about 10 seconds.
+async function setUpLinuxHost(app: App) {
+  await connectToLinuxHost(app);
   await app.find(SIGN_IN_BUTTON);
 }
 
@@ -517,6 +525,37 @@ test("a host that Add a host has set up goes on to a project there, which asks f
 
   // Then
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
+});
+
+test("the back arrow, once you've pressed Connect in Add a host, goes back to the command, with the address you typed", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await connectToLinuxHost(app);
+  await app.find({ selector: 'button', name: 'Stop' });
+
+  // When
+  await app.click(BACK_ARROW);
+  await app.find({ selector: 'button', name: 'Connect' });
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-back': await app.screenshot({ mask: [COMMAND] }) });
+});
+
+test('the back arrow, on the project on a host that Add a host has just set up, goes back to the setup, as it ended', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await setUpLinuxHost(app);
+  await app.click(SIGN_IN_BUTTON);
+  await app.click(LINUX_HOST_READY);
+  await app.find('Its sessions run on build-box, as me, in its folder there.');
+
+  // When
+  await app.click(BACK_ARROW);
+  await app.find(LINUX_HOST_READY);
+
+  // Then
+  // It looks as it did before you went on.
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [SETUP_TIME] }) });
 });
 
 test('a project on a host that was never set up says so in its chat, and to add the host again', { timeout: TIMEOUT }, async (t) => {
