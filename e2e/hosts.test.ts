@@ -3,12 +3,12 @@
 // project's first step, where they run; Add a container or host, from there, which asks
 // which kind to add; Add a container, from its Container tile, one page which asks for the
 // host's address, the local machine's or a remote host's, gets the container running there,
-// connects to it and signs Claude in; the project in it that New project goes on to; a chat
-// in a container, which signs Claude in when it isn't, and a fork of it; a project in a
-// container the app can't reach, in the sidebar and in its chat; and Add a host, from the
-// SSH host tile, which sets a Linux host up, signs Claude in there and goes on to a project
-// there (see ui/src/components/sidebar/components/projects-section/ and the notes in its
-// folders).
+// connects to it, installs Claude Code in it and signs Claude in; the project in it that New
+// project goes on to; a chat in a container, which installs Claude Code and signs Claude in
+// when they aren't yet, and a fork of it; a project in a container the app can't reach, in
+// the sidebar and in its chat; and Add a host, from the SSH host tile, which sets a Linux
+// host up, signs Claude in there and goes on to a project there (see
+// ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
 // host, with the sessions on each, and puts right what keeps Claude from working there (see
 // ui/src/components/hosts-page/).
@@ -45,6 +45,13 @@ const COMMAND = { selector: 'code' };
 // The buttons that sign Claude in, once they can be pressed.
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
+
+// The button that installs Claude Code, where it isn't, and the Hosts page's for a container
+// on the local machine; and why it couldn't be installed the last time, in a test that has it
+// fail.
+const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
+const INSTALL_ON_LOCALHOST = { selector: 'button', name: 'Install Claude Code on localhost' };
+const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
 
 // The arrow before New project's title, which goes back a step.
 const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
@@ -255,7 +262,19 @@ async function signedOutContainer(t: TestContext) {
   return { app, events };
 }
 
-// The same, with Claude signed in there.
+// An app with a container on the local machine where Claude Code couldn't be installed, and a
+// project, Site, in it; and what happens outside it, with the install held back.
+async function containerWithoutClaude(t: TestContext) {
+  const { app, events } = await addingContainer(t, { held: ['installed'] });
+  events.failInstall(INSTALL_PROBLEM);
+  await enterAddress(app, 'localhost');
+  await app.find(INSTALL_BUTTON);
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+  return { app, events };
+}
+
+// The same as signedOutContainer, with Claude signed in there.
 async function signedInContainer(t: TestContext) {
   const { app } = await localContainer(t, { claude: [TURN] });
   await app.click(SIGN_IN_BUTTON);
@@ -354,6 +373,32 @@ test("a container that Claude has just been signed in to from the Hosts page is 
   Screenshots.check({ 'hosts-page-signed-in': await app.screenshot() });
 });
 
+test('a container without Claude Code says so on the Hosts page, with Install', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await containerWithoutClaude(t);
+
+  // When
+  await openHosts(app);
+  await app.find(INSTALL_ON_LOCALHOST);
+
+  // Then
+  Screenshots.check({ 'hosts-page-not-installed': await app.screenshot() });
+});
+
+test('Install, on the Hosts page, opens the panel, which installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await containerWithoutClaude(t);
+  await openHosts(app);
+  events.happen('installed');
+
+  // When
+  await app.click(INSTALL_ON_LOCALHOST);
+  await app.find(SIGN_IN_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-page-installed': await app.screenshot() });
+});
+
 test('a container that the app can\'t reach is offline on the Hosts page, with Retry', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await offlineHost(t);
@@ -441,13 +486,38 @@ test("on the local machine, Add a container downloads the container's image by i
 
   // When
   await enterAddress(app, 'localhost');
-  await app.find('197 of 296 MB');
+  await app.find('87 of 131 MB');
 
   // Then
   Screenshots.check({ 'hosts-downloading': await app.screenshot() });
 });
 
-test('Add a container goes on to signing Claude in by itself, once the container runs and the app has connected to it', { timeout: TIMEOUT }, async (t) => {
+test('Add a container installs Claude Code in the container by itself, as it comes without it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t, { held: ['installed'] });
+
+  // When
+  await enterAddress(app, 'localhost');
+  await app.find(/^Installing Claude Code/);
+
+  // Then
+  Screenshots.check({ 'hosts-installing': await app.screenshot() });
+});
+
+test("Add a container says why Claude Code couldn't be installed in the container, with a button that tries again", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await addingContainer(t, { held: ['installed'] });
+  events.failInstall(INSTALL_PROBLEM);
+
+  // When
+  await enterAddress(app, 'localhost');
+  await app.find(INSTALL_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-install-failed': await app.screenshot() });
+});
+
+test('Add a container goes on to signing Claude in by itself, once Claude Code is installed in the container', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await addingContainer(t);
 
@@ -751,6 +821,41 @@ test("a message in a chat in a container where Claude is signed in gets Claude's
 
   // Then
   Screenshots.check({ 'hosts-chat-reply': await app.screenshot() });
+});
+
+test('a message in a chat in a container without Claude Code ends in a card that shows it being installed there', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
+  await enterAddress(app, 'localhost');
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+
+  // When
+  await app.send('How does the site build?');
+  await app.find('Install Claude Code on localhost');
+
+  // Then
+  Screenshots.check({ 'hosts-chat-installing': await app.screenshot() });
+});
+
+test("Install Claude Code, in a chat's card, installs it in the container and goes on to signing Claude in", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await addingContainer(t, { claude: [TURN], held: ['installed'] });
+  events.failInstall(INSTALL_PROBLEM);
+  await enterAddress(app, 'localhost');
+  await app.find(INSTALL_BUTTON);
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+  await app.send('How does the site build?');
+  await app.find('Install Claude Code on localhost');
+  events.happen('installed');
+
+  // When
+  await app.click(INSTALL_BUTTON);
+  await app.find(SIGN_IN_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-chat-installed': await app.screenshot() });
 });
 
 test('a session in a container forks into a new one there, right under it', { timeout: TIMEOUT }, async (t) => {

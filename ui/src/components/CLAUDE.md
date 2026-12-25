@@ -63,7 +63,8 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and of Add a host, in the card a chat shows when it finds Claude signed out there, and in a host's panel on the Hosts page. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
 
 - The page opens only when you press the button, or Sign in on the Hosts page, so no browser window comes up over what you're doing.
-- Wherever a host's sign-in shows, it's the same one, so signing in at one place goes on at the others.
+- As the user asked, it installs Claude Code first where there's none, with Anthropic's own installer, as a container comes without it (see "Installing Claude Code" in `host/CLAUDE.md`, at the repository's root). Add a container starts that by itself; anywhere else, it waits for you to press Install Claude Code, or Install on the Hosts page. When the install fails, it says why, and the same button tries again.
+- Wherever a host's sign-in shows, it's the same one, so signing in, or installing Claude Code, at one place goes on at the others.
 
 ## UpdateButton: the button that takes the app to another version
 

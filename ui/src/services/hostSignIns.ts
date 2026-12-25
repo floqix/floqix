@@ -1,9 +1,10 @@
 // Signing Claude in on each host the app has (see Host in bridge.ts), for what shows it:
 // Add a container and Add a host, once they've reached one, and a chat that finds Claude
-// signed out there. The main process runs the sign-in itself (see HostSignIns in
-// hostSignIns.main.ts), and says how each stands, then each time one moves on, which this
-// keeps for the page. So every part of the page that shows a host's sign-in shows the same
-// one, and you can start it in one and finish it in another.
+// signed out there. Installing Claude Code, which a new container comes without, comes
+// first. The main process does both itself (see HostSignIns in hostSignIns.main.ts), and
+// says how each stands, then each time one moves on, which this keeps for the page. So every
+// part of the page that shows a host's sign-in shows the same one, and you can start it in
+// one and finish it in another.
 //
 // One HostSignIns keeps it for the whole page, a service that components are handed rather
 // than import: renderer.tsx makes it as the page loads and provides it
@@ -74,15 +75,19 @@ export class HostSignIns {
     return this.states.get(id);
   }
 
-  // Asks claude on the host whose ID is id whether it's signed in, unless it's being signed
-  // in now. What it said last time counts no more until it has answered.
+  // Asks claude on the host whose ID is id whether it's signed in, unless it's being
+  // installed or signed in now. What it said last time counts no more until it has answered.
   check(id: number) {
-    const last = this.states.get(id)?.step;
-    if (last === 'signed-in' || last === 'signed-out') {
-      this.states.set(id, { step: 'checking' });
-      this.changed();
-    }
+    this.checkingAgain(id);
     void window.hosts.checkSignIn(id);
+  }
+
+  // Installs Claude Code on the host whose ID is id, unless it's there already, and then asks
+  // claude whether it's signed in, as check does.
+  install(id: number) {
+    // Where it's known to be missing, it's installed at once, with nothing to ask first.
+    if (this.states.get(id)?.step !== 'not-installed') this.checkingAgain(id);
+    void window.hosts.installClaude(id);
   }
 
   // Opens claude's page in your browser, to sign it in on the host whose ID is id: the one
@@ -97,12 +102,24 @@ export class HostSignIns {
     void window.hosts.giveSignInCode(id, code);
   }
 
+  // What claude on the host whose ID is id said last time of its sign-in counts no more, as
+  // it's about to be asked again.
+  private checkingAgain(id: number) {
+    const last = this.states.get(id)?.step;
+    if (last !== 'signed-in' && last !== 'signed-out' && last !== 'not-installed') return;
+    this.states.set(id, { step: 'checking' });
+    this.changed();
+  }
+
   // What the main process says of the sign-in on the host whose ID is id: where it is now.
+  // Claude has just been signed in once a sign-in has finished, and also once Claude Code has
+  // been installed where its sign-in was kept.
   private readonly take = (id: number, state: SignInState) => {
-    const wasFinishing = this.states.get(id)?.step === 'finishing';
+    const last = this.states.get(id)?.step;
     this.states.set(id, state);
     this.changed();
-    if (state.step === 'signed-in' && wasFinishing) for (const listener of this.signedInListeners) listener(id, state.account);
+    if (state.step !== 'signed-in' || (last !== 'finishing' && last !== 'installing')) return;
+    for (const listener of this.signedInListeners) listener(id, state.account);
   };
 
   private readonly subscribe = (listener: () => void) => {

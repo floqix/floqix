@@ -13,9 +13,10 @@ import { HostSignIns } from '@/services/hostSignIns';
 //
 // Once the app has connected to the container, reach says how it reaches it (see HostLine),
 // and the container, called name, is added at once (onAdd), so it stays added however the
-// dialog goes on, and claude there is asked whether it's signed in. When it is, all is
-// done: New project on the container is enabled and takes the focus, and goes on to the
-// project there (onContinue).
+// dialog goes on. Claude Code is installed there then, as the container comes without it,
+// unless it's there from before, and claude is asked whether it's signed in. When it is,
+// all is done: New project on the container is enabled and takes the focus, and goes on to
+// the project there (onContinue).
 //
 // Its look: the steps 20px in from the dialog's sides, scrolling with a thin scrollbar when
 // they're taller than the dialog has room for, and at the bottom right, New project on the
@@ -44,7 +45,7 @@ export function ContainerChecklist({ name, reach, startSteps, children, onBack, 
   useEffect(() => {
     if (reach === undefined) return;
     const { id } = onAdd({ name, address: name, reach });
-    signIns.check(id);
+    signIns.install(id);
     setHostId(id);
   }, [reach]);
 
