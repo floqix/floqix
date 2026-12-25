@@ -6,19 +6,19 @@
 //   one. It sends most thinking with no text at all, and those are left out.
 // - { id, type: 'tool', tool, kind, status, input, ... }: a tool call, by the tool's name
 //   (tool), with what came of it once it's done. kind says how the chat shows it:
-//   'write' for a tool that changes a file (WRITE_TOOLS), 'command' for one that runs a
-//   shell command (COMMAND_TOOLS), 'agent' for one that starts a subagent (AGENT_TOOLS),
+//   'write' for a tool that changes a file (see ToolKinds), 'command' for one that runs a
+//   shell command, 'agent' for one that starts a subagent,
 //   'question' for the one that asks you questions (see AskedQuestions), and 'tool' for
 //   the rest. status is 'running' until its result comes, then 'done', or 'failed' when
 //   claude says the call failed, or 'stopped' when you stopped Claude while it ran (see
-//   stop). input is what Claude called it with, truncated (see inputOf). Once it's done:
+//   stop). input is what Claude called it with, truncated (see StepPayloads.inputOf). Once it's done:
 //   - a command has output, what it printed, and exitCode when it exited non-zero
-//     (see commandResult);
+//     (see StepPayloads.commandResult);
 //   - a write has file: { path, added, additions, deletions, patch, patchCut }, the
-//     change it made (see writeResult), or error when it failed;
+//     change it made (see WriteDiff.of), or error when it failed;
 //   - a question has answers, yours to each question, or reply, what you wrote in place
 //     of answering them (see AskedQuestions.answered);
-//   - an agent, and any other tool, has result, its answer (see payload).
+//   - an agent, and any other tool, has result, its answer (see StepPayloads.of).
 // Their types are Step and the rest in src/lib/bridge.ts.
 //
 // A subagent's own steps come too, as the Claude Code extension for VS Code shows them,
@@ -27,13 +27,17 @@
 // background, and so does one that a subagent started: only the steps of a subagent the
 // conversation itself started come, while its call runs (see showsSteps). The prompt the
 // subagent was given is its call's input, and what it answered is its call's result.
-import type { AgentDetails, BackgroundCommand, CutPayload, FileChange, Step, ToolStep } from '../../lib/bridge.ts';
-import type { ContentBlock } from './ClaudeInput.main.ts';
+import type { BackgroundCommand, Step, ToolStep } from '../../lib/bridge.ts';
 import type { CallTimes } from './lib/interfaces/CallTimes.main.ts';
-import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
+import type { ContentBlock, StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { CommandOutput } from './lib/commandOutput.main.ts';
+import { StepPayloads } from './lib/stepPayloads.main.ts';
+import { SubagentDetails } from './lib/subagentDetails.main.ts';
+import { TaskStates } from './lib/taskStates.main.ts';
+import { ToolKinds } from './lib/toolKinds.main.ts';
+import { WriteDiff } from './lib/writeDiff.main.ts';
 import { ModelName } from './modelName.main.ts';
 
 // A tool's result, in a message claude sends back to Claude.
@@ -68,31 +72,12 @@ type ToolResultBlock = Extract<ContentBlock, { type: 'tool_result' }>;
 // and output(taskId, text) keeps the last line of what was read (see readOutputs in
 // lib/tab-claude/tabClaude.main.ts).
 export class ClaudeSteps {
-  // The tools that change a file. The chat shows each with its diff.
-  private static readonly WRITE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
-
-  // The tools that run a shell command. claude names its shell tool after the shell it
-  // runs, so either may come.
-  private static readonly COMMAND_TOOLS = new Set(['Bash', 'PowerShell']);
-
-  // The tool that starts a subagent: Agent, which Claude Code called Task before.
-  private static readonly AGENT_TOOLS = new Set(['Agent', 'Task']);
-
-  // How much of a step is kept, in characters: a tool's input or answer up to 8K, the
-  // last 64K of what a command printed, which is where a build or test run says how it
-  // went, and the first 16K of a file's diff. Past them a step would cost more to send and
-  // save than a reader gets from it. A permission request keeps as much (see
-  // claudePermissions.main.ts).
-  static readonly MAX_PAYLOAD = 8 * 1024;
-  private static readonly MAX_OUTPUT = 64 * 1024;
-  static readonly MAX_PATCH = 16 * 1024;
-
   private readonly onBackground: (call: ToolStep) => void;
   private steps: Step[] = [];
   private calls = new Map<string, ToolStep>();
   private stopping = false;
   // What each write was called with, by its ID, until its result comes, for a result
-  // that comes without the change (see writeResult).
+  // that comes without the change (see WriteDiff.of).
   private writes = new Map<string, Record<string, unknown>>();
   // The IDs of the agent calls whose subagent runs in the background: Claude asked for
   // it (run_in_background), or claude says so as the subagent starts (task_started).
@@ -106,32 +91,6 @@ export class ClaudeSteps {
 
   constructor(onBackground: (call: ToolStep) => void = () => {}) {
     this.onBackground = onBackground;
-  }
-
-  // How the chat shows a call to the tool named tool (see kind above). A permission
-  // request for one is shown the same way (see claudePermissions.main.ts).
-  static kindOf(tool: string): ToolStep['kind'] {
-    if (ClaudeSteps.WRITE_TOOLS.has(tool)) return 'write';
-    if (ClaudeSteps.COMMAND_TOOLS.has(tool)) return 'command';
-    if (tool === AskedQuestions.TOOL) return 'question';
-    return ClaudeSteps.AGENT_TOOLS.has(tool) ? 'agent' : 'tool';
-  }
-
-  // The change a write's input asks for (call: what Claude called it with), as a diff's
-  // lines: each edit's old text as removed lines and its new text as added ones, and a
-  // whole file's content, or a notebook cell's, as added lines. Unlike the result's
-  // hunks, these have no line numbers and no unchanged lines around them. A permission
-  // request for a write shows the change it asks for this way (see
-  // claudePermissions.main.ts).
-  static callPatchLines(call: Record<string, unknown> = {}) {
-    const edit = (each: unknown) => {
-      const fields = each && typeof each === 'object' ? (each as Record<string, unknown>) : {};
-      return [...ClaudeSteps.diffLines(fields.old_string, '-'), ...ClaudeSteps.diffLines(fields.new_string, '+')];
-    };
-    if (Array.isArray(call.edits)) return call.edits.flatMap(edit);
-    if (typeof call.content === 'string') return ClaudeSteps.diffLines(call.content, '+');
-    if (typeof call.new_source === 'string') return ClaudeSteps.diffLines(call.new_source, '+');
-    return edit(call);
   }
 
   read(message: StreamMessage): Step[] {
@@ -294,8 +253,8 @@ export class ClaudeSteps {
     const content = message.message?.content;
     for (const block of Array.isArray(content) ? content : []) {
       if (block.type !== 'tool_use') continue;
-      if (ClaudeSteps.WRITE_TOOLS.has(block.name)) this.writes.set(block.id, block.input ?? {});
-      if (ClaudeSteps.AGENT_TOOLS.has(block.name) && block.input?.run_in_background === true) this.background.add(block.id);
+      if (ToolKinds.of(block.name) === 'write') this.writes.set(block.id, block.input ?? {});
+      if (ToolKinds.of(block.name) === 'agent' && block.input?.run_in_background === true) this.background.add(block.id);
     }
   }
 
@@ -333,10 +292,10 @@ export class ClaudeSteps {
       this.writes.delete(step.id);
       return { ...step };
     }
-    const text = ClaudeSteps.resultText(block.content);
+    const text = StepPayloads.resultText(block.content);
     step.status = block.is_error === true ? 'failed' : 'done';
     if (step.kind === 'command') {
-      Object.assign(step, ClaudeSteps.commandResult(text));
+      Object.assign(step, StepPayloads.commandResult(text));
       // A command that went on in the background, from the start or as it moved there.
       const taskId = details?.backgroundTaskId;
       if (typeof taskId === 'string' && taskId) {
@@ -347,14 +306,14 @@ export class ClaudeSteps {
       Object.assign(
         step,
         step.status === 'failed'
-          ? { error: text.slice(0, ClaudeSteps.MAX_PAYLOAD) }
-          : ClaudeSteps.writeResult(details, step.input, this.writes.get(step.id)),
+          ? { error: text.slice(0, StepPayloads.MAX_PAYLOAD) }
+          : WriteDiff.of(details, step.input, this.writes.get(step.id)),
       );
       this.writes.delete(step.id);
     } else if (step.kind === 'question') {
       if (step.status === 'done') Object.assign(step, AskedQuestions.answered(details));
-    } else step.result = ClaudeSteps.payload(text);
-    if (step.agent) step.agent = ClaudeSteps.agentEnd(step, details, this.background.has(step.id));
+    } else step.result = StepPayloads.of(text);
+    if (step.agent) step.agent = SubagentDetails.atEnd(step, details, this.background.has(step.id));
     return { ...step };
   }
 
@@ -387,14 +346,14 @@ export class ClaudeSteps {
     } else if (message.subtype === 'task_progress') {
       if (message.description) agent.activity = message.description;
     } else if (message.subtype === 'task_updated') {
-      agent.state = ClaudeSteps.agentState(message.patch?.status) ?? agent.state;
+      agent.state = TaskStates.ofSubagent(message.patch?.status) ?? agent.state;
       if (typeof message.patch?.end_time === 'number') agent.endedAt = message.patch.end_time;
       if (message.patch?.is_backgrounded === true) {
         this.background.add(call.id);
         agent.background = true;
       }
     } else if (message.subtype === 'task_notification') {
-      agent.state = ClaudeSteps.agentState(message.status) ?? agent.state;
+      agent.state = TaskStates.ofSubagent(message.status) ?? agent.state;
       agent.endedAt ??= Date.now();
     } else return [];
     if (typeof usage?.total_tokens === 'number') agent.tokens = usage.total_tokens;
@@ -428,12 +387,12 @@ export class ClaudeSteps {
     const background: BackgroundCommand = { startedAt: Date.now(), state: 'running', ...call.background };
     if (message.task_id) background.taskId = message.task_id;
     if (message.subtype === 'task_updated') {
-      background.state = ClaudeSteps.commandState(message.patch?.status, background.exitCode) ?? background.state;
+      background.state = TaskStates.ofCommand(message.patch?.status, background.exitCode) ?? background.state;
       if (typeof message.patch?.end_time === 'number') background.endedAt = message.patch.end_time;
     } else if (message.subtype === 'task_notification') {
       const exit = /exit code (-?\d+)/.exec(message.summary ?? '');
       if (exit) background.exitCode = Number(exit[1]);
-      background.state = ClaudeSteps.commandState(message.status, background.exitCode) ?? background.state;
+      background.state = TaskStates.ofCommand(message.status, background.exitCode) ?? background.state;
       background.endedAt ??= Date.now();
     } else if (message.subtype !== 'task_started') return [];
     call.background = background;
@@ -446,154 +405,12 @@ export class ClaudeSteps {
     return [];
   }
 
-  // A command's state, from how claude says its task ended, or is (status: 'completed',
-  // 'failed', 'killed' or 'stopped', and 'running' while it runs), and its exit code,
-  // when claude has said it: one that completed with a code other than 0 failed.
-  private static commandState(status: string | undefined, exitCode: number | undefined): BackgroundCommand['state'] | undefined {
-    switch (status) {
-      case 'running':
-        return 'running';
-      case 'completed':
-        return exitCode ? 'failed' : 'finished';
-      case 'failed':
-        return 'failed';
-      case 'killed':
-      case 'stopped':
-        return 'stopped';
-      default:
-        return undefined;
-    }
-  }
-
   // A stopped agent call's subagent is stopped too, unless it works on in the
   // background, as only a stop of its own (see 'claude:stop-agent') ends that.
   private stopAgent(call: ToolStep) {
     if (!call.agent || this.background.has(call.id)) return;
     call.agent = { ...call.agent, state: 'stopped', endedAt: call.agent.endedAt ?? Date.now() };
     delete call.agent.activity;
-  }
-
-  // A subagent's state, from how claude says its task ended, or is: 'completed',
-  // 'failed', 'killed' or 'stopped', and 'running' while it works.
-  private static agentState(status: string | undefined): AgentDetails['state'] {
-    switch (status) {
-      case 'running':
-        return 'working';
-      case 'completed':
-        return 'finished';
-      case 'failed':
-        return 'failed';
-      case 'killed':
-      case 'stopped':
-        return 'stopped';
-      default:
-        return undefined;
-    }
-  }
-
-  // A tool's input or answer as it's kept: itself while it's small enough, or else a
-  // placeholder that says it wasn't kept and how big it was ({ cut: true, size }). An
-  // input's placeholder keeps its short text fields, such as a file's path or a search's
-  // pattern, so the chat can still name the step.
-  private static payload<T>(value: T): T | CutPayload {
-    const size = typeof value === 'string' ? value.length : (JSON.stringify(value) ?? '').length;
-    if (size <= ClaudeSteps.MAX_PAYLOAD) return value;
-    const kept: Record<string, string> = {};
-    if (value && typeof value === 'object') {
-      for (const [key, field] of Object.entries(value)) {
-        if (typeof field === 'string' && field.length <= 300) kept[key] = field;
-      }
-    }
-    return { ...kept, cut: true, size };
-  }
-
-  // A text field of what a tool was called with, when it is one.
-  private static textField(value: unknown) {
-    return typeof value === 'string' ? value : undefined;
-  }
-
-  // What a tool was called with, as the step keeps it: a command's command and the
-  // description Claude gave it, a write's file (its diff comes with the result), an
-  // agent's description and the first MAX_PAYLOAD characters of its prompt (promptCut
-  // when that's not all), a question call's questions without their previews (see
-  // AskedQuestions.stepInput), and any other tool's whole input (see payload).
-  private static inputOf(kind: ToolStep['kind'], input: Record<string, unknown> = {}): Record<string, unknown> {
-    if (kind === 'command') {
-      return { command: String(input.command ?? '').slice(0, ClaudeSteps.MAX_PAYLOAD), description: input.description };
-    }
-    if (kind === 'write') return { file_path: input.file_path ?? input.notebook_path };
-    if (kind === 'question') return AskedQuestions.stepInput(input);
-    if (kind === 'agent') {
-      const description = ClaudeSteps.textField(input.description);
-      const prompt = ClaudeSteps.textField(input.prompt) ?? '';
-      return {
-        ...(description !== undefined && { description }),
-        prompt: prompt.slice(0, ClaudeSteps.MAX_PAYLOAD),
-        ...(prompt.length > ClaudeSteps.MAX_PAYLOAD && { promptCut: true }),
-      };
-    }
-    return ClaudeSteps.payload(input);
-  }
-
-  // The text of a tool's result, which claude gives as a string or as blocks of text and
-  // images.
-  private static resultText(content: string | ContentBlock[] | undefined) {
-    if (typeof content === 'string') return content;
-    if (!Array.isArray(content)) return '';
-    return content.map((block) => (block.type === 'text' ? block.text : block.type === 'image' ? '[image]' : '')).join('\n');
-  }
-
-  // What a command printed, its last MAX_OUTPUT characters (outputCut when that's not all),
-  // and its exit code when it exited non-zero, which claude puts on a line of its own
-  // before the output.
-  private static commandResult(text: string) {
-    const exit = /^Exit code (\d+)\r?\n?/.exec(text);
-    const output = exit ? text.slice(exit[0].length) : text;
-    const cut = output.length > ClaudeSteps.MAX_OUTPUT;
-    return {
-      output: cut ? output.slice(-ClaudeSteps.MAX_OUTPUT) : output,
-      outputCut: cut,
-      exitCode: exit ? Number(exit[1]) : undefined,
-    };
-  }
-
-  // text's lines, each after indicator ('+' or '-'), as a diff has them. None for no
-  // text.
-  private static diffLines(text: unknown, indicator: string) {
-    if (typeof text !== 'string' || text === '') return [];
-    return text.replace(/\r?\n$/, '').split(/\r?\n/).map((line) => `${indicator}${line}`);
-  }
-
-  // The diff a write made, as unified-diff hunks (@@ -1,3 +1,3 @@ and their lines), from
-  // what claude reports with its result (result: its tool_use_result): the hunks of the
-  // change, or for a file it created, every line as added. A result that comes without
-  // them, as a subagent's does, has the change its call asked for (call, see
-  // callPatchLines).
-  private static writeResult(result: ToolUseResult | undefined, input: Record<string, unknown>, call?: Record<string, unknown>): { file: FileChange } {
-    const hunks = Array.isArray(result?.structuredPatch) ? result.structuredPatch : [];
-    let lines: string[];
-    if (hunks.length > 0) {
-      lines = hunks.flatMap((hunk) => [
-        `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`,
-        ...(hunk.lines ?? []),
-      ]);
-    } else if (typeof result?.content === 'string') {
-      lines = ClaudeSteps.diffLines(result.content, '+');
-    } else {
-      lines = ClaudeSteps.callPatchLines(call);
-    }
-    const changes = lines.filter((line) => !line.startsWith('@@'));
-    const patch = lines.join('\n');
-    return {
-      file: {
-        path: result?.filePath ?? ClaudeSteps.textField(input.file_path),
-        added: result?.type === 'create',
-        additions: changes.filter((line) => line.startsWith('+')).length,
-        deletions: changes.filter((line) => line.startsWith('-')).length,
-        patch: patch.slice(0, ClaudeSteps.MAX_PATCH),
-        patchCut: patch.length > ClaudeSteps.MAX_PATCH,
-      },
-    };
   }
 
   // The steps one of Claude's messages adds: its text, a thinking summary, and the tool
@@ -609,41 +426,10 @@ export class ClaudeSteps {
       if (block.type === 'text' && block.text?.trim()) return [{ id, type: 'text', text: block.text, ...from }];
       if (block.type === 'thinking' && block.thinking?.trim()) return [{ id, type: 'thinking', text: block.thinking, ...from }];
       if (block.type !== 'tool_use') return [];
-      const kind = ClaudeSteps.kindOf(block.name);
-      const step: ToolStep = { id: block.id, type: 'tool', tool: block.name, kind, status: 'running', input: ClaudeSteps.inputOf(kind, block.input), ...from };
-      if (kind === 'agent') step.agent = ClaudeSteps.agentDetails(block.input);
+      const kind = ToolKinds.of(block.name);
+      const step: ToolStep = { id: block.id, type: 'tool', tool: block.name, kind, status: 'running', input: StepPayloads.inputOf(kind, block.input), ...from };
+      if (kind === 'agent') step.agent = SubagentDetails.atStart(block.input);
       return [step];
     });
-  }
-
-  // The details of an agent call's subagent (call.agent) once the call's result comes,
-  // with what claude reports beside it (details): its tokens and tool calls in all, and,
-  // for a subagent that worked in the foreground, its end, as the call's. A subagent in
-  // the background works on after its call, which only started it.
-  private static agentEnd(call: ToolStep, details: ToolUseResult | undefined, background: boolean): AgentDetails | undefined {
-    if (!call.agent) return undefined;
-    const agent = { ...call.agent };
-    if (typeof details?.totalTokens === 'number') agent.tokens = details.totalTokens;
-    if (typeof details?.totalToolUseCount === 'number') agent.toolUses = details.totalToolUseCount;
-    if (!background && agent.state !== 'stopped') {
-      agent.endedAt ??= Date.now();
-      agent.state = call.status === 'done' ? 'finished' : 'failed';
-      delete agent.activity;
-    }
-    return agent;
-  }
-
-  // What an agent call says of its subagent as it starts (input: what Claude called it
-  // with): its type and model, when Claude names them, and whether it runs in the
-  // background. claude says the rest as the subagent works (see readTask).
-  private static agentDetails(input: Record<string, unknown> = {}): AgentDetails {
-    const type = ClaudeSteps.textField(input.subagent_type);
-    const model = ClaudeSteps.textField(input.model);
-    return {
-      startedAt: Date.now(),
-      ...(type && { type }),
-      ...(model && { model: ModelName.of(model) }),
-      background: input.run_in_background === true,
-    };
   }
 }

@@ -81,7 +81,7 @@ export function SetupSection({ latest }: SetupSectionProps) {
       <MonitorRow label="Versions">
         Electron {setup.versions.electron} · Chromium {setup.versions.chrome.split('.')[0]} · Node {setup.versions.node}
       </MonitorRow>
-      <MonitorRow label="Uptime">{PerformanceStats.formatSeconds(setup.uptime)}</MonitorRow>
+      <MonitorRow label="Uptime">{FigureFormat.seconds(setup.uptime)}</MonitorRow>
     </MonitorSection>
   );
 }

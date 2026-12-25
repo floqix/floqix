@@ -8,20 +8,20 @@
 // ATTENTION_INSTRUCTIONS), in a session on a host, that you may have no terminal there
 // (see HOST_INSTRUCTIONS), and what the tools for a task are for (see TASK_INSTRUCTIONS).
 //
-// The server runs in the app rather than as a program of its own, as the Claude Agent
-// SDK runs the tools an app gives Claude (its createSdkMcpServer): claude is started with
-// the server declared as an "sdk" one (see args), and then hands the app each MCP message
-// for it on its stdout, as a control_request of subtype mcp_message, and waits for the
-// app's answer on its stdin, as it does for a permission request (see
-// claudePermissions.main.ts in src/components/claude-input/). So it needs no port, socket
-// or program, and works the same for a session whose claude runs on a host, as the host
-// server passes claude's input and output on as they are. As it starts, claude asks the
-// server what it is (initialize) and which tools it has (tools/list); it calls one
+// The server runs in the app rather than as a program of its own, as the Claude Agent SDK
+// runs the tools an app gives Claude (its createSdkMcpServer): claude is started with the
+// server declared as an "sdk" one (see args), and then hands the app each MCP message for
+// it on its stdout, as a control_request of subtype mcp_message, and waits for the app's
+// answer on its stdin, as it does for a permission request (see
+// permissionRequests.main.ts in src/components/claude-input/lib/). So it needs no port,
+// socket or program, and works the same for a session whose claude runs on a host, as the
+// host server passes claude's input and output on as they are. As it starts, claude asks
+// the server what it is (initialize) and which tools it has (tools/list); it calls one
 // (tools/call) when Claude does, by the server's name and its own, such as
 // mcp__floqix__report_artifact.
 //
-// Every session's claude starts with one (see args, among TabClaude's in
-// src/components/claude-input/lib/tab-claude/tabClaude.main.ts), and TabClaude hands it
+// Every session's claude starts with one (see args, among ClaudeStart's in
+// src/components/claude-input/lib/tab-claude/claudeStart.main.ts), and TabClaude hands it
 // each of its messages (see handles and answer). The Skills page lists the server as one
 // that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
 // rather than with TabClaude.
@@ -109,7 +109,7 @@ export class AppMcpServer {
   // answer), and with its tools allowed, so Claude calls them without asking you, as they
   // change nothing that Claude works on. claude adds the tools a later --allowedTools
   // names to these, as for the rules you've allowed for a session (see
-  // ClaudePermissions.grantArgs).
+  // SessionGrants.grantArgs).
   args() {
     return [
       '--mcp-config',
