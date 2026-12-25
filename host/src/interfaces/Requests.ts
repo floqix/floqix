@@ -18,6 +18,12 @@ export interface Requests {
   // opens in a browser comes as an event, for the app to open on the local machine, where
   // you are.
   start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
+  // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own
+  // installer (see RealClaudeInstaller), as a new process with the given name. The connection
+  // gets its events as it does claude's: what the installer prints, and its end, with code 0
+  // once claude can start. A server from before this has no such method, which its answer
+  // says.
+  install: { params: { process: string }; result: ProcessState };
   // Sends the connection the process's events after the one whose sequence number is
   // after: those it has had at once, just after the answer, and then each as it comes.
   attach: { params: { process: string; after: number }; result: ProcessState };

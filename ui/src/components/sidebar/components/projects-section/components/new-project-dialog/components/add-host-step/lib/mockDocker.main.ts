@@ -17,8 +17,8 @@ export class MockDocker {
   // bytes, as GitHub publishes it for linux/amd64.
   private static readonly LAYERS = [
     { id: 'system', size: 29_900_000 },
-    { id: 'tools', size: 213_200_000 },
-    { id: 'claude', size: 52_900_000 },
+    { id: 'tools', size: 48_800_000 },
+    { id: 'node', size: 52_300_000 },
   ];
 
   // How long each thing takes, in ms.
@@ -51,7 +51,7 @@ export class MockDocker {
 
   async create(signal: AbortSignal) {
     await sleep(MockDocker.START_MS, undefined, { signal });
-    MockHosts.reached(HostLine.LOCAL_MACHINE);
+    MockHosts.reachedContainer(HostLine.LOCAL_MACHINE);
   }
 
   // It's never asked for, as the mock's container is never stopped.

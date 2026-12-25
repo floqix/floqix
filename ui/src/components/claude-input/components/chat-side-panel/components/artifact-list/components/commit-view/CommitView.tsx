@@ -123,10 +123,12 @@ export function CommitView({ commit, folders, host, finder, backArrow, onNewer, 
 
   return (
     <div
+      // Focusable from a click, so Escape goes back from wherever you clicked in it.
+      tabIndex={-1}
       onKeyDown={handleKeyDown}
       onPointerOver={handlePointerOver}
       onFocus={handleFocus}
-      className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none"
+      className="flex h-full animate-in flex-col outline-none fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none"
     >
       <header className={`flex shrink-0 items-center gap-1 pt-2.5 pb-1 pl-2 ${SidePanelCorner.CLEAR}`}>
         <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
