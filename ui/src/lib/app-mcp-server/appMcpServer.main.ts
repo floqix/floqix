@@ -1,12 +1,13 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's own MCP server, one for each session's claude, which gives Claude a
 // tool to report what it has made in the session, for the side panel to show (see
-// ReportArtifactTool in reportArtifactTool.main.ts); and in a session that works on a
-// task, tools to read the task and to set its status, for the Tasks page to show (see
-// GetTaskTool and SetTaskStatusTool, beside it). Its instructions, which claude tells
-// Claude from the start, say how to reach you while something runs in the background (see
-// ATTENTION_INSTRUCTIONS), in a session on a host, that you may have no terminal there
-// (see HOST_INSTRUCTIONS), and what the tools for a task are for (see TASK_INSTRUCTIONS).
+// ReportArtifactTool in reportArtifactTool.main.ts), and once you've written down a task,
+// tools to list the tasks on the Tasks page, to read one, and to set its status, for that
+// page to show (see ListTasksTool, GetTaskTool and SetTaskStatusTool, beside it). Its
+// instructions, which claude tells Claude from the start, say how to reach you while
+// something runs in the background (see ATTENTION_INSTRUCTIONS), in a session on a host,
+// that you may have no terminal there (see HOST_INSTRUCTIONS), and in one on a task, to
+// keep its status true (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent SDK
 // runs the tools an app gives Claude (its createSdkMcpServer): claude is started with the
@@ -27,9 +28,11 @@
 // rather than with TabClaude.
 import type { Artifact, McpTool } from '../bridge.ts';
 import type { McpMessageRequest } from '../interfaces/McpMessageRequest.main.ts';
+import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import type { AppMcpTool } from './AppMcpTool.main.ts';
 import { GetTaskTool } from './getTaskTool.main.ts';
+import { ListTasksTool } from './listTasksTool.main.ts';
 import { McpErrorOutput } from './mcp-message-handlers/mcpErrorOutput.main.ts';
 import { McpMessageHandlers } from './mcp-message-handlers/mcpMessageHandlers.main.ts';
 import { McpMessageInput } from './mcp-message-handlers/mcpMessageInput.main.ts';
@@ -44,13 +47,14 @@ export class AppMcpServer {
   // What the server is for, as the Skills page says it under its name, where it lists the
   // app's own MCP servers (see SystemMcpServers in skills-page's
   // lib/systemMcpServers.main.ts), with the tools it gives Claude: the one in every
-  // session, then those only in a session that works on a task.
+  // session, then those for the tasks, once you've written one down.
   static readonly DESCRIPTION =
-    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. In a session that works on a task, it also lets Claude read the task and set its status.";
+    "Lets Claude show you what it made in a session, in the side panel beside the chat: each commit it makes, each pull request it opens, and each page it makes for you to look at, such as a mockup. Once you've written down a task, it also lets Claude list your tasks, read each one and set its status.";
   static readonly TOOLS: McpTool[] = [
     { name: ReportArtifactTool.NAME, description: ReportArtifactTool.DESCRIPTION },
+    { name: ListTasksTool.NAME, description: ListTasksTool.DESCRIPTION },
     { name: GetTaskTool.NAME, description: GetTaskTool.DESCRIPTION },
-    { name: SetTaskStatusTool.NAME, description: SetTaskStatusTool.DESCRIPTION },
+    { name: SetTaskStatusTool.NAME, description: SetTaskStatusTool.DESCRIPTION_ON_NO_TASK },
   ];
 
   // What the server tells every session's Claude, as claude starts: that the app doesn't
@@ -83,11 +87,18 @@ export class AppMcpServer {
   private readonly messages: McpMessageHandlers;
 
   // The server for a session, which hands report each artifact Claude reports in it, and
-  // gives Claude the tools and the instructions for the task the session works on (task),
-  // when it works on one, and the instructions for a session on a host, when it's on one
-  // (onHost).
-  constructor(report: (artifact: Artifact) => void, { task, onHost = false }: { task?: SessionTask; onHost?: boolean } = {}) {
-    this.tools = [new ReportArtifactTool(report), ...(task ? [new GetTaskTool(task), new SetTaskStatusTool(task)] : [])];
+  // gives Claude the tools for the tasks on the Tasks page (tasks), when there are any,
+  // which are for the one the session works on (task) unless Claude names another, and the
+  // instructions for that one, when it works on one, and for a session on a host, when it's
+  // on one (onHost).
+  constructor(
+    report: (artifact: Artifact) => void,
+    { tasks, task, onHost = false }: { tasks?: SavedTasks; task?: SessionTask; onHost?: boolean } = {},
+  ) {
+    this.tools = [
+      new ReportArtifactTool(report),
+      ...(tasks ? [new ListTasksTool(tasks), new GetTaskTool(tasks, task), new SetTaskStatusTool(tasks, task)] : []),
+    ];
     const instructions = [
       AppMcpServer.ATTENTION_INSTRUCTIONS,
       ...(onHost ? [AppMcpServer.HOST_INSTRUCTIONS] : []),

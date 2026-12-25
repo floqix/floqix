@@ -77,9 +77,9 @@ export class SessionStore {
     window.sessions.saveTabs({ tabs: kept, ...rest }).catch(SessionStore.reportFailure);
   }
 
-  // Calls listener each time Claude sets the status of the task its session works on, with
-  // the task's ID (taskId) and the status, which the main process has saved. It returns a
-  // function that stops the calls.
+  // Calls listener each time Claude sets a task's status, with the task's ID (taskId) and
+  // the status, which the main process has saved. It returns a function that stops the
+  // calls.
   onTaskStatus(listener: (taskId: number, status: Task['status']) => void) {
     return window.sessions.onTaskStatus(listener);
   }
