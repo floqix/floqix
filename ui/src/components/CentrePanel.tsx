@@ -24,8 +24,9 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 };
 
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
-// place, the page the sidebar opened (page), the Skills page (SkillsPage), the Hosts page
-// (HostsPage), which lists the hosts (hosts) and removes one through onRemoveHost, the
+// place, the page the sidebar opened (page), the Skills page (SkillsPage), which syncs
+// skills to the projects on the hosts there are (hosts), the Hosts page (HostsPage), which
+// lists those hosts and removes one through onRemoveHost, the
 // Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
 // (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
 // (TasksPage), which lists the tasks (tasks) and opens two more in its place: a task's page
@@ -209,7 +210,7 @@ export function CentrePanel({
         {page === 'skills' && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="skills" onRender={recordRender}>
-              <SkillsPage />
+              <SkillsPage hosts={hosts} projects={projects} />
             </Profiler>
           </ErrorBoundary>
         )}

@@ -79,9 +79,10 @@
 // Create task makes it one and goes back to the Tasks page (createTask), as does Create and
 // start, which also has Claude pick it up (createAndStartTask). Leave the page any other
 // way, and the draft is there when New task opens it again, even once the app has
-// restarted; only the page's Cancel discards it (discardTaskDraft). A name typed into the
-// Tasks page's last row creates a task there at once (createTaskNamed), and leaves the draft
-// alone.
+// restarted; only the page's Cancel discards it (discardTaskDraft). After any of the three,
+// the next draft starts with the project you last picked there, as the user asked. A name
+// typed into the Tasks page's last row creates a task there at once (createTaskNamed), in no
+// project, and leaves the draft alone.
 //
 // The Hosts row, under Tasks, opens the Hosts page in the chat's place too (page 'hosts').
 //
@@ -364,22 +365,23 @@ export class Sessions {
   };
 
   // Creates the task you wrote on the page New task opens, which is then empty for the next
-  // one, and goes back to the Tasks page.
+  // one but for its project, and goes back to the Tasks page.
   readonly createTask = () => {
     const task = this.newTask(this.now.taskDraft);
-    this.change({ tasks: [...this.now.tasks, task], taskDraft: OpeningSessions.EMPTY_DRAFT, page: 'tasks' });
+    this.change({ tasks: [...this.now.tasks, task], taskDraft: this.nextTaskDraft(), page: 'tasks' });
   };
 
   // Creates the task you wrote on the page New task opens, at To do, for Claude to start on
   // it at once, and goes back to the Tasks page.
   readonly createAndStartTask = () => {
     const task: Task = { ...this.newTask(this.now.taskDraft), status: 'todo' };
-    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: OpeningSessions.EMPTY_DRAFT, page: 'tasks' });
+    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: this.nextTaskDraft(), page: 'tasks' });
   };
 
-  // Discards what you wrote on the page New task opens, and goes back to the Tasks page.
+  // Discards what you wrote on the page New task opens, but for the project you picked, and
+  // goes back to the Tasks page.
   readonly discardTaskDraft = () => {
-    this.change({ taskDraft: OpeningSessions.EMPTY_DRAFT, page: 'tasks' });
+    this.change({ taskDraft: this.nextTaskDraft(), page: 'tasks' });
   };
 
   // Creates a task named name, typed into the Tasks page, which stays open.
@@ -708,6 +710,12 @@ export class Sessions {
   private newTab(projectId: number | null): Tab {
     const id = this.tabIdSource.newId();
     return { id, title: `Session ${id}`, projectId };
+  }
+
+  // The draft that follows the one you've created or discarded: empty, but for the project
+  // you last picked, which it keeps.
+  private nextTaskDraft(): TaskDraft {
+    return { ...OpeningSessions.EMPTY_DRAFT, projectId: this.now.taskDraft.projectId };
   }
 
   // A new task as you've written it (draft), without the spaces around its name, with the
