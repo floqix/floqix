@@ -28,19 +28,21 @@ The host server runs claude for the app, each claude a process the app names, an
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
-- `main.ts`: the `host-server` command, which picks what to run, each in a file of its own:
-  - `serveCommand.ts`: `host-server`, which serves.
-  - `connectCommand.ts`: `host-server connect`, which joins its input and output to the server.
-  - `setup/`: `host-server setup`, which sets a host up (see below).
-  - `authorizeCommand.ts`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
-  - `openedLink.ts`: `host-server open-link`, which hands the server a page that claude opens in a browser.
-  - `runCommand.ts`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `main.ts`: the `host-server` command, which runs the command it's given.
+- `command-handlers/`: those commands (`commandHandlers.ts`), each with a handler in a folder of its own, with its input and output (see "Handlers" in the `coding-style` skill):
+  - `serve/`: `host-server`, which serves.
+  - `connect/`: `host-server connect`, which joins its input and output to the server.
+  - `setup/`: `host-server setup`, which sets a host up, through `src/setup/` (see below).
+  - `authorize/`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
+  - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser, through `openedLink.ts`.
+  - `run/`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `openedLink.ts`: a page that claude opens in a browser, handed to the server.
 - `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
 - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
 - `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
   - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
     - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
-    - `request-handler/`: carrying out each request (`requestHandler.ts`), with the hello that has to come first (`handshake.ts`), a request's params, checked as they're read (`requestParams.ts`), and the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
+    - `request-handlers/`: carrying out each request (`requestHandlers.ts`), each with a handler in a folder of its own, with its input and output, such as `start/`, with the hello that has to come first (`handshake.ts`), and a request's params, checked as they're read (`requestParams.ts`). `preview-page/` has the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
@@ -50,7 +52,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
-- `refusal.ts`: the error a request is rejected with, saying why, which the request handler and `processes.ts`, among others, throw.
+- `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
@@ -69,7 +71,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
     - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
     - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
   - `Container.ts`: the parts of what Docker says of a container that setup reads.
-- `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code, which `main.ts` reads for it.
+- `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code, which its handler reads for it.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
 
