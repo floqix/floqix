@@ -1,5 +1,5 @@
 // A line of JSON that claude prints in stream-json, with only what the check reads of it
-// (see messages in check.ts).
+// (see ProcessOutput.messages).
 export interface ClaudeMessage {
   type?: string;
   subtype?: string;

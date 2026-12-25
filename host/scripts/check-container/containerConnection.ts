@@ -1,15 +1,15 @@
-// For the image's check (check.ts, beside this file): a connection to the host server in a
+// For the image's check (see CheckContainer, beside this file): a connection to the host server in a
 // container, as the app makes one through ssh, made with docker exec's `host-server
 // connect`. It sends requests and resolves with their results (request), and keeps the
 // events that come, as an EventRecorder does (events, until). close ends it as the app
 // does, and drop as a network that goes does, without a word.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
-import { EventRecorder } from '../src/eventRecorder.ts';
-import { IdSource } from '../src/idSource.ts';
-import type { EventMessage } from '../src/interfaces/EventMessage.ts';
-import type { Requests } from '../src/interfaces/Requests.ts';
-import type { Method, Response } from '../src/protocol.ts';
+import { EventRecorder } from '../../src/eventRecorder.ts';
+import { IdSource } from '../../src/idSource.ts';
+import type { EventMessage } from '../../src/interfaces/EventMessage.ts';
+import type { Requests } from '../../src/interfaces/Requests.ts';
+import type { Method, Response } from '../../src/protocol.ts';
 
 export class ContainerConnection extends EventRecorder {
   // How long a request waits for its answer, in ms.
