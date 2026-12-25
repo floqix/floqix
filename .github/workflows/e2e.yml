@@ -219,7 +219,8 @@ jobs:
             fi
 
             # Node lists the tests that failed at the end of its output, each after a ✖.
-            failed=$(gh api "repos/$GH_REPO/actions/jobs/$job/logs" \
+            # Windows ends each line with a carriage return too.
+            failed=$(gh api "repos/$GH_REPO/actions/jobs/$job/logs" | tr -d '\r' \
               | sed -n '/✖ failing tests:/,$p' | sed -n 's/^[^ ]* *✖ \(.*\) ([0-9.]*ms)$/- `\1`/p')
             {
               echo "$name:"
