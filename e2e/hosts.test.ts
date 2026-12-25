@@ -142,11 +142,13 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
 }
 
 // Gives New project's Add a host, in app, with Containers and hosts turned on, the
-// address of a mock Linux host.
+// address of a mock Linux host, once the command shows, which waits for the app to have
+// generated its key: until then, Copy is disabled.
 async function enterLinuxHost(app: App, address: string) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
+  await app.find({ ...COMMAND, name: /sudo sh/ });
   await enterAddress(app, address);
 }
 
