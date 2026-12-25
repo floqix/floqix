@@ -7,6 +7,7 @@ import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Host, Project, Tab } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
+import { NewProjectOpener, type NewProjectStart } from '@/services/newProjectOpener';
 import { HostRow } from './components/host-row/HostRow';
 import { NewProjectDialog } from './components/new-project-dialog/NewProjectDialog';
 import { ProjectItem } from './components/project-item/ProjectItem';
@@ -43,7 +44,8 @@ import { ProjectItem } from './components/project-item/ProjectItem';
 // dialog on it. A host the New project dialog adds, once Add a container has reached it,
 // is marked reached, the section opening to show it, and the dialog goes on to the
 // project in it. Should the dialog close without a project, the host's row lights up,
-// with focus on it, as the user asked.
+// with focus on it, as the user asked. The Hosts page opens the same dialog, to add a
+// host or for a project on one (see NewProjectOpener).
 interface ProjectsSectionProps extends Omit<ComponentProps<typeof SessionList>, 'tabs' | 'selectedId'> {
   projects: Project[];
   hosts: Host[];
@@ -77,8 +79,8 @@ export function ProjectsSection({
   const fold = SectionFold.useSectionFold('projects', tabs, selectedId);
   const open = fold.isOpen();
   const [creating, setCreating] = useState(false);
-  // The host the New project dialog opens on, when it opens from a host's row.
-  const [newProjectHostId, setNewProjectHostId] = useState<number | undefined>(undefined);
+  // Where the New project dialog starts, when it opens from a host's row or the Hosts page.
+  const [newProjectStart, setNewProjectStart] = useState<NewProjectStart>({});
   // The host the New project dialog added while it was open, if any.
   const [addedInDialogId, setAddedInDialogId] = useState<number | null>(null);
   // The host just added, whose row lights up, and that row's button, which the dialog
@@ -86,21 +88,24 @@ export function ProjectsSection({
   const [justAddedId, setJustAddedId] = useState<number | null>(null);
   const justAddedRow = useRef<HTMLButtonElement>(null);
   const hostStatuses = HostStatuses.useHostStatuses();
+  NewProjectOpener.useOnOpen(openNewProject);
 
   function handleToggle() {
     fold.toggle();
   }
 
-  function handleNewProject() {
-    setNewProjectHostId(undefined);
+  function openNewProject(start: NewProjectStart) {
+    setNewProjectStart(start);
     setAddedInDialogId(null);
     setCreating(true);
   }
 
+  function handleNewProject() {
+    openNewProject({});
+  }
+
   function handleNewProjectOn(hostId: number) {
-    setNewProjectHostId(hostId);
-    setAddedInDialogId(null);
-    setCreating(true);
+    openNewProject({ hostId });
   }
 
   // The dialog closing without a project shows where a host it added went.
@@ -194,7 +199,8 @@ export function ProjectsSection({
       <NewProjectDialog
         open={creating}
         hosts={hosts}
-        initialHostId={newProjectHostId}
+        initialHostId={newProjectStart.hostId}
+        initialStep={newProjectStart.step}
         focusOnHostAdded={justAddedRow}
         onOpenChange={handleCreatingChange}
         onCreate={handleCreate}

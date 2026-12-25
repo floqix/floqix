@@ -1,10 +1,10 @@
-import type { Tab } from '../../../../../../../lib/bridge.ts';
-import { SessionStates, type SessionState } from '../../../../../../../lib/sessionStates.ts';
-import { TimeAgo } from '../../../../../../../lib/timeAgo.ts';
+import type { Tab } from './bridge.ts';
+import { SessionStates, type SessionState } from './sessionStates.ts';
+import { TimeAgo } from './timeAgo.ts';
 
-// How the button that opens a task's session says what Claude is doing in it (see
-// OpenSessionButton), for its tooltip and for screen readers, as its indicator shows it
-// (see SessionStates). A session that waits its turn says where it is in line instead (see
+// What Claude is doing in a session, in words, as its indicator shows it (see
+// SessionStates): for the button that opens a task's session (OpenSessionButton), in its
+// tooltip and for screen readers, and for a host's sessions on the Hosts page (HostPanel). A session that waits its turn says where it is in line instead (see
 // ConcurrencyLimitWords). Its tests run it in Node, which finds our files by their paths,
 // with .ts.
 export class SessionWords {

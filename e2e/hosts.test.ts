@@ -11,6 +11,9 @@
 // sets a Linux host up, signs Claude in there and goes on to a project there; and what
 // each says when that fails (see
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
+// The sidebar's Hosts row opens the Hosts page, which lists the local machine and every
+// host, with the sessions on each, and puts right what keeps Claude from working there (see
+// ui/src/components/hosts-page/).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and
 // a test can hold back what happens in them, to check what the app shows until it does
 // (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a
@@ -21,7 +24,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app/app.ts';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents, type OutsideEvent } from './lib/heldEvents.ts';
 import type { AppOptions } from './lib/interfaces/AppOptions.ts';
@@ -46,9 +49,11 @@ const COMMAND = { selector: 'code' };
 const SIGN_IN_BUTTON = { selector: 'button:enabled', name: 'Sign in with your browser' };
 const USE_CODE_BUTTON = { selector: 'button:enabled', name: 'Use a code instead' };
 
-// The button that installs Claude Code, where it isn't, and why it couldn't be installed the
-// last time, in a test that has it fail.
+// The button that installs Claude Code, where it isn't, and the Hosts page's for a container
+// on the local machine; and why it couldn't be installed the last time, in a test that has it
+// fail.
 const INSTALL_BUTTON = { selector: 'button:enabled', name: 'Install Claude Code' };
+const INSTALL_ON_LOCALHOST = { selector: 'button', name: 'Install Claude Code on localhost' };
 const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
 
 // The address of a mock host that can't be set up (see MockHosts.fails in
@@ -258,6 +263,45 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
+// Opens the Hosts page from app's sidebar.
+async function openHosts(app: App) {
+  await app.click({ selector: 'nav button', name: 'Hosts' });
+  await app.find({ selector: 'h1', name: 'Hosts' });
+}
+
+// An app on the Hosts page, with a container on the local machine where Claude is signed out,
+// and a project, Site, in it, and what happens outside it, with you signing in held back.
+async function signedOutContainer(t: TestContext) {
+  const { app, events } = await localContainer(t, { claude: [TURN], held: ['signed-in'] });
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+  await openHosts(app);
+  return { app, events };
+}
+
+// An app with a container on the local machine where Claude Code couldn't be installed, and a
+// project, Site, in it; and what happens outside it, with the install held back.
+async function containerWithoutClaude(t: TestContext) {
+  const { app, events } = await addingContainer(t, { held: ['installed'] });
+  events.failInstall(INSTALL_PROBLEM);
+  await enterAddress(app, 'localhost');
+  await app.find(INSTALL_BUTTON);
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+  return { app, events };
+}
+
+// The same as signedOutContainer, with Claude signed in there.
+async function signedInContainer(t: TestContext) {
+  const { app } = await localContainer(t, { claude: [TURN] });
+  await app.click(SIGN_IN_BUTTON);
+  await app.find('Claude is signed in as you@example.com.');
+  await app.click({ selector: '[role="dialog"] button', name: /^New project/ });
+  await createSite(app);
+  await openHosts(app);
+  return app;
+}
+
 test("New project's Add a container or host is disabled, as Containers and hosts is in development, until it's turned on", { timeout: TIMEOUT }, async (t) => {
   // Given
   // New project asks where a project runs while there's a container to pick.
@@ -269,6 +313,154 @@ test("New project's Add a container or host is disabled, as Containers and hosts
 
   // Then
   Screenshots.check({ 'hosts-add-in-development': await app.screenshot() });
+});
+
+test('Hosts, in the sidebar once Containers and hosts is turned on, opens the Hosts page, with the local machine alone', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+
+  // When
+  await openHosts(app);
+
+  // Then
+  Screenshots.check({ 'hosts-page': await app.screenshot() });
+});
+
+test('Add, on the Hosts page, asks which kind of host to add', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t);
+  await openHosts(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Add a container or host' });
+  await app.find(CONTAINER_TILE);
+
+  // Then
+  Screenshots.check({ 'hosts-page-add': await app.screenshot() });
+});
+
+test("a click on a container's name, on the Hosts page, opens a panel with its sessions and projects", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInContainer(t);
+  // Wide enough for the table beside the panel, as the row there shows that it's open.
+  await app.resize(1100, 600);
+
+  // When
+  await app.click({ selector: 'td button', name: 'localhost' });
+  await app.find({ selector: 'aside h2', name: 'localhost' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-panel': await app.screenshot() });
+});
+
+test("a click on a session in a container's panel, on the Hosts page, opens its chat", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await signedInContainer(t);
+  await app.click({ selector: 'td button', name: 'localhost' });
+
+  // When
+  await app.click({ selector: 'aside li button', name: /^Session/ });
+  await app.waitUntilGone({ selector: 'h1', name: 'Hosts' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-session-opened': await app.screenshot() });
+});
+
+test('Sign in, on the Hosts page, opens the panel, which signs Claude in there', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await signedOutContainer(t);
+
+  // When
+  await app.click({ selector: 'button', name: 'Sign in on localhost' });
+  await app.find('Waiting for your browser. This goes on by itself once you\'ve signed in there.');
+
+  // Then
+  Screenshots.check({ 'hosts-page-signing-in': await app.screenshot() });
+});
+
+test("a container that Claude has just been signed in to from the Hosts page is connected", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await signedOutContainer(t);
+  await app.click({ selector: 'button', name: 'Sign in on localhost' });
+  await app.find('Waiting for your browser. This goes on by itself once you\'ve signed in there.');
+
+  // When
+  events.happen('signed-in');
+  await app.waitUntilGone('Signing in');
+
+  // Then
+  Screenshots.check({ 'hosts-page-signed-in': await app.screenshot() });
+});
+
+test('a container without Claude Code says so on the Hosts page, with Install', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await containerWithoutClaude(t);
+
+  // When
+  await openHosts(app);
+  await app.find(INSTALL_ON_LOCALHOST);
+
+  // Then
+  Screenshots.check({ 'hosts-page-not-installed': await app.screenshot() });
+});
+
+test('Install, on the Hosts page, opens the panel, which installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await containerWithoutClaude(t);
+  await openHosts(app);
+  events.happen('installed');
+
+  // When
+  await app.click(INSTALL_ON_LOCALHOST);
+  await app.find(SIGN_IN_BUTTON);
+
+  // Then
+  Screenshots.check({ 'hosts-page-installed': await app.screenshot() });
+});
+
+test('a container that the app can\'t reach is offline on the Hosts page, with Retry', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await offlineHost(t);
+  await turnOnHosts(app);
+
+  // When
+  await openHosts(app);
+  await app.click({ selector: 'td button', name: 'build-box' });
+  await app.find({ selector: 'aside h2', name: 'build-box' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-offline': await app.screenshot() });
+});
+
+test('in the narrowest window, the Hosts page keeps the names and Status, and leaves out Sessions', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const [host] = LINUX_HOST_SESSIONS.hosts;
+  const name = 'build-box-for-the-gardening-club.example.com';
+  const app = await startedWith(t, { ...LINUX_HOST_SESSIONS, hosts: [{ ...host, name, address: name }] });
+  await turnOnHosts(app);
+  await openHosts(app);
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+  await app.find({ selector: 'td button', name: `Retry ${name}` });
+
+  // Then
+  Screenshots.check({ 'hosts-page-narrow': await app.screenshot() });
+});
+
+test("Remove host, in a host's menu on the Hosts page, asks before it removes it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await startedWith(t, LINUX_HOST_SESSIONS);
+  await turnOnHosts(app);
+  await openHosts(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Actions for build-box' });
+  await app.click({ selector: '[role="menuitem"]', name: 'Remove host' });
+  await app.find('Remove build-box?');
+
+  // Then
+  Screenshots.check({ 'hosts-page-remove': await app.screenshot() });
 });
 
 test('New project asks first where the project runs: the local machine, a container, or Add a container or host, once Containers and hosts is turned on', { timeout: TIMEOUT }, async (t) => {
