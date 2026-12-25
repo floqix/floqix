@@ -14,17 +14,21 @@ import { CodeForm } from './components/CodeForm';
 // can't come back by itself (CodeForm). It shows where the sign-in has got to, which
 // HostSignIns keeps, so another panel for the same host shows the same.
 //
+// Where Claude Code isn't installed yet, as in a new container, that comes first: the panel
+// says so, or in red, why it couldn't be installed, over a button that installs it, and
+// goes on to the sign-in by itself once it's there.
+//
 // It keeps two rows, a line of text and its buttons, so what's around it stays where it
 // is: the line says before you press what will happen (about), or in red, what came of
 // the last attempt; then what it's waiting on, after a spinner (BusyLine); and at the
 // end, alone, which account Claude is signed in as. While claude there is asked whether
-// it's signed in, and until there's a host to sign in on, the buttons are disabled; while
-// it signs in, there's nothing to press, and they go. Sign in with your browser takes the
-// focus as the sign-in comes up, when asked to (focusOnArrival), so Enter goes on, but
-// never from a field you're typing in. It takes it too when the buttons come back after a
-// sign-in that didn't work, unless you've moved on to something else since. A screen
-// reader hears the line each time it changes. In a chat too narrow for a button, its
-// label is truncated.
+// it's signed in, or is being installed, and until there's a host to sign in on, the
+// buttons are disabled; while it signs in, there's nothing to press, and they go. The
+// button that goes on, Sign in with your browser or Install Claude Code, takes the focus as
+// it comes up, when asked to (focusOnArrival), so Enter goes on, but never from a field
+// you're typing in. It takes it too when it comes back after an install or a sign-in,
+// unless you've moved on to something else since. A screen reader hears the line each time
+// it changes. In a chat too narrow for a button, its label is truncated.
 interface ClaudeSignInPanelProps {
   hostId: number | undefined;
   about?: string;
@@ -37,22 +41,27 @@ export function ClaudeSignInPanel({
   focusOnArrival = false,
 }: ClaudeSignInPanelProps) {
   const signIns = HostSignIns.useHostSignIns();
-  const signInRef = useRef<HTMLButtonElement>(null);
+  const goOnRef = useRef<HTMLButtonElement>(null);
   const lastStep = useRef<SignInState['step']>(undefined);
   const state = hostId === undefined ? undefined : (signIns.stateOf(hostId) ?? { step: 'checking' });
   const step = state?.step;
   // Whether Claude's page is open in your browser, so it's there that you go on.
   const opened = step === 'browser';
   // Nothing can be pressed until claude there has said that it isn't signed in.
-  const waiting = step === undefined || step === 'checking';
+  const waiting = step === undefined || step === 'checking' || step === 'installing';
 
   useEffect(() => {
     const focused = document.activeElement;
     const typing = focused?.matches('input, textarea') ?? false;
-    const cameBack = lastStep.current === 'finishing' && focused === document.body;
-    if (step === 'signed-out' && (cameBack || (focusOnArrival && !typing))) signInRef.current?.focus();
+    const cameBack = (lastStep.current === 'finishing' || lastStep.current === 'installing') && focused === document.body;
+    const goesOn = step === 'signed-out' || step === 'not-installed';
+    if (goesOn && (cameBack || (focusOnArrival && !typing))) goOnRef.current?.focus();
     lastStep.current = step;
   }, [step, focusOnArrival]);
+
+  function handleInstall() {
+    if (hostId !== undefined) signIns.install(hostId);
+  }
 
   // Opens Claude's page, or opens it again.
   function handleSignIn() {
@@ -73,10 +82,17 @@ export function ClaudeSignInPanel({
         <SignInLine state={state} about={about} onOpenAgain={handleUseCode} />
       </div>
       {step === 'code' && <CodeForm onSubmit={handleCode} />}
-      {step !== 'code' && step !== 'finishing' && step !== 'signed-in' && (
+      {step === 'not-installed' && (
+        <div className="flex">
+          <button ref={goOnRef} type="button" onClick={handleInstall} className={`${DIALOG_BUTTONS_SMALL.primary} max-w-full`}>
+            <span className="truncate">Install Claude Code</span>
+          </button>
+        </div>
+      )}
+      {step !== 'not-installed' && step !== 'code' && step !== 'finishing' && step !== 'signed-in' && (
         <div className="flex flex-wrap gap-2">
           <button
-            ref={signInRef}
+            ref={goOnRef}
             type="button"
             disabled={waiting}
             onClick={handleSignIn}
@@ -109,6 +125,7 @@ function SignInLine({ state, about, onOpenAgain }: SignInLineProps) {
   }
 
   if (state?.step === 'checking') return <BusyLine>Checking whether Claude is signed in there…</BusyLine>;
+  if (state?.step === 'installing') return <BusyLine>Installing Claude Code with Anthropic's installer. This can take a minute.</BusyLine>;
   if (state?.step === 'opening') return <BusyLine>Opening Claude's page in your browser…</BusyLine>;
   if (state?.step === 'browser') return <BusyLine>Waiting for your browser. This goes on by itself once you've signed in there.</BusyLine>;
   if (state?.step === 'finishing') return <BusyLine>Signing Claude in…</BusyLine>;
@@ -134,5 +151,6 @@ function SignInLine({ state, about, onOpenAgain }: SignInLineProps) {
     );
   }
   if (state?.problem !== undefined) return <span className="text-destructive">{state.problem}</span>;
+  if (state?.step === 'not-installed') return "Claude Code isn't installed there yet. Install it with Anthropic's installer, then sign in.";
   return about;
 }

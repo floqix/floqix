@@ -4,16 +4,19 @@
 # and each run on main updates the README's coverage badge for each system it ran on (see
 # "Coverage" in e2e/CLAUDE.md).
 #
-# As the user asked, each merge runs them on Windows and Linux, and macOS runs once a day,
-# as GitHub is often short of macOS runners. A branch's run has macOS too, once Windows and
-# Linux have run, if the screenshots change.
+# As the user asked, each pull request runs them on Windows and Linux, and merges once they
+# pass, nothing runs after the merge, and main runs them on every system once a day. A pull
+# request's run has macOS too, once Windows and Linux have run, if the screenshots change,
+# but not otherwise, as GitHub is often short of macOS runners.
 name: e2e
 
 on:
-  # Each merge, on Windows and Linux.
-  push:
+  # Each pull request as it's opened, and each push to its branch, as it would be once
+  # merged, which GitHub checks out. Only when it changes something the tests cover.
+  pull_request:
     branches: [main]
-  # Once a day, on macOS alone, on main, where GitHub runs what's scheduled. Not on the
+    paths: ['ui/**', 'host/**', 'e2e/**', '.github/workflows/e2e.yml', '!**/CLAUDE.md', '!ui/.claude/**']
+  # Once a day, on every system, on main, where GitHub runs what's scheduled. Not on the
   # hour, when GitHub is at its busiest and starts what's scheduled late.
   schedule:
     - cron: '17 10 * * *'
@@ -25,10 +28,10 @@ on:
         type: boolean
         default: false
 
-# A newer run on the same branch cancels the one before it, but a merge doesn't cancel the
-# daily run.
+# A newer run on the same branch, its pull request's or one started by hand, cancels the one
+# before it, but one started by hand on main doesn't cancel the daily run.
 concurrency:
-  group: e2e-${{ github.ref }}${{ github.event_name == 'schedule' && '-daily' || '' }}
+  group: e2e-${{ github.head_ref || github.ref_name }}${{ github.event_name == 'schedule' && '-daily' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -36,7 +39,6 @@ permissions:
 
 jobs:
   e2e:
-    if: github.event_name != 'schedule'
     strategy:
       # Each system's result counts on its own, so one failing doesn't stop the others.
       fail-fast: false
@@ -125,15 +127,15 @@ jobs:
           name: coverage-${{ runner.os }}
           path: e2e/coverage/
 
-  # Whether to run on macOS: always in the daily run, never in a merge's, and in a run
-  # started by hand, if it was started with macos, or if the screenshots change. They
+  # Whether to run on macOS: always in the daily run, and in a pull request's or
+  # one started by hand, if it was started with macos, or if the screenshots change. They
   # do if a test on Windows or Linux found one that differs from its reference screenshot,
   # or that has none, as macOS then needs a new one too, or if the branch changes macOS's
   # reference screenshots, which only macOS can check.
   macos-needed:
     needs: e2e
     # Also when tests failed, as they do when a screenshot changes.
-    if: ${{ !cancelled() && github.event_name != 'push' }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -187,15 +189,17 @@ jobs:
     timeout-minutes: 30
     steps: *steps
 
-  # Opens an issue when the tests fail on macOS on main, as the user asked, with the tests
-  # that failed and a link to the run, or comments on the one that's still open. Not when
-  # GitHub had no macOS runner, which mac-shortage-retry.yml sees to.
-  macos-issue:
-    needs: macos
-    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.macos.result == 'failure' || needs.macos.result == 'cancelled') }}
+  # Opens an issue when the tests fail on main, on any system, as the user asked for macOS,
+  # with the tests that failed on each and a link to the run, or comments on the one that's
+  # still open. Not when GitHub had no macOS runner, which mac-shortage-retry.yml sees to,
+  # nor when the run was cancelled, as a newer one does, which says nothing of the tests. A
+  # job that times out counts as cancelled too, but its run doesn't.
+  issue:
+    needs: [e2e, macos]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # Enough to read the macOS job's log, and to open an issue.
+    # Enough to read the jobs' logs, and to open an issue.
     permissions:
       actions: read
       checks: read
@@ -205,28 +209,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: The end-to-end tests fail on macOS
+          TITLE: The end-to-end tests fail on main
         run: |
-          job=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.labels | any(startswith("macos"))) | .id')
-          reason=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
-          if [[ "$reason" == *"not acquired by Runner"* ]]; then
-            echo 'GitHub had no macOS runner, so no test ran.'
-            exit
-          fi
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name | startswith("e2e (")) | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.id) \(.name)"' > jobs.txt
+          while read -r job name; do
+            reason=$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')
+            if [[ "$reason" == *"not acquired by Runner"* ]]; then
+              echo "GitHub had no runner for $name, so no test ran."
+              continue
+            fi
 
-          # Node lists the tests that failed at the end of its output, each after a ✖.
-          failed=$(gh api "repos/$GH_REPO/actions/jobs/$job/logs" \
-            | sed -n '/✖ failing tests:/,$p' | sed -n 's/^[^ ]* *✖ \(.*\) ([0-9.]*ms)$/- `\1`/p')
+            # Node lists the tests that failed at the end of its output, each after a ✖.
+            # Windows ends each line with a carriage return too.
+            failed=$(gh api "repos/$GH_REPO/actions/jobs/$job/logs" | tr -d '\r' \
+              | sed -n '/✖ failing tests:/,$p' | sed -n 's/^[^ ]* *✖ \(.*\) ([0-9.]*ms)$/- `\1`/p')
+            {
+              echo "$name:"
+              echo
+              echo "${failed:-No test is listed as failed, so see the log of the job.}"
+              echo
+            } >> failures.md
+          done < jobs.txt
+          if [ ! -f failures.md ]; then exit; fi
+
           {
-            echo "The end-to-end tests failed on macOS, at $GITHUB_SHA: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+            echo "The end-to-end tests failed on main, at $GITHUB_SHA: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
             echo
-            echo "${failed:-No test is listed as failed, so see the log of the macOS job.}"
-            echo
-            echo "If a screenshot differs, the new one is in the run's \`e2e-macOS\` artifact, with a diff image."
+            cat failures.md
+            echo "If a screenshot differs, the new one is in the run's artifact for that system, such as \`e2e-macOS\`, with a diff image."
           } > report.md
 
-          open=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+          # GitHub's API knows the author as github-actions[bot]. Asked for the name that gh
+          # shows, app/github-actions, it finds no issue.
+          open=$(gh api --method GET "repos/$GH_REPO/issues" -f state=open -f creator='github-actions[bot]' -F per_page=100 \
             --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body-file report.md
@@ -240,7 +256,7 @@ jobs:
   # e2e-coverage-linux.json, which shields.io draws the badges from.
   badge:
     needs: [e2e, macos]
-    # A merge's run skips macOS, and the daily one the others, so neither has to have run.
+    # One started by hand on main can skip macOS, so it doesn't have to have run.
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     # One at a time, as each keeps the badges it finds of the systems it didn't run on.
     concurrency:

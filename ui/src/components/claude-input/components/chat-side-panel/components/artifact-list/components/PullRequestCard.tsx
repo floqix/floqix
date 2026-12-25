@@ -18,8 +18,8 @@ function isOnGitHub(url: string) {
 // A pull request Claude opened in the chat (pullRequest, as it reported it, with when), on
 // a card of its own: its icon, green while it's open and grey while it's a draft, as
 // GitHub colours it, and its title, or its URL when Claude gave none. Under them, its
-// number, whether it's open or a draft, and when Claude opened it, as the chat writes a
-// time (see ChatTime); the branch it merges from and into, as far as Claude said; and how
+// number, whether it's open or a draft, and the time Claude opened it, under its day's
+// heading (see ChatTime); the branch it merges from and into, as far as Claude said; and how
 // many of the commits Claude made in the chat are on that branch (commits), when any are.
 // Then Open on GitHub, or Open in browser for one elsewhere, which opens it in your
 // browser, and a button that copies its URL. It lights up as it arrives (arrived; see
@@ -39,7 +39,7 @@ export function PullRequestCard({ pullRequest, commits, arrived }: PullRequestCa
   const facts = [
     pullRequest.number === undefined ? '' : `#${pullRequest.number}`,
     pullRequest.draft ? 'Draft' : 'Open',
-    ChatTime.format(pullRequest.reportedAt),
+    ChatTime.timeOfDay(pullRequest.reportedAt),
   ].filter(Boolean);
   const branches = [pullRequest.branch, pullRequest.base].filter(Boolean).join(' → ');
 

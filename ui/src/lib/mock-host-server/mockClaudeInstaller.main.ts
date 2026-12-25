@@ -1,0 +1,52 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: a mock of Claude Code's installer on a host, which MockHostServer runs when the
+// app asks it to install Claude Code there. It installs nothing: it prints what Anthropic's
+// installer printed in a container of the app's in December 2026, and goes as the host says
+// (see install in MockHost), after which Claude Code counts as installed there.
+import type { ProcessEvent, ProcessEventBody } from '../../../../host/src/protocol.ts';
+import type { MockHost } from './interfaces/MockHost.main.ts';
+
+export class MockClaudeInstaller {
+  private readonly name: string;
+  private readonly host: MockHost;
+  private readonly onEvent: (event: ProcessEvent) => void;
+  // How many events it has had, and whether it has ended.
+  private events = 0;
+  private ended = false;
+
+  // The installer the app has run on host as the process named name. onEvent is told each
+  // thing it does.
+  constructor(name: string, host: MockHost, onEvent: (event: ProcessEvent) => void) {
+    this.name = name;
+    this.host = host;
+    this.onEvent = onEvent;
+  }
+
+  async run() {
+    this.tell({ type: 'stdout', data: 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n' });
+    try {
+      await this.host.install?.();
+    } catch (error) {
+      this.tell({ type: 'stderr', data: `${error instanceof Error ? error.message : String(error)}\n` });
+      this.end({ type: 'exit', code: 1, signal: null });
+      return;
+    }
+    if (this.ended) return;
+    this.host.install = undefined;
+    this.tell({ type: 'stdout', data: '✔ Claude Code successfully installed!\n' });
+    this.end({ type: 'exit', code: 0, signal: null });
+  }
+
+  kill() {
+    this.end({ type: 'exit', code: null, signal: 'SIGTERM' });
+  }
+
+  private end(exit: ProcessEventBody) {
+    this.tell(exit);
+    this.ended = true;
+  }
+
+  private tell(body: ProcessEventBody) {
+    if (!this.ended) this.onEvent({ process: this.name, seq: ++this.events, ...body });
+  }
+}

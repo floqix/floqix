@@ -55,6 +55,7 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 
 - As the user picked from a design review, a new task has a button that creates it. New task used to create the task before you'd written any of it and keep it as you typed, with nothing to press once you were done, which they found confusing. They picked this page, with its room for a long description, over a dialog like New project's, a form in the table, and a box at the Tasks page's foot like a chat's. The review is in the commit that added it, `97d03fbd`.
 - Leave it any other way, such as for a session, and what you wrote is there when New task opens it again, even once the app has restarted. Only Cancel discards it.
+- As the user asked, a new task starts with the project you last picked on this page, whether you created that task, with either button, or cancelled it, even once the app has restarted. No project counts as a pick too, and it's what the page starts with until you've picked one, or once that project is deleted. A project picked on a task's own page doesn't change it, and a task added by name in the table's last row is still in no project.
 - Create and start also has Claude start on the task at once, as Start does on the Tasks page, as the user picked from the design review that added Start (see `src/components/tasks-page/CLAUDE.md`).
 - Neither of the two is ever disabled: without a name, each asks for one, under the name, and puts the cursor there.
 
@@ -63,7 +64,8 @@ New task, on the Tasks page, opens it in that page's place: laid out as a task's
 Signs Claude in on a host without a terminal, as the user asked, as the last step of Add a container and of Add a host, and in the card a chat shows when it finds Claude signed out there. Sign in with your browser opens Claude's own page, and once you've signed in there, the panel goes on by itself, and says which account Claude is signed in as. Use a code instead is for a browser that can't come back to the app by itself: Claude's page then shows a code, which you paste here. What the app may do with a sign-in, by Anthropic's terms, is in "Signing Claude in" in `host/CLAUDE.md`, at the repository's root.
 
 - The page opens only when you press the button, so no browser window comes up over what you're doing.
-- Wherever a host's sign-in shows, it's the same one, so signing in at one place goes on at the others.
+- As the user asked, it installs Claude Code first where there's none, with Anthropic's own installer, as a container comes without it (see "Installing Claude Code" in `host/CLAUDE.md`, at the repository's root). Add a container starts that by itself; anywhere else, it waits for you to press Install Claude Code. When the install fails, it says why, and the same button tries again.
+- Wherever a host's sign-in shows, it's the same one, so signing in, or installing Claude Code, at one place goes on at the others.
 
 ## UpdateButton: the button that takes the app to another version
 

@@ -9,7 +9,7 @@ export class OpeningSessions {
   // The app's first start opens one tab, so there's a chat to type into right away.
   private static readonly FIRST_TAB: SavedTab = { id: 1, title: 'Session 1' };
 
-  // The task you're writing before you've written any of it.
+  // The task you're writing before you've written any of it, or picked a project.
   static readonly EMPTY_DRAFT: TaskDraft = { name: '', description: '', projectId: null };
 
   // The tabs, projects, hosts and tasks the app opens with: the ones it had when it last

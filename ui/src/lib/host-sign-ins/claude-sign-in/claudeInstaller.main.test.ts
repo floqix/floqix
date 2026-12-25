@@ -1,0 +1,109 @@
+// ClaudeInstaller, against a real host server in the test's process (see TestHostServer),
+// which runs a mock of Claude Code's installer that prints what the real one does, and
+// against a mock of one from before it could install Claude Code (see MockHostServer).
+import assert from 'node:assert/strict';
+import { test, type TestContext } from 'node:test';
+import { MockClaudeInstaller } from '../../../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
+import type { Host } from '../../bridge.ts';
+import { HostConnection } from '../../host-connection/hostConnection.main.ts';
+import { HostProcessNames } from '../../hostProcessNames.main.ts';
+import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import { MockAccount } from '../../mock-host-server/mockAccount.main.ts';
+import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
+import { TestHostServer } from '../../testHostServer.main.ts';
+import { ClaudeInstaller } from './claudeInstaller.main.ts';
+
+const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
+const SSH_HOST: Host = { ...CONTAINER, linux: { user: 'dev', port: 2201 } };
+
+// What the installer prints on stdout before it installs Claude Code.
+const SETTING_UP = 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n';
+
+// Installs Claude Code on host, whose host server open connects to, and gives how it came
+// out. The connection closes once the test t is done.
+function installOn(t: TestContext, host: Host, open: () => Promise<HostServerConnection>) {
+  const connection = new HostConnection(host, open, new HostProcessNames('0123abcd'));
+  t.after(() => connection.close());
+  connection.connect();
+  return new ClaudeInstaller(connection).outcome();
+}
+
+// The same in a container whose host server runs installer.
+async function installWith(t: TestContext, installer: MockClaudeInstaller) {
+  const server = await TestHostServer.start(installer);
+  t.after(() => server.stop());
+  return installOn(t, CONTAINER, async () => HostServerConnection.open(await server.connectCommand(), 'container'));
+}
+
+// The same on host, whose host server is from before it could install Claude Code.
+function installOnOutdated(t: TestContext, host: Host) {
+  return installOn(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true }), host.linux ? 'ssh-host' : 'container'));
+}
+
+test('has no problem to tell once the installer has installed Claude Code', async (t) => {
+  // Given
+  const installer = new MockClaudeInstaller({ stdout: `${SETTING_UP}✔ Claude Code successfully installed!\n`, code: 0 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, undefined);
+});
+
+test("says why Claude Code couldn't be downloaded, as the last line on stderr does", async (t) => {
+  // Given
+  const stderr = "curl: (6) Could not resolve host: claude.ai\ncurl: (7) Failed to connect to claude.ai port 443 after 2 ms: Couldn't connect to server\n";
+  const installer = new MockClaudeInstaller({ stderr, code: 7 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, "Couldn't install Claude Code there: curl: (7) Failed to connect to claude.ai port 443 after 2 ms: Couldn't connect to server");
+});
+
+test("says why Claude Code couldn't be installed, as the installer prints it on stdout", async (t) => {
+  // Given
+  const failed = "✘ Couldn't install Claude Code\n\nENOTDIR: not a directory, mkdir '/home/claude/.local/share/claude/versions'\n\n\nTry running with --force to override checks\n";
+  const installer = new MockClaudeInstaller({ stdout: `${SETTING_UP}${failed}`, code: 1 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, "Couldn't install Claude Code there: ENOTDIR: not a directory, mkdir '/home/claude/.local/share/claude/versions'");
+});
+
+test('says that the installer ended early when it gave no reason', async (t) => {
+  // Given
+  const installer = new MockClaudeInstaller({ stdout: SETTING_UP, code: 1 });
+
+  // When
+  const problem = await installWith(t, installer);
+
+  // Then
+  assert.equal(problem, "Couldn't install Claude Code there: its installer ended before it had finished.");
+});
+
+test('an SSH host whose host server is too old to install Claude Code says how to update it', async (t) => {
+  // Given
+  const host = SSH_HOST;
+
+  // When
+  const problem = await installOnOutdated(t, host);
+
+  // Then
+  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. To update it, wait until Claude is done there, restart Floqix, then add the host again from New project, at the same address, on port 2201.');
+});
+
+test('a container too old to install Claude Code says how to update it', async (t) => {
+  // Given
+  const host = CONTAINER;
+
+  // When
+  const problem = await installOnOutdated(t, host);
+
+  // Then
+  assert.equal(problem, 'The container build-box is too old to install Claude Code. To update it, recreate the container from the latest image.');
+});

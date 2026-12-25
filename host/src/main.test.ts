@@ -19,7 +19,8 @@ function place() {
 }
 
 // Runs host-server, to serve at where, with whatever else its environment is to have
-// (more), and resolves once it says it's listening. It's ended when the test t ends.
+// (more), and resolves with it once it says it's listening. It's ended when the test t
+// ends.
 async function serving(t: TestContext, where: { socket: string; data: string }, more: Record<string, string> = {}) {
   const server = new HostServerCommand([], where, more);
   t.after(() => server.child.kill());
@@ -29,6 +30,7 @@ async function serving(t: TestContext, where: { socket: string; data: string }, 
     });
     server.child.on('close', () => reject(new Error(`The server stopped: ${server.errors()}`)));
   });
+  return server;
 }
 
 // Runs host-server connect at where, as the app does: it sends REQUESTS, and then lets go,
@@ -179,6 +181,34 @@ test('host-server gives a claude whose links the app opens the browser it was to
 
   // Then
   assert.match(app.output(), /its browser is \/the\/browser\\n/);
+});
+
+// The mock claude is a script, which Windows doesn't run as a program.
+test('host-server updates Claude Code as it starts, when it’s told to', { skip: process.platform === 'win32' }, async (t) => {
+  // Given
+  const programs = Testing.tempFolder();
+  fs.writeFileSync(path.join(programs, 'claude'), '#!/bin/sh\necho "ran claude $*"\n', { mode: 0o700 });
+
+  // When
+  const server = await serving(t, place(), { HOST_SERVER_UPDATE_CLAUDE: '1', PATH: `${programs}:${process.env.PATH}` });
+  await Testing.waitFor(() => server.errors().includes('claude update:'));
+
+  // Then
+  assert.match(server.errors(), /claude update: ran claude update$/m);
+});
+
+test('host-server says nothing of an update where there’s no Claude Code yet', async (t) => {
+  // Given
+  const where = place();
+  const empty = Testing.tempFolder();
+
+  // When
+  const server = await serving(t, where, { HOST_SERVER_UPDATE_CLAUDE: '1', PATH: empty });
+  // An app that came and went, by when the server has found that there's no claude.
+  await connect(where).ended();
+
+  // Then
+  assert.doesNotMatch(server.errors(), /claude/);
 });
 
 test('host-server open-link says why the server rejected a link', async (t) => {

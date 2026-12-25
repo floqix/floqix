@@ -99,7 +99,8 @@ export type { ModelPick } from './interfaces/ModelPick.ts';
 
 // What claude answered: its reply, what went wrong (error), or that you stopped it before
 // it answered (stopped), with the rest it said. An error with signIn says that Claude isn't
-// signed in on the chat's host, for the chat to sign it in there (see SignInCard).
+// signed in on the chat's host, or that Claude Code isn't installed there, for the chat to
+// see to it there (see SignInCard).
 export type AnswerContent = AnswerDetails &
   (
     | { reply: string; error?: undefined; stopped?: undefined }
@@ -206,9 +207,11 @@ export type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 export type Artifact = CommitArtifact | PullRequestArtifact | PreviewArtifact;
 
 // An artifact as the chat keeps it (see ChatArtifacts in claude-input/lib/): what Claude
-// reported of it, and when it first did (reportedAt, a Date.now() time), or for a
-// preview, when it last did, as that's when its page last changed.
-export type ReportedArtifact = Artifact & { reportedAt: number };
+// reported of it, and when it first did (reportedAt, a Date.now() time), which is when
+// Claude made it; and for a preview it has reported again since, when it last did
+// (editedAt), as that's when its page last changed. A preview saved before the app kept
+// both has only the last, as its reportedAt.
+export type ReportedArtifact = Artifact & { reportedAt: number; editedAt?: number };
 
 export type { CommitRequest } from './interfaces/CommitRequest.ts';
 export type { PreviewRequest } from './interfaces/PreviewRequest.ts';
@@ -325,9 +328,14 @@ export type { LinuxSetupState } from './interfaces/LinuxSetupState.ts';
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
 
-// Where signing Claude in on a host has got to (see ClaudeSignIn in claudeSignIn.main.ts):
+// Where signing Claude in on a host has got to, with Claude Code installed there first, as a
+// new container comes without it (see ClaudeSignIn in claudeSignIn.main.ts):
 // - 'checking': claude there is being asked whether it's signed in.
-// - 'signed-out': it isn't, with why the last attempt to sign it in failed (problem).
+// - 'not-installed': there's no claude there to ask, as Claude Code isn't installed, with why
+//   the last attempt to install it failed (problem).
+// - 'installing': Claude Code's installer is running there.
+// - 'signed-out': it isn't signed in, with why the last attempt to sign it in failed
+//   (problem).
 // - 'opening': claude's sign-in is starting there, and its page is about to open.
 // - 'browser': its page is open in your browser, which comes back to the app by itself.
 // - 'code': its page is open in your browser, and shows a code for you to give the app,
@@ -337,6 +345,8 @@ export type HostStatus = 'connected' | 'connecting' | 'offline';
 //   (account), which it doesn't for a token or an API key.
 export type SignInState =
   | { step: 'checking' }
+  | { step: 'not-installed'; problem?: string }
+  | { step: 'installing' }
   | { step: 'signed-out'; problem?: string }
   | { step: 'opening' }
   | { step: 'browser' }
