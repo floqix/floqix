@@ -17,9 +17,21 @@ Add skills opens the system's folder picker, searches the folder picked and the 
 - The user picked this layout from a design review. As the user asked, it has no filters by where skills are, and Add skills sits beside the title, with the line under the title clear of it.
 - As the user asked, a row doesn't say where its skill is: only the details do.
 - The user picked Add skills' one row for each skill, however many copies the folder holds, from a design review, after the impeccable repository listed one skill 27 times, as `npx skills` offers each skill once and Font Book offers the copies of a font to pick from.
-- The list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
+- On the local machine, the list doesn't change what Claude loads: Claude Code loads a personal skill or a project's from where its folder is, and any skill in the sessions it's installed in (see the + menu below).
 - As the user asked, the list stays where it is as the details open, close or change width: where they reach into it, they narrow it from its right rather than move it, though that can leave room on its left (see the centre panel in `src/components/CLAUDE.md`). In a window too narrow for both, such as one 800px wide, they cover it, as beside them it would get 212px, a word to a line in places. Their ✕ or Escape then gives it back as you left it, with the focus on the row they're about.
 - The + menu under a chat's text box lists these skills, to install them in its session (see `src/components/claude-input/components/text-box/components/add-menu/CLAUDE.md`).
+
+### Synced to containers and hosts
+
+Claude in a container or on an SSH host can't reach the skills on the local machine, so the app copies them there. While there's a container, or an SSH host with a project, a skill's details have Synced to, with a row for each container and each project on an SSH host (`SyncTargets` in `src/lib/syncTargets.ts`): the folder the skill goes in, how it stands there, why it failed, with Retry, and a switch. The end of the skill's row sums them up in one icon and a word or two, what needs you first: "1 of 3 failed", "Syncing…", "1 of 2 synced", "3 synced", or "Local only".
+
+- The user picked this from a design review (`fa1722ef`), over an icon for each host on the row, a grid of skills by hosts, and a tab that lists the hosts.
+- As the user asked, the skills go in `floqix_skill_sync`, at the root of the project's folder (see "Synced skills" in `host/CLAUDE.md`). A container's projects share one folder, so a container is one row.
+- `SkillSyncs` (`src/lib/skill-syncs/skillSyncs.main.ts`) keeps the syncs in the app's data folder, in `skill-syncs.json`, and `SkillSyncList`, beside it, does the copying. Skills go only from the local machine to the host. Each check compares a hash of each skill's files with the host's, and copies those that differ: as the app connects to the host, as this page opens, and as a claude starts there. So an edit reaches the host at the next of those, not as you save it.
+- Turned on or off while the host is offline, a skill waits for it, across runs of the app. Claudes running in the project load their skills again once one changes.
+- Taking a skill off the page deletes its copies on hosts, which the dialog says. Removing a host or a project from the app leaves what's there as it is.
+- Everything in the skill's folder is copied but `.git`, up to 20 MB, and the details say so, as secrets in it would leave the local machine. A link that leads out of the folder fails the skill, rather than have it arrive without a part.
+- System skills aren't synced yet.
 
 ## MCP servers
 
