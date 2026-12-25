@@ -145,3 +145,5 @@ When the `shadcn` package's version changes, re-run the shadcn commands in `src/
 ## UI direction
 
 The UI takes its text from the styles in `src/styles/typography.css`, and its colours from `src/styles/colors.css`. `src/CLAUDE.md` says how.
+
+As the user asked, what a chat and every page show is the same width, so going from one to another, such as from a session to Tasks, never makes it narrower or wider. This holds for a new page too. "CentrePanel" in `src/components/CLAUDE.md` says how.

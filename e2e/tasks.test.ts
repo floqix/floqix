@@ -1,6 +1,6 @@
-// Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects; the
-// Tasks page it opens, a table with a row to each task,
-// which you drag into another order; the column headers, which sort the rows instead until
+// Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
+// stays in view however many sessions there are; the Tasks page it opens, a table with a
+// row to each task, which you drag into another order; the column headers, which sort the rows instead until
 // a third click, and the resize handles between them, which resize the columns; a row's
 // cells, which change a task's status from a menu, and the ⋮ at its end, whose menu edits
 // the task, marks it as done or deletes it; Group by; the bar that comes up for the rows
@@ -15,6 +15,7 @@
 // task's row, and Open session, on its page, open (see
 // ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
 // ui/src/components/, and their notes).
+import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
@@ -207,6 +208,20 @@ async function selectTask(app: App, name: string, id: string) {
   await app.hover(taskRow(name));
   await app.click({ selector: '[role="checkbox"]', name: `Select ${id}` });
 }
+
+test('Tasks stays right over Skills when there are more sessions than fit in the sidebar', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const sessions = Array.from({ length: 30 }, (_, index) => ({ id: index + 2, title: `Session ${index + 2}`, projectId: 1 }));
+
+  // When
+  const app = await garden(t, [], sessions).startApp();
+  const tasks = await app.find(TASKS_ROW);
+  const skills = await app.find({ selector: 'nav button', name: 'Skills' });
+
+  // Then
+  const gap = skills.top - (tasks.top + tasks.height);
+  assert.equal(gap, 8);
+});
 
 test('Tasks opens a page with a row to each task, its project, status and priority', { timeout: TIMEOUT }, async (t) => {
   // Given

@@ -37,7 +37,7 @@ export function SystemSkills({ skills, open, selectedPath, onOpenChange, onSelec
   }
 
   return (
-    <section aria-label="System skills" className="flex flex-col gap-0.5">
+    <section aria-label="System skills" className="-mx-2 flex flex-col gap-0.5">
       <button
         type="button"
         aria-expanded={open}

@@ -9,6 +9,7 @@ The Tasks row, under Projects: the word alone, which opens the Tasks page in the
 - As the user asked, the tasks don't show under it, as sessions and projects show under theirs: Tasks opens the page that lists them all. The session Claude picks a task up in shows with its project's, or under Sessions, named after the task.
 - As the user picked from a design review, a task's session lights up here as Claude starts on the task, together with the task's row on the Tasks page, and comes into view if the list is scrolled past it. While its project or section is folded, the project's row or the section's heading lights up in its place.
 - It looks like the Performance row, 8px under Projects, as a heading is.
+- As the user asked, it never scrolls out of sight: when there are more sessions than fit, they scroll above it, and it stays just over the Skills row.
 - Before the Tasks page, a Tasks section here listed each task by its name, under a heading whose + made one, as the user picked from a design review, in the commit that added it, `6e44ccf0`. An earlier review, of how a task and the sessions Claude works on it in could fit together, came before that, with no pick made, in `d8a3ca45`.
 
 ## PerformanceRow

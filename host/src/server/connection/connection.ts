@@ -1,16 +1,16 @@
 // A connection to the server's socket, which Server.listen makes for each: it reads the
 // requests that come in, a line of JSON each, and sends their answers (see protocol.ts).
-// What each request asks for is RequestHandler's to do. It's the listener of the processes
+// What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
 import type net from 'node:net';
 import type { Listener } from '../../interfaces/Listener.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
 import type { Pairing } from '../../pairing.ts';
 import type { Processes } from '../../processes/processes.ts';
-import type { Method, Response } from '../../protocol.ts';
+import type { HostKind, Method, Response } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
 import { IncomingLines } from './incomingLines.ts';
-import { RequestHandler } from './request-handler/requestHandler.ts';
+import { RequestHandlers } from './request-handlers/requestHandlers.ts';
 
 type Id = number | string | null;
 
@@ -19,7 +19,7 @@ export class Connection implements Listener {
   // images, so it's generous, but it keeps one connection from filling the server's memory.
   private static readonly MAX_REQUEST_LENGTH = 64 * 1024 * 1024;
 
-  private readonly requests: RequestHandler;
+  private readonly requests: RequestHandlers;
   private readonly log: (message: string) => void;
   // The requests coming in, a line each, with the one still coming kept in pieces until
   // its line ends.
@@ -30,11 +30,11 @@ export class Connection implements Listener {
   private readonly socket: net.Socket;
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
-  // come (see protocol.ts for those that take longer).
-  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined) {
+  // come (see protocol.ts for those that take longer), on a server that runs on kind.
+  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
     this.socket = socket;
     this.log = log;
-    this.requests = new RequestHandler(processes, this, log, pairing);
+    this.requests = new RequestHandlers(processes, this, log, pairing, kind);
     log('a connection opened');
 
     socket.setEncoding('utf8');
@@ -99,10 +99,10 @@ export class Connection implements Listener {
     }
     const { method } = request;
     try {
-      const answer = this.requests.answer(method, Connection.isObject(request.params) ? request.params : {});
-      if (answer.result instanceof Promise) this.replyLater(id, method, answer.result);
-      else this.reply({ id, result: answer.result });
-      answer.afterReply?.();
+      const output = this.requests.handle(method, Connection.isObject(request.params) ? request.params : {});
+      if (output.result instanceof Promise) this.replyLater(id, method, output.result);
+      else this.reply({ id, result: output.result });
+      output.afterReply();
     } catch (error) {
       this.replyFailure(id, method, error);
     }

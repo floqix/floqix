@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ContainerCommand } from './containerCommand.ts';
 
-// An app key, as AppKey gives it, and a pairing code, as newCode makes them.
+// An app key, as AppKey gives it, and a pairing code, as PairingCode makes them.
 const KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X floqix-app';
 const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 
@@ -64,15 +64,4 @@ test("neither changes the host's own system: no SSH server, keys or rules of its
 
   // Then
   assert.doesNotMatch(commands.join(' '), /authorized_keys|sudoers|\.ssh|usermod|Add-WindowsCapability|Start-Service|icacls|ProgramData/);
-});
-
-test('makes a new pairing code each time: 16 random bytes, in hex', () => {
-  // Given
-  const made = [ContainerCommand.newCode(), ContainerCommand.newCode()];
-
-  // When
-  const shapes = made.map((code) => /^[0-9a-f]{32}$/.test(code));
-
-  // Then
-  assert.deepEqual({ shapes, different: made[0] !== made[1] }, { shapes: [true, true], different: true });
 });

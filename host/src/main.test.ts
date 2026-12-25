@@ -125,6 +125,43 @@ test('host-server connect says so when there’s no server to reach', async () =
   assert.match(app.errors(), /can't reach the server/);
 });
 
+test('host-server connect, asked for a command over SSH, says it reached the container, not an SSH host', async () => {
+  // Given
+  const asked = { SSH_ORIGINAL_COMMAND: 'cat .floqix/pairing' };
+
+  // When
+  const app = new HostServerCommand(['connect'], place(), asked);
+  await app.ended();
+
+  // Then
+  assert.match(app.errors(), /This is Floqix's container, not an SSH host\./);
+});
+
+test('host-server connect, asked for a command over SSH, ends with code 1', async () => {
+  // Given
+  const asked = { SSH_ORIGINAL_COMMAND: 'cat .floqix/pairing' };
+
+  // When
+  const code = await new HostServerCommand(['connect'], place(), asked).ended();
+
+  // Then
+  assert.equal(code, 1);
+});
+
+test('the server on an SSH host rejects an app that expects the container', async (t) => {
+  // Given
+  const where = place();
+  await serving(t, where, { HOST_SERVER_KIND: 'ssh-host' });
+
+  // When
+  const app = new HostServerCommand(['connect'], where);
+  app.child.stdin.end(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'container' } })}\n`);
+  await app.ended();
+
+  // Then
+  assert.deepEqual(JSON.parse(app.output()), { id: 1, error: { message: "This is an SSH host, not Floqix's container." } });
+});
+
 // The mock claude is a script, which Windows doesn't run as a program.
 test('host-server gives a claude whose links the app opens the browser it was told of', { skip: process.platform === 'win32' }, async (t) => {
   // Given
