@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
-import type { McpServer, Skill } from '@/lib/bridge';
+import type { Host, McpServer, Project, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
+import { SyncTargets } from '@/lib/syncTargets';
+import { SkillSyncs } from '@/services/skillSyncs';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { McpServerDetails } from './components/McpServerDetails';
 import { McpServerList } from './components/McpServerList';
@@ -30,6 +32,13 @@ const TABS = {
   },
 };
 
+// What removing skill does, for the dialog that asks first: it's deleted wherever it's
+// synced, if it is (synced).
+function removalWords(skill: Skill, synced: boolean) {
+  const deleted = synced ? ' The copies synced to your containers and hosts are deleted.' : '';
+  return `It comes off this list. Its folder stays where it is, at ${skill.path}.${deleted}`;
+}
+
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
 // place, with two tabs across the top of its list, as the user picked from a design
 // review (SkillsPageTabs): Skills, which it opens on, and MCP servers. Each tab says what
@@ -47,6 +56,10 @@ const TABS = {
 // line until you ask for them (SystemSkills); the search finds them too, and their
 // details can't remove them.
 //
+// Once there's a container or an SSH host (hosts) with a project (projects) to sync skills to,
+// each of yours says at the end of its row where it stands on them (SyncSummary), and its
+// details list them all, to choose where it's synced (SyncedTo).
+//
 // MCP servers: the MCP servers Claude has in every session, which claude says as the page
 // opens, each connected, failed or waiting for you to sign in (McpServerList, see
 // McpServerLists), with those removed, which Claude Code's settings now block, and those
@@ -63,7 +76,12 @@ const TABS = {
 // title's height, as the user asked, so the line under the title has the room to
 // itself. The tabs are 24px under it, and the list 16px under them. The list is at most
 // 768px wide, in the middle of what the details leave of the panel.
-export function SkillsPage() {
+interface SkillsPageProps {
+  hosts: Host[];
+  projects: Project[];
+}
+
+export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   // The skills in the list, in the order they were added, or undefined until they're
   // read, and the system skills, which come with the app.
   const lists = SkillLists.useSkillLists();
@@ -93,6 +111,8 @@ export function SkillsPage() {
   const [confirmingServer, setConfirmingServer] = useState(false);
 
   const list = skills ?? [];
+  const targets = SyncTargets.of(hosts, projects);
+  const syncs = SkillSyncs.useSkillSyncs();
   const shown = SkillLists.matching(list, query);
   const systemShown = SkillLists.matching(system, query);
   // The details of what's picked stay open only while its tab is, and while it shows: a
@@ -219,6 +239,7 @@ export function SkillsPage() {
                     <SkillRow
                       key={skill.path}
                       skill={skill}
+                      targets={targets}
                       selected={skill.path === selected?.path}
                       onSelect={() => handleSelect(skill.path)}
                     />
@@ -266,6 +287,7 @@ export function SkillsPage() {
         <SkillDetails
           key={selected.path}
           skill={selected}
+          targets={targets}
           onClose={() => setSelectedPath(null)}
           onRemove={() => handleRemoveClick(selected)}
         />
@@ -296,7 +318,7 @@ export function SkillsPage() {
         open={confirming}
         onOpenChange={setConfirming}
         title={`Remove ${removing?.name ?? 'this skill'} from Skills?`}
-        description={removing ? `It comes off this list. Its folder stays where it is, at ${removing.path}.` : undefined}
+        description={removing ? removalWords(removing, syncs.of(removing.path).length > 0) : undefined}
         confirmLabel="Remove"
         onConfirm={handleConfirmRemove}
       />

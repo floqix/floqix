@@ -5,10 +5,11 @@
 // that's asked about its sign-in (see MockClaudeAuth), and refuses to run any other: a chat
 // on a mock host works with the mock claude (--mock-claude), which needs no host. Any page
 // Claude previews there is the same one, PAGE, and none of its folders is in a git
-// repository, so a fork there gets no worktree.
+// repository, so a fork there gets no worktree. Skills are synced to it in memory.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
+import { SkillHash } from '../../../../host/src/skillHash.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { JsonLines } from '../jsonLines.main.ts';
 import type { MockHost } from './interfaces/MockHost.main.ts';
@@ -24,6 +25,9 @@ export class MockHostServer {
   readonly stdin = new PassThrough();
   readonly stdout = new PassThrough();
   readonly stderr = new PassThrough();
+  // What a host server from before the app could do these answers with an error.
+  private static readonly NEW_METHODS = ['previewPage', 'makeWorktree', 'syncedSkills', 'syncSkill', 'removeSyncedSkill'];
+
   // The requests that come in, a line each, as the app writes them.
   private readonly requests = new JsonLines<MockRequest>();
   private readonly host: MockHost;
@@ -66,13 +70,30 @@ export class MockHostServer {
     } else if (method === 'kill' && claude) {
       this.send({ id, result: {} });
       claude.kill();
-    } else if ((method === 'previewPage' || method === 'makeWorktree') && this.host.old) {
+    } else if (this.host.old && MockHostServer.NEW_METHODS.includes(method)) {
       this.send({ id, error: { message: `The host server has no method called ${method}.` } });
     } else if (method === 'previewPage') this.send({ id, result: { html: MockHostServer.PAGE } });
-    else if (method === 'forget' || method === 'makeWorktree' || method === 'removeWorktree') this.send({ id, result: {} });
+    else if (method === 'syncedSkills') this.send({ id, result: { skills: [...this.skillsIn(params)].map(([name, hash]) => ({ name, hash })) } });
+    else if (method === 'syncSkill') {
+      const files = (params.files ?? []).map((file) => ({ path: file.path, data: Buffer.from(file.data, 'base64') }));
+      this.skillsIn(params).set(params.name ?? '', SkillHash.of(files));
+      this.send({ id, result: {} });
+    } else if (method === 'removeSyncedSkill') {
+      this.skillsIn(params).delete(params.name ?? '');
+      this.send({ id, result: {} });
+    } else if (method === 'forget' || method === 'makeWorktree' || method === 'removeWorktree') this.send({ id, result: {} });
     else {
       this.send({ id, error: { message: 'A mock container (--mock-hosts) runs nothing: start the app with --mock-claude to send messages there.' } });
     }
+  }
+
+  // The skills synced to the folder a request is about (params), which the mock host keeps
+  // from one connection to the next.
+  private skillsIn({ folder = '' }: MockRequest['params']) {
+    this.host.skills ??= new Map();
+    const skills = this.host.skills.get(folder) ?? new Map<string, string>();
+    this.host.skills.set(folder, skills);
+    return skills;
   }
 
   // Starts a claude that's asked about its sign-in, as the app asked (params). A host

@@ -115,6 +115,8 @@ import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { MockHosts } from '../../../../lib/mockHosts.main.ts';
 import { SessionStore } from '../../../../lib/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
+import { SkillSyncs } from '../../../../lib/skill-syncs/skillSyncs.main.ts';
+import { SyncTargets } from '../../../../lib/syncTargets.ts';
 import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
 import { ClaudeSession } from '../../claudeSession.main.ts';
@@ -203,6 +205,9 @@ export class TabClaude {
   static {
     app.on('before-quit', () => {
       TabClaude.quitting = true;
+    });
+    SkillSyncs.onSynced((hostId, folder) => {
+      for (const claude of TabClaude.claudes.values()) claude.reloadSyncedSkills(hostId, folder);
     });
   }
 
@@ -319,6 +324,7 @@ export class TabClaude {
     this.pick = pick;
     this.outputs = setInterval(this.readOutputs, TabClaude.OUTPUT_MS);
     this.listen();
+    if (host && cwd !== undefined) SkillSyncs.check(host.host.id, cwd);
   }
 
   // Starts a claude for the chat of the tab with the ID tabId (see the top of this file),
@@ -496,6 +502,13 @@ export class TabClaude {
     for (const request of SessionSkills.requests(folders)) this.requests.send(request);
   }
 
+  // Has claude, as it runs, load its skills again, when it works in the project in folder
+  // on the host with the ID hostId, whose synced skills have changed (see SkillSyncs).
+  private reloadSyncedSkills(hostId: number, folder: string) {
+    if (this.ending || this.host?.host.id !== hostId || this.cwd === undefined || SyncTargets.projectFolder(this.cwd) !== folder) return;
+    this.requests.send({ subtype: 'reload_skills' });
+  }
+
   // Ends it for good, as deleting its tab does: claude stops its turn and any command
   // it's running, drops the messages it hasn't started on, and exits as stdin closes.
   // What it was answering goes unanswered, as do the runs waiting for it.
@@ -573,10 +586,13 @@ export class TabClaude {
   }
 
   // What claude on a host starts with, besides what every claude does (see args): the
-  // folders and rules you've allowed for the session, which claude there asked for. What
-  // the rest of localArgs gives is on the local machine, where claude can't reach it.
+  // project's sync folder, whose skills it loads (see SkillSyncs), whether or not it's there
+  // yet, as claude finds the skills that come later too; and the folders and rules you've
+  // allowed for the session, which claude there asked for. What the rest of localArgs gives
+  // is on the local machine, where claude can't reach it.
   private hostArgs() {
-    const folders = this.tabGrants.grantedFolders();
+    const synced = this.cwd === undefined ? [] : [path.posix.join(SyncTargets.projectFolder(this.cwd), SyncTargets.SYNC_FOLDER)];
+    const folders = [...synced, ...this.tabGrants.grantedFolders()];
     return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
   }
 
