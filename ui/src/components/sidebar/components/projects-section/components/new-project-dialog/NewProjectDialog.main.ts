@@ -1,10 +1,13 @@
 // Runs in the main process (see the top of main.ts): what the New project dialog beside it
 // (NewProjectDialog.tsx) asks for through window.projects (see preload.ts): the system's
-// folder picker, and whether a folder typed in is there.
+// folder picker, and whether a folder typed in is there, on the local machine or on a Linux
+// host.
 import fs from 'node:fs';
 import path from 'node:path';
 import { Bridge } from '../../../../../../lib/bridge/bridge.main.ts';
 import { FolderPicker } from '../../../../../../lib/folderPicker.main.ts';
+import { HostConnections } from '../../../../../../lib/host-connections/hostConnections.main.ts';
+import { HostFolder } from './lib/hostFolder.main.ts';
 
 // Opens the system's folder picker over the window that asked, in the folder typed so far
 // (start) when there is one, and resolves with the folder picked, or null.
@@ -25,4 +28,12 @@ Bridge.handle('projects:check-folder', async (_event, text) => {
   } catch {
     return { error: "There's no folder at that path." };
   }
+});
+
+// Whether text names a folder that's there on the Linux host whose ID is hostId, named
+// hostName, as its host server says: { path } or { error }, as above (see HostFolder).
+Bridge.handle('projects:check-host-folder', (_event, text, hostId, hostName) => {
+  const typed = typeof text === 'string' ? text : '';
+  const name = typeof hostName === 'string' ? hostName : 'the host';
+  return HostFolder.check(typeof hostId === 'number' ? HostConnections.of(hostId) : undefined, typed, name);
 });

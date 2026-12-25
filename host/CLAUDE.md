@@ -25,6 +25,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as you're at the local machine, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
 - When the app asks (`install`), it installs Claude Code, running Anthropic's installer as it runs a claude (see "Installing Claude Code"). A server from before that says it has no such method, so `Protocol.VERSION` didn't change for it either, and the app then says how to update it. Only an SSH host is likely to have one, as an older image has Claude Code in it.
 - It reads the pages Claude makes for the user to look at, its previews, for the app to show (`previewPage`): only a file whose name ends in `.html` or `.htm`, up to 20 MB. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app says that the host needs updating.
+- It says what's at a project's folder (`checkFolder`): a folder, a file or nothing, which New project asks of a project's folder on an SSH host before it adds the project, as claude can't start in one that isn't there (`src/projectFolder.ts`). A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app then takes the folder as typed.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
@@ -72,6 +73,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
+- `projectFolder.ts`: what's at a project's folder, as `checkFolder` answers.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:

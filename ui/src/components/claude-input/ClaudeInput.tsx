@@ -89,10 +89,10 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 //
 // At the chat's right is a side panel, which lists what Claude made in the chat, and which
 // the button in the chat's top right corner, or Ctrl+Shift+B anywhere in the chat, opens
-// and closes (ChatSidePanel). Each chat's starts closed, opens by itself as Claude reports
-// a new commit, pull request or preview in it, until you close it, and stays as you leave
-// it until the app closes (see KeptSidePanel). In a window too narrow for both, it opens
-// in the chat's place, and only when you open it (see toggleSidePanel).
+// and closes (ChatSidePanel). Each chat's starts closed, and opens by itself as Claude
+// reports a new commit, pull request or preview in it, or a preview again once it has
+// changed it, even after you've closed it (see KeptSidePanel). In a window too narrow for
+// both, it opens in the chat's place, and only when you open it (see toggleSidePanel).
 //
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
@@ -703,8 +703,9 @@ export function ClaudeInput({
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
-  // A new one opens the side panel, unless you've closed it (see KeptSidePanel), and
-  // lights up in it as it arrives (see ArtifactList).
+  // A new one, or a preview Claude reports again once it has changed it, opens the side
+  // panel, even once you've closed it (see KeptSidePanel), and lights up in it as it
+  // arrives (see ArtifactList).
   function takeReport(reported: ReportedArtifact) {
     const earlier = artifactsNow.current;
     sidePanel.takeReport(earlier, reported);

@@ -27,9 +27,11 @@ const NEW_FOR_MS = 1200;
 // (TaskMenu, onDelete). What you do is reported with the
 // task's ID, or the session's.
 //
-// A click on the row itself, rather than on one of its buttons, selects it alone
-// (onSelectOnly). A Shift-click anywhere on it, its buttons included, selects every row
-// from the one last clicked to this one (onSelectRange), and does nothing else.
+// As the user asked, a click on the row itself, such as on its ID or the empty space in a
+// cell, rather than on one of its buttons, opens the task, as its name does (onOpen). With
+// Ctrl or Cmd held, it checks or unchecks the row instead (onSelect). A Shift-click
+// anywhere on it, its buttons included, selects every row from the one last checked or
+// unchecked to this one (onSelectRange), and does nothing else.
 //
 // The row is dragged to another position in the ReorderList around it: press it anywhere
 // but on the checkbox, a cell that opens a menu, the button that opens the session or the
@@ -60,7 +62,6 @@ interface TaskRowProps {
   positionInLine: PositionInLine | undefined;
   selected: boolean;
   onSelect: (id: number, selected: boolean) => void;
-  onSelectOnly: (id: number) => void;
   onSelectRange: (id: number) => void;
   onOpen: (id: number) => void;
   onOpenSession: (id: number) => void;
@@ -75,7 +76,6 @@ export function TaskRow({
   positionInLine,
   selected,
   onSelect,
-  onSelectOnly,
   onSelectRange,
   onOpen,
   onOpenSession,
@@ -139,7 +139,8 @@ export function TaskRow({
   function handleClick(event: MouseEvent<HTMLTableRowElement>) {
     if (!isInRow(event)) return;
     if (event.target instanceof Element && event.target.closest('button')) return;
-    onSelectOnly(task.id);
+    if (event.ctrlKey || event.metaKey) onSelect(task.id, !selected);
+    else onOpen(task.id);
   }
 
   function handleCheckedChange(state: boolean | 'indeterminate') {
@@ -164,7 +165,7 @@ export function TaskRow({
       className={[
         'group/row h-10 border-b border-divider has-[[data-arrival-glow]]:relative',
         reordering ? 'relative z-1 opacity-60' : '',
-        reorderable ? 'cursor-grab select-none active:cursor-grabbing' : '',
+        reorderable ? 'cursor-grab select-none active:cursor-grabbing' : 'cursor-pointer',
         selected ? 'bg-interactive-active' : reordering ? 'bg-interactive-hover' : 'hover:bg-interactive-hover',
       ].join(' ')}
     >

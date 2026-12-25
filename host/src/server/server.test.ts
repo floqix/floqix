@@ -548,6 +548,28 @@ test('refuses to go where no link of the process sent the browser', async (t) =>
   assert.ok(rejected(response, /No link of the process/), JSON.stringify(response));
 });
 
+test("says what's at the folder a new project is to work in", async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('checkFolder', { folder: path.join(Testing.tempFolder(), 'gone') });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { found: 'nothing' } });
+});
+
+test('rejects a new project’s folder that isn’t an absolute path', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  const response = await app.request('checkFolder', { folder: 'code/site' });
+
+  // Then
+  assert.ok(rejected(response, /folder has to be an absolute path/), JSON.stringify(response));
+});
+
 test('makes a worktree for a fork of a session in a git repository', { skip: !HAS_GIT }, async (t) => {
   // Given
   const app = await greeted(t);

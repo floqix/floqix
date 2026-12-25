@@ -65,24 +65,46 @@ test("in a table narrower than 28rem, Project defaults to room for a project's n
 
 test("a column is as wide as you chose, but for one that's hidden", () => {
   // Given
-  const chosen = { id: 90, project: 150, status: 80 };
+  const chosen = { id: 90, project: 110, status: 76 };
 
   // When
   const layout = ColumnLayout.fitting(600, chosen);
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 0, name: 158, project: 150, status: 80, priority: 68, session: 80 });
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 202, project: 110, status: 76, priority: 68, session: 80 });
 });
 
-test('when the names have too little room, the columns nearest them give up width first', () => {
+test('when the widths chosen leave the names under 200px, the columns nearest them give up width first', () => {
   // Given
-  const chosen = { project: 120, status: 300 };
+  const chosen = { project: 200, status: 130 };
 
   // When
   const layout = ColumnLayout.fitting(600, chosen);
 
   // Then
-  assert.deepEqual(widthsIn(layout), { id: 0, name: 80, project: 68, status: 240, priority: 68, session: 80 });
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 200, project: 68, status: 120, priority: 68, session: 80 });
+});
+
+test('in a table too narrow for that, the widths chosen leave the names what the defaults would', () => {
+  // Given
+  const chosen = { project: 150 };
+
+  // When
+  const layout = ColumnLayout.fitting(374, chosen);
+
+  // Then
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 90, project: 76, status: 64, priority: 0, session: 80 });
+});
+
+test('a width chosen past its column\'s widest is its widest', () => {
+  // Given
+  const chosen = { id: 300, status: 300, priority: 300, session: 300 };
+
+  // When
+  const layout = ColumnLayout.fitting(1400, chosen);
+
+  // Then
+  assert.deepEqual(widthsIn(layout), { id: 80, name: 820, project: 96, status: 132, priority: 128, session: 80 });
 });
 
 test('an edge dragged to the right widens its column into the next one', () => {
@@ -112,13 +134,13 @@ test('when no column after the edge can make room, the names do', () => {
   const layout = ColumnLayout.fitting(600, {});
 
   // When
-  const chosen = layout.dragged('project', 136);
+  const chosen = layout.dragged('project', 120);
 
   // Then
-  assert.deepEqual(chosen, { project: 136 });
+  assert.deepEqual(chosen, { project: 120 });
 });
 
-test('however far an edge is dragged to the right, the names keep room to be read', () => {
+test('however far an edge is dragged to the right, the names keep 200px', () => {
   // Given
   const layout = ColumnLayout.fitting(600, {});
 
@@ -126,7 +148,29 @@ test('however far an edge is dragged to the right, the names keep room to be rea
   const chosen = layout.dragged('project', 5000);
 
   // Then
-  assert.deepEqual(chosen, { project: 244 });
+  assert.deepEqual(chosen, { project: 124 });
+});
+
+test('a column of short words goes no wider than its widest, however far its edge is dragged', () => {
+  // Given
+  const layout = ColumnLayout.fitting(1000, {});
+
+  // When
+  const chosen = layout.dragged('status', 5000);
+
+  // Then
+  assert.deepEqual(chosen, { status: 132, priority: 68 });
+});
+
+test('Project goes no wider than 320px, however far its edge is dragged', () => {
+  // Given
+  const layout = ColumnLayout.fitting(1000, {});
+
+  // When
+  const chosen = layout.dragged('project', 5000);
+
+  // Then
+  assert.deepEqual(chosen, { project: 320, status: 64, priority: 68 });
 });
 
 test('an edge dragged to the left widens the next column into its own', () => {
@@ -140,7 +184,7 @@ test('an edge dragged to the left widens the next column into its own', () => {
   assert.deepEqual(chosen, { project: 76, status: 120 });
 });
 
-test('dragged past its own narrowest, it takes the rest from the names, then from the columns before them', () => {
+test('dragged far to the left, the next column widens only to its widest', () => {
   // Given
   const layout = ColumnLayout.fitting(720, {});
 
@@ -148,7 +192,29 @@ test('dragged past its own narrowest, it takes the rest from the names, then fro
   const chosen = layout.dragged('project', -5000);
 
   // Then
-  assert.deepEqual(chosen, { id: 40, project: 68, status: 292 });
+  assert.deepEqual(chosen, { project: 68, status: 132 });
+});
+
+test('before Session, which never widens, an edge dragged to the left gives the names its room', () => {
+  // Given
+  const layout = ColumnLayout.fitting(720, {});
+
+  // When
+  const chosen = layout.dragged('priority', 70);
+
+  // Then
+  assert.deepEqual(chosen, { priority: 70 });
+});
+
+test("the names' edge dragged to the left stops at 200px, the column before them making room past that", () => {
+  // Given
+  const layout = ColumnLayout.fitting(720, {});
+
+  // When
+  const chosen = layout.dragged('name', 0);
+
+  // Then
+  assert.deepEqual(chosen, { id: 40, project: 140 });
 });
 
 test("dragging the names' edge chooses the width of the column after them", () => {
@@ -215,6 +281,17 @@ test("only what can be a column's width is taken from what's saved", () => {
 
   // Then
   assert.deepEqual(chosen, { project: 150 });
+});
+
+test("a width saved past its column's widest is taken as its widest", () => {
+  // Given
+  const saved = '{"status":300,"session":120}';
+
+  // When
+  const chosen = ColumnLayout.chosenIn(saved);
+
+  // Then
+  assert.deepEqual(chosen, { status: 132, session: 80 });
 });
 
 test("what's saved that holds no widths chooses none", () => {
