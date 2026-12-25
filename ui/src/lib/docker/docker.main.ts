@@ -23,7 +23,7 @@ export class Docker {
   private static readonly ANSWER_MS = 10_000;
 
   // The container's volumes, after its name, and where each goes in it, as the host's
-  // setup creates them (see Setup.VOLUMES in host/src/setup/setup.ts), so a container the
+  // setup creates them (see AppContainer.VOLUMES in host/src/setup/appContainer.ts), so a container the
   // app started and one a command did keep the same things.
   private static readonly VOLUMES = [
     ['home', '/home/claude'],
@@ -79,7 +79,7 @@ export class Docker {
   }
 
   // What create hands docker, for tests: the container as the host's setup creates it
-  // (see Setup.settings), but with no port of the local machine's, as the app reaches it
+  // (see AppContainer.settings), but with no port of the local machine's, as the app reaches it
   // with docker, so nothing else on the network does.
   createArgs() {
     return [

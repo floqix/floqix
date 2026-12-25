@@ -75,9 +75,9 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
   // ran longest in the long animation frames then.
   function whatRan(each: Interaction) {
     const parts = PerformanceStats.rendersBetween(measures.renders, each.at, each.at + each.ms).slice(0, 3);
-    if (parts.length) return parts.map((part) => `${partName(part.id)} ${PerformanceStats.formatMs(part.ms)}`).join(', ');
+    if (parts.length) return parts.map((part) => `${partName(part.id)} ${FigureFormat.ms(part.ms)}`).join(', ');
     const script = PerformanceStats.scriptsBetween(measures.frames, each.at, each.at + each.ms)[0];
-    return script ? `${script.source} ${PerformanceStats.formatMs(script.ms)}` : '—';
+    return script ? `${script.source} ${FigureFormat.ms(script.ms)}` : '—';
   }
 
   const columns: MonitorColumn<Interaction>[] = [
@@ -87,15 +87,15 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
       cell: (each) => (
         <>
           {each.kind === 'key' ? 'Key' : 'Click'}
-          <span className="block text-muted-foreground">{PerformanceStats.formatAgo(each.at, now)}</span>
+          <span className="block text-muted-foreground">{FigureFormat.ago(each.at, now)}</span>
         </>
       ),
     },
-    { header: 'Took', width: 72, cell: (each) => <span className={`font-medium ${TONE_TEXT[MonitorTones.keyTime(each.ms)]}`}>{PerformanceStats.formatMs(each.ms)}</span> },
+    { header: 'Took', width: 72, cell: (each) => <span className={`font-medium ${TONE_TEXT[MonitorTones.keyTime(each.ms)]}`}>{FigureFormat.ms(each.ms)}</span> },
     {
       header: 'Input delay, processing, presentation',
       width: 176,
-      cell: (each) => [each.inputDelay, each.processingDuration, each.presentationDelay].map((ms) => PerformanceStats.formatMs(ms)).join(' · '),
+      cell: (each) => [each.inputDelay, each.processingDuration, each.presentationDelay].map((ms) => FigureFormat.ms(ms)).join(' · '),
     },
     { header: 'Rendered or ran meanwhile', cell: (each) => <span className="text-muted-foreground">{whatRan(each)}</span> },
   ];
@@ -119,9 +119,9 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
         <>
           <div className="flex flex-col gap-3 px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-label text-foreground">{PerformanceStats.formatCount(summary.keys)} keys pressed</span>
+              <span className="text-label text-foreground">{FigureFormat.count(summary.keys)} keys pressed</span>
               <span className="text-small text-muted-foreground">
-                slowest <span className={TONE_TEXT[MonitorTones.keyTime(summary.slowest)]}>{PerformanceStats.formatMs(summary.slowest)}</span>
+                slowest <span className={TONE_TEXT[MonitorTones.keyTime(summary.slowest)]}>{FigureFormat.ms(summary.slowest)}</span>
               </span>
             </div>
             <MeterBar parts={summary.counts.map((count, index) => ({ value: count, tone: RANGE_TONES[index] }))} total={summary.keys} />
@@ -135,17 +135,17 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
             </div>
           </div>
           <MonitorRow label="Median" detail="Half of the keys took this long or less." tone={MonitorTones.keyTime(summary.median)}>
-            {summary.median === null ? 'under 16 ms' : PerformanceStats.formatMs(summary.median)}
+            {summary.median === null ? 'under 16 ms' : FigureFormat.ms(summary.median)}
           </MonitorRow>
           <MonitorRow label="95th percentile" detail="5% of the keys took this long or longer." tone={MonitorTones.keyTime(summary.p95)}>
-            {summary.p95 === null ? 'under 16 ms' : PerformanceStats.formatMs(summary.p95)}
+            {summary.p95 === null ? 'under 16 ms' : FigureFormat.ms(summary.p95)}
           </MonitorRow>
           {times.count > 0 && (
             <div className="flex flex-col gap-3 px-4 py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-label text-foreground">Where a slow key's time went</span>
                 <span className="text-small text-muted-foreground">
-                  {PerformanceStats.formatCount(times.count)} {times.count === 1 ? 'key' : 'keys'} of {PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more, {PerformanceStats.formatMs(times.ms)} on average
+                  {FigureFormat.count(times.count)} {times.count === 1 ? 'key' : 'keys'} of {PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more, {FigureFormat.ms(times.ms)} on average
                 </span>
               </div>
               <MeterBar
@@ -156,7 +156,7 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
                 {PARTS.map((part) => (
                   <span key={part.key} className="inline-flex items-center gap-1.5">
                     <span aria-hidden="true" className={`${DOT} ${METER_FILLS[part.tone]}`} />
-                    {part.label} <span className="text-foreground">{PerformanceStats.formatMs(times[part.key])}</span>
+                    {part.label} <span className="text-foreground">{FigureFormat.ms(times[part.key])}</span>
                   </span>
                 ))}
               </div>
@@ -171,10 +171,10 @@ export function TypingSection({ measures, now, partName }: TypingSectionProps) {
       {measures.clicks > 0 && (
         <MonitorRow
           label="Clicks"
-          detail={`${PerformanceStats.formatCount(slowClicks.length)} of ${PerformanceStats.formatCount(measures.clicks)} took ${PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more to show.`}
+          detail={`${FigureFormat.count(slowClicks.length)} of ${FigureFormat.count(measures.clicks)} took ${PerformanceStats.KEY_THRESHOLDS_MS[0]} ms or more to show.`}
           tone={MonitorTones.keyTime(slowestClick)}
         >
-          {slowClicks.length ? `slowest ${PerformanceStats.formatMs(slowestClick)}` : 'all quick'}
+          {slowClicks.length ? `slowest ${FigureFormat.ms(slowestClick)}` : 'all quick'}
         </MonitorRow>
       )}
     </MonitorSection>

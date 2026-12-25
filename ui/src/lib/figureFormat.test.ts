@@ -24,3 +24,14 @@ test('shares are written briefly', () => {
   // Then
   assert.deepEqual(written, ['0%', '<1%', '12%']);
 });
+
+test('times are written briefly', () => {
+  // Given
+  const times = [0.4, 16.4, 1_250];
+
+  // When
+  const written = times.map((ms) => FigureFormat.ms(ms));
+
+  // Then
+  assert.deepEqual(written, ['<1 ms', '16 ms', '1.3 s']);
+});
