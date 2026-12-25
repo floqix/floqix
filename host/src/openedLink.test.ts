@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { MockClaudeCli } from './claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { OpenedLink } from './openedLink.ts';
 import { Processes } from './processes/processes.ts';
 import { RecordingListener } from './processes/recordingListener.ts';
@@ -12,7 +13,7 @@ const LINK = 'https://example.com/sign-in?redirect_uri=http%3A%2F%2Flocalhost%3A
 // claude, followed by listener. The app opens its links, or doesn't (links). Both are ended
 // when the test t ends.
 async function signingIn(t: TestContext, { links }: { links: boolean }) {
-  const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
+  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli() });
   const at = Testing.socketPath();
   const server = await Server.listen(at, processes);
   t.after(async () => {

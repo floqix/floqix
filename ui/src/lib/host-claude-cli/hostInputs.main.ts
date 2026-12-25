@@ -12,11 +12,28 @@ export type HostInput = { input: number; data: string } | { input: number; end: 
 
 export class HostInputs {
   // The inputs the host hasn't confirmed, the first written first.
-  private readonly unconfirmed: HostInput[] = [];
+  private readonly unconfirmed: HostInput[];
   // The sequence number the next input gets, and that of the last sent on the connection
   // the app has now.
-  private nextNumber = 1;
+  private nextNumber: number;
   private sentThrough = 0;
+
+  // The inputs after the last the app that ran before had made (made), with those of them
+  // the host hadn't confirmed (unconfirmed); or by default, the first ones.
+  constructor(made = 0, unconfirmed: HostInput[] = []) {
+    this.nextNumber = made + 1;
+    this.unconfirmed = [...unconfirmed];
+  }
+
+  // How many inputs have been made, and those the host hasn't confirmed, for the app that
+  // runs next to go on from.
+  made() {
+    return this.nextNumber - 1;
+  }
+
+  unconfirmedInputs() {
+    return [...this.unconfirmed];
+  }
 
   // Adds text written to claude, after the inputs before it.
   addData(data: string) {
@@ -37,8 +54,11 @@ export class HostInputs {
     return unsent;
   }
 
-  // The host has every input up to the one whose sequence number is through, which go.
+  // The host has every input up to the one whose sequence number is through, which go. The
+  // next comes after it, even when the app that ran before crashed before it had saved that
+  // it made them all.
   confirm(through: number) {
+    this.nextNumber = Math.max(this.nextNumber, through + 1);
     while (this.unconfirmed[0] && this.unconfirmed[0].input <= through) this.unconfirmed.shift();
   }
 

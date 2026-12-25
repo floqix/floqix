@@ -51,3 +51,31 @@ test('on a new connection, every input the host has not confirmed goes again', (
     { input: 3, data: 'third\n' },
   ]);
 });
+
+test('goes on from the inputs an app that ran before had made', () => {
+  // Given
+  const inputs = new HostInputs(3, [{ input: 3, data: 'third\n' }]);
+  inputs.addData('fourth\n');
+
+  // When
+  const unsent = inputs.takeUnsent();
+
+  // Then
+  assert.deepEqual(unsent, [
+    { input: 3, data: 'third\n' },
+    { input: 4, data: 'fourth\n' },
+  ]);
+});
+
+test('an input comes after every one the host has, even those the app had not saved that it made', () => {
+  // Given
+  const inputs = new HostInputs(1);
+  inputs.confirm(5);
+  inputs.addData('sixth\n');
+
+  // When
+  const unsent = inputs.takeUnsent();
+
+  // Then
+  assert.deepEqual(unsent, [{ input: 6, data: 'sixth\n' }]);
+});
