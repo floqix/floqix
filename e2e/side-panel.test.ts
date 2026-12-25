@@ -1,6 +1,6 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
-// open and close, which opens by itself as Claude reports a new commit until you close
-// it, whose tabs, beside its button, switch between Artifacts and Performance, the
+// open and close, which opens by itself as Claude reports a new commit, even after you've
+// closed it, whose tabs, beside its button, switch between Artifacts and Performance, the
 // session's CPU and memory usage, whose left edge resizes it, which lists what Claude made
 // by day, which opens a commit in a view of its own, with its whole message, which shows a
 // pull request on a card, and the pages Claude makes for you to look at, widening for one,
@@ -229,7 +229,7 @@ test('the side panel opens by itself as Claude reports a commit', { timeout: TIM
   Screenshots.check({ 'side-panel-opens-itself': await app.screenshot() });
 });
 
-test("once you've closed the side panel, the next commit Claude reports leaves it closed", { timeout: TIMEOUT }, async (t) => {
+test("once you've closed the side panel, the next commit Claude reports opens it again", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await AppFolders.make(t).startApp({ claude: [FIX, FIX_TEST] });
   await app.resize(BESIDE, 600);
@@ -240,10 +240,11 @@ test("once you've closed the side panel, the next commit Claude reports leaves i
 
   // When
   await app.send('Add a test for it, and commit that');
+  await panel(app, true);
   await app.find('Committed b71e04d.');
 
   // Then
-  Screenshots.check({ 'side-panel-stays-closed': await app.screenshot() });
+  Screenshots.check({ 'side-panel-opens-again': await app.screenshot() });
 });
 
 test("Open on GitHub, under an open commit's title, opens the commit's page once it's pushed", { timeout: TIMEOUT }, async (t) => {

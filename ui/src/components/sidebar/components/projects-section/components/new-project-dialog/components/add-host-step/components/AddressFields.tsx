@@ -1,14 +1,8 @@
 import { useId, type ChangeEvent, type Ref } from 'react';
 import { Check, Spinner } from '@mynaui/icons-react';
 import type { HostLookup } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/waitingWords';
+import { FormStyles } from '@/components/common/lib/formStyles';
 import { LoopAnimation } from '@/lib/loopAnimation';
-
-// The look of a field, as New project's own (NewProjectDialog), with its own room at its
-// sides, since the address has what the app found at its end. Kept whole for Tailwind to
-// find.
-const FIELD =
-  'h-8 w-full min-w-0 rounded-md border border-transparent bg-field py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';
-const LABEL = 'text-control font-semibold text-foreground';
 
 // Where the app reaches a host, in Add a container and in Add a host, as the user asked: its
 // address, a hostname or an IP address, and beside it, 76px wide, the port of the app's SSH
@@ -46,7 +40,7 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
     <div className="flex flex-col gap-1.5">
       <div className="grid grid-cols-[minmax(0,1fr)_76px] gap-3">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor={`${id}-address`} className={LABEL}>
+          <label htmlFor={`${id}-address`} className={FormStyles.LABEL}>
             Address
           </label>
           <div className="relative">
@@ -61,7 +55,7 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
               placeholder="Hostname or IP address"
               aria-invalid={problem?.field === 'address' ? true : undefined}
               aria-describedby={problem?.field === 'address' ? problemId : undefined}
-              className={`${FIELD} pr-28 pl-3`}
+              className={`${FormStyles.FIELD_SHAPE} pr-28 pl-3`}
             />
             <span role="status" className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-caption text-muted-foreground">
               <LookupStatus lookup={lookup} />
@@ -69,7 +63,7 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <label htmlFor={`${id}-port`} className={LABEL}>
+          <label htmlFor={`${id}-port`} className={FormStyles.LABEL}>
             Port
           </label>
           <input
@@ -82,7 +76,7 @@ export function AddressFields({ ref, address, port, problem, lookup, connected, 
             spellCheck={false}
             aria-invalid={problem?.field === 'port' ? true : undefined}
             aria-describedby={problem?.field === 'port' ? problemId : undefined}
-            className={`${FIELD} px-3`}
+            className={FormStyles.FIELD}
           />
         </div>
       </div>

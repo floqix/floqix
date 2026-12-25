@@ -1,11 +1,14 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { FormStyles } from '@/components/common/lib/formStyles';
+import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
+import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 import type { Host, HostKind, Project } from '@/lib/bridge';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/add-host-step/AddHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
 import { MachineList } from './components/MachineList';
-import { HostFolder } from './lib/hostFolder';
 import type { Problems } from './lib/Problems';
 
 // The longest name a project takes, in characters, as long as a tab's (see RenameField).
@@ -26,16 +29,6 @@ const HOST_FOLDER_EXAMPLE = '/home/you/code/my-project';
 // volume of its own, so its files stay when the container is recreated (see "Building and
 // starting it" in host/CLAUDE.md, at the repository's root).
 const CONTAINER_FOLDER = '/workspace';
-
-// The look of the dialog's fields: a 32px field with 8px corners, no edge until it's wrong,
-// then red, and a 2% near-black fill, with 14px near-black text and grey placeholder; its
-// label above it in 13px semibold near-black, 8px away; and under it a hint in 12px grey,
-// or what's wrong in 12px red. Kept whole for Tailwind to find.
-const FIELD =
-  'h-8 w-full min-w-0 rounded-md border border-transparent bg-field px-3 py-1 text-label text-foreground outline-none placeholder:text-muted-foreground aria-invalid:border-destructive';
-const LABEL = 'text-control font-semibold text-foreground';
-const HINT = 'text-small-relaxed text-muted-foreground';
-const PROBLEM = 'text-small-relaxed text-destructive';
 
 // What a step holds, under the title: a column that keeps to the dialog's height, fading in
 // over 150ms when the dialog goes on to it, as it doesn't when it opens on it. Kept whole
@@ -70,15 +63,20 @@ const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 // the project after the folder. In a container, the dialog is titled New project on the
 // container, and asks for no folder, as the user asked: the project works in /workspace
 // there (CONTAINER_FOLDER). On a Linux host, it's titled New project on the host, and takes
-// the folder's absolute path there, typed in, as the app can't browse the host (see
-// HostFolder). A host Add a container or Add a host reaches goes to onAddHost at once, as
-// the step says, and is picked.
+// the folder's absolute path there, typed in, as the app can't browse the host, which the
+// host server says is there (see HostFolder). Under them, as Project settings has it, comes
+// Advanced, collapsed, with the limit on the project's concurrent sessions
+// (ProjectAdvancedSection), so a project can be made with all its settings can change. A
+// host Add a container or Add a host reaches goes to onAddHost at once, as the step says,
+// and is picked.
 //
-// Create project, or Enter in a field, checks there's a name, on the local machine that the
-// folder is there, and on a Linux host that it's an absolute path, and then hands the
-// project to onCreate({ name, path, hostId }), path being the folder's absolute path and
-// hostId the host's ID, or none for the local machine; otherwise it says under the field
-// what's wrong, until that field changes. A step after where it runs has a back arrow
+// Create project, or Enter in a field, checks there's a name, on the local machine or a
+// Linux host that the folder is there, as claude can't start in one that isn't, and that
+// the limit can be saved, and then hands the project to onCreate({ name, path, hostId,
+// maxConcurrentSessions }), path being the folder's absolute path, hostId the host's ID,
+// or none for the local machine, and maxConcurrentSessions the limit, or none; otherwise it
+// says under the field what's wrong, until that field changes, with Advanced expanded for
+// the limit and the cursor in the first field that's wrong. A step after where it runs has a back arrow
 // before its title, as a dialog over another has (see Dialog), which goes back to the step
 // you came from, as you left it, as Escape and a click outside do, and Back in Add a
 // container or Add a host. Opened on the name from a host's row, it goes back to where
@@ -103,7 +101,7 @@ interface NewProjectDialogProps {
   initialStep?: 'kind' | 'project';
   focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
-  onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
+  onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
 }
 
@@ -124,6 +122,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const [folder, setFolder] = useState('');
   // What's wrong with what was given, by field: { name, folder }, either one or neither.
   const [problems, setProblems] = useState<Problems>({});
+  const [limit, setLimit] = useState(() => LimitDraft.of(undefined));
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Whether Create project found a limit it can't save, until it changes.
+  const [limitWrong, setLimitWrong] = useState(false);
   const [checking, setChecking] = useState(false);
   // Whether it has handed over a project, which sends focus to the project's first
   // session as it closes (see above).
@@ -135,6 +137,8 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const firstKindRef = useRef<HTMLButtonElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
+  const numberRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
   const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
@@ -151,6 +155,9 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setName('');
     setFolder('');
     setProblems({});
+    setLimit(LimitDraft.of(undefined));
+    setAdvancedOpen(false);
+    setLimitWrong(false);
     setChecking(false);
     setCreated(false);
     setAddedHostId(undefined);
@@ -253,6 +260,15 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
+  function handleAdvancedToggle() {
+    setAdvancedOpen(!advancedOpen);
+  }
+
+  function handleLimitChange(next: LimitDraft) {
+    setLimit(next);
+    setLimitWrong(false);
+  }
+
   async function handleBrowse() {
     const chosen = await window.projects.chooseFolder(folder);
     if (!chosen) return;
@@ -262,8 +278,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   }
 
   // A project in a container works in /workspace there, so a folder is asked for only on
-  // the local machine, where it must be there, and on a Linux host, where it must be an
-  // absolute path, as the app can't look there yet.
+  // the local machine and on a Linux host, where it must be there.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (checking) return;
@@ -271,21 +286,30 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     const next: Problems = {};
     if (!trimmed) next.name = 'Give the project a name.';
     let path = CONTAINER_FOLDER;
-    if (!host) {
+    if (!host || host.linux) {
       setChecking(true);
-      const found = await window.projects.checkFolder(folder);
+      const found = host ? await window.projects.checkHostFolder(folder, host.id, host.name) : await window.projects.checkFolder(folder);
       setChecking(false);
       if (found.error !== undefined) next.folder = found.error;
       else path = found.path;
-    } else if (host.linux) {
-      const found = HostFolder.check(folder, host.name);
-      if (found.error !== undefined) next.folder = found.error;
-      else path = found.path;
     }
-    setProblems(next);
-    if (next.name || next.folder) return;
-    setCreated(true);
-    onCreate(host ? { name: trimmed, path, hostId: host.id } : { name: trimmed, path });
+    const wrong = !limit.canSave();
+    if (!next.name && !next.folder && !wrong) {
+      setProblems(next);
+      setCreated(true);
+      const maxConcurrentSessions = limit.limit();
+      onCreate({ name: trimmed, path, ...(host && { hostId: host.id }), ...(maxConcurrentSessions !== undefined && { maxConcurrentSessions }) });
+      return;
+    }
+    // Drawn at once, so the number field is there to focus.
+    flushSync(() => {
+      setProblems(next);
+      setLimitWrong(wrong);
+      if (wrong) setAdvancedOpen(true);
+    });
+    const field = next.name ? nameRef.current : next.folder ? folderRef.current : numberRef.current;
+    field?.focus();
+    field?.select();
   }
 
   let title = host ? `New project on ${host.name}` : 'New project';
@@ -344,7 +368,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
         <form key="project" onSubmit={handleSubmit} noValidate className={stepLook}>
           <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-2">
             <div className="flex flex-col gap-2">
-              <label htmlFor={nameId} className={LABEL}>
+              <label htmlFor={nameId} className={FormStyles.LABEL}>
                 Name
               </label>
               <input
@@ -358,21 +382,22 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
                 placeholder="My project"
                 aria-invalid={problems.name ? true : undefined}
                 aria-describedby={problems.name ? `${nameId}-problem` : undefined}
-                className={FIELD}
+                className={FormStyles.FIELD}
               />
               {problems.name && (
-                <p id={`${nameId}-problem`} className={PROBLEM}>
+                <p id={`${nameId}-problem`} className={FormStyles.PROBLEM}>
                   {problems.name}
                 </p>
               )}
             </div>
             {(!host || host.linux) && (
               <div className="flex flex-col gap-2">
-                <label htmlFor={folderId} className={LABEL}>
+                <label htmlFor={folderId} className={FormStyles.LABEL}>
                   Folder
                 </label>
                 <div className="flex gap-2">
                   <input
+                    ref={folderRef}
                     id={folderId}
                     value={folder}
                     onChange={handleFolderChange}
@@ -381,7 +406,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
                     placeholder={host ? HOST_FOLDER_EXAMPLE : FOLDER_EXAMPLE}
                     aria-invalid={problems.folder ? true : undefined}
                     aria-describedby={`${folderId}-note`}
-                    className={FIELD}
+                    className={FormStyles.FIELD}
                   />
                   {!host && (
                     <button type="button" onClick={handleBrowse} className={DIALOG_BUTTONS.secondary}>
@@ -389,11 +414,19 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
                     </button>
                   )}
                 </div>
-                <p id={`${folderId}-note`} className={problems.folder ? PROBLEM : HINT}>
+                <p id={`${folderId}-note`} className={problems.folder ? FormStyles.PROBLEM : FormStyles.HINT}>
                   {problems.folder ?? (host ? `Its absolute path on ${host.name}, such as a repository you work in there.` : 'A folder that is already there, such as a repository you work in.')}
                 </p>
               </div>
             )}
+            <ProjectAdvancedSection
+              open={advancedOpen}
+              limit={limit}
+              wrong={limitWrong}
+              numberRef={numberRef}
+              onToggle={handleAdvancedToggle}
+              onLimitChange={handleLimitChange}
+            />
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
             <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>
