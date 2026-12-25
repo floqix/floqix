@@ -72,6 +72,7 @@ export class Attachments {
       try {
         await fs.promises.copyFile(file, path.join(folder, copy));
       } catch (error) {
+        // Node's file functions reject with this kind of error.
         const { code, message } = error as NodeJS.ErrnoException;
         throw new Error(`Couldn't attach ${name}${ext}: ${code === 'ENOENT' ? "it's no longer there" : message}`);
       }

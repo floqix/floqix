@@ -10,16 +10,24 @@ const TASKS = [1, 2, 3, 4, 5].map((id): Task => ({ id, name: `Task ${id}`, descr
 const ids = (tasks: Task[]) => tasks.map((task) => task.id);
 
 test('a task dragged down goes right after the one whose position it takes', () => {
+  // Given
+  const dragged = 2;
+  const over = 4;
+
   // When
-  const moved = TaskOrder.withMoved(TASKS, 2, 4);
+  const moved = TaskOrder.withMoved(TASKS, dragged, over);
 
   // Then
   assert.deepEqual(ids(moved), [1, 3, 4, 2, 5]);
 });
 
 test('a task dragged up goes right before the one whose position it takes', () => {
+  // Given
+  const dragged = 4;
+  const over = 2;
+
   // When
-  const moved = TaskOrder.withMoved(TASKS, 4, 2);
+  const moved = TaskOrder.withMoved(TASKS, dragged, over);
 
   // Then
   assert.deepEqual(ids(moved), [1, 4, 2, 3, 5]);
@@ -37,16 +45,24 @@ test('a task takes the position it was dragged to among the tasks shown, and the
 });
 
 test('a task dropped where another was that has gone since leaves the tasks as they were', () => {
+  // Given
+  const dragged = 2;
+  const over = 9;
+
   // When
-  const moved = TaskOrder.withMoved(TASKS, 2, 9);
+  const moved = TaskOrder.withMoved(TASKS, dragged, over);
 
   // Then
   assert.equal(moved, TASKS);
 });
 
 test('a task that has gone since it was picked up leaves the tasks as they were', () => {
+  // Given
+  const dragged = 9;
+  const over = 2;
+
   // When
-  const moved = TaskOrder.withMoved(TASKS, 9, 2);
+  const moved = TaskOrder.withMoved(TASKS, dragged, over);
 
   // Then
   assert.equal(moved, TASKS);

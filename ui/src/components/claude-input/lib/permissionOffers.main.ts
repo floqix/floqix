@@ -95,7 +95,7 @@ export class PermissionOffers {
   // this app doesn't know, or one that doesn't allow more. Never a switch to Bypass
   // Permissions, which only the permission mode picker makes, as the Claude Code extension
   // for VS Code leaves it out: the chat's claude can switch to it (see ClaudeStart.args, in
-  // lib/tab-claude/claudeStart.main.ts).
+  // lib/tab-claude/claude-start/claudeStart.main.ts).
   private static updateLabel(update: PermissionUpdate) {
     const scope = PermissionOffers.scopeOf(update.destination);
     if (!scope) return undefined;

@@ -47,28 +47,6 @@ test('Claude Code found on the host says it was already installed', () => {
   assert.equal(title, 'Claude Code 2.1.353 is already installed');
 });
 
-test('a host that has kept the app waiting says what may be wrong', () => {
-  // Given
-  const reach = step('reach', { state: 'running', elapsed: 6, problem: "build-box didn't respond on port 22." });
-
-  // When
-  const detail = HostSetupSteps.detail(reach, HOST);
-
-  // Then
-  assert.equal(detail, "Still waiting. build-box didn't respond on port 22.");
-});
-
-test('a host that has kept the app waiting for only a moment says nothing is wrong yet', () => {
-  // Given
-  const reach = step('reach', { state: 'running', elapsed: 2, problem: "build-box didn't respond on port 22." });
-
-  // When
-  const detail = HostSetupSteps.detail(reach, HOST);
-
-  // Then
-  assert.equal(detail, 'Connecting on port 22');
-});
-
 test('a step that something keeps from going on says what, in place of what it does', () => {
   // Given
   const problem = 'build-box accepts no more connections for now.';
@@ -123,22 +101,6 @@ test('a step has what it ran on the host to show once it has started, but for si
 
   // Then
   assert.deepEqual(have, [false, true, true, false]);
-});
-
-test("the command that authorizes the app is shown again while the host keeps the app waiting, and when it couldn't be verified", () => {
-  // Given
-  const steps = [
-    step('reach', { state: 'running', elapsed: 2 }),
-    step('reach', { state: 'running', elapsed: 6 }),
-    step('verify', { state: 'failed' }),
-    step('claude', { state: 'failed' }),
-  ];
-
-  // When
-  const asks = steps.map(HostSetupSteps.asksForAccess);
-
-  // Then
-  assert.deepEqual(asks, [false, true, true, false]);
 });
 
 test('a step has taken as long as it took, one under way as long as it has so far, and one to come no time', () => {

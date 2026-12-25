@@ -19,9 +19,9 @@ import path from 'node:path';
 import { app } from 'electron';
 import type { AppRelease, UpdateInstall } from '../../bridge.ts';
 import { VersionNumbers } from '../../versionNumbers.ts';
-import { MockUpdater } from './mockUpdater.main.ts';
-import { RealUpdater } from './realUpdater.main.ts';
-import type { Updater } from './Updater.main.ts';
+import { MockUpdater } from './updater/mockUpdater.main.ts';
+import { RealUpdater } from './updater/realUpdater.main.ts';
+import type { Updater } from './updater/updater.main.ts';
 import { UpdaterKind } from './updaterKind.main.ts';
 
 export class UpdateInstaller {

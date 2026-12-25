@@ -1,10 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { KeepAtEnd } from '@/components/claude-input/components/command-card/lib/keepAtEnd';
+import { TaskOutputText } from '@/components/claude-input/components/command-card/lib/taskOutputText';
 import { TaskOutputReader } from '@/components/claude-input/components/command-card/lib/taskOutputReader';
-
-// Escape sequences a terminal reads as colours and cursor moves, which would show here
-// as clutter such as [0m.
-const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
 
 // The end of what a command in the background has printed (see TaskOutput), as a
 // command step opens onto in the conversation (see CommandBody): one soft card, with the
@@ -30,7 +27,7 @@ interface OutputTailProps {
 export function OutputTail({ tabId, taskId, running, command }: OutputTailProps) {
   const read = TaskOutputReader.useTaskOutput(tabId, taskId, running);
   const outputRef = useRef<HTMLPreElement | null>(null);
-  const text = useMemo(() => (read && read.error === undefined ? shownOutput(read.output, read.truncated) : ''), [read]);
+  const text = useMemo(() => (read && read.error === undefined ? TaskOutputText.of(read.output, read.truncated) : ''), [read]);
   const keepAtEnd = KeepAtEnd.useKeepAtEnd(outputRef, text);
 
   function handleScroll() {
@@ -66,15 +63,4 @@ export function OutputTail({ tabId, taskId, running, command }: OutputTailProps)
       )}
     </div>
   );
-}
-
-// What a command printed (output) as it's shown: without colour codes, each line a
-// progress bar rewrote with carriage returns at its last state, and, when it's only the
-// end (truncated), without its first line, which the cut may have split.
-function shownOutput(output: string, truncated: boolean) {
-  const lines = output
-    .replace(ANSI, '')
-    .split('\n')
-    .map((line) => line.replace(/\r$/, '').split('\r').at(-1) ?? '');
-  return (truncated ? lines.slice(1) : lines).join('\n');
 }

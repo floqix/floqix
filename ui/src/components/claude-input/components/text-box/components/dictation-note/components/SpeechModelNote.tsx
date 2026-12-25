@@ -2,7 +2,7 @@ import { X } from '@mynaui/icons-react';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { IconButton } from '@/components/common/IconButton';
 import { MeterBar } from '@/components/common/MeterBar';
-import { SpeechModel } from '../../../lib/speech-model/speechModel';
+import { SpeechModel } from '../../../lib/speechModel';
 
 // The line over the text while the speech model, which transcribes what you say, isn't
 // there yet: what it's for and how big it is, before anything downloads, then how much of

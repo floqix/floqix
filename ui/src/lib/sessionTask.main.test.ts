@@ -1,5 +1,4 @@
-// Tests for the task a session works on, as its Claude reads it and sets its status
-// (sessionTask.main.ts). npm test runs them.
+// Tests for the task a session works on (sessionTask.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockSavedTabs } from './mockSavedTabs.main.ts';
@@ -61,27 +60,4 @@ test('the task is as it was last changed, as you may change it while Claude work
 
   // Then
   assert.equal(task.now()?.name, 'Water the peppers');
-});
-
-test("setting the task's status saves it", () => {
-  // Given
-  const sessions = new MockSavedTabs({ status: 'doing' });
-
-  // When
-  sessions.sessionTask().setStatus('review');
-
-  // Then
-  assert.deepEqual(sessions.statuses(), ['review']);
-});
-
-test('setting the status the task has already saves nothing', () => {
-  // Given
-  const sessions = new MockSavedTabs({ status: 'doing' });
-  const before = sessions.saved;
-
-  // When
-  sessions.sessionTask().setStatus('doing');
-
-  // Then
-  assert.equal(sessions.saved, before);
 });

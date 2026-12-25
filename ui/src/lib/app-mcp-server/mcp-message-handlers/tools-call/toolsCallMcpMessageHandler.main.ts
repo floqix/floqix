@@ -1,5 +1,5 @@
 // Calls a tool, and answers with what it tells Claude, and any images after it.
-import type { AppMcpTool } from '../../AppMcpTool.main.ts';
+import type { AppMcpTool } from '../../interfaces/AppMcpTool.main.ts';
 import { McpErrorOutput } from '../mcpErrorOutput.main.ts';
 import { McpMessageHandler } from '../mcpMessageHandler.main.ts';
 import type { McpMessageInput } from '../mcpMessageInput.main.ts';

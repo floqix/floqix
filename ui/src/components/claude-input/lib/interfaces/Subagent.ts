@@ -1,4 +1,4 @@
-import type { AgentCall, AgentState } from '../../subagents.ts';
+import type { AgentCall, AgentState } from '../subagents.ts';
 import type { Step } from '../../../../lib/bridge.ts';
 
 // A subagent a chat has started: the call that started it, the steps it took (those

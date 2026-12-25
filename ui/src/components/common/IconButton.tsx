@@ -21,7 +21,7 @@ const QUIET =
 // With reduced motion the fill shows at full size without growing. The tooltip shows
 // above it after 400ms, or at once with keyboard focus: white, 12px text, 8px corners,
 // with a small pointed tip, as DeleteButton's.
-interface IconButtonProps extends ComponentProps<'button'> {
+interface IconButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
   label: string;
   tooltip?: ReactNode;
 }

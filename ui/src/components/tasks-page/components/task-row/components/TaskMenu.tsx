@@ -5,7 +5,7 @@ import { DropdownMenu } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 import type { Task } from '@/lib/bridge';
 import { TaskFields } from '@/lib/taskFields';
 

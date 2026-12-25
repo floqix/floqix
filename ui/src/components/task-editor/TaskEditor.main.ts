@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
-import { SessionStore } from '../../lib/sessionStore.main.ts';
+import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 import { TaskImageFiles } from './lib/taskImageFiles.main.ts';
 
 // The app's data folder is set before the page asks for anything (see main.ts).

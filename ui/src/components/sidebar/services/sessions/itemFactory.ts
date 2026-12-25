@@ -1,0 +1,66 @@
+// Creates the new tabs, projects, hosts and tasks, each with an ID of its own. IDs aren't
+// reused, so a new tab never takes the place of one you deleted.
+import type { Host, Project, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
+import { IdSource } from '@/lib/idSource';
+import { ItemName } from './itemName';
+
+// The IDs the next new tab, project, host and task get.
+type UpcomingIds = Pick<OpenTabs, 'nextId' | 'nextProjectId' | 'nextHostId' | 'nextTaskId'>;
+
+export class ItemFactory {
+  private readonly tabIdSource: IdSource;
+  private readonly projectIdSource: IdSource;
+  private readonly hostIdSource: IdSource;
+  private readonly taskIdSource: IdSource;
+
+  // The IDs go on from those the app opens with.
+  constructor({ nextId, nextProjectId, nextHostId, nextTaskId }: UpcomingIds) {
+    this.tabIdSource = new IdSource(nextId);
+    this.projectIdSource = new IdSource(nextProjectId);
+    this.hostIdSource = new IdSource(nextHostId);
+    this.taskIdSource = new IdSource(nextTaskId);
+  }
+
+  // A new tab, in the project with the ID projectId or in none (null).
+  newTab(projectId: number | null): Tab {
+    const id = this.tabIdSource.newId();
+    return { id, title: `Session ${id}`, projectId };
+  }
+
+  // A new project, open, on the local machine, or on the host with the ID hostId.
+  newProject({ name, path, hostId }: Pick<Project, 'name' | 'path' | 'hostId'>): Project {
+    const project: Project = { id: this.projectIdSource.newId(), name: ItemName.from(name), path, open: true };
+    if (hostId !== undefined) project.hostId = hostId;
+    return project;
+  }
+
+  // A host as New project's Add a container or Add a host gives it, with the ID of the one
+  // the app has already (known), if it has it, or else a new one.
+  hostFrom({ name, address, reach, linux }: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>, known: Host | undefined): Host {
+    return {
+      id: known?.id ?? this.hostIdSource.newId(),
+      name: ItemName.from(name),
+      address: address.trim(),
+      ...(reach && { reach }),
+      ...(linux && { linux: { user: linux.user, port: linux.port } }),
+    };
+  }
+
+  // A new task as you've written it (draft), without the spaces around its name: with no
+  // status or priority, created now.
+  newTask(draft: TaskDraft): Task {
+    return { ...draft, id: this.taskIdSource.newId(), name: draft.name.trim(), status: 'none', priority: 'none', createdAt: Date.now() };
+  }
+
+  // The IDs the next new ones get, to save, so the IDs go on from them when the app opens
+  // again.
+  upcomingIds(): UpcomingIds {
+    return {
+      nextId: this.tabIdSource.upcoming(),
+      nextProjectId: this.projectIdSource.upcoming(),
+      nextHostId: this.hostIdSource.upcoming(),
+      nextTaskId: this.taskIdSource.upcoming(),
+    };
+  }
+}

@@ -11,7 +11,7 @@ The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are
 
 ## Classes
 
-As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`), and each file that belongs there but hasn't moved yet. These files aren't classes:
+As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`). These files aren't classes:
 
 - A component's own files, which take its name: its `.tsx`, and its `.main.ts`, the part of it that runs in the app's main process (see "Naming files and folders").
 - An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts`, `ui/src/renderer.tsx` and `ui/src/reviewRenderer.ts`; the host server's command, `host/src/main.ts`; `mockClaudeProgram.ts`, in `host/src/claude-cli/mock-claude-cli/`, which the mock claude of the host server's tests runs, and which holds a class all the same, and a last line that runs it (see "Mocks"); a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
@@ -20,7 +20,7 @@ As the user asked, each TypeScript file is a class with public and private membe
 
 The rest:
 
-- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `worktrees.main.ts` holds `Worktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it, and classes that only its class uses go in a folder with it (see "A class's folder").
+- A file holds one exported class, named after the file in PascalCase, without `.main`: `menuStyles.ts` holds `MenuStyles`, and `hostWorktrees.main.ts` holds `HostWorktrees`. A new file is named after its class, whose name says what it is (see "Choosing names"). A class that only the file uses, such as an error it throws, can sit beside it, and classes that only its class uses go in a folder with it (see "A class's folder").
 - Everything the file defines goes in its class: its constants as `static readonly` fields, its functions as methods, and its hooks as static methods, which keep a hook's name, `use` and a capital letter, as React's tools tell a hook by it: `FollowEnd.useFollowEnd()`. Only its types stay outside the class, as TypeScript takes no types in a class: each interface in a file of its own (see "TypeScript"), and a type alias above the class.
 - What other files use is public, TypeScript's default, so it's written without `public`; everything else is `private`. That's TypeScript's `private`, not JavaScript's `#`, as Google's TypeScript style guide says.
 - A helper that keeps nothing between calls has only static members and is never made: `Attachments.isImageFile(name)`. Its methods reach the class's other static members through its name, not `this`, so each still works when it's handed on, such as to `map`.
@@ -44,7 +44,7 @@ const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.s
 - To find a file's responsibility, say what it's for in one sentence, without "and". When it takes an "and", or the comment at its top lists several jobs, each is a class of its own.
 - These are separate responsibilities, even where one thing uses them all: starting something and doing its work; accepting connections, reading what comes in on one, checking it, and carrying it out; authorizing; reading and writing files; running another program; working something out and printing or drawing it; and parsing or validating data and using it.
 - Look for the seams: a group of members that share constants or fields the rest never touches, a group of static helpers about one subject, or a comment that introduces a section. Each is a class that hasn't been written yet.
-- Something has to bring the parts together, and that's a responsibility too: an entry point picks what to run, and a class such as `Setup`, in `host/src/setup/setup.ts`, says the steps in order. It only calls the others, and does no step itself (see "What a method is for").
+- Something has to bring the parts together, and that's a responsibility too: an entry point picks what to run, and a class such as `Setup`, in `host/src/command-handlers/setup/setup/setup.ts`, says the steps in order. It only calls the others, and does no step itself (see "What a method is for").
 - Length doesn't decide it. A long file about one thing stays whole, as do members that change the same state together: apart, a reader would have to open both to follow either. So don't split a class where the parts would have to reach into each other's fields.
 - Name each class for its responsibility (see "Choosing names"), and put it where "A class's folder" says.
 - When a change would give a file a second responsibility, write the new class in that change, rather than add to the file and split it later. When you review code, point out a file with more than one.

@@ -1,10 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { DropdownMenu } from 'radix-ui';
-import { MenuStyles } from '@/components/common/menuStyles';
-
-// The colours of a row of the menu, a value to pick: the app's menu row's, with the 7% fill
-// of what's picked on the one picked, as New project's Machine has it.
-const PICK_COLOURS = `${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 
 // How the button that opens the menu looks (look): a cell of a row, quiet until you point
 // at it, as Jira's list edits a field in its cell; a toolbar's button, with a grey fill; or
@@ -61,7 +57,7 @@ export function FieldMenu<V>({ ref, label, value, options, look, onChange, child
           <DropdownMenu.RadioGroup value={String(options.findIndex((option) => option.value === value))} onValueChange={handleValueChange} className="flex flex-col gap-px">
             {options.map((option, index) =>
               option.note ? (
-                <DropdownMenu.RadioItem key={index} value={String(index)} className={`${MenuStyles.ROW_WITH_NOTE} ${PICK_COLOURS}`}>
+                <DropdownMenu.RadioItem key={index} value={String(index)} className={`${MenuStyles.ROW_WITH_NOTE} ${MenuStyles.ROW_PICK}`}>
                   <span className="flex h-5 items-center">{option.icon}</span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate">{option.label}</span>
@@ -69,7 +65,7 @@ export function FieldMenu<V>({ ref, label, value, options, look, onChange, child
                   </span>
                 </DropdownMenu.RadioItem>
               ) : (
-                <DropdownMenu.RadioItem key={index} value={String(index)} className={`${MenuStyles.ROW} ${PICK_COLOURS}`}>
+                <DropdownMenu.RadioItem key={index} value={String(index)} className={`${MenuStyles.ROW} ${MenuStyles.ROW_PICK}`}>
                   {option.icon}
                   <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 </DropdownMenu.RadioItem>

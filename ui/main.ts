@@ -7,10 +7,10 @@
 // all, such as src/components/claude-input/lib/attachments/attachments.main.ts, for the
 // text box and the chat's runs, or in src/lib when no part's folder holds them all (see
 // src/lib/CLAUDE.md), beside the page's own module for it when there is one, such as
-// src/lib/sessionStore.main.ts beside sessionStore.ts. Such a file runs here, in Node,
-// not in the page: it answers what the page asks through preload.ts once this file
-// imports it below, and the page's own code never imports it. Only what is about the
-// whole app stays in this file: its window, which opens links outside it (see
+// src/services/session-store/sessionStore.main.ts beside sessionStore.ts. Such a file
+// runs here, in Node, not in the page: it answers what the page asks through preload.ts
+// once this file imports it below, and the page's own code never imports it. Only what is
+// about the whole app stays in this file: its window, which opens links outside it (see
 // src/lib/externalLinks.main.ts).
 //
 // Electron runs this file and the files it imports as they are, TypeScript and all:
@@ -18,7 +18,7 @@
 // "TypeScript" in CLAUDE.md).
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
-import { AppInstance } from './src/lib/appInstance.main.ts';
+import { AppInstance } from './src/lib/app-instance/appInstance.main.ts';
 import { DevServerPage } from './src/lib/devServerPage.main.ts';
 import { ExternalLinks } from './src/lib/externalLinks.main.ts';
 
@@ -37,14 +37,14 @@ import './src/components/sidebar/components/projects-section/components/new-proj
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/AddHostStep.main.ts';
 import './src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/AddLinuxHostStep.main.ts';
 import './src/components/skills-page/SkillsPage.main.ts';
-import './src/components/claude-input/modelSettings.main.ts';
+import './src/components/claude-input/lib/modelSettings.main.ts';
 import './src/components/task-editor/TaskEditor.main.ts';
-import './src/lib/sessionStore.main.ts';
+import './src/services/session-store/sessionStore.main.ts';
 import './src/lib/host-connections/hostConnections.main.ts';
 import './src/lib/host-sign-ins/hostSignIns.main.ts';
 import './src/lib/skill-syncs/skillSyncs.main.ts';
 import './src/components/sidebar/lib/forks/forks.main.ts';
-import './src/components/sidebar/notifications.main.ts';
+import './src/components/sidebar/services/sessions/notifications.main.ts';
 import './src/lib/app-updates/appUpdates.main.ts';
 import './src/lib/early-development/earlyDevelopment.main.ts';
 import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.ts';
@@ -55,7 +55,7 @@ import * as titlebar from './src/components/window-titlebar/WindowTitlebar.main.
 // through the same renderer, so its screenshots over the DevTools protocol come out
 // as the window's would. Nothing else of the app comes up on the screen either: a
 // link or a notification is only logged (see src/lib/externalLinks.main.ts and
-// src/components/sidebar/notifications.main.ts), and the title bar's minimize and
+// src/components/sidebar/services/sessions/notifications.main.ts), and the title bar's minimize and
 // maximize do nothing (see WindowTitlebar.main.ts).
 const HIDDEN = app.commandLine.hasSwitch('hidden');
 
