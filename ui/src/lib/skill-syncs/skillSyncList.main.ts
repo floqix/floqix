@@ -75,7 +75,10 @@ export class SkillSyncList {
   // on the local machine now. Resolves once it has, or can't.
   check(hostId: number, folder: string) {
     const place = SkillSyncList.place(hostId, folder);
-    const checked = (this.checks.get(place) ?? Promise.resolve()).then(() => this.sync(hostId, folder));
+    // One that fails, as when the syncs can't be saved, doesn't keep the next from running.
+    const checked = (this.checks.get(place) ?? Promise.resolve())
+      .then(() => this.sync(hostId, folder))
+      .catch((error: unknown) => console.error(`Couldn't check the skills in ${folder}:`, error));
     this.checks.set(place, checked);
     return checked;
   }

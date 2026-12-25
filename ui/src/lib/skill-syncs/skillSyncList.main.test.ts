@@ -123,6 +123,28 @@ test('a skill that is the same on the host is not copied again', async (t) => {
   assert.deepEqual(synced, [folder]);
 });
 
+test('a check that fails as the syncs are saved does not stop the next one', async (t) => {
+  // Given
+  const { connection, skill, folder, copy } = await container(t);
+  connection.connect();
+  await connection.untilConnected();
+  const errors = t.mock.method(console, 'error', () => {});
+  let full = true;
+  const save = () => {
+    if (full) throw new Error('The disk is full.');
+  };
+  const list = new SkillSyncList({ saved: [{ skill, hostId: HOST.id, folder, pending: true }], connectionOf: () => connection, onChange: save, onSynced: () => {} });
+  await list.check(HOST.id, folder);
+  errors.mock.restore();
+  full = false;
+
+  // When
+  await list.check(HOST.id, folder);
+
+  // Then
+  assert.equal(fs.existsSync(copy), true);
+});
+
 test('a skill turned off is deleted on the host', async (t) => {
   // Given
   const { list, skill, folder } = await withSkill(t);
