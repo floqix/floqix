@@ -1096,7 +1096,7 @@ export function ClaudeInput({
             the edge and 16px clear of the text, so when the side panel narrows the chat,
             the column narrows and the scrollbar stays. Where the side panel covers the
             chat, the chat is out of reach. */}
-        <div ref={chatRef} onKeyDown={(event) => handleKeyDown(event.nativeEvent)} className="flex h-full flex-col bg-background">
+        <div ref={chatRef} data-chat="" onKeyDown={(event) => handleKeyDown(event.nativeEvent)} className="flex h-full flex-col bg-background">
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
