@@ -81,7 +81,7 @@ test('hands on the events of a process the connection starts, as they come', asy
   await Testing.waitFor(() => events.length > 0);
 
   // Then
-  // The mock claude prints how it was started first (see host/src/mockClaude.ts).
+  // The mock claude prints how it was started first (see MockClaudeProgram).
   const [started] = Testing.printed(events) as [{ args: string[]; cwd: string }];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
   assert.deepEqual(how, { args: ['-p'], cwd: fs.realpathSync(server.folder) });

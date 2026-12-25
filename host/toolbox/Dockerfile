@@ -1,6 +1,6 @@
 # The toolbox (see CLAUDE.md, beside this file): Linux, with Node and the Docker CLI, for
-# testing, building and checking the rest of the repository the same way on any machine
-# that has Docker. compose.yaml mounts the repository into it, with this machine's Docker,
+# testing, building and checking the host server and its image the same way on any machine
+# that has Docker. compose.yaml mounts the host folder into it, with this machine's Docker,
 # which builds and runs the containers it asks for.
 #
 # Node comes with Docker's official Node image, for the same Debian release as the host's
