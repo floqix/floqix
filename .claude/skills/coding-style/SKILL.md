@@ -1,20 +1,20 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "A class's folder", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
 As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`), and each file that belongs there but hasn't moved yet. These files aren't classes:
 
 - A component's own files, which take its name: its `.tsx`, and its `.main.ts`, the part of it that runs in the app's main process (see "Naming files and folders").
-- An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts`, `ui/src/renderer.tsx` and `ui/src/reviewRenderer.ts`; the host server's command, `host/src/main.ts`; `host/src/mockClaude.ts`, the mock claude that the host server's tests run; a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
+- An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts`, `ui/src/renderer.tsx` and `ui/src/reviewRenderer.ts`; the host server's command, `host/src/main.ts`; `mockClaudeProgram.ts`, in `host/src/claude-cli/mock-claude-cli/`, which the mock claude of the host server's tests runs, and which holds a class all the same, and a last line that runs it (see "Mocks"); a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.
 - A test, an interface's file (see "TypeScript"), and `ui/src/lib/bridge.ts`, which holds only types.
 - What shadcn/ui's CLI wrote: `ui/src/lib/utils.ts`, whose `cn` its components import, and the components in `ui/src/components/ui/` (see `ui/src/CLAUDE.md`).
 
@@ -50,9 +50,28 @@ e2e/lib/
 - The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `ui/src/components/CLAUDE.md`). So folders nest: `host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
 - A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
-- Only a class gets a folder. What only a component uses goes in the component's `lib/` (see "Where files go" in `ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
+- Only a class gets a folder, or a mock with what it mocks (see "Mocks"). What only a component uses goes in the component's `lib/` (see "Where files go" in `ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
 - In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), such as `ui/src/components/claude-input/lib/tab-claude/`.
 - When anything outside the folder starts using one of its classes, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
+
+## Mocks
+
+As the user asked, a mock of something always comes as three classes, in a folder of their own, so it's clear what the mock mocks: an abstract base class, the real one and the mock, which both extend the base class. The host server's claude, in `host/src/claude-cli/`, has them:
+
+```
+host/src/claude-cli/
+  claudeCli.ts              the base class, ClaudeCli
+  realClaudeCli.ts          RealClaudeCli, the claude that's installed
+  mock-claude-cli/
+    mockClaudeCli.ts        MockClaudeCli, the mock
+    mockClaudeProgram.ts    the program that only the mock runs
+```
+
+- The base class is named for the thing, `ClaudeCli`, the other two after it, `RealClaudeCli` and `MockClaudeCli`, and the folder after the base class, `claude-cli/`. It's a class even when it has only abstract methods, not an interface. What the two do alike is written once, in the base class, so the tests run it too.
+- What uses the thing takes the base class, such as `ProcessesOptions`' `claude`, and is handed one or the other. It never asks which it has, and nothing in it is there only for the mock, such as an option for the arguments that a mock's script needs.
+- When what you mock isn't a class, such as a CLI, a library or an operating system's service, write a wrapper for it: the real class, with a method for each thing our code has it do. `RealClaudeCli` is one for `claude`.
+- A mock that has to run in a process of its own, as claude does, is still a class that extends the base class, and starts a program of its own. The program is an entry point, in a file beside the mock, but it's written as a class too, with one line under it that runs it, such as `new MockClaudeProgram().run();`.
+- The three stay in the folder whoever uses them, tests elsewhere too, which "A class's folder" would otherwise move out. A class that only one of them uses goes in a folder with it, inside theirs, as `mock-claude-cli/` does.
 
 ## Object literals
 
