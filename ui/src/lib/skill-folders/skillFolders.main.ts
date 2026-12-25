@@ -1,30 +1,15 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: reading a skill's folder, and searching a folder for skills, for the Skills
-// page (see SkillsPage.main.ts beside this file).
+// Electron: where skills' folders are, and reading one, for the Skills page (see
+// SkillsPage.main.ts in src/components/skills-page/) and a chat's session.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { FoundSkill, Skill, SkillScope, SkillSearch } from '../bridge.ts';
-import { ListReader } from '../listReader.ts';
-import { SearchLimit } from './searchLimit.main.ts';
+import type { Skill, SkillScope } from '../bridge.ts';
+import { SkillFile } from './skillFile.main.ts';
 
 export class SkillFolders {
   // The file that makes a folder a skill, named as Claude Code names it.
   static readonly SKILL_FILE = 'SKILL.md';
-
-  // The most folders a search looks in, so that searching a big folder, such as your home
-  // folder, ends in seconds rather than going through the whole disk.
-  static readonly SEARCH_LIMIT = 20000;
-
-  // The folders a search never looks in: git's own, and installed packages.
-  private static readonly SKIPPED = new Set(['.git', 'node_modules']);
-
-  // The folders whose skills a search leaves out as tests' data, such as a repository's
-  // tests, whatever the case of their names.
-  private static readonly TEST_FOLDERS = new Set(['test', 'tests', '__tests__', 'fixtures', '__fixtures__', 'testdata']);
-
-  // How many folders a search reads at once.
-  private static readonly AT_ONCE = 16;
 
   // Your personal skills' folder, whose skills Claude Code loads in every session: skills
   // in its own folder, which is ~/.claude unless CLAUDE_CONFIG_DIR names another. The app
@@ -66,25 +51,6 @@ export class SkillFolders {
     return undefined;
   }
 
-  // What a SKILL.md says (text): the name and description in its frontmatter, the YAML
-  // between the --- lines at its top, and its instructions, the rest of it. Only those two
-  // keys are read, each as a plain, quoted or block (| or >) value, which is all a skill's
-  // name and description need. A file with no frontmatter is all instructions.
-  static parseSkillFile(text: string): { name?: string; description?: string; instructions: string } {
-    const lines = text.replace(/^﻿/, '').split(/\r?\n/);
-    const end = lines.findIndex((line, index) => index > 0 && line.trimEnd() === '---');
-    if (lines[0]?.trimEnd() !== '---' || end < 0) return { instructions: lines.join('\n').trim() };
-    const fields = SkillFolders.frontmatterFields(lines.slice(1, end));
-    return {
-      name: fields.get('name'),
-      description: fields.get('description'),
-      instructions: lines
-        .slice(end + 1)
-        .join('\n')
-        .trim(),
-    };
-  }
-
   // The skill in folder as it is now, given your personal skills' folder (personal): what
   // its SKILL.md says, and its supporting files, the other files and folders in it, but
   // for hidden ones, whose names start with a dot. When the folder or its SKILL.md is
@@ -97,7 +63,7 @@ export class SkillFolders {
         fs.promises.readFile(path.join(folder, SkillFolders.SKILL_FILE), 'utf8'),
         fs.promises.readdir(folder, { withFileTypes: true }),
       ]);
-      const file = SkillFolders.parseSkillFile(text);
+      const file = SkillFile.parse(text);
       const files = entries
         .filter((entry) => entry.name !== SkillFolders.SKILL_FILE && !entry.name.startsWith('.'))
         .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
@@ -115,193 +81,9 @@ export class SkillFolders {
     }
   }
 
-  // Searches root, and the folders in it, level by level, for skills (see look), given your
-  // personal skills' folder (personal), and reads each one found (see readSkill), giving
-  // its folder's path within root. Within root, it leaves out and counts the skills in
-  // another tool's folder, a hidden one other than .claude, such as .cursor/skills, which
-  // Claude Code never loads (otherTools), and those in a test folder, which are tests'
-  // data (tests). The skills come by name, each name's copies in a .claude folder, the
-  // ones made for Claude Code, first. It stops after limit folders, saying so (stopped).
-  static async searchForSkills(root: string, personal: string, limit = SkillFolders.SEARCH_LIMIT): Promise<SkillSearch> {
-    const found: string[] = [];
-    const searchLimit = new SearchLimit(limit);
-    let level = [root];
-    while (level.length > 0) {
-      const results = await SkillFolders.mapLimited(searchLimit.take(level), SkillFolders.AT_ONCE, SkillFolders.look);
-      level = results.flatMap((result) => result.folders);
-      found.push(...results.flatMap((result) => result.skills));
-      if (searchLimit.leftFoldersOut()) break;
-    }
-    const kept = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === undefined);
-    const otherTools = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === 'otherTools').length;
-    const tests = found.filter((folder) => SkillFolders.leftOutAs(root, folder) === 'tests').length;
-    const skills = await SkillFolders.mapLimited(kept, SkillFolders.AT_ONCE, async (folder): Promise<FoundSkill> => ({
-      ...(await SkillFolders.readSkill(folder, personal)),
-      relativePath: path.relative(root, folder) || path.basename(folder),
-      forClaude: SkillFolders.foldersAbove(root, folder).includes('.claude'),
-    }));
-    skills.sort((a, b) => a.name.localeCompare(b.name) || Number(b.forClaude) - Number(a.forClaude) || a.path.localeCompare(b.path));
-    return { name: path.basename(root) || root, skills, leftOutForOtherTools: otherTools, leftOutAsTests: tests, stopped: searchLimit.leftFoldersOut() };
-  }
-
-  // The names of the folders between root and the skill folder in it (folder).
-  private static foldersAbove(root: string, folder: string) {
-    return path.relative(root, folder).split(path.sep).slice(0, -1);
-  }
-
-  // Why a search of root leaves out the skill folder in it (folder): as tests' data, when a
-  // folder above it is a test folder ('tests'), or as made for another tool, when one is a
-  // hidden folder other than .claude ('otherTools'). Undefined when the search keeps it.
-  private static leftOutAs(root: string, folder: string): 'tests' | 'otherTools' | undefined {
-    const above = SkillFolders.foldersAbove(root, folder);
-    if (above.some((name) => SkillFolders.TEST_FOLDERS.has(name.toLowerCase()))) return 'tests';
-    if (above.some((name) => name.startsWith('.') && name !== '.claude')) return 'otherTools';
-    return undefined;
-  }
-
   // Whether folder is parent or inside it, as the system compares paths.
   private static isInside(folder: string, parent: string) {
     const relative = path.relative(parent, folder);
     return relative === '' || (relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative));
-  }
-
-  // The top-level keys of frontmatter (lines) and their values, each value with the
-  // indented lines under its key.
-  private static frontmatterFields(lines: string[]) {
-    const fields = new Map<string, string>();
-    const reader = new ListReader(lines);
-    while (reader.hasNext()) {
-      const match = /^([A-Za-z_][\w-]*)[ \t]*:(?:[ \t]+(.*?))?[ \t]*$/.exec(reader.next());
-      if (!match) continue;
-      const rest = reader.nextWhile((line) => line.trim() === '' || /^[ \t]/.test(line));
-      fields.set(match[1], SkillFolders.valueOf(match[2] ?? '', rest));
-    }
-    return fields;
-  }
-
-  // A key's value, from what follows its colon (first) and the lines under it (rest): a
-  // block, which keeps its lines (|) or joins them into one (>); a quoted string, with its
-  // quotes and escapes undone; or plain text, its lines joined into one.
-  private static valueOf(first: string, rest: string[]) {
-    const block = /^([|>])[+-]?\d*[ \t]*(?:#.*)?$/.exec(first);
-    if (block) {
-      const lines = SkillFolders.dedented(rest);
-      return (block[1] === '|' ? lines.join('\n') : SkillFolders.folded(lines)).trim();
-    }
-    const joined = [first, ...rest.map((line) => line.trim())].filter(Boolean).join(' ');
-    if (joined.startsWith('"')) return SkillFolders.unquoteDouble(joined);
-    if (joined.startsWith("'")) return SkillFolders.unquoteSingle(joined);
-    return joined;
-  }
-
-  // The lines with the indent they all share taken off.
-  private static dedented(lines: string[]) {
-    const indents = lines.filter((line) => line.trim()).map((line) => line.length - line.trimStart().length);
-    const cut = indents.length > 0 ? Math.min(...indents) : 0;
-    return lines.map((line) => line.slice(cut));
-  }
-
-  // A folded block's lines as one line each paragraph, paragraphs parted by a blank line.
-  private static folded(lines: string[]) {
-    let text = '';
-    for (const line of lines) {
-      if (line.trim() === '') text += '\n';
-      else text += (text && !text.endsWith('\n') ? ' ' : '') + line.trim();
-    }
-    return text;
-  }
-
-  // A double-quoted string's text, up to its closing quote, with its escapes undone.
-  private static unquoteDouble(text: string) {
-    const chars = new ListReader(text, 1);
-    let value = '';
-    while (chars.hasNext()) {
-      const char = chars.next();
-      if (char === '"') break;
-      if (char === '\\' && chars.hasNext()) {
-        const escaped = chars.next();
-        value += escaped === 'n' ? '\n' : escaped === 't' ? '\t' : escaped;
-      } else {
-        value += char;
-      }
-    }
-    return value;
-  }
-
-  // A single-quoted string's text, up to its closing quote, a doubled quote standing for
-  // one.
-  private static unquoteSingle(text: string) {
-    const chars = new ListReader(text, 1);
-    let value = '';
-    while (chars.hasNext()) {
-      const char = chars.next();
-      if (char === "'") {
-        if (chars.peek() !== "'") break;
-        chars.next();
-      }
-      value += char;
-    }
-    return value;
-  }
-
-  // Whether a folder with a SKILL.md in it is a skill: not when its name or its parent's
-  // starts with a dot, as Claude Code leaves those out, such as the copies it keeps in
-  // ~/.claude/skills while it syncs your skills from claude.ai.
-  private static countsAsSkill(folder: string) {
-    return !path.basename(folder).startsWith('.') && !path.basename(path.dirname(folder)).startsWith('.');
-  }
-
-  // What a search finds in folder: the folder itself, when it's a skill; or the skills
-  // that links in it lead to, and the folders in it to search next. It doesn't look in a
-  // folder it can't read, git's own or installed packages, or the worktrees that Claude
-  // Code makes in a project's .claude/worktrees, which are copies of the project.
-  private static async look(folder: string): Promise<{ skills: string[]; folders: string[] }> {
-    let entries: fs.Dirent[];
-    try {
-      entries = await fs.promises.readdir(folder, { withFileTypes: true });
-    } catch {
-      return { skills: [], folders: [] };
-    }
-    if (entries.some((entry) => entry.name === SkillFolders.SKILL_FILE && !entry.isDirectory()) && SkillFolders.countsAsSkill(folder)) {
-      return { skills: [folder], folders: [] };
-    }
-    const skills: string[] = [];
-    const folders: string[] = [];
-    for (const entry of entries) {
-      const child = path.join(folder, entry.name);
-      if (entry.isDirectory()) {
-        if (SkillFolders.SKIPPED.has(entry.name) || (entry.name === 'worktrees' && path.basename(folder) === '.claude')) continue;
-        folders.push(child);
-      } else if (entry.isSymbolicLink() && (await SkillFolders.isLinkedSkill(child))) {
-        skills.push(child);
-      }
-    }
-    return { skills, folders };
-  }
-
-  // Whether link leads to a skill's folder. A search takes such a link as the skill, as
-  // Claude Code does, but doesn't follow links any further, which could lead it round in
-  // circles.
-  private static async isLinkedSkill(link: string) {
-    try {
-      if (!(await fs.promises.stat(link)).isDirectory()) return false;
-      await fs.promises.access(path.join(link, SkillFolders.SKILL_FILE));
-      return SkillFolders.countsAsSkill(link);
-    } catch {
-      return false;
-    }
-  }
-
-  // fn of each of items, at most limit at once, in the items' order.
-  private static async mapLimited<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
-    const results = new Array<R>(items.length);
-    // The workers share one iterator over the items, so each takes the next item left as
-    // soon as it's free.
-    const remaining = items.entries();
-    async function work() {
-      for (const [index, item] of remaining) results[index] = await fn(item);
-    }
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, work));
-    return results;
   }
 }
