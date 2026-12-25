@@ -12,11 +12,11 @@ const WIDTH_KEY = 'skill-details-width';
 
 // The details of the MCP server picked in the MCP servers tab's list, laid out as a
 // skill's are (see SkillDetails), in a side panel beside the list, whose left edge you drag
-// to resize it, with its ✕ (onClose): its name and where it comes from; what it's for, for
-// one that comes with Floqix; whether Claude Code connects to it, and if not why; where
-// Claude has it; its tools, with what each does when the app knows; and how it runs, with
-// its command or URL. A removed server's say only that it's removed, as claude says
-// nothing more of it.
+// to resize it, or over it where there isn't room for both (covering), with its ✕
+// (onClose): its name and where it comes from; what it's for, for one that comes with
+// Floqix; whether Claude Code connects to it, and if not why; where Claude has it; its
+// tools, with what each does when the app knows; and how it runs, with its command or URL.
+// A removed server's say only that it's removed, as claude says nothing more of it.
 //
 // Its buttons, by the server: for one of yours, Check again while Claude Code doesn't
 // connect to it (onCheckAgain), which asks claude again for every server, and says
@@ -32,6 +32,7 @@ const WIDTH_KEY = 'skill-details-width';
 // it in 11px grey, 8px between tools.
 interface McpServerDetailsProps {
   server: McpServer;
+  covering: boolean;
   checking: boolean;
   onCheckAgain: () => void;
   onRemove: () => void;
@@ -39,7 +40,7 @@ interface McpServerDetailsProps {
   onClose: () => void;
 }
 
-export function McpServerDetails({ server, checking, onCheckAgain, onRemove, onPutBack, onClose }: McpServerDetailsProps) {
+export function McpServerDetails({ server, covering, checking, onCheckAgain, onRemove, onPutBack, onClose }: McpServerDetailsProps) {
   const [puttingBack, setPuttingBack] = useState(false);
   // Why putting the server back couldn't be done, once that's known.
   const [problem, setProblem] = useState<string | null>(null);
@@ -94,7 +95,7 @@ export function McpServerDetails({ server, checking, onCheckAgain, onRemove, onP
   }
 
   return (
-    <SidePanel title={server.name} subtitle={server.place} storageKey={WIDTH_KEY} onClose={onClose} actions={actions()}>
+    <SidePanel title={server.name} subtitle={server.place} storageKey={WIDTH_KEY} covering={covering} onClose={onClose} actions={actions()}>
       {problem && (
         <p role="alert" className="text-caption text-destructive">
           {problem}

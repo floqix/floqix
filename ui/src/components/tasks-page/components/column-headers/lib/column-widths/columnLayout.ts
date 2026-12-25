@@ -96,7 +96,8 @@ export class ColumnLayout {
   // and the next column's, but for Session, which is as wide as its button takes. So that
   // the names have room to be read, ID is hidden where the table is narrower than 42rem,
   // Status and Priority are at their narrowest, with room for their icons alone, where it's
-  // narrower than 40rem, and Priority is hidden where it's narrower than 30rem. The cells
+  // narrower than 40rem, Priority is hidden where it's narrower than 30rem, and Project has
+  // room for a project's name without its folder where it's narrower than 28rem. The cells
   // of a column hide where it does (see TaskRow and FieldCells).
   private static defaults(table: number): Widths {
     const words = table >= 640;
@@ -104,7 +105,7 @@ export class ColumnLayout {
     return {
       id: table >= 672 ? 48 : 0,
       name: 0,
-      project: 96,
+      project: table >= 448 ? 96 : 76,
       status: words ? 100 : status,
       priority: words ? 96 : table >= 480 ? priority : 0,
       session,

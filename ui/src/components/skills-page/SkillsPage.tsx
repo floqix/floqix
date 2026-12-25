@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
 import type { Host, McpServer, Project, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
+import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { SyncTargets } from '@/lib/syncTargets';
 import { SkillSyncs } from '@/services/skillSyncs';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
@@ -74,9 +75,11 @@ function removalWords(skill: Skill, synced: boolean) {
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
 // line in 13px grey under it, and the search and Add skills at the right end, at the
 // title's height, as the user asked, so the line under the title has the room to
-// itself. The tabs are 24px under it, and the list 16px under them. It all takes the
-// whole width of the panel's column (centre-column), as a chat does, and the rows reach
-// 8px past it at both sides, so their text lines up with the title.
+// itself, and narrower than 28rem, it goes on under them too. The tabs are 24px under it,
+// and the list 16px under them. It all takes the whole width of the panel's column
+// (centre-column), as a chat does, and the rows reach 8px past it at both sides, so their
+// text lines up with the title. In a window too narrow for both, the details cover the
+// list until you close them (see SidePanelRoom).
 interface SkillsPageProps {
   hosts: Host[];
   projects: Project[];
@@ -110,6 +113,9 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const [confirming, setConfirming] = useState(false);
   const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
   const [confirmingServer, setConfirmingServer] = useState(false);
+  // The page, and whether it's too narrow for the details beside the list.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
 
   const list = skills ?? [];
   const targets = SyncTargets.of(hosts, projects);
@@ -196,28 +202,29 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   return (
-    <Tabs.Root value={tab} onValueChange={handleTabChange} className="flex h-full min-h-0">
+    <Tabs.Root ref={pageRef} value={tab} onValueChange={handleTabChange} className="relative flex h-full min-h-0">
       {/* The list sits in a column that stays where it is in the window as the details
           beside it open, close or change width (see ColumnArea.ref). */}
       <div
         ref={ColumnArea.ref}
+        inert={tooNarrow && (selected !== undefined || selectedServer !== undefined)}
         className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         <div className="centre-column flex flex-col gap-6 pt-6 pb-8">
-          <header className="flex items-start justify-between gap-4">
-            <div className="flex min-w-0 flex-col gap-1">
+          <header className="@container">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
               <h1 className="text-heading text-foreground">Skills</h1>
-              <p className="text-control text-pretty text-muted-foreground">{TABS[tab].line}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              {(tab === 'servers' || list.length > 0 || system.length > 0) && (
-                <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
-              )}
-              {tab === 'skills' && (
-                <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
-                  Add skills
-                </button>
-              )}
+              <div className="flex items-center gap-1 @md:row-span-2">
+                {(tab === 'servers' || list.length > 0 || system.length > 0) && (
+                  <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
+                )}
+                {tab === 'skills' && (
+                  <button type="button" onClick={handleAddClick} className={PageButtons.PRIMARY_SM}>
+                    Add skills
+                  </button>
+                )}
+              </div>
+              <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{TABS[tab].line}</p>
             </div>
           </header>
           <div className="flex flex-col gap-4">
@@ -289,6 +296,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
           key={selected.path}
           skill={selected}
           targets={targets}
+          covering={tooNarrow}
           onClose={() => setSelectedPath(null)}
           onRemove={() => handleRemoveClick(selected)}
         />
@@ -297,6 +305,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
         <McpServerDetails
           key={McpServerLists.keyOf(selectedServer)}
           server={selectedServer}
+          covering={tooNarrow}
           checking={mcp.checking()}
           onCheckAgain={mcp.check}
           onRemove={() => handleRemoveServerClick(selectedServer)}

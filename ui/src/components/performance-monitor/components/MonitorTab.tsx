@@ -17,7 +17,7 @@ const INDICATORS = {
 // (tone, see MonitorTones), in the figure's orange or red.
 //
 // Its look: the app's tabs across the top (see TabStyles), the name and a 14px indicator
-// 6px apart, in the middle of the tab.
+// 6px apart, in the middle of the tab and at least 8px from its sides.
 interface MonitorTabProps {
   value: string;
   label: string;
@@ -27,7 +27,7 @@ interface MonitorTabProps {
 export function MonitorTab({ value, label, tone }: MonitorTabProps) {
   const indicator = tone === 'normal' ? undefined : INDICATORS[tone];
   return (
-    <Tabs.Trigger value={value} aria-label={indicator ? `${label}, ${indicator.meaning}` : undefined} className={TabStyles.TAB}>
+    <Tabs.Trigger value={value} aria-label={indicator ? `${label}, ${indicator.meaning}` : undefined} className={`px-2 ${TabStyles.TAB}`}>
       <span className="inline-flex items-center gap-1.5">
         {label}
         {indicator && <indicator.Icon size={14} aria-hidden="true" className={`shrink-0 ${TONE_TEXT[tone]}`} />}
