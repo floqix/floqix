@@ -1,5 +1,5 @@
-// The host-server command (see CLAUDE.md, beside src/), which the container has. This picks
-// which of its commands to run, each a class in a file of its own:
+// The host-server command (see CLAUDE.md, beside src/), which the container has. It runs
+// the command it's given, each of which has a handler (see CommandHandlers):
 //
 //   host-server                 runs the server, as the container's main program, and the
 //                               container's SSH server once an app's key is authorized
@@ -21,30 +21,14 @@
 //
 // On a Linux host, which runs the server itself rather than in the container, the command is
 // linux/floqix, which serves, connects, hands over a page and runs programs as above.
-import { AuthorizeCommand } from './authorizeCommand.ts';
-import { ConnectCommand } from './connectCommand.ts';
-import { OpenedLink } from './openedLink.ts';
-import { PipedInput } from './pipedInput.ts';
-import { RunCommand } from './runCommand.ts';
-import { ServeCommand } from './serveCommand.ts';
+import { CommandHandlers } from './command-handlers/commandHandlers.ts';
+import { CommandInput } from './command-handlers/commandInput.ts';
 import { ServerLog } from './serverLog.ts';
-import { ServerSettings } from './serverSettings.ts';
-import { Setup } from './setup/setup.ts';
 import { SetupProblem } from './setupProblem.ts';
 
-const [command = 'serve', ...rest] = process.argv.slice(2);
-const [program, ...programArgs] = rest;
 try {
-  if (command === 'serve' && rest.length === 0) await ServeCommand.run();
-  else if (command === 'connect' && rest.length === 0) ConnectCommand.run();
-  else if (command === 'setup') await Setup.run(rest.join(' '), process.env, await PipedInput.read(process.stdin));
-  else if (command === 'authorize') await AuthorizeCommand.run(rest.join(' '), process.env.FLOQIX_PAIRING);
-  else if (command === 'open-link') await OpenedLink.handOver(ServerSettings.SOCKET, process.env.HOST_SERVER_PROCESS ?? '', rest.join(' '));
-  else if (command === 'run' && program) await RunCommand.run(program, programArgs);
-  else {
-    ServerLog.write('run it as host-server, to serve, host-server connect, or host-server setup "<the app\'s key>"');
-    process.exitCode = 2;
-  }
+  const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.slice(2)));
+  process.exitCode = exitCode;
 } catch (error) {
   if (error instanceof SetupProblem) console.error(error.message);
   else ServerLog.write(error instanceof Error ? error.message : String(error));

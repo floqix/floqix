@@ -1,0 +1,67 @@
+// Tests for whether a host accepts connections on a port (portProbe.main.ts). npm test runs
+// them.
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import net, { type AddressInfo } from 'node:net';
+import { test } from 'node:test';
+import { PortProbe } from './portProbe.main.ts';
+
+// A server on a free port of the local machine's, and the port.
+async function listening() {
+  const server = net.createServer((socket) => socket.destroy()).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return { server, port: (server.address() as AddressInfo).port };
+}
+
+test('finds what accepts connections at the address and port', async (t) => {
+  // Given
+  const { server, port } = await listening();
+  t.after(() => server.close());
+  const at = { address: '127.0.0.1', port };
+
+  // When
+  const answer = await PortProbe.run(at, new AbortController().signal);
+
+  // Then
+  assert.equal(answer, 'open');
+});
+
+test('finds that the host is there, with nothing listening on the port', async () => {
+  // Given
+  // A port that was free a moment ago, and that nothing has taken since.
+  const { server, port } = await listening();
+  server.close();
+  await once(server, 'close');
+  const at = { address: '127.0.0.1', port };
+
+  // When
+  const answer = await PortProbe.run(at, new AbortController().signal);
+
+  // Then
+  assert.equal(answer, 'port-closed');
+});
+
+test('finds that the hostname does not resolve', async () => {
+  // Given
+  // No hostname that ends in .invalid resolves, as RFC 2606 keeps those for this.
+  const at = { address: 'my-pc.invalid', port: 2222 };
+
+  // When
+  const answer = await PortProbe.run(at, new AbortController().signal);
+
+  // Then
+  assert.equal(answer, 'unresolved');
+});
+
+test('ends a probe that is stopped, as one that found nothing', async (t) => {
+  // Given
+  const { server, port } = await listening();
+  t.after(() => server.close());
+  const at = { address: '127.0.0.1', port };
+
+  // When
+  const answer = await PortProbe.run(at, AbortSignal.abort());
+
+  // Then
+  assert.equal(answer, 'no-answer');
+});

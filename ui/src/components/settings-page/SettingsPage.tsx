@@ -15,9 +15,9 @@ export type SettingsTab = 'updates' | 'usage' | 'in-development';
 //
 // Its look: the page scrolls on its own, with a thin scrollbar, in the panel's column
 // (centre-column), which stays put as the panels beside it change (see ColumnArea.ref),
-// 24px in at the sides: "Settings" in the 21px heading, 16px in, as the Performance
-// page's title is, then 32px under it the tabs, 6px in, so their words line up with the
-// heading's, as wide as the longest of their names needs, and 24px from them the open tab.
+// and whose whole width it takes, as a chat does: "Settings" in the 21px heading, then
+// 32px under it the tabs, reaching 10px past the column, so their icons line up with the
+// heading, as wide as the longest of their names needs, and 24px from them the open tab.
 interface SettingsPageProps {
   tab: SettingsTab;
   onOpenTab: (tab: SettingsTab) => void;
@@ -27,14 +27,14 @@ export function SettingsPage({ tab, onOpenTab }: SettingsPageProps) {
   return (
     <div
       ref={ColumnArea.ref}
-      className="h-full overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]"
+      className="h-full overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
     >
-      <div className="centre-column flex flex-col gap-8 px-6 pt-8 pb-12">
-        <header className="px-4">
+      <div className="centre-column flex flex-col gap-8 pt-8 pb-12">
+        <header>
           <h1 className="text-heading text-foreground">Settings</h1>
         </header>
         <div className="flex items-start gap-6">
-          <div className="shrink-0 px-1.5">
+          <div className="-ml-2.5 shrink-0">
             <SettingsTabs open={tab} onOpen={onOpenTab} />
           </div>
           <div className="min-w-0 flex-1">

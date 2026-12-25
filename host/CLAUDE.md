@@ -28,19 +28,21 @@ The host server runs claude for the app, each claude a process the app names, an
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
-- `main.ts`: the `host-server` command, which picks what to run, each in a file of its own:
-  - `serveCommand.ts`: `host-server`, which serves.
-  - `connectCommand.ts`: `host-server connect`, which joins its input and output to the server.
-  - `setup/`: `host-server setup`, which sets a host up (see below).
-  - `authorizeCommand.ts`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
-  - `openedLink.ts`: `host-server open-link`, which hands the server a page that claude opens in a browser.
-  - `runCommand.ts`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `main.ts`: the `host-server` command, which runs the command it's given.
+- `command-handlers/`: those commands (`commandHandlers.ts`), each with a handler in a folder of its own, with its input and output (see "Handlers" in the `coding-style` skill):
+  - `serve/`: `host-server`, which serves.
+  - `connect/`: `host-server connect`, which joins its input and output to the server.
+  - `setup/`: `host-server setup`, which sets a host up, through `src/setup/` (see below).
+  - `authorize/`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
+  - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser, through `openedLink.ts`.
+  - `run/`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `openedLink.ts`: a page that claude opens in a browser, handed to the server.
 - `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
 - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
 - `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
   - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
     - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
-    - `request-handler/`: carrying out each request (`requestHandler.ts`), with the hello that has to come first (`handshake.ts`), a request's params, checked as they're read (`requestParams.ts`), and the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
+    - `request-handlers/`: carrying out each request (`requestHandlers.ts`), each with a handler in a folder of its own, with its input and output, such as `start/`, with the hello that has to come first (`handshake.ts`), and a request's params, checked as they're read (`requestParams.ts`). `preview-page/` has the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
@@ -49,7 +51,8 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
-- `refusal.ts`: the error a request is rejected with, saying why, which the request handler and `processes.ts`, among others, throw.
+- `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
+- `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
   - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
@@ -68,7 +71,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
     - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
     - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
   - `Container.ts`: the parts of what Docker says of a container that setup reads.
-- `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code, which `main.ts` reads for it.
+- `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code, which its handler reads for it.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
 
@@ -101,7 +104,7 @@ It's one line, which bash, zsh, PowerShell and cmd all take as it is. On Linux, 
 
 The SSH server (`sshd_config`, `src/ssh.ts`, `src/sshKeys.ts`):
 
-- It runs as `claude`, so no one can log in there as anyone else, and the host server starts it only once a key is authorized: until then, the container accepts no SSH connections.
+- As the user asked, the app logs in as `floqix`, as it does on an SSH host (`Ssh.USER` in the app). In the container that's a second name for the `claude` user, with the same user ID, as the server runs as `claude`, not root, so it can log in no one else. It takes `claude` too, which apps from before that log in as, and which the lines of the containers they added have. The host server starts it only once a key is authorized: until then, the container accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.
 - Its host key and the keys it authorizes are in `/var/lib/host-server/ssh`, in the `floqix-server` volume, so they stay when the container is recreated, with the pairing codes not yet proved, in `pairing/`, which only `claude` can read. The image has no SSH keys of its own: the server generates its host key the first time a key is authorized.
 - Docker's socket is root on the host, so only `setup`'s own container, which goes when it ends, has it, never the `floqix` container.
@@ -124,6 +127,17 @@ How it differs from the container:
 - A systemd service starts with almost none of the user's environment, so the server first asks their shell what a login sets, and takes that on (`LoginEnvironment`), for claude to find the same programs and variables as in their terminal. It asks once, as it starts, so a change to their startup files reaches Claude once `systemctl --user restart floqix` has run.
 - `~/.floqix/bin/floqix connect` joins the app to the server. The line that authorizes the app's key runs it (see `site/host.sh`), on every host set up so far, so it has to stay there and keep working.
 - The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address and port, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
+
+What the two share, as the user asked: the host server, the same code on each, and in the app, the user it logs in as, the pairing code, the probe of the port (`PortProbe`) and reading what the page sends (`PairingRequests`, in the New project dialog's `lib/`). The SSH servers themselves stay apart: an SSH host's is its own, set up by its administrator, and the container brings one. So does authorizing the key, as `site/host.sh` runs before anything of ours is on the host, and has to let the app run the setup's scripts there.
+
+## Which kind of host it is
+
+As the user asked, the host server knows whether it runs in the container or on an SSH host (`HOST_SERVER_KIND`, which `linux/floqix` sets), and rejects an app that expected the other, for the app to say so.
+
+- The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
+- Add a host runs scripts before it says hello, which the container's SSH server never runs: it runs `host-server connect` instead, which then says that it's the container.
+- The app finds the words of `src/wrongHostKind.ts` in what it's told (`WrongHostKind` in its `src/lib/`), so change the two together.
+- An SSH server that hasn't authorized the app's key refuses it before any of this, so the app then says only that.
 
 The scripts in `linux/`:
 
@@ -265,7 +279,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - a claude started as the app starts it keeps running through a dropped connection. The next connection sends it a message, twice, as the app sends again what it isn't sure arrived, and claude takes it once. That connection gets everything it missed;
 - the host server's tests pass in the container;
 - `host-server setup`, run as the app's command runs it, starts a container with the SSH server published, as `claude`, and prints the line with its port and the SSH server's host key;
-- an app's key logs in over SSH and reaches the host server, which answers hello, and a command it asks for runs `host-server connect` instead. Forwarding, a key that isn't authorized and root are refused;
+- an app's key logs in over SSH and reaches the host server, which answers hello, as `floqix`, and as `claude` as older apps do, and a command it asks for runs `host-server connect` instead, which says that this is the container. Forwarding, a key that isn't authorized and root are refused;
 - setup run again keeps the container, and authorizes a second app's key beside the first;
 - setup piped a pairing code, as the app's command pipes it, authorizes a third app's key and prints no line, and that app, logging in for the first time, gets the proof of the code for the key ssh showed it, once;
 - setup recreates a container from before, keeping its volumes and what it was given with `-e`, and when the port is already in use, says so and leaves the one before as it was;

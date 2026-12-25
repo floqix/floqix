@@ -1,13 +1,13 @@
 ---
 name: coding-style
-description: How code in this repository is written. Covers classes rather than loose functions, one responsibility for each file and class, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
+description: How code in this repository is written. Covers classes rather than loose functions, one responsibility for each file and class, handlers with isMatch and handle rather than a chain of cases, objects made from classes rather than handed back as object literals of functions, methods that say what they're for and leave how it's done to classes named for it, counters kept in objects rather than stepped by hand, the TypeScript we use and avoid, how to choose names that say what a thing is, how files and folders are named, a class's own folder for the classes only it uses, the base class that a mock and what it mocks both extend, in a folder with them, how tests are written (given, when and then, with one assertion each), and how the app's React components take props, handle events and write their classes. Use this skill whenever you are about to write, change, refactor or review code or tests anywhere in the repository, even a one-line fix, or to name or rename anything in it, and even when the user doesn't mention style.
 ---
 
 # Coding style
 
 These are the guidelines for how code in this repository is written. Follow them in all code you write or change, and when you review code, point out where it breaks them. Each section says what it covers. Paths are from the repository's root.
 
-The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "One responsibility", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
+The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are TypeScript, and "Classes", "One responsibility", "Handlers", "A class's folder", "Mocks", "Object literals", "What a method is for", "Counters", "TypeScript", "Choosing names", "Naming files and folders" and "Tests" hold for all three. The website (`site/`) is plain JavaScript with no build step (see `site/CLAUDE.md`), so of these only "Choosing names" covers it.
 
 ## Classes
 
@@ -35,12 +35,10 @@ The rest:
 
 As the user asked, every file and class has one responsibility, so that someone who wants to know how one thing is done, such as how the host server handles its connections, opens the file named for it and reads about nothing else, such as how a key is authorized. That holds for the files that aren't classes too: an entry point, a component, and a script.
 
-`host/src/main.ts` once started the server, joined the app's connection to it, authorized an app's key and ran a program for the user, so whoever opened it for one of these read through the others. Now it only picks the command, and each command is a class in a file of its own:
+`host/src/main.ts` once started the server, joined the app's connection to it, authorized an app's key and ran a program for the user, so whoever opened it for one of these read through the others. Now it only runs the command it's given, and each command is a class in a file of its own (see "Handlers"):
 
 ```ts
-if (command === 'serve' && rest.length === 0) await ServeCommand.run();
-else if (command === 'connect' && rest.length === 0) ConnectCommand.run();
-else if (command === 'authorize') await AuthorizeCommand.run(rest.join(' '), process.env.FLOQIX_PAIRING);
+const { exitCode } = await CommandHandlers.handle(CommandInput.of(process.argv.slice(2)));
 ```
 
 - To find a file's responsibility, say what it's for in one sentence, without "and". When it takes an "and", or the comment at its top lists several jobs, each is a class of its own.
@@ -51,6 +49,58 @@ else if (command === 'authorize') await AuthorizeCommand.run(rest.join(' '), pro
 - Name each class for its responsibility (see "Choosing names"), and put it where "A class's folder" says.
 - When a change would give a file a second responsibility, write the new class in that change, rather than add to the file and split it later. When you review code, point out a file with more than one.
 - Its tests follow it: a class taken out of another takes its tests along, into a test file beside it.
+
+## Handlers
+
+As the user asked, code that goes through several cases to pick what to do, as an `if`/`else if` chain or a `switch` on a command, a method or a type of message does, is a list of handlers instead. Each handler is a class that says whether a case is its own (`isMatch`) and carries it out (`handle`). `host/src/main.ts` once picked its command so, with other parameters in each case:
+
+```ts
+if (command === 'serve' && rest.length === 0) await ServeCommand.run();
+else if (command === 'authorize') await AuthorizeCommand.run(rest.join(' '), process.env.FLOQIX_PAIRING);
+else if (command === 'run' && program) await RunCommand.run(program, programArgs);
+```
+
+Now `CommandHandlers` goes through its handlers, and has the one that matches carry the command out:
+
+```ts
+for (const handler of CommandHandlers.HANDLERS) {
+  if (handler.isMatch(given)) return handler.handle(given);
+}
+```
+
+What goes in and what comes out follow the same pattern: a base class for the input and one for the output, which every handler takes and returns, and which each handler's own input and output extend with its own parameters. All of it goes in one folder, with the base classes at its top and a folder for each handler:
+
+```
+host/src/command-handlers/
+  commandHandlers.ts          CommandHandlers, the list, and what happens when none matches
+  commandHandler.ts           CommandHandler, the base class, with abstract isMatch and handle
+  commandInput.ts             CommandInput, what every command is given
+  commandOutput.ts            CommandOutput, what every command comes to
+  run/
+    runCommandHandler.ts      RunCommandHandler
+    runCommandInput.ts        RunCommandInput, with program and programArgs
+  setup/
+    setupCommandHandler.ts
+    setupCommandInput.ts
+    setupCommandOutput.ts
+```
+
+- `isMatch` takes the base input and only reads it. Exactly one handler matches each case, so their order in the list doesn't matter. What happens when none does is the list's own, after the loop.
+- `handle` takes the base input too, and makes its own from it, `const input = new RunCommandInput(given);`, so reading and checking a case's parameters is its input's job, and the handler reads as what it does.
+- A handler with no parameters of its own takes the base input as it is, and one with nothing of its own to return returns the base output, rather than each having an empty class. An output that several handlers return, such as `EmptyRequestOutput`, goes beside the base classes. Handlers whose list only has effects, with nothing to hand back, as those of an event, return nothing, and have no output class.
+- Name them for the case and then the base class: `RunCommandHandler`, `RunCommandInput`, `RunCommandOutput`. The case's folder is named for the case alone, `run/`, and what only that handler uses goes in it too.
+- What a handler works with, such as the processes, comes through its constructor, so the list is made where that is known: once, in a static field, when it's nothing, or for each connection, as `RequestHandlers`, in `host/src/server/connection/request-handlers/`, does.
+- When the cases are a union type's, the base class takes the case's type and its `isMatch` is a type predicate (`given is Case`), so `handle` gets the case already narrowed, without an assertion. The case is then the handler's input as it is, as each event is in `ui/src/components/claude-input/lib/run-event-handlers/`.
+- To add a case, write its handler and put it in the list. Don't add an `if` beside the loop.
+
+It's for four cases or more that each do or work out something of their own. These stay as they are:
+
+- Two or three cases, and guards that return early from one job.
+- Cases that only pick a value or some words for a value, such as a status's label: a `switch`, or a table such as a `Record`.
+- Cases that all take the same parameters and are an expression each, such as how to compare two tasks by each column.
+- A component's JSX. What it draws for each case is a component of its own, picked where it's drawn.
+- Cases that only change the fields of the class they're in, which would have to reach into it from outside (see "One responsibility").
+- Code that runs for every byte or pixel, where a call for each case costs too much.
 
 ## A class's folder
 
@@ -71,7 +121,7 @@ e2e/lib/
 - The same goes for a class that several of the folder's classes use, and nothing outside it: it goes in the folder of the closest class whose folder holds every class that uses it, as a component that several others use goes in the folder of the closest component that holds them all (see `ui/src/components/CLAUDE.md`). So folders nest: `host/src/processes/` holds `event-log/`, as only `EventLog` uses `LineReader` and `FileRange`, and nothing outside `processes/` uses `EventLog`.
 - A test belongs to what it tests and sits beside it, in its folder. So a class that only one class's test uses, such as `RecordingConnection`, which `server.test.ts` connects to the server with, goes in that class's folder too. Any other test that uses a class, such as an end-to-end test that drives `App`, uses it from outside.
 - So does an interface that only the folder's classes use, with each interface in a file of its own, in an `interfaces/` folder inside it when there's more than one (see "TypeScript").
-- Only a class gets a folder, or a mock with what it mocks (see "Mocks"). What only a component uses goes in the component's `lib/` (see "Where files go" in `ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
+- Only a class gets a folder, or a mock with what it mocks (see "Mocks"), or each case of a list of handlers (see "Handlers"). What only a component uses goes in the component's `lib/` (see "Where files go" in `ui/CLAUDE.md`), what only an entry point uses stays beside it, and an interface that only another interface uses stays beside that one.
 - In the app, the folder goes where its class belongs, in the `lib/` or `services/` of what uses it (see "Where files go" in `ui/CLAUDE.md`), such as `ui/src/components/claude-input/lib/tab-claude/`.
 - When anything outside the folder starts using one of its classes, move that class out, to the folder of the closest class that holds both, or when no class's folder does, to where a new file that both use would go. When only the folder's own class is left in it, move that back out too, and remove the folder.
 
@@ -154,7 +204,7 @@ export class HostServerCommand {
 
 As the user asked, before you write, change or review a method or a class, work out what it's for: what it does for the code that calls it, which stays the same however it's done. Its body says that and nothing more, a line for each thing it does, each a call named for what happens. How each thing is done doesn't change what the method does, so it goes in the class it's about, behind a method named for what it does, or in a class of its own when no class is about it yet (see "Classes").
 
-`ServeCommand.run()`, in `host/src/serveCommand.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
+`ServeCommandHandler.handle()`, in `host/src/command-handlers/serve/serveCommandHandler.ts`, is for running the host server, with the container's SSH server beside it, until the server is told to stop. It used to work out for itself whether the container has an SSH server, which signals mean stop, and that a second signal mustn't stop it twice:
 
 ```ts
 const ssh = fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(DATA, log) : undefined;

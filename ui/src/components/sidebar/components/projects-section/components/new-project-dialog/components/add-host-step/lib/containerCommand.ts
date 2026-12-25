@@ -15,7 +15,7 @@ export type CommandSystem = 'linux' | 'desktop';
 // is all it needs of the host, so nothing on the host's own system changes but its
 // containers, and no step needs an administrator but Docker's own install on Linux.
 //
-// With the key goes a one-time pairing code (newCode), which echo pipes setup, so it never
+// With the key goes a one-time pairing code (PairingCode), which echo pipes setup, so it never
 // shows in the host's list of processes, and which the container proves the first time the
 // app connects, before the app trusts its key (see PairingAttempt). bash, zsh, PowerShell
 // and cmd all take the command as it is. It's one line, with no line break even at its end,
@@ -30,12 +30,6 @@ export class ContainerCommand {
     { value: 'linux', label: 'Linux' },
     { value: 'desktop', label: 'macOS or Windows' },
   ];
-
-  // A new pairing code: 16 random bytes, in hex, as the container takes it (see
-  // host/src/pairing.ts).
-  static newCode() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
 
   // The command for system, which authorizes the app's public key (appKey, as AppKey gives
   // it: "ssh-ed25519 AAAA… floqix-app") with the pairing code (code), and has the

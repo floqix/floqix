@@ -13,6 +13,7 @@ floqix=$HOME/.floqix
 HOST_SERVER_SOCKET=/run/user/$(id -u)/floqix.sock
 HOST_SERVER_DATA=$floqix/data
 HOST_SERVER_BROWSER=$floqix/bin/floqix-browser
+HOST_SERVER_KIND=ssh-host
 HOST_SERVER_LOGIN=1
-export HOST_SERVER_SOCKET HOST_SERVER_DATA HOST_SERVER_BROWSER HOST_SERVER_LOGIN
+export HOST_SERVER_SOCKET HOST_SERVER_DATA HOST_SERVER_BROWSER HOST_SERVER_KIND HOST_SERVER_LOGIN
 exec "$floqix/node/bin/node" "$floqix/server/src/main.ts" "$@"
