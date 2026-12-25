@@ -1,11 +1,11 @@
 // What a chat shows of Claude's work and of how a turn ended, with turns scripted for
 // the mock claude (see lib/turn.ts): a run of calls folded into one line, a call that
-// failed, a summary of Claude's thinking, an edit's diff, a reply drawn from its Markdown
-// with links that open outside the app, a turn that went wrong, a project whose folder
-// has gone, and the context meter and usage-limit indicator under the text box (see
-// ui/src/components/claude-input/components/message-list/ and text-box/), with the
-// banner over the chat once a limit is reached and Settings' Usage tab, which show how
-// much of the plan is used.
+// failed, a command open on what it printed, a summary of Claude's thinking, an edit's
+// diff, a reply drawn from its Markdown with links that open outside the app, a turn that
+// went wrong, a project whose folder has gone, and the context meter and usage-limit
+// indicator under the text box (see ui/src/components/claude-input/components/message-list/
+// and text-box/), with the banner over the chat once a limit is reached and Settings'
+// Usage tab, which show how much of the plan is used.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { App } from './lib/app/app.ts';
@@ -107,6 +107,23 @@ test("a command that exited with an error code isn't a failed call, and folds aw
 
   // Then
   Screenshots.check({ 'steps-exited-non-zero': await app.screenshot() });
+});
+
+test('a command opens onto what it ran and what it printed', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const turn = new Turn()
+    .call('bash-1', 'Bash', { command: 'npx markdown-link-check --quiet --config .links.json notes.txt rota.md beds.md suppers.md && npx prettier --check .', description: 'Check the links and the formatting' })
+    .result('bash-1', 'Exit code 1\nnotes.txt: all 14 links work\nrota.md: https://example.com/gardens/elm-street/rota/2026/may-to-september answered 404 Not Found\nbeds.md: all 3 links work', { isError: true })
+    .reply("One of the rota's links is broken.").lines;
+  const app = await answered(t, turn);
+  await app.click({ selector: 'button', name: /^Worked for/ });
+
+  // When
+  await app.click({ selector: 'button', name: /^Check the links/ });
+  await app.find(/all 14 links work/);
+
+  // Then
+  Screenshots.check({ 'steps-command-opened': await app.screenshot() });
 });
 
 test("a summary of Claude's thinking shows among its steps", { timeout: TIMEOUT }, async (t) => {

@@ -1,8 +1,9 @@
 // The text box under the chat, as the user picks, drops and pastes files into it, sends
 // them with a message, dictates a message instead of typing it, and picks the permission
-// mode Claude works in (see ui/src/components/claude-input/components/text-box/ and the
-// notes in its folders).
+// mode Claude works in and its effort level, and its row of tools in the narrowest window
+// (see ui/src/components/claude-input/components/text-box/ and the notes in its folders).
 import { test, type TestContext } from 'node:test';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 import { Png } from './lib/png/png.ts';
@@ -19,6 +20,18 @@ const THINKING_ROW = { selector: 'div:has(> span > .thinking-lattice)' };
 
 // Claude's turn as it runs the tests, which take a minute.
 const RUNNING_TESTS = new Turn().call('bash-1', 'Bash', { command: 'npm test', description: 'Run the tests' }).wait(60_000).result('bash-1', 'All 12 tests passed.').lines;
+
+// A turn that leaves all it can in the row under the text box: a usage limit that's nearly
+// reached, and a subagent and a command that work on in the background.
+const FILLING_THE_ROW = new Turn()
+  .usage(91, App.NOW + 2 * 3_600_000)
+  .call('agent-1', 'Agent', { description: 'Check the hose rota', prompt: 'Check that the hose rota covers every weekend in May.', run_in_background: true })
+  .system('task_started', { task_id: 'task-1', tool_use_id: 'agent-1', is_backgrounded: true, description: 'Check the hose rota' })
+  .result('agent-1', 'Async agent launched successfully.')
+  .call('bash-1', 'Bash', { command: 'npm run dev', description: 'Start the dev server', run_in_background: true })
+  .system('task_started', { task_id: 'b1', tool_use_id: 'bash-1', description: 'Start the dev server', task_type: 'local_bash', is_backgrounded: true })
+  .result('bash-1', 'Command running in background with ID: b1.', { details: { backgroundTaskId: 'b1' } })
+  .reply('A subagent is checking the rota, and the dev server is starting.').lines;
 
 // An image, drawn here so it's the same everywhere: a band of colour, from green on its
 // left to blue on its right when ramp is up, or the other way round.
@@ -117,11 +130,11 @@ test("a file's ✕ takes it off the message", { timeout: TIMEOUT }, async (t) =>
   Screenshots.check({ 'text-box-removed': await app.screenshot() });
 });
 
-// An app with a mock speech model, which hears "and the pots" in whatever its
-// microphone picks up (see MockSpeechRecognizer in the text box's lib/), and with the turns of
-// the mock claude when the test sends a message.
-async function withMicrophone(t: TestContext, claude?: TurnLine[][]) {
-  return AppFolders.make(t).startApp({ args: ['--mock-speech=and the pots'], claude });
+// An app with a mock speech model, which hears "and the pots", or the words given, in
+// whatever its microphone picks up (see MockSpeechRecognizer in the text box's lib/), and
+// with the turns of the mock claude when the test sends a message.
+async function withMicrophone(t: TestContext, claude?: TurnLine[][], words = 'and the pots') {
+  return AppFolders.make(t).startApp({ args: [`--mock-speech=${words}`], claude });
 }
 
 // An app with that microphone, in which Claude runs the tests and two messages are queued,
@@ -192,6 +205,20 @@ test("the bar's ✓ inserts what you said at the cursor", { timeout: TIMEOUT }, 
 
   // Then
   Screenshots.check({ 'text-box-dictated': await app.screenshot() });
+});
+
+test('a dictation in which nothing was said says so, and what to check', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await withMicrophone(t, undefined, '');
+  await app.click('Dictate your prompt');
+  await app.find('0:01');
+
+  // When
+  await app.click('Finish dictation');
+  await app.find(/^No speech detected/);
+
+  // Then
+  Screenshots.check({ 'text-box-no-speech': await app.screenshot() });
 });
 
 test('while you dictate, no edit of a queued message can begin or end', { timeout: TIMEOUT }, async (t) => {
@@ -276,4 +303,35 @@ test('a new chat starts in the permission mode last picked', { timeout: TIMEOUT 
 
   // Then
   Screenshots.check({ 'text-box-mode-kept': await app.screenshot() });
+});
+
+test('the effort picker lists the effort levels, each with what it is for', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [new Turn().thinking().reply('The notes are tidy.').lines] });
+  // The picker shows from the first answer on, once claude has said which level it works at.
+  await app.send('Tidy the notes');
+  await app.find('The notes are tidy.');
+
+  // When
+  await app.click('Effort: Max');
+  await app.find({ selector: '[role="menuitemradio"]', name: /^Max/ });
+
+  // Then
+  Screenshots.check({ 'text-box-efforts': await app.screenshot() });
+});
+
+test('in the narrowest window, the row under the text box leaves out words, then wraps when it holds too much for that', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [FILLING_THE_ROW] });
+  await app.send('Check the rota, and start the dev server');
+  await app.find(/^A subagent is checking the rota/);
+  await app.click('Permission mode: Manual');
+  await app.click({ selector: '[role="menuitemradio"], [role="menuitem"]', name: /^Accept Edits/ });
+  await app.find('Permission mode: Accept Edits');
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+
+  // Then
+  Screenshots.check({ 'text-box-narrow': await app.screenshot() });
 });

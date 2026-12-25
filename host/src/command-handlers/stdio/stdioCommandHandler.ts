@@ -1,0 +1,35 @@
+// host-server stdio: runs the server for the app that started it as a child process, on the
+// local machine, with its own stdin and stdout as their one connection. It listens nowhere, so
+// nothing else can reach it, and it ends with the app: once its stdin or stdout has closed, as
+// they do however the app ends, or a signal tells it to stop, it ends every process it runs
+// and goes. Its records are only for as long as it runs, in a temporary folder.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { finished } from 'node:stream';
+import { Processes } from '../../processes/processes.ts';
+import { Connection } from '../../server/connection/connection.ts';
+import { ServerLog } from '../../serverLog.ts';
+import { ServerSettings } from '../serverSettings.ts';
+import { StopSignals } from '../stopSignals.ts';
+import { CommandHandler } from '../commandHandler.ts';
+import type { CommandInput } from '../commandInput.ts';
+import { CommandOutput } from '../commandOutput.ts';
+
+export class StdioCommandHandler extends CommandHandler {
+  isMatch(given: CommandInput) {
+    return given.command === 'stdio' && given.args.length === 0;
+  }
+
+  async handle() {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
+    const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, log: ServerLog.write });
+    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND);
+    StopSignals.onStop(async () => {
+      await processes.shutdown();
+      fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10 });
+    });
+    for (const stream of [process.stdin, process.stdout]) finished(stream, () => StopSignals.stop());
+    return new CommandOutput(0);
+  }
+}

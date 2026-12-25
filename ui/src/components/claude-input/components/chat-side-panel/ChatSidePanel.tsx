@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Tabs } from 'radix-ui';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import type { Host, ReportedArtifact } from '@/lib/bridge';
+import { FocusUnderPanel } from '@/lib/focusUnderPanel';
 import type { ChatUiState } from '@/lib/interfaces/ChatUiState';
 import { ArtifactList } from './components/artifact-list/ArtifactList';
 import { ChatPerformance } from './components/chat-performance/ChatPerformance';
@@ -39,6 +40,10 @@ const VIEW =
 // (see ResizablePanel). A click on the button hands over to onToggle. The parent it sits
 // in is a relative row, with the chat before it, that clips what slides past it.
 //
+// In a window too narrow for both (covering; see SidePanelRoom), it opens in the chat's
+// place instead, over all of it but its button, which closes it, with the chat out of
+// reach under it (see FocusUnderPanel).
+//
 // A preview opens in the Artifacts tab, in the list's place, as the user picked from a
 // design review, and the panel widens for it, leaving the chat a column beside it, and
 // slides back to its width as you go back to the list, or open Performance (see
@@ -46,11 +51,12 @@ const VIEW =
 // it draws pages only while the chat is the one shown (active), the panel is open and the
 // preview's tab is the one open, as each is a page of its own to keep.
 //
-// Its look: in the panel's colour, with a hairline at its left; the tabs 8px from its top,
-// as the button is, and 12px before it.
+// Its look: in the panel's colour, with a hairline at its left where the chat is beside it;
+// the tabs 8px from its top, as the button is, and 12px before it.
 interface ChatSidePanelProps {
   tabId: number;
   open: boolean;
+  covering: boolean;
   active: boolean;
   tab: ChatUiState['sidePanelTab'];
   artifacts: ReportedArtifact[];
@@ -60,11 +66,13 @@ interface ChatSidePanelProps {
   onTabChange: (tab: ChatUiState['sidePanelTab']) => void;
 }
 
-export function ChatSidePanel({ tabId, open, active, tab, artifacts, cwd, host, onToggle, onTabChange }: ChatSidePanelProps) {
+export function ChatSidePanel({ tabId, open, covering, active, tab, artifacts, cwd, host, onToggle, onTabChange }: ChatSidePanelProps) {
   // The key of the preview open in the panel (see ChatArtifacts.keyOf), or undefined while
   // it shows the list.
   const [previewing, setPreviewing] = useState<string>();
   const onArtifacts = tab === 'artifacts';
+  const panelRef = useRef<HTMLElement>(null);
+  FocusUnderPanel.useFocusUnderPanel(open && covering, panelRef);
 
   // Radix hands back the value of the tab picked, which is one of the two.
   function handleValueChange(value: string) {
@@ -73,8 +81,13 @@ export function ChatSidePanel({ tabId, open, active, tab, artifacts, cwd, host, 
 
   return (
     <>
-      <ResizablePanel edge="left" open={open} {...(previewing && onArtifacts ? PREVIEW : LIST)}>
-        <aside aria-label="Side panel" className="relative h-full border-l border-border bg-background">
+      <ResizablePanel edge="left" open={open} covering={covering} {...(previewing && onArtifacts ? PREVIEW : LIST)}>
+        <aside
+          ref={panelRef}
+          tabIndex={covering ? -1 : undefined}
+          aria-label="Side panel"
+          className={`relative h-full border-border bg-background outline-none ${covering ? '' : 'border-l'}`}
+        >
           <Tabs.Root value={tab} onValueChange={handleValueChange} className="h-full">
             <div className="absolute top-2 right-12 z-20">
               <SidePanelTabs />

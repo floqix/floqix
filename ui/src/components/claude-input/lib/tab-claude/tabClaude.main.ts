@@ -400,6 +400,15 @@ export class TabClaude implements StreamMessageListener {
     return TabClaude.keptRecords;
   }
 
+  // The process IDs of the chats' claudes on the local machine, which the host server there
+  // runs, for the Performance page to measure (see PerformanceMonitor.main.ts).
+  static localProcesses() {
+    return [...TabClaude.claudes.values()].flatMap(({ cli }) => {
+      const pid = cli instanceof HostClaudeCli ? cli.pid() : undefined;
+      return pid === undefined ? [] : [pid];
+    });
+  }
+
   // The IDs of the tabs whose chat's claude has work under way (see busy).
   static busyTabs() {
     return [...TabClaude.claudes].filter(([, claude]) => claude.busy()).map(([tabId]) => tabId);
