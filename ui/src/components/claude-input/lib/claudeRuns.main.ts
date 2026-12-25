@@ -6,6 +6,7 @@ import type { WebContents } from 'electron';
 import type { Answer, AnswerContent, RunEvent } from '../../../lib/bridge.ts';
 import { Bridge } from '../../../lib/bridge/bridge.main.ts';
 import { AnswerNumbering } from './answerNumbering.main.ts';
+import type { HostClaudeRecord } from './interfaces/HostClaudeRecord.main.ts';
 import type { Run } from './interfaces/Run.main.ts';
 
 export class ClaudeRuns {
@@ -26,6 +27,12 @@ export class ClaudeRuns {
       answerPermission: null,
       answerQuestions: null,
     };
+  }
+
+  // The run that claude worked on for the tab with the ID tabId when the app last quit, as
+  // it was kept (kept).
+  static keptRun(tabId: number, { id, turnStartedAt, stopping, answers, numbered }: NonNullable<HostClaudeRecord['run']>): Run {
+    return { ...ClaudeRuns.newRun(id, tabId), turnStartedAt, stopping, answers, answerNumbering: new AnswerNumbering(id, numbered) };
   }
 
   // An answer to the run with the ID runId (run), kept until the page has saved it, and

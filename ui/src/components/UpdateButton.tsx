@@ -12,8 +12,8 @@ import type { AppRelease } from '@/lib/bridge';
 // installs the version in place of the one running: the button starts its download, says
 // how much has come while it downloads, then turns into Restart to update, which quits
 // the app, installs the version and starts the app again, or into Try again when the
-// download failed. While Claude works in a chat, Restart to update asks first, as
-// restarting stops it. Otherwise the button opens the release on GitHub, to download it
+// download failed. While Claude works in a chat on the local machine, Restart to update
+// asks first, as restarting stops it, where Claude on a host works on. Otherwise the button opens the release on GitHub, to download it
 // there. Either way, onChosen hears when you choose the version, by starting its download
 // or opening its release.
 //
@@ -35,7 +35,8 @@ export function UpdateButton({ release, label, size, emphasis, onChosen }: Updat
   const [asking, setAsking] = useState(false);
   const look = (size === 'small' ? DIALOG_BUTTONS_SMALL : DIALOG_BUTTONS)[emphasis];
   const install = updates.installOf(release);
-  const working = sessions.tabs.filter((tab) => tab.working).length;
+  const onHosts = new Set(sessions.projects.filter((project) => project.hostId !== undefined).map((project) => project.id));
+  const working = sessions.tabs.filter((tab) => tab.working && !(tab.projectId !== null && onHosts.has(tab.projectId))).length;
 
   function handleOpen() {
     onChosen?.();

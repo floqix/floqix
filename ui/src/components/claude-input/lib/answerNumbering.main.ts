@@ -4,10 +4,18 @@
 export class AnswerNumbering {
   private readonly runId: string;
   // How many of the run's answers have their ID.
-  private numbered = 0;
+  private numbered: number;
 
-  constructor(runId: string) {
+  // The numbering of the answers of the run with the ID runId, the first numbered of which
+  // have their ID already, as in a run the app takes up when it opens again.
+  constructor(runId: string, numbered = 0) {
     this.runId = runId;
+    this.numbered = numbered;
+  }
+
+  // How many of the run's answers have their ID.
+  count() {
+    return this.numbered;
   }
 
   // The ID of the run's next answer: the run's ID and how many answers came before it, as
