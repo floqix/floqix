@@ -7,4 +7,7 @@ export interface ProjectsBridge {
   chooseFolder(start: string): Promise<string | null>;
   // Whether text names a folder that's there (see FolderCheck).
   checkFolder(text: string): Promise<FolderCheck>;
+  // Whether text names a folder that's there on the Linux host whose ID is hostId, named
+  // hostName, which its host server says (see HostFolder).
+  checkHostFolder(text: string, hostId: number, hostName: string): Promise<FolderCheck>;
 }

@@ -48,6 +48,7 @@ export interface Requests {
   'notifications:show': (tabId: number, title: string, body: string) => void;
   'projects:choose-folder': (start: string) => string | null;
   'projects:check-folder': (text: string) => FolderCheck;
+  'projects:check-host-folder': (text: string, hostId: number, hostName: string) => FolderCheck;
   'hosts:app-key': () => AppKeyResult;
   'hosts:start-local-setup': (setup: string) => void;
   'hosts:start-remote-setup': (setup: string, request: PairingRequest) => void;
