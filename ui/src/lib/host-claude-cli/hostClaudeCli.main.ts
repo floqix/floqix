@@ -19,6 +19,12 @@
 // sends again what it wrote that the host hasn't confirmed (see HostInputs), which the host
 // server writes once. What's written while the app can't reach the host waits for the
 // connection. Once claude has ended, the host server forgets it.
+//
+// A claude at work when the app quits runs on too, once told to (setOutlivesApp): what
+// progress() says of it is kept, and when the app opens again, HostClaudeCli.takeUp takes
+// it up. It tells everything claude has printed since it started, so what the app knew of
+// it can be worked out again, then that it has caughtUp with what the app had read, and then
+// what claude printed while the app was closed, and goes on.
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { StartedProcess } from '../../../../host/src/interfaces/StartedProcess.ts';
@@ -28,6 +34,7 @@ import { ClaudeCli } from '../claudeCli.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
+import type { HostClaudeProgress } from './interfaces/HostClaudeProgress.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
@@ -39,7 +46,15 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly args: string[];
   private readonly cwd: string | undefined;
   private readonly links: boolean;
-  private readonly inputs = new HostInputs();
+  private readonly inputs: HostInputs;
+  // How far the app that ran before had got with claude, when that app started it.
+  private readonly left: HostClaudeProgress | undefined;
+  // What's written to a claude that the app that ran before started, until the host says
+  // which inputs it has, as only then does the app know the sequence number of the next.
+  private readonly early: string[] = [];
+  private endsEarly = false;
+  // Whether it runs on as the app quits.
+  private runsOn = false;
   // The connection the app has to the host, which claude was last started or taken up on.
   private server: HostServerConnection | undefined;
   // Whether the app has asked the host server to start claude, and whether the server has
@@ -56,14 +71,53 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Starts claude with args, in the folder cwd on the host connection reaches, or in the
   // home folder there, as the process named name, as soon as the app can reach the host;
   // with links, for the app to open the pages it opens in a browser (see above).
-  constructor(connection: HostConnection, name: string, args: string[], cwd: string | undefined, { links = false }: { links?: boolean } = {}) {
+  // Given how far the app that ran before had got with it (left), it's running already (see
+  // takeUp).
+  constructor(
+    connection: HostConnection,
+    name: string,
+    args: string[],
+    cwd: string | undefined,
+    { links = false, left }: { links?: boolean; left?: HostClaudeProgress } = {},
+  ) {
     super();
     this.connection = connection;
     this.name = name;
     this.args = args;
     this.cwd = cwd;
     this.links = links;
+    this.left = left;
+    this.inputs = new HostInputs(left?.inputs, left?.unconfirmed);
+    this.startAsked = left !== undefined;
     connection.run(this);
+  }
+
+  // The claude on the host connection reaches that the app left running when it last ran,
+  // as far as it had got with it (left; see the top of this file).
+  static takeUp(connection: HostConnection, left: HostClaudeProgress) {
+    return new HostClaudeCli(connection, left.process, [], undefined, { left });
+  }
+
+  // How far the app has got with claude, for the app to take it up when it opens again, or
+  // undefined before claude has started, and once it has ended.
+  progress(): HostClaudeProgress | undefined {
+    if (!this.started || this.over) return undefined;
+    return { process: this.name, seq: this.lastSeq, inputs: this.inputs.made(), unconfirmed: this.inputs.unconfirmedInputs() };
+  }
+
+  // Has claude run on as the app quits (outlives), or end with it.
+  setOutlivesApp(outlives: boolean) {
+    this.runsOn = outlives;
+  }
+
+  outlivesApp() {
+    return this.runsOn;
+  }
+
+  // Leaves claude running as the app quits: nothing more is written to it, and what it does
+  // from now on is for the app that takes it up.
+  leave() {
+    this.over = true;
   }
 
   // The folder for a claude on host that isn't at work in a project, such as one that signs
@@ -75,7 +129,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   write(text: string) {
     if (this.over) return;
-    this.inputs.addData(text);
+    if (this.waitsForInputs()) this.early.push(text);
+    else this.inputs.addData(text);
     this.sendInputs();
   }
 
@@ -88,7 +143,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
       this.endUnstarted();
       return;
     }
-    this.inputs.addEnd();
+    if (this.waitsForInputs()) this.endsEarly = true;
+    else this.inputs.addEnd();
     this.sendInputs();
   }
 
@@ -124,12 +180,13 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // One of claude's events, which each connection hands on as it comes. One the app has
   // already, as after a reconnect, is passed over.
   take(event: ProcessEvent) {
-    if (event.seq <= this.lastSeq) return;
+    if (this.over || event.seq <= this.lastSeq) return;
     this.lastSeq = event.seq;
     if (event.type === 'exit') this.ended(event);
     else if (event.type === 'error') this.emit('error', Object.assign(new Error(event.message), event.code === undefined ? {} : { code: event.code }));
     else if (event.type === 'link') this.emit('link', event.url);
     else this.emit(event.type, event.data);
+    if (event.seq === this.left?.seq) this.emit('caughtUp');
   }
 
   // Asks the host server to start claude, and sends it what's been written to it once it
@@ -159,21 +216,36 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // Takes claude up on a new connection (server): the events after the last the app has
   // come, and what's been written that the host hasn't taken is sent again. When the host
   // server has no claude by its name, the start asked for never reached it, so it's asked
-  // again, unless the server has said it started it.
+  // again, unless the server has said it started it, or the app that ran before had.
   private async takeUp(server: HostServerConnection) {
     let state;
     try {
       state = await server.request('attach', { process: this.name, after: this.lastSeq });
     } catch (error) {
       if (server.isClosed()) return;
-      if (this.started) this.fail(`claude is no longer on ${this.connection.host.name}: ${HostClaudeCli.messageOf(error)}`);
+      if (this.started || this.left) this.fail(`claude is no longer on ${this.connection.host.name}: ${HostClaudeCli.messageOf(error)}`);
       else void this.start(server);
       return;
     }
+    const first = !this.started;
     this.started = true;
     if (this.stopping) this.kill();
     this.inputs.confirm(state.input);
+    if (first) this.addEarly();
+    // An app that quit before claude had done anything had nothing of it to catch up with.
+    if (first && this.left?.seq === 0) this.emit('caughtUp');
     this.sendInputs();
+  }
+
+  // Whether what's written has to wait until the host says which inputs it has (see early).
+  private waitsForInputs() {
+    return this.left !== undefined && !this.started;
+  }
+
+  // Adds what was written before the host said which inputs it has, after those.
+  private addEarly() {
+    for (const text of this.early.splice(0)) this.inputs.addData(text);
+    if (this.endsEarly) this.inputs.addEnd();
   }
 
   // Has the host server stop claude, on the connection the app has now. Its end comes as

@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: one run of Claude Code's installer on a host, which ClaudeSignIn installs Claude
 // Code there with, before it signs Claude in. The installer is Anthropic's own, which the
-// host server downloads and runs there (see ClaudeInstaller in host/src/processes/), so
-// neither the app nor the container's image has Claude Code in it. The host server runs it
+// host server downloads and runs there (see RealClaudeInstaller in host/src/), so neither
+// the app nor the container's image has Claude Code in it. The host server runs it
 // as it runs a claude, so it goes on while the app's connection to the host is down.
 import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';

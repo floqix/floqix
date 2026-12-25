@@ -1,0 +1,44 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: the records of the claudes at work on hosts (see HostClaudeRecord), which run on
+// while the app is closed, kept in a file in the app's data folder, by the ID of the tab each
+// works for, for the app to take each up when it opens again (see TabClaude.takeUp).
+import path from 'node:path';
+import { JsonFile } from '../../../lib/jsonFile.main.ts';
+import type { HostClaudeRecord } from './interfaces/HostClaudeRecord.main.ts';
+
+export class HostClaudeRecords {
+  // The file the records are kept in, in the app's data folder.
+  private static readonly FILE = 'host-claudes.json';
+
+  private readonly file: string;
+  private readonly records: Map<number, HostClaudeRecord>;
+
+  // The records in the app's data folder (folder), as they were last kept.
+  constructor(folder: string) {
+    this.file = path.join(folder, HostClaudeRecords.FILE);
+    const saved = JsonFile.read(this.file);
+    // The app wrote the file itself, whole (see JsonFile.write).
+    const records = Array.isArray(saved) ? (saved as HostClaudeRecord[]) : [];
+    this.records = new Map(records.map((record) => [record.tabId, record]));
+  }
+
+  // Every record.
+  all() {
+    return [...this.records.values()];
+  }
+
+  // Keeps record, in place of any its tab had.
+  keep(record: HostClaudeRecord) {
+    this.records.set(record.tabId, record);
+    this.write();
+  }
+
+  // Forgets the record of the tab with the ID tabId, if it has one.
+  forget(tabId: number) {
+    if (this.records.delete(tabId)) this.write();
+  }
+
+  private write() {
+    JsonFile.write(this.file, this.all());
+  }
+}

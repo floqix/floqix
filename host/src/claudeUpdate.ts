@@ -12,7 +12,7 @@ export class ClaudeUpdate {
   // the version it started with.
   static start(log: (message: string) => void) {
     execFile('claude', ['update'], (error, stdout, stderr) => {
-      // There's no claude yet: the app installs the newest one (see ClaudeInstaller).
+      // There's no claude yet: the app installs the newest one (see RealClaudeInstaller).
       if (error?.code === 'ENOENT') return;
       log(`claude update: ${`${stdout}${stderr}`.trim()}`);
     });

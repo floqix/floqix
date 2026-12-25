@@ -17,7 +17,7 @@ export interface Requests {
   // you are.
   start: { params: { process: string; args: string[]; cwd?: string; links?: boolean }; result: StartedProcess };
   // Installs Claude Code where the server runs, for the user it runs as, with Anthropic's own
-  // installer (see ClaudeInstaller), as a new process with the given name. The connection
+  // installer (see RealClaudeInstaller), as a new process with the given name. The connection
   // gets its events as it does claude's: what the installer prints, and its end, with code 0
   // once claude can start. A server from before this has no such method, which its answer
   // says.

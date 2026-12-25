@@ -6,13 +6,14 @@
 // has a sequence number, so it's written once however often the app sends it. A process's
 // files, in the server's data folder, are its name with .json, how it was started, and
 // with .jsonl, its events.
-import { spawn } from 'node:child_process';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
-import { ClaudeInstaller } from './claudeInstaller.ts';
+import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
+import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import type { Exit } from '../interfaces/Exit.ts';
 import type { Listener } from '../interfaces/Listener.ts';
@@ -24,14 +25,15 @@ import type { StartedProcess } from '../interfaces/StartedProcess.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from '../protocol.ts';
+import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
+import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();
   private readonly dataDir: string;
-  private readonly command: string;
-  private readonly commandArgs: string[];
-  private readonly installer: string[];
+  private readonly claude: ClaudeCli;
+  private readonly claudeInstaller: ClaudeInstaller;
   private readonly browser: string;
   private readonly log: (message: string) => void;
 
@@ -39,16 +41,14 @@ export class Processes {
   // from their files, and those started since.
   constructor({
     dataDir,
-    command = 'claude',
-    commandArgs = [],
-    installer = ClaudeInstaller.COMMAND,
+    claude = new RealClaudeCli(),
+    claudeInstaller = new RealClaudeInstaller(),
     browser = '/usr/local/bin/host-server-browser',
     log = () => {},
   }: ProcessesOptions) {
     this.dataDir = dataDir;
-    this.command = command;
-    this.commandArgs = commandArgs;
-    this.installer = installer;
+    this.claude = claude;
+    this.claudeInstaller = claudeInstaller;
     this.browser = browser;
     this.log = log;
     fs.mkdirSync(dataDir, { recursive: true });
@@ -166,18 +166,17 @@ export class Processes {
   start(name: string, args: string[], cwd: string, listener: Listener, { links = false } = {}): StartedProcess {
     const proc = this.add(name, args, cwd, listener);
     if (links) proc.links = new BrowserLinks();
-    this.run(proc, this.command, [...this.commandArgs, ...args]);
+    this.run(proc, this.claude.start(args, cwd, this.environmentOf(proc)));
     return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
   }
 
   // Installs Claude Code for the user the server runs as, with Anthropic's own installer
-  // (see ClaudeInstaller), as the process named name, which listener follows from its first
-  // event: what the installer prints, and how it ends, with code 0 once claude can start. It
-  // takes no input. Refused for a name that start would refuse.
+  // (see RealClaudeInstaller), as the process named name, which listener follows from its
+  // first event: what the installer prints, and how it ends, with code 0 once claude can
+  // start. It takes no input. Refused for a name that start would refuse.
   install(name: string, listener: Listener): ProcessState {
-    const [command, ...args] = this.installer;
-    const proc = this.add(name, args, os.homedir(), listener);
-    this.run(proc, command, args);
+    const proc = this.add(name, [], os.homedir(), listener);
+    this.run(proc, this.claudeInstaller.start(proc.cwd, this.environmentOf(proc)));
     this.end(name, 1);
     return Processes.stateOf(proc);
   }
@@ -206,10 +205,9 @@ export class Processes {
     fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
   }
 
-  // Runs command, claude or its installer, with args for proc, in its folder, and records
+  // Takes child, claude or its installer, just started, as what runs for proc, and records
   // what it does as the process's events: its output, its errors, and its end.
-  private run(proc: Process, command: string, args: string[]) {
-    const child = spawn(command, args, { cwd: proc.cwd, env: this.environmentOf(proc) });
+  private run(proc: Process, child: ChildProcessWithoutNullStreams) {
     proc.child = child;
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
