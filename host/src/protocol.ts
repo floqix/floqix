@@ -20,7 +20,7 @@ import type { Requests } from './interfaces/Requests.ts';
 export type Signal = (typeof Protocol.SIGNALS)[number];
 
 // What a host server runs on: in the app's container, directly on an SSH host, or on the
-// local machine, as the app's local backend. The app adds and reaches the first two in the
+// local machine, as a child process of the app's. The app adds and reaches the first two in the
 // same way, so hello checks that it reached the kind it meant to.
 export type HostKind = (typeof Protocol.HOST_KINDS)[number];
 

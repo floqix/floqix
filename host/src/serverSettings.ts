@@ -16,9 +16,6 @@ export class ServerSettings {
   // What the server runs on, which it tells an app that expected the other (see Handshake).
   static readonly KIND: HostKind = Protocol.HOST_KINDS.find((kind) => kind === process.env.HOST_SERVER_KIND) ?? 'container';
 
-  // Which build of the server this is, as the app that starts it as its local backend names it.
-  static readonly BUILD = process.env.HOST_SERVER_BUILD || undefined;
-
   // Whether claude and its programs run with the environment of a terminal of the user's
   // (see LoginEnvironment).
   static readonly LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);

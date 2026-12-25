@@ -1,5 +1,5 @@
 // Installs Claude Code, unless the user has it.
-import type { HostFiles } from '../../../../../../../../../../../../lib/hostFiles.main.ts';
+import type { HostFiles } from '../../../hostFiles.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
 import { SetupStepHandler } from '../setupStepHandler.main.ts';
 import type { SetupStepInput } from '../setupStepInput.main.ts';

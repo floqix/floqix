@@ -6,7 +6,6 @@ import type { Pairing } from '../../../pairing.ts';
 import type { Processes } from '../../../processes/processes.ts';
 import type { HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
-import { ServerSettings } from '../../../serverSettings.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
 import { EndRequestHandler } from './end/endRequestHandler.ts';
@@ -27,7 +26,6 @@ import { RequestInput } from './requestInput.ts';
 import type { RequestOutput } from './requestOutput.ts';
 import { RequestParams } from './requestParams.ts';
 import { StartRequestHandler } from './start/startRequestHandler.ts';
-import { StopRequestHandler } from './stop/stopRequestHandler.ts';
 import { SyncSkillRequestHandler } from './sync-skill/syncSkillRequestHandler.ts';
 import { SyncedSkillsRequestHandler } from './synced-skills/syncedSkillsRequestHandler.ts';
 import { VisitRequestHandler } from './visit/visitRequestHandler.ts';
@@ -41,11 +39,10 @@ export class RequestHandlers {
   // the pairing codes to prove (pairing), where there are any, on a server that
   // runs on kind.
   constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
-    const local = kind === 'local-machine';
-    this.handshake = new Handshake(kind, ServerSettings.BUILD);
+    this.handshake = new Handshake(kind);
     this.handlers = [
       new HelloRequestHandler(this.handshake),
-      new StartRequestHandler(processes, listener, local),
+      new StartRequestHandler(processes, listener, kind === 'local-machine'),
       new InstallRequestHandler(processes, listener),
       new AttachRequestHandler(processes, listener),
       new DetachRequestHandler(processes, listener),
@@ -63,7 +60,6 @@ export class RequestHandlers {
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
       new PairRequestHandler(pairing, log),
-      new StopRequestHandler(local),
     ];
   }
 

@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the steps of a Linux host's setup (see LinuxSetup), each run by a handler of
 // its own, in a folder with its input and output.
-import type { HostFiles } from '../../../../../../../../../../../lib/hostFiles.main.ts';
+import type { HostFiles } from '../../hostFiles.main.ts';
 import type { SetupConnection } from '../setupConnection.main.ts';
 import type { SetupProgress } from '../setupProgress.main.ts';
 import { ClaudeStepHandler } from './claude/claudeStepHandler.main.ts';

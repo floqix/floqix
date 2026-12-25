@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, the app installs the same host server without the container, with the scripts in `linux/` (see "On a Linux host"), so a message that both send names neither. And the app runs it on the local machine too, as its local backend, for the sessions there (see "On the local machine").
+What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, the app installs the same host server without the container, with the scripts in `linux/` (see "On a Linux host"), so a message that both send names neither. And the app runs it on the local machine too, as a child process of its own, for the sessions there (see "On the local machine").
 
 ## The container
 
@@ -158,12 +158,12 @@ What the two share, as the user asked: the host server, the same code on each, a
 
 ## On the local machine
 
-The app runs the host server on the local machine as its local backend, for the sessions there to go on while the app is closed, as the user asked (see "Sessions on the local machine" in `ui/src/components/claude-input/CLAUDE.md`). It's a program the app starts on its own Electron, run as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs. So keep what depends on Linux out of what `host-server` with no command does.
+As the user asked, the host server runs claude for the sessions on the local machine too, so the code that runs a session is the same there, in a container and on an SSH host. The app starts it as a child process, `host-server stdio`, and talks to it over its stdin and stdout, in the same protocol (see `LocalHostServer` in the app's `src/lib/host-connections/`).
 
-- The app gives it its kind, `local-machine`, its socket, its folder and its build, which it answers `hello` with, for an app of another version to replace it (see `LocalBackend` in the app's `src/lib/local-backend/`).
-- Each `start` says which claude to run and its whole environment (`claude`), as the backend outlives the app that started it, whose environment may have changed since. On a host, the server finds claude itself.
-- `stop` ends every claude and then the server, as SIGTERM does, which Windows has none of.
-- `list` and `start` give each claude's process ID, for the app to measure its CPU and memory.
+- It ends with the app, with every claude it runs, as the user chose: they want the shared code, not sessions that go on once the app has closed. It does so as its stdin closes, which it does however the app ends, and on Windows too, which has no signal that a program can act on before it ends. So it keeps its records only for as long as it runs, in a temporary folder.
+- It runs on the app's own Electron, as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs: keep what depends on Linux out of `stdio` and what it uses.
+- Each `start` says which claude to run and its whole environment (`claude`), as the app finds them. On a host, the server finds claude itself, and rejects one that's given.
+- `start` and `attach` give the ID of each claude's process (`pid`), for the app to measure its CPU and memory usage.
 
 ## Which kind of host it is
 

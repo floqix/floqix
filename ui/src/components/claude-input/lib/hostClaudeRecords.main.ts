@@ -1,6 +1,5 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the records of the claudes at work, on hosts and on the local machine (see
-// HostClaudeRecord), which run on
+// Electron: the records of the claudes at work on hosts (see HostClaudeRecord), which run on
 // while the app is closed, kept in a file in the app's data folder, by the ID of the tab each
 // works for, for the app to take each up when it opens again (see TabClaude.takeUp).
 import path from 'node:path';

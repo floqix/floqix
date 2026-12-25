@@ -14,11 +14,10 @@ export class RestoredChats {
   // was closed while Claude was at work on it, which stopped that work, as when it ends
   // with a message you sent, or was saved with Claude at work (atWork), as on a turn
   // Claude started by itself or on work in the background; unless Claude still works on
-  // it (running), as when the page reloads while the app runs, or as Claude worked on
-  // while the app was closed, and the chat takes up what Claude does. Once cut short, it's
-  // no longer at work, so it opens as it would once that had stopped, and a message that
-  // waited for the session's turn to run (sentAt; see QueuedMessage) waits in the queue, as
-  // the others do, for your next one.
+  // it (running), as when the page reloads while the app runs, or on a host, where Claude
+  // works on while the app is closed, and the chat takes up what Claude does. Once cut short, it's no longer at work, so it opens as it would once
+  // that had stopped, and a message that waited for the session's turn to run (sentAt; see
+  // QueuedMessage) waits in the queue, as the others do, for your next one.
   static opened(chat: SavedChat, running: boolean): SavedChat {
     const atWork = chat.messages?.at(-1)?.role === 'user' || chat.atWork === true;
     if (!atWork || running) return { ...chat, cutShort: false };

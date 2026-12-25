@@ -7,11 +7,9 @@
 // HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
 // connection (see HostClaudeCli).
 //
-// It also has the connection to the app's local backend (local; see LocalBackend), which
-// runs the claudes of the chats on the local machine. It's opened the first time one is
-// needed, and the page isn't told of it. The backend runs on as the app quits, but for when
-// that would keep a version of the app from installing (see quitLocal), and in a hidden
-// copy, whose backend stops with it, unless --keep-backend says otherwise.
+// It also has the connection to the host server on the local machine (local), which runs the
+// claudes of the chats there. The app starts that server itself, the first time one is needed
+// (see LocalHostServer), it ends with the app, and the page isn't told of it.
 //
 // As the app quits, its processes on hosts end, but for each claude still at work, which
 // runs on for the app to take up when it opens again (see HostClaudeRecords): the quit waits
@@ -22,16 +20,13 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app, BrowserWindow } from 'electron';
 import type { Host, HostStatus } from '../bridge.ts';
-import { UpdateInstaller } from '../app-updates/update-installer/updateInstaller.main.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
-import { HostFiles } from '../hostFiles.main.ts';
 import { HostLine } from '../hostLine.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostReach } from './hostReach.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
-import { BackendProgram } from '../local-backend/backendProgram.main.ts';
-import { LocalBackend } from '../local-backend/localBackend.main.ts';
+import { LocalHostServer } from './localHostServer.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
 import { SessionStore } from '../sessionStore.main.ts';
 
@@ -42,13 +37,11 @@ export class HostConnections {
   // How long the app waits, as it quits, for its processes on hosts to end, in ms.
   private static readonly QUIT_MS = 2000;
 
-  // Whether the local backend stops as the app quits, as in a hidden copy, such as the tests'.
-  private static readonly STOPS_BACKEND = app.commandLine.hasSwitch('hidden') && !app.commandLine.hasSwitch('keep-backend');
-
   private static readonly connections = new Map<number, HostConnection>();
-  // The local backend, and the connection to it, once a chat has needed it.
-  private static localBackend: LocalBackend | undefined;
+  // The connection to the host server on the local machine, once a chat has needed it, and
+  // that server, as last started.
   private static localConnection: HostConnection | undefined;
+  private static localServer: LocalHostServer | undefined;
   // What to call each time a host's status changes (see onStatus).
   private static readonly statusListeners: ((id: number, status: HostStatus) => void)[] = [];
   // The names of the app's processes on hosts, made the first time they're needed, once
@@ -68,7 +61,6 @@ export class HostConnections {
     });
     SessionStore.onTabs((tabs) => HostConnections.keep(HostConnections.hostsIn(tabs)));
     app.on('before-quit', (event) => HostConnections.quit(event));
-    UpdateInstaller.beforeRestart(() => HostConnections.stopLocal());
   }
 
   // The connection to the host whose ID is id, while the app has the host, which a chat on
@@ -77,11 +69,10 @@ export class HostConnections {
     return HostConnections.connections.get(id);
   }
 
-  // The connection to the app's local backend.
+  // The connection to the host server on the local machine.
   static local() {
     if (!HostConnections.localConnection) {
-      const backend = HostConnections.backend();
-      HostConnections.localConnection = new HostConnection(HostConnection.LOCAL_MACHINE, () => backend.open(), HostConnections.names());
+      HostConnections.localConnection = new HostConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal, HostConnections.names());
       HostConnections.localConnection.connect();
     }
     return HostConnections.localConnection;
@@ -129,6 +120,20 @@ export class HostConnections {
     return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')), kind);
   }
 
+  // Starts the host server on the local machine, from the host folder, which is beside the
+  // app's both in the repository and in an installed copy, and opens a connection to it.
+  private static async openLocal() {
+    HostConnections.localServer = await LocalHostServer.start(path.join(app.getAppPath(), '..', 'host', 'src', 'main.ts'));
+    return HostServerConnection.open(HostConnections.localServer, 'local-machine');
+  }
+
+  // Ends the claudes on the local machine, and the host server there, and resolves once it
+  // has ended.
+  private static async quitLocal() {
+    await HostConnections.localConnection?.quit();
+    await HostConnections.localServer?.ended;
+  }
+
   // The names of the app's processes on hosts.
   private static names() {
     HostConnections.processNames ??= HostProcessNames.inFolder(app.getPath('userData'));
@@ -159,52 +164,15 @@ export class HostConnections {
   }
 
   // Ends the app's processes on its hosts as it quits, but for those that outlive it (see
-  // the top of this file): the quit
-  // waits until each host has said so, or QUIT_MS has passed, then goes on, and the
-  // connections close.
+  // the top of this file): the quit waits until each host has said so, and the host server on
+  // the local machine has ended, or QUIT_MS has passed, then goes on, and the connections
+  // close.
   private static quit(event: { preventDefault(): void }) {
-    const { localConnection } = HostConnections;
-    const installs = UpdateInstaller.pending()?.state === 'ready';
-    if (HostConnections.quitting || (HostConnections.connections.size === 0 && !localConnection && !installs)) return;
+    if (HostConnections.quitting || (HostConnections.connections.size === 0 && !HostConnections.localConnection)) return;
     HostConnections.quitting = true;
     event.preventDefault();
     const closing = [...HostConnections.connections.values()].map((connection) => connection.quit());
     HostConnections.connections.clear();
-    void Promise.all([Promise.race([Promise.allSettled(closing), sleep(HostConnections.QUIT_MS)]), HostConnections.quitLocal(installs)]).then(() => app.quit());
-  }
-
-  // Leaves the local backend as the app quits, with the claudes at work there. When a version
-  // of the app is ready to install as it quits (installs), which replaces the program the
-  // backend runs on, the backend stops first, unless a claude is at work: then the version
-  // waits for the next time.
-  private static async quitLocal(installs: boolean) {
-    const working = HostConnections.localConnection?.hasOutliving() ?? false;
-    if (HostConnections.STOPS_BACKEND || (installs && !working)) return HostConnections.stopLocal();
-    if (installs) UpdateInstaller.cancel();
-    await Promise.race([HostConnections.localConnection?.quit(), sleep(HostConnections.QUIT_MS)]);
-  }
-
-  // Stops the local backend, with every claude it runs. A chat that needs it after that, as
-  // when a version then doesn't install, starts it again.
-  private static async stopLocal() {
-    const connection = HostConnections.localConnection;
-    HostConnections.localConnection = undefined;
-    await connection?.close();
-    await HostConnections.backend().stop();
-  }
-
-  // The local backend, which keeps its files in the app's data folder and runs from the host
-  // folder beside the app's, made the first time it's needed, once the data folder is known.
-  private static backend() {
-    if (!HostConnections.localBackend) {
-      const files = new HostFiles(HostFiles.folderOf(app.getAppPath()));
-      const program = BackendProgram.of(process.execPath, files.program(), process.env);
-      HostConnections.localBackend = new LocalBackend({
-        folder: path.join(app.getPath('userData'), 'backend'),
-        program,
-        build: `${files.build()} ${program.command} ${process.versions.electron}`,
-      });
-    }
-    return HostConnections.localBackend;
+    void Promise.race([Promise.allSettled([...closing, HostConnections.quitLocal()]), sleep(HostConnections.QUIT_MS)]).then(() => app.quit());
   }
 }

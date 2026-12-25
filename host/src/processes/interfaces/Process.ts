@@ -10,8 +10,8 @@ import type { StartInfo } from './StartInfo.ts';
 export interface Process extends StartInfo {
   name: string;
   events: EventLog;
-  // The claude to run, when the app gave one, as it does the local backend. It isn't kept on
-  // disk, as its environment may hold secrets.
+  // The claude to run, when the app gave one, as it does on the local machine. It isn't kept
+  // on disk, as its environment may hold secrets.
   claude?: ClaudeProgram;
   child?: ChildProcessWithoutNullStreams;
   exit?: Exit;

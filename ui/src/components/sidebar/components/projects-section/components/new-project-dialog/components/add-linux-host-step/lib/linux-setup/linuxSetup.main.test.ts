@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import type { LinuxSetupState, LinuxSetupStepId, LinuxSetupStepState } from '../../../../../../../../../../lib/bridge.ts';
-import { HostFiles } from '../../../../../../../../../../lib/hostFiles.main.ts';
+import { HostFiles } from '../hostFiles.main.ts';
 import { SetupFailure } from '../setupFailure.main.ts';
 import { LinuxSetup } from './linuxSetup.main.ts';
 import { ScriptedHost } from './scriptedHost.main.ts';

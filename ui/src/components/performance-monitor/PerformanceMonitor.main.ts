@@ -18,7 +18,7 @@ import { TabClaude } from '../claude-input/lib/tab-claude/tabClaude.main.ts';
 const COSTLY_SWITCHES = ['enable-logging', 'remote-debugging-port', 'inspect', 'disable-gpu', 'disable-gpu-compositing', 'js-flags'];
 
 // The process IDs of the claudes that run on the local machine: those the app runs itself, and
-// the chats' ones, which its local backend runs.
+// the chats' ones, which the host server there runs.
 function claudes() {
   return [...ClaudeCommand.running(), ...TabClaude.localProcesses()];
 }

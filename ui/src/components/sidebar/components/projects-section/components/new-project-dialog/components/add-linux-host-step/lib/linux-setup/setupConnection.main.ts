@@ -5,7 +5,7 @@
 import timers from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
 import type { SetupHost } from '../interfaces/SetupHost.main.ts';
-import type { SetupScript } from '../../../../../../../../../../lib/interfaces/SetupScript.main.ts';
+import type { SetupScript } from '../interfaces/SetupScript.main.ts';
 import { ScriptOutput } from '../script-output/scriptOutput.main.ts';
 import { SetupFailure } from '../setupFailure.main.ts';
 import type { SetupProgress } from './setupProgress.main.ts';

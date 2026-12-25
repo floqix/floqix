@@ -22,8 +22,8 @@ import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import { ReconnectDelay } from './reconnectDelay.main.ts';
 
 export class HostConnection {
-  // The local machine, as the host of the app's local backend (see LocalBackend), which the
-  // page has none for.
+  // The local machine, as the host of the host server that the app runs there (see
+  // LocalHostServer), which the page has none for.
   static readonly LOCAL_MACHINE: Host = { id: 0, name: 'your local machine', address: 'localhost' };
 
   // The host, as the page keeps it (see Host).
@@ -63,14 +63,9 @@ export class HostConnection {
     return this.trying && this.asked ? 'connecting' : 'offline';
   }
 
-  // Whether it's to the app's local backend.
+  // Whether it's to the host server on the local machine.
   isLocal() {
     return this.host === HostConnection.LOCAL_MACHINE;
-  }
-
-  // Whether any of the app's processes there runs on as the app quits.
-  hasOutliving() {
-    return [...this.processes.values()].some((process) => process.outlivesApp());
   }
 
   // Whether claude runs as root there, as on an SSH host that was set up as root.

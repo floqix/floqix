@@ -17,7 +17,7 @@
 // firewalls limit how many connections one machine makes, so a step makes as few as it can,
 // and once the host accepts no more, waits until it does (see SetupConnection).
 import type { LinuxSetupState, LinuxSetupStepId, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
-import type { HostFiles } from '../../../../../../../../../../lib/hostFiles.main.ts';
+import type { HostFiles } from '../hostFiles.main.ts';
 import { HostSetupSteps } from '../hostSetupSteps.ts';
 import type { SetupHost } from '../interfaces/SetupHost.main.ts';
 import type { SetupFindings } from './setup-step-handlers/SetupFindings.main.ts';

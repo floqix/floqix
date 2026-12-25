@@ -1,5 +1,5 @@
 import type { ScriptOutput } from '../script-output/scriptOutput.main.ts';
-import type { SetupScript } from '../../../../../../../../../../lib/interfaces/SetupScript.main.ts';
+import type { SetupScript } from './SetupScript.main.ts';
 import type { PortAnswer } from '../../../../lib/portProbe.main.ts';
 
 // The Linux host that LinuxSetup sets up: one the app connects to over SSH (SshHost), or a

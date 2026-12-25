@@ -10,11 +10,13 @@ import { OpenLinkCommandHandler } from './open-link/openLinkCommandHandler.ts';
 import { RunCommandHandler } from './run/runCommandHandler.ts';
 import { ServeCommandHandler } from './serve/serveCommandHandler.ts';
 import { SetupCommandHandler } from './setup/setupCommandHandler.ts';
+import { StdioCommandHandler } from './stdio/stdioCommandHandler.ts';
 
 export class CommandHandlers {
   private static readonly HANDLERS: CommandHandler[] = [
     new ServeCommandHandler(),
     new ConnectCommandHandler(),
+    new StdioCommandHandler(),
     new SetupCommandHandler(),
     new AuthorizeCommandHandler(),
     new OpenLinkCommandHandler(),

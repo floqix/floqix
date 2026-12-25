@@ -102,9 +102,8 @@
 // answers the next one after that. The run's answer is marked in the same way where Claude
 // Code isn't installed, for the chat to install it first (see problemStarting).
 //
-// A claude at work runs on when the app quits, whether it's on a host or on the local
-// machine, where the app's local backend runs it (see LocalBackend), as the host server keeps
-// it running, so as the user asked, its session isn't cut off. While it's at work, the app
+// A claude at work on a host runs on when the app quits, as the host server keeps it
+// running, so as the user asked, its session isn't cut off. While it's at work, the app
 // keeps a record of it (see keepRecord and HostClaudeRecord), and as the app opens again,
 // it takes each up (see takeUp): the host server sends all that claude has printed since it
 // started, which is read again only for what it says of claude (see readAgain) up to where
@@ -119,7 +118,6 @@ import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
 import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
-import { HostConnections } from '../../../../lib/host-connections/hostConnections.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
 import { SessionStore } from '../../../../lib/sessionStore.main.ts';
@@ -176,7 +174,7 @@ export class TabClaude implements StreamMessageListener {
   // line under its step: often enough to follow a build or a server as it goes.
   private static readonly OUTPUT_MS = 2000;
 
-  // How long changes to a claude at work may wait before its record is written
+  // How long changes to a claude at work on a host may wait before its record is written
   // (see keepRecord), as claude can print many messages a second.
   private static readonly RECORD_MS = 1000;
 
@@ -200,7 +198,7 @@ export class TabClaude implements StreamMessageListener {
   private static readonly claudes = new Map<number, TabClaude>();
 
   // Whether the app is quitting, which ends every chat's claude with it (see gone), but for
-  // those at work (see leave).
+  // those at work on hosts (see leave).
   private static quitting = false;
 
   // Ahead of the connections to the hosts, which end the claudes there that don't outlive
@@ -216,7 +214,7 @@ export class TabClaude implements StreamMessageListener {
     });
   }
 
-  // The records of the claudes at work, read the first time they're needed, once
+  // The records of the claudes at work on hosts, read the first time they're needed, once
   // the app's data folder is known (see records), and whether those that the app left
   // running when it last quit have been taken up.
   private static keptRecords: HostClaudeRecords | undefined;
@@ -334,8 +332,8 @@ export class TabClaude implements StreamMessageListener {
       onHost: this.onHost(),
     });
     this.cli =
-      left
-        ? HostClaudeCli.takeUp(host ?? HostConnections.local(), left.progress)
+      left && host
+        ? HostClaudeCli.takeUp(host, left.progress)
         : ClaudeStart.start({
             tabId,
             cwd,
@@ -380,10 +378,9 @@ export class TabClaude implements StreamMessageListener {
     return claude;
   }
 
-  // Takes up each claude that the app left at work when it last quit (see the top
+  // Takes up each claude that the app left at work on a host when it last quit (see the top
   // of this file), for the chats in the page sender, the first time the page asks what runs.
-  // hostOf gives the connection to a host by its ID, which one on the local machine has none
-  // of, and keepRun keeps each run as the
+  // hostOf gives the connection to a host by its ID, and keepRun keeps each run as the
   // chat's own. One whose tab or host has gone is forgotten, and the connection to its host,
   // if there is one, ends it (see HostConnection.sweep).
   static takeUpLeft(sender: WebContents, hostOf: (hostId: number) => HostConnection | undefined, keepRun: (runId: string, run: Run) => void) {
@@ -391,15 +388,14 @@ export class TabClaude implements StreamMessageListener {
     TabClaude.tookUp = true;
     const tabs = new Set(SessionStore.savedTabs()?.tabs.map((tab) => tab.id));
     for (const record of TabClaude.records().all()) {
-      const host = record.hostId === undefined ? undefined : hostOf(record.hostId);
-      if ((host || record.hostId === undefined) && tabs.has(record.tabId)) TabClaude.takeUp(record, sender, host, keepRun);
+      const host = hostOf(record.hostId);
+      if (host && tabs.has(record.tabId)) TabClaude.takeUp(record, sender, host, keepRun);
       else TabClaude.records().forget(record.tabId);
     }
   }
 
-  // Takes up the claude that record tells of, on the host the connection host reaches, or on
-  // the local machine.
-  private static takeUp(record: HostClaudeRecord, sender: WebContents, host: HostConnection | undefined, keepRun: (runId: string, run: Run) => void) {
+  // Takes up the claude that record tells of, on the host the connection host reaches.
+  private static takeUp(record: HostClaudeRecord, sender: WebContents, host: HostConnection, keepRun: (runId: string, run: Run) => void) {
     const { tabId, cwd, pick, session, grants } = record;
     SessionGrants.takeUp(tabId, grants);
     TabClaude.claudes.set(tabId, new TabClaude(tabId, sender, cwd, host, 'manual', pick, session ?? null, null, keepRun, record));
@@ -410,8 +406,8 @@ export class TabClaude implements StreamMessageListener {
     return TabClaude.keptRecords;
   }
 
-  // The process IDs of the chats' claudes that the app's local backend runs, for the
-  // Performance page to measure (see PerformanceMonitor.main.ts).
+  // The process IDs of the chats' claudes on the local machine, which the host server there
+  // runs, for the Performance page to measure (see PerformanceMonitor.main.ts).
   static localProcesses() {
     return [...TabClaude.claudes.values()].flatMap(({ cli }) => {
       const pid = cli instanceof HostClaudeCli ? cli.pid() : undefined;
@@ -813,7 +809,8 @@ export class TabClaude implements StreamMessageListener {
     this.cli.end();
   };
 
-  // Leaves claude running as the app quits, when it's at work, with its record as it is now (see the top of this file).
+  // Leaves claude running as the app quits, when it's at work on a host, with its record as
+  // it is now (see the top of this file).
   private leave() {
     if (!(this.cli instanceof HostClaudeCli)) return;
     clearTimeout(this.recording);
@@ -821,8 +818,8 @@ export class TabClaude implements StreamMessageListener {
     if (this.cli.outlivesApp()) this.cli.leave();
   }
 
-  // Has claude's record written soon, as something it says has changed: not for the mock,
-  // which ends with the app.
+  // Has claude's record written soon, as something it says has changed: only for a claude on
+  // a host, as one on the local machine ends with the app.
   private keepRecord() {
     if (!(this.cli instanceof HostClaudeCli) || TabClaude.quitting) return;
     this.recording ??= setTimeout(() => {
@@ -849,16 +846,16 @@ export class TabClaude implements StreamMessageListener {
     if (this.cli instanceof HostClaudeCli && (TabClaude.claudes.get(this.tabId) ?? this) === this) TabClaude.records().forget(this.tabId);
   }
 
-  // What the app keeps of claude (cli), as it is now, or undefined while it has
+  // What the app keeps of claude, on the host (cli), as it is now, or undefined while it has
   // nothing to do, or hasn't started yet. A run whose message claude doesn't have yet is
   // kept as one that waits.
   private record(cli: HostClaudeCli): HostClaudeRecord | undefined {
     const progress = cli.progress();
-    if (!progress || !this.busy()) return undefined;
+    if (!this.host || !progress || !this.busy()) return undefined;
     const now = this.starting ? null : this.current;
     return {
       tabId: this.tabId,
-      hostId: this.host?.host.id,
+      hostId: this.host.host.id,
       cwd: this.cwd,
       progress,
       session: this.session,
@@ -885,7 +882,7 @@ export class TabClaude implements StreamMessageListener {
 
   // Takes up what the record of a claude left running (left) says of it: the run it works
   // on, and those waiting, are the chat's again at once, so the chat shows Claude at work
-  // while the app reaches what runs it, and what claude's messages say follows (see readAgain).
+  // while the app reaches the host, and what claude's messages say follows (see readAgain).
   private takeUpRecord(left: HostClaudeRecord) {
     this.catchingUp = left;
     if (this.cli instanceof HostClaudeCli) this.cli.setOutlivesApp(true);

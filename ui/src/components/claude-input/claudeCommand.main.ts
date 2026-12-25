@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts): how the app starts claude, for the
-// files that run it, in lib/: ClaudeStart, which has the local backend run the claude a chat
-// works with, and OneOffClaude, one the app runs itself for a single request. It keeps track of the claude processes
-// it started that still run, for the Performance page to measure (see
-// PerformanceMonitor.main.ts).
+// files that run it, in lib/: ClaudeStart, which has the host server on the local machine run
+// the claude a chat works with, and OneOffClaude, one the app runs itself for a single
+// request. It keeps track of the claude processes it started that still run, for the
+// Performance page to measure (see PerformanceMonitor.main.ts).
 import { spawn as spawnProcess, type ChildProcess, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -63,9 +63,9 @@ export class ClaudeCommand {
     return child;
   }
 
-  // The claude that's installed, for the app's local backend to run (see LocalBackend), in the
-  // environment the app's own would run in (see environment).
-  static forBackend(): ClaudeProgram {
+  // The claude that's installed, for the host server on the local machine to run (see
+  // LocalHostServer), in the environment the app's own would run in (see environment).
+  static forHostServer(): ClaudeProgram {
     const env = Object.fromEntries(Object.entries(ClaudeCommand.environment()).filter((each): each is [string, string] => each[1] !== undefined));
     return { program: ClaudeCommand.CLAUDE, env };
   }

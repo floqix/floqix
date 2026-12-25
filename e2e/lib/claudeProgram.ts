@@ -1,5 +1,5 @@
 // The claude that a test installs in the app's home folder (see InstalledClaude), as a
-// program of its own, which the app's local backend runs as it runs claude. It's the mock
+// program of its own, which the host server on the local machine runs as it runs claude. It's the mock
 // claude that --mock-claude runs inside the app (see MockClaudeCli in ui/), given this
 // program's input and output, which answers with the turns in the file its first argument
 // names. It's an entry point: Node runs this file, and nothing imports it.

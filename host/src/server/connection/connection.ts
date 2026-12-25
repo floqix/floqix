@@ -1,8 +1,8 @@
-// A connection to the server's socket, which Server.listen makes for each: it reads the
-// requests that come in, a line of JSON each, and sends their answers (see protocol.ts).
+// A connection of the app's to the server: one to its socket, which Server.listen makes for
+// each, or the server's own stdin and stdout (see StdioCommandHandler). It reads the requests that come in, a line of JSON each, and sends their answers (see protocol.ts).
 // What each request asks for is RequestHandlers' to do. It's the listener of the processes
 // it follows, which send it their events.
-import type net from 'node:net';
+import type { Readable, Writable } from 'node:stream';
 import type { Listener } from '../../interfaces/Listener.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
 import type { Pairing } from '../../pairing.ts';
@@ -27,39 +27,41 @@ export class Connection implements Listener {
   // Set once the connection is closing, for a request too long, after which nothing more
   // it sends is read.
   private closing = false;
-  private readonly socket: net.Socket;
+  private readonly output: Writable;
 
-  // Serves one connection (socket): answers its requests, a line each, in the order they
-  // come (see protocol.ts for those that take longer), on a server that runs on kind.
-  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
-    this.socket = socket;
+  // Serves one connection: answers the requests that come in on input, a line each, in the
+  // order they come (see protocol.ts for those that take longer), on output, which is the same
+  // stream for a socket, on a server that runs on kind.
+  constructor(input: Readable, output: Writable, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
+    this.output = output;
     this.log = log;
     this.requests = new RequestHandlers(processes, this, log, pairing, kind);
     log('a connection opened');
 
-    socket.setEncoding('utf8');
-    socket.on('data', (chunk: string) => {
+    input.setEncoding('utf8');
+    input.on('data', (chunk: string) => {
       if (this.closing) return;
       for (const line of this.incoming.add(chunk)) if (line.trim()) this.handle(line);
       if (this.incoming.isLongerThan(Connection.MAX_REQUEST_LENGTH)) {
         this.reply({ id: null, error: { message: `A request was longer than ${Connection.MAX_REQUEST_LENGTH} characters, so the connection is closing.` } });
         this.closing = true;
         this.incoming.drop();
-        socket.end();
+        output.end();
       }
     });
-    socket.on('close', () => {
+    input.on('close', () => {
       processes.detachAll(this);
       log('a connection closed');
     });
     // A connection that breaks closes, which is all that's done about it.
-    socket.on('error', () => {});
+    input.on('error', () => {});
+    output.on('error', () => {});
   }
 
   // Sends text over the connection while it's open: an answer, or events of the processes
   // it follows.
   send(text: string) {
-    if (this.socket.writable) this.socket.write(text);
+    if (this.output.writable) this.output.write(text);
   }
 
   private static isObject(value: unknown): value is Record<string, unknown> {

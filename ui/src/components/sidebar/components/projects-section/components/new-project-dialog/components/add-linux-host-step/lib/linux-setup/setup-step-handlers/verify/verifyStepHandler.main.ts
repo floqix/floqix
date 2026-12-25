@@ -1,6 +1,6 @@
 // Verifies that it's the host the app's command ran on, by the pairing code, or for one the
 // app has set up before, by its host key, which the app trusts already.
-import type { HostFiles } from '../../../../../../../../../../../../lib/hostFiles.main.ts';
+import type { HostFiles } from '../../../hostFiles.main.ts';
 import { SetupFailure } from '../../../setupFailure.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
 import { SetupStepHandler } from '../setupStepHandler.main.ts';

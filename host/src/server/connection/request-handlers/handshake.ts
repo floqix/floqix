@@ -6,18 +6,16 @@ import { WrongHostKind } from '../../../wrongHostKind.ts';
 
 export class Handshake {
   private readonly kind: HostKind;
-  private readonly build: string | undefined;
   private greeted = false;
 
-  // For a server that runs on kind, of the build named build, if it has one.
-  constructor(kind: HostKind, build?: string) {
+  // For a server that runs on kind.
+  constructor(kind: HostKind) {
     this.kind = kind;
-    this.build = build;
   }
 
   // Takes the connection's hello, with the version of the protocol the app speaks
   // (protocol), and the kind of host it expects (expected), if it says. Rejected when the
-  // server runs on another kind, saying which, or when the protocol isn't the server's,
+  // server runs on the other kind, saying which, or when the protocol isn't the server's,
   // saying which of the two to update.
   hello(protocol: number, expected?: string) {
     if (expected !== undefined && expected !== this.kind) throw new Refusal(WrongHostKind.messageOf(this.kind));
@@ -26,7 +24,7 @@ export class Handshake {
       throw new Refusal(`The app speaks version ${protocol} of the container's protocol, and this container speaks ${Protocol.VERSION}: update ${which}.`);
     }
     this.greeted = true;
-    return { protocol: Protocol.VERSION, ...(this.build === undefined ? {} : { build: this.build }) };
+    return { protocol: Protocol.VERSION };
   }
 
   // Rejects a request that comes before hello.

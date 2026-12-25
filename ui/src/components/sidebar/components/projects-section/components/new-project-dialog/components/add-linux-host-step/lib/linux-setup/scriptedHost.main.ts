@@ -1,9 +1,9 @@
 // A mock Linux host for the tests of LinuxSetup: a new one, where the app's command has run
 // and every script does what it should, except where a test scripts it otherwise. It records
 // what the setup asked of it, in order.
-import type { ScriptName } from '../../../../../../../../../../lib/hostFiles.main.ts';
+import type { ScriptName } from '../hostFiles.main.ts';
 import type { SetupHost } from '../interfaces/SetupHost.main.ts';
-import type { SetupScript } from '../../../../../../../../../../lib/interfaces/SetupScript.main.ts';
+import type { SetupScript } from '../interfaces/SetupScript.main.ts';
 import type { ScriptOutput } from '../script-output/scriptOutput.main.ts';
 import { SetupFailure } from '../setupFailure.main.ts';
 import type { PortAnswer } from '../../../../lib/portProbe.main.ts';

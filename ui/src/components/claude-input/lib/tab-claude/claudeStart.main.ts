@@ -1,5 +1,5 @@
 // Starts the claude that a tab's chat works with (see TabClaude): which one it is, the one
-// that's installed, run by the app's local backend, one on the session's host, or the mock,
+// that's installed, run by the host server there, one on the session's host, or the mock,
 // and what it's started with.
 import path from 'node:path';
 import { app } from 'electron';
@@ -121,7 +121,7 @@ export class ClaudeStart {
   // Starts the claude the chat works with, with args (see args): the mock claude in an app
   // started with --mock-claude, which on a mock host answers only once Claude is signed in
   // there; or else claude on the session's host, or for a session on the local machine, the
-  // claude installed here, which the app's local backend runs, as a process with a name of
+  // claude installed here, which the host server there runs, as a process with a name of
   // the tab's. A session on a host is always in a project there, whose folder claude starts
   // in (cwd), and one here that's in none starts where the app did. On a mock host without
   // Claude Code, there's no claude to mock, so its host server is asked for one, and says so,
@@ -134,7 +134,7 @@ export class ClaudeStart {
     if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, isSignedIn);
     if (host) return new HostClaudeCli(host, host.newProcessName(`tab${tabId}`), args, cwd ?? '');
     const local = HostConnections.local();
-    return new HostClaudeCli(local, local.newProcessName(`tab${tabId}`), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forBackend() });
+    return new HostClaudeCli(local, local.newProcessName(`tab${tabId}`), args, cwd ?? process.cwd(), { claude: ClaudeCommand.forHostServer() });
   }
 
   // The turns that the mock claude answers with, from the file --mock-claude names

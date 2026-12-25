@@ -244,7 +244,7 @@ test('answers an app only once it has said hello with the server’s protocol', 
   assert.deepEqual(response, { id: response.id, result: { processes: [] } });
 });
 
-test('rejects an app that expects the container, on the local backend', async (t) => {
+test('on the local machine, rejects an app that expects the container', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t, undefined, 'local-machine'));
 
@@ -252,10 +252,10 @@ test('rejects an app that expects the container, on the local backend', async (t
   const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
 
   // Then
-  assert.ok(rejected(response, /This is Floqix's local backend/));
+  assert.ok(rejected(response, /This is the local machine/));
 });
 
-test('rejects a claude that the app gives, but on the local backend', async (t) => {
+test('rejects a claude that the app gives, except on the local machine', async (t) => {
   // Given
   const app = await greeted(t);
 
@@ -263,18 +263,7 @@ test('rejects a claude that the app gives, but on the local backend', async (t) 
   const response = await app.request('start', { process: 'chat', args: [], claude: { program: 'claude', env: {} } });
 
   // Then
-  assert.ok(rejected(response, /Only the local backend runs a claude that the app gives/));
-});
-
-test('rejects stopping, but on the local backend', async (t) => {
-  // Given
-  const app = await greeted(t);
-
-  // When
-  const response = await app.request('stop', {});
-
-  // Then
-  assert.ok(rejected(response, /Only the local backend stops when the app asks/));
+  assert.ok(rejected(response, /Only the host server on the local machine runs a claude that the app gives/));
 });
 
 test('rejects a request that isn’t JSON', async (t) => {
