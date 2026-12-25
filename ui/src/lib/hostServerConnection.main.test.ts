@@ -15,7 +15,7 @@ import { TestHostServer } from './testHostServer.main.ts';
 async function connected(t: TestContext) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection = await HostServerConnection.open(await server.connectCommand());
+  const connection = await HostServerConnection.open(await server.connectCommand(), 'container');
   t.after(() => connection.close());
   return { server, connection };
 }
@@ -27,7 +27,7 @@ test('open resolves once the host server has answered hello, with the connection
   const command = await server.connectCommand();
 
   // When
-  const connection = await HostServerConnection.open(command);
+  const connection = await HostServerConnection.open(command, 'container');
   t.after(() => connection.close());
 
   // Then
@@ -42,10 +42,23 @@ test("open rejects with what the connect command said when it couldn't reach the
   await once(command, 'spawn');
 
   // When
-  const opening = HostServerConnection.open(command);
+  const opening = HostServerConnection.open(command, 'container');
 
   // Then
   await assert.rejects(opening, /can't reach the server/);
+});
+
+test('open rejects when the host server runs on another kind of host than expected', async (t) => {
+  // Given
+  const server = await TestHostServer.start();
+  t.after(() => server.stop());
+  const command = await server.connectCommand();
+
+  // When
+  const opening = HostServerConnection.open(command, 'ssh-host');
+
+  // Then
+  await assert.rejects(opening, /This is Floqix's container, not an SSH host/);
 });
 
 test("a request resolves with the host server's answer", async (t) => {

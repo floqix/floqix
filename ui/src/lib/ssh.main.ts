@@ -12,6 +12,11 @@ import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
 
 export class Ssh {
+  // The user the app logs in as, on an SSH host, where site/host.sh creates it, and in its
+  // container, whose Dockerfile does. A container added before that has claude in its line
+  // instead (see HostLine), which still logs in.
+  static readonly USER = 'floqix';
+
   // How long ssh waits for the host to answer before it times out, in seconds.
   private static readonly CONNECT_TIMEOUT_S = 10;
 

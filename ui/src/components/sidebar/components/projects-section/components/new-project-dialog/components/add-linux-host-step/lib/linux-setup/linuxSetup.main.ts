@@ -18,16 +18,15 @@
 // and once the host accepts no more, waits until it does (see connecting).
 import timers from 'node:timers/promises';
 import type { LinuxSetupState, LinuxSetupStepId, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
-import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
 import type { HostFiles } from '../hostFiles.main.ts';
 import { HostSetupSteps } from '../hostSetupSteps.ts';
 import type { SetupHost } from '../interfaces/SetupHost.main.ts';
 import type { SetupScript } from '../interfaces/SetupScript.main.ts';
 import { ScriptOutput } from '../script-output/scriptOutput.main.ts';
 import { SetupFailure } from '../setupFailure.main.ts';
-import type { ProbeResult } from '../sshHost.main.ts';
 import { NodeRelease } from './nodeRelease.main.ts';
 import { SetupProgress } from './setupProgress.main.ts';
+import type { PortAnswer } from '../../../../lib/portProbe.main.ts';
 
 // How a step that didn't fail ended: done, or found already there.
 type StepEnd = 'done' | 'found';
@@ -46,9 +45,6 @@ export class LinuxSetup {
   // How long the host server has to start, in ms: longer than the user's shell has to print
   // its environment, which the server waits for first (see LoginEnvironment in host/src/).
   private static readonly START_MS = 30_000;
-
-  // A pairing code, as AccessCommand makes it: 16 random bytes, in hex.
-  private static readonly CODE = /^[0-9a-f]{32}$/;
 
   private readonly request: PairingRequest;
   private readonly host: SetupHost;
@@ -75,16 +71,6 @@ export class LinuxSetup {
     this.progress = new SetupProgress(() => {
       if (!this.stopping.signal.aborted) tell({ steps: this.progress.steps(), host: this.ready });
     });
-  }
-
-  // value, as the page sent it, as the host to set up: an address the app takes, a port, and
-  // a pairing code; or null when it isn't that, as what the page sends can't be trusted.
-  static requestOf(value: unknown): PairingRequest | null {
-    if (!value || typeof value !== 'object' || !('address' in value) || !('port' in value) || !('code' in value)) return null;
-    const { address, port, code } = value;
-    if (typeof address !== 'string' || typeof port !== 'number' || typeof code !== 'string') return null;
-    const host = HostLine.hostOf(address);
-    return host && HostLine.portOf(String(port)) === port && LinuxSetup.CODE.test(code) ? { address: host, port, code } : null;
   }
 
   // Sets the host up, from the first step, and resolves once it's set up, a step has failed,
@@ -251,10 +237,10 @@ export class LinuxSetup {
   }
 
   // Why the app can't reach the host, by what its probe found, and what to check.
-  private unreached(result: Exclude<ProbeResult, 'open'>) {
+  private unreached(result: Exclude<PortAnswer, 'open'>) {
     const { address, port } = this.request;
     if (result === 'unresolved') return `Couldn't resolve the hostname ${address}. Check the address.`;
-    if (result === 'refused') return `${address} refused the connection on port ${port}. Check that its SSH server is running and listens on that port.`;
+    if (result === 'port-closed') return `${address} refused the connection on port ${port}. Check that its SSH server is running and listens on that port.`;
     return `${address} didn't respond on port ${port}. Check that the host is on, and that no firewall blocks the port.`;
   }
 }

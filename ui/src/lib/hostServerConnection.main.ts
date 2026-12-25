@@ -15,7 +15,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
-import type { Method, ProcessEvent, Response } from '../../../host/src/protocol.ts';
+import type { HostKind, Method, ProcessEvent, Response } from '../../../host/src/protocol.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
@@ -70,13 +70,13 @@ export class HostServerConnection {
 
   // A connection through command, once the host server has answered hello, or a rejection
   // with what went wrong: the command ending first, as when the host can't be reached or
-  // its container isn't running, the server speaking another version of the protocol, or
-  // no answer within HELLO_MS.
-  static async open(command: ConnectCommand): Promise<HostServerConnection> {
+  // its container isn't running, the server running on another kind of host than kind (see
+  // WrongHostKind) or speaking another version of the protocol, or no answer within HELLO_MS.
+  static async open(command: ConnectCommand, kind: HostKind): Promise<HostServerConnection> {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION });
+      await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
       return connection;
     } catch (error) {
       connection.close();

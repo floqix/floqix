@@ -35,7 +35,7 @@ function connectionTo(t: TestContext, host: Host, open: () => Promise<HostServer
 async function containerWithRepository(t: TestContext) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection = connectionTo(t, CONTAINER, async () => HostServerConnection.open(await server.connectCommand()));
+  const connection = connectionTo(t, CONTAINER, async () => HostServerConnection.open(await server.connectCommand(), 'container'));
   const repository = path.join(fs.realpathSync.native(server.folder), 'garden');
   fs.mkdirSync(repository);
   execFileSync('git', ['init', '--quiet'], { cwd: repository });
@@ -46,7 +46,7 @@ async function containerWithRepository(t: TestContext) {
 // The app's connection to host, once it has connected to the host server there, one from
 // before it made worktrees.
 async function outdated(t: TestContext, host: Host) {
-  const connection = connectionTo(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true })));
+  const connection = connectionTo(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true }), 'container'));
   connection.connect();
   await connection.untilConnected();
   return connection;
