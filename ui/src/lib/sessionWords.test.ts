@@ -1,8 +1,8 @@
-// Tests for how the button that opens a task's session says what Claude is doing in it
+// Tests for how the app says what Claude is doing in a session
 // (sessionWords.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Tab } from '../../../../../../../lib/bridge.ts';
+import type { Tab } from './bridge.ts';
 import { SessionWords } from './sessionWords.ts';
 
 const MINUTE = 60_000;
