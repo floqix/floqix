@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { GitCommit } from '@mynaui/icons-react';
 import { SidePanelCorner } from '@/components/claude-input/components/chat-side-panel/lib/sidePanelCorner';
 import { ChatArtifacts } from '@/components/claude-input/lib/chatArtifacts';
+import { ChatTime } from '@/components/claude-input/lib/chatTime';
 import type { CommitArtifact, Host, ReportedArtifact } from '@/lib/bridge';
 import { CommitRow } from './components/commit-row/CommitRow';
 import { CommitView } from './components/commit-view/CommitView';
 import { PreviewCard } from './components/PreviewCard';
 import { PreviewView } from './components/PreviewView';
 import { PullRequestCard } from './components/PullRequestCard';
+import { ArtifactDays } from './lib/artifactDays';
 import { ArtifactViewFocus } from './lib/artifactViewFocus';
 import { CommitPageFinder } from './lib/commitPageFinder';
 import { NewArrivals } from './lib/newArrivals';
@@ -19,14 +21,14 @@ function counted(count: number, noun: string) {
 }
 
 // The side panel's Artifacts tab: what Claude made in the chat and reported, its
-// artifacts (artifacts, the first report first; see ChatArtifacts), by kind, as the user
-// picked from design reviews: the previews first, pages Claude made for you to look at,
-// the newest at the top, each on a card of its own with a thumbnail of its page (see
-// PreviewCard); then the pull requests, the newest at the top, each on a card of its own
-// (see PullRequestCard); then the commits, the newest first, a line each, as git log lists
-// them (see CommitRow). Over them, the panel's title, Artifacts, with how many of each
-// there are; and before there are any, what will show here. What arrives while the chat is
-// open lights up, and what it opened with doesn't (see NewArrivals).
+// artifacts (artifacts, the first report first; see ChatArtifacts), by when Claude made
+// each, the newest at the top, under a heading for each day (see ArtifactDays), as the
+// user picked from a design review: a preview, a page Claude made for you to look at, on
+// a card with a thumbnail of its page (see PreviewCard), a pull request on a card (see
+// PullRequestCard), and a commit on a line, as git log lists them (see CommitRow). Over
+// them, the panel's title, Artifacts, with how many of each there are; and before there
+// are any, what will show here. What arrives while the chat is open lights up, and what it
+// opened with doesn't (see NewArrivals).
 //
 // A click on a commit's line opens the commit's own view in the list's place, as the user
 // picked from a design review (see CommitView), whose arrows step to the newer and older
@@ -46,11 +48,11 @@ function counted(count: number, noun: string) {
 //
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey
 // line, 16px in and clear of the panel's tabs and button in its top right corner (see
-// SidePanelCorner); each kind under a 12px medium grey caption, as a side panel's sections
-// have, 20px apart; the list scrolling on its own under the title, with a thin scrollbar.
-// Before there's anything, a 20px light grey commit icon over 13px grey words, in the
-// middle. While a commit's or a preview's view is open, the list stays where it is under
-// it, unseen.
+// SidePanelCorner); each day under a 12px medium grey caption, as a side panel's sections
+// have, which stays at the top while its day scrolls by, the days 16px apart; the list
+// scrolling on its own under the title, with a thin scrollbar. Before there's anything, a
+// 20px light grey commit icon over 13px grey words, in the middle. While a commit's or a
+// preview's view is open, the list stays where it is under it, unseen.
 interface ArtifactListProps {
   artifacts: ReportedArtifact[];
   cwd: string | undefined;
@@ -67,9 +69,9 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
   // The key of the commit whose own view is open (see ChatArtifacts.keyOf), or undefined
   // while the list shows.
   const [shownKey, setShownKey] = useState<string>();
-  const previews = artifacts.filter((artifact) => artifact.kind === 'preview').toReversed();
-  const pullRequests = artifacts.filter((artifact) => artifact.kind === 'pull_request').toReversed();
-  const commits = artifacts.filter((artifact) => artifact.kind === 'commit').toReversed();
+  const previews = artifacts.filter((artifact) => artifact.kind === 'preview');
+  const pullRequests = artifacts.filter((artifact) => artifact.kind === 'pull_request');
+  const commits = ArtifactDays.newestFirst(artifacts.filter((artifact) => artifact.kind === 'commit'));
   const made = [counted(previews.length, 'preview'), counted(commits.length, 'commit'), counted(pullRequests.length, 'pull request')]
     .filter(Boolean)
     .join(' · ');
@@ -109,6 +111,40 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
     onPreview(undefined);
   }
 
+  // The artifact as the list draws it: a preview and a pull request each on a card, and a
+  // commit on a line.
+  function drawn(artifact: ReportedArtifact) {
+    const key = ChatArtifacts.keyOf(artifact);
+    if (artifact.kind === 'preview') {
+      return (
+        <PreviewCard
+          preview={artifact}
+          folder={cwd}
+          host={host}
+          shown={shown && !viewing}
+          arrived={arrivals.arrived(key)}
+          openerRef={focus.openerRef(key)}
+          onOpen={() => openPreview(key)}
+        />
+      );
+    }
+    if (artifact.kind === 'pull_request') {
+      const onItsBranch = commits.filter((commit) => commit.branch !== undefined && commit.branch === artifact.branch).length;
+      return <PullRequestCard pullRequest={artifact} commits={onItsBranch} arrived={arrivals.arrived(key)} />;
+    }
+    return (
+      <CommitRow
+        commit={artifact}
+        folders={foldersOf(artifact)}
+        host={host?.name}
+        finder={finder}
+        arrived={arrivals.arrived(key)}
+        lineRef={focus.openerRef(key)}
+        onOpen={() => open(artifact)}
+      />
+    );
+  }
+
   return (
     <div className="relative h-full">
       <div inert={viewing} className={`flex h-full flex-col ${viewing ? 'invisible' : ''}`}>
@@ -124,71 +160,17 @@ export function ArtifactList({ artifacts, cwd, host, shown, previewing, onPrevie
             </p>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2 pb-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
-            {previews.length > 0 ? (
-              <section className="flex flex-col gap-1.5 px-2">
-                <h3 className="text-small font-medium text-muted-foreground">{previews.length === 1 ? 'Preview' : 'Previews'}</h3>
-                <ul className="flex flex-col gap-2">
-                  {previews.map((preview) => {
-                    const key = ChatArtifacts.keyOf(preview);
-                    return (
-                      <li key={key}>
-                        <PreviewCard
-                          preview={preview}
-                          folder={cwd}
-                          host={host}
-                          shown={shown && !viewing}
-                          arrived={arrivals.arrived(key)}
-                          openerRef={focus.openerRef(key)}
-                          onOpen={() => openPreview(key)}
-                        />
-                      </li>
-                    );
-                  })}
+          <div className="flex min-h-0 flex-1 flex-col scroll-pt-8 gap-4 overflow-y-auto pb-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
+            {ArtifactDays.of(artifacts).map((day) => (
+              <section key={day.start} className="flex flex-col gap-1">
+                <h3 className="sticky top-0 z-10 bg-background px-4 py-1 text-small font-medium text-muted-foreground">{ChatTime.day(day.start)}</h3>
+                <ul className="flex flex-col gap-2 px-4">
+                  {day.artifacts.map((artifact) => (
+                    <li key={ChatArtifacts.keyOf(artifact)}>{drawn(artifact)}</li>
+                  ))}
                 </ul>
               </section>
-            ) : null}
-            {pullRequests.length > 0 ? (
-              <section className="flex flex-col gap-1.5 px-2">
-                <h3 className="text-small font-medium text-muted-foreground">{pullRequests.length === 1 ? 'Pull request' : 'Pull requests'}</h3>
-                <ul className="flex flex-col gap-2">
-                  {pullRequests.map((pullRequest) => {
-                    const key = ChatArtifacts.keyOf(pullRequest);
-                    const onItsBranch = commits.filter((commit) => commit.branch !== undefined && commit.branch === pullRequest.branch).length;
-                    return (
-                      <li key={key}>
-                        <PullRequestCard pullRequest={pullRequest} commits={onItsBranch} arrived={arrivals.arrived(key)} />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ) : null}
-            {commits.length > 0 ? (
-              <section className="flex flex-col gap-1">
-                <h3 className="px-2 text-small font-medium text-muted-foreground">
-                  Commits <span className="tabular-nums">{commits.length}</span>
-                </h3>
-                <ul className="flex flex-col">
-                  {commits.map((commit) => {
-                    const key = ChatArtifacts.keyOf(commit);
-                    return (
-                      <li key={key}>
-                        <CommitRow
-                          commit={commit}
-                          folders={foldersOf(commit)}
-                          host={host?.name}
-                          finder={finder}
-                          arrived={arrivals.arrived(key)}
-                          lineRef={focus.openerRef(key)}
-                          onOpen={() => open(commit)}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ) : null}
+            ))}
           </div>
         )}
       </div>
