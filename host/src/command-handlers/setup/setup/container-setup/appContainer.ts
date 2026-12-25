@@ -3,8 +3,8 @@
 // stay as it is.
 import type { Container } from './Container.ts';
 import { Docker } from './docker/docker.ts';
-import { SetupProblem } from '../../../setupProblem.ts';
-import { Ssh } from '../../ssh.ts';
+import { SetupProblem } from '../../../../setupProblem.ts';
+import { ServerSettings } from '../../../serverSettings.ts';
 
 export class AppContainer {
   // The container's volumes, after its name, and where each goes in it, as the docker run
@@ -20,7 +20,7 @@ export class AppContainer {
   ] as const;
 
   // The port inside the container, as Docker names it.
-  private static readonly PORT_KEY = `${Ssh.PORT}/tcp`;
+  private static readonly PORT_KEY = `${ServerSettings.SSH_PORT}/tcp`;
 
   // Starts the container, named name, with the server on port: the one there already, if it
   // can stay as it is (see reusable), or else a new one from setup's own image, self's, in

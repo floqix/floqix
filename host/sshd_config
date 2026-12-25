@@ -1,29 +1,29 @@
-# The container's own SSH server, through which the app reaches the host server from
-# another machine (see CLAUDE.md, beside this file). The host server runs it, as claude,
-# so no one can log in as anyone else, on port 2222, which `host-server setup` publishes
-# on the host, once an app's key is authorized. Its host key and the app keys it
-# authorizes are in /var/lib/host-server/ssh, in the floqix-server volume, so they stay
-# when the container is recreated (see src/ssh.ts).
-Port 2222
-HostKey /var/lib/host-server/ssh/host_ed25519_key
-AuthorizedKeysFile /var/lib/host-server/ssh/authorized_keys
-PidFile /tmp/floqix-sshd.pid
+# The host server's own SSH server, in the container and on an SSH host alike, through which
+# the app reaches the host server from another machine (see CLAUDE.md, beside this file). The
+# host server runs it, once an app's key is authorized, as the user it runs as itself, so no
+# one can log in as anyone else. Its port, its host key, the app keys it authorizes and the
+# path of the command it runs differ from one host to the next, so the host server gives it
+# those as it starts it (see src/command-handlers/ssh.ts).
+PidFile none
 
-# Keys alone, and only for floqix, the user the app logs in as on an SSH host too, which is
-# claude by another name here (see the Dockerfile), and for claude, which apps from before
-# that log in as.
+# Keys alone, and only for floqix, the user the app logs in as: a second name for claude in
+# the container (see the Dockerfile), and on an SSH host for the user Claude runs as (see
+# site/host.sh, in the repository). claude is there for apps from before that, which log in
+# to the container as claude.
 AuthenticationMethods publickey
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
-PermitRootLogin no
+# On an SSH host where Claude runs as root, floqix is root too, and may run the command below
+# alone, as everyone may. root by its own name isn't in AllowUsers, so it's refused.
+PermitRootLogin forced-commands-only
 AllowUsers floqix claude
 UsePAM no
 
 # An authorized key runs host-server connect, and nothing else: no other command, no
-# terminal, no forwarding of any kind, no sftp, as no Subsystem is named. Each key's line
-# in authorized_keys says so too (restrict and a command), as a second lock.
-ForceCommand /usr/local/bin/host-server connect
+# terminal, no forwarding of any kind, no sftp, as no Subsystem is named. The host server
+# gives sshd that command (ForceCommand), and each key's line in authorized_keys says so too
+# (restrict and a command), as a second lock.
 PermitTTY no
 DisableForwarding yes
 AllowTcpForwarding no

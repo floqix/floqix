@@ -8,14 +8,14 @@ export class HostLine {
   // What tells the host its public IP address: AWS's, which any machine can ask.
   private static readonly PUBLIC_IP = 'https://checkip.amazonaws.com';
 
-  // Prints the line to paste in the app (see textOf) for the app's container, named name,
-  // whose server is published on port, on the host called hostname (FLOQIX_NAME), with
+  // Prints the line to paste in the app (see textOf) for what runs the host server, called name,
+  // whose SSH server is on port, on the host called hostname (FLOQIX_NAME), with
   // ADDRESS in it when no address was found, and what the port takes for the app to reach
   // it in a cloud.
   static async print(name: string, hostname: string | undefined, port: number, hostKey: string) {
     const addresses = [HostLine.nameOf(hostname), await HostLine.publicIp()].filter((each) => each !== null);
     console.log('');
-    console.log(`The app can log in to the ${name} container now. Paste this line in its Add a host dialog:`);
+    console.log(`${name} is ready for the app to log in to. Paste this line in its Add a host dialog:`);
     console.log('');
     console.log(HostLine.textOf(addresses.length > 0 ? addresses : ['ADDRESS'], port, hostKey));
     console.log('');

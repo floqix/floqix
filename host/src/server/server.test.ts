@@ -680,7 +680,7 @@ test('proves the pairing code an app’s command left for its key', async (t) =>
   const response = await app.request('pair', { key: APP_KEY, nonce: NONCE });
 
   // Then
-  assert.deepEqual(response, { id: response.id, result: { proof: Pairing.proofOf(CODE, NONCE, HOST_KEY) } });
+  assert.deepEqual(response, { id: response.id, result: { proof: Pairing.proofOf(CODE, NONCE, HOST_KEY), user: os.userInfo().username } });
 });
 
 test('proves a pairing code once', async (t) => {
