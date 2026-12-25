@@ -9,15 +9,13 @@
 // next check, which comes once the app connects to it.
 import type { HostStatus, SkillSync } from '../bridge.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
+import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { HostUpdateWords } from '../hostUpdateWords.ts';
 import type { SkillSyncListOptions } from './interfaces/SkillSyncListOptions.main.ts';
 import type { SyncRecord } from './interfaces/SyncRecord.main.ts';
 import { SkillCopy } from './skillCopy.main.ts';
 
 export class SkillSyncList {
-  // What a host server from before it had synced skills answers.
-  private static readonly NO_SUCH_METHOD = /^The host server has no (?:method|request) called /;
-
   private readonly options: SkillSyncListOptions;
   private records: SyncRecord[];
   // The checks of each folder on a host, one after another, by SkillSyncList.place.
@@ -180,7 +178,7 @@ export class SkillSyncList {
       return;
     }
     const message = error instanceof Error ? error.message : String(error);
-    this.update(record, { pending: undefined, problem: SkillSyncList.NO_SUCH_METHOD.test(message) ? SkillSyncList.tooOld(connection) : message });
+    this.update(record, { pending: undefined, problem: HostServerConnection.lacksMethod(error) ? HostUpdateWords.tooOld(connection.host, 'sync skills') : message });
   }
 
   // Changes record, and gives it as it is then, or undefined when it has been changed or
@@ -195,12 +193,5 @@ export class SkillSyncList {
   private change(records: SyncRecord[]) {
     this.records = records;
     this.options.onChange(records);
-  }
-
-  // Why nothing can be synced to the host connection is to, whose host server is too old
-  // for it, and what to do about it.
-  private static tooOld({ host }: HostConnection) {
-    const which = host.linux ? `The host server on ${host.name}` : `The container ${host.name}`;
-    return `${which} is too old to sync skills. ${HostUpdateWords.steps(host)}`;
   }
 }
