@@ -26,37 +26,26 @@ type StepDefinition = {
 
 // The steps of setting up a Linux host, as the app tells them: their order, the chapter
 // each belongs to, and their words in each state, after those the user picked in the design
-// review of how setup shows (see AddLinuxHostStep's notes).
+// review of how setup shows (see AddLinuxHostStep's notes). The first two, reaching the host
+// and verifying it, have words only for once they're done, as until then Add a host shows its
+// fields, with words of its own (see ConnectionWords).
 export class HostSetupSteps {
-  // How long the app waits for the host to respond before it says what may be wrong, in
-  // seconds: by then, a host that can be reached has responded.
-  private static readonly WAITING_LONG_S = 5;
-
   private static readonly STEPS: Record<SetupStepId, StepDefinition> = {
     reach: {
       chapter: 'connect',
       name: 'Connection',
       summaryName: null,
-      words: (step, host) => ({
-        pending: { title: `Reach ${host.address}`, detail: '' },
-        running: {
-          title: `Waiting for ${host.address}`,
-          detail: HostSetupSteps.isWaitingLong(step) && step.problem ? `Still waiting. ${step.problem}` : `Connecting on port ${host.port}`,
-        },
+      words: (_step, host) => ({
         done: { title: `Reached ${host.address}`, detail: `It responded on port ${host.port}` },
-        failed: { title: `Couldn't reach ${host.address}`, detail: step.problem ?? '' },
       }),
     },
     verify: {
       chapter: 'connect',
       name: 'Pairing',
       summaryName: null,
-      words: (step) => ({
-        pending: { title: 'Verify the host', detail: '' },
-        running: { title: 'Verifying the host', detail: 'Reading the pairing code' },
+      words: () => ({
         done: { title: 'Verified the host', detail: 'The pairing code matched' },
         found: { title: 'Verified the host', detail: 'The app trusts its host key already' },
-        failed: { title: "Couldn't verify the host", detail: step.problem ?? '' },
       }),
     },
     system: {
@@ -135,7 +124,7 @@ export class HostSetupSteps {
 
   // The step named id before it starts.
   static pending<Id extends SetupStepId>(id: Id): Omit<LinuxSetupStep, 'id'> & { id: Id } {
-    return { id, state: 'pending', checking: false, version: null, found: null, problem: null, progress: null, size: null, started: null, ended: null, output: [] };
+    return { id, state: 'pending', checking: false, waitsForCommand: false, version: null, found: null, problem: null, progress: null, size: null, started: null, ended: null, output: [] };
   }
 
   // Signing in to Claude there, the last step: where the app's sign-in on the host has got to
@@ -160,10 +149,9 @@ export class HostSetupSteps {
   }
 
   // The line under a step's, or beside it: what it found, did or is doing, what keeps it from
-  // going on, or what went wrong; empty when there's nothing to say. Reaching the host says
-  // what keeps it in its own words, once it has waited a while.
+  // going on, or what went wrong; empty when there's nothing to say.
   static detail(step: SetupStep, host: LinuxHost) {
-    if (step.state === 'running' && step.id !== 'reach' && step.problem !== null) return step.problem;
+    if (step.state === 'running' && step.problem !== null) return step.problem;
     return HostSetupSteps.words(step, host).detail;
   }
 
@@ -187,20 +175,6 @@ export class HostSetupSteps {
   // signing in, which goes on in Claude's own pages.
   static hasOutput(step: SetupStep) {
     return step.id !== 'signin' && step.state !== 'pending';
-  }
-
-  // Whether a step asks for the command that authorizes the app to be run on the host, once
-  // more or at last: once the app has waited a while for the host to respond, as the command
-  // says what the host lacks, such as an SSH server; and when the app couldn't verify the
-  // host, as when the command hasn't run there yet.
-  static asksForAccess(step: SetupStep) {
-    return HostSetupSteps.isWaitingLong(step) || (step.id === 'verify' && step.state === 'failed');
-  }
-
-  // Whether the app has waited long enough for the host to respond that it should say what
-  // may be wrong.
-  private static isWaitingLong(step: SetupStep) {
-    return step.id === 'reach' && step.state === 'running' && step.elapsed >= HostSetupSteps.WAITING_LONG_S;
   }
 
   // A step's words as it is now. A state that has no words of its own, as a step can't

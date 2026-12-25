@@ -41,6 +41,11 @@ export class SetupConnection {
     return this.host.probe(this.stopping.signal);
   }
 
+  // Whether the app has a host key for the host from before.
+  isKnown() {
+    return this.host.isKnown();
+  }
+
   isHostKeyTrusted() {
     return this.host.isHostKeyTrusted();
   }
@@ -59,17 +64,25 @@ export class SetupConnection {
   // Runs script on the host, showing what it prints as the step's output, and resolves with
   // that once it has ended.
   runScript(script: SetupScript) {
-    return this.connecting(async () => {
-      const output = new ScriptOutput(this.progress);
-      await this.host.run(script, output, this.stopping.signal);
-      return output;
-    });
+    return this.connecting(() => this.runScriptOnce(script));
+  }
+
+  // The same, but fails at once when the host accepts no connection.
+  async runScriptOnce(script: SetupScript) {
+    const output = new ScriptOutput(this.progress);
+    await this.host.run(script, output, this.stopping.signal);
+    return output;
   }
 
   // Resolves in ms, or rejects at once when the setup is stopped. It calls the timer on its
   // module, where the tests put a clock of their own in its place.
   wait(ms: number) {
     return timers.setTimeout(ms, undefined, { signal: this.stopping.signal });
+  }
+
+  // Waits as long as a firewall that limits connections would have the app wait.
+  waitOutLimit() {
+    return this.wait(SetupConnection.LIMIT_MS);
   }
 
   // What connect resolves with, which connects to the host. The host has accepted
@@ -79,10 +92,10 @@ export class SetupConnection {
     try {
       return await connect();
     } catch (error) {
-      if (!(error instanceof SetupFailure && error.couldNotConnect)) throw error;
+      if (!(error instanceof SetupFailure && error.connection === 'no-connection')) throw error;
     }
     this.progress.waitFor(`${this.address} accepts no more connections for now, as a firewall that limits them does. Trying again in 30 seconds.`);
-    await this.wait(SetupConnection.LIMIT_MS);
+    await this.waitOutLimit();
     this.progress.goOn();
     return connect();
   }
