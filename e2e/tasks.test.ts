@@ -176,6 +176,9 @@ const DOOR_SESSION = {
   unseen: true,
 };
 
+// The session Claude works on T-2 in, which has nothing new.
+const COMPOST_SESSION = { id: 2, title: 'Find a compost supplier', projectId: 1, renamed: true, taskId: 2, lastMessageAt: App.NOW - 180 * 60_000 };
+
 // An app with Garden, as above, and its three tasks, started as options say (see
 // AppOptions), with Tasks turned on and its page open.
 async function gardenTasks(t: TestContext, options: AppOptions = {}): Promise<App> {
@@ -211,6 +214,14 @@ const WATERING = new Turn()
 async function setToDo(app: App) {
   await app.click({ selector: 'button', name: 'Status of T-1: No status' });
   await app.click({ selector: '[role="menuitemradio"]', name: /^To do/ });
+}
+
+// Deletes the session on T-2 from its row in the sidebar, and moves the pointer off it.
+async function deleteCompostSession(app: App) {
+  await app.hover(sessionRow('Find a compost supplier'));
+  await app.click({ name: 'Delete session', within: sessionRow('Find a compost supplier') });
+  await app.click({ selector: 'button', name: 'Delete' });
+  await app.waitUntilGone(sessionRow('Find a compost supplier'));
 }
 
 // Widens the window so that the Tasks page's table shows every column, and waits until it
@@ -810,6 +821,51 @@ test('a task set to To do is picked up by Claude in a session of its own, which 
   await app.find({ name: 'Projects, 1 unread' });
 
   // Then
+  Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
+});
+
+test("deleting a task's session leaves the task's status as it was, and its row says the session was deleted", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t, GARDEN_TASKS, [COMPOST_SESSION]));
+  await app.click(TASKS_ROW);
+  await showEveryColumn(app);
+
+  // When
+  await deleteCompostSession(app);
+
+  // Then
+  Screenshots.check({ 'tasks-session-deleted': await app.screenshot() });
+});
+
+test("a task's page says that its session was deleted, where Open session was", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await tasksOn(garden(t, GARDEN_TASKS, [COMPOST_SESSION]));
+  await app.click(TASKS_ROW);
+  await app.click(taskName('Find a compost supplier'));
+  await app.find({ selector: 'button', name: 'Open session' });
+
+  // When
+  await deleteCompostSession(app);
+
+  // Then
+  Screenshots.check({ 'task-page-session-deleted': await app.screenshot() });
+});
+
+test('picking To do again has Claude start on a task at To do whose session was deleted', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const [watering, ...others] = GARDEN_TASKS;
+  const app = await tasksOn(garden(t, [{ ...watering, status: 'todo', sessionDeleted: true }, ...others]), { claude: [WATERING] });
+  await app.click(TASKS_ROW);
+  await showEveryColumn(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Status of T-1: To do' });
+  await app.click({ selector: '[role="menuitemradio"]', name: /^To do/ });
+  await app.find({ selector: 'button', name: 'Status of T-1: Review' });
+  await app.find({ name: 'Projects, 1 unread' });
+
+  // Then
+  // The page looks as it does once a task with no status is set to To do.
   Screenshots.check({ 'tasks-picked-up': await app.screenshot() });
 });
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { DeletedSessionNote } from '@/components/DeletedSessionNote';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
@@ -21,8 +22,9 @@ const NEW_FOR_MS = 1200;
 // opens its page (onOpen), its other fields, which you change in their cells (FieldCells,
 // from projects, onChange), then, once Claude has picked the task up in a session (session),
 // a button that opens that session (OpenSessionButton, onOpenSession), which says where it
-// is in line while it waits its turn (positionInLine), and a ⋮ whose menu edits the task,
-// marks it as done or deletes it (TaskMenu, onDelete). What you do is reported with the
+// is in line while it waits its turn (positionInLine), or that the session was deleted
+// (DeletedSessionNote), and a ⋮ whose menu edits the task, marks it as done or deletes it
+// (TaskMenu, onDelete). What you do is reported with the
 // task's ID, or the session's.
 //
 // A click on the row itself, rather than on one of its buttons, selects it alone
@@ -190,7 +192,7 @@ export function TaskRow({
       </td>
       <FieldCells task={task} toDoNote={ToDoNote.of(task, session)} projects={projects} onChange={onChange} />
       <td className="pl-1.5">
-        {session && (
+        {session ? (
           <span className="flex">
             <OpenSessionButton
               displayId={displayId}
@@ -199,6 +201,8 @@ export function TaskRow({
               onOpen={onOpenSession}
             />
           </span>
+        ) : (
+          task.sessionDeleted && <DeletedSessionNote look="cell" />
         )}
       </td>
       <td>
