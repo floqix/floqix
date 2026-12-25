@@ -7,6 +7,8 @@ import { CopiedCheck } from '../lib/copiedCheck';
 // check for 1.4s; one that didn't says nothing, rather than claim a copy that didn't
 // happen.
 //
+// A copy that worked goes to onCopy too, when it's given.
+//
 // Its look is a quiet 28px icon button: lucide's 14px copy icon at Myna's 1.5 stroke, in
 // the chat's grey (64% of near-black), which stays as it is on hover. Hovering, or
 // keyboard focus, shows a 4% fill that starts 4px inside the button's 8px corners and
@@ -20,14 +22,18 @@ import { CopiedCheck } from '../lib/copiedCheck';
 interface CopyButtonProps {
   text: string;
   label: string;
+  onCopy?: () => void;
 }
 
-export function CopyButton({ text, label }: CopyButtonProps) {
+export function CopyButton({ text, label, onCopy }: CopyButtonProps) {
   const check = CopiedCheck.useCopiedCheck();
 
   function handleClick() {
     window.clipboard.writeText(text).then(
-      () => check.show(),
+      () => {
+        check.show();
+        onCopy?.();
+      },
       () => {},
     );
   }

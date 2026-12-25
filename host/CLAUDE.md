@@ -96,6 +96,18 @@ As the user asked, the app syncs skills from the local machine to a host, into `
 - A sync folder that's a link is refused, as a cloned repository could have one that leads out of the project.
 - A server from before that has none of the three methods, so `Protocol.VERSION` didn't change for them, and the app then says on the Skills page how to update it.
 
+## One model for containers and SSH hosts
+
+As the user asked, a container and an SSH host are set up and connected to the same way, by the same code, which diverges only where it's absolutely necessary. The model is the container's: one command, run on the host, sets up the host server, which runs an SSH server of its own, on a port of its own, 2222 unless it's another, and authorizes the app's key there for `host-server connect` alone. The app doesn't go through the host's own SSH server.
+
+**SSH hosts don't work this way yet.** "On a Linux host" below describes what's there now: `site/host.sh` authorizes the app's key on the host's own SSH server, to run any command, and the app installs the rest over it. Until that's replaced, don't build more on it, and don't take it as the design to follow.
+
+When you design or change anything here:
+
+- Start from how the container does it, and have the SSH host run the same code: `setup`, `authorize`, `Ssh`, `SshKeys`, `Pairing` and `sshd_config`, and in the app, the steps that add one.
+- What has to differ is what the container gets from its image or from Docker, and an SSH host can't: how the host server and its Node get there, what keeps the server running (Docker's restart policy, or systemd), and whose user, files and environment Claude has. Keep each of those in one small place, behind what the two share.
+- Before you add another difference, say what makes it impossible to share, and ask the user. Write each they agree to here, with why.
+
 ## Setting a host up
 
 As the user asked, setting a host up takes one short command, the same on Linux, macOS and Windows, with the work in the image, which the app's Add a container, a step of its New project, shows for a remote host with the app's own public key and a one-time pairing code in it (see `ContainerCommand` in the app's `add-host-step/lib/`):
@@ -142,7 +154,7 @@ How it differs from the container:
 - `~/.floqix/bin/floqix connect` joins the app to the server. The line that authorizes the app's key runs it (see `site/host.sh`), on every host set up so far, so it has to stay there and keep working.
 - The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address and port, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
 
-What the two share, as the user asked: the host server, the same code on each, and in the app, the user it logs in as, the pairing code, the probe of the port (`PortProbe`) and reading what the page sends (`PairingRequests`, in the New project dialog's `lib/`). The SSH servers themselves stay apart: an SSH host's is its own, set up by its administrator, and the container brings one. So does authorizing the key, as `site/host.sh` runs before anything of ours is on the host, and has to let the app run the setup's scripts there.
+What the two share, as the user asked: the host server, the same code on each, and in the app, the user it logs in as, the pairing code, the probe of the port (`PortProbe`) and reading what the page sends (`PairingRequests`, in the New project dialog's `lib/`). The SSH server and authorizing the key aren't shared yet, and are to be (see "One model for containers and SSH hosts").
 
 ## Which kind of host it is
 

@@ -23,13 +23,11 @@ interface SetupChaptersProps {
   host: LinuxHost;
   // The host's ID, once it has been added.
   hostId: number | undefined;
-  // The command that authorizes the app there, for a step to show again.
-  accessCommand: string | undefined;
   onRetry: () => void;
   onFixWithClaude?: (step: SetupStep) => void;
 }
 
-export function SetupChapters({ steps, host, hostId, accessCommand, onRetry, onFixWithClaude }: SetupChaptersProps) {
+export function SetupChapters({ steps, host, hostId, onRetry, onFixWithClaude }: SetupChaptersProps) {
   // Each chapter the user opened or folded, and in which of its states.
   const [toggled, setToggled] = useState<Partial<Record<SetupChapterId, { state: SetupStepState; open: boolean }>>>({});
   const chapters = HostSetupChapters.of(steps);
@@ -61,7 +59,6 @@ export function SetupChapters({ steps, host, hostId, accessCommand, onRetry, onF
           host={host}
           hostId={hostId}
           open={isOpen(chapter)}
-          accessCommand={accessCommand}
           onToggle={() => handleToggle(chapter)}
           onRetry={onRetry}
           onFixWithClaude={onFixWithClaude}
@@ -85,14 +82,12 @@ interface SetupChapterSectionProps {
   // The host's ID, once it has been added.
   hostId: number | undefined;
   open: boolean;
-  // The command that authorizes the app there, for a step to show again.
-  accessCommand: string | undefined;
   onToggle: () => void;
   onRetry: () => void;
   onFixWithClaude?: (step: SetupStep) => void;
 }
 
-function SetupChapterSection({ chapter, host, hostId, open, accessCommand, onToggle, onRetry, onFixWithClaude }: SetupChapterSectionProps) {
+function SetupChapterSection({ chapter, host, hostId, open, onToggle, onRetry, onFixWithClaude }: SetupChapterSectionProps) {
   const stepsId = useId();
   const finished = HostSetupChapters.isFinished(chapter);
   const summary = finished ? HostSetupChapters.summary(chapter, host) : null;
@@ -134,7 +129,7 @@ function SetupChapterSection({ chapter, host, hostId, open, accessCommand, onTog
       {open && (
         <ol id={stepsId} aria-label={HostSetupChapters.heading(chapter.id, host)} className="flex flex-col gap-px pr-3 pb-2.5 pl-[30px]">
           {chapter.steps.map((step) => (
-            <SetupStepRow key={step.id} step={step} host={host} hostId={hostId} accessCommand={accessCommand} onRetry={onRetry} onFixWithClaude={onFixWithClaude} />
+            <SetupStepRow key={step.id} step={step} host={host} hostId={hostId} onRetry={onRetry} onFixWithClaude={onFixWithClaude} />
           ))}
         </ol>
       )}

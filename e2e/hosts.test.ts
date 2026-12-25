@@ -135,21 +135,20 @@ async function remoteAddress(t: TestContext, options: HostOptions = {}) {
   return { app, events };
 }
 
-// Enters the address of the mock Linux host build-box in New project's Add a host, in app,
-// with Containers and hosts turned on, and presses Connect.
-async function connectToLinuxHost(app: App) {
+// Gives New project's Add a host, in app, with Containers and hosts turned on, the address
+// of the mock Linux host build-box.
+async function enterLinuxHost(app: App) {
   await app.click('New project');
   await app.click(ADD_HOST_ROW);
   await app.click(SSH_HOST_TILE);
-  await app.click(ADDRESS_FIELD);
-  await app.type('build-box');
-  await app.click({ selector: 'button', name: 'Connect' });
+  await enterAddress(app, 'build-box');
 }
 
-// The same, up to where it waits for Claude to be signed in there. The mock is a new host,
-// whose setup takes about 10 seconds.
+// Sets that host up, up to where it waits for Claude to be signed in there. The app's
+// command has run there already, unless a test holds that back, so it connects at once, and
+// the setup takes about 10 seconds.
 async function setUpLinuxHost(app: App) {
-  await connectToLinuxHost(app);
+  await enterLinuxHost(app);
   await app.find(SIGN_IN_BUTTON);
 }
 
@@ -501,6 +500,32 @@ test('SSH host, in Add a container or host, goes on to Add a host once Container
   Screenshots.check({ 'hosts-ssh-add': await app.screenshot({ mask: [COMMAND] }) });
 });
 
+test('Add a host looks for the Linux host as soon as it has its address, and waits for the command to run there', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t, { held: ['command-ran'] });
+
+  // When
+  await enterLinuxHost(app);
+  await app.find('Waiting for the command to run');
+
+  // Then
+  Screenshots.check({ 'hosts-ssh-waiting': await app.screenshot({ mask: [COMMAND] }) });
+});
+
+test("Add a host connects to the Linux host by itself, once you've copied the command and it has run there", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app, events } = await hostsOn(t, { held: ['command-ran'] });
+  await enterLinuxHost(app);
+  await app.find('Waiting for the command to run');
+
+  // When
+  await app.click({ selector: 'button', name: 'Copy the command' });
+  events.happen('command-ran');
+
+  // Then
+  assert.ok(await app.find(SIGN_IN_BUTTON));
+});
+
 test('Add a host sets the Linux host up by itself, and goes on to signing Claude in there', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
@@ -539,15 +564,15 @@ test("a host that Add a host has set up goes on to a project there, which asks f
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
 });
 
-test("the back arrow, once you've pressed Connect in Add a host, goes back to the command, with the address you typed", { timeout: TIMEOUT }, async (t) => {
+test("the back arrow, once Add a host sets the host up, goes back to the command, with the address you typed, and stops", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
-  await connectToLinuxHost(app);
+  await enterLinuxHost(app);
   await app.find({ selector: 'button', name: 'Stop' });
 
   // When
   await app.click(BACK_ARROW);
-  await app.find({ selector: 'button', name: 'Connect' });
+  await app.find('Stopped setting up build-box');
 
   // Then
   Screenshots.check({ 'hosts-ssh-back': await app.screenshot({ mask: [COMMAND] }) });

@@ -65,6 +65,10 @@ export class SshHost implements SetupHost {
     });
   }
 
+  isKnown() {
+    return AppKey.knows(this.folder, this.target());
+  }
+
   isHostKeyTrusted() {
     return AppKey.trusts(this.folder, this.target());
   }
@@ -125,13 +129,13 @@ export class SshHost implements SetupHost {
       return new SetupFailure(`${address} on port ${port} is a container, not an SSH host. Enter the port of the host's own SSH server, such as 22, or go back and add this as a container.`);
     }
     if (code !== SshHost.SSH_FAILED) {
-      if (!this.trustsHostKey) return new SetupFailure(`Couldn't read the pairing code on ${address}. Run this command there, then try again.`);
+      if (!this.trustsHostKey) return new SetupFailure(`${address} has no pairing code from this command yet.`, 'no-code');
       return new SetupFailure(said || `It failed with exit code ${code}.`);
     }
     if (/permission denied/i.test(said)) {
-      return new SetupFailure(`${address} refused the app's SSH key. Run this command there, then try again. If you have, the log of its SSH server says why it refused the key.`);
+      return new SetupFailure(`${address} refused the app's SSH key. The log of its SSH server says why.`, 'not-authorized');
     }
-    return new SetupFailure(`The SSH connection to ${address} failed${said ? `: ${said}` : '. Try again.'}`, SshHost.NO_CONNECTION.test(said));
+    return new SetupFailure(`The SSH connection to ${address} failed${said ? `: ${said}` : '.'}`, SshHost.NO_CONNECTION.test(said) ? 'no-connection' : 'disconnected');
   }
 
   // Sends ssh input, passes what it prints to output, and resolves with its exit code once it
