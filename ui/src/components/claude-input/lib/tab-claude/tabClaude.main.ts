@@ -142,6 +142,8 @@ import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SignedOutNotice } from './signedOutNotice.main.ts';
 import { BackgroundTaskTracker } from './backgroundTaskTracker.main.ts';
+import { StreamMessageHandlers } from './stream-message-handlers/streamMessageHandlers.main.ts';
+import type { StreamMessageListener } from './stream-message-handlers/StreamMessageListener.main.ts';
 import { UsageLimits } from './usageLimits.main.ts';
 import type { ControlResponse } from '../interfaces/ControlResponse.main.ts';
 import type { HostClaudeRecord } from '../interfaces/HostClaudeRecord.main.ts';
@@ -155,7 +157,7 @@ import type { ToolPermissionAsk } from '../interfaces/ToolPermissionAsk.main.ts'
 // effort level it goes with (pick).
 type WaitingRun = { from: WebContents; id: string; run: Run; content: MessageContent; wanted: PermissionMode; pick: ModelPick };
 
-export class TabClaude {
+export class TabClaude implements StreamMessageListener {
   // How long a run waits, after an earlier answer, for claude to start on the messages it
   // hasn't taken in, or to tell Claude that a task in the background ended (see the top
   // of this file). It starts at once when it does.
@@ -252,6 +254,8 @@ export class TabClaude {
   private readonly backgroundTasks = new BackgroundTaskTracker();
   // What claude prints on stdout: stream-json, with the fields StreamMessage names.
   private readonly printed = new JsonLines<StreamMessage>();
+  // What takes in each kind of message it prints, and tells this what the message says.
+  private readonly messageHandlers = new StreamMessageHandlers(this);
   private stderr = '';
   // The IDs of the messages written to claude that it hasn't taken in yet.
   private readonly untaken = new Set<string>();
@@ -873,21 +877,31 @@ export class TabClaude {
 
   // Takes in again a message that the app had read before it last quit (message), only for
   // what it says of claude as it was then: the chat has what came of it, and claude has the
-  // app's answers. Of its requests, only those that still wait on you (left's asked) are
-  // taken in.
-  private readAgain(message: StreamMessage, left: HostClaudeRecord) {
+  // app's answers.
+  private readAgain(message: StreamMessage) {
     this.steps.read(message);
     this.forkPoints.read(message);
     this.backgroundTasks.read(message);
-    if (message.type === 'system' && message.subtype === 'init') {
-      this.model = message.model;
-      this.started = true;
-    } else if (message.type === 'system' && message.subtype === 'session_title_changed') this.title = message.title;
-    else if (message.type === 'rate_limit_event') this.rateLimit = message.rate_limit_info;
-    else if (message.type === 'result') {
-      this.steps.take(message.result);
-      this.forkPoints.take(message.session_id);
-    } else if (message.type === 'control_request' && left.asked.includes(message.request_id ?? '')) this.handleRequest(message);
+    this.messageHandlers.handleEarlier(message);
+  }
+
+  turnStartedEarlier(model: string | undefined) {
+    this.model = model;
+    this.started = true;
+  }
+
+  usageReportedEarlier(info: RateLimitInfo | undefined) {
+    this.rateLimit = info;
+  }
+
+  turnEndedEarlier(result: StreamMessage) {
+    this.steps.take(result.result);
+    this.forkPoints.take(result.session_id);
+  }
+
+  // Of the requests claude had made, only those that still wait on you are taken in.
+  requestedEarlier(id: string | undefined, request: StreamMessage['request']) {
+    if (this.catchingUp?.asked.includes(id ?? '')) this.requested(id, request);
   }
 
   // The app has read again all it had read of claude before it last quit: the chat is told
@@ -1011,7 +1025,7 @@ export class TabClaude {
 
   // Keeps claude's latest report of how much of your plan is used (info), with when it
   // came, for the answers after it to carry (see answerOf).
-  private keepUsageReport(info: RateLimitInfo | undefined) {
+  usageReported(info: RateLimitInfo | undefined) {
     this.rateLimit = info;
     this.rateLimitAt = Date.now();
   }
@@ -1049,52 +1063,54 @@ export class TabClaude {
   private read(message: StreamMessage) {
     if (typeof message.session_id === 'string' && message.session_id) this.session = message.session_id;
     if (this.catchingUp) {
-      this.readAgain(message, this.catchingUp);
+      this.readAgain(message);
       return;
     }
     if (!this.current && TabClaude.ofTurn(message)) this.adopt();
     if (this.held && TabClaude.ofTurn(message)) this.release();
-    const now = this.current;
     this.showSteps(this.steps.read(message));
     this.forkPoints.read(message);
     this.backgroundTasks.read(message);
-    if (message.type === 'system' && message.subtype === 'init') {
-      this.turnStarted(message);
-    } else if (message.type === 'system' && message.subtype === 'status') {
-      if (typeof message.permissionMode === 'string') this.mode = message.permissionMode;
-    } else if (message.type === 'system' && message.subtype === 'background_tasks_changed') {
-      // backgroundTasks has read which tasks run in the background now.
-      if (!this.current) this.rest();
-    } else if (message.type === 'system' && message.subtype === 'session_title_changed') this.title = message.title;
-    else if (message.type === 'rate_limit_event') this.keepUsageReport(message.rate_limit_info);
-    else if (message.type === 'control_response') this.answered(message.response);
-    else if (message.type === 'control_request') this.handleRequest(message);
-    else if (message.type === 'control_cancel_request' && this.asked.delete(message.request_id ?? '')) this.showPermissions();
-    else if (message.type === 'user' && message.isReplay) this.taken(message.uuid);
-    else if (message.type === 'result' && now) this.turnEnded(now.id, now.run, message);
+    this.messageHandlers.handle(message);
   }
 
-  // claude has started a turn (message, its system/init), on the model it names, in the
-  // permission mode it says. Starting a turn, as taking in a message does (see taken), is
+  // claude has started a turn, on the model it names (model), in the permission mode it says
+  // (permissionMode). Starting a turn, as taking in a message does (see messageTaken), is
   // claude starting on the rest, which no longer stalls (see stall).
-  private turnStarted(message: StreamMessage) {
-    this.model = message.model;
-    if (typeof message.permissionMode === 'string') this.mode = message.permissionMode;
+  turnStarted(model: string | undefined, permissionMode: string | undefined) {
+    this.model = model;
+    this.permissionModeChanged(permissionMode);
     this.started = true;
     clearTimeout(this.stall);
   }
 
+  permissionModeChanged(permissionMode: string | undefined) {
+    if (typeof permissionMode === 'string') this.mode = permissionMode;
+  }
+
+  // What claude runs in the background has changed, as backgroundTasks has read. Between
+  // turns, that may leave claude with nothing to do.
+  backgroundTasksChanged() {
+    if (!this.current) this.rest();
+  }
+
+  titleChanged(title: string | undefined) {
+    this.title = title;
+  }
+
   // claude has taken in the message with the ID id, as its echo of the message says,
   // which is claude starting on the rest (see turnStarted).
-  private taken(id: string | undefined) {
+  messageTaken(id: string | undefined) {
     this.untaken.delete(id ?? '');
     clearTimeout(this.stall);
   }
 
-  // claude has ended its turn on the run with the ID runId (run) with result: the run
-  // ends with its answer, unless claude goes on, to the messages steered into the run that
-  // it hasn't taken in, or to tell Claude that a task in the background ended.
-  private turnEnded(runId: string, run: Run, result: StreamMessage) {
+  // claude has ended its turn on the run it works on with result: the run ends with its
+  // answer, unless claude goes on, to the messages steered into the run that it hasn't taken
+  // in, or to tell Claude that a task in the background ended.
+  turnEnded(result: StreamMessage) {
+    if (!this.current) return;
+    const { id: runId, run } = this.current;
     const answer = this.answerOf(run, result);
     if (!this.started) {
       // claude ends after a turn it couldn't start.
@@ -1144,7 +1160,7 @@ export class TabClaude {
   // ControlRequests). The settings go to the page when the chat has picked neither a model
   // nor an effort level, as they're then what Claude Code's settings give, which the page
   // shows for every chat that hasn't picked them; a chat that has shows its picks.
-  private answered(response: ControlResponse | undefined) {
+  requestAnswered(response: ControlResponse | undefined) {
     const id = response?.request_id;
     if (!response || id === undefined) return;
     if (id === ModelSettings.ID) {
@@ -1169,20 +1185,19 @@ export class TabClaude {
   // for the session; an MCP message for the app's own server, whose tools Claude calls, the
   // server answers (see AppMcpServer in appMcpServer.main.ts); and any other kind is
   // refused, as nothing here would answer it.
-  private handleRequest(message: StreamMessage) {
-    const id = message.request_id;
+  requested(id: string | undefined, request: StreamMessage['request']) {
     if (typeof id !== 'string') return;
-    if (AppMcpServer.handles(message.request)) {
-      this.cli.write(this.appServer.answer(id, message.request));
+    if (AppMcpServer.handles(request)) {
+      this.cli.write(this.appServer.answer(id, request));
       return;
     }
-    if (message.request?.subtype !== 'can_use_tool') {
-      this.cli.write(PermissionAnswers.refusal(id, message.request?.subtype));
+    if (request?.subtype !== 'can_use_tool') {
+      this.cli.write(PermissionAnswers.refusal(id, request?.subtype));
       return;
     }
     // claude's request to use a tool, by its subtype: the fields
     // permissionRequests.main.ts reads are each checked there before use.
-    const ask = message.request as ToolPermissionAsk;
+    const ask = request as ToolPermissionAsk;
     const granted = this.tabGrants.grantedAnswer(id, ask);
     if (granted) {
       this.cli.write(granted);
@@ -1190,6 +1205,12 @@ export class TabClaude {
     }
     this.asked.set(id, { ask, request: PermissionRequests.of(id, ask) });
     this.showPermissions();
+  }
+
+  // claude no longer needs the answer to its request with the ID id, so you're no longer
+  // asked.
+  requestCancelled(id: string | undefined) {
+    if (this.asked.delete(id ?? '')) this.showPermissions();
   }
 
   // Gives claude your answer (decision) to its request with the ID requestId, while it

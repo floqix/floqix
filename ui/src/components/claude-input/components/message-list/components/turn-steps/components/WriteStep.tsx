@@ -8,6 +8,7 @@
 
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';
+import { FilePaths } from '@/components/claude-input/components/message-list/lib/filePaths';
 import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
 import { Diff } from '@/components/claude-input/components/Diff';
 import type { ToolStep } from '@/lib/bridge';
@@ -54,7 +55,7 @@ export const WriteStep = memo(function WriteStep({ step, cwd }: WriteStepProps) 
   // named this one.
   if (!label) return null;
   const Icon = step.file?.added ? FilePlus : Edit;
-  const { folders, name } = StepLabels.splitPath(StepLabels.writePath(step, cwd));
+  const { folders, name } = FilePaths.splitPath(StepLabels.writePath(step, cwd));
   const failed = step.status === 'failed';
   const patch = step.file?.patch;
 
