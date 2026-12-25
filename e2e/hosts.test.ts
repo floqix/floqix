@@ -184,6 +184,7 @@ async function previewedChat(t: TestContext) {
   await createSite(app);
   await app.send('Draw the pricing page');
   await app.find(PREVIEWED);
+  await app.click('Open side panel');
   await app.click('Open');
   await app.until("the preview's page", `document.querySelector('aside iframe[title="Pricing page"]') !== null`);
   return app;
