@@ -1,6 +1,6 @@
 /*
  * centre-column: the column the centre panel's content sits in, such as a chat's
- * conversation and its text box, and the Skills and Performance pages. As the user
+ * conversation and its text box, and each page the sidebar opens. As the user
  * asked, it stays where it is in the window whatever the panels beside it do, such as
  * the sidebar or a side panel opening, closing or changing width.
  *
@@ -16,8 +16,13 @@
  * Outside the centre panel, with neither value set, it's simply centred in its
  * container.
  *
- * In this repo: ClaudeInput.tsx and MessageList.tsx, for the chat; SkillsPage.tsx;
- * PerformanceMonitor.tsx.
+ * As the user asked, a chat and every page are the same width, so what each shows takes
+ * the column's whole width, with no padding at its sides. The room beside the column in a
+ * narrow window is padding on the element it sits in: 16px at the left and 44px at the
+ * right, which on a page that scrolls is 34px and its scrollbar's 10px gutter.
+ *
+ * In this repo: ClaudeInput.tsx and MessageList.tsx, for the chat; TasksPage.tsx;
+ * TaskEditor.tsx; SkillsPage.tsx; PerformanceMonitor.tsx; SettingsPage.tsx.
  */
 @utility centre-column {
   /* Where its place starts, from its container's left edge, and how wide it is there. */

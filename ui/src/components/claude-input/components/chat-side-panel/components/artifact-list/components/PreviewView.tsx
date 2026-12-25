@@ -77,7 +77,8 @@ export function PreviewView({ preview, folder, host, shown, backArrow, onBack }:
   }
 
   return (
-    <div onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
+    // Focusable from a click, so Escape goes back from wherever you clicked in it.
+    <div tabIndex={-1} onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col outline-none fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
       <header className={`flex shrink-0 items-center gap-1 pt-2.5 pb-2 pl-2 ${SidePanelCorner.CLEAR}`}>
         <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
           <ArrowLeft size={14} aria-hidden="true" />

@@ -18,8 +18,8 @@ const INDICATORS = {
 // or servers.
 //
 // Its look: the app's tabs across the top (see TabStyles), as the Performance page has
-// them, both as wide as the wider name, 12px in, 8px in from the page's edge, as the rows
-// are; the indicator 14px, 6px after the name. Where a skill's or a server's details
+// them, both as wide as the wider name, 12px in, starting where the title does; the
+// indicator 14px, 6px after the name. Where a skill's or a server's details
 // leave the list too narrow for them, they narrow with it, each name on one line,
 // truncated with an ellipsis.
 interface SkillsPageTabsProps {
@@ -30,7 +30,7 @@ export function SkillsPageTabs({ attention }: SkillsPageTabsProps) {
   const indicator = attention ? INDICATORS[attention] : undefined;
 
   return (
-    <Tabs.List aria-label="What the page lists" className={`mx-2 w-fit grid-cols-2 ${TabStyles.LIST}`}>
+    <Tabs.List aria-label="What the page lists" className={`w-fit grid-cols-2 ${TabStyles.LIST}`}>
       <Tabs.Trigger value="skills" className={`min-w-0 px-3 ${TabStyles.TAB}`}>
         <span className="block truncate">Skills</span>
       </Tabs.Trigger>
