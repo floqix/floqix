@@ -5,8 +5,10 @@ import type { ProcessEvent } from '../../../../../host/src/protocol.ts';
 import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import { MockClaudeAuth } from '../mockClaudeAuth.main.ts';
+import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
 import { MockSyncedSkills } from '../mockSyncedSkills.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
+import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
 import { KillMockRequestHandler } from './kill/killMockRequestHandler.main.ts';
 import { ListMockRequestHandler } from './list/listMockRequestHandler.main.ts';
 import type { MockRequestHandler } from './mockRequestHandler.main.ts';
@@ -27,17 +29,19 @@ export class MockRequestHandlers {
   private readonly claudes: Map<string, MockClaudeAuth>;
   private readonly handlers: MockRequestHandler[];
 
-  // For the host server on host, where claudes run. tell sends the app what one of them did.
-  constructor(host: MockHost, claudes: Map<string, MockClaudeAuth>, tell: (event: ProcessEvent) => void) {
+  // For the host server on host, where claudes and installers run. tell sends the app what
+  // one of them did.
+  constructor(host: MockHost, claudes: Map<string, MockClaudeAuth>, installers: Map<string, MockClaudeInstaller>, tell: (event: ProcessEvent) => void) {
     this.claudes = claudes;
     host.skills ??= new MockSyncedSkills();
     this.handlers = [
       new HelloMockRequestHandler(),
       new ListMockRequestHandler(),
+      new InstallMockRequestHandler(host, installers, tell),
       new StartMockRequestHandler(host, claudes, tell),
       new VisitMockRequestHandler(),
       new WriteMockRequestHandler(),
-      new KillMockRequestHandler(),
+      new KillMockRequestHandler(installers),
       new UnknownMethodMockRequestHandler(host),
       new PreviewPageMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),

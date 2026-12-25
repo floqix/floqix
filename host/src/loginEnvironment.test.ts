@@ -41,7 +41,7 @@ test("reads past what the shell's startup files print", { skip }, async () => {
 
 test('leaves out what says how the host server itself was started', { skip }, async () => {
   // Given
-  const shell = shellThat('export HOST_SERVER_LOGIN=1 HOST_SERVER_DATA=/data HOST_SERVER_BROWSER=/browser');
+  const shell = shellThat('export HOST_SERVER_LOGIN=1 HOST_SERVER_DATA=/data HOST_SERVER_BROWSER=/browser HOST_SERVER_KIND=ssh-host HOST_SERVER_UPDATE_CLAUDE=1');
 
   // When
   const environment = await LoginEnvironment.ofShell(shell);

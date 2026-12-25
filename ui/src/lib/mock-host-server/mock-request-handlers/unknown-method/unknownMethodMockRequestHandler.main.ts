@@ -1,12 +1,12 @@
-// Refuses what a host server from before previews, forks' worktrees and synced skills doesn't
-// know, as that one does.
+// Refuses what a host server from before previews, forks' worktrees, installing Claude Code
+// and synced skills doesn't know, as that one does.
 import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';
 
 export class UnknownMethodMockRequestHandler extends MockRequestHandler {
-  private static readonly NEW_METHODS = ['previewPage', 'makeWorktree', 'syncedSkills', 'syncSkill', 'removeSyncedSkill'];
+  private static readonly METHODS = ['previewPage', 'makeWorktree', 'install', 'syncedSkills', 'syncSkill', 'removeSyncedSkill'];
 
   private readonly host: MockHost;
 
@@ -16,7 +16,7 @@ export class UnknownMethodMockRequestHandler extends MockRequestHandler {
   }
 
   isMatch(given: MockRequestInput): given is MockRequestInput {
-    return Boolean(this.host.old) && UnknownMethodMockRequestHandler.NEW_METHODS.includes(given.method);
+    return Boolean(this.host.old) && UnknownMethodMockRequestHandler.METHODS.includes(given.method);
   }
 
   handle(given: MockRequestInput) {

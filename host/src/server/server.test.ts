@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeInstaller } from '../claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol, type Response } from '../protocol.ts';
@@ -18,11 +19,11 @@ import { Testing } from '../testing.ts';
 
 const HAS_GIT = !spawnSync('git', ['--version']).error;
 
-// A server for the test t, which runs the mock claude, at a socket of its own
-// (at), and proves the pairing codes of pairing, if it's given any. It's closed, and its
-// processes ended, when the test ends.
+// A server for the test t, which runs the mock claude, and the mock of its installer, at a
+// socket of its own (at), and proves the pairing codes of pairing, if it's given any. It's
+// closed, and its processes ended, when the test ends.
 async function startServer(t: TestContext, pairing?: Pairing) {
-  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli() });
+  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli(), claudeInstaller: new MockClaudeInstaller() });
   const at = Testing.socketPath();
   const server = await Server.listen(at, processes, () => {}, pairing);
   t.after(async () => {
@@ -351,6 +352,19 @@ test('answers a start with where the new process has got to', async (t) => {
 
   // Then
   assert.deepEqual(response, { id: response.id, result: { seq: 0, input: 0, running: true } });
+});
+
+test('installs Claude Code when the app asks, and sends the app what the installer does', async (t) => {
+  // Given
+  const app = await greeted(t);
+
+  // When
+  await app.request('install', { process: 'installing' });
+  await app.until(Testing.ended);
+
+  // Then
+  const expected = { process: 'installing', seq: app.events.length, type: 'exit', code: 0, signal: null };
+  assert.deepEqual(Testing.exitOf(app.events), expected);
 });
 
 test('starts a process in the home folder when the app names no folder', async (t) => {

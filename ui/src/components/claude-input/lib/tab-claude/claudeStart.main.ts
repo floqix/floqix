@@ -120,12 +120,14 @@ export class ClaudeStart {
   // started with --mock-claude, which on a mock host answers only once Claude is signed in
   // there; for a session on a host, claude there, as a process with a name of the tab's; or
   // else the claude installed here. A session on a host is always in a project there, whose
-  // folder claude starts in (cwd).
+  // folder claude starts in (cwd). On a mock host without Claude Code, there's no claude to
+  // mock, so its host server is asked for one, and says so, as a real one does.
   private startCli(args: string[]): ClaudeCli {
     const { tabId, cwd, host } = this.options;
     const reach = MockHosts.ON ? host?.host.reach : undefined;
     const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
-    if (ClaudeStart.MOCK_CLAUDE) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, isSignedIn);
+    const isInstalled = reach === undefined || MockHosts.hasClaudeCode(reach);
+    if (ClaudeStart.MOCK_CLAUDE && isInstalled) return new MockClaudeCli(args, cwd, ClaudeStart.MOCK_SCRIPT, isSignedIn);
     if (host) return new HostClaudeCli(host, host.newProcessName(`tab${tabId}`), args, cwd ?? '');
     return new RealClaudeCli(args, cwd);
   }
