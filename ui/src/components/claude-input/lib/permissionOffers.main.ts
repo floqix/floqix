@@ -2,7 +2,7 @@
 // claude asks about (see PermissionRequests in permissionRequests.main.ts): what claude
 // offers to change with it, and how the call can be allowed for the rest of the session.
 import path from 'node:path';
-import { ClaudeSteps } from '../claudeSteps.main.ts';
+import { ToolKinds } from './toolKinds.main.ts';
 import type { PermissionDecision } from '../../../lib/bridge.ts';
 import { AskText } from './askText.main.ts';
 import type { PermissionUpdate } from './interfaces/PermissionUpdate.main.ts';
@@ -65,7 +65,7 @@ export class PermissionOffers {
   static callGrantOf(ask: ToolPermissionAsk) {
     const input = ask.input ?? {};
     const tool = AskText.toolOf(ask);
-    const kind = ClaudeSteps.kindOf(tool);
+    const kind = ToolKinds.of(tool);
     if (kind === 'write') {
       const file = [input.file_path, input.notebook_path].find((value) => typeof value === 'string' && value !== '');
       if (typeof file !== 'string') return undefined;

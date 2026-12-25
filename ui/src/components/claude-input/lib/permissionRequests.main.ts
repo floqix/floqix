@@ -18,7 +18,9 @@
 // them in the conversation (see askedQuestions.main.ts). What you allow for the rest of a
 // chat's session is kept with the chat (see SessionGrants).
 import type { PermissionMode, PermissionRequest } from '../../../lib/bridge.ts';
-import { ClaudeSteps } from '../claudeSteps.main.ts';
+import { StepPayloads } from './stepPayloads.main.ts';
+import { ToolKinds } from './toolKinds.main.ts';
+import { WriteDiff } from './writeDiff.main.ts';
 import { AskedQuestions } from './askedQuestions.main.ts';
 import { AskText } from './askText.main.ts';
 import type { PermissionUpdate } from './interfaces/PermissionUpdate.main.ts';
@@ -52,7 +54,7 @@ export class PermissionRequests {
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
   // src/lib/bridge.ts): for a write, the change it asks for as a diff's lines, its first
-  // ClaudeSteps.MAX_PATCH characters (see ClaudeSteps.callPatchLines), and for any other
+  // WriteDiff.MAX_PATCH characters (see WriteDiff.callPatchLines), and for any other
   // call its subject. An offer of claude's that lasts only for the session is the
   // session's way to allow it (see sessionOptionOf), or else isn't shown, as the ask rule
   // that holds the call would still ask; one that lasts beyond it is the way to allow it
@@ -65,11 +67,11 @@ export class PermissionRequests {
     const request: PermissionRequest = { id, tool, question: PermissionRequests.questionOf(ask, tool) };
     const reason = PermissionRequests.reasonOf(ask);
     if (reason) request.reason = reason;
-    const lines = ClaudeSteps.kindOf(tool) === 'write' ? ClaudeSteps.callPatchLines(ask.input) : [];
+    const lines = ToolKinds.of(tool) === 'write' ? WriteDiff.callPatchLines(ask.input) : [];
     if (lines.length > 0) {
       const patch = lines.join('\n');
-      request.patch = patch.slice(0, ClaudeSteps.MAX_PATCH);
-      request.patchCut = patch.length > ClaudeSteps.MAX_PATCH;
+      request.patch = patch.slice(0, WriteDiff.MAX_PATCH);
+      request.patchCut = patch.length > WriteDiff.MAX_PATCH;
     } else {
       const subject = PermissionRequests.subjectOf(ask, tool);
       if (subject) request.subject = subject;
@@ -104,7 +106,7 @@ export class PermissionRequests {
   private static questionOf(ask: ToolPermissionAsk, tool: string) {
     const title = AskText.plain(ask.title);
     if (title) return title;
-    const kind = ClaudeSteps.kindOf(tool);
+    const kind = ToolKinds.of(tool);
     if (kind === 'command') return 'Do you want to run this command?';
     if (kind === 'write') {
       const input = ask.input ?? {};
@@ -130,15 +132,15 @@ export class PermissionRequests {
 
   // What a call other than a write is about, for the chat to show under the question: a
   // command's command, a plan's text, Claude Code's description of the call, such as a
-  // path, or else what the tool was called with. Its first ClaudeSteps.MAX_PAYLOAD
+  // path, or else what the tool was called with. Its first StepPayloads.MAX_PAYLOAD
   // characters.
   private static subjectOf(ask: ToolPermissionAsk, tool: string) {
     const input = ask.input ?? {};
     let subject: string | undefined;
-    if (ClaudeSteps.kindOf(tool) === 'command' && typeof input.command === 'string') subject = input.command;
+    if (ToolKinds.of(tool) === 'command' && typeof input.command === 'string') subject = input.command;
     else if (typeof input.plan === 'string') subject = input.plan;
     else subject = AskText.plain(ask.description) ?? (Object.keys(input).length > 0 ? JSON.stringify(input, null, 2) : undefined);
-    return subject?.slice(0, ClaudeSteps.MAX_PAYLOAD);
+    return subject?.slice(0, StepPayloads.MAX_PAYLOAD);
   }
 
   // The permission mode that claude's changes (updates) switch Claude to, when the text

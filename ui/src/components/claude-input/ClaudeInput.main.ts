@@ -23,15 +23,6 @@ import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../lib/sessionStore.main.ts';
 import type { Run } from './lib/interfaces/Run.main.ts';
 
-// A block of a message's content: what Claude wrote, a summary of its thinking or a tool
-// call, in one of Claude's messages, and a tool's result, in one claude sends back to it.
-export type ContentBlock =
-  | { type: 'text'; text?: string }
-  | { type: 'thinking'; thinking?: string }
-  | { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> }
-  | { type: 'tool_result'; tool_use_id: string; content?: string | ContentBlock[]; is_error?: boolean }
-  | { type: 'image' };
-
 // The permission modes the page can ask for, as claude's --permission-mode flag names
 // them. Any other value is refused rather than left out, because claude would then run
 // in whatever mode its own settings pick.

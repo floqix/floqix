@@ -1,11 +1,19 @@
 import type { ToolPermissionAsk } from './ToolPermissionAsk.main.ts';
-import type { ContentBlock } from '../../ClaudeInput.main.ts';
 import type { ToolUseResult } from './ToolUseResult.main.ts';
 import type { RateLimitInfo } from './RateLimitInfo.main.ts';
 import type { ControlResponse } from './ControlResponse.main.ts';
 import type { TurnUsage } from './TurnUsage.main.ts';
 import type { ModelUsage } from './ModelUsage.main.ts';
 import type { TaskUsage } from './TaskUsage.main.ts';
+
+// A block of a message's content: what Claude wrote, a summary of its thinking or a tool
+// call, in one of Claude's messages, and a tool's result, in one claude sends back to it.
+export type ContentBlock =
+  | { type: 'text'; text?: string }
+  | { type: 'thinking'; thinking?: string }
+  | { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> }
+  | { type: 'tool_result'; tool_use_id: string; content?: string | ContentBlock[]; is_error?: boolean }
+  | { type: 'image' };
 
 // What claude prints as it works with --output-format stream-json, one message to a line,
 // with the fields the app reads. Which of them a message has depends on its type and

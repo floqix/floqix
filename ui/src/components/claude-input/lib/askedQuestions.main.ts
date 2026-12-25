@@ -26,7 +26,7 @@ export class AskedQuestions {
 
   // How much of each text is kept, in characters: far more than a question or an option
   // needs, and a preview's mockup, which is longer, up to 8K, as a step keeps a tool's
-  // input (see ClaudeSteps.MAX_PAYLOAD).
+  // input (see StepPayloads.MAX_PAYLOAD).
   private static readonly MAX_TEXT = 2000;
   private static readonly MAX_PREVIEW = 8 * 1024;
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
 import type { Step, ToolStep } from '../../lib/bridge.ts';
-import type { ContentBlock } from './ClaudeInput.main.ts';
+import type { ContentBlock } from './lib/interfaces/StreamMessage.main.ts';
 import type { StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';

@@ -2,7 +2,7 @@
 // (permissionRequests.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ClaudeSteps } from '../claudeSteps.main.ts';
+import { WriteDiff } from './writeDiff.main.ts';
 import { PermissionRequests } from './permissionRequests.main.ts';
 import { SampleAsks } from './sampleAsks.main.ts';
 import type { ToolPermissionAsk } from './interfaces/ToolPermissionAsk.main.ts';
@@ -111,7 +111,7 @@ test('Write asks to write the file, with its content as added lines', () => {
 
 test('a change too long to keep is truncated, and says so', () => {
   // Given
-  const content = 'x'.repeat(ClaudeSteps.MAX_PATCH * 2);
+  const content = 'x'.repeat(WriteDiff.MAX_PATCH * 2);
   const ask: ToolPermissionAsk = { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: 'C:\\project\\big.txt', content } };
 
   // When
@@ -122,7 +122,7 @@ test('a change too long to keep is truncated, and says so', () => {
     id: 'r6',
     tool: 'Write',
     question: 'Do you want to write C:\\project\\big.txt?',
-    patch: `+${content}`.slice(0, ClaudeSteps.MAX_PATCH),
+    patch: `+${content}`.slice(0, WriteDiff.MAX_PATCH),
     patchCut: true,
     sessionAllowLabel: 'Allow edits to C:\\project\\big.txt this session',
   };
