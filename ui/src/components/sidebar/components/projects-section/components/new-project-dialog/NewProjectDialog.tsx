@@ -1,5 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
+import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
+import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
 import type { Host, HostKind, Project } from '@/lib/bridge';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/add-host-step/AddHostStep';
@@ -71,14 +74,18 @@ const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 // container, and asks for no folder, as the user asked: the project works in /workspace
 // there (CONTAINER_FOLDER). On a Linux host, it's titled New project on the host, and takes
 // the folder's absolute path there, typed in, as the app can't browse the host (see
-// HostFolder). A host Add a container or Add a host reaches goes to onAddHost at once, as
+// HostFolder). Under them, as Project settings has it, comes Advanced, collapsed, with the
+// limit on the project's concurrent sessions (ProjectAdvancedSection), so a project can be
+// made with all its settings can change. A host Add a container or Add a host reaches goes to onAddHost at once, as
 // the step says, and is picked.
 //
 // Create project, or Enter in a field, checks there's a name, on the local machine that the
-// folder is there, and on a Linux host that it's an absolute path, and then hands the
-// project to onCreate({ name, path, hostId }), path being the folder's absolute path and
-// hostId the host's ID, or none for the local machine; otherwise it says under the field
-// what's wrong, until that field changes. A step after where it runs has a back arrow
+// folder is there, on a Linux host that it's an absolute path, and that the limit can be
+// saved, and then hands the project to onCreate({ name, path, hostId,
+// maxConcurrentSessions }), path being the folder's absolute path, hostId the host's ID,
+// or none for the local machine, and maxConcurrentSessions the limit, or none; otherwise it
+// says under the field what's wrong, until that field changes, with Advanced expanded for
+// the limit and the cursor in the first field that's wrong. A step after where it runs has a back arrow
 // before its title, as a dialog over another has (see Dialog), which goes back to the step
 // you came from, as you left it, as Escape and a click outside do, and Back in Add a
 // container or Add a host. Opened on the name from a host's row, it goes back to where
@@ -103,7 +110,7 @@ interface NewProjectDialogProps {
   initialStep?: 'kind' | 'project';
   focusOnHostAdded?: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
-  onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId'>) => void;
+  onCreate: (project: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => void;
   onAddHost: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
 }
 
@@ -124,6 +131,10 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const [folder, setFolder] = useState('');
   // What's wrong with what was given, by field: { name, folder }, either one or neither.
   const [problems, setProblems] = useState<Problems>({});
+  const [limit, setLimit] = useState(() => LimitDraft.of(undefined));
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Whether Create project found a limit it can't save, until it changes.
+  const [limitWrong, setLimitWrong] = useState(false);
   const [checking, setChecking] = useState(false);
   // Whether it has handed over a project, which sends focus to the project's first
   // session as it closes (see above).
@@ -135,6 +146,8 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
   const firstKindRef = useRef<HTMLButtonElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
+  const numberRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
   const folderId = useId();
   const host = hosts.find((each) => each.id === hostId);
@@ -151,6 +164,9 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setName('');
     setFolder('');
     setProblems({});
+    setLimit(LimitDraft.of(undefined));
+    setAdvancedOpen(false);
+    setLimitWrong(false);
     setChecking(false);
     setCreated(false);
     setAddedHostId(undefined);
@@ -253,6 +269,15 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
     setProblems(({ folder: _, ...rest }) => rest);
   }
 
+  function handleAdvancedToggle() {
+    setAdvancedOpen(!advancedOpen);
+  }
+
+  function handleLimitChange(next: LimitDraft) {
+    setLimit(next);
+    setLimitWrong(false);
+  }
+
   async function handleBrowse() {
     const chosen = await window.projects.chooseFolder(folder);
     if (!chosen) return;
@@ -282,10 +307,23 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
       if (found.error !== undefined) next.folder = found.error;
       else path = found.path;
     }
-    setProblems(next);
-    if (next.name || next.folder) return;
-    setCreated(true);
-    onCreate(host ? { name: trimmed, path, hostId: host.id } : { name: trimmed, path });
+    const wrong = !limit.canSave();
+    if (!next.name && !next.folder && !wrong) {
+      setProblems(next);
+      setCreated(true);
+      const maxConcurrentSessions = limit.limit();
+      onCreate({ name: trimmed, path, ...(host && { hostId: host.id }), ...(maxConcurrentSessions !== undefined && { maxConcurrentSessions }) });
+      return;
+    }
+    // Drawn at once, so the number field is there to focus.
+    flushSync(() => {
+      setProblems(next);
+      setLimitWrong(wrong);
+      if (wrong) setAdvancedOpen(true);
+    });
+    const field = next.name ? nameRef.current : next.folder ? folderRef.current : numberRef.current;
+    field?.focus();
+    field?.select();
   }
 
   let title = host ? `New project on ${host.name}` : 'New project';
@@ -373,6 +411,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
                 </label>
                 <div className="flex gap-2">
                   <input
+                    ref={folderRef}
                     id={folderId}
                     value={folder}
                     onChange={handleFolderChange}
@@ -394,6 +433,14 @@ export function NewProjectDialog({ open, hosts, initialHostId, initialStep, focu
                 </p>
               </div>
             )}
+            <ProjectAdvancedSection
+              open={advancedOpen}
+              limit={limit}
+              wrong={limitWrong}
+              numberRef={numberRef}
+              onToggle={handleAdvancedToggle}
+              onLimitChange={handleLimitChange}
+            />
           </div>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 p-4 pt-3">
             <button type="button" onClick={close} className={DIALOG_BUTTONS.secondary}>

@@ -526,10 +526,11 @@ export class Sessions {
     this.change({ tasks, tabs: rest, selectedId: TabList.tabInPlaceOf(tabs, id, rest).id });
   };
 
-  // A project from the New project dialog ({ name, path, hostId }), on the local machine,
+  // A project from the New project dialog ({ name, path, hostId, maxConcurrentSessions }),
+  // with the limit on its concurrent sessions, if it has one, on the local machine,
   // or on the host with the ID hostId, open, with one new tab in it, selected, as the
   // user asked, so its chat is there to type into right away.
-  readonly addProject = (given: Pick<Project, 'name' | 'path' | 'hostId'>) => {
+  readonly addProject = (given: Pick<Project, 'name' | 'path' | 'hostId' | 'maxConcurrentSessions'>) => {
     const project = this.items.newProject(given);
     const tab = this.items.newTab(project.id);
     this.change({
