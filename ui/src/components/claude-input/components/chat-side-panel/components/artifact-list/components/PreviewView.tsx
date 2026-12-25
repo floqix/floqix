@@ -4,6 +4,7 @@ import { SidePanelCorner } from '@/components/claude-input/components/chat-side-
 import { IconButton } from '@/components/common/IconButton';
 import type { Host, PreviewArtifact, PreviewPage } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
+import { HostUpdateWords } from '@/lib/hostUpdateWords';
 import { PreviewFiles } from '../lib/previewFiles';
 import { PreviewPageReader } from '../lib/previewPageReader';
 import { PreviewFrame } from './PreviewFrame';
@@ -16,8 +17,7 @@ function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | 
   if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
   if (page?.unavailable === 'offline' && host) return `Can't show ${shown} while ${host.name} is offline. It shows here once ${host.name} connects.`;
   if (page?.unavailable === 'outdated' && host) {
-    const update = host.linux ? 'Add it again from New project, at the same address, to update it.' : 'Recreate its container from the latest image to update it.';
-    return `Can't show pages on ${host.name} yet, as its host server is from an older version of Floqix. ${update}`;
+    return `Can't show pages on ${host.name} yet, as its host server is from an older version of Floqix. ${HostUpdateWords.steps(host)}`;
   }
   return undefined;
 }

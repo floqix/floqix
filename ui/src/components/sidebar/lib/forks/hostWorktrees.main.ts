@@ -6,6 +6,7 @@
 import type { Host } from '../../../../lib/bridge.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
+import { HostUpdateWords } from '../../../../lib/hostUpdateWords.ts';
 
 export class HostWorktrees {
   // Has the host server that connection is to make a worktree for a fork of the session
@@ -33,9 +34,8 @@ export class HostWorktrees {
   // to do about it. A container's is as old as the image the container was created from,
   // and an SSH host's as old as the app that set the host up last, unless Claude was at work
   // there then (see "On a Linux host" in host/CLAUDE.md).
-  private static tooOld({ name, linux }: Host) {
-    return linux
-      ? `The host server on ${name} is too old to fork a session. To update it, restart Floqix, then add the host again from New project, at the same address.`
-      : `The container ${name} is too old to fork a session. To update it, recreate it from the latest image.`;
+  private static tooOld(host: Host) {
+    const what = host.linux ? `The host server on ${host.name}` : `The container ${host.name}`;
+    return `${what} is too old to fork a session. ${HostUpdateWords.steps(host)}`;
   }
 }
