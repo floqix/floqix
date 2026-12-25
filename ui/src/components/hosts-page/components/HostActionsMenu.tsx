@@ -4,7 +4,7 @@ import { EllipsisVertical } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuFocus } from '@/components/common/lib/menuFocus';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
 import type { HostListing } from '../lib/HostListing';
 

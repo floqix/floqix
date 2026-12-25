@@ -1,6 +1,6 @@
 // The answer to the message with the ID id that says what went wrong (message), by its
 // JSON-RPC code.
-import type { JsonRpcMessage } from '../../interfaces/JsonRpcMessage.main.ts';
+import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
 import { McpMessageOutput } from './mcpMessageOutput.main.ts';
 
 export class McpErrorOutput extends McpMessageOutput {

@@ -8,7 +8,7 @@ export type CommandSystem = 'linux' | 'desktop';
 // The command that starts the app's container on a remote host, which Add a container gives
 // you to run there. As the user asked, it's short and the same on each system, with the
 // work in the container's image: it runs host-server setup from the image GitHub publishes
-// (see host/src/setup/setup.ts, at the repository's root), which starts the container
+// (see host/src/command-handlers/setup/setup/setup.ts, at the repository's root), which starts the container
 // there, or recreates it from the latest image, with its volumes, with its SSH server on
 // the port given, and authorizes the app's own key on that server, to run the app's connect
 // command alone. setup runs in a container of its own, as root, with Docker's socket, which
@@ -22,7 +22,7 @@ export type CommandSystem = 'linux' | 'desktop';
 // as many terminals stop to ask before they paste one (see AddHostStep's CLAUDE.md).
 export class ContainerCommand {
   // The port the container's SSH server is published on unless you give another, which a
-  // firewall must allow inbound connections on (see host/src/ssh.ts).
+  // firewall must allow inbound connections on (see host/src/command-handlers/ssh.ts).
   static readonly PORT = 2222;
 
   // The systems, in the order they're offered, as they're called there.

@@ -2,7 +2,7 @@ import { useRef, useState, type Ref } from 'react';
 import { Box, DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
 import { RemoveHostDialog } from '@/components/RemoveHostDialog';
 import type { Host, HostStatus } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 import { HostMenu } from './components/HostMenu';
 
 // The row of a host in the Projects section, over its projects. While the app can't reach

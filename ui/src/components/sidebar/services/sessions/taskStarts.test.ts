@@ -17,32 +17,44 @@ function startedFrom(changes: Partial<Task>) {
 }
 
 test('setting tasks to To do has Claude start on each, but for the one that was there already', () => {
+  // Given
+  const changes: Partial<Task> = { status: 'todo' };
+
   // When
-  const started = startedFrom({ status: 'todo' });
+  const started = startedFrom(changes);
 
   // Then
   assert.deepEqual(started, ['none', 'doing', 'blocked', 'input', 'review', 'done']);
 });
 
 test('putting tasks in another project has Claude start on the one at To do there, and on no other', () => {
+  // Given
+  const changes: Partial<Task> = { projectId: 2 };
+
   // When
-  const started = startedFrom({ projectId: 2 });
+  const started = startedFrom(changes);
 
   // Then
   assert.deepEqual(started, ['todo']);
 });
 
 test('a change to anything else about tasks has Claude start on none', () => {
+  // Given
+  const changes: Partial<Task> = { name: 'Water the beds', description: 'By the shed.', priority: 'high' };
+
   // When
-  const started = startedFrom({ name: 'Water the beds', description: 'By the shed.', priority: 'high' });
+  const started = startedFrom(changes);
 
   // Then
   assert.deepEqual(started, []);
 });
 
 test('setting tasks to another status has Claude start on none', () => {
+  // Given
+  const changes: Partial<Task> = { status: 'done' };
+
   // When
-  const started = startedFrom({ status: 'done' });
+  const started = startedFrom(changes);
 
   // Then
   assert.deepEqual(started, []);

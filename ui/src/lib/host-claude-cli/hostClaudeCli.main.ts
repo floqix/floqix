@@ -30,12 +30,12 @@ import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.
 import type { StartedProcess } from '../../../../host/src/interfaces/StartedProcess.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import type { Host } from '../bridge.ts';
-import { ClaudeCli } from '../claudeCli.main.ts';
+import { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
-import type { HostClaudeProgress } from './interfaces/HostClaudeProgress.main.ts';
-import { HostInputs } from './hostInputs.main.ts';
+import type { HostClaudeProgress } from '../interfaces/HostClaudeProgress.main.ts';
+import { HostInputs } from '../hostInputs.main.ts';
 import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
@@ -105,6 +105,11 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   progress(): HostClaudeProgress | undefined {
     if (!this.started || this.over) return undefined;
     return { process: this.name, seq: this.lastSeq, inputs: this.inputs.made(), unconfirmed: this.inputs.unconfirmedInputs() };
+  }
+
+  // The host server keeps claude running while the app is closed.
+  canOutliveApp() {
+    return true;
   }
 
   // Has claude run on as the app quits (outlives), or end with it.

@@ -99,7 +99,8 @@ test('the worst of some tones is the worst of them, or normal when there are non
 });
 
 test("the Responsiveness tab reads as its keys' 95th percentile, when the frames are fine", () => {
-  // Given: 10 keys, the slowest of which took 120 ms, and frames over 50 ms for 1% of the time.
+  // Given
+  // 10 keys, the slowest of which took 120 ms, and frames over 50 ms for 1% of the time.
   const measured = measures(10, [20, 120], [100]);
 
   // When
@@ -110,7 +111,8 @@ test("the Responsiveness tab reads as its keys' 95th percentile, when the frames
 });
 
 test('the Responsiveness tab reads as its long animation frames, when the keys are fine', () => {
-  // Given: keys too quick to measure, and frames over 50 ms for 12% of the time.
+  // Given
+  // Keys too quick to measure, and frames over 50 ms for 12% of the time.
   const measured = measures(10, [], [600, 600]);
 
   // When
@@ -132,7 +134,8 @@ test('the Processes tab reads as the main process, and as fine before its first 
 });
 
 test("the Setup tab reads as the worst of how the app runs and the page's size", () => {
-  // Given: the built app as it should run, from the dev server, with DevTools open, from
+  // Given
+  // The built app as it should run, from the dev server, with DevTools open, from
   // the dev server and drawn in software, and before the first reading, on a large page.
   const cases: [PerformanceReading | undefined, PageNow][] = [
     [reading(), PAGE],

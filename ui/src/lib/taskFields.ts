@@ -33,6 +33,12 @@ export class TaskFields {
     return `T-${task.id}`;
   }
 
+  // A task as Claude is told of it, by its ID and its name, such as "T-12: Water the
+  // tomatoes", or "T-12: New task" for one without a name.
+  static idAndName(task: Task) {
+    return `${TaskFields.displayId(task)}: ${task.name.trim() || 'New task'}`;
+  }
+
   static statusLabel(status: Task['status']) {
     return TaskFields.STATUSES.find((each) => each.value === status)?.label ?? '';
   }

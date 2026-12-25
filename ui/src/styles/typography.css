@@ -61,7 +61,7 @@
      src/components/claude-input/components/message-list/components/turn-steps/components/WriteStep.tsx
      (the lines a change added and took away, "failed" and "stopped", font-mono,
      with tabular-nums for the figures) and
-     src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
+     src/components/performance-monitor/components/cpu-section/components/cpu-graph/CpuGraph.tsx
      (the value on a graph's top line, light grey, tabular-nums). */
   --text-micro: 10px;
   --text-micro--line-height: 16px;
@@ -311,10 +311,10 @@
      font-medium, figures in tabular-nums), components/TypingSection.tsx (the
      legends under its bars, and the figures beside their headings),
      components/ProcessesSection.tsx (the app's CPU and memory in all, beside its
-     heading) and components/cpu-section/components/CpuGraph.tsx (a graph's name,
+     heading) and components/cpu-section/components/cpu-graph/CpuGraph.tsx (a graph's name,
      in font-medium), and on the Skills page, in src/components/skills-page/:
      pageButtons.ts (its buttons, such as Add skills) and
-     components/AddSkillsDialog.tsx (where a skill a search found is, what it's
+     components/add-skills-dialog/AddSkillsDialog.tsx (where a skill a search found is, what it's
      for, and why it starts unchecked), and in the New project dialog, in
      src/components/sidebar/components/projects-section/components/new-project-dialog/components/:
      MachineList.tsx (Offline, at the end of a container's row, while the app can't
@@ -427,13 +427,13 @@
      In this repo:
      src/components/claude-input/components/text-box/components/permission-mode-picker/PermissionModePicker.tsx
      (the permission mode picker beside the send button),
-     src/components/claude-input/components/text-box/components/ModelLabel.tsx
-     (the model and effort level after the context meter),
+     src/components/claude-input/components/text-box/components/picker-menu/components/PickerButton.tsx
+     (the model and effort pickers' buttons),
      src/components/claude-input/components/text-box/components/add-menu/components/FilesItem.tsx
      (the add menu's Files row),
      src/components/claude-input/components/message-list/components/last-prompt-bar/LastPromptBar.tsx
      (your last message, in the bar over the conversation),
-     src/components/common/menuStyles.ts
+     src/components/common/lib/menuStyles.ts
      (the rows of a session's right-click menu and of a project's ⋮ menu),
      src/components/common/dialog/Dialog.tsx
      (the line under a dialog's title),
@@ -463,8 +463,8 @@
      components/TypingSection.tsx (what most of a slow key's time went on), and
      on the Skills page, in src/components/skills-page/: SkillsPage.tsx (the line
      under its title, and what it says with no skills, or none that match),
-     components/SkillRow.tsx (a skill's name, medium), components/ToolbarSearch.tsx
-     (what you type into its search) and components/AddSkillsDialog.tsx (what the
+     components/SkillRow.tsx (a skill's name, medium), src/components/common/ToolbarSearch.tsx
+     (what you type into its search) and components/add-skills-dialog/AddSkillsDialog.tsx (what the
      dialog says while it searches, and when it found nothing), and
      src/components/update-banner/UpdateBanner.tsx (what the banner over the chat
      says when a newer version of the app is out, and its What's new), and
@@ -512,7 +512,7 @@
      semibold while unread),
      src/components/sidebar/components/SectionHeading.tsx (the "Sessions" and "Projects" headings,
      medium, or semibold while a session under them is unread),
-     src/components/sidebar/components/TasksSection.tsx (the "Tasks" heading
+     src/components/sidebar/components/TasksRow.tsx (the "Tasks" row
      under them, medium),
      src/components/sidebar/components/PerformanceRow.tsx (the Performance
      row at the sidebar's foot, medium),
@@ -553,7 +553,7 @@
      src/components/performance-monitor/components/: MonitorSection.tsx (a
      section's heading, medium), MonitorRow.tsx (a row's label, and its figure
      in tabular-nums) and TypingSection.tsx (the headings over its bars), and on
-     the Skills page, in src/components/skills-page/components/AddSkillsDialog.tsx
+     the Skills page, in src/components/skills-page/components/add-skills-dialog/AddSkillsDialog.tsx
      (the name of a skill a search found, medium), and on the Settings page, in
      src/components/settings-page/components/: SettingsTabs.tsx (a tab, medium),
      SettingsCardRow.tsx (a row's words), and updates-tab/UpdatesTab.tsx and
@@ -630,7 +630,7 @@
      src/components/claude-input/components/message-list/components/reply-markdown/ReplyMarkdown.css
      (a reply's top heading) and
      src/pages/ReviewPage.tsx (a design review's section and option titles) and
-     src/components/performance-monitor/components/cpu-section/components/CpuGraph.tsx
+     src/components/performance-monitor/components/cpu-section/components/cpu-graph/CpuGraph.tsx
      (the figure on a graph of the Performance page, a stat value, font-medium,
      tabular-nums) and
      src/components/common/SidePanel.tsx (a side panel's title, such as the

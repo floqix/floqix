@@ -1,5 +1,5 @@
 // Keeps a skill that the app syncs to a project there.
-import type { MockHost } from '../../interfaces/MockHost.main.ts';
+import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import type { MockSyncedSkills } from '../../mockSyncedSkills.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
