@@ -1,0 +1,30 @@
+// Proves that this host knows the pairing code of an app (see Pairing).
+import type { Pairing } from '../../../../pairing.ts';
+import { Refusal } from '../../../../refusal.ts';
+import { RequestHandler } from '../requestHandler.ts';
+import type { RequestInput } from '../requestInput.ts';
+import { PairRequestInput } from './pairRequestInput.ts';
+import { PairRequestOutput } from './pairRequestOutput.ts';
+
+export class PairRequestHandler extends RequestHandler {
+  private readonly pairing: Pairing | undefined;
+  private readonly log: (message: string) => void;
+
+  constructor(pairing: Pairing | undefined, log: (message: string) => void) {
+    super();
+    this.pairing = pairing;
+    this.log = log;
+  }
+
+  isMatch(given: RequestInput) {
+    return given.method === 'pair';
+  }
+
+  handle(given: RequestInput) {
+    if (!this.pairing) throw new Refusal('This host server keeps no pairing codes.');
+    const input = new PairRequestInput(given);
+    const proof = this.pairing.prove(input.key, input.nonce);
+    this.log('proved a pairing code');
+    return new PairRequestOutput({ proof });
+  }
+}

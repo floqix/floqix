@@ -13,7 +13,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Refusal } from './refusal.ts';
-import { Ssh } from './ssh.ts';
+import { SshKeys } from './sshKeys.ts';
 
 // A code kept for an app's key: the code, and when it expires, in ms since 1970.
 type KeptCode = { code: string; until: number };
@@ -67,7 +67,7 @@ export class Pairing {
     const kept = this.take(key);
     if (!kept) throw new Refusal('No pairing code is kept for this key: run the command that Add a container shows again.');
     if (kept.until <= now) throw new Refusal('The pairing code has expired: run the command that Add a container shows again.');
-    return Pairing.proofOf(kept.code, nonce, Ssh.publicKey(this.dataDir));
+    return Pairing.proofOf(kept.code, nonce, SshKeys.publicKey(this.dataDir));
   }
 
   // The code kept for key, which goes from its file as it's read, or null when there's

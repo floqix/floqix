@@ -25,9 +25,9 @@ const COLUMNS: MonitorColumn<ChannelRow>[] = [
     ),
   },
   { header: 'Per second', width: 96, cell: (row) => formatRate(row.perSecond) },
-  { header: 'Total', width: 72, cell: (row) => PerformanceStats.formatCount(row.count) },
-  { header: 'Busy', width: 72, cell: (row) => <span className="font-medium">{PerformanceStats.formatMs(row.busyMs)}</span> },
-  { header: 'To answer', width: 96, cell: (row) => (row.direction === 'request' ? PerformanceStats.formatMs(row.answerMs) : '—') },
+  { header: 'Total', width: 72, cell: (row) => FigureFormat.count(row.count) },
+  { header: 'Busy', width: 72, cell: (row) => <span className="font-medium">{FigureFormat.ms(row.busyMs)}</span> },
+  { header: 'To answer', width: 96, cell: (row) => (row.direction === 'request' ? FigureFormat.ms(row.answerMs) : '—') },
 ];
 
 // The Main process section of the Performance page: the process that runs Node, which
@@ -57,12 +57,12 @@ export function MainProcessSection({ latest, previous, trafficStart }: MainProce
         label="Event loop delay"
         detail={
           delay
-            ? `How late it ran its work over the last ${Math.round(seconds) || 2} s, at the 99th percentile. At worst ${PerformanceStats.formatMs(delay.max)}.`
+            ? `How late it ran its work over the last ${Math.round(seconds) || 2} s, at the 99th percentile. At worst ${FigureFormat.ms(delay.max)}.`
             : 'How late it ran its work. Measuring…'
         }
         tone={delay ? MonitorTones.eventLoopDelay(delay.p99) : 'normal'}
       >
-        {delay ? PerformanceStats.formatMs(delay.p99) : '—'}
+        {delay ? FigureFormat.ms(delay.p99) : '—'}
       </MonitorRow>
       <MonitorRow label="Memory" detail={`Node's heap in use, of what it has allocated. ${FigureFormat.bytes(latest.main.rss)} in all.`}>
         {FigureFormat.bytes(latest.main.heapUsed)} of {FigureFormat.bytes(latest.main.heapTotal)}

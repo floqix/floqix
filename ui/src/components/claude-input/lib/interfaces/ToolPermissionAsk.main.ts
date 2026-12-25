@@ -1,7 +1,7 @@
 import type { PermissionUpdate } from './PermissionUpdate.main.ts';
 
 // claude's request to use a tool (a control_request of subtype can_use_tool), with the
-// fields claudePermissions.main.ts reads: the tool's name and Claude Code's name for it
+// fields permissionRequests.main.ts reads: the tool's name and Claude Code's name for it
 // (display_name), what Claude called it with (input), Claude Code's own sentence for the
 // question, when it sends one (title), a short description of the call, such as a
 // file's path from the folder Claude works in (description), why it asks
