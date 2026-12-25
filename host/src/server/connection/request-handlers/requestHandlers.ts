@@ -20,11 +20,14 @@ import { OpenLinkRequestHandler } from './open-link/openLinkRequestHandler.ts';
 import { PairRequestHandler } from './pair/pairRequestHandler.ts';
 import { PreviewPageRequestHandler } from './preview-page/previewPageRequestHandler.ts';
 import { RemoveWorktreeRequestHandler } from './remove-worktree/removeWorktreeRequestHandler.ts';
+import { RemoveSyncedSkillRequestHandler } from './remove-synced-skill/removeSyncedSkillRequestHandler.ts';
 import type { RequestHandler } from './requestHandler.ts';
 import { RequestInput } from './requestInput.ts';
 import type { RequestOutput } from './requestOutput.ts';
 import { RequestParams } from './requestParams.ts';
 import { StartRequestHandler } from './start/startRequestHandler.ts';
+import { SyncSkillRequestHandler } from './sync-skill/syncSkillRequestHandler.ts';
+import { SyncedSkillsRequestHandler } from './synced-skills/syncedSkillsRequestHandler.ts';
 import { VisitRequestHandler } from './visit/visitRequestHandler.ts';
 import { WriteRequestHandler } from './write/writeRequestHandler.ts';
 
@@ -51,6 +54,9 @@ export class RequestHandlers {
       new PreviewPageRequestHandler(),
       new MakeWorktreeRequestHandler(),
       new RemoveWorktreeRequestHandler(),
+      new SyncedSkillsRequestHandler(),
+      new SyncSkillRequestHandler(),
+      new RemoveSyncedSkillRequestHandler(),
       new ListRequestHandler(processes),
       new ForgetRequestHandler(processes),
       new PairRequestHandler(pairing, log),

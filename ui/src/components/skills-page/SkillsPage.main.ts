@@ -7,7 +7,9 @@
 // those that come with the app, its system MCP servers, and those removed there that
 // Claude Code's settings now block, with removing one and putting one back (see
 // McpServerRemoval). The + menu under a chat's text box asks for the list of skills too,
-// to install skills from it in the chat's session (see SkillList).
+// to install skills from it in the chat's session (see SkillList). Which hosts each skill is
+// synced to is SkillSyncs' (src/lib/skill-syncs/skillSyncs.main.ts), which this has check
+// them as the page opens, and drop those of a skill taken off the list.
 import os from 'node:os';
 import path from 'node:path';
 import { app, shell } from 'electron';
@@ -16,6 +18,7 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
+import { SkillSyncs } from '../../lib/skill-syncs/skillSyncs.main.ts';
 import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
 import { McpServerRemoval } from './lib/mcp-server-removal/mcpServerRemoval.main.ts';
 import { McpServers } from './lib/mcpServers.main.ts';
@@ -51,6 +54,7 @@ const MCP_CHECK_MS = 30_000;
 let mcpCheck: Promise<McpCheck> | undefined;
 
 Bridge.handle('skills:load', () => {
+  SkillSyncs.checkAll();
   const personal = SkillFolders.personalSkillsFolder();
   return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder, personal)));
 });
@@ -69,21 +73,23 @@ Bridge.handle('skills:load-system-skills', async () => {
 // chat whose session works in folder: claude starts there, or, for a chat with no
 // project, where the app started, as claude then does (see TabClaude in claude-input's
 // lib/tab-claude/tabClaude.main.ts). Each says why Claude loads it there anyway, if it
-// does.
-Bridge.handle('skills:for-session', async (_event, folder) => {
+// does, which it never does on a host (onHost), as the skills are on the local machine.
+Bridge.handle('skills:for-session', async (_event, folder, onHost) => {
   const personal = SkillFolders.personalSkillsFolder();
   const sessionFolder = SavedSkills.isFolder(folder) ? folder : process.cwd();
   const skills = await Promise.all(SavedSkills.folders().map((each) => SkillFolders.readSkill(each, personal)));
   return skills
     .filter((skill) => !skill.missing)
     .map(({ path: skillPath, name, description }): SessionSkill => {
-      const always = SkillFolders.alwaysOnIn(skillPath, sessionFolder, personal);
+      const always = onHost === true ? undefined : SkillFolders.alwaysOnIn(skillPath, sessionFolder, personal);
       return always ? { path: skillPath, name, description, always } : { path: skillPath, name, description };
     });
 });
 
 Bridge.handle('skills:save', (_event, paths) => {
-  if (Array.isArray(paths)) SavedSkills.save(paths);
+  if (!Array.isArray(paths)) return;
+  SavedSkills.save(paths);
+  SkillSyncs.keepSkills(SavedSkills.folders());
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the

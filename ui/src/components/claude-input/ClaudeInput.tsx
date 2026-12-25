@@ -1177,6 +1177,7 @@ export function ClaudeInput({
                   <TextBox
                     tabId={tabId}
                     folder={cwd}
+                    host={host}
                     skills={skills}
                     placeholder={
                       questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'

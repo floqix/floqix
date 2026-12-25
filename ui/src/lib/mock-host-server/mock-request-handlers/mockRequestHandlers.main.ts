@@ -6,6 +6,7 @@ import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import { MockClaudeAuth } from '../mockClaudeAuth.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';
+import { MockSyncedSkills } from '../mockSyncedSkills.main.ts';
 import { HelloMockRequestHandler } from './hello/helloMockRequestHandler.main.ts';
 import { InstallMockRequestHandler } from './install/installMockRequestHandler.main.ts';
 import { KillMockRequestHandler } from './kill/killMockRequestHandler.main.ts';
@@ -15,7 +16,10 @@ import { MockRequestInput } from './mockRequestInput.main.ts';
 import { MockRequestOutput } from './mockRequestOutput.main.ts';
 import { NothingToDoMockRequestHandler } from './nothing-to-do/nothingToDoMockRequestHandler.main.ts';
 import { PreviewPageMockRequestHandler } from './preview-page/previewPageMockRequestHandler.main.ts';
+import { RemoveSyncedSkillMockRequestHandler } from './remove-synced-skill/removeSyncedSkillMockRequestHandler.main.ts';
 import { StartMockRequestHandler } from './start/startMockRequestHandler.main.ts';
+import { SyncSkillMockRequestHandler } from './sync-skill/syncSkillMockRequestHandler.main.ts';
+import { SyncedSkillsMockRequestHandler } from './synced-skills/syncedSkillsMockRequestHandler.main.ts';
 import { UnknownMethodMockRequestHandler } from './unknown-method/unknownMethodMockRequestHandler.main.ts';
 import { VisitMockRequestHandler } from './visit/visitMockRequestHandler.main.ts';
 import { WriteMockRequestHandler } from './write/writeMockRequestHandler.main.ts';
@@ -29,6 +33,7 @@ export class MockRequestHandlers {
   // one of them did.
   constructor(host: MockHost, claudes: Map<string, MockClaudeAuth>, installers: Map<string, MockClaudeInstaller>, tell: (event: ProcessEvent) => void) {
     this.claudes = claudes;
+    host.skills ??= new MockSyncedSkills();
     this.handlers = [
       new HelloMockRequestHandler(),
       new ListMockRequestHandler(),
@@ -40,6 +45,9 @@ export class MockRequestHandlers {
       new UnknownMethodMockRequestHandler(host),
       new PreviewPageMockRequestHandler(host),
       new NothingToDoMockRequestHandler(host),
+      new SyncedSkillsMockRequestHandler(host, host.skills),
+      new SyncSkillMockRequestHandler(host, host.skills),
+      new RemoveSyncedSkillMockRequestHandler(host, host.skills),
     ];
   }
 

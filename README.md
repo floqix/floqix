@@ -69,6 +69,8 @@ The Skills page gathers the skills you've found on your local machine, each a fo
 
 Under the text box, the + menu's Skills installs any of them in that session. Claude gets it at once, even in a session it's already working in, so its slash command works straight away.
 
+Once you have a container or an SSH host, a skill's details say where it's synced, with a switch for each container and each project on an SSH host. Floqix copies the skill into `floqix_skill_sync` in the project's folder there, for every session in it to use, and copies it again after you edit it. The end of its row sums up how that stands, such as "3 synced" or "1 of 3 failed". In a session there, the + menu's Skills syncs skills to the project in the same way.
+
 The page's MCP servers tab lists the MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account, as Claude Code connects to each: how many tools each gives Claude, or that it needs you to sign in or failed to connect, which also marks the tab. Under them, folded away as the skills that come with Floqix are, are the servers that come with it, such as the one Claude reports its commits, pull requests and previews through.
 
 A server's details remove it from Claude Code, for every session, after asking: one in your Claude Code settings is removed from them, and a claude.ai connector, which stays on your account, is blocked in your settings until you put it back. The servers that come with Floqix can't be removed.
@@ -170,7 +172,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 
 ## Not built yet
 
-- In a container or on an SSH host: restoring the files in a rollback, attaching files other than images, and skills, both those you install in a session and those that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
+- In a container or on an SSH host: restoring the files in a rollback, attaching files other than images, and the skills that come with the app, as Claude there can't reach your local machine's files; picking a project's folder on an SSH host rather than typing its path, as the app can't list the folders there; and a session's CPU and memory usage there, in the side panel's Performance tab.
 - Previews of a page that a server serves, such as a dev server's: for now, a page Claude shows you is one it wrote in a file.
 - Dictation in a language other than English.
 - Tabs beside each chat for terminals and files, and a board of sessions by status.

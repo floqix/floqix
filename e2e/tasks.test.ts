@@ -635,6 +635,36 @@ test("Cancel discards what you've written of a new task", { timeout: TIMEOUT }, 
   Screenshots.check({ 'tasks-new': await app.screenshot() });
 });
 
+test('New task starts with the project you picked for the last task you created', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t).startApp();
+  await writeTask(app);
+  await app.click(CREATE_TASK);
+  await app.find(taskRow('Water the new beds'));
+
+  // When
+  await app.click(NEW_TASK);
+  await app.waitForFocus(NAME);
+
+  // Then
+  Screenshots.check({ 'tasks-last-project': await app.screenshot() });
+});
+
+test('New task starts with the project you picked for a task you cancelled', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await garden(t).startApp();
+  await writeTask(app);
+  await app.click({ selector: 'button', name: 'Cancel' });
+
+  // When
+  await app.click(NEW_TASK);
+  await app.waitForFocus(NAME);
+
+  // Then
+  // The page looks as it does once you've created the task.
+  Screenshots.check({ 'tasks-last-project': await app.screenshot() });
+});
+
 test("a task's name opens its page, as it was saved, with Tasks over it", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);

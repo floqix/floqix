@@ -5,6 +5,7 @@ import type { SubagentSummary } from '@/components/claude-input/lib/interfaces/S
 import type { TakenBackMessage } from '@/components/claude-input/lib/interfaces/TakenBackMessage';
 import type {
   ContextReading,
+  Host,
   ModelPick,
   PermissionAnswer,
   PermissionMode,
@@ -90,7 +91,8 @@ const DICTATION_HINTS = {
 // The menu of the + also installs skills in the chat's session: the session's skills
 // (skills, by folder) go to onSkillsChange as they change, the list of them is read for
 // the folder the session works in (folder), and the list's Manage skills opens the
-// Skills page (onOpenSkills; see AddMenu).
+// Skills page (onOpenSkills; see AddMenu). In a session on a host (host), it syncs skills to
+// the project there instead.
 //
 // Files attach from the menu of the + at the start of the row under the text (see
 // AddMenu), by dropping them on the box, or by pasting them into it (see handlePaste),
@@ -145,6 +147,7 @@ const DICTATION_HINTS = {
 interface TextBoxProps {
   tabId: number;
   folder: string | undefined;
+  host: Host | undefined;
   skills: string[];
   placeholder: string;
   unavailable?: string;
@@ -180,6 +183,7 @@ interface TextBoxProps {
 export function TextBox({
   tabId,
   folder,
+  host,
   skills,
   placeholder,
   unavailable,
@@ -481,7 +485,7 @@ export function TextBox({
         {dictating && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
         <div hidden={dictating} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
           <div role="group" aria-label="Message tools" className="flex min-w-0 flex-1 items-center gap-0.5">
-            <AddMenu folder={folder} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
+            <AddMenu folder={folder} host={host} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
             <CommandsPill commands={commands} onOpen={onOpenCommands} />
