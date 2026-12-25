@@ -14,7 +14,9 @@ import { EventEmitter } from 'node:events';
 // when claude isn't installed; and close, once it has ended and printed all it will,
 // with its exit code, or the signal that ended it. One on a host that was started for the
 // app to open its pages (see HostClaudeCli) also tells it each page it opens in a browser
-// (link), or that none will come (noLinks), as from a container from before those could.
+// (link), or that none will come (noLinks), as from a container from before those could; and
+// one that an earlier run of the app left running says once it has printed again all that
+// app had read (caughtUp).
 type ClaudeCliEvents = {
   stdout: [text: string];
   stderr: [text: string];
@@ -22,6 +24,7 @@ type ClaudeCliEvents = {
   close: [code: number | null, signal: NodeJS.Signals | null];
   link: [url: string];
   noLinks: [];
+  caughtUp: [];
 };
 
 export abstract class ClaudeCli extends EventEmitter<ClaudeCliEvents> {

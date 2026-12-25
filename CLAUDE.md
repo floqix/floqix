@@ -5,12 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Folders
 
 - `ui/` holds the app, Floqix's desktop app, with its notes in `ui/CLAUDE.md`. Its commands, such as `npm install` and `npm start`, run in that folder.
-- `host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its commands, such as `npm install` and `npm test`, run in that folder.
-- `toolbox/` holds the toolbox, a container with Node and the Docker CLI that mounts the repository, for testing, building and checking it the same way on any machine that has Docker, with its notes in `toolbox/CLAUDE.md`.
+- `host/` holds what runs on a host, another machine that a project's sessions run on: the container that runs Claude Code there, and the host server, its main program, which runs claude for the app, with their notes in `host/CLAUDE.md`. Its `toolbox/` holds the toolbox, a container for testing, building and checking them the same way on any machine that has Docker. Its commands, such as `npm install` and `npm test`, run in that folder.
 - `e2e/` holds the end-to-end tests, which start the whole app and check it from outside, and which GitHub runs on Windows, macOS and Linux, with their notes in `e2e/CLAUDE.md`. Its commands, such as `npm test`, run in that folder.
 - `docs/images/` holds the screenshots in `README.md`, with notes on taking them in `docs/CLAUDE.md`.
 - `docs/logo/` holds the logo: the SVGs it's drawn as and the files the app, the site and GitHub show it in, with its notes in `docs/logo/CLAUDE.md`.
 - `site/` holds the website, a home page in plain HTML, CSS and JavaScript with no build step, with its notes in `site/CLAUDE.md`. Its design is in `DESIGN.md`.
+- `artifacts/`, which git ignores and only the main checkout has, holds the pages sessions made for the user to look at (see "Artifacts").
 
 ## What goes in CLAUDE.md
 
@@ -31,8 +31,12 @@ Every session works in its own git worktree, never in the main checkout. Several
   2. Fetch and merge the latest `origin/main` into the branch, and resolve any conflicts there. If the right resolution isn't clear, ask the user. If anything came in, run the checks again, because two stable changes can still break each other.
   3. Push the branch, and open a pull request from it into `main`, titled for the change, with what changed and why in its description, as a commit message has them: `gh pr create --repo floqix/floqix --base main --head <branch> --title "<title>" --body-file <file>`. A change to what the app shows has its screenshots there too (see "Screenshots of what changes on screen" in `ui/CLAUDE.md`). Then merge it by pushing the branch to `main` with `git push origin HEAD:main`: GitHub marks the pull request merged once its commits are on `main`. Type that command exactly as it is, with nothing added, not even `2>&1` or a pipe: the rule in `.claude/settings.json` that lets a session merge without asking allows only that exact command, and anything else goes to auto mode's own check, which stops a push to `main` the user hasn't asked for in the chat. Claude Code ignores that rule on a machine where the repository's folder isn't trusted yet, such as a new host, until the user runs `claude` there once and accepts its trust dialog. Git takes the push only as a fast-forward, so `main` only ever gets what was checked with all of it. If another session merged first, the push is rejected: go back to step 2, then push the branch again, which updates the pull request, and push to `main` again.
   4. Leave with `ExitWorktree` (`action: "keep"`), which returns you to the main checkout. If that checkout has no uncommitted changes, update it with `git pull --ff-only`. If it has some, someone is working there, so leave it alone.
-  5. Remove the worktree with `git worktree remove <path>` (run `git worktree unlock <path>` first if git says it's locked). On Windows this can stop partway with "Permission denied", often because folders in it are marked read-only. Git checks that the worktree is clean before it starts deleting, so finish the job with `Remove-Item -Recurse -Force` on the worktree folder and on `.git/worktrees/<name>`. Then, once `gh pr view <branch> --repo floqix/floqix --json state` says `MERGED`, delete the branch locally with `git branch -d <branch>` and on `origin` with `git push origin --delete <branch>`. Deleted any sooner, the branch takes the pull request with it, closed rather than merged.
+  5. Check that no page you showed the user is only in the worktree (see "Artifacts"), then remove it with `git worktree remove <path>` (run `git worktree unlock <path>` first if git says it's locked). On Windows this can stop partway with "Permission denied", often because folders in it are marked read-only. Git checks that the worktree is clean before it starts deleting, so finish the job with `Remove-Item -Recurse -Force` on the worktree folder and on `.git/worktrees/<name>`. Then, once `gh pr view <branch> --repo floqix/floqix --json state` says `MERGED`, delete the branch locally with `git branch -d <branch>` and on `origin` with `git push origin --delete <branch>`. Deleted any sooner, the branch takes the pull request with it, closed rather than merged.
 - The user reviews merged work afterwards. Any further changes, including fixes from that review, start in a new worktree.
+
+## Artifacts
+
+As the user asked, a page you make for them to look at is there for them to review once all else is done, so it has to outlast the code, the branch and the worktree you made it in. Keep it in `artifacts/` at the root of the main checkout, named for what it shows, so they can tell it from the others there, and report it from there with `report_artifact`. A design review is built into that folder (see "Design reviews" in `ui/src/pages/CLAUDE.md`). Copy any other page there from your worktree with a shell command, such as `cp`, as Claude Code keeps your file tools out of the main checkout while you work in a worktree. Never replace or delete a page that another session made: the user deletes those they're done with.
 
 ## Commits and pushes
 
@@ -59,6 +63,14 @@ A release of the container image, the host's, is not a version: it publishes the
 ## Scope
 
 Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.
+
+## Containers and SSH hosts
+
+As the user asked, sessions in a container and on an SSH host work the same, and share their code, wherever that's feasible. When the user asks for something for one of them, a feature, a fix or a change of wording, ask yourself whether it holds for the other too, whichever word they used. If it does, do both in the same change, without waiting to be asked: it's part of what they asked for, not beyond "Scope".
+
+- Write it once, in what the two share, such as the host server, `HostConnection` and `HostClaudeCli`, rather than once for each. Where they have to differ, keep the difference in one small place, as `HostReach` keeps how the app connects to each.
+- They differ only where one can't do what the other does, or where the user chose so, such as how each is set up, the folder its projects are in, and what the app calls it (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`). When you leave one out, tell the user which, and why.
+- Check a change on both, or say which you didn't check.
 
 ## Coding style
 

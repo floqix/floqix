@@ -32,6 +32,7 @@ import type { PermissionDecision, PermissionMode, PermissionRequest } from '../.
 import { ClaudeSteps } from './claudeSteps.main.ts';
 import { AskedQuestions, type QuestionsReply } from './lib/askedQuestions.main.ts';
 import type { PermissionUpdate } from './lib/interfaces/PermissionUpdate.main.ts';
+import type { SessionGrants } from './lib/interfaces/SessionGrants.main.ts';
 import type { ToolPermissionAsk } from './lib/interfaces/ToolPermissionAsk.main.ts';
 
 // An instance is what you've allowed for the rest of a chat's session, beyond answering
@@ -87,9 +88,22 @@ export class ClaudePermissions {
     dontAsk: 'dontAsk',
   };
 
-  private readonly calls = new Set<string>();
-  private readonly rules = new Set<string>();
-  private readonly folders = new Set<string>();
+  private readonly calls: Set<string>;
+  private readonly rules: Set<string>;
+  private readonly folders: Set<string>;
+
+  // What you've allowed for a session: nothing yet, or what was kept of it (kept) for a
+  // session the app takes up when it opens again.
+  constructor(kept: SessionGrants = { calls: [], rules: [], folders: [] }) {
+    this.calls = new Set(kept.calls);
+    this.rules = new Set(kept.rules);
+    this.folders = new Set(kept.folders);
+  }
+
+  // What you've allowed for the session, to keep.
+  kept(): SessionGrants {
+    return { calls: [...this.calls], rules: [...this.rules], folders: [...this.folders] };
+  }
 
   // What the chat shows of claude's request with the ID id (ask; see PermissionRequest in
   // src/lib/bridge.ts): for a write, the change it asks for as a diff's lines, its first
