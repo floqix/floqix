@@ -1,11 +1,11 @@
-// Tests for the container's SSH server's keys (ssh.ts): what it takes as an app's key,
+// Tests for the container's SSH server's keys (sshKeys.ts): what it takes as an app's key,
 // and how it authorizes one. scripts/check.ts logs in to the server itself, in the image.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Ssh } from './ssh.ts';
+import { SshKeys } from './sshKeys.ts';
 import { Testing } from './testing.ts';
 
 // An app's key, as the app makes it.
@@ -19,9 +19,9 @@ const hasKeygen = !spawnSync('ssh-keygen', ['-?'], { encoding: 'utf8' }).error;
 // Authorizes KEY on the server whose data is in the folder data twice, as when its app
 // adds the host again, and then OTHER, the key of an app on another machine.
 function authorizeTwoApps(data: string) {
-  Ssh.authorize(data, KEY);
-  Ssh.authorize(data, KEY);
-  Ssh.authorize(data, OTHER);
+  SshKeys.authorize(data, KEY);
+  SshKeys.authorize(data, KEY);
+  SshKeys.authorize(data, OTHER);
 }
 
 test("takes an app's key, with its comment or without, its spaces made single", () => {
@@ -30,7 +30,7 @@ test("takes an app's key, with its comment or without, its spaces made single", 
   const texts = [KEY, `  ${KEY.replace(' ', '   ')}\n`, bare];
 
   // When
-  const keys = texts.map(Ssh.appKey);
+  const keys = texts.map(SshKeys.appKey);
 
   // Then
   assert.deepEqual(keys, [KEY, KEY, bare]);
@@ -53,7 +53,7 @@ test("takes nothing else as an app's key: no options, no second key, nothing to 
   ];
 
   // When
-  const keys = texts.map(Ssh.appKey);
+  const keys = texts.map(SshKeys.appKey);
 
   // Then
   assert.deepEqual(keys, texts.map(() => null));
@@ -64,7 +64,7 @@ test('authorizes a key for host-server connect alone', () => {
   // An app's key, KEY above.
 
   // When
-  const line = Ssh.authorizedLine(KEY);
+  const line = SshKeys.authorizedLine(KEY);
 
   // Then
   assert.equal(line, `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);
@@ -76,7 +76,7 @@ test("gives the server's public host key as it authorizes an app's key", (t) => 
   const data = Testing.tempFolder();
 
   // When
-  const hostKey = Ssh.authorize(data, KEY);
+  const hostKey = SshKeys.authorize(data, KEY);
 
   // Then
   assert.match(hostKey, /^ssh-ed25519 [A-Za-z0-9+/]+={0,3}$/);
@@ -88,20 +88,20 @@ test("generates the server's host key where its config says", (t) => {
   const data = Testing.tempFolder();
 
   // When
-  Ssh.authorize(data, KEY);
+  SshKeys.authorize(data, KEY);
 
   // Then
-  assert.ok(fs.existsSync(Ssh.hostKeyFile(data)));
+  assert.ok(fs.existsSync(SshKeys.hostKeyFile(data)));
 });
 
 test("generates the server's host key once, and gives it for each app's key it authorizes", (t) => {
   // Given
   if (!hasKeygen) return t.skip('ssh-keygen isn’t here');
   const data = Testing.tempFolder();
-  const hostKey = Ssh.authorize(data, KEY);
+  const hostKey = SshKeys.authorize(data, KEY);
 
   // When
-  const given = [Ssh.authorize(data, KEY), Ssh.authorize(data, OTHER)];
+  const given = [SshKeys.authorize(data, KEY), SshKeys.authorize(data, OTHER)];
 
   // Then
   assert.deepEqual(given, [hostKey, hostKey]);
@@ -117,7 +117,7 @@ test("authorizes each app's key once, keeping the others", (t) => {
   const authorized = fs.readFileSync(path.join(data, 'ssh', 'authorized_keys'), 'utf8');
 
   // Then
-  assert.equal(authorized, `${Ssh.authorizedLine(KEY)}\n${Ssh.authorizedLine(OTHER)}\n`);
+  assert.equal(authorized, `${SshKeys.authorizedLine(KEY)}\n${SshKeys.authorizedLine(OTHER)}\n`);
 });
 
 test("keeps the server's keys from the container's other users", (t) => {
@@ -128,7 +128,7 @@ test("keeps the server's keys from the container's other users", (t) => {
 
   // When
   authorizeTwoApps(data);
-  const modes = [path.join(data, 'ssh'), path.join(data, 'ssh', 'authorized_keys'), Ssh.hostKeyFile(data)].map((file) => fs.statSync(file).mode & 0o777);
+  const modes = [path.join(data, 'ssh'), path.join(data, 'ssh', 'authorized_keys'), SshKeys.hostKeyFile(data)].map((file) => fs.statSync(file).mode & 0o777);
 
   // Then
   assert.deepEqual(modes, [0o700, 0o600, 0o600]);

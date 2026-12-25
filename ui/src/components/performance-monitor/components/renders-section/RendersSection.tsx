@@ -2,7 +2,7 @@ import { MonitorRow } from '@/components/performance-monitor/components/MonitorR
 import { MonitorSection } from '@/components/performance-monitor/components/MonitorSection';
 import { MonitorTable } from '@/components/performance-monitor/components/MonitorTable';
 import type { MonitorColumn } from '@/components/performance-monitor/lib/interfaces/MonitorColumn';
-import { PerformanceStats } from '@/components/performance-monitor/lib/performance-stats/performanceStats';
+import { FigureFormat } from '@/lib/figureFormat';
 import type { PageMeasures } from '@/lib/interfaces/PageMeasures';
 import type { Part } from './lib/Part';
 
@@ -22,10 +22,10 @@ export function RendersSection({ measures, devServer, partName }: RendersSection
   const parts: Part[] = [...measures.renderTotals].map(([id, total]) => ({ id, ...total })).sort((a, b) => b.ms - a.ms);
   const columns: MonitorColumn<Part>[] = [
     { header: 'Part', cell: (part) => partName(part.id) },
-    { header: 'Renders', width: 80, cell: (part) => PerformanceStats.formatCount(part.count) },
-    { header: 'Time', width: 80, cell: (part) => <span className="font-medium">{PerformanceStats.formatMs(part.ms)}</span> },
-    { header: 'Average', width: 80, cell: (part) => PerformanceStats.formatMs(part.ms / part.count) },
-    { header: 'Slowest', width: 80, cell: (part) => PerformanceStats.formatMs(part.slowest) },
+    { header: 'Renders', width: 80, cell: (part) => FigureFormat.count(part.count) },
+    { header: 'Time', width: 80, cell: (part) => <span className="font-medium">{FigureFormat.ms(part.ms)}</span> },
+    { header: 'Average', width: 80, cell: (part) => FigureFormat.ms(part.ms / part.count) },
+    { header: 'Slowest', width: 80, cell: (part) => FigureFormat.ms(part.slowest) },
   ];
 
   return (

@@ -106,16 +106,18 @@
 // dev, finds them as they were.
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
-import type { Chat, Host, PermissionRequest, Project, SavedSessions, SavedTab, SavedTask, Tab, Task, TaskDraft } from '@/lib/bridge';
+import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
 import { IdSource } from '@/lib/idSource';
-import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { ConcurrencyLimit } from './concurrencyLimit';
+import { KeptPage } from './keptPage';
 import { Notifications } from './notifications';
+import { OpeningSessions } from './openingSessions';
+import { TabList } from './tabList';
 import { TaskOrder } from './taskOrder';
 import { TaskProgress, type TaskEvent } from './taskProgress';
 import { TaskPrompt } from './taskPrompt';
@@ -134,27 +136,9 @@ type SessionsNow = Pick<OpenTabs, 'tabs' | 'selectedId' | 'projects' | 'hosts' |
 };
 
 export class Sessions {
-  // The app's first start opens one tab, so there's a chat to type into right away.
-  private static readonly FIRST_TAB: SavedTab = { id: 1, title: 'Session 1' };
-
-  // What the panel shows (see Page), kept in the page's sessionStorage, which lasts until
-  // the app closes, so a page open in the chat's place stays open when the page reloads.
-  private static readonly PAGE_KEY = 'open-page';
-
-  // The tab the Settings page shows, kept there too, so it opens again on the tab it
-  // showed last.
-  private static readonly SETTINGS_TAB_KEY = 'settings-tab';
-
-  // The ID of the task whose page is open, kept there too while one is, so its page
-  // stays open when the page reloads.
-  private static readonly TASK_KEY = 'open-task';
-
   // The longest name a tab takes, in characters, as long as a name you type in the
   // sidebar can be (see RenameField).
   private static readonly MAX_TITLE = 100;
-
-  // The task you're writing before you've written any of it.
-  private static readonly EMPTY_DRAFT: TaskDraft = { name: '', description: '', projectId: null };
 
   // Hands the one Sessions down from renderer.tsx to the main page. It holds null
   // outside it, where there's none.
@@ -176,22 +160,22 @@ export class Sessions {
   // saved to store as they change. Opening on a tab's chat marks it read (see above).
   constructor(saved: SavedSessions | undefined, store: SessionStore) {
     this.store = store;
-    const keptTaskId = Sessions.openingTaskId();
-    const opening = Sessions.openingTabs(saved);
+    const keptTaskId = KeptPage.taskId();
+    const opening = OpeningSessions.from(saved);
     this.tabIdSource = new IdSource(opening.nextId);
     this.projectIdSource = new IdSource(opening.nextProjectId);
     this.hostIdSource = new IdSource(opening.nextHostId);
     this.taskIdSource = new IdSource(opening.nextTaskId);
-    const page = Sessions.openingPage(opening.tasks, keptTaskId);
+    const page = KeptPage.page(opening.tasks, keptTaskId);
     this.now = {
-      tabs: page === 'chat' ? Sessions.withRead(opening.tabs, opening.selectedId) : opening.tabs,
+      tabs: page === 'chat' ? TabList.withRead(opening.tabs, opening.selectedId) : opening.tabs,
       selectedId: opening.selectedId,
       projects: opening.projects,
       hosts: opening.hosts,
       tasks: opening.tasks,
       taskDraft: opening.taskDraft,
       page,
-      settingsTab: Sessions.openingSettingsTab(),
+      settingsTab: KeptPage.settingsTab(),
       openTaskId: page === 'task' ? keptTaskId : null,
     };
     this.save();
@@ -343,7 +327,7 @@ export class Sessions {
     const tab: Tab = { ...this.newTab(source.projectId), title: Sessions.titleFrom(`Fork of ${source.title}`), folder, formerFolders };
     this.store.saveChat(tab.id, chat);
     this.change({
-      tabs: Sessions.withTabUnder(this.now.tabs, id, tab),
+      tabs: TabList.withTabUnder(this.now.tabs, id, tab),
       selectedId: tab.id,
       page: 'chat',
       projects: this.withProjectOpen(source.projectId),
@@ -359,7 +343,7 @@ export class Sessions {
     this.change({
       selectedId: id,
       page: 'chat',
-      tabs: Sessions.withRead(this.now.tabs, id),
+      tabs: TabList.withRead(this.now.tabs, id),
       projects: this.withProjectOpen(projectId),
     });
   };
@@ -381,24 +365,24 @@ export class Sessions {
   // one, and goes back to the Tasks page.
   readonly createTask = () => {
     const task = this.newTask(this.now.taskDraft);
-    this.change({ tasks: [...this.now.tasks, task], taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+    this.change({ tasks: [...this.now.tasks, task], taskDraft: OpeningSessions.EMPTY_DRAFT, page: 'tasks' });
   };
 
   // Creates the task you wrote on the page New task opens, at To do, for Claude to start on
   // it at once, and goes back to the Tasks page.
   readonly createAndStartTask = () => {
     const task: Task = { ...this.newTask(this.now.taskDraft), status: 'todo' };
-    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+    this.change({ tasks: [...this.now.tasks, task], tabs: this.withTabsOn([task]), taskDraft: OpeningSessions.EMPTY_DRAFT, page: 'tasks' });
   };
 
   // Discards what you wrote on the page New task opens, and goes back to the Tasks page.
   readonly discardTaskDraft = () => {
-    this.change({ taskDraft: Sessions.EMPTY_DRAFT, page: 'tasks' });
+    this.change({ taskDraft: OpeningSessions.EMPTY_DRAFT, page: 'tasks' });
   };
 
   // Creates a task named name, typed into the Tasks page, which stays open.
   readonly createTaskNamed = (name: string) => {
-    this.change({ tasks: [...this.now.tasks, this.newTask({ ...Sessions.EMPTY_DRAFT, name })] });
+    this.change({ tasks: [...this.now.tasks, this.newTask({ ...OpeningSessions.EMPTY_DRAFT, name })] });
   };
 
   // The task you open from the Tasks page, whose page opens in its place.
@@ -481,7 +465,7 @@ export class Sessions {
   // The tabs in the order you dragged them into (ids). A tab that isn't in it, such as
   // one in another list, keeps its place after the others.
   readonly reorderTabs = (ids: number[]) => {
-    this.change({ tabs: Sessions.inOrder(this.now.tabs, ids) });
+    this.change({ tabs: TabList.inOrder(this.now.tabs, ids) });
   };
 
   // Whether you've read the tab's latest answer, as its status indicator marks it unread
@@ -530,7 +514,7 @@ export class Sessions {
       this.change({ tasks, tabs: rest });
       return;
     }
-    this.change({ tasks, tabs: rest, selectedId: Sessions.tabInPlaceOf(tabs, id, rest).id });
+    this.change({ tasks, tabs: rest, selectedId: TabList.tabInPlaceOf(tabs, id, rest).id });
   };
 
   // A project from the New project dialog ({ name, path, hostId }), on the local machine,
@@ -684,7 +668,7 @@ export class Sessions {
     const before = this.now;
     const now = { ...before, ...changes };
     const openTabId = Sessions.openTabIdOf(now);
-    if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = Sessions.withRead(now.tabs, openTabId);
+    if (openTabId !== null && openTabId !== Sessions.openTabIdOf(before)) now.tabs = TabList.withRead(now.tabs, openTabId);
     const openTaskId = Sessions.openTaskIdOf(now);
     const toSave =
       now.tabs !== before.tabs ||
@@ -697,8 +681,8 @@ export class Sessions {
     if (!toSave && !pageChanged && now.settingsTab === before.settingsTab) return;
     this.now = now;
     if (toSave) this.save();
-    if (pageChanged) Sessions.keepPage(now.page, openTaskId);
-    if (now.settingsTab !== before.settingsTab) Sessions.keepSettingsTab(now.settingsTab);
+    if (pageChanged) KeptPage.keepPage(now.page, openTaskId);
+    if (now.settingsTab !== before.settingsTab) KeptPage.keepSettingsTab(now.settingsTab);
     for (const listener of this.listeners) listener();
   }
 
@@ -829,89 +813,11 @@ export class Sessions {
     return tasks.some(forThem) ? tasks.map((task) => (forThem(task) ? { ...task, projectId: null } : task)) : tasks;
   }
 
-  // The tabs, with the one whose ID is id marked read (see above). When it's read
-  // already, they're the same list, so the tabs aren't saved again when nothing has
-  // changed.
-  private static withRead(tabs: Tab[], id: number) {
-    return tabs.some((tab) => tab.id === id && tab.unseen)
-      ? tabs.map((tab) => (tab.id === id ? { ...tab, unseen: false } : tab))
-      : tabs;
-  }
-
-  // The tabs, with tab put right under the one whose ID is id.
-  private static withTabUnder(tabs: Tab[], id: number, tab: Tab) {
-    return tabs.toSpliced(tabs.findIndex((each) => each.id === id) + 1, 0, tab);
-  }
-
-  // The tabs in the order of ids, and after them, in the order they were, any that aren't
-  // in it.
-  private static inOrder(tabs: Tab[], ids: number[]) {
-    const place = new Map(ids.map((id, index) => [id, index]));
-    return [...tabs].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity));
-  }
-
-  // The tab you go to when the one with the ID id, which you're in, is deleted from tabs,
-  // leaving rest: the one below it in its list, or above it when it was last, or else the
-  // first tab left.
-  private static tabInPlaceOf(tabs: Tab[], id: number, rest: Tab[]) {
-    const projectId = tabs.find((tab) => tab.id === id)?.projectId;
-    const list = tabs.filter((tab) => tab.projectId === projectId);
-    const index = list.findIndex((tab) => tab.id === id);
-    return list[index + 1] ?? list[index - 1] ?? rest[0];
-  }
-
   // Removes the worktree of a fork that worked in folder, with any changes in it, on the
   // host whose ID is hostId, or on the local machine (see Worktrees.remove in
   // host/src/worktrees/worktrees.ts).
   private static removeWorktree(folder: string, hostId: number | undefined) {
     window.forks.removeWorktree(folder, hostId).catch((error: unknown) => console.error("Couldn't remove a fork's worktree:", error));
-  }
-
-  // What the panel shows as the page starts: what it showed before a reload, or the chat.
-  // A task's page shows again only while there's still a task with the ID taskId among
-  // tasks, and the Tasks page in its place otherwise.
-  private static openingPage(tasks: Task[], taskId: number | null): Page {
-    const kept = sessionStorage.getItem(Sessions.PAGE_KEY);
-    if (kept === 'task') return tasks.some((task) => task.id === taskId) ? 'task' : 'tasks';
-    return kept === 'skills' || kept === 'performance' || kept === 'settings' || kept === 'tasks' || kept === 'new-task' ? kept : 'chat';
-  }
-
-  // The ID of the task whose page was open before a reload, or null.
-  private static openingTaskId() {
-    const kept = Number(sessionStorage.getItem(Sessions.TASK_KEY));
-    return Number.isSafeInteger(kept) && kept > 0 ? kept : null;
-  }
-
-  // Keeps what the panel shows (page), with the ID of the task whose page it is (taskId),
-  // for openingPage and openingTaskId to find after a reload.
-  private static keepPage(page: Page, taskId: number | null) {
-    sessionStorage.setItem(Sessions.PAGE_KEY, page);
-    if (taskId === null) sessionStorage.removeItem(Sessions.TASK_KEY);
-    else sessionStorage.setItem(Sessions.TASK_KEY, String(taskId));
-  }
-
-  // The tab the Settings page shows as the page starts: the one it showed before a
-  // reload, or Updates.
-  private static openingSettingsTab(): SettingsTab {
-    const kept = sessionStorage.getItem(Sessions.SETTINGS_TAB_KEY);
-    return kept === 'usage' || kept === 'in-development' ? kept : 'updates';
-  }
-
-  // Keeps the tab the Settings page shows (tab), for openingSettingsTab to find after a
-  // reload.
-  private static keepSettingsTab(tab: SettingsTab) {
-    sessionStorage.setItem(Sessions.SETTINGS_TAB_KEY, tab);
-  }
-
-  // Whether something saved as a project is one: { id, name, path, open }, and hostId when
-  // it's on a host.
-  private static isProject(project: Project) {
-    return (
-      Number.isSafeInteger(project?.id) &&
-      typeof project.name === 'string' &&
-      typeof project.path === 'string' &&
-      (project.hostId === undefined || Number.isSafeInteger(project.hostId))
-    );
   }
 
   // Whether host is a container that the app reaches where the line reach does (see
@@ -923,98 +829,6 @@ export class Sessions {
   // Whether host is a Linux host whose SSH server is at address, on port.
   private static isLinuxHostAt(host: Host, address: string, port: number) {
     return host.linux?.port === port && host.address.toLowerCase() === address.trim().toLowerCase();
-  }
-
-  // Whether something saved as a host is one: { id, name, address }, with reach, or for a
-  // Linux host, linux: { user, port }.
-  private static isHost(host: Host) {
-    return (
-      Number.isSafeInteger(host?.id) &&
-      typeof host.name === 'string' &&
-      typeof host.address === 'string' &&
-      (host.reach === undefined || typeof host.reach === 'string') &&
-      (host.linux === undefined || (typeof host.linux?.user === 'string' && Number.isSafeInteger(host.linux?.port)))
-    );
-  }
-
-  // Whether something saved as a task is one: a task as you write it, with an ID, and with
-  // the rest when it was saved after tasks had them (see SavedTask).
-  private static isTask(task: SavedTask) {
-    return Number.isSafeInteger(task?.id) && Sessions.isTaskDraft(task);
-  }
-
-  // Whether something saved as the task you're writing is one: { name, description,
-  // projectId }.
-  private static isTaskDraft(draft: TaskDraft | undefined): draft is TaskDraft {
-    return (
-      typeof draft?.name === 'string' &&
-      typeof draft.description === 'string' &&
-      (draft.projectId === null || Number.isSafeInteger(draft.projectId))
-    );
-  }
-
-  // The tabs, projects, hosts and tasks the app opens with: the ones it had when it last
-  // closed (saved; see SessionStore), with the tab that was selected, or else one new tab
-  // and no projects, hosts or tasks. nextId, nextProjectId, nextHostId and nextTaskId are
-  // the IDs the next new tab, project, host and task get. A tab whose conversation
-  // reopens ending in an error starts marked failed, so its alert is there from the start
-  // rather than popping in, as does one the app was closed on while Claude was at work
-  // (cutShort, see RestoredChats.opened), which also starts unread, as the note saying so
-  // is new. A tab whose session waited its turn is in line still, as it was, unless it was
-  // cut short, as an answer of yours that waits goes with what Claude asked. Tabs saved
-  // before tabs kept unseen were unread while an answer had come since you last left them
-  // (seenAt). One still named as new tabs once were, such as Tab 3, is named as they are
-  // now, Session 3. A project on a host that's gone is gone too, and a tab or a task in a
-  // project that's gone is in none, as is the task you're writing (taskDraft), which is
-  // empty when none was saved. A task with neither a name nor a description is gone, as New
-  // task used to create one before you'd written any of it.
-  // One saved before tasks had a status, a priority and a time they were created has
-  // neither a status nor a priority, and was created now. One at To do that no tab works
-  // on, from before that had Claude pick it up, has no status either, so Claude doesn't
-  // start on it as the app opens. A task whose tab was cut short is left as an error in
-  // the tab leaves it (see TaskProgress).
-  private static openingTabs(saved: SavedSessions | undefined): OpenTabs {
-    const hosts = (saved?.hosts ?? []).filter(Sessions.isHost);
-    const hostIds = new Set(hosts.map((host) => host.id));
-    const projects = (saved?.projects ?? []).filter(
-      (project) => Sessions.isProject(project) && (project.hostId === undefined || hostIds.has(project.hostId)),
-    );
-    const projectIds = new Set(projects.map((project) => project.id));
-    const projectIdOf = ({ projectId }: TaskDraft) => (projectId !== null && projectIds.has(projectId) ? projectId : null);
-    const tabs = (saved?.tabs?.length ? saved.tabs : [Sessions.FIRST_TAB]).map(({ seenAt, ...tab }) => {
-      const chat = saved?.chats?.[tab.id];
-      return {
-        ...tab,
-        title: tab.title === `Tab ${tab.id}` && !tab.renamed ? `Session ${tab.id}` : tab.title,
-        projectId: tab.projectId != null && projectIds.has(tab.projectId) ? tab.projectId : null,
-        failed: RestoredChats.messagesOf(chat).at(-1)?.role === 'error',
-        unseen: Boolean(chat?.cutShort) || (tab.unseen ?? (tab.answeredAt ?? 0) > (seenAt ?? 0)),
-        waiting: chat?.cutShort ? undefined : tab.waiting,
-      };
-    });
-    const selectedId = saved && tabs.some((tab) => tab.id === saved.selectedId) ? saved.selectedId : tabs[0].id;
-    const now = Date.now();
-    const withTab = new Set(tabs.map((tab) => tab.taskId));
-    const savedTasks = (saved?.tasks ?? [])
-      .filter((task) => Sessions.isTask(task) && `${task.name}${task.description}`.trim())
-      .map(
-        (task): Task => ({
-          ...task,
-          projectId: projectIdOf(task),
-          status: task.status === undefined || (task.status === 'todo' && !withTab.has(task.id)) ? 'none' : task.status,
-          priority: task.priority ?? 'none',
-          createdAt: task.createdAt ?? now,
-        }),
-      );
-    const cutShort = tabs.filter((tab) => saved?.chats?.[tab.id]?.cutShort);
-    const tasks = TaskProgress.after('failed', cutShort, savedTasks);
-    const draft = Sessions.isTaskDraft(saved?.taskDraft) ? saved.taskDraft : Sessions.EMPTY_DRAFT;
-    const taskDraft = { ...draft, projectId: projectIdOf(draft) };
-    const nextId = Math.max(saved?.nextId ?? 0, ...tabs.map((tab) => tab.id + 1));
-    const nextProjectId = Math.max(saved?.nextProjectId ?? 0, 1, ...projects.map((project) => project.id + 1));
-    const nextHostId = Math.max(saved?.nextHostId ?? 0, 1, ...hosts.map((host) => host.id + 1));
-    const nextTaskId = Math.max(saved?.nextTaskId ?? 0, 1, ...tasks.map((task) => task.id + 1));
-    return { tabs, selectedId, nextId, projects, nextProjectId, hosts, nextHostId, tasks, nextTaskId, taskDraft };
   }
 
   // Text as a tab's name, such as a message or a name /rename gave: on one line, and cut
