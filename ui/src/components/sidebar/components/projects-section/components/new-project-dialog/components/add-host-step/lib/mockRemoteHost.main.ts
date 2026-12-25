@@ -48,7 +48,7 @@ export class MockRemoteHost {
     const { address, port } = this.request;
     if (MockHosts.fails(address)) return { kind: 'failed', problem: ContainerProblems.newer(address) };
     const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
-    MockHosts.reached(reach);
+    MockHosts.reachedContainer(reach);
     return { kind: 'paired', reach };
   }
 }

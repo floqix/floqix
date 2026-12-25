@@ -4,7 +4,7 @@ What runs on a host, a machine that a project's sessions run on (see "Projects i
 
 ## The container
 
-Debian, with Claude Code, git and Node, and claude run as a user of its own, `claude`, not root, as is the host server, which starts it. So is the container's SSH server, OpenSSH's, which the host server runs too, on port 2222, once it has authorized an app's key (see `sshd_config`).
+Debian, with git and Node, and claude, once the app has installed it (see "Installing Claude Code"), run as a user of its own, `claude`, not root, as is the host server, which starts it. So is the container's SSH server, OpenSSH's, which the host server runs too, on port 2222, once it has authorized an app's key (see `sshd_config`).
 
 As the user asked, Claude can install what a project needs in the container: with `sudo`, the `claude` user runs any command as root, without a password, such as `sudo apt-get update && sudo apt-get install -y <package>`.
 
@@ -23,6 +23,7 @@ The host server runs claude for the app, each claude a process the app names, an
 - Every event of a process, a piece of its output, an error or its end, gets a sequence number, from 1, and is kept in a file of the process's own in `/var/lib/host-server`. After a reconnect, the app asks for the events after the last it has (`attach`), and gets just those, then each as it comes. What the app writes to a process has a sequence number too, so the app can send again what it isn't sure arrived, and the server writes it once.
 - It runs claude with the arguments and folder the app gives, as the app runs claude on the local machine (see `ui/src/components/claude-input/lib/tab-claude/tabClaude.main.ts`), and passes on its output without reading it. Given no folder, it runs claude in the home folder.
 - When the app asks as it starts a claude (`links`), it has the app open the pages that claude opens in a browser, as you're at the local machine, and goes back to claude for that browser (`visit`), which is how the app signs Claude in (see "Signing Claude in"). A server from before that leaves `links` out of its answer, so `Protocol.VERSION` didn't change for it, and an app that finds it missing has claude take a code instead.
+- When the app asks (`install`), it installs Claude Code, running Anthropic's installer as it runs a claude (see "Installing Claude Code"). A server from before that says it has no such method, so `Protocol.VERSION` didn't change for it either, and the app then says how to update it. Only an SSH host is likely to have one, as an older image has Claude Code in it.
 - It reads the pages Claude makes for the user to look at, its previews, for the app to show (`previewPage`): only a file whose name ends in `.html` or `.htm`, up to 20 MB. A server from before that rejects it as a method it doesn't have, so `Protocol.VERSION` didn't change for it, and the app says that the host needs updating.
 - When it stops, as on `docker stop`, it ends every claude and records how. If it's killed instead, the next server marks the ones that were running as lost.
 
@@ -30,7 +31,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 - `main.ts`: the `host-server` command, which runs the command it's given.
 - `command-handlers/`: those commands (`commandHandlers.ts`), each with a handler in a folder of its own, with its input and output (see "Handlers" in the `coding-style` skill):
-  - `serve/`: `host-server`, which serves.
+  - `serve/`: `host-server`, which serves, with Claude Code's own update, which the server runs as it starts in the container (`claudeUpdate.ts`, see "Installing Claude Code").
   - `connect/`: `host-server connect`, which joins its input and output to the server.
   - `setup/`: `host-server setup`, which sets a host up, through `src/setup/` (see below).
   - `authorize/`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
@@ -39,6 +40,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `openedLink.ts`: a page that claude opens in a browser, handed to the server.
 - `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
 - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
+- `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
 - `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
   - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
     - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
@@ -117,7 +119,7 @@ What's on the host, all of it the user's:
 
 - `~/.floqix` holds what the app installs: `bin/floqix`, the command that runs the rest (`linux/floqix`), and beside it `floqix-browser`, which claude runs as its browser as the app signs it in (`linux/floqix-browser`); `server/`, which has this folder's `package.json`, `src/` and `linux/`, and in `build` a hash of them all; `node/`, the Node it runs on; `data/`, the server's records; and `pairing`, the pairing code from the last command that ran.
 - `~/.config/systemd/user/floqix.service` (`linux/floqix.service`) runs the server as a systemd service of the user's, from boot, as the command turned lingering on for them. So it runs whether they're logged in or not, and systemd starts it again if it stops.
-- Claude Code is the user's own, in `~/.local/bin` when the app installed it, with Anthropic's installer, which has it update itself.
+- Claude Code is the user's own, in `~/.local/bin` when the app installed it, with Anthropic's installer. It updates itself while they use it in a terminal, but not for the app, so `claude update` there gets a newer one.
 
 To take it all off a host but Claude Code: `systemctl --user disable --now floqix`, then `rm -rf ~/.floqix ~/.config/systemd/user/floqix.service`, and for the app's user, the commands at the top of `site/host.sh`.
 
@@ -186,7 +188,7 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 - It's TypeScript, which Node runs as it is, with no build, as it runs the app's main process. Write it as the `coding-style` skill says (`.claude/skills/coding-style/SKILL.md`, at the repository's root): each file a class, each interface in a file of its own, and only TypeScript that can simply be removed.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
-- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`. `scripts/check.ts` connects to the server in its container through `scripts/containerConnection.ts`.
+- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and a mock of its installer, `MockClaudeInstaller`, in `src/claude-installer/` in the same way, and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`. `scripts/check.ts` connects to the server in its container through `scripts/containerConnection.ts`.
 - The server runs on Linux only, in the container, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `Testing.socketPath` in `src/testing.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `host/toolbox/CLAUDE.md`): `docker compose -f host/toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
 
 ## Building and starting it
@@ -201,10 +203,12 @@ docker run -d --name floqix --restart unless-stopped \
   -v floqix-workspace:/workspace \
   -v floqix-server:/var/lib/host-server \
   floqix
+docker exec floqix bash -c 'curl -fsSL https://claude.ai/install.sh | bash'
 docker exec -it floqix claude
 ```
 
-- The volume `floqix-home` is the `claude` user's home folder, so what's kept there, such as git's settings, keys Claude makes, and tools installed there for that user alone, isn't lost when the container is recreated, as the user asked that nothing be. A new one starts with what the image has there. Docker mounts it before `floqix-claude`, the folder in it.
+- The third command installs Claude Code, as the image comes without it. The app does that itself (see "Installing Claude Code").
+- The volume `floqix-home` is the `claude` user's home folder, so what's kept there, such as Claude Code, git's settings, keys Claude makes, and tools installed there for that user alone, isn't lost when the container is recreated, as the user asked that nothing be. A new one starts with what the image has there. Docker mounts it before `floqix-claude`, the folder in it.
 - The volume `floqix-claude` is Claude Code's own folder: the sign-in, the settings and every session's history. `CLAUDE_CONFIG_DIR` points claude at it, so `.claude.json` is kept there too, and none of it is lost when the container is recreated, from the same image or a newer one. It keeps a volume of its own inside the home folder's, as containers from before had only this one.
 - The volume `floqix-workspace` holds the projects' folders. A project in the container works in `/workspace` itself, as the app's New project asks for no folder there (see `NewProjectDialog` in the app's `src/components/sidebar/components/projects-section/components/new-project-dialog/`).
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is recreated.
@@ -228,13 +232,26 @@ Each time:
 
 - It runs `check` in the toolbox first (see "Checking a change"), and publishes nothing if that fails.
 - It builds the image for both CPU architectures a host may have, x86 (amd64) and ARM (arm64), and Docker on a host pulls the one it runs.
-- It builds the image without the build cache, so Claude Code in it is the latest on Anthropic's stable channel that day, and stays that version (see "Keep in mind").
+- It builds the image without the build cache, so Debian's packages in it, such as the SSH server, have that day's fixes (see "Keep in mind").
 - A newer run on `main`, a merge's or one started by hand, cancels one still in progress, so the newest one's image is the one left as `latest`.
 - The image is public, like the repository, so a host pulls it with no sign-in, and its page is https://github.com/orgs/floqix/packages/container/package/floqix. GitHub makes every new package private, and has no API to change that, so it was made public by hand in its settings, https://github.com/orgs/floqix/packages/container/floqix/settings. It can't be made private again.
 
 To run a version, put its image, such as `ghcr.io/floqix/floqix:1.0.0`, in place of `floqix` in the `docker run` above. The app's Add a container sets up a new host with `latest`, the newest (see "Setting a host up"), so its command needs a version after v1.2.0, the first whose image has `setup`: with v1.2.0's, Docker says `exec setup failed`. Its pairing needs an image published after v1.4.0, as v1.4.0's and older ones have no `pair`: with one of those, setup prints the line to paste back, which the app no longer asks for, so the app goes on waiting there, saying that the host hasn't authorized its key yet.
 
+The images of v1.5.0, the versions before it and the merges soon after it have Claude Code in them, and newer ones don't. The app of v1.5.0 can't install it, so in a container from a newer image, a chat there says that it couldn't find the claude command, until the user updates the app or installs Claude Code there themselves (see "Building and starting it").
+
 As a merge publishes `latest`, it reaches every host set up from then on before any version does. So a change that the released app can't work with, such as one to `Protocol.VERSION`, which the app must match exactly (see "The host server"), leaves released apps unable to use those hosts until a version brings them an app that matches. Tell the user when you merge one, as only they can make that version.
+
+## Installing Claude Code
+
+As the user asked, the image doesn't have Claude Code in it: the app installs it in the container before it signs Claude in (see "ClaudeSignInPanel" in the app's `src/components/CLAUDE.md`). Anthropic's terms say that "preinstalling or running Claude Code in your products or services" requires agreeing to its Commercial Terms of Service, and that Claude Code "must be installed and run as published by Anthropic" (see "Can customers offer Claude Code in their products?" at https://code.claude.com/docs/en/legal-and-compliance). The app no longer preinstalls it, but still runs it, so the first of those still applies.
+
+- The host server runs Anthropic's own installer (`src/claude-installer/realClaudeInstaller.ts`) for the app's `install`, as a process like any claude, so an install goes on through a dropped connection, and the app hears how it ended.
+- The installer runs as `claude`, not root, and puts Claude Code in `~/.local`, about 300 MB, in the `floqix-home` volume, so it's still there once the container is recreated. It needs about 512 MB of free memory.
+- When it can't install Claude Code, it says why on stdout, under a line that starts with ✘, and when a download fails, curl says why on stderr. So the app reads both.
+- The managed settings name Claude Code's stable release channel (`autoUpdatesChannel`), about a week behind the latest release, which the installer and each update then install from.
+- Claude Code looks for updates by itself only while it runs in a terminal, which it doesn't for the app, and recreating the container keeps the one it has. So the host server runs `claude update` each time the container starts (`src/command-handlers/serve/claudeUpdate.ts`), and `docker logs` shows what that said. `docker run` given `-e HOST_SERVER_UPDATE_CLAUDE=` leaves Claude Code as it is.
+- On a Linux host, Add a host installs it with the same installer (`linux/claude.sh`), unless the user has it there, and a chat that finds none offers to, through `install`. The host server never updates it there, as it's the user's own.
 
 ## Signing Claude in
 
@@ -248,7 +265,7 @@ As the user asked, that takes no terminal: the app runs claude's own sign-in the
 
 The terms don't say whether an app may pass that code on, so ask Anthropic before a version that signs Claude in this way goes out.
 
-Any one of these signs it in without the app, in the container:
+Any one of these signs it in without the app, in a container with Claude Code installed:
 
 - Run `docker exec -it floqix claude` and follow its sign-in. Open the link it prints in a browser on any machine, sign in, and paste the code the browser shows into claude's prompt.
 - Make a long-lived token with `claude setup-token`, and pass it to `docker run` as `-e CLAUDE_CODE_OAUTH_TOKEN=…`.
@@ -258,13 +275,12 @@ On a Linux host, Claude runs as the user, so if they've signed in to Claude Code
 
 ## Keep in mind
 
-- Claude Code comes from Anthropic's apt repository, on its stable channel, about a week behind the latest release. A package install doesn't update itself, so the container keeps the version of the image's last build. For a newer one, rebuild the image and recreate the container from it; the volumes keep the sign-in and the history.
 - The managed settings file keeps history ten years, as claude otherwise deletes a session's history 30 days after its last use. But when the account claude signs in with gets settings from its organization's admin console, claude reads those in place of the file, and history goes after 30 days unless they set `cleanupPeriodDays`.
 - The host server keeps every event of a process until the app forgets the process (`forget`), so the app forgets each one once it has its end, or the next time it connects.
 - Anything that runs as `claude` in the container can reach the host server's socket, the commands claude runs included, and so could write to or end any session's claude. That's no more than it could do already, as `claude` owns every file there, including each session's history.
 - The same goes for the SSH server's keys, in the `floqix-server` volume: what runs as `claude` could authorize another key. An app's key already runs claude with any arguments, so it gives no more than that.
 - With `sudo`, anything that runs as `claude` can be root in the container. It's root there alone: the container isn't privileged and has no Docker socket, so on the host it can do no more than root in any container Docker creates, which is what a container's main program runs as by default.
-- The SSH server is Debian's OpenSSH as of the image's build, and a package install doesn't update itself, as with Claude Code: a host gets its fixes when its container is recreated from a newer image, which running the app's command again does.
+- The SSH server is Debian's OpenSSH as of the image's build, and a package install doesn't update itself: a host gets its fixes when its container is recreated from a newer image, which running the app's command again does.
 - On a host that the internet can reach, anyone can try to log in on port 2222, and only the authorized app keys can. Its log has a line for each attempt, so `setup` keeps the container's log to 30 MB.
 
 ## Checking a change
@@ -272,7 +288,9 @@ On a Linux host, Claude runs as the user, so if they've signed in to Claude Code
 Run the tests and the type check, here and in the toolbox (see "Working on the server"). Then check the image end to end with `npm run check`, which needs Docker running, or in the toolbox: `docker compose -f host/toolbox/compose.yaml run --rm toolbox check`, from the repository's folder. `scripts/check.ts` builds the image under a name of its own, so a real one isn't touched, starts a container from it, and checks that:
 
 - the host server is the container's main program, under tini, as the `claude` user;
-- Claude Code runs: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
+- the image has no Claude Code, and the host server, asked to start a claude, says so;
+- the host server installs Claude Code with Anthropic's own installer, which downloads it for real, so the check needs the internet;
+- Claude Code runs then: `claude --version`, `claude -p hi`, which says it isn't signed in, and claude's interactive screen, given a terminal by `script`;
 - the `claude` user installs a package with `sudo`, without a password, and has `sudo` in the container that setup creates too;
 - the host server runs claude for a connection and sends what it does, and sends the same events again to a second connection;
 - claude's sign-in has the app open its page, and answers the browser that the server brings back to it, here with a made-up code, which signs no one in;
@@ -284,6 +302,7 @@ Run the tests and the type check, here and in the toolbox (see "Working on the s
 - setup piped a pairing code, as the app's command pipes it, authorizes a third app's key and prints no line, and that app, logging in for the first time, gets the proof of the code for the key ssh showed it, once;
 - setup recreates a container from before, keeping its volumes and what it was given with `-e`, and when the port is already in use, says so and leaves the one before as it was;
 - `docker stop` takes a moment, as the server ends each claude itself;
-- once the container is recreated with the same volumes, Claude's sign-in file, git's settings in the home folder and the server's records are still there.
+- once the container is recreated with the same volumes, Claude Code, Claude's sign-in file, git's settings in the home folder and the server's records are still there;
+- the host server updates Claude Code as that container starts.
 
 It removes its image, containers and volumes when it ends, as it does when it fails or is stopped. If one is killed, `npm run check -- --clean` removes what it left. That also removes whatever a check that's running has made, so run it only when no other check runs. When you're done, if Docker Desktop wasn't running before, stop it with `docker desktop stop`.
