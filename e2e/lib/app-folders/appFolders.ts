@@ -85,7 +85,7 @@ export class AppFolders {
   }
 
   // Writes the sessions the app opens with into its data folder, as the app saves them
-  // (see SessionStore in ui/src/lib/sessionStore.main.ts): tabs, its tabs, projects and
+  // (see SessionStore in ui/src/services/sessionStore.main.ts): tabs, its tabs, projects and
   // hosts, and chats, each tab's conversation by the tab's ID.
   sessions(tabs: object, chats: Record<number, object> = {}) {
     this.write(['data', 'sessions', 'tabs.json'], JSON.stringify(tabs));
