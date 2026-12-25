@@ -54,7 +54,7 @@ test('host-server connect joins the app to the server, which answers it', async 
 
   // Then
   const expected = [
-    { id: 1, result: { protocol: Protocol.VERSION } },
+    { id: 1, result: { protocol: Protocol.VERSION, version: '' } },
     { id: 2, result: { processes: [] } },
   ];
   assert.deepEqual(answers, expected);
@@ -174,7 +174,7 @@ test('host-server stdio answers the app over its own input and output', async (t
   await Testing.waitFor(() => server.output().includes('\n'));
 
   // Then
-  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION } });
+  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION, version: '' } });
 });
 
 test('host-server stdio ends its claude, and then itself, once the app has gone', async () => {
