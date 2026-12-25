@@ -10,6 +10,8 @@ export interface LinuxSetupStep {
   // While it runs, whether it's still finding out what's there, such as whether Claude
   // Code is installed, before it says that it installs it.
   checking: boolean;
+  // Whether it waits for the user to run the app's command on the host.
+  waitsForCommand: boolean;
   // The version it installed or found, such as Node.js's, or null until it knows.
   version: string | null;
   // What it found on the host, in a few words, such as its operating system and

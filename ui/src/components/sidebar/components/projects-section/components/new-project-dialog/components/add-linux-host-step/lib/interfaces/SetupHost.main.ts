@@ -13,6 +13,8 @@ export interface SetupHost {
   // output as it comes. It resolves once the script has ended, and rejects with a
   // SetupFailure that says why the script failed, or why the app couldn't connect to run it.
   run(script: SetupScript, output: ScriptOutput, signal: AbortSignal): Promise<void>;
+  // Whether the app has set up a host at that address before, whose host key it trusts.
+  isKnown(): Promise<boolean>;
   // Whether the app trusts the host key that the host presented already, as it does for one
   // it has set up before.
   isHostKeyTrusted(): Promise<boolean>;
