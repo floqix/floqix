@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { RecordingListener } from './recordingListener.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
 import { Processes } from './processes.ts';
@@ -12,7 +14,7 @@ import { Testing } from '../testing.ts';
 // Those still running when the test t ends are ended then.
 function mockClaudeProcesses(t: TestContext, options: Partial<ProcessesOptions> = {}) {
   const dataDir = options.dataDir ?? Testing.tempFolder();
-  const processes = new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE], ...options });
+  const processes = new Processes({ dataDir, claude: new MockClaudeCli(), ...options });
   t.after(() => processes.shutdown(2000));
   return { dataDir, processes };
 }
@@ -80,7 +82,7 @@ function typed(t: TestContext) {
 }
 
 // The process 'exiting', followed by the listener this gives, which is to write to its
-// errors and then exit with code 3 (see mockClaude.ts).
+// errors and then exit with code 3 (see mockClaudeProgram.ts).
 function exiting(t: TestContext) {
   const { processes } = mockClaudeProcesses(t);
   const listener = new RecordingListener();
@@ -120,7 +122,7 @@ function killedServersData(t: TestContext) {
 
 // The processes in dataDir, as a server that starts there finds them.
 function restartedIn(dataDir: string) {
-  return new Processes({ dataDir, command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
+  return new Processes({ dataDir, claude: new MockClaudeCli() });
 }
 
 // What claude has in its environment for a browser and for its process's name, when it's
@@ -133,7 +135,7 @@ async function browserOf(t: TestContext, { links }: { links: boolean }) {
   processes.write('signing-in', 1, 'env BROWSER\nenv HOST_SERVER_PROCESS\n');
   processes.end('signing-in', 2);
   await listener.until(Testing.ended);
-  // After the line that says how it was started, and before its bye (see mockClaude.ts).
+  // After the line that says how it was started, and before its bye (see mockClaudeProgram.ts).
   return Testing.printed(listener.events).slice(1, -1);
 }
 
@@ -166,7 +168,7 @@ test('runs claude with the app’s arguments in its folder', async (t) => {
 
   // When
   await listener.until(Testing.ended);
-  // The mock claude prints how it was started first (see mockClaude.ts).
+  // The mock claude prints how it was started first (see mockClaudeProgram.ts).
   const [started] = Testing.printed(listener.events) as [{ args: string[]; cwd: string }, ...unknown[]];
   const how = { args: started.args, cwd: fs.realpathSync(started.cwd) };
 
@@ -242,7 +244,7 @@ test('starts claude without NODE_OPTIONS, which is for the server', async (t) =>
   processes.start('plain', [], Testing.tempFolder(), listener);
   processes.end('plain', 1);
   await listener.until(Testing.ended);
-  // The mock claude prints how it was started first (see mockClaude.ts).
+  // The mock claude prints how it was started first (see mockClaudeProgram.ts).
   const [started] = Testing.printed(listener.events) as [{ nodeOptions: string | null }, ...unknown[]];
 
   // Then
@@ -489,7 +491,7 @@ test('rejects killing a process that has ended', async (t) => {
 
 test('says when claude can’t start', async (t) => {
   // Given
-  const { processes } = mockClaudeProcesses(t, { command: 'no-such-claude-anywhere', commandArgs: [] });
+  const { processes } = mockClaudeProcesses(t, { claude: new RealClaudeCli('no-such-claude-anywhere') });
   const listener = new RecordingListener();
 
   // When

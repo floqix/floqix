@@ -340,7 +340,10 @@ export class TabClaude {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = TabClaude.grantsOf(tabId);
-    this.appServer = new AppMcpServer(this.reportArtifact, SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus));
+    this.appServer = new AppMcpServer(this.reportArtifact, {
+      task: SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus),
+      onHost: this.onHost(),
+    });
     this.cli = left && host ? HostClaudeCli.takeUp(host, left.progress) : this.startCli(this.args(permissionMode, pick, sessionId, forkFrom));
     this.requests = new ControlRequests(this.cli);
     this.page = sender;

@@ -1,7 +1,7 @@
 // HostClaudeCli, against a real host server in the test's process, joined through
 // host-server connect, as docker exec and ssh join one on a host (see TestHostServer),
 // whose processes run the mock claude that the host server's own tests run (see
-// host/src/mockClaude.ts): it prints how it was started, then echoes each line it's
+// MockClaudeProgram): it prints how it was started, then echoes each line it's
 // written, and says bye once its input ends.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';

@@ -72,6 +72,8 @@ A chat in a project in the app's container, on a host, works with a claude there
 
 A chat in a project on an SSH host, where Claude runs directly rather than in a container, works the same way, in the project's folder there. Claude there runs as the user, with their own settings, skills and MCP servers on that host, and what the chat shows calls it a host. Where that's root, a message in Bypass Permissions fails, saying so, as Claude Code doesn't allow it as root, and every other permission mode works.
 
+As the user asked, Claude there knows that its session is remote and that you may have no terminal on the host. So it runs a command itself rather than ask you to, and where only you can do something, such as sign in, it gives you the URL to open in your browser. The app's own MCP server tells it so as claude starts (`HOST_INSTRUCTIONS` in `src/lib/app-mcp-server/appMcpServer.main.ts`), as the skills that come with the app don't reach a host.
+
 Claude there can't reach the local machine's files, so for now:
 
 - Only images go with a message, inside it: another file is rejected, saying so.

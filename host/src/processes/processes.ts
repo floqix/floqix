@@ -5,11 +5,11 @@
 // has a sequence number, so it's written once however often the app sends it. A process's
 // files, in the server's data folder, are its name with .json, how it was started, and
 // with .jsonl, its events.
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
+import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import { EventLog } from './event-log/eventLog.ts';
 import type { Exit } from '../interfaces/Exit.ts';
 import type { Listener } from '../interfaces/Listener.ts';
@@ -21,22 +21,21 @@ import type { StartedProcess } from '../interfaces/StartedProcess.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
 import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from '../protocol.ts';
+import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { Refusal } from '../refusal.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();
   private readonly dataDir: string;
-  private readonly command: string;
-  private readonly commandArgs: string[];
+  private readonly claude: ClaudeCli;
   private readonly browser: string;
   private readonly log: (message: string) => void;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
-  constructor({ dataDir, command = 'claude', commandArgs = [], browser = '/usr/local/bin/host-server-browser', log = () => {} }: ProcessesOptions) {
+  constructor({ dataDir, claude = new RealClaudeCli(), browser = '/usr/local/bin/host-server-browser', log = () => {} }: ProcessesOptions) {
     this.dataDir = dataDir;
-    this.command = command;
-    this.commandArgs = commandArgs;
+    this.claude = claude;
     this.browser = browser;
     this.log = log;
     fs.mkdirSync(dataDir, { recursive: true });
@@ -178,7 +177,7 @@ export class Processes {
   // Runs claude for proc, with its arguments in its folder, and records what it does as
   // the process's events: its output, its errors, and its end.
   private run(proc: Process) {
-    const child = spawn(this.command, [...this.commandArgs, ...proc.args], { cwd: proc.cwd, env: this.environmentOf(proc) });
+    const child = this.claude.start(proc.args, proc.cwd, this.environmentOf(proc));
     proc.child = child;
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
