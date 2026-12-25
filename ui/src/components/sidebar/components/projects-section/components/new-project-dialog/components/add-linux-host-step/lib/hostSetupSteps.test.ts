@@ -86,6 +86,8 @@ test("signing in to Claude starts once the host has been added, and waits on you
   const signIns: (SignInState | undefined)[] = [
     undefined,
     { step: 'checking' },
+    { step: 'not-installed' },
+    { step: 'installing' },
     { step: 'signed-out' },
     { step: 'opening' },
     { step: 'browser' },
@@ -98,7 +100,7 @@ test("signing in to Claude starts once the host has been added, and waits on you
   const states = signIns.map((signIn) => HostSetupSteps.signIn(signIn).state);
 
   // Then
-  assert.deepEqual(states, ['pending', 'running', 'needs', 'needs', 'needs', 'needs', 'needs', 'done']);
+  assert.deepEqual(states, ['pending', 'running', 'needs', 'needs', 'needs', 'needs', 'needs', 'needs', 'needs', 'done']);
 });
 
 test('once Claude is signed in, its step says which account as, when Claude names one', () => {

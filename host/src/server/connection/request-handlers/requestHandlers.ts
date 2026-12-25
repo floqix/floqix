@@ -13,6 +13,7 @@ import { EndRequestHandler } from './end/endRequestHandler.ts';
 import { ForgetRequestHandler } from './forget/forgetRequestHandler.ts';
 import { Handshake } from './handshake.ts';
 import { HelloRequestHandler } from './hello/helloRequestHandler.ts';
+import { InstallRequestHandler } from './install/installRequestHandler.ts';
 import { KillRequestHandler } from './kill/killRequestHandler.ts';
 import { ListRequestHandler } from './list/listRequestHandler.ts';
 import { MakeWorktreeRequestHandler } from './make-worktree/makeWorktreeRequestHandler.ts';
@@ -42,6 +43,7 @@ export class RequestHandlers {
     this.handlers = [
       new HelloRequestHandler(this.handshake),
       new StartRequestHandler(processes, listener, local),
+      new InstallRequestHandler(processes, listener),
       new AttachRequestHandler(processes, listener),
       new DetachRequestHandler(processes, listener),
       new WriteRequestHandler(processes),

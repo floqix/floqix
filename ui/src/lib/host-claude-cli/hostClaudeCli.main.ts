@@ -7,7 +7,8 @@
 // host (see ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
 // folder there when there's none, as the process named name, writes it what it's given, and
 // tells what claude prints and how it ends. The local backend is also told which claude to
-// run (claude), as the app finds it.
+// run (claude), as the app finds it. ClaudeInstaller, which extends it, has the host server
+// run Claude Code's installer in the same way.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can redirect that browser back to
@@ -28,6 +29,7 @@
 import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
+import type { StartedProcess } from '../../../../host/src/interfaces/StartedProcess.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import type { Host } from '../bridge.ts';
 import { ClaudeCli } from '../claudeCli.main.ts';
@@ -210,8 +212,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.startAsked = true;
     let started;
     try {
-      const { name, args, cwd, links, claude } = this;
-      started = await server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}), ...(claude ? { claude } : {}) });
+      started = await this.requestStart(server);
     } catch (error) {
       if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
       return;
@@ -220,6 +221,13 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.processId = started.pid;
     if (this.links && !started.links) this.emit('noLinks');
     this.sendInputs();
+  }
+
+  // Sends the request that has the host server (server) start claude, and resolves with its
+  // answer.
+  protected requestStart(server: HostServerConnection): Promise<StartedProcess> {
+    const { name, args, cwd, links, claude } = this;
+    return server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}), ...(claude ? { claude } : {}) });
   }
 
   // Takes claude up on a new connection (server): the events after the last the app has

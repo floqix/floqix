@@ -11,6 +11,9 @@
 // the tokens claude gets, and neither keeps nor logs the one-time authorization code it
 // passes on.
 //
+// A container comes without Claude Code, as the user asked, so this installs it there first
+// (install), with Anthropic's own installer (ClaudeInstaller).
+//
 // Where it has got to (state) is told each time it changes (see onState), and stays here
 // rather than in the page, so the dialog and the chats that show it agree, and a page that
 // reloads finds it as it was.
@@ -18,6 +21,7 @@ import type { SignInState, SignInWay } from '../../bridge.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
 import { AuthStatus } from './authStatus.main.ts';
 import { CallbackServer } from './callbackServer.main.ts';
+import { ClaudeInstaller } from './claudeInstaller.main.ts';
 import { ClaudeLogin } from './claudeLogin.main.ts';
 import type { SignInPage } from './signInPage.main.ts';
 
@@ -30,6 +34,8 @@ export class ClaudeSignIn {
   private readonly openPage: (url: string) => void;
   private readonly onState: (state: SignInState) => void;
   private now: SignInState = { step: 'checking' };
+  // Claude Code's installer there, while it runs.
+  private installer: ClaudeInstaller | undefined;
   // claude's sign-in there, while it runs, and what you pressed last.
   private login: ClaudeLogin | undefined;
   private pressed: SignInPress | undefined;
@@ -49,8 +55,9 @@ export class ClaudeSignIn {
     return this.now;
   }
 
-  // Asks claude there whether it's signed in, unless it's being signed in now. While the app
-  // can't reach the host, it tries again at once, rather than when it next would by itself.
+  // Asks claude there whether it's signed in, unless it's being installed or signed in now.
+  // While the app can't reach the host, it tries again at once, rather than when it next
+  // would by itself.
   check() {
     if (this.busy()) return;
     this.connection.connect();
@@ -58,16 +65,39 @@ export class ClaudeSignIn {
     void this.askClaude();
   }
 
+  // Installs Claude Code there, unless it's there already, and then asks claude whether it's
+  // signed in, as check does.
+  async install() {
+    if (this.busy()) return;
+    this.connection.connect();
+    if (this.now.step !== 'not-installed') {
+      this.tell({ step: 'checking' });
+      const state = await AuthStatus.on(this.connection);
+      if (this.busy()) return;
+      if (state.step !== 'not-installed') {
+        this.tell(state);
+        return;
+      }
+    }
+    await this.runInstaller();
+  }
+
   // claude there has just said it isn't signed in, as in a chat.
   signedOut() {
     if (!this.busy()) this.tell({ step: 'signed-out' });
   }
 
+  // There has just turned out to be no Claude Code there, as in a chat.
+  notInstalled() {
+    if (!this.busy()) this.tell({ step: 'not-installed' });
+  }
+
   // Signs Claude in the way you asked: opens claude's page in the browser, which comes back
   // by itself (browser), or the one that shows a code (code). Asked again, it opens the
   // page again; asked again before the page has come, as with a double click, it opens it
-  // once.
+  // once. While Claude Code is being installed there, there's nothing to sign in yet.
   signIn(way: SignInWay) {
+    if (this.installer) return;
     const press = { way, login: this.login ?? this.start() };
     this.pressed = press;
     void (way === 'browser' ? this.openForBrowser(press) : this.openForCode(press));
@@ -80,18 +110,34 @@ export class ClaudeSignIn {
     this.login.giveCode(code);
   }
 
-  // Stops signing in, as when the host goes.
+  // Stops installing Claude Code, or signing it in, as when the host goes.
   stop() {
-    const login = this.login;
-    if (!login) return;
+    const { installer, login } = this;
+    this.installer = undefined;
     this.letGo();
-    login.stop();
-    this.tell({ step: 'signed-out' });
+    installer?.stop();
+    login?.stop();
+    if (installer) this.tell({ step: 'not-installed' });
+    else if (login) this.tell({ step: 'signed-out' });
   }
 
-  // Whether claude's sign-in runs there, or has just finished.
+  // Whether Claude Code's installer or claude's sign-in runs there, or the sign-in has just
+  // finished.
   private busy() {
-    return this.login !== undefined || this.now.step === 'finishing';
+    return this.installer !== undefined || this.login !== undefined || this.now.step === 'finishing';
+  }
+
+  // Runs Claude Code's installer there, and asks claude whether it's signed in once it's
+  // installed, as an account signed in before stays so when the container is recreated.
+  private async runInstaller() {
+    const installer = new ClaudeInstaller(this.connection);
+    this.installer = installer;
+    this.tell({ step: 'installing' });
+    const problem = await installer.outcome();
+    if (this.installer !== installer) return;
+    this.installer = undefined;
+    if (problem === undefined) await this.askClaude();
+    else this.tell({ step: 'not-installed', problem });
   }
 
   private start() {
@@ -177,10 +223,11 @@ export class ClaudeSignIn {
     this.callbackServer = undefined;
   }
 
-  // Tells what claude there says of its sign-in, unless another has started meanwhile.
+  // Tells what claude there says of its sign-in, unless it's being installed or signed in
+  // again meanwhile.
   private async askClaude() {
     const state = await AuthStatus.on(this.connection);
-    if (!this.login) this.tell(state);
+    if (!this.installer && !this.login) this.tell(state);
   }
 
   private tell(state: SignInState) {

@@ -1,10 +1,11 @@
 // Runs in the main process (see the top of main.ts): signing Claude in on each host the app
 // has (ClaudeSignIn), by the host's ID, as Add a container, Add a host and a chat that finds
-// Claude signed out there ask. It answers what the page asks through window.hosts (see
-// preload.ts): where each sign-in has got to (signIns), checking one, signing in, and
-// giving claude the code its page showed; and it tells the page each time one moves on
-// ('hosts:sign-in'), for whatever shows it (see HostSignIns in hostSignIns.ts). A chat's
-// run tells it when the claude there says it isn't signed in (signedOut).
+// Claude signed out there ask, with Claude Code installed there first. It answers what the
+// page asks through window.hosts (see preload.ts): where each sign-in has got to (signIns),
+// checking one, installing Claude Code, signing in, and giving claude the code its page
+// showed; and it tells the page each time one moves on ('hosts:sign-in'), for whatever
+// shows it (see HostSignIns in hostSignIns.ts). A chat's run tells it when the claude there
+// says it isn't signed in (signedOut), and when there's none (notInstalled).
 //
 // Each works over the app's connection to its host (HostConnections), so one is made the
 // first time it's asked for, and again once the app reaches the host another way, and
@@ -31,6 +32,7 @@ export class HostSignIns {
   static {
     Bridge.handle('hosts:sign-ins', () => [...HostSignIns.signIns].map(([id, signIn]): [number, SignInState] => [id, signIn.state()]));
     Bridge.handle('hosts:check-sign-in', (_event, id) => HostSignIns.of(id)?.check());
+    Bridge.handle('hosts:install-claude', (_event, id) => void HostSignIns.of(id)?.install());
     Bridge.handle('hosts:sign-in', (_event, id, way) => {
       if (way === 'browser' || way === 'code') HostSignIns.of(id)?.signIn(way);
     });
@@ -43,6 +45,11 @@ export class HostSignIns {
   // The claude in a chat on the host whose ID is id has just said that it isn't signed in.
   static signedOut(id: number) {
     HostSignIns.of(id)?.signedOut();
+  }
+
+  // A chat on the host whose ID is id has just found no Claude Code there.
+  static notInstalled(id: number) {
+    HostSignIns.of(id)?.notInstalled();
   }
 
   // The sign-in on the host whose ID is id, over the connection the app has to it now, or

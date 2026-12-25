@@ -1,12 +1,13 @@
 # The container that runs on a host, the machine that a project's sessions run on:
-# Debian, with Claude Code, git, and the host server, which runs claude for the app and
-# keeps it running while the app is away. It builds from this folder. CLAUDE.md, beside
-# this file, says how to build it, start it and sign Claude in.
+# Debian, with git, and the host server, which runs claude for the app and keeps it
+# running while the app is away. As the user asked, Claude Code itself isn't in the image:
+# the app has the host server install it in the container, with Anthropic's own installer,
+# before it signs Claude in (see "Installing Claude Code" in CLAUDE.md, beside this file,
+# which also says how to build the image and start it). It builds from this folder.
 FROM debian:trixie-slim
 
-# Claude Code from Anthropic's signed apt repository, on its stable channel. The build
-# stops unless the repository's key has the fingerprint Anthropic publishes at
-# https://code.claude.com/docs/en/setup#install-with-linux-package-managers.
+# curl and zstd are for Anthropic's installer of Claude Code, which downloads with curl, and
+# with zstd, a compressed file of less than half the size.
 # tini, the container's first process, passes docker stop's signal on to the host server,
 # which ends each claude before it goes, and reaps the processes that claude's commands
 # leave behind. libatomic1 is for Node, and sudo for Claude to install more with (see below
@@ -15,18 +16,8 @@ FROM debian:trixie-slim
 # as it installs, which are removed, as the server generates its own in the floqix-server
 # volume, and every container from the image would share them.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl git gpg libatomic1 openssh-server sudo tini \
+    && apt-get install -y --no-install-recommends ca-certificates curl git libatomic1 openssh-server sudo tini zstd \
     && rm -f /etc/ssh/ssh_host_* \
-    && install -d -m 0755 /etc/apt/keyrings \
-    && curl -fsSL https://downloads.claude.ai/keys/claude-code.asc -o /etc/apt/keyrings/claude-code.asc \
-    && test "$(gpg --show-keys --with-colons /etc/apt/keyrings/claude-code.asc \
-        | awk -F: '$1 == "pub" { key = 1 } $1 == "fpr" && key { print $10; key = 0 }')" \
-        = 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE \
-    && rm -rf /root/.gnupg \
-    && echo 'deb [signed-by=/etc/apt/keyrings/claude-code.asc] https://downloads.claude.ai/claude-code/apt/stable stable main' \
-        > /etc/apt/sources.list.d/claude-code.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends claude-code \
     && rm -rf /var/lib/apt/lists/*
 
 # Node, which runs the host server: the program alone, from Docker's official Node image
@@ -36,20 +27,23 @@ RUN apt-get update \
 COPY --from=node:26-trixie-slim /usr/local/bin/node /usr/local/bin/node
 
 # Claude Code deletes a session's history 30 days after its last use, and a session on a
-# host can wait longer than that to be picked up again, so keep it ten years. A managed
-# settings file applies to every claude in the container, whatever its own settings say.
+# host can wait longer than that to be picked up again, so keep it ten years. It installs
+# and updates from its stable release channel, about a week behind the latest release, as
+# the installer reads this too. A managed settings file applies to every claude in the
+# container, whatever its own settings say.
 RUN install -d /etc/claude-code \
-    && echo '{ "cleanupPeriodDays": 3650 }' > /etc/claude-code/managed-settings.json
+    && echo '{ "cleanupPeriodDays": 3650, "autoUpdatesChannel": "stable" }' > /etc/claude-code/managed-settings.json
 
 # claude runs as a user of its own, as it refuses --dangerously-skip-permissions as root,
 # and so does the host server, which starts it. Their folders are made here, owned by it,
 # so the volumes mounted on them are too: its home folder, with what's kept there, such as
-# git's settings, and in it ~/.claude, Claude Code's own folder, with the sign-in, the
-# settings and every session's history, in a volume of its own, as containers from before
-# had only that one; /workspace, for the projects' folders; and /var/lib/host-server, the
-# host server's record of each claude it runs. A new volume on the home folder starts
-# with what the image has there. CLAUDE_CONFIG_DIR names ~/.claude, so claude keeps
-# .claude.json in it too. LANG has the commands claude runs read and write UTF-8.
+# Claude Code, which its installer puts in ~/.local, and git's settings, and in it
+# ~/.claude, Claude Code's own folder, with the sign-in, the settings and every session's
+# history, in a volume of its own, as containers from before had only that one; /workspace,
+# for the projects' folders; and /var/lib/host-server, the host server's record of each
+# claude it runs. A new volume on the home folder starts with what the image has there.
+# CLAUDE_CONFIG_DIR names ~/.claude, so claude keeps .claude.json in it too. LANG has the
+# commands claude runs read and write UTF-8.
 #
 # floqix is the user the app logs in as over SSH, as on an SSH host (see site/host.sh, in the
 # repository). Here it's a second name for claude, with the same user ID, as the SSH server
@@ -78,10 +72,11 @@ RUN echo 'claude ALL=(ALL:ALL) NOPASSWD: ALL' > /etc/sudoers.d/claude \
 # main program, under tini, and host-server connect is how the app reaches it, through
 # the SSH server or docker exec -i. host-server setup starts the container on a host, from
 # the app's command. It needs no packages, so only its package.json, which says its files
-# are ES modules, and its src/ come in, with its tests, which can run here too.
+# are ES modules, and its src/ come in, with its tests, which can run here too. It runs on
+# the image's own Node, whatever Node is installed in ~/.local/bin, which is first on PATH.
 COPY package.json /opt/host-server/
 COPY src/ /opt/host-server/src/
-RUN printf '#!/bin/sh\nexec node /opt/host-server/src/main.ts "$@"\n' > /usr/local/bin/host-server \
+RUN printf '#!/bin/sh\nexec /usr/local/bin/node /opt/host-server/src/main.ts "$@"\n' > /usr/local/bin/host-server \
     && chmod 755 /usr/local/bin/host-server
 
 # What claude runs as its browser as the app signs it in, as the container has none: it
@@ -95,8 +90,13 @@ RUN printf '#!/bin/sh\nexec host-server open-link "$1"\n' > /usr/local/bin/host-
 COPY sshd_config /etc/floqix/sshd_config
 EXPOSE 2222
 
+# ~/.local/bin is where Claude Code's installer puts claude, and where other tools
+# installed for one user go. The host server updates Claude Code each time the container
+# starts (see ClaudeUpdate in src/), as nothing in the image does.
 ENV CLAUDE_CONFIG_DIR=/home/claude/.claude \
-    LANG=C.UTF-8
+    LANG=C.UTF-8 \
+    PATH=/home/claude/.local/bin:$PATH \
+    HOST_SERVER_UPDATE_CLAUDE=1
 USER claude
 WORKDIR /workspace
 
