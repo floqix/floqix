@@ -37,9 +37,10 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `runCommand.ts`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
 - `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
 - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
-- `server/`: the socket, and the requests each connection sends (`server.ts`), with the classes only it uses:
-  - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in, as `server.ts` takes its requests.
-  - `previewPages.ts`: the pages Claude makes on the host for the user to look at, read from their files for `server.ts`.
+- `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
+  - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
+    - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
+    - `request-handler/`: carrying out each request (`requestHandler.ts`), with the hello that has to come first (`handshake.ts`), a request's params, checked as they're read (`requestParams.ts`), and the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
@@ -47,7 +48,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
-- `refusal.ts`: the error a request is rejected with, saying why, which `server.ts` and `processes.ts` throw.
+- `refusal.ts`: the error a request is rejected with, saying why, which the request handler and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the class only it uses:
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
