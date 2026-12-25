@@ -64,6 +64,14 @@ A release of the container image, the host's, is not a version: it publishes the
 
 Build the smallest thing that does what was asked. For a "hello world" or a starter, that means no build tooling, linters, TypeScript, or packaging unless the user asks for them. Mention a richer option in one line instead of building it, and don't adopt a framework or toolchain just because a project we draw on uses it.
 
+## Containers and SSH hosts
+
+As the user asked, sessions in a container and on an SSH host work the same, and share their code, wherever that's feasible. When the user asks for something for one of them, a feature, a fix or a change of wording, ask yourself whether it holds for the other too, whichever word they used. If it does, do both in the same change, without waiting to be asked: it's part of what they asked for, not beyond "Scope".
+
+- Write it once, in what the two share, such as the host server, `HostConnection` and `HostClaudeCli`, rather than once for each. Where they have to differ, keep the difference in one small place, as `HostReach` keeps how the app connects to each.
+- They differ only where one can't do what the other does, or where the user chose so, such as how each is set up, the folder its projects are in, and what the app calls it (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`). When you leave one out, tell the user which, and why.
+- Check a change on both, or say which you didn't check.
+
 ## Coding style
 
 As the user asked, how code in this repository is written, such as classes rather than loose functions, the TypeScript we use, how files and folders are named, and how the app's components take props and write their classes, is in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`). Load it before you write, change or review code, and follow it.

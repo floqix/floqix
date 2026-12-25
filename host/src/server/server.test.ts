@@ -7,6 +7,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { MockClaudeCli } from '../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { Pairing } from '../pairing.ts';
 import { Processes } from '../processes/processes.ts';
 import { Protocol, type Response } from '../protocol.ts';
@@ -21,7 +22,7 @@ const HAS_GIT = !spawnSync('git', ['--version']).error;
 // (at), and proves the pairing codes of pairing, if it's given any. It's closed, and its
 // processes ended, when the test ends.
 async function startServer(t: TestContext, pairing?: Pairing) {
-  const processes = new Processes({ dataDir: Testing.tempFolder(), command: process.execPath, commandArgs: [Testing.MOCK_CLAUDE] });
+  const processes = new Processes({ dataDir: Testing.tempFolder(), claude: new MockClaudeCli() });
   const at = Testing.socketPath();
   const server = await Server.listen(at, processes, () => {}, pairing);
   t.after(async () => {

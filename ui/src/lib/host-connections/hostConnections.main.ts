@@ -7,8 +7,9 @@
 // HostStatuses in hostStatuses.ts). A chat on a host runs its claude through its host's
 // connection (see HostClaudeCli).
 //
-// As the app quits, its processes on hosts end, as a claude on the local machine ends with
-// the app: the quit waits a moment for the hosts to say so (see quit).
+// As the app quits, its processes on hosts end, but for each claude still at work, which
+// runs on for the app to take up when it opens again (see HostClaudeRecords): the quit waits
+// a moment for the hosts to say so (see quit).
 //
 // In an app started with --mock-hosts, the hosts are mocks (see MockHosts).
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -129,14 +130,15 @@ export class HostConnections {
     );
   }
 
-  // Ends the app's processes on its hosts as it quits (see the top of this file): the quit
+  // Ends the app's processes on its hosts as it quits, but for those that outlive it (see
+  // the top of this file): the quit
   // waits until each host has said so, or QUIT_MS has passed, then goes on, and the
   // connections close.
   private static quit(event: { preventDefault(): void }) {
     if (HostConnections.quitting || HostConnections.connections.size === 0) return;
     HostConnections.quitting = true;
     event.preventDefault();
-    const closing = [...HostConnections.connections.values()].map((connection) => connection.close());
+    const closing = [...HostConnections.connections.values()].map((connection) => connection.quit());
     HostConnections.connections.clear();
     void Promise.race([Promise.allSettled(closing), sleep(HostConnections.QUIT_MS)]).then(() => app.quit());
   }
