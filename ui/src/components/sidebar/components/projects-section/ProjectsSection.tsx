@@ -6,7 +6,7 @@ import { SessionList } from '@/components/sidebar/components/session-list/Sessio
 import { LatestTaskStart } from '@/components/sidebar/lib/latestTaskStart';
 import { SectionFold } from '@/components/sidebar/lib/sectionFold';
 import type { Host, Project, Tab } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 import { HostRow } from './components/host-row/HostRow';
 import { NewProjectDialog } from './components/new-project-dialog/NewProjectDialog';
 import { ProjectItem } from './components/project-item/ProjectItem';

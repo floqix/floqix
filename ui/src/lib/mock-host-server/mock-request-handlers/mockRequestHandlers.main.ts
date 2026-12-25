@@ -2,7 +2,7 @@
 // its own. It refuses any other, such as one to run a claude that isn't asked about its
 // sign-in.
 import type { ProcessEvent } from '../../../../../host/src/protocol.ts';
-import type { MockHost } from '../interfaces/MockHost.main.ts';
+import type { MockHost } from '../../interfaces/MockHost.main.ts';
 import type { MockRequest } from '../interfaces/MockRequest.main.ts';
 import { MockClaudeAuth } from '../mockClaudeAuth.main.ts';
 import type { MockClaudeInstaller } from '../mockClaudeInstaller.main.ts';

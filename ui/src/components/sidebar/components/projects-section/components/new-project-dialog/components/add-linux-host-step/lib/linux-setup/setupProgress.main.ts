@@ -60,8 +60,14 @@ export class SetupProgress implements ScriptListener {
   // output says once for as long as it stays the same.
   waitFor(why: string) {
     if (this.step().problem === why) return;
-    this.set({ ...this.step(), problem: why });
+    this.set({ ...this.step(), problem: why, waitsForCommand: false });
     this.onLine({ kind: 'error', text: why });
+  }
+
+  // The step under way waits for the user to run the app's command on the host, because of
+  // problem, when there's more to say than that.
+  waitForCommand(problem: string | null = null) {
+    this.set({ ...this.step(), waitsForCommand: true, problem });
   }
 
   // What kept the step under way from going on (see waitFor) no longer does.
@@ -69,9 +75,18 @@ export class SetupProgress implements ScriptListener {
     this.set({ ...this.step(), problem: null });
   }
 
+  // The step under way starts over, with those before it done as of now, so that the time
+  // the user took to run the app's command doesn't count as the setup's. What it waits for
+  // stays as it was said, until it knows better.
+  countFromNow() {
+    const now = this.now();
+    this.all = this.all.map((step) => (step.ended === null ? step : { ...step, started: now, ended: now }));
+    this.set({ ...this.step(), started: now, output: [] });
+  }
+
   // The step under way has ended: done, or found already there.
   end(state: 'done' | 'found') {
-    this.set({ ...this.step(), state, checking: false, problem: null, progress: null, ended: this.now() });
+    this.set({ ...this.step(), state, checking: false, waitsForCommand: false, problem: null, progress: null, ended: this.now() });
   }
 
   // The step under way can't go on, because of problem, which its output ends with as an
@@ -79,7 +94,7 @@ export class SetupProgress implements ScriptListener {
   fail(problem: string) {
     const step = this.step();
     const said = step.output.at(-1)?.text === problem ? step.output.slice(0, -1) : step.output;
-    this.set({ ...step, state: 'failed', problem, progress: null, ended: this.now(), output: [...said, { kind: 'error', text: problem }] });
+    this.set({ ...step, state: 'failed', waitsForCommand: false, problem, progress: null, ended: this.now(), output: [...said, { kind: 'error', text: problem }] });
   }
 
   onLine(line: LinuxSetupOutputLine) {

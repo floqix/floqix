@@ -1,5 +1,5 @@
 import { useState, type RefObject } from 'react';
-import { MapText } from '@/components/claude-input/components/agent-map/mapText';
+import { MapText } from '@/components/claude-input/lib/mapText';
 import { CopiedNote } from '@/components/claude-input/components/command-card/lib/copiedNote';
 import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';

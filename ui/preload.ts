@@ -21,6 +21,8 @@ function invoke<C extends keyof Requests>(channel: C) {
 // returns a function that stops the calls.
 function subscribe<C extends keyof Events>(channel: C) {
   return (listener: (...args: Events[C]) => void) => {
+    // The main process sends on channel only what Events says of it (see Bridge.send in
+    // src/lib/bridge/bridge.main.ts).
     const handler = (_event: IpcRendererEvent, ...args: unknown[]) => listener(...(args as Events[C]));
     ipcRenderer.on(channel, handler);
     return () => {
@@ -79,6 +81,7 @@ expose('hosts', {
   onRemoteSetup: subscribe('hosts:remote-setup'),
   startLinuxSetup: invoke('hosts:start-linux-setup'),
   retryLinuxSetup: invoke('hosts:retry-linux-setup'),
+  linuxCommandMayHaveRun: invoke('hosts:linux-command-may-have-run'),
   stopLinuxSetup: invoke('hosts:stop-linux-setup'),
   onLinuxSetup: subscribe('hosts:linux-setup'),
   statuses: invoke('hosts:statuses'),

@@ -4,7 +4,7 @@ import type { McpServer } from '@/lib/bridge';
 // for, and its tools or what stops it; in its details, what its state means, where
 // Claude has it and how it runs; in the dialog that asks before it's removed, what
 // removing it does, by where it comes from (see McpServerRemoval in
-// lib/mcp-server-removal/mcpServerRemoval.main.ts); and on the lines that fold away the
+// lib/claude-mcp/real-claude-mcp/mcp-server-removal/); and on the lines that fold away the
 // removed and the system MCP servers, how many there are.
 export class McpServerWords {
   // What the removed servers are, said over them once they're unfolded.

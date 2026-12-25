@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
-import type { Minimap } from '@/components/claude-input/components/message-list/minimap';
+import type { Minimap } from '@/components/claude-input/components/message-list/lib/minimap';
 import type { ChatMessage } from '@/lib/bridge';
 import { TurnPreview } from './components/TurnPreview';
 import type { Drag } from './lib/Drag';
 import { FirstAppearance } from './lib/firstAppearance';
+import { TurnPreviews } from './lib/turnPreviews';
 
 // The conversation's scrollbar: a 24px column at the list's right edge, 12px in from
 // its top and bottom, with a short grey tick for each turn (see Minimap, which measures
@@ -44,7 +45,7 @@ interface TurnMinimapProps {
 
 export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMinimapProps) {
   const geometry = useSyncExternalStore(minimap.subscribe, minimap.getSnapshot);
-  const previews = useMemo(() => turnPreviews(messages), [messages]);
+  const previews = useMemo(() => TurnPreviews.of(messages), [messages]);
   // The tick nearest the pointer, or picked by keyboard focus.
   const [pointed, setPointed] = useState<number | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -168,37 +169,4 @@ export function TurnMinimap({ minimap, messages, onUserScroll, onJump }: TurnMin
       )}
     </div>
   );
-}
-
-// What each turn's card says: the message you sent, or for files sent alone their
-// names, and the last of Claude's replies in the turn, unless it says the same. A turn
-// still waiting for its reply, or one that ended in an error, shows only the message.
-function turnPreviews(messages: ChatMessage[]) {
-  const turns: { title: string; reply: string }[] = [];
-  for (const message of messages) {
-    if (message.role === 'user') {
-      const sent = message.text || (message.files ?? []).map((file) => file.name).join(', ');
-      turns.push({ title: previewText(sent, 120), reply: '' });
-    } else if (message.role === 'claude' && message.text?.trim()) {
-      const turn = turns.at(-1);
-      if (turn) turn.reply = message.text;
-    }
-  }
-  return turns.map(({ title, reply }) => {
-    const detail = reply ? previewText(reply, 240) : '';
-    return { title, detail: detail && detail !== title ? detail : '' };
-  });
-}
-
-// Plain text from Markdown for a card, cut to limit characters with an ellipsis: a code
-// block becomes "code block", a link its text, Markdown's own characters become spaces,
-// and runs of white space one space.
-function previewText(markdown: string, limit: number) {
-  const plain = markdown
-    .replace(/```[\s\S]*?```/g, ' code block ')
-    .replace(/\[([^\]]+)]\([^)]*\)/g, '$1')
-    .replace(/[*_`#>~]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return plain.length > limit ? `${plain.slice(0, limit - 1).trimEnd()}…` : plain;
 }

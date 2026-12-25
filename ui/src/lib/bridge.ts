@@ -308,6 +308,10 @@ export type RemoteSetupState =
   | { step: 'connected'; reach: string }
   | { step: 'failed'; problem: HostProblem };
 
+// When the app's command may have run on a Linux host: soon, as the user has just copied it,
+// or by now, as they have come back to the app's window since.
+export type CommandTiming = 'soon' | 'now';
+
 // The steps of setting up a Linux host, in the order they run (see LinuxSetup in
 // add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
 // command ran on it; checking its operating system; installing Node.js, the host server and
@@ -381,13 +385,13 @@ export type SkillSyncState = 'synced' | 'syncing' | 'waiting' | 'failed';
 export type { SkillSync } from './interfaces/SkillSync.ts';
 export type { SyncTarget } from './interfaces/SyncTarget.ts';
 
-// ---- MCP servers, on the Skills page (see skills-page/lib/mcpServers.main.ts) ----------
+// ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
 
 // Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
 // for you to sign in; failed; still connecting when the app stopped waiting for it; or
 // disabled in Claude Code's settings. Or, for one removed on the Skills page that Claude
 // Code's settings now block, such as a claude.ai connector, removed (see McpServerRemoval
-// in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
+// in skills-page/lib/claude-mcp/real-claude-mcp/mcp-server-removal/).
 export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'disabled' | 'removed';
 
 // Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes

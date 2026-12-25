@@ -8,8 +8,8 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { app } from 'electron';
 import type { ConnectCommand } from './hostServerConnection.main.ts';
-import type { MockHost } from './mock-host-server/interfaces/MockHost.main.ts';
-import { MockAccount } from './mock-host-server/mockAccount.main.ts';
+import type { MockHost } from './interfaces/MockHost.main.ts';
+import { MockAccount } from './mockAccount.main.ts';
 import { MockHostServer } from './mock-host-server/mockHostServer.main.ts';
 import { MockEvents } from './mockEvents.main.ts';
 

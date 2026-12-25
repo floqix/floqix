@@ -61,10 +61,10 @@ test("takes nothing else as an app's key: no options, no second key, nothing to 
 
 test('authorizes a key for host-server connect alone', () => {
   // Given
-  // An app's key, KEY above.
+  const key = KEY;
 
   // When
-  const line = SshKeys.authorizedLine(KEY);
+  const line = SshKeys.authorizedLine(key);
 
   // Then
   assert.equal(line, `restrict,command="/usr/local/bin/host-server connect" ${KEY}`);

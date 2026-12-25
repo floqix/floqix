@@ -1,6 +1,6 @@
 // A page claude opened in a browser, for the app to open.
 import type { ProcessEvent } from '../../../../../../host/src/protocol.ts';
-import type { ClaudeCli } from '../../../claudeCli.main.ts';
+import type { ClaudeCli } from '../../../claude-cli/claudeCli.main.ts';
 import { ProcessEventHandler } from '../processEventHandler.main.ts';
 
 type LinkEvent = Extract<ProcessEvent, { type: 'link' }>;

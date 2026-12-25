@@ -14,7 +14,7 @@ export interface SessionsBridge {
   saveChat(id: number, chat: Chat): Promise<void>;
   // Removes the conversation of the tab with the ID id.
   deleteChat(id: number): Promise<void>;
-  // Calls listener each time Claude sets the status of the task its session works on, with
-  // the task's ID, which is saved by then. It returns a function that stops the calls.
+  // Calls listener each time Claude sets a task's status, with the task's ID, which is
+  // saved by then. It returns a function that stops the calls.
   onTaskStatus(listener: (taskId: number, status: Task['status']) => void): () => void;
 }

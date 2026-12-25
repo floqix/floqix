@@ -7,7 +7,7 @@ import { LimitRadioGroup } from './components/limit-radio-group/LimitRadioGroup'
 import { LimitDraft } from './lib/limitDraft';
 
 // The longest name you can type, in characters, as long as a project's is (see
-// Sessions.titleFrom).
+// ItemName.from).
 const MAX_NAME = 100;
 
 // The label of a field, as New project's are (see NewProjectDialog).

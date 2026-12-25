@@ -1,3 +1,4 @@
+import type { ScriptSummary } from '../interfaces/ScriptSummary.ts';
 import type { Frame } from './interfaces/Frame.ts';
 
 // A run of code in a long animation frame, as Frame has it.
@@ -36,7 +37,7 @@ export class ScriptTotal {
 
   // Its runs added up, as the Performance page lists them: how many frames it ran in, and
   // what called it the most (invoker).
-  summary() {
+  summary(): ScriptSummary {
     return {
       source: this.source,
       fn: this.fn,

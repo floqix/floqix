@@ -2,6 +2,7 @@
 // Electron: the steps of a Linux host's setup (see LinuxSetup), each run by a handler of
 // its own, in a folder with its input and output.
 import type { HostFiles } from '../../hostFiles.main.ts';
+import type { LoginPace } from '../loginPace.main.ts';
 import type { SetupConnection } from '../setupConnection.main.ts';
 import type { SetupProgress } from '../setupProgress.main.ts';
 import { ClaudeStepHandler } from './claude/claudeStepHandler.main.ts';
@@ -19,11 +20,12 @@ export class SetupStepHandlers {
   private readonly handlers: SetupStepHandler[];
 
   // For the setup that connects to the host through connection, with the scripts in files,
-  // and says in progress where it has got to.
-  constructor(connection: SetupConnection, files: HostFiles, progress: SetupProgress) {
+  // logs in at pace until the app's command has run there, and says in progress where it has
+  // got to.
+  constructor(connection: SetupConnection, files: HostFiles, pace: LoginPace, progress: SetupProgress) {
     this.handlers = [
       new ReachStepHandler(connection, progress),
-      new VerifyStepHandler(connection, files),
+      new VerifyStepHandler(connection, files, pace, progress),
       new SystemStepHandler(connection, files, progress),
       new NodeStepHandler(connection, files, progress),
       new ServerStepHandler(connection, files),
