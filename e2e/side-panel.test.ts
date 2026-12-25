@@ -1,10 +1,10 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
 // open and close, which opens by itself as Claude reports a new commit until you close
 // it, whose tabs, beside its button, switch between Artifacts and Performance, the
-// session's CPU and memory usage, whose left edge resizes it, which opens a commit in a
-// view of its own, with its whole message, which shows a pull request on a card, and the
-// pages Claude makes for you to look at, widening for one, and which opens in the chat's
-// place in a window too narrow for both (see
+// session's CPU and memory usage, whose left edge resizes it, which lists what Claude made
+// by day, which opens a commit in a view of its own, with its whole message, which shows a
+// pull request on a card, and the pages Claude makes for you to look at, widening for one,
+// and which opens in the chat's place in a window too narrow for both (see
 // ui/src/components/claude-input/components/chat-side-panel/). What the Performance tab
 // shows is what it measures as the test runs, so its tests check what it's made of, and
 // how that's laid out, rather than a screenshot.
@@ -178,6 +178,18 @@ async function shop(t: TestContext, width = BESIDE, html = PRICING_PAGE) {
   const app = await folders.startApp({ claude: [previewing(page)] });
   await app.resize(width, 600);
   return app;
+}
+
+// What Claude made in a session over several days, as the app saves it, in the order Claude
+// reported it: the page in the file page first, which it edited today.
+function overDays(page: string) {
+  const day = 24 * 60 * 60_000;
+  return [
+    { kind: 'preview', file: page, title: 'Pricing page, three plans', reportedAt: App.NOW - 4 * day, editedAt: App.NOW - 60_000 },
+    { kind: 'commit', sha: '5d20f7a', title: 'Lay out the pricing page', branch: 'pricing', reportedAt: App.NOW - day - 60_000 },
+    { kind: 'pull_request', url: `${ON_GITHUB}/pull/128`, number: 128, title: 'Add a pricing page', branch: 'pricing', base: 'main', reportedAt: App.NOW - day },
+    { kind: 'commit', sha: '3f2a9c1', title: 'Fix the sign-in redirect', branch: 'main', reportedAt: App.NOW - 120_000 },
+  ];
 }
 
 // Waits until app's page shows the preview's page, in a frame named for the preview's
@@ -371,6 +383,24 @@ test('a page Claude reports as a preview shows on a card in the side panel, with
 
   // Then
   Screenshots.check({ 'side-panel-preview': await app.screenshot() });
+});
+
+test("the side panel lists a session's artifacts by the day each was made, the newest first, an edited preview among them", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const folders = AppFolders.make(t);
+  const folder = folders.folder('shop');
+  const page = folders.write(['shop', 'artifacts', 'pricing.html'], PRICING_PAGE);
+  folders.sessions(shopSessions(folder), { 1: { messages: [], sessionId: null, artifacts: overDays(page) } });
+  const app = await folders.startApp();
+  await app.resize(BESIDE, 800);
+
+  // When
+  await app.click('Open side panel');
+  await panel(app, true);
+  await pageShown(app, 'Thumbnail of Pricing page, three plans');
+
+  // Then
+  Screenshots.check({ 'side-panel-days': await app.screenshot() });
 });
 
 test("Open shows a preview's page in the side panel, which widens for it", { timeout: TIMEOUT }, async (t) => {
