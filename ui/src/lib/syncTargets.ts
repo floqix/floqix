@@ -1,7 +1,8 @@
 // Where skills can be synced to, for the page, which lists them, and for the main process,
 // which forgets the syncs to those that have gone. Skills are synced into a project's
 // folder (see SyncedSkills in host/src/synced-skills/), so an SSH host has one target for
-// each of its projects, and a container has one, as its projects all work in one folder.
+// each of its projects. A container has the folder that all its projects work in, and one for
+// each project in another folder, as an older version of the app could make.
 import type { Host } from './interfaces/Host.ts';
 import type { Project } from './interfaces/Project.ts';
 import type { SyncTarget } from './interfaces/SyncTarget.ts';
@@ -11,7 +12,7 @@ export class SyncTargets {
   // page can't import, as it's Node's.
   static readonly SYNC_FOLDER = 'floqix_skill_sync';
 
-  // The folder that every project in a container works in.
+  // The folder that the projects in a container work in.
   private static readonly CONTAINER_FOLDER = '/workspace';
 
   // The worktree of a fork (see Worktrees in host/src/worktrees/), from the folder its
@@ -21,7 +22,11 @@ export class SyncTargets {
   // The targets on hosts, in their order, given the app's projects. A host that was never
   // set up has none, as the app can't reach it.
   static of(hosts: Host[], projects: Project[]): SyncTarget[] {
-    return hosts.filter((host) => host.reach !== undefined).flatMap((host) => (host.linux ? SyncTargets.inProjects(host, projects) : [{ host, folder: SyncTargets.CONTAINER_FOLDER }]));
+    return hosts.filter((host) => host.reach !== undefined).flatMap((host) => {
+      const inProjects = SyncTargets.inProjects(host, projects);
+      if (host.linux) return inProjects;
+      return [{ host, folder: SyncTargets.CONTAINER_FOLDER }, ...inProjects.filter(({ folder }) => folder !== SyncTargets.CONTAINER_FOLDER)];
+    });
   }
 
   // The project's folder that a session in folder on a host has its skills from: folder
@@ -31,7 +36,8 @@ export class SyncTargets {
     return fork ? `${fork[1]}${fork[2] ?? ''}` : folder;
   }
 
-  // What the app calls target: its host's name, with the project's on an SSH host.
+  // What the app calls target: its host's name, with the project's where the target is one
+  // project's.
   static nameOf({ host, project }: SyncTarget) {
     return project === undefined ? host.name : `${host.name}, ${project}`;
   }
@@ -41,7 +47,7 @@ export class SyncTargets {
     return `${folder}/${SyncTargets.SYNC_FOLDER}`;
   }
 
-  // The targets on the SSH host host: its projects, each folder once.
+  // The projects on host, each folder once.
   private static inProjects(host: Host, projects: Project[]) {
     const own = projects.filter((project) => project.hostId === host.id);
     return own

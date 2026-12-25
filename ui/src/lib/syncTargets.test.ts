@@ -24,6 +24,17 @@ test('a container is one target, whatever projects it has', () => {
   assert.deepEqual(targets, [{ host: CONTAINER, folder: '/workspace' }]);
 });
 
+test('a project in a container outside the folder the others share is a target of its own', () => {
+  // Given
+  const projects = [project('pantry', '/workspace', 1), project('site', '/home/gardener/site', 1)];
+
+  // When
+  const targets = SyncTargets.of([CONTAINER], projects);
+
+  // Then
+  assert.deepEqual(targets.map(SyncTargets.nameOf), ['build-box', 'build-box, site']);
+});
+
 test('an SSH host has a target for each folder its projects are in', () => {
   // Given
   const projects = [project('pantry', '/home/dev/pantry', 2), project('again', '/home/dev/pantry', 2), project('garden', '/home/dev/garden', 2), project('local', '/home/me/local')];

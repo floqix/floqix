@@ -16,7 +16,7 @@ const WORDS = { syncing: 'Syncing…', waiting: 'Offline, syncs when it reconnec
 // it there or no longer does, which deletes it there.
 //
 // Its look: rows under each other with hairlines between, the name in 13px medium, the
-// folder under it in 11px monospace grey, truncated to fit, and the state in 11px, red once
+// folder under it in 11px monospace grey, which wraps, and the state in 11px, red once
 // it has failed.
 interface SyncRowProps {
   skill: Skill;
@@ -45,9 +45,7 @@ export function SyncRow({ skill, target }: SyncRowProps) {
           <HostIcon size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
           <span className="truncate">{name}</span>
         </p>
-        <p title={folder} className="truncate font-mono text-caption text-muted-foreground">
-          {folder}
-        </p>
+        <p className="font-mono text-caption break-all text-muted-foreground">{folder}</p>
         {sync && (
           <p role="status" className={`flex items-center gap-1.5 text-caption ${sync.state === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>
             <SyncIcon state={sync.state} />
