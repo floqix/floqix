@@ -1,6 +1,7 @@
 // ClaudeSignIn, on a mock host whose claude signs in as the real one does (see
 // MockHostServer), with the test as the browser: it goes to the OAuth callback that
-// claude's page would redirect it to once you've signed in there.
+// claude's page would redirect it to once you've signed in there. Some start without Claude
+// Code, as a new container does, with an installer that goes as the test says (install).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import net, { type AddressInfo } from 'node:net';
@@ -46,7 +47,7 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
   const open = () => {
     const server = new MockHostServer(host);
     servers.push(server);
-    return HostServerConnection.open(server);
+    return HostServerConnection.open(server, 'container');
   };
   const connection = new HostConnection(HOST, open, NAMES);
   t.after(() => connection.close());
@@ -117,6 +118,121 @@ test("tries at once to reach a host the app can't reach, to ask whether Claude i
 
   // Then
   assert.equal(attempts, 2);
+});
+
+test("installs Claude Code where there's none, then asks whether Claude is signed in", async (t) => {
+  // Given
+  const { states, signIn } = await signInOn(t, { install: async () => {} });
+
+  // When
+  signIn.install();
+  await reaches(signIn, 'signed-out');
+
+  // Then
+  assert.deepEqual(states, [{ step: 'checking' }, { step: 'installing' }, { step: 'signed-out' }]);
+});
+
+test('installs nothing where Claude Code is installed already', async (t) => {
+  // Given
+  const { states, signIn } = await signInOn(t);
+
+  // When
+  signIn.install();
+  await reaches(signIn, 'signed-out');
+
+  // Then
+  assert.deepEqual(states, [{ step: 'checking' }, { step: 'signed-out' }]);
+});
+
+test('Claude is signed in as soon as Claude Code is installed, where its sign-in was kept', async (t) => {
+  // Given
+  const account = new MockAccount();
+  account.signIn();
+  const { signIn } = await signInOn(t, { account, install: async () => {} });
+
+  // When
+  signIn.install();
+  await reaches(signIn, 'signed-in');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'signed-in', account: MockAccount.EMAIL });
+});
+
+test("says why Claude Code couldn't be installed", async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { install: () => Promise.reject(new Error('curl: (22) The requested URL returned error: 503')) });
+
+  // When
+  signIn.install();
+  await reaches(signIn, 'not-installed');
+
+  // Then
+  const problem = "Couldn't install Claude Code there: curl: (22) The requested URL returned error: 503";
+  assert.deepEqual(signIn.state(), { step: 'not-installed', problem });
+});
+
+test('installs Claude Code once when asked twice', async (t) => {
+  // Given
+  let installs = 0;
+  const { signIn } = await signInOn(t, { install: async () => void installs++ });
+
+  // When
+  await Promise.all([signIn.install(), signIn.install()]);
+
+  // Then
+  assert.equal(installs, 1);
+});
+
+test('starts installing at once in a chat that has found no Claude Code there', async (t) => {
+  // Given
+  const { states, signIn } = await signInOn(t, { install: async () => {} });
+  signIn.notInstalled();
+
+  // When
+  await signIn.install();
+
+  // Then
+  assert.deepEqual(states, [{ step: 'not-installed' }, { step: 'installing' }, { step: 'signed-out' }]);
+});
+
+test('neither a chat that finds no Claude Code nor a press to sign in changes an install under way', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { install: () => new Promise(() => {}) });
+  signIn.install();
+  await reaches(signIn, 'installing');
+
+  // When
+  signIn.notInstalled();
+  signIn.signIn('browser');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'installing' });
+});
+
+test('an install stopped on the way leaves Claude Code not installed', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { install: () => new Promise(() => {}) });
+  const installing = signIn.install();
+  await reaches(signIn, 'installing');
+
+  // When
+  signIn.stop();
+  await installing;
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'not-installed' });
+});
+
+test('says that Claude Code is missing when it turns out to be as you sign in', async (t) => {
+  // Given
+  const { signIn } = await signInOn(t, { install: async () => {} });
+
+  // When
+  signIn.signIn('browser');
+  await reaches(signIn, 'not-installed');
+
+  // Then
+  assert.deepEqual(signIn.state(), { step: 'not-installed' });
 });
 
 test('signs Claude in on the host once the browser comes back from its page', async (t) => {

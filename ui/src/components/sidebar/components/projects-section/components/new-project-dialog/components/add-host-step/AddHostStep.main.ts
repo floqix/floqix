@@ -10,6 +10,7 @@ import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { AppKey } from '../../../../../../../../lib/appKey.main.ts';
 import { MockHosts } from '../../../../../../../../lib/mockHosts.main.ts';
 import { Docker } from '../../../../../../../../lib/docker/docker.main.ts';
+import { PairingRequests } from '../../lib/pairingRequests.main.ts';
 import { ContainerProblems } from './lib/containerProblems.main.ts';
 import { LocalSetup } from './lib/local-setup/localSetup.main.ts';
 import { MockDocker } from './lib/mockDocker.main.ts';
@@ -40,7 +41,7 @@ Bridge.handle('hosts:start-local-setup', (event, name) => {
 // way. What the page sends is checked as it can't be trusted: the address, the port and the
 // code each have to be one.
 Bridge.handle('hosts:start-remote-setup', (event, name, sent) => {
-  const request = RemoteHost.requestOf(sent);
+  const request = PairingRequests.read(sent);
   if (typeof name !== 'string' || !request) return;
   const host = MockHosts.ON ? new MockRemoteHost(request) : new RemoteHost(request, app.getPath('userData'));
   SetupUnderWay.start(name, new RemoteSetup(host, (state) => Bridge.send(event.sender, 'hosts:remote-setup', name, state)), event.sender);

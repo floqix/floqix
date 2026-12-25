@@ -172,7 +172,7 @@ test('once it is overdue on a host that is reachable, how the command ended is w
   // Then
   assert.deepEqual(said, [
     '192.168.1.20 is reachable, but nothing is listening on port 2222 yet. The app keeps trying.',
-    'If the command is still running there, give it time: the first time, it downloads about 300 MB.',
+    'If the command is still running there, give it time: the first time, it downloads about 130 MB.',
     'If it has finished, check that it ended without an error.',
   ]);
 });

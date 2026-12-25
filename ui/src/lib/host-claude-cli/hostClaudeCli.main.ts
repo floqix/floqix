@@ -6,7 +6,8 @@
 // ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
 // folder there when there's none, as the process named name, writes it what it's given, and
 // tells what claude prints and how it ends, as RealClaudeCli does for the claude on the
-// local machine.
+// local machine. ClaudeInstaller, which extends it, has the host server run Claude Code's
+// installer in the same way.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can redirect that browser back to
@@ -26,6 +27,7 @@
 // what claude printed while the app was closed, and goes on.
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
+import type { StartedProcess } from '../../../../host/src/interfaces/StartedProcess.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import type { Host } from '../bridge.ts';
 import { ClaudeCli } from '../claudeCli.main.ts';
@@ -34,6 +36,7 @@ import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import type { HostClaudeProgress } from './interfaces/HostClaudeProgress.main.ts';
 import { HostInputs } from './hostInputs.main.ts';
+import { ProcessEventHandlers } from './process-event-handlers/processEventHandlers.main.ts';
 
 export class HostClaudeCli extends ClaudeCli implements HostProcess {
   // The folder the projects in the app's container work in, which every container has.
@@ -45,6 +48,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly cwd: string | undefined;
   private readonly links: boolean;
   private readonly inputs: HostInputs;
+  private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
   // How far the app that ran before had got with claude, when that app started it.
   private readonly left: HostClaudeProgress | undefined;
   // What's written to a claude that the app that ran before started, until the host says
@@ -180,10 +184,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   take(event: ProcessEvent) {
     if (this.over || event.seq <= this.lastSeq) return;
     this.lastSeq = event.seq;
-    if (event.type === 'exit') this.ended(event);
-    else if (event.type === 'error') this.emit('error', Object.assign(new Error(event.message), event.code === undefined ? {} : { code: event.code }));
-    else if (event.type === 'link') this.emit('link', event.url);
-    else this.emit(event.type, event.data);
+    this.events.handle(event);
     if (event.seq === this.left?.seq) this.emit('caughtUp');
   }
 
@@ -194,8 +195,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.startAsked = true;
     let started;
     try {
-      const { name, args, cwd, links } = this;
-      started = await server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}) });
+      started = await this.requestStart(server);
     } catch (error) {
       if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
       return;
@@ -203,6 +203,13 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.started = true;
     if (this.links && !started.links) this.emit('noLinks');
     this.sendInputs();
+  }
+
+  // Sends the request that has the host server (server) start claude, and resolves with its
+  // answer.
+  protected requestStart(server: HostServerConnection): Promise<StartedProcess> {
+    const { name, args, cwd, links } = this;
+    return server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}) });
   }
 
   // Takes claude up on a new connection (server): the events after the last the app has

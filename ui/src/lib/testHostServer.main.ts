@@ -1,8 +1,8 @@
 // For the tests of the app's connections to hosts (see HostConnection): a host server (see
 // host/CLAUDE.md, at the repository's root), run in the test's own process on a socket of
-// its own, whose processes run the mock claude that the host server's own tests run (see
-// MockClaudeCli), and the command that joins the app to it, host-server connect, as docker
-// exec or ssh runs it on a host.
+// its own, whose processes run the mocks of claude and of its installer that the host
+// server's own tests run (see MockClaudeCli and MockClaudeInstaller), and the command that
+// joins the app to it, host-server connect, as docker exec or ssh runs it on a host.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -10,6 +10,7 @@ import type net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockClaudeCli } from '../../../host/src/claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeInstaller } from '../../../host/src/claude-installer/mock-claude-installer/mockClaudeInstaller.ts';
 import { Processes } from '../../../host/src/processes/processes.ts';
 import { Server } from '../../../host/src/server/server.ts';
 import { Testing } from '../../../host/src/testing.ts';
@@ -34,10 +35,10 @@ export class TestHostServer {
     this.server = server;
   }
 
-  // A host server, listening.
-  static async start() {
+  // A host server, listening, which installs Claude Code with claudeInstaller.
+  static async start(claudeInstaller = new MockClaudeInstaller()) {
     const folder = Testing.tempFolder();
-    const processes = new Processes({ dataDir: path.join(folder, 'data'), claude: new MockClaudeCli() });
+    const processes = new Processes({ dataDir: path.join(folder, 'data'), claude: new MockClaudeCli(), claudeInstaller });
     const socketPath = Testing.socketPath();
     return new TestHostServer(folder, processes, socketPath, await Server.listen(socketPath, processes));
   }

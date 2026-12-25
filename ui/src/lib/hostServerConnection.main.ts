@@ -15,7 +15,7 @@ import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
 import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
-import type { Method, ProcessEvent, Response } from '../../../host/src/protocol.ts';
+import type { HostKind, Method, ProcessEvent, Response } from '../../../host/src/protocol.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
@@ -37,6 +37,9 @@ export class HostServerConnection {
   // The most of what the command says on stderr that's kept, its last, to say why the
   // connection ended.
   private static readonly MAX_ERRORS = 4096;
+
+  // What a host server says of a method it doesn't have, which has been worded in two ways.
+  private static readonly NO_SUCH_METHOD = /^The host server has no (?:method|request) called /;
 
   private readonly command: ConnectCommand;
   // What the server sends: the answers to requests, and the events of the processes the
@@ -70,13 +73,13 @@ export class HostServerConnection {
 
   // A connection through command, once the host server has answered hello, or a rejection
   // with what went wrong: the command ending first, as when the host can't be reached or
-  // its container isn't running, the server speaking another version of the protocol, or
-  // no answer within HELLO_MS.
-  static async open(command: ConnectCommand): Promise<HostServerConnection> {
+  // its container isn't running, the server running on another kind of host than kind (see
+  // WrongHostKind) or speaking another version of the protocol, or no answer within HELLO_MS.
+  static async open(command: ConnectCommand, kind: HostKind): Promise<HostServerConnection> {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION });
+      await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
       return connection;
     } catch (error) {
       connection.close();
@@ -99,6 +102,12 @@ export class HostServerConnection {
     return answer.promise as Promise<Requests[M]['result']>;
   }
 
+  // Whether error, which a request was rejected with, says that the host server doesn't
+  // have the request's method, as one from before the method was added.
+  static lacksMethod(error: unknown) {
+    return error instanceof Error && HostServerConnection.NO_SUCH_METHOD.test(error.message);
+  }
+
   // Calls listener with each event of a process the connection follows, as it comes.
   onEvent(listener: (event: ProcessEvent) => void) {
     this.eventListeners.add(listener);
@@ -119,8 +128,11 @@ export class HostServerConnection {
     this.endWith('The connection to the container was closed.');
   }
 
-  // Ends the connection because of why, and the command with it.
+  // Ends the connection because of why, and the command with it. Once the command's output has
+  // closed, it's ending by itself, and stays to its end: killed then, ssh exits as it does when
+  // it couldn't connect, rather than with its command's exit code, which SshHost reads.
   private endWith(why: string) {
+    if (this.endedBecause !== undefined) return;
     this.end(why);
     this.command.kill();
   }

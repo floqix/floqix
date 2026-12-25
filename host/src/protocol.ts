@@ -18,6 +18,10 @@ import type { Requests } from './interfaces/Requests.ts';
 // One of the signals kill sends (see Protocol.SIGNALS).
 export type Signal = (typeof Protocol.SIGNALS)[number];
 
+// What a host server runs on: in the app's container, or directly on an SSH host. The app adds
+// and reaches the two in the same way, so hello checks that it reached the kind it meant to.
+export type HostKind = 'container' | 'ssh-host';
+
 export type Empty = Record<string, never>;
 
 export type Method = keyof Requests;
@@ -27,7 +31,8 @@ export type Response =
   | { id: number | string | null; error: { message: string } };
 
 // What a process did: wrote to stdout or to stderr; couldn't start, or couldn't be sent a
-// signal (error, with Node's code for it, such as ENOENT when claude isn't installed);
+// signal (error, with Node's code for it, such as ENOENT when Claude Code isn't installed,
+// which install in Requests does);
 // opened a page in a browser, which the app asked to do for it (link, see start in
 // Requests); or ended (exit), which is always its last event.
 export type ProcessEventBody =

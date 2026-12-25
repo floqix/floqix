@@ -4,6 +4,7 @@ import { SidePanelCorner } from '@/components/claude-input/components/chat-side-
 import { IconButton } from '@/components/common/IconButton';
 import type { Host, PreviewArtifact, PreviewPage } from '@/lib/bridge';
 import { HostStatuses } from '@/lib/hostStatuses';
+import { HostUpdateWords } from '@/lib/hostUpdateWords';
 import { PreviewFiles } from '../lib/previewFiles';
 import { PreviewPageReader } from '../lib/previewPageReader';
 import { PreviewFrame } from './PreviewFrame';
@@ -16,8 +17,7 @@ function unshownNote(page: PreviewPage | undefined, shown: string, host: Host | 
   if (page?.unavailable === 'not-a-page') return `${shown} isn't a page: its name doesn't end in .html or .htm.`;
   if (page?.unavailable === 'offline' && host) return `Can't show ${shown} while ${host.name} is offline. It shows here once ${host.name} connects.`;
   if (page?.unavailable === 'outdated' && host) {
-    const update = host.linux ? 'Add it again from New project, at the same address, to update it.' : 'Recreate its container from the latest image to update it.';
-    return `Can't show pages on ${host.name} yet, as its host server is from an older version of Floqix. ${update}`;
+    return `Can't show pages on ${host.name} yet, as its host server is from an older version of Floqix. ${HostUpdateWords.steps(host)}`;
   }
   return undefined;
 }
@@ -77,7 +77,8 @@ export function PreviewView({ preview, folder, host, shown, backArrow, onBack }:
   }
 
   return (
-    <div onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
+    // Focusable from a click, so Escape goes back from wherever you clicked in it.
+    <div tabIndex={-1} onKeyDown={handleKeyDown} className="flex h-full animate-in flex-col outline-none fade-in-0 slide-in-from-right-4 duration-200 motion-reduce:animate-none">
       <header className={`flex shrink-0 items-center gap-1 pt-2.5 pb-2 pl-2 ${SidePanelCorner.CLEAR}`}>
         <IconButton ref={backArrow} label="Back to the artifacts" title="Back (Esc)" onClick={handleBack}>
           <ArrowLeft size={14} aria-hidden="true" />

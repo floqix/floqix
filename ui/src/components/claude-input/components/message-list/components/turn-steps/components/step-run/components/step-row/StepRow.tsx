@@ -18,7 +18,8 @@ import {
   Wrench,
   type Icon as MynaIcon,
 } from '@mynaui/icons-react';
-import { StepLabels, type StepIcon } from '@/components/claude-input/components/message-list/stepLabels';
+import type { StepIcon } from '@/components/claude-input/components/message-list/lib/step-label-handlers/stepLabel';
+import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
