@@ -318,6 +318,11 @@ export type RemoteSetupState =
 // offline otherwise.
 export type HostStatus = 'connected' | 'connecting' | 'offline';
 
+// The version of a host's host server, as it said as the app last connected to it (see
+// HostServerConnection.version): such as 1.6.7, the same for a container and an SSH host;
+// empty for one built by hand, which has none; or null for one from before hosts said.
+export type HostVersion = string | null;
+
 // Where signing Claude in on a host has got to, with Claude Code installed there first, as a
 // new container comes without it (see ClaudeSignIn in claudeSignIn.main.ts):
 // - 'checking': claude there is being asked whether it's signed in.

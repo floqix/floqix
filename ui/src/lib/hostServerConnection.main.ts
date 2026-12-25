@@ -6,7 +6,7 @@
 // (host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
-// nothing else before it.
+// nothing else before it, and keeps the version the server answers with (version).
 //
 // The connection ends when the command does, as when the network drops or the container
 // stops, or when it's closed (close): a request still waiting for its answer then rejects
@@ -16,6 +16,7 @@ import crypto from 'node:crypto';
 import type { EventMessage } from '../../../host/src/interfaces/EventMessage.ts';
 import type { Requests } from '../../../host/src/interfaces/Requests.ts';
 import type { HostKind, Method, ProcessEvent, Response } from '../../../host/src/protocol.ts';
+import type { HostVersion } from './bridge.ts';
 import { JsonLines } from './jsonLines.main.ts';
 
 // What joins the app to a host server: docker exec or ssh running host-server connect
@@ -53,6 +54,8 @@ export class HostServerConnection {
   private errors = '';
   // Why the connection ended, once it has.
   private endedBecause: string | undefined;
+  // The version the server answered hello with, or null for one from before servers said.
+  private serverVersion: HostVersion = null;
 
   private constructor(command: ConnectCommand) {
     this.command = command;
@@ -79,7 +82,8 @@ export class HostServerConnection {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
+      const { version } = await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
+      connection.serverVersion = version ?? null;
       return connection;
     } catch (error) {
       connection.close();
@@ -100,6 +104,12 @@ export class HostServerConnection {
     this.command.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     // The server answers each request with the result Requests gives its method.
     return answer.promise as Promise<Requests[M]['result']>;
+  }
+
+  // The version of the host server, as it said in hello: such as 1.6.7, empty for one built
+  // by hand, or null for one from before servers said.
+  version() {
+    return this.serverVersion;
   }
 
   // Whether error, which a request was rejected with, says that the host server doesn't

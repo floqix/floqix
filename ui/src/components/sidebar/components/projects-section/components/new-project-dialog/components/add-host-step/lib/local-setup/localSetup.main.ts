@@ -5,7 +5,9 @@
 // container when it's running, and starts it when it's stopped; and when there's none,
 // downloads its image and creates it. It tells how far it has got as it goes
 // (LocalSetupState), and ends once the container has answered, or once something keeps it
-// from going on.
+// from going on. To update the container (recreate), it downloads the latest image first,
+// and only then removes the container and creates it again from that image, keeping its
+// volumes, so a download that fails leaves the container as it was.
 import type { HostProblem, LocalSetupState } from '../../../../../../../../../../lib/bridge.ts';
 import type { ContainerState, Docker } from '../../../../../../../../../../lib/docker/docker.main.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
@@ -15,7 +17,7 @@ import { HostSetup } from '../hostSetup.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';
 
 // What a setup asks of the local machine's Docker, or of a mock of it (see MockDocker).
-export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'start'> & { connect(): Promise<ConnectCommand> };
+export type SetupDocker = Pick<Docker, 'find' | 'pull' | 'create' | 'remove' | 'start'> & { connect(): Promise<ConnectCommand> };
 
 // What kept a setup from going on, as the state it ends in (state).
 class SetupFailure extends Error {
@@ -43,19 +45,23 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
   private static readonly RETRY_MS = 500;
 
   private readonly docker: SetupDocker;
+  private readonly recreate: boolean;
   // How big the image it downloaded is, in bytes, once it has.
   private downloaded: { size?: number } = {};
 
-  // A setup of the container in docker, which tells how far it has got.
-  constructor(docker: SetupDocker, tell: (state: LocalSetupState) => void) {
+  // A setup of the container in docker, which tells how far it has got, and recreates the
+  // container from the latest image when it's there, to update it (recreate).
+  constructor(docker: SetupDocker, tell: (state: LocalSetupState) => void, recreate = false) {
     super(tell);
     this.docker = docker;
+    this.recreate = recreate;
   }
 
   protected async setUp() {
     const container = await this.find();
     if (container === 'missing') await this.create();
-    if (container === 'stopped') await this.startAgain();
+    else if (this.recreate) await this.recreateContainer();
+    else if (container === 'stopped') await this.startAgain();
     await this.connect();
     this.say({ step: 'connected', reach: HostLine.LOCAL_MACHINE, ...this.downloaded });
   }
@@ -88,6 +94,21 @@ export class LocalSetup extends HostSetup<LocalSetupState> {
       await this.docker.create(this.signal());
     } catch (error) {
       if (undownloaded) throw new SetupFailure({ at: 'download', problem: undownloaded });
+      throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
+    }
+  }
+
+  // Downloads the latest image, and only once it has come, removes the container and
+  // creates it again from that image, with the volumes it had.
+  private async recreateContainer() {
+    const undownloaded = await this.download();
+    if (undownloaded) throw new SetupFailure({ at: 'download', problem: undownloaded });
+    this.signal().throwIfAborted();
+    this.say({ step: 'start', ...this.downloaded });
+    try {
+      await this.docker.remove(this.signal());
+      await this.docker.create(this.signal());
+    } catch (error) {
       throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
     }
   }

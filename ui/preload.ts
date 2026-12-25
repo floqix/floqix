@@ -75,6 +75,7 @@ expose('projects', {
 expose('hosts', {
   appKey: invoke('hosts:app-key'),
   startLocalSetup: invoke('hosts:start-local-setup'),
+  startLocalUpdate: invoke('hosts:start-local-update'),
   startRemoteSetup: invoke('hosts:start-remote-setup'),
   stopSetup: invoke('hosts:stop-setup'),
   onLocalSetup: subscribe('hosts:local-setup'),
@@ -82,6 +83,10 @@ expose('hosts', {
   statuses: invoke('hosts:statuses'),
   connect: invoke('hosts:connect'),
   onStatus: subscribe('hosts:status'),
+  versions: invoke('hosts:versions'),
+  onVersion: subscribe('hosts:version'),
+  latestVersion: invoke('hosts:latest-version'),
+  onLatestVersion: subscribe('hosts:latest-version'),
   signIns: invoke('hosts:sign-ins'),
   checkSignIn: invoke('hosts:check-sign-in'),
   installClaude: invoke('hosts:install-claude'),

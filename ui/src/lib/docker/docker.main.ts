@@ -64,6 +64,12 @@ export class Docker {
     await Docker.run(this.createArgs(), signal);
   }
 
+  // Removes the container, running or not, but not its volumes, which a container created
+  // after it takes up, as one recreated from a newer image does.
+  async remove(signal: AbortSignal) {
+    await Docker.run(['rm', '-f', this.container], signal);
+  }
+
   // Starts the container again, which was stopped.
   async start(signal: AbortSignal) {
     await Docker.run(['start', this.container], signal);

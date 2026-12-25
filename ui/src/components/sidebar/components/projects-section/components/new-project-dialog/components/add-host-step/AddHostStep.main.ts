@@ -3,7 +3,8 @@
 // (see preload.ts): the app's own SSH public key, for the command that authorizes it on a host
 // (see AppKey); and setting a host up, which goes on by itself here, telling the page where it
 // has got to: a container on the local machine (LocalSetup), or what the command starts on a
-// remote host (RemoteSetup). In an app started with --mock-hosts, which runs neither docker
+// remote host (RemoteSetup); and updating the container on the local machine, which the
+// Hosts page's Update asks for, with the same setup. In an app started with --mock-hosts, which runs neither docker
 // nor ssh (see MockHosts), mocks of them do.
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
@@ -35,6 +36,15 @@ Bridge.handle('hosts:start-local-setup', (event, name) => {
   if (typeof name !== 'string') return;
   const docker = MockHosts.ON ? new MockDocker() : new Docker();
   SetupUnderWay.start(name, new LocalSetup(docker, (state) => Bridge.send(event.sender, 'hosts:local-setup', name, state)), event.sender);
+});
+
+// Updates the container on the local machine, which the app recreates from the latest image,
+// in place of any setup under way, telling where it has got to as a setup does (see
+// UpdateHostDialog on the Hosts page).
+Bridge.handle('hosts:start-local-update', (event, name) => {
+  if (typeof name !== 'string') return;
+  const docker = MockHosts.ON ? new MockDocker() : new Docker();
+  SetupUnderWay.start(name, new LocalSetup(docker, (state) => Bridge.send(event.sender, 'hosts:local-setup', name, state), true), event.sender);
 });
 
 // Waits for the host server on a remote host, and pairs with it, in place of any setup under

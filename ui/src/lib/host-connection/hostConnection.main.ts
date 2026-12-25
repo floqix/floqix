@@ -5,7 +5,8 @@
 // fails, it tries again by itself, after a wait that grows while the host doesn't answer
 // (see ReconnectDelay), and at once when you ask (connect), as Retry does.
 //
-// It says whether the app can reach the host (status), asks the host server for what the
+// It says whether the app can reach the host (status), and which version its host server
+// said it runs as the app last connected (version), asks the host server for what the
 // app needs there, such as a fork's worktree (request), and runs the app's processes there
 // (run): each is told of every connection made (HostProcess.connected), to start its
 // process the first time or take it up again after a drop, and handed its events as they
@@ -15,7 +16,7 @@
 // such as one left when the app last quit while the host couldn't be reached (see sweep).
 import type { Requests } from '../../../../host/src/interfaces/Requests.ts';
 import type { Method } from '../../../../host/src/protocol.ts';
-import type { Host, HostStatus } from '../bridge.ts';
+import type { Host, HostStatus, HostVersion } from '../bridge.ts';
 import type { HostProcessNames } from '../hostProcessNames.main.ts';
 import type { HostServerConnection } from '../hostServerConnection.main.ts';
 import type { HostProcess } from '../interfaces/HostProcess.main.ts';
@@ -46,6 +47,8 @@ export class HostConnection {
   private closed = false;
   // The status last told (see onStatus).
   private told: HostStatus = 'offline';
+  // The version the host server said it runs, as the app last connected, until it has.
+  private serverVersion: HostVersion | undefined;
 
   // The connection to host, which open makes, with names for the app's processes there.
   // It's offline until it has tried (see connect).
@@ -61,6 +64,12 @@ export class HostConnection {
   status(): HostStatus {
     if (this.server) return 'connected';
     return this.trying && this.asked ? 'connecting' : 'offline';
+  }
+
+  // The version of the host's host server, as it said as the app last connected to it, which
+  // stays while the app can't reach it, or undefined until the app has connected.
+  version(): HostVersion | undefined {
+    return this.serverVersion;
   }
 
   // Whether it's to the host server on the local machine.
@@ -178,6 +187,7 @@ export class HostConnection {
   // events, and the app's processes there that nothing runs any more end (see sweep).
   private connected(server: HostServerConnection) {
     this.server = server;
+    this.serverVersion = server.version();
     this.delay.reset();
     server.onEvent((event) => this.processes.get(event.process)?.take(event));
     server.onClose(() => this.dropped(server));

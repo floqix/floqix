@@ -35,7 +35,7 @@ export class MockRequestHandlers {
     this.claudes = claudes;
     host.skills ??= new MockSyncedSkills();
     this.handlers = [
-      new HelloMockRequestHandler(),
+      new HelloMockRequestHandler(host),
       new ListMockRequestHandler(),
       new InstallMockRequestHandler(host, installers, tell),
       new StartMockRequestHandler(host, claudes, tell),

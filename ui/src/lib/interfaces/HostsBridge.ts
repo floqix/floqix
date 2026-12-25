@@ -1,6 +1,7 @@
 import type {
   AppKeyResult,
   HostStatus,
+  HostVersion,
   LocalSetupState,
   PairingRequest,
   RemoteSetupState,
@@ -13,8 +14,9 @@ import type {
 // Add a host ask (see AddHostStep.main.ts), the app's own SSH public key, for the command that
 // authorizes it on a host, and setting a host up, which goes on by itself and says where it
 // has got to; whether the app can reach each host it has, which the sidebar and the chats show
-// (see HostConnections in hostConnections.main.ts); and signing Claude in on each (see
-// HostSignIns in hostSignIns.main.ts).
+// (see HostConnections in hostConnections.main.ts), and which version each runs, beside the
+// latest (see LatestHostVersion in latestHostVersion.main.ts); and signing Claude in on each
+// (see HostSignIns in hostSignIns.main.ts).
 export interface HostsBridge {
   // The app's public key, generated the first time it's asked for, or what kept it from
   // being generated.
@@ -26,6 +28,10 @@ export interface HostsBridge {
   // host itself, and pairs with it, in place of any setup under way, telling where it has got
   // to under the name setup.
   startRemoteSetup(setup: string, request: PairingRequest): Promise<void>;
+  // Updates the container on the local machine: downloads the latest image, and recreates
+  // the container from it, keeping its volumes, telling where it has got to under the name
+  // setup, as startLocalSetup does.
+  startLocalUpdate(setup: string): Promise<void>;
   // Stops the setup named setup, if it's under way.
   stopSetup(setup: string): Promise<void>;
   // Calls listener with a setup's name and where it has got to, each time it moves on.
@@ -39,6 +45,16 @@ export interface HostsBridge {
   // Calls listener with a host's ID and its status each time its status changes, and when a
   // try to reach it that you asked for ends.
   onStatus(listener: (id: number, status: HostStatus) => void): Unsubscribe;
+  // The version of each host's host server that the app has connected to since it started,
+  // by the host's ID.
+  versions(): Promise<[id: number, version: HostVersion][]>;
+  // Calls listener with a host's ID and its version each time the app connects to it.
+  onVersion(listener: (id: number, version: HostVersion) => void): Unsubscribe;
+  // The latest version of the host server published that this version of the app can use,
+  // or null while the app hasn't found one.
+  latestVersion(): Promise<string | null>;
+  // Calls listener with the latest version each time it changes.
+  onLatestVersion(listener: (version: string | null) => void): Unsubscribe;
   // Where signing Claude in has got to on each host it has been asked about, by the host's
   // ID.
   signIns(): Promise<[id: number, state: SignInState][]>;

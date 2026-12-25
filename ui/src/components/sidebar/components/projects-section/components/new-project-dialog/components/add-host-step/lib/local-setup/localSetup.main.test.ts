@@ -22,10 +22,11 @@ const WHOLE = [
 ];
 const HALF = [{ id: 'b', status: 'Downloading', progressDetail: { current: 50, total: 100 } }];
 
-// A setup with docker, and what it tells, stopped once the test t ends.
-function setupWith(t: TestContext, docker: ScriptedDocker) {
+// A setup with docker, and what it tells, stopped once the test t ends, which recreates the
+// container to update it, when recreate says.
+function setupWith(t: TestContext, docker: ScriptedDocker, recreate = false) {
   const told = new ToldStates<LocalSetupState>();
-  const setup = new LocalSetup(docker, told.add);
+  const setup = new LocalSetup(docker, told.add, recreate);
   t.after(() => setup.stop());
   return { setup, told };
 }
@@ -297,4 +298,29 @@ test('stops looking for Docker once it is stopped', async (t) => {
 
   // Then
   assert.deepEqual(docker.asked, ['find']);
+});
+
+test('to update the container, downloads the image, then recreates the container from it', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  const { setup } = setupWith(t, docker, true);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(docker.asked, ['find', 'pull', 'remove', 'create', 'connect']);
+});
+
+test('to update the container, leaves it as it was when the image doesn’t come', async (t) => {
+  // Given
+  const docker = new ScriptedDocker();
+  docker.pullEnds = Promise.resolve(new Error(OFFLINE));
+  const { setup } = setupWith(t, docker, true);
+
+  // When
+  await setup.run();
+
+  // Then
+  assert.deepEqual(docker.asked, ['find', 'pull']);
 });
