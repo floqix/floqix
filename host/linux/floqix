@@ -19,8 +19,10 @@ HOST_SERVER_BROWSER=$floqix/bin/floqix-browser
 HOST_SERVER_COMMAND=$floqix/bin/floqix
 HOST_SERVER_SSHD_CONFIG=$floqix/server/sshd_config
 HOST_SERVER_BUILD=$(cat "$floqix/server/build")
+# The version the server was packed as, the image's of the same files (see scripts/pack.sh).
+HOST_SERVER_VERSION=$(cat "$floqix/server/version" 2>/dev/null)
 HOST_SERVER_KIND=ssh-host
 HOST_SERVER_LOGIN=1
 export HOST_SERVER_SOCKET HOST_SERVER_DATA HOST_SERVER_BROWSER HOST_SERVER_COMMAND \
-  HOST_SERVER_SSHD_CONFIG HOST_SERVER_BUILD HOST_SERVER_KIND HOST_SERVER_LOGIN
+  HOST_SERVER_SSHD_CONFIG HOST_SERVER_BUILD HOST_SERVER_VERSION HOST_SERVER_KIND HOST_SERVER_LOGIN
 exec "$floqix/node/bin/node" "$floqix/server/src/main.ts" "$@"

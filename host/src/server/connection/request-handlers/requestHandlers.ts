@@ -37,9 +37,9 @@ export class RequestHandlers {
 
   // For the connection listener, which gets the events of the processes it follows, with
   // the pairing codes to prove (pairing), where there are any, on a server that
-  // runs on kind.
-  constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
-    this.handshake = new Handshake(kind);
+  // runs on kind, at version.
+  constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind, version: string) {
+    this.handshake = new Handshake(kind, version);
     this.handlers = [
       new HelloRequestHandler(this.handshake),
       new StartRequestHandler(processes, listener, kind === 'local-machine'),

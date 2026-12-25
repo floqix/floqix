@@ -6,17 +6,21 @@
 # user asks for a release of the container. Each version's tag has release.yml publish it
 # too, as that version, 1.5.0 for v1.5.0, before it makes the version's release, so an
 # image's major and minor versions are always those of the app's version it goes with.
+# Once the image is published, it has website.yml publish the host server for SSH hosts
+# as the same version, so a container and an SSH host have one version between them.
 name: Host image
 
 on:
-  # Each merge that changes the host, but not one that changes only notes (*.md), what is
-  # only for an SSH host (linux/), which website.yml publishes, or the toolbox (toolbox/),
-  # which aren't in the image: a new image has the app's command recreate a host's container
-  # the next time it runs there, which ends the claude processes running in it. Nor one that
-  # changes only this workflow, so that changing how images are published doesn't publish one.
+  # Each merge that changes the host, but not one that changes only notes (*.md) or the
+  # toolbox (toolbox/), which neither kind of host gets: a new image has the app's command
+  # recreate a host's container the next time it runs there, which ends the claude processes
+  # running in it. One that changes only what an SSH host gets (linux/) publishes an image
+  # too, as a container and an SSH host have one version, and the server for SSH hosts goes
+  # out as the image's. Nor one that changes only this workflow, so that changing how images
+  # are published doesn't publish one.
   push:
     branches: [main]
-    paths: ['host/**', '!host/**/*.md', '!host/linux/**', '!host/toolbox/**']
+    paths: ['host/**', '!host/**/*.md', '!host/toolbox/**']
   # A release of the container alone, started by hand on main, from the workflow's Actions
   # page or with gh workflow run host-image.yml --ref main, when the user asks for one.
   workflow_dispatch:
@@ -44,11 +48,12 @@ jobs:
     concurrency:
       group: host-image-${{ github.ref }}
       cancel-in-progress: true
-    # Enough to read the repository and publish its images, with the token GitHub gives
-    # each run, so publishing needs no secrets of its own.
+    # Enough to read the repository, publish its images and start website.yml, with the
+    # token GitHub gives each run, so publishing needs no secrets of its own.
     permissions:
       contents: read
       packages: write
+      actions: write
     steps:
       - uses: actions/checkout@v7
 
@@ -115,7 +120,8 @@ jobs:
             type=raw,value=latest
 
       # Built without the build cache, so Debian's packages in it, such as the SSH server,
-      # have the latest fixes (see "Keep in mind" in host/CLAUDE.md).
+      # have the latest fixes (see "Keep in mind" in host/CLAUDE.md), and with its version,
+      # which the host server tells the app.
       - uses: docker/build-push-action@v7
         with:
           context: host
@@ -124,3 +130,13 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: HOST_SERVER_VERSION=${{ steps.version.outputs.version }}
+
+      # The host server for SSH hosts, as this image's version, from the same files, which
+      # website.yml reads from the image it finds latest. It runs on main, where GitHub Pages
+      # deploys from, a version's too, as its tag is on main. A run that GitHub's own token
+      # starts by hand is the one kind it lets that token start.
+      - name: Publish the host server for SSH hosts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main

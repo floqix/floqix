@@ -1,19 +1,23 @@
 # Publishes the website, site/, with GitHub Pages at https://floqix.com/ (see "Publishing"
 # in site/CLAUDE.md). It deploys what the page loads, and what the app's command for an SSH
 # host runs there: host.sh, and the host server that it downloads, host-server.tar.gz, packed
-# from host/. The two go out together, so each host.sh finds the host server it was written
-# for. The notes and the images' provenance files stay in the repository. A pull request that
-# changes any of it has the setup of an SSH host checked, and deploys nothing.
+# from host/ as it was for the latest image of the container, with that image's version, so a
+# container and an SSH host have one version between them; and host-server.json, which says
+# that version, for the app to tell whether a host has an update. The notes and the images'
+# provenance files stay in the repository. A pull request that changes any of it has the
+# setup of an SSH host checked, and deploys nothing.
 name: website
 
 on:
-  # Each merge that changes the site, the host server or this workflow.
+  # Each merge that changes the site or this workflow. One that changes the host server
+  # publishes an image first, and host-image.yml then starts this, by hand.
   push:
     branches: [main]
-    paths: &paths ['site/**', 'host/**', '!host/**/*.md', '!host/toolbox/**', '.github/workflows/website.yml']
+    paths: ['site/**', '.github/workflows/website.yml']
   pull_request:
-    paths: *paths
-  # And by hand, from its Actions page or with gh workflow run website.yml.
+    paths: ['site/**', 'host/**', '!host/**/*.md', '!host/toolbox/**', '.github/workflows/website.yml']
+  # And by hand, from its Actions page or with gh workflow run website.yml, as host-image.yml
+  # does once it has published an image.
   workflow_dispatch:
 
 permissions:
@@ -63,8 +67,48 @@ jobs:
           cp -r site _site
           find _site \( -name '*.md' -o -name '*.json' \) -delete
 
+      # The latest image's version, which its environment holds (HOST_SERVER_VERSION), or
+      # for one from before that, its label, and the commit it was built from, from the
+      # registry, which a host pulls it from with no sign-in: its index, then the x86
+      # image's manifest, then that image's config.
+      - id: image
+        name: Find the latest image
+        shell: bash
+        env:
+          IMAGE: ${{ github.repository }}
+        run: |
+          token=$(curl -fsS "https://ghcr.io/token?scope=repository:$IMAGE:pull" | jq -r .token)
+          index=$(curl -fsS -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+            "https://ghcr.io/v2/$IMAGE/manifests/latest")
+          manifest=$(jq -r '[.manifests[] | select(.platform.architecture == "amd64")][0].digest' <<< "$index")
+          config=$(curl -fsS -H "Authorization: Bearer $token" \
+            -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+            "https://ghcr.io/v2/$IMAGE/manifests/$manifest" | jq -r .config.digest)
+          image=$(curl -fsSL -H "Authorization: Bearer $token" "https://ghcr.io/v2/$IMAGE/blobs/$config")
+          version=$(jq -r '.config.Env // [] | map(select(startswith("HOST_SERVER_VERSION="))) | .[0] // "" | sub("^HOST_SERVER_VERSION="; "")' <<< "$image")
+          [ -n "$version" ] || version=$(jq -r '.config.Labels["org.opencontainers.image.version"] // ""' <<< "$image")
+          revision=$(jq -r '.config.Labels["org.opencontainers.image.revision"] // ""' <<< "$image")
+          if [ -z "$version" ] || [ -z "$revision" ]; then
+            echo "::error::The latest image doesn't say its version and the commit it was built from."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      # The host server as it was for that image, with its version, and what the app reads:
+      # the version, and the protocol it speaks (Protocol.VERSION in host/src/protocol.ts),
+      # as an app that speaks another can't use it.
       - name: Pack the host server
-        run: sh host/scripts/pack.sh _site/host-server.tar.gz
+        env:
+          VERSION: ${{ steps.image.outputs.version }}
+          REVISION: ${{ steps.image.outputs.revision }}
+        run: |
+          git fetch --depth=1 origin "$REVISION"
+          git worktree add "$RUNNER_TEMP/image-source" FETCH_HEAD
+          sh "$RUNNER_TEMP/image-source/host/scripts/pack.sh" _site/host-server.tar.gz "$VERSION"
+          protocol=$(sed -n 's/.*static readonly VERSION = \([0-9]*\);.*/\1/p' "$RUNNER_TEMP/image-source/host/src/protocol.ts")
+          printf '{"version":"%s","protocol":%s}\n' "$VERSION" "$protocol" > _site/host-server.json
 
       - uses: actions/configure-pages@v6
 

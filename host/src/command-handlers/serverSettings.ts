@@ -35,6 +35,12 @@ export class ServerSettings {
   // reads from beside them.
   static readonly BUILD = process.env.HOST_SERVER_BUILD ?? '';
 
+  // The version of the host server, the same for the container and an SSH host, such as
+  // 1.6.7, which it tells the app in hello: the image's, which the Dockerfile sets as it's
+  // built, or that of the files on an SSH host, which linux/floqix reads from beside them.
+  // Built here, it has none.
+  static readonly VERSION = process.env.HOST_SERVER_VERSION ?? '';
+
   // Whether claude and its programs run with the environment of a terminal of the user's
   // (see LoginEnvironment).
   static readonly LOGIN = Boolean(process.env.HOST_SERVER_LOGIN);

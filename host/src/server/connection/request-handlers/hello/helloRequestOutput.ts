@@ -1,4 +1,4 @@
-// The version of the protocol the server speaks.
+// The version of the protocol the server speaks, and the server's own version.
 import type { Requests } from '../../../../interfaces/Requests.ts';
 import { RequestOutput } from '../requestOutput.ts';
 

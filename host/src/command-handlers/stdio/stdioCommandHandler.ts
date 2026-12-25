@@ -24,7 +24,8 @@ export class StdioCommandHandler extends CommandHandler {
   async handle() {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'floqix-host-server-'));
     const processes = new Processes({ dataDir, browser: ServerSettings.BROWSER, log: ServerLog.write });
-    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND);
+    // The app's own host server, so it has no version of its own to tell the app.
+    new Connection(process.stdin, process.stdout, processes, ServerLog.write, undefined, ServerSettings.KIND, '');
     StopSignals.onStop(async () => {
       await processes.shutdown();
       fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10 });
