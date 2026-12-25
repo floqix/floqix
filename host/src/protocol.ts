@@ -19,9 +19,10 @@ import type { Requests } from './interfaces/Requests.ts';
 // One of the signals kill sends (see Protocol.SIGNALS).
 export type Signal = (typeof Protocol.SIGNALS)[number];
 
-// What a host server runs on: in the app's container, or directly on an SSH host. The app adds
-// and reaches the two in the same way, so hello checks that it reached the kind it meant to.
-export type HostKind = 'container' | 'ssh-host';
+// What a host server runs on: in the app's container, directly on an SSH host, or on the
+// local machine, as a child process of the app's. The app adds and reaches the first two in the
+// same way, so hello checks that it reached the kind it meant to.
+export type HostKind = (typeof Protocol.HOST_KINDS)[number];
 
 export type Empty = Record<string, never>;
 
@@ -61,6 +62,9 @@ export class Protocol {
   // What can name a process: letters, digits, dots, dashes and underscores, starting with
   // a letter or a digit, as the name is also that of the process's files on the host.
   static readonly PROCESS_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+  // What a host server can run on (see HostKind).
+  static readonly HOST_KINDS = ['container', 'ssh-host', 'local-machine'] as const;
 
   // The signals kill sends.
   static readonly SIGNALS = ['SIGINT', 'SIGTERM', 'SIGKILL'] as const;

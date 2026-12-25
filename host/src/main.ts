@@ -5,6 +5,8 @@
 //                               container's SSH server once an app's key is authorized
 //   host-server connect         joins its own input and output to the server, for the app,
 //                               which runs it through ssh and docker exec -i
+//   host-server stdio           runs the server for one app alone, over its own input and
+//                               output, as a child process of the app's on the local machine
 //   host-server setup <key>     starts the container on a host and authorizes the app's
 //                               key, from the app's command (see setup.ts), which pipes
 //                               it the app's pairing code
