@@ -15,6 +15,7 @@ import {
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
+import { DragEscape } from './lib/dragEscape';
 import { DropClick } from './lib/dropClick';
 import type { ReorderItemState } from './lib/ReorderItemState';
 
@@ -65,6 +66,7 @@ export function ReorderList<Id extends UniqueIdentifier>({ ids, nameOf, disabled
   // The item just dropped, which takes its place without sliding there.
   const [droppedId, setDroppedId] = useState<UniqueIdentifier | null>(null);
   const dropClick = DropClick.useDropClick();
+  DragEscape.useDragEscape(reordering);
 
   // dnd-kit's events carry the IDs this list gave it (items={ids}), typed only as its own
   // UniqueIdentifier, so each is one of ids.

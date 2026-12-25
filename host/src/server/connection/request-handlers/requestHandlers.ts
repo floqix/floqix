@@ -4,6 +4,7 @@
 import type { Listener } from '../../../interfaces/Listener.ts';
 import type { Pairing } from '../../../pairing.ts';
 import type { Processes } from '../../../processes/processes.ts';
+import type { HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
@@ -11,6 +12,7 @@ import { EndRequestHandler } from './end/endRequestHandler.ts';
 import { ForgetRequestHandler } from './forget/forgetRequestHandler.ts';
 import { Handshake } from './handshake.ts';
 import { HelloRequestHandler } from './hello/helloRequestHandler.ts';
+import { InstallRequestHandler } from './install/installRequestHandler.ts';
 import { KillRequestHandler } from './kill/killRequestHandler.ts';
 import { ListRequestHandler } from './list/listRequestHandler.ts';
 import { MakeWorktreeRequestHandler } from './make-worktree/makeWorktreeRequestHandler.ts';
@@ -27,15 +29,18 @@ import { VisitRequestHandler } from './visit/visitRequestHandler.ts';
 import { WriteRequestHandler } from './write/writeRequestHandler.ts';
 
 export class RequestHandlers {
-  private readonly handshake = new Handshake();
+  private readonly handshake: Handshake;
   private readonly handlers: RequestHandler[];
 
   // For the connection listener, which gets the events of the processes it follows, with
-  // the pairing codes to prove (pairing), where there are any.
-  constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined) {
+  // the pairing codes to prove (pairing), where there are any, on a server that
+  // runs on kind.
+  constructor(processes: Processes, listener: Listener, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
+    this.handshake = new Handshake(kind);
     this.handlers = [
       new HelloRequestHandler(this.handshake),
       new StartRequestHandler(processes, listener),
+      new InstallRequestHandler(processes, listener),
       new AttachRequestHandler(processes, listener),
       new DetachRequestHandler(processes, listener),
       new WriteRequestHandler(processes),

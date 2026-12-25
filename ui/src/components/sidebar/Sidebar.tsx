@@ -31,11 +31,13 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // SessionList for the rest); selectedId is the one you're in, or null while a page is
 // open in the chat's place (page), so no session's row is selected then. The sections
 // scroll as one list, with no scrollbar: Windows draws it as a grey bar along the
-// sidebar's edge. It still scrolls with the wheel and the keyboard. Under them, at the
-// sidebar's foot, the Skills row (SkillsRow), the Performance row
-// (PerformanceRow) and the Settings row (SettingsRow) stay in place as they
-// scroll, and open their pages through
-// onOpenPage, each selected while its page is open.
+// sidebar's edge. It still scrolls with the wheel and the keyboard. The list is only as
+// tall as what's in it, until it runs out of room and scrolls, so the Tasks row, right
+// after it, sits under Projects, and stays in view over the foot's rows however many
+// sessions there are, as the user asked. At the sidebar's foot, the Skills row
+// (SkillsRow), the Performance row (PerformanceRow) and the Settings row (SettingsRow)
+// stay in place as the list scrolls, and open their pages through onOpenPage, each
+// selected while its page is open.
 //
 // The sidebar's parts take their colours from src/styles/colors.css: the
 // sidebar's grey, grey text (muted-foreground) that turns near-black (foreground) on hover
@@ -84,7 +86,7 @@ export function Sidebar({
       storageKey={WIDTH_KEY}
     >
       <nav aria-label="Sidebar" className="flex h-full flex-col bg-sidebar">
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2 [scrollbar-width:none]">
+        <div className="flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none]">
           <SessionsSection
             tabs={tabs.filter((tab) => tab.projectId == null)}
             selectedId={selectedId}
@@ -106,11 +108,13 @@ export function Sidebar({
             onRemoveHost={onRemoveHost}
             {...listProps}
           />
-          <TasksRow selected={page === 'tasks' || page === 'task' || page === 'new-task'} onOpen={() => onOpenPage('tasks')} />
         </div>
-        <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
-        <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />
-        <SettingsRow selected={page === 'settings'} onOpen={() => onOpenPage('settings')} />
+        <TasksRow selected={page === 'tasks' || page === 'task' || page === 'new-task'} onOpen={() => onOpenPage('tasks')} />
+        <div className="mt-auto flex shrink-0 flex-col pt-2">
+          <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
+          <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />
+          <SettingsRow selected={page === 'settings'} onOpen={() => onOpenPage('settings')} />
+        </div>
       </nav>
     </ResizablePanel>
   );

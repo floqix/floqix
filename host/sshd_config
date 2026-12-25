@@ -9,13 +9,15 @@ HostKey /var/lib/host-server/ssh/host_ed25519_key
 AuthorizedKeysFile /var/lib/host-server/ssh/authorized_keys
 PidFile /tmp/floqix-sshd.pid
 
-# Keys alone, and only claude's.
+# Keys alone, and only for floqix, the user the app logs in as on an SSH host too, which is
+# claude by another name here (see the Dockerfile), and for claude, which apps from before
+# that log in as.
 AuthenticationMethods publickey
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
-AllowUsers claude
+AllowUsers floqix claude
 UsePAM no
 
 # An authorized key runs host-server connect, and nothing else: no other command, no

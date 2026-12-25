@@ -9,6 +9,7 @@ import type { LinuxHost } from '@/components/sidebar/components/projects-section
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
 import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
+import { PairingCode } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/pairingCode';
 import type { Host } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 import { ConnectionFields } from './components/ConnectionFields';
@@ -65,7 +66,7 @@ export function AddLinuxHostStep({ addressRef, settingUp, onConnect, onBack, onA
   const appKey = AppKey.useAppKey();
   const signIns = HostSignIns.useHostSignIns();
   // The pairing code in the command, made once for each time the step opens.
-  const [code] = useState(AccessCommand.newCode);
+  const [code] = useState(PairingCode.create);
   const [address, setAddress] = useState('');
   const [port, setPort] = useState('22');
   const [problem, setProblem] = useState<ConnectionProblem | undefined>(undefined);

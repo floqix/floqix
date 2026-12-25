@@ -1,13 +1,14 @@
 // Builds the container's image and checks it end to end, with Docker (see "Checking a
-// change" in CLAUDE.md, beside scripts/): Claude Code and the host server run in it, the
+// change" in CLAUDE.md, beside scripts/): the host server runs in it, and installs Claude
+// Code, which isn't in the image, when the app asks, with Anthropic's own installer. The
 // claude user installs a package with sudo, the server runs claude for a connection, keeps
 // it running through a dropped connection and catches the next one up, ends each claude
 // when the container stops, and keeps its records, Claude's sign-in and the claude user's
-// home folder, when the container is recreated. As claude signs in, the server has the app
-// open its page, and brings the browser back to claude. host-server setup sets a host up
-// as the app's command runs it, the app's key logs in to the container's SSH server, to
-// the host server alone, and the host proves the one-time pairing code the command piped
-// setup, once.
+// home folder, with Claude Code in it, when the container is recreated. As claude signs
+// in, the server has the app open its page, and brings the browser back to claude.
+// host-server setup sets a host up as the app's command runs it, the app's key logs in to
+// the container's SSH server, to the host server alone, and the host proves the one-time
+// pairing code the command piped setup, once.
 //
 // The image, the containers and their volumes are named for this run (floqix-check-…),
 // and go when it ends, as long as it isn't killed: what the check makes itself is
@@ -87,6 +88,11 @@ function output(events: ProcessEvent[]) {
   return events.map((event) => (event.type === 'stdout' ? event.data : '')).join('');
 }
 
+// What a process printed to stderr, as text.
+function errors(events: ProcessEvent[]) {
+  return events.map((event) => (event.type === 'stderr' ? event.data : '')).join('');
+}
+
 function messages(events: ProcessEvent[]): ClaudeMessage[] {
   return output(events)
     .split('\n')
@@ -164,7 +170,7 @@ function ssh(
   container: string,
   hostKey: string,
   file: string,
-  { user = 'claude', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
+  { user = 'floqix', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
 ) {
   const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
   docker(['exec', NAME, 'sh', '-c', `echo "[${ip}]:2222 ${hostKey}" > /tmp/known_hosts`]);
@@ -188,7 +194,7 @@ function pairWith(container: string, file: string, key: string) {
   const nonce = randomBytes(16).toString('hex');
   const pair = `${JSON.stringify({ id: 2, method: 'pair', params: { key, nonce } })}\n`;
   const options = ['-F', 'none', '-T', '-i', file, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=/tmp/known_hosts_pairing'];
-  const ran = spawnSync('docker', ['exec', '-i', NAME, 'ssh', ...options, '-o', 'ConnectTimeout=10', '-p', '2222', `claude@${ip}`], {
+  const ran = spawnSync('docker', ['exec', '-i', NAME, 'ssh', ...options, '-o', 'ConnectTimeout=10', '-p', '2222', `floqix@${ip}`], {
     encoding: 'utf8',
     input: `${HELLO}${pair}`,
     timeout: 30000,
@@ -229,7 +235,28 @@ async function main() {
     docker(['exec', NAME, 'git', 'config', '--global', 'user.name', 'Check']);
   });
 
-  await check('has Claude Code, which says it isn’t signed in', () => {
+  await check('has no Claude Code, which a claude it’s asked to start says', async () => {
+    assert.equal(docker(['exec', NAME, 'sh', '-c', 'command -v claude || echo none']).trim(), 'none');
+    const app = await connect();
+    await app.request('start', { process: 'missing', args: ['--version'] });
+    await app.until(Testing.ended, 10000);
+    const [error] = app.events;
+    assert.ok(error?.type === 'error' && error.code === 'ENOENT', JSON.stringify(app.events));
+    await app.request('forget', { process: 'missing' });
+    await app.close();
+  });
+
+  await check('installs Claude Code with Anthropic’s installer when the app asks', async () => {
+    const app = await connect();
+    await app.request('install', { process: 'installing' });
+    await app.until(Testing.ended, 300000);
+    const exit = Testing.exitOf(app.events);
+    assert.ok(exit?.type === 'exit' && exit.code === 0, `${output(app.events)}${errors(app.events)}`);
+    await app.request('forget', { process: 'installing' });
+    await app.close();
+  });
+
+  await check('has Claude Code then, which says it isn’t signed in', () => {
     assert.match(docker(['exec', NAME, 'claude', '--version']), /\d+\.\d+\.\d+ \(Claude Code\)/);
     assert.equal(docker(['exec', NAME, 'id', '-un']).trim(), 'claude');
     const asked = spawnSync('docker', ['exec', NAME, 'claude', '-p', 'hi'], { encoding: 'utf8' });
@@ -339,6 +366,10 @@ async function main() {
     assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION } });
     const command = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
+    assert.match(command.stderr, /This is Floqix's container, not an SSH host/);
+    // Apps from before the container had the floqix user log in as claude.
+    const older = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { user: 'claude' });
+    assert.equal(older.status, 0, older.stderr);
     const forward = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
     assert.equal(forward.status, 255, forward.stderr);
     assert.match(ssh(SETUP_CONTAINER, hostKey, '/tmp/app_b').stderr, /Permission denied \(publickey\)/);
@@ -398,16 +429,22 @@ async function main() {
     assert.match(log, /waiting ended/);
   });
 
-  await check('keeps its records, Claude’s sign-in and the home folder, when the container is recreated', async () => {
+  await check('keeps its records, Claude’s sign-in and the home folder, with Claude Code, when the container is recreated', async () => {
     docker(['rm', NAME]);
     await startContainer();
     docker(['exec', NAME, 'test', '-f', '/home/claude/.claude/.claude.json']);
     assert.equal(docker(['exec', NAME, 'git', 'config', '--global', 'user.name']).trim(), 'Check');
+    assert.match(docker(['exec', NAME, 'claude', '--version']), /\d+\.\d+\.\d+ \(Claude Code\)/);
     const app = await connect();
     const { processes } = await app.request('list', {});
     assert.deepEqual(processes.map((each) => each.process).sort(), ['chat', 'once', 'waiting']);
     assert.ok(processes.every((each) => !each.running && each.exit), JSON.stringify(processes));
     await app.close();
+  });
+
+  await check('updates Claude Code as the container starts', async () => {
+    await Testing.waitFor(() => docker(['logs', NAME]).includes('claude update:'), 120000);
+    assert.match(docker(['logs', NAME]), /Claude Code is up to date|Successfully updated/);
   });
 }
 
