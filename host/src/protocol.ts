@@ -18,6 +18,10 @@ import type { Requests } from './interfaces/Requests.ts';
 // One of the signals kill sends (see Protocol.SIGNALS).
 export type Signal = (typeof Protocol.SIGNALS)[number];
 
+// What a host server runs on: in the app's container, or directly on an SSH host. The app adds
+// and reaches the two in the same way, so hello checks that it reached the kind it meant to.
+export type HostKind = 'container' | 'ssh-host';
+
 export type Empty = Record<string, never>;
 
 export type Method = keyof Requests;

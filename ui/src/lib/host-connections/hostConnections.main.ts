@@ -79,19 +79,19 @@ export class HostConnections {
   // A connection to host, which tries to reach it at once, and tells the page each time
   // its status changes.
   private static connectionTo(host: ReachableHost) {
-    const connection = new HostConnection(host, () => HostConnections.open(host.reach), HostConnections.names());
+    const connection = new HostConnection(host, () => HostConnections.open(host), HostConnections.names());
     connection.onStatus((status) => HostConnections.tell(host.id, status));
     connection.connect();
     return connection;
   }
 
-  // Opens a connection to the host server on the host line says how to reach, or a mock of
-  // it (see MockHosts).
-  private static async open(line: string) {
-    if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(line));
-    const target = HostLine.read(line);
+  // Opens a connection to the host server on host, or a mock of it (see MockHosts).
+  private static async open({ reach, linux }: ReachableHost) {
+    const kind = linux ? 'ssh-host' : 'container';
+    if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(reach), kind);
+    const target = HostLine.read(reach);
     if ('problem' in target) throw new Error(target.problem);
-    return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')));
+    return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')), kind);
   }
 
   // The names of the app's processes on hosts.
