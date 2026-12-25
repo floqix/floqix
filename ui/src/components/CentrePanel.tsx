@@ -25,7 +25,7 @@ const CENTRE_HOME: CSSProperties & Record<'--centre-home', string> = {
 
 // The panel beside the sidebar: the chat of the tab you're in (openTabId), or, in its
 // place, the page the sidebar opened (page), the Skills page (SkillsPage), the Hosts page
-// (HostsPage), the
+// (HostsPage), which lists the hosts (hosts) and removes one through onRemoveHost, the
 // Performance page (PerformanceMonitor), the Settings page (SettingsPage), on its tab
 // (settingsTab), which picking another changes through onOpenSettings, or the Tasks page
 // (TasksPage), which lists the tasks (tasks) and opens two more in its place: a task's page
@@ -66,6 +66,7 @@ interface CentrePanelProps {
   openTask: Task | undefined;
   taskDraft: TaskDraft;
   projects: Project[];
+  hosts: Host[];
   sessionOf: (task: Task) => Tab | undefined;
   onNewTask: () => void;
   onChangeTaskDraft: (changes: Partial<TaskDraft>) => void;
@@ -79,6 +80,7 @@ interface CentrePanelProps {
   onDeleteTasks: (ids: number[]) => void;
   onOpenTasks: () => void;
   onOpenTab: (id: number) => void;
+  onRemoveHost: (id: number) => void;
   restored: SavedSessions['chats'] | undefined;
   folderOf: (tab: Tab) => string | undefined;
   projectOf: (tab: Tab) => Project | undefined;
@@ -113,6 +115,7 @@ export function CentrePanel({
   openTask,
   taskDraft,
   projects,
+  hosts,
   sessionOf,
   onNewTask,
   onChangeTaskDraft,
@@ -126,6 +129,7 @@ export function CentrePanel({
   onDeleteTasks,
   onOpenTasks,
   onOpenTab,
+  onRemoveHost,
   restored,
   folderOf,
   projectOf,
@@ -226,7 +230,14 @@ export function CentrePanel({
         {page === 'hosts' && (
           <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>
             <Profiler id="hosts" onRender={recordRender}>
-              <HostsPage />
+              <HostsPage
+                hosts={hosts}
+                projects={projects}
+                tabs={tabs}
+                positionInLineOf={positionInLineOf}
+                onOpenSession={onOpenTab}
+                onRemoveHost={onRemoveHost}
+              />
             </Profiler>
           </ErrorBoundary>
         )}

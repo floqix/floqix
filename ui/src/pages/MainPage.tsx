@@ -70,6 +70,7 @@ export function MainPage({ saved }: MainPageProps) {
           openTask={sessions.openTask}
           taskDraft={sessions.taskDraft}
           projects={sessions.projects}
+          hosts={sessions.hosts}
           sessionOf={sessions.sessionOf}
           onNewTask={() => sessions.openPage('new-task')}
           onChangeTaskDraft={sessions.changeTaskDraft}
@@ -83,6 +84,7 @@ export function MainPage({ saved }: MainPageProps) {
           onDeleteTasks={sessions.deleteTasks}
           onOpenTasks={() => sessions.openPage('tasks')}
           onOpenTab={sessions.selectTab}
+          onRemoveHost={sessions.removeHost}
           restored={saved?.chats}
           folderOf={sessions.folderOf}
           projectOf={sessions.projectOf}
