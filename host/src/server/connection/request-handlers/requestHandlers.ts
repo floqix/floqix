@@ -7,6 +7,7 @@ import type { Processes } from '../../../processes/processes.ts';
 import type { HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
 import { AttachRequestHandler } from './attach/attachRequestHandler.ts';
+import { CheckFolderRequestHandler } from './check-folder/checkFolderRequestHandler.ts';
 import { DetachRequestHandler } from './detach/detachRequestHandler.ts';
 import { EndRequestHandler } from './end/endRequestHandler.ts';
 import { ForgetRequestHandler } from './forget/forgetRequestHandler.ts';
@@ -52,6 +53,7 @@ export class RequestHandlers {
       new OpenLinkRequestHandler(processes),
       new VisitRequestHandler(processes),
       new PreviewPageRequestHandler(),
+      new CheckFolderRequestHandler(),
       new MakeWorktreeRequestHandler(),
       new RemoveWorktreeRequestHandler(),
       new SyncedSkillsRequestHandler(),

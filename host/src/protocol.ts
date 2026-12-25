@@ -5,8 +5,8 @@
 //
 // The app sends requests, { id, method, params }, and the server answers each with
 // { id, result } or { id, error: { message } }, in the order they came, but for those that
-// wait for something else: visit, for a process's own answer, previewPage, for a file, and
-// makeWorktree and removeWorktree, for git; and syncedSkills, syncSkill and
+// wait for something else: visit, for a process's own answer, previewPage and checkFolder,
+// for a file, and makeWorktree and removeWorktree, for git; and syncedSkills, syncSkill and
 // removeSyncedSkill, for the skills' files. What a process does comes as events,
 // { method: 'event', params }, each with a sequence number (seq), from 1 for each process.
 // The server keeps every event on disk, so after a reconnect the app can ask for the ones

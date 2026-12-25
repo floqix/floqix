@@ -70,6 +70,7 @@ expose('notifications', {
 expose('projects', {
   chooseFolder: invoke('projects:choose-folder'),
   checkFolder: invoke('projects:check-folder'),
+  checkHostFolder: invoke('projects:check-host-folder'),
 });
 
 expose('hosts', {
