@@ -1,6 +1,6 @@
 # SkillsPage
 
-The Skills page, which the sidebar's Skills row opens in the panel, in the chat's place, with two tabs across the top of its list: Skills, which it opens on, and MCP servers (see "MCP servers" below). Each tab says what it lists under the page's title, with a search over it that keeps its words from one tab to the other.
+The Skills page, which the sidebar's Skills row opens in the panel, in the chat's place, with three tabs across the top of its list: Skills, which it opens on, MCP servers and Plugins (see "MCP servers" and "Plugins" below). Each tab says what it lists under the page's title, with a search over it that keeps its words from one tab to the other.
 
 - The user picked the tabs from a design review, over a section for each kind on one page, one list of both with a filter, and tabs down the left as Settings has them, as VS Code and Devin Desktop give each kind a tab.
 
@@ -49,3 +49,14 @@ A server's details have Remove, as a skill's do, which asks first, saying what r
 - The user picked Remove in the details, asking first, from a design review, as a skill's is, over a trash on each row that removes at once with Undo, a switch on each row that disables a server, and a ⋮ menu on each row.
 - As the user agreed, removing holds for every Claude Code session on the local machine, in Floqix and in a terminal, as the page lists what Claude has in every session. In a terminal, claude may say that a blocked server is blocked by enterprise policy, its words for any blocked server.
 - The removed list is every server your own settings block by name, whether the page blocked it or you did by hand.
+
+## Plugins
+
+The plugins installed in Claude Code, which the app asks claude for each time the page opens (`claude plugin list --json`), each read from its folder for what it's for and what it gives Claude. A row has the plugin's name, what it's for under it, and at its right Enabled or Disabled. After yours, the plugins built into Claude Code fold away under a quiet line, such as "9 built-in plugins", as the system skills do. A click opens its details: where it comes from (its marketplace, Built into Claude Code, or Managed by your organization), what it's for, whether Claude Code loads it, where Claude has it, its skills, commands, subagents, hooks and MCP servers, and its version, author and ID.
+
+- Its details have Disable or Enable, which changes it at once, and Uninstall, which asks first, as an MCP server's Remove does (`claude plugin disable`, `enable` and `uninstall`, in the settings that install it). A change applies to the sessions Claude Code starts from then on, in Floqix and in a terminal, which the details say.
+- One built into Claude Code has no Uninstall, and one your organization manages has neither button, and its state says why.
+- As with the MCP servers, claude is asked in your home folder, so a project's own plugins don't show, and the tab lists the local machine's plugins only, not those of Claude in a container or on an SSH host.
+- The page doesn't install plugins or add marketplaces yet: Claude Code's `claude plugin` and `/plugin` do.
+- No design review picked this: it follows the MCP servers tab, its rows, details and fold, so it reads as the same page.
+- With `--mock-claude`, the tab lists the mock's plugins, of each kind, and changes them in the mock alone, touching no settings (see `lib/claude-plugins/mockClaudePlugins.main.ts`).

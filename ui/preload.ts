@@ -108,6 +108,9 @@ expose('skills', {
   loadRemovedMcpServers: invoke('skills:load-removed-mcp-servers'),
   removeMcpServer: invoke('skills:remove-mcp-server'),
   putBackMcpServer: invoke('skills:put-back-mcp-server'),
+  checkPlugins: invoke('skills:check-plugins'),
+  setPluginEnabled: invoke('skills:set-plugin-enabled'),
+  uninstallPlugin: invoke('skills:uninstall-plugin'),
 });
 expose('forks', {
   makeWorktree: invoke('forks:make-worktree'),

@@ -1,7 +1,7 @@
 import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { ConcurrencyLimitWords } from '@/lib/concurrencyLimitWords';
 
-// The row that expands Advanced in a project's settings, and collapses it again (open),
+// The row that expands a project's Advanced settings, and collapses it again (open),
 // through onToggle: the word in 13px semibold near-black, as the labels of the dialog's
 // fields are, after the app's 14px chevron, which turns over 150ms, in a 32px row that tints
 // 4% as you point at it. While it's collapsed over a limit on the project's concurrent

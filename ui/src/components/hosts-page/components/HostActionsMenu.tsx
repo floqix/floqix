@@ -61,13 +61,14 @@ export function HostActionsMenu({ listing, onNewProject, onRemove }: HostActions
             {status !== 'not-set-up' && (
               <DropdownMenu.Item onSelect={handleNewProject} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
                 <FolderPlus size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-                New project
+                <span className="min-w-0 truncate">New project</span>
               </DropdownMenu.Item>
             )}
+            {kind !== 'local' && status !== 'not-set-up' && <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />}
             {kind !== 'local' && (
               <DropdownMenu.Item onSelect={handleRemoveRequest} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>
                 <Trash size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-                Remove {kind === 'ssh' ? 'host' : 'container'}
+                <span className="min-w-0 truncate">Remove {kind === 'ssh' ? 'host' : 'container'}</span>
               </DropdownMenu.Item>
             )}
           </DropdownMenu.Content>

@@ -1,0 +1,134 @@
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import type { Plugin, PluginChange } from '@/lib/bridge';
+import { IdSource } from '@/lib/idSource';
+
+// What the page knows of the plugins: all installed, as claude last said them, or undefined
+// until it has; why claude couldn't say, when it couldn't; and whether it's being asked
+// now.
+type Lists = { plugins: Plugin[] | undefined; problem: string | undefined; checking: boolean };
+
+// The Skills page's plugins, installed in Claude Code, which claude says as the page opens
+// and again after each change (see SkillsPage.main.ts): yours, from a marketplace, and those
+// built into Claude Code. It enables, disables and uninstalls one. One PluginLists keeps
+// them for the page, made for it by usePluginLists.
+export class PluginLists {
+  private lists: Lists = { plugins: undefined, problem: undefined, checking: true };
+  private readonly listeners = new Set<() => void>();
+  // Numbers each check, so that only the latest one's answer is taken (see check).
+  private readonly checks = new IdSource();
+  private latest = 0;
+  // Whether the page is open: an answer that comes once it has closed is passed over.
+  private open = false;
+
+  // The lists of the page that calls it, made once for it, read as it opens, which draws
+  // the page again each time they change.
+  static usePluginLists() {
+    const made = useRef<PluginLists | null>(null);
+    made.current ??= new PluginLists();
+    const lists = made.current;
+    useSyncExternalStore(lists.subscribe, lists.snapshot);
+    useEffect(() => lists.read(), [lists]);
+    return lists;
+  }
+
+  // The plugins in list that match a search (query: the words looked for in their names,
+  // IDs, what they're for and where they come from), in their order.
+  static matching(list: Plugin[], query: string) {
+    const needle = query.trim().toLowerCase();
+    return list.filter((plugin) => `${plugin.name} ${plugin.id} ${plugin.description} ${plugin.place}`.toLowerCase().includes(needle));
+  }
+
+  // Your plugins, A to Z, those not built into Claude Code, or undefined until claude has
+  // said, or when it couldn't.
+  yours() {
+    return this.lists.plugins?.filter((plugin) => !plugin.builtIn);
+  }
+
+  // The plugins built into Claude Code, A to Z, none until claude has said.
+  builtIn() {
+    return this.lists.plugins?.filter((plugin) => plugin.builtIn) ?? [];
+  }
+
+  // Why claude couldn't say which plugins it has, when it couldn't.
+  problem() {
+    return this.lists.problem;
+  }
+
+  // Whether claude is being asked which plugins it has now.
+  checking() {
+    return this.lists.checking;
+  }
+
+  // Has Claude Code load plugin from now on (enabled), or no longer, and once it's done,
+  // shows it so and asks claude again. Resolves with what came of it.
+  async setEnabled(plugin: Plugin, enabled: boolean): Promise<PluginChange> {
+    const change = await PluginLists.asked(() => window.skills.setPluginEnabled(plugin, enabled), enabled ? "Floqix couldn't enable it." : "Floqix couldn't disable it.");
+    if (change.problem || !this.open) return change;
+    this.change({ plugins: this.lists.plugins?.map((each) => (each.id === plugin.id ? { ...each, enabled } : each)) });
+    this.check();
+    return change;
+  }
+
+  // Uninstalls plugin from Claude Code, and once it's done, takes it off the list and asks
+  // claude again. Resolves with what came of it.
+  async uninstall(plugin: Plugin): Promise<PluginChange> {
+    const change = await PluginLists.asked(() => window.skills.uninstallPlugin(plugin), "Floqix couldn't uninstall it.");
+    if (change.problem || !this.open) return change;
+    this.change({ plugins: this.lists.plugins?.filter((each) => each.id !== plugin.id) });
+    this.check();
+    return change;
+  }
+
+  // Asks claude again which plugins it has, keeping what it said last on screen until it
+  // answers.
+  readonly check = () => {
+    const id = this.checks.newId();
+    this.latest = id;
+    this.change({ checking: true });
+    window.skills
+      .checkPlugins()
+      .then((check) => {
+        if (!this.open || id !== this.latest) return;
+        this.change(check.plugins ? { plugins: check.plugins, problem: undefined, checking: false } : { plugins: undefined, problem: check.problem, checking: false });
+      })
+      .catch((error: unknown) => {
+        console.error("Couldn't check the plugins:", error);
+        if (this.open && id === this.latest) this.change({ checking: false });
+      });
+  };
+
+  // What came of a change asked of the main process (asking): what it answered, or, when
+  // the asking itself failed, why it couldn't be done (failed).
+  private static async asked(asking: () => Promise<PluginChange>, failed: string): Promise<PluginChange> {
+    try {
+      return await asking();
+    } catch (error: unknown) {
+      console.error(failed, error);
+      return { problem: failed };
+    }
+  }
+
+  // Asks claude for the plugins, until the function this gives is called, as the page
+  // closes, after which an answer that comes is passed over.
+  private read() {
+    this.open = true;
+    this.check();
+    return () => {
+      this.open = false;
+    };
+  }
+
+  private readonly subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private readonly snapshot = () => this.lists;
+
+  private change(what: Partial<Lists>) {
+    this.lists = { ...this.lists, ...what };
+    for (const listener of this.listeners) listener();
+  }
+}
