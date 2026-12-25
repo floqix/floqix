@@ -24,8 +24,8 @@ export class BackendProgram {
   // FUSE, has no mount to lose.
   static of(runtime: string, server: string, env: NodeJS.ProcessEnv) {
     const { APPIMAGE: file, APPDIR: mount } = env;
-    if (!file || !mount || !path.basename(mount).startsWith('.mount_')) return new BackendProgram(runtime, [server]);
-    return new BackendProgram(file, BackendProgram.argsInMount(path.relative(mount, server)));
+    if (!file || !mount || !path.posix.basename(mount).startsWith('.mount_')) return new BackendProgram(runtime, [server]);
+    return new BackendProgram(file, BackendProgram.argsInMount(path.posix.relative(mount, server)));
   }
 
   // The arguments that have an AppImage run its file at server, a path in its mount, which is
