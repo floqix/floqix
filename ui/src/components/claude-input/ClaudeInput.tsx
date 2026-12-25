@@ -1164,58 +1164,51 @@ export function ClaudeInput({
               )}
               {/* Centred until the first message, then docked at the bottom, 12px above the
                   panel's edge, in the panel's column (centre-column), which stays put as the
-                  panels beside it change. The move is a layout animation, and the box widens
-                  in the column over the same half second on an ease-out curve. */}
+                  panels beside it change. The box is as wide as the column from the start, as
+                  each page is, and the move is a layout animation. */}
               <motion.div
                 layout="position"
                 transition={{ layout: SETTLE }}
                 className={`centre-column ${started ? 'pb-3' : 'my-auto'}`}
               >
-                <div
-                  className={[
-                    'mx-auto transition-[max-width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
-                    started ? 'max-w-3xl' : 'max-w-2xl',
-                  ].join(' ')}
-                >
-                  <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
-                    <TextBox
-                      tabId={tabId}
-                      folder={cwd}
-                      skills={skills}
-                      placeholder={
-                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
-                      }
-                      unavailable={hostUnavailable}
-                      working={working}
-                      waiting={waits}
-                      stopping={stopping}
-                      runId={runId}
-                      queue={queued}
-                      editing={queue.find((message) => message.id === editingId) ?? null}
-                      takenBack={takenBack}
-                      permissions={permissionRequests}
-                      signingIn={signInHost !== undefined}
-                      dictation={dictation}
-                      context={context}
-                      agents={agents}
-                      onOpenAgentMap={() => setMapOpen(true)}
-                      commands={commandsSummary}
-                      onOpenCommands={() => setCommandsOpen(true)}
-                      onSend={send}
-                      onStop={messageWaits ? stopWaiting : stop}
-                      onAnswer={(given) => giveAnswer({ answer: given })}
-                      onSteered={addSteered}
-                      onEditQueued={setEditingId}
-                      onDeleteQueued={deleteQueued}
-                      onReorderQueue={reorderQueue}
-                      onSaveEdit={saveEdit}
-                      onCancelEdit={() => setEditingId(null)}
-                      onSkillsChange={setSkills}
-                      onOpenSkills={() => onOpenSkills?.()}
-                      onOpenUsage={() => onOpenUsage?.()}
-                    />
-                  </Profiler>
-                </div>
+                <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
+                  <TextBox
+                    tabId={tabId}
+                    folder={cwd}
+                    skills={skills}
+                    placeholder={
+                      questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
+                    }
+                    unavailable={hostUnavailable}
+                    working={working}
+                    waiting={waits}
+                    stopping={stopping}
+                    runId={runId}
+                    queue={queued}
+                    editing={queue.find((message) => message.id === editingId) ?? null}
+                    takenBack={takenBack}
+                    permissions={permissionRequests}
+                    signingIn={signInHost !== undefined}
+                    dictation={dictation}
+                    context={context}
+                    agents={agents}
+                    onOpenAgentMap={() => setMapOpen(true)}
+                    commands={commandsSummary}
+                    onOpenCommands={() => setCommandsOpen(true)}
+                    onSend={send}
+                    onStop={messageWaits ? stopWaiting : stop}
+                    onAnswer={(given) => giveAnswer({ answer: given })}
+                    onSteered={addSteered}
+                    onEditQueued={setEditingId}
+                    onDeleteQueued={deleteQueued}
+                    onReorderQueue={reorderQueue}
+                    onSaveEdit={saveEdit}
+                    onCancelEdit={() => setEditingId(null)}
+                    onSkillsChange={setSkills}
+                    onOpenSkills={() => onOpenSkills?.()}
+                    onOpenUsage={() => onOpenUsage?.()}
+                  />
+                </Profiler>
               </motion.div>
             </div>
             <ChatSidePanel

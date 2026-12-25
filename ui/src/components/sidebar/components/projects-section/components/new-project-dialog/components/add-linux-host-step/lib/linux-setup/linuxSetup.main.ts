@@ -17,7 +17,6 @@
 // firewalls limit how many connections one machine makes, so a step makes as few as it can,
 // and once the host accepts no more, waits until it does (see SetupConnection).
 import type { LinuxSetupState, LinuxSetupStepId, PairingRequest } from '../../../../../../../../../../lib/bridge.ts';
-import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
 import type { HostFiles } from '../hostFiles.main.ts';
 import { HostSetupSteps } from '../hostSetupSteps.ts';
 import type { SetupHost } from '../interfaces/SetupHost.main.ts';
@@ -28,9 +27,6 @@ import { SetupConnection } from './setupConnection.main.ts';
 import { SetupProgress } from './setupProgress.main.ts';
 
 export class LinuxSetup {
-  // A pairing code, as AccessCommand makes it: 16 random bytes, in hex.
-  private static readonly CODE = /^[0-9a-f]{32}$/;
-
   private readonly request: PairingRequest;
   private readonly progress: SetupProgress;
   private readonly connection: SetupConnection;
@@ -47,16 +43,6 @@ export class LinuxSetup {
     });
     this.connection = new SetupConnection(request, host, this.progress);
     this.steps = new SetupStepHandlers(this.connection, files, this.progress);
-  }
-
-  // value, as the page sent it, as the host to set up: an address the app takes, a port, and
-  // a pairing code; or null when it isn't that, as what the page sends can't be trusted.
-  static requestOf(value: unknown): PairingRequest | null {
-    if (!value || typeof value !== 'object' || !('address' in value) || !('port' in value) || !('code' in value)) return null;
-    const { address, port, code } = value;
-    if (typeof address !== 'string' || typeof port !== 'number' || typeof code !== 'string') return null;
-    const host = HostLine.hostOf(address);
-    return host && HostLine.portOf(String(port)) === port && LinuxSetup.CODE.test(code) ? { address: host, port, code } : null;
   }
 
   // Sets the host up, from the first step, and resolves once it's set up, a step has failed,

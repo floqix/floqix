@@ -72,7 +72,7 @@ export function McpServerList({
         </div>
       )}
       {shown.length > 0 && (
-        <section aria-label="Your MCP servers" className="flex flex-col gap-0.5">
+        <section aria-label="Your MCP servers" className="-mx-2 flex flex-col gap-0.5">
           {shown.map((server) => (
             <McpServerRow
               key={McpServerLists.keyOf(server)}
