@@ -7,6 +7,7 @@
 import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { MockHosts } from '../../../../../../../../lib/mockHosts.main.ts';
+import { PairingRequests } from '../../lib/pairingRequests.main.ts';
 import { HostFiles } from './lib/hostFiles.main.ts';
 import { LinuxSetup } from './lib/linux-setup/linuxSetup.main.ts';
 import { MockSshHost } from './lib/mockSshHost.main.ts';
@@ -24,7 +25,7 @@ function stopWithPage({ isMainFrame, isSameDocument }: { isMainFrame: boolean; i
 // Sets a host up, in place of any setup under way. What the page sends is checked, as it can't
 // be trusted.
 Bridge.handle('hosts:start-linux-setup', (event, setupId, sent) => {
-  const request = LinuxSetup.requestOf(sent);
+  const request = PairingRequests.read(sent);
   if (typeof setupId !== 'string' || !request) return;
   const host = MockHosts.ON ? new MockSshHost(request) : new SshHost(request, app.getPath('userData'));
   const files = new HostFiles(HostFiles.folderOf(app.getAppPath()));

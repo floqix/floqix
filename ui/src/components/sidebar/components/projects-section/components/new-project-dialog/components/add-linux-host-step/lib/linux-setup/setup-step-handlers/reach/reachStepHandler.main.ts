@@ -1,7 +1,7 @@
 // Waits until the host accepts connections on its port, saying what's wrong in the
 // meantime. A hostname that can't be resolved won't change by waiting.
 import { SetupFailure } from '../../../setupFailure.main.ts';
-import type { ProbeResult } from '../../../sshHost.main.ts';
+import type { PortAnswer } from '../../../../../../lib/portProbe.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
 import type { SetupProgress } from '../../setupProgress.main.ts';
 import { SetupStepHandler } from '../setupStepHandler.main.ts';
@@ -39,9 +39,9 @@ export class ReachStepHandler extends SetupStepHandler {
   }
 
   // Why the app can't reach the host, by what its probe found, and what to check.
-  private static unreached(result: Exclude<ProbeResult, 'open'>, { address, port }: ReachStepInput) {
+  private static unreached(result: Exclude<PortAnswer, 'open'>, { address, port }: ReachStepInput) {
     if (result === 'unresolved') return `Couldn't resolve the hostname ${address}. Check the address.`;
-    if (result === 'refused') return `${address} refused the connection on port ${port}. Check that its SSH server is running and listens on that port.`;
+    if (result === 'port-closed') return `${address} refused the connection on port ${port}. Check that its SSH server is running and listens on that port.`;
     return `${address} didn't respond on port ${port}. Check that the host is on, and that no firewall blocks the port.`;
   }
 }

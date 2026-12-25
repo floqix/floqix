@@ -50,7 +50,13 @@ RUN install -d /etc/claude-code \
 # host server's record of each claude it runs. A new volume on the home folder starts
 # with what the image has there. CLAUDE_CONFIG_DIR names ~/.claude, so claude keeps
 # .claude.json in it too. LANG has the commands claude runs read and write UTF-8.
+#
+# floqix is the user the app logs in as over SSH, as on an SSH host (see site/host.sh, in the
+# repository). Here it's a second name for claude, with the same user ID, as the SSH server
+# runs as claude, not root, and so can log in no other user. It comes after claude, so that
+# the ID's name stays claude.
 RUN useradd --create-home --shell /bin/bash --uid 1000 claude \
+    && useradd --no-create-home --home-dir /home/claude --shell /bin/bash --non-unique --uid 1000 --gid claude floqix \
     && install -d -o claude -g claude /home/claude/.claude /workspace /var/lib/host-server
 
 # As the user asked, Claude can install what a project needs: with sudo, the claude user
