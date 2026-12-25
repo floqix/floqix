@@ -80,8 +80,9 @@ const TURN = new Turn().thinking().reply(REPLY).lines;
 
 // How a test starts the app: as AppOptions say, with the events of held held back until
 // the test has them happen, and a skill, compost, on the Skills page, if skill has the files
-// in its folder, by their names.
-type HostOptions = AppOptions & { held?: OutsideEvent[]; skill?: Record<string, string | Buffer> };
+// in its folder, by their names, and with each mock host on hostVersion of the host server
+// until it's recreated, rather than the latest.
+type HostOptions = AppOptions & { held?: OutsideEvent[]; skill?: Record<string, string | Buffer>; hostVersion?: string };
 
 // Turns on Containers and hosts in Settings' In development tab, in app, then goes back to
 // the chat it opened on.
@@ -96,14 +97,15 @@ async function turnOnHosts(app: App) {
 
 // An app started with mocks of hosts, unless options give other args, and with options,
 // such as a mock claude, with Containers and hosts turned on; and what happens outside it.
-async function hostsOn(t: TestContext, { held = [], skill, ...options }: HostOptions = {}) {
+async function hostsOn(t: TestContext, { held = [], skill, hostVersion, ...options }: HostOptions = {}) {
   const folders = AppFolders.make(t);
   if (skill) {
     for (const [name, contents] of Object.entries(skill)) folders.write(['library', 'compost', name], contents);
     folders.write(['data', 'skills.json'], JSON.stringify({ skills: [path.join(folders.root, 'library', 'compost')] }));
   }
   const events = new HeldEvents(folders, held);
-  const app = await folders.startApp({ args: events.args, ...options });
+  const args = hostVersion ? [...events.args, `--mock-host-version=${hostVersion}`] : events.args;
+  const app = await folders.startApp({ args, ...options });
   await turnOnHosts(app);
   return { app, events };
 }
@@ -260,9 +262,10 @@ async function offlineHost(t: TestContext) {
   return app;
 }
 
-// Opens the Hosts page from app's sidebar.
+// Opens the Hosts page from app's sidebar, from the Hosts row, whose name goes on to how
+// many hosts have an update, when any has.
 async function openHosts(app: App) {
-  await app.click({ selector: 'nav button', name: 'Hosts' });
+  await app.click({ selector: 'nav button', name: /^Hosts/ });
   await app.find({ selector: 'h1', name: 'Hosts' });
 }
 
@@ -348,6 +351,52 @@ test("a click on a container's name, on the Hosts page, opens a panel with its s
 
   // Then
   Screenshots.check({ 'hosts-page-panel': await app.screenshot() });
+});
+
+test("a container on an older version than the latest says so in the Hosts page's Version, and the sidebar counts it", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await localContainer(t, { hostVersion: '1.6.3' });
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+
+  // When
+  await openHosts(app);
+  await app.find({ selector: 'button', name: 'Update localhost to 1.6.7' });
+
+  // Then
+  Screenshots.check({ 'hosts-page-update': await app.screenshot() });
+});
+
+test('Update to, on the Hosts page, has the app update the container on the local machine, which it then shows up to date', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await localContainer(t, { hostVersion: '1.6.3' });
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await createSite(app);
+  await openHosts(app);
+  await app.click({ selector: 'button', name: 'Update localhost to 1.6.7' });
+
+  // When
+  await app.click({ selector: '[role="dialog"] button', name: 'Update' });
+  await app.find('localhost is up to date');
+
+  // Then
+  Screenshots.check({ 'hosts-page-updated': await app.screenshot() });
+});
+
+test('Update to, on the Hosts page, shows the command that updates an SSH host', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const { app } = await hostsOn(t, { hostVersion: '1.6.3' });
+  await setUpLinuxHost(app);
+  await app.click({ selector: 'button', name: 'Sign in later' });
+  await app.click({ selector: '[role="dialog"] button', name: 'Cancel' });
+  await openHosts(app);
+
+  // When
+  await app.click({ selector: 'button', name: 'Update build-box to 1.6.7' });
+  await app.find({ ...COMMAND, name: /sudo sh/ });
+
+  // Then
+  Screenshots.check({ 'hosts-page-update-ssh-host': await app.screenshot({ mask: [COMMAND] }) });
 });
 
 test("a click on a session in a container's panel, on the Hosts page, opens its chat", { timeout: TIMEOUT }, async (t) => {
