@@ -50,7 +50,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // is scrolled last until the app closes, so coming back to the page, such as from a session
 // or a task's own page, finds the table as you left it (see CentrePanel).
 //
-// Its look: the header, then the toolbar, then the table, in the panel's column
+// Its look: the header, then the toolbar, whose line of words goes under its
+// buttons where the column is narrower than 28rem, then the table, in the panel's column
 // (centre-column), whose whole width each takes, as a chat does, and which stays put as
 // the panels beside it change (see ColumnArea.ref);
 // the table scrolls on its own, with a thin scrollbar, its column headers staying put as
@@ -190,18 +191,20 @@ export function TasksPage({
         <div className="centre-column pt-6 pb-3">
           <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={handleNewTask} />
         </div>
-        <div className="centre-column flex items-center gap-2 pb-2">
-          <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
-            <span className="text-muted-foreground">Group by</span>
-            {GROUPINGS.find((each) => each.value === grouping)?.label}
-            <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
-          </FieldMenu>
-          <StatusFilterMenu filter={statuses} tasks={tasks} onChange={setStatuses} />
-          <span className="ml-auto truncate text-caption text-passive">
-            {sort
-              ? `Sorted by ${TaskColumns.labelOf(sort.column)}. To drag tasks, click ${TaskColumns.labelOf(sort.column)} until its arrow is gone.`
-              : 'Drag to reorder. Click a name, project, status or priority to edit it.'}
-          </span>
+        <div className="centre-column @container pb-2">
+          <div className="flex items-center gap-2 @max-md:flex-wrap">
+            <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
+              <span className="text-muted-foreground">Group by</span>
+              {GROUPINGS.find((each) => each.value === grouping)?.label}
+              <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
+            </FieldMenu>
+            <StatusFilterMenu filter={statuses} tasks={tasks} onChange={setStatuses} />
+            <span className="text-caption text-pretty text-passive @max-md:w-full @md:ml-auto">
+              {sort
+                ? `Sorted by ${TaskColumns.labelOf(sort.column)}. To drag tasks, click ${TaskColumns.labelOf(sort.column)} until its arrow is gone.`
+                : 'Drag to reorder. Click a name, project, status or priority to edit it.'}
+            </span>
+          </div>
         </div>
       </div>
       <div

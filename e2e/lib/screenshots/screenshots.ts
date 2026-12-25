@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DiffImage } from './diffImage.ts';
+import type { Screenshot } from '../interfaces/Screenshot.ts';
 import { Pieces } from '../pieces.ts';
 import { Png, type Image } from '../png/png.ts';
 
@@ -9,7 +10,9 @@ import { Png, type Image } from '../png/png.ts';
 // When there's none to compare with, or the two differ, it puts the new one in results/,
 // with a diff image that shows where they differ, and the check fails. If the app looks
 // as it should in the new one, it goes into screenshots/ in place of the old (see
-// e2e/CLAUDE.md).
+// e2e/CLAUDE.md). The check fails too when something was wrong with the page's layout as
+// the screenshot was taken, or in the narrowest window, which leaves what it looked like
+// there in results/ as well.
 export class Screenshots {
   private static readonly REFERENCES = path.join(import.meta.dirname, '..', '..', 'screenshots');
   private static readonly RESULTS = path.join(import.meta.dirname, '..', '..', 'results');
@@ -23,13 +26,18 @@ export class Screenshots {
   // 17. Anything the app draws differently, even a letter, changes many more.
   private static readonly STRAY = 16;
 
-  // Throws unless each of screenshots, PNGs by name, looks like the reference screenshot
-  // with its name for this system, saying how each that doesn't differs. A test that
-  // takes more than one checks them all at once, at its end, so one run of it puts every
-  // new one in results/, as GitHub's runs are the only way to the macOS and Linux ones.
-  static check(screenshots: Record<string, Buffer>) {
+  // Throws unless each of screenshots, by name, looks like the reference screenshot with
+  // its name for this system, and nothing was wrong with the page's layout, there or in the
+  // narrowest window, saying what is. A test that takes more than one checks them all at
+  // once, at its end, so one run of it puts every new one in results/, as GitHub's runs are
+  // the only way to the macOS and Linux ones.
+  static check(screenshots: Record<string, Screenshot>) {
     const problems = Object.entries(screenshots)
-      .map(([name, screenshot]) => Screenshots.problem(name, screenshot))
+      .flatMap(([name, screenshot]) => [
+        Screenshots.difference(name, screenshot.png),
+        Screenshots.layoutProblems(name, screenshot),
+        screenshot.narrowest && Screenshots.layoutProblems(`${name}-narrowest`, screenshot.narrowest),
+      ])
       .filter((problem) => problem !== undefined);
     if (problems.length > 0) throw new Error(problems.join('\n'));
   }
@@ -37,8 +45,11 @@ export class Screenshots {
   // Whether two screenshots, PNGs, look the same, as check compares them: every pixel
   // within TOLERANCE, but for STRAY. A page can redraw the edge of a shape a shade
   // lighter or darker from one frame to the next, such as while a timer near it counts,
-  // or the corner of a button, by more.
+  // or the corner of a button, by more. A page that has stopped changing mostly gives the
+  // same file, byte for byte, which is quick to tell, where comparing its pixels takes a
+  // good part of a second.
   static same(one: Buffer, other: Buffer) {
+    if (one.equals(other)) return true;
     const first = Png.decode(one);
     const second = Png.decode(other);
     if (first.width !== second.width || first.height !== second.height) return false;
@@ -54,13 +65,13 @@ export class Screenshots {
     return `results/${file}`;
   }
 
-  // What's wrong with screenshot, a PNG, against the reference screenshot name for this
-  // system, or undefined when nothing is. When anything is, it goes in results/.
-  private static problem(name: string, screenshot: Buffer) {
+  // How screenshot, a PNG, differs from the reference screenshot name for this system, or
+  // undefined when it doesn't. When it does, it goes in results/.
+  private static difference(name: string, screenshot: Buffer) {
     const file = `${name}-${process.platform}.png`;
     const diffFile = `${name}-${process.platform}-diff.png`;
     // A failed run's results don't outlast the next run.
-    for (const old of [file, diffFile]) fs.rmSync(path.join(Screenshots.RESULTS, old), { force: true });
+    for (const old of [file, diffFile, `${name}-narrowest-${process.platform}.png`]) fs.rmSync(path.join(Screenshots.RESULTS, old), { force: true });
     const reference = path.join(Screenshots.REFERENCES, file);
     if (!fs.existsSync(reference)) {
       Screenshots.save(file, screenshot);
@@ -77,6 +88,15 @@ export class Screenshots {
     Screenshots.save(file, screenshot);
     Screenshots.save(diffFile, Png.encode(diff.image()));
     return `The app doesn't look as it does in screenshots/${file}: ${diff.differingPixels()} pixels differ. The new screenshot is in results/${file}, and results/${diffFile} shows the pixels that differ in red.`;
+  }
+
+  // What was wrong with the page's layout as screenshot, named name, was taken, or
+  // undefined when nothing was. When anything was, the screenshot goes in results/.
+  private static layoutProblems(name: string, { png, problems }: Screenshot) {
+    if (problems.length === 0) return undefined;
+    const file = `${name}-${process.platform}.png`;
+    Screenshots.save(file, png);
+    return `The page isn't laid out right in a window ${Png.decode(png).width}px wide, as results/${file} shows:\n${problems.map((problem) => `- ${problem}`).join('\n')}`;
   }
 
   // The diff image: expected, faded, with the pixels where actual differs from it in red,

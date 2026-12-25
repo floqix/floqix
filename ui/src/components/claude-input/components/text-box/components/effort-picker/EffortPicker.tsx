@@ -23,7 +23,8 @@ const PINNED_NOTE =
 // The button shows three rising bars, then the level the chat works at, such as "High",
 // with the amber triangle at Max (see MaxWarning): the one picked, or, for a model that
 // hasn't it, the highest below it the model has, as Claude Code falls back (see
-// EffortLevels.fallback); or else the one Claude Code's settings give. It opens the
+// EffortLevels.fallback); or else the one Claude Code's settings give. In a row that's out
+// of room, the bars stand for the level (see RowFit), which its tooltip says. It opens the
 // effort menu, drawn as the model menu is (see PickerMenu), under a small grey heading:
 // the levels the model has, low to high, each with what it's for, and a check on the one
 // in use. While CLAUDE_CODE_EFFORT_LEVEL sets the level, the button shows that one, and
@@ -58,12 +59,12 @@ export function EffortPicker({ model, effort, onChange }: EffortPickerProps) {
       button={
         <>
           <ChartNoAxesColumnIncreasing size={14} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" className="shrink-0" />
-          <span className="min-w-0 truncate">{name}</span>
+          <span className="min-w-0 truncate in-data-[without~=effort]:hidden">{name}</span>
           {shown?.value === 'max' && <MaxWarning />}
         </>
       }
       label={`Effort: ${name}`}
-      title={settings.effortPinned ? 'Effort level, set by CLAUDE_CODE_EFFORT_LEVEL' : 'Effort level for the next message'}
+      title={`${settings.effortPinned ? 'Effort level, set by CLAUDE_CODE_EFFORT_LEVEL' : 'Effort level for the next message'}: ${name}`}
     >
       <DropdownMenu.Label className={PickerStyles.HEADING}>Effort</DropdownMenu.Label>
       {settings.effortPinned && <p className={PickerStyles.NOTE}>{PINNED_NOTE}</p>}

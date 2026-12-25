@@ -10,12 +10,12 @@ const PLAYS_FOR_MS = 1200;
 // (see HostRow), at full strength for 150ms, then fading out over a second, easing in and
 // out. It fills what it's in, which is relative and gives it its corners.
 //
-// It plays as it's drawn, and then stays, unseen. In what may be drawn again long after,
-// such as a row that comes back as its project unfolds, it's given its moment instead (at,
-// a Date.now() time): it then plays only right after that, once for each new one, and goes
-// once it has played. As it plays, it can also bring what it's in into view (intoView), as
-// in the sidebar, whose list can be longer than the window. Under reduced motion it doesn't
-// show.
+// It plays as it's drawn, and goes once it has played, as Chromium would keep it a layer of
+// its own, and draw the text over it without ClearType. In what may be drawn again long
+// after, such as a row that comes back as its project unfolds, it's given its moment instead
+// (at, a Date.now() time): it then plays only right after that, once for each new one. As it
+// plays, it can also bring what it's in into view (intoView), as in the sidebar, whose list
+// can be longer than the window. Under reduced motion it doesn't show.
 interface ArrivalGlowProps {
   at?: number;
   intoView?: boolean;
@@ -23,16 +23,17 @@ interface ArrivalGlowProps {
 
 export function ArrivalGlow({ at, intoView = false }: ArrivalGlowProps) {
   const glowRef = useRef<HTMLSpanElement>(null);
-  const [playedAt, setPlayedAt] = useState<number | null>(null);
+  // The at it has played for, which is undefined when it's given none, or null before that.
+  const [playedAt, setPlayedAt] = useState<number | null | undefined>(null);
   // The clock may have been set back since, which puts its moment ahead of now.
-  const plays = at === undefined || (at !== playedAt && Math.abs(Date.now() - at) < PLAYS_FOR_MS);
+  const plays = at !== playedAt && (at === undefined || Math.abs(Date.now() - at) < PLAYS_FOR_MS);
 
   useEffect(() => {
     if (plays && intoView) glowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [plays, intoView, at]);
 
   function handleAnimationEnd() {
-    if (at !== undefined) setPlayedAt(at);
+    setPlayedAt(at);
   }
 
   if (!plays) return null;

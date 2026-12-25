@@ -1,8 +1,9 @@
 // Runs in the main process (see the top of main.ts): a mock Linux host, in an app started
 // with --mock-hosts, which connects to none and runs no ssh (see MockHosts), for Add a
-// host's setup (LinuxSetup). Whatever its address, it's a new host, where the app's command
-// runs a few seconds after the app first looks for it (see MockEvents): every step has something to do, takes a moment, and prints what it would on
-// Ubuntu.
+// host's setup (LinuxSetup). Whatever its address, it's a new host, where the app's
+// command runs a few seconds after the app first looks for it (see MockEvents): every
+// step has something to do, takes a moment, and prints what it would on Ubuntu. Where
+// setting a host up fails (see MockHosts.fails), Node.js doesn't download.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
@@ -46,11 +47,12 @@ export class MockSshHost implements SetupHost {
     if (!this.commandHasRun()) throw new SetupFailure(`${this.request.address} refused the app's SSH key.`, 'not-authorized');
     for (const line of this.printedBy(script)) {
       await sleep(MockSshHost.LINE_MS, undefined, { signal });
-      // curl prints its progress bar to stderr.
-      if (line.endsWith('%')) output.printError(`${line}\r`);
+      // curl prints its progress bar to stderr, and what went wrong.
+      if (line.endsWith('%') || line.startsWith('curl: ')) output.printError(`${line}\r`);
       else output.print(`${line}\n`);
     }
     output.end();
+    if (output.lastError()) throw new SetupFailure(output.lastError());
     if (script.name === 'service') this.serverRuns = true;
   }
 
@@ -87,6 +89,7 @@ export class MockSshHost implements SetupHost {
       case 'system':
         return ['floqix$ uname -sm', 'Linux x86_64', 'floqix: arch x64', 'Ubuntu 24.04', 'floqix: os Ubuntu 24.04', 'floqix$ systemctl --user is-system-running', 'running'];
       case 'node':
+        if (MockHosts.fails(this.request.address)) return ['floqix$ curl -fL --progress-bar -O https://nodejs.org/dist/', 'curl: (6) Could not resolve host: nodejs.org'];
         return ['floqix$ curl -fL --progress-bar -O https://nodejs.org/dist/', '# 9.6%', '### 31.2%', '##### 54.8%', '####### 78.3%', '######### 100.0%', 'floqix$ tar -xzf node.tar.gz'];
       case 'server':
         return ['Wrote 38 files to ~/.floqix/server'];

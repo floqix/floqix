@@ -1,23 +1,23 @@
 // Tasks, which you write down for Claude: the sidebar's Tasks row, under Projects, which
 // shows once Tasks is turned on, and stays in view however many sessions there are; the
-// Tasks page it opens, a table with a row to each task,
-// which you drag into another order; the column headers, which sort the rows instead until
-// a third click, and the resize handles between them, which resize the columns; a row's
-// cells, which change a task's status from a menu, and the ⋮ at its end, whose menu edits
-// the task, marks it as done or deletes it; Group by, and Show,
-// which picks the statuses shown, all but Done at first; the bar that comes up for the rows
-// selected, which changes or deletes them; the last row, which adds tasks by name; New
-// task, which opens a page to write a task on, where nothing is a task until Create task,
-// which asks for a name first, and what you've written stays until you create it or
-// cancel; a task's page, which opens ready to type on at the end of its description, keeps
-// what you type and goes back to the Tasks page, as you left it, as you do from a session;
-// and a task set to To do, from that menu or with Start, which its row, its page and the
-// bar have while it has no status, or created there with Create and start, which Claude
-// picks up in a session of its own, setting its status as it goes, and which Open, in the
-// task's row, and Open session, on its page, open (see
-// ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
-// ui/src/components/, and their notes). Tasks is a feature in development, off until it's
-// turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
+// Tasks page it opens, a table with a row to each task, which you drag into another
+// order, and which fits in the narrowest window; the column headers, which sort the rows
+// instead until a third click, and the resize handles between them, which resize the
+// columns; a row's cells, which change a task's status from a menu, and the ⋮ at its end,
+// whose menu edits the task, marks it as done or deletes it; Group by; Show, which picks
+// the statuses shown, all but Done at first; the bar that comes up for the rows selected,
+// which changes or deletes them; the last row, which adds tasks by name; New task, which
+// opens a page to write a task on, where nothing is a task until Create task, which asks
+// for a name first, and what you've written stays until you create it or cancel; a task's
+// page, which opens ready to type on at the end of its description, keeps what you type and
+// goes back to the Tasks page, as you left it, as you do from a session; and a task set to
+// To do, from that menu or with Start, which its row, its page and the bar have while it
+// has no status, or created there with Create and start, which Claude picks up in a session
+// of its own, setting its status as it goes, and which Open, in the task's row, and Open
+// session, on its page, open (see ui/src/components/tasks-page/,
+// ui/src/components/task-page/ and NewTaskPage in ui/src/components/, and their notes).
+// Tasks is a feature in development, off until it's turned on in Settings' In development
+// tab, as a user does (see FeaturesInDevelopment in
 // ui/src/services/features-in-development/). So every other test's sidebar ends with
 // Projects.
 import assert from 'node:assert/strict';
@@ -277,6 +277,21 @@ test('Tasks opens a page with a row to each task, its project, status and priori
 
   // Then
   Screenshots.check({ 'tasks-page': await app.screenshot() });
+});
+
+test('in the narrowest window, a long name goes onto a second line beside its project, its status and its session', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const name = "Ask the council for a second tap by the garden's gate";
+  const longNamed = { ...GARDEN_TASKS[1], id: 4, name, projectId: 1, createdAt: daysBefore(1) };
+  const app = await tasksOn(garden(t, [...GARDEN_TASKS, longNamed], [{ ...DOOR_SESSION, title: name, taskId: 4 }]));
+  await app.click(TASKS_ROW);
+  await app.find(taskRow('Ask the council'));
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+
+  // Then
+  Screenshots.check({ 'tasks-page-narrow': await app.screenshot() });
 });
 
 test('dragging the edge between two column headers resizes the columns on both sides of it', { timeout: TIMEOUT }, async (t) => {

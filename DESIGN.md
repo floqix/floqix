@@ -255,8 +255,8 @@ The page is a single column of full-width sections on the void, content held to 
 - **The split:** a heading on the left (460px) and its content on the right, 80px apart: And more, the downloads' head, run-from-source, the questions.
 - **Hairline columns:** three equal columns divided by hairlines, for the facts (48px either side of a divider) and for the systems (40px); two equal columns 48px apart, under one hairline, for the And more list.
 - **1180px:** the header drops its descriptor and rule; the hero's copy narrows to 440px; the features' text narrows to 300px, 44px from its screen; And more and run-from-source put their heading above their content, which then takes the full width.
-- **900px:** one column. The nav keeps only its round download button; the window moves under the copy and the label under the window, set left; the status line keeps only the working and waiting counts; each feature stacks, text over screen, 44px in from the spine; screenshots switch to tighter cuts at the same scale; the facts, the systems, the splits and the And more list stack.
-- **560px, and 901 to 1180px:** the hero's copy is too narrow for its two actions side by side, so they stack at its full width: the download spread across it with its arrow at the right, the GitHub button centred.
+- **900px:** one column. The nav keeps only its round download button; the window moves under the copy and the label under the window, set left; the status line keeps only the working and waiting counts, and the space under the window, at least 200px, grows with it, so the line stays under the label; each feature stacks, text over screen, 44px in from the spine; screenshots switch to tighter cuts at the same scale; the facts, the systems, the splits and the And more list stack.
+- **560px, and 901 to 1180px:** the hero's copy is too narrow for its two actions side by side, so they stack at its full width: the download spread across it with its arrow at the right, the GitHub button centred. A label too long for its button, as the download's is at 320px, wraps onto a second line.
 
 ## Elevation & Depth
 

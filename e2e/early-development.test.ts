@@ -2,11 +2,12 @@
 // installed copy shows the first time it starts, and a copy run from source only when
 // started with --early-development-banner, with Report a problem, which opens a new issue
 // on GitHub with the app's version and operating system filled in, and its ✕, which hides
-// it for good; and Settings' Updates tab, which says so too, with a Report a problem of
-// its own (see ui/src/components/early-development-banner/ and
-// ui/src/components/settings-page/).
+// it for good, and which takes two lines in the narrowest window; and Settings' Updates
+// tab, which says so too, with a Report a problem of its own (see
+// ui/src/components/early-development-banner/ and ui/src/components/settings-page/).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
@@ -34,6 +35,18 @@ test('a banner says Floqix is in early development the first time the app starts
 
   // Then
   Screenshots.check({ 'early-development-banner': await app.screenshot() });
+});
+
+test("in the narrowest window, the banner's Report a problem goes under its words", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ args: SHOW_BANNER });
+  await app.find(BANNER_TEXT);
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+
+  // Then
+  Screenshots.check({ 'early-development-banner-narrow': await app.screenshot() });
 });
 
 test("the banner's Report a problem opens a new issue on GitHub, with the version and operating system filled in", { timeout: TIMEOUT }, async (t) => {

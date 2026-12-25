@@ -77,7 +77,7 @@ The page makes no claim the app can't back: no invented users, quotes or numbers
 
 ## Checking a change
 
-Screenshot it with headless Edge. Two things to know:
+Screenshot it with headless Edge, at 320, 390, 768 and 900px wide as well as on a desktop: the layout can hold at a breakpoint and break between two, as the hero's status line ran over its label from 700 to 900px. Two things to know:
 
 - Headless Edge won't make a window narrower than about 500 pixels, so a 390-pixel screenshot of the page lays it out too wide. To see a phone width, put the page in an `<iframe>` of that width and screenshot the frame.
 - `field.js` keeps WebGL's drawing buffer (`preserveDrawingBuffer`), because without it headless screenshots catch the field blank between frames. Add `--run-all-compositor-stages-before-draw` too, or a capture can catch the canvas before it's drawn.

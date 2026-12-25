@@ -2,9 +2,10 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 // Where the focus goes as the card that asks you before Claude acts (PermissionPrompt)
 // takes the text box's place, and as the box comes back once nothing waits on you, or what
-// is over it goes, the card that signs Claude in on a host (see SignInCard) or the row of a
-// session that waits its turn (see WaitingRow): each takes the focus only when nothing else
-// has it, so a key pressed elsewhere still goes there.
+// is over it goes, the card that signs Claude in on a host (see SignInCard), the row of a
+// session that waits its turn (see WaitingRow) or the side panel in the chat's place (see
+// ChatSidePanel): each takes the focus only when nothing else has it, so a key pressed
+// elsewhere still goes there.
 export class PermissionPromptFocus {
   // Whether the card may take the focus as it comes: when nothing has it, or when what
   // had it went with the text box the card stands in for.

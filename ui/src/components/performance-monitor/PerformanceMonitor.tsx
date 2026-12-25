@@ -49,9 +49,10 @@ import { PartNames } from './lib/partNames';
 // written can't, the page says over the tabs that the app needs a restart, and shows what
 // the page measures of itself.
 //
-// Its look: the app's tabs across the top (see MonitorTab), under the heading;
-// under them, each tab's sections under 14px headings, each in a white card, in one column
-// that scrolls, as wide as the chat's, with the thin scrollbar of a design review.
+// Its look: the app's tabs across the top (see MonitorTab), under the heading, as wide as
+// each other, or in a narrow window, as wide as each one's name and indicator need; under
+// them, each tab's sections under 14px headings, each in a white card, in one column that
+// scrolls, as wide as the chat's, with the thin scrollbar of a design review.
 interface PerformanceMonitorProps {
   tabs: Tab[];
 }
@@ -107,7 +108,7 @@ export function PerformanceMonitor({ tabs }: PerformanceMonitorProps) {
           </MonitorSection>
         )}
         <Tabs.Root defaultValue="responsiveness" className="flex flex-col gap-4">
-          <Tabs.List aria-label="What the page shows" className={`grid-cols-3 ${TabStyles.LIST}`}>
+          <Tabs.List aria-label="What the page shows" className={`grid-cols-[repeat(3,minmax(max-content,1fr))] ${TabStyles.LIST}`}>
             <MonitorTab value="responsiveness" label="Responsiveness" tone={MonitorTones.responsiveness(measures, now)} />
             <MonitorTab value="processes" label="Processes" tone={MonitorTones.processes(latest)} />
             <MonitorTab value="setup" label="Setup" tone={MonitorTones.setup(latest, page)} />
