@@ -107,7 +107,7 @@ export function PermissionPrompt({ request, more, onAnswer, onModeChange }: Perm
   // with it. Enter on a focused Allow would press it, so it's left out (see above).
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.defaultPrevented) return;
-    if (StopKeys.isStopKey(event)) {
+    if (StopKeys.isStopKey(event.nativeEvent)) {
       event.preventDefault();
       answer('deny');
       return;

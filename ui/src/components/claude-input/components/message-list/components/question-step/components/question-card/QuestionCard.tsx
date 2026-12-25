@@ -100,7 +100,7 @@ export function QuestionCard({ runId, request, questions, onAnswer }: QuestionCa
   // the stop keys count.
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!asked) return;
-    if (StopKeys.isStopKey(event)) {
+    if (StopKeys.isStopKey(event.nativeEvent)) {
       event.preventDefault();
       void answer(true);
       return;

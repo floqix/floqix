@@ -1,5 +1,4 @@
 import { Activity, Profiler, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { AgentMap } from './components/agent-map/AgentMap';
@@ -23,6 +22,7 @@ import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { GivenAnswers } from './lib/givenAnswers';
+import { KeysOutsideChat } from './lib/keysOutsideChat';
 import { LatestAsk } from './lib/latestAsk';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
@@ -912,18 +912,18 @@ export function ClaudeInput({
   }
 
   // Escape stops Claude while it works, from anywhere in the chat, as in the Claude Code
-  // extension for VS Code, and so does Ctrl+C with nothing selected, as in a terminal (see
-  // StopKeys.isStopKey). Not a key that something in the chat has taken for itself
-  // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
-  // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
-  // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
-  // that (repeat). While the side panel covers the chat, such an Escape closes the panel
-  // instead, and while you dictate into the text box, it cancels that, so it takes another
-  // to stop Claude. While what you sent waits for the session's turn to run, they take it
-  // back (see stopWaiting).
+  // extension for VS Code, or with the focus outside it (see KeysOutsideChat), and so does
+  // Ctrl+C with nothing selected, as in a terminal (see StopKeys.isStopKey). Not a key that
+  // something in the chat has taken for itself (defaultPrevented), such as an Escape that
+  // closes a menu, ends the edit of a queued message or puts back a queued message you're
+  // dragging, or an Escape or Ctrl+C that denies what Claude asks for (see
+  // PermissionPrompt), nor one that's still held down from that (repeat). While the side
+  // panel covers the chat, such an Escape closes the panel instead, and while you dictate
+  // into the text box, it cancels that, so it takes another to stop Claude. While what you
+  // sent waits for the session's turn to run, they take it back (see stopWaiting).
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
@@ -946,6 +946,8 @@ export function ClaudeInput({
     if (working) stop();
     else stopWaiting();
   }
+
+  const chatRef = KeysOutsideChat.useKeysOutsideChat(active, handleKeyDown);
 
   // A message from the text box: sent now, or queued while Claude works or while
   // messages wait their turn, or while the chat is still taking up its runs. Messages
@@ -1152,7 +1154,7 @@ export function ClaudeInput({
             the edge and 16px clear of the text, so when the side panel narrows the chat,
             the column narrows and the scrollbar stays. Where the side panel covers the
             chat, the chat is out of reach. */}
-        <div onKeyDown={handleKeyDown} className="flex h-full flex-col bg-background">
+        <div ref={chatRef} onKeyDown={(event) => handleKeyDown(event.nativeEvent)} className="flex h-full flex-col bg-background">
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}

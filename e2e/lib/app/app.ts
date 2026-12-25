@@ -171,6 +171,12 @@ export class App {
     await this.mouse.drag(await this.reach(target), by);
   }
 
+  // Drags what target points at as drag does, and presses key, by its name, before it lets
+  // go.
+  async dragAndPress(target: Target, by: { x: number; y: number }, key: string) {
+    await this.mouse.drag(await this.reach(target), by, () => this.press(key));
+  }
+
   // Moves the mouse out of the way, to a place on the window's top edge where nothing
   // lights up, as before a screenshot.
   async moveMouseAway() {
