@@ -21,6 +21,7 @@ import type { PullRequestArtifact } from './interfaces/PullRequestArtifact.ts';
 import type { PreviewArtifact } from './interfaces/PreviewArtifact.ts';
 import type { ErrorMessage } from './interfaces/ErrorMessage.ts';
 import type { McpServer } from './interfaces/McpServer.ts';
+import type { Plugin } from './interfaces/Plugin.ts';
 import type { PermissionRequest } from './interfaces/PermissionRequest.ts';
 import type { StoppedMessage } from './interfaces/StoppedMessage.ts';
 import type { Tab } from './interfaces/Tab.ts';
@@ -408,6 +409,26 @@ export type McpCheck = { servers: McpServer[]; problem?: undefined } | { problem
 // What came of removing an MCP server, or of putting a removed one back: nothing, once
 // it's done, or why it couldn't be, in a sentence.
 export type McpServerChange = { problem?: string };
+
+// ---- Plugins, on the Skills page (see skills-page/lib/claude-plugins/) ------------
+
+// Which of Claude Code's settings install a plugin, as claude plugin enable, disable and
+// uninstall take it (their --scope): your own, for every folder (user); a folder's own,
+// shared with its repository (project), or yours for that folder alone (local), the folder
+// being your home folder, where the page asks claude; or your organization's managed
+// settings (managed), which Floqix can't change.
+export type PluginScope = 'user' | 'project' | 'local' | 'managed';
+
+export type { Plugin } from './interfaces/Plugin.ts';
+export type { PluginContents } from './interfaces/PluginContents.ts';
+
+// What asking claude for its plugins found: the plugins, or why it couldn't say, in a
+// sentence, such as that Claude Code isn't installed.
+export type PluginCheck = { plugins: Plugin[]; problem?: undefined } | { problem: string; plugins?: undefined };
+
+// What came of enabling, disabling or uninstalling a plugin: nothing, once it's done, or
+// why it couldn't be, in a sentence.
+export type PluginChange = { problem?: string };
 
 // The git worktree made for a fork (see Worktrees in host/src/worktrees/worktrees.ts): the
 // folder the fork works in, its copy of the folder it was forked from (from); none of them,

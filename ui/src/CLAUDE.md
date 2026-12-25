@@ -5,12 +5,23 @@
 The app's planned layout: a left sidebar of sessions, projects and tasks, a tab strip per session (chat, terminals, files), a right sidebar (Summary, Files, Browser, Reviews), and a Kanban board of sessions by status.
 
 - Whenever you add a UI component or change how one looks, make it look and move like the rest of the app, even when the request doesn't mention it. Its text comes from the text styles and its colours and shadows from the palette (see Typography and Colours below). Take its sizes, spacing and corners, its icons, its animations and transitions, and how it responds to hover, press, focus and the keyboard from the closest component the app already has, not from our shadcn/ui theme's defaults or values of your own.
+- As the user asked, the app is consistent: what does the same job anywhere in it looks, reads and behaves the same, so nothing has to be learnt twice (see "Consistency" below).
 - What the user asks for comes first. If they describe a component differently or give a reference, follow them.
 - Build only the piece that was asked for.
 - Write the component in our stack: TypeScript, our shadcn/ui setup, and `@mynaui/icons-react` for icons. Don't edit a shadcn/ui component to restyle it: `src/components/ui/CLAUDE.md` says what you can change.
 - How a component's code is written, from its props and event handlers to its classes and who may style its elements, is in "Components" in the `coding-style` skill (`.claude/skills/coding-style/SKILL.md`, at the repository's root).
 - As the user asked, every dialog has an ✕ in its top right corner that closes it, even one that opens over another with a back arrow, where the ✕ closes both. Build a dialog on `Dialog` (`components/common/dialog/`), which draws the ✕; a dialog a design review draws in place has one too.
 - As the user asked, every UI component is tested at smaller widths, and where one would make no sense below some width, the app doesn't let it get that narrow (see Narrow windows below).
+
+### Consistency
+
+As the user asked, the same job is done the same way everywhere in the app. Whenever you add or change a piece of UI, look for every other place that does that job, and match it, or change them all together. When the user asks for a change to one of them, it holds for the others too, unless they say otherwise.
+
+- What makes a thing and what changes it later offer the same settings, with the same labels, defaults, hints, checks and messages, laid out in the same order, from the same component: New project has the Advanced section, with the limit on concurrent sessions, that Project settings has (`components/project-advanced-section/`). A setting you can change only once a thing exists, or only set as it's made, such as a project's folder, is the exception, and its notes say why.
+- One action has one name wherever it's offered, in a menu, a button, a tooltip or an `aria-label`, and rows of the same kind, such as a project's and a host's in the sidebar, offer their actions in the same order, from the same menu items.
+- Dialogs are built on `Dialog`, with Cancel and then the near-black action at the bottom right, from `DIALOG_BUTTONS`, and named for what it does, such as Create project or Save. Their fields take their look from `FormStyles` (`components/common/lib/formStyles.ts`), not classes of their own: label above, 32px field, a hint or what's wrong under it, in the same words for the same problem, such as "Give the project a name.". Menus' rows take `MenuStyles`, each with its 15px icon and its words in a span that truncates, and a line before the red row that deletes or removes.
+- Empty, loading and failed states, and asking before something is deleted, look and read the same on every page.
+- Where something has to differ, such as a step only a host has, keep the difference as small as it can be, and say in the component's notes that the user chose it.
 
 ### Narrow windows
 

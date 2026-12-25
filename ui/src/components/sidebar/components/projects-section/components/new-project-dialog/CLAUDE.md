@@ -4,6 +4,7 @@ The dialog that the Projects heading's + opens, in steps: where the project's se
 
 - The dialog is the user's design, with its steps from design reviews (see below).
 - As the user asked, a new project starts with that empty session.
+- As the user asked, under the name and folder comes Advanced, collapsed, with the limit on the project's concurrent sessions, the same as in Project settings (see `src/components/project-advanced-section/CLAUDE.md`), so a project can be made with every setting it can later be changed to.
 
 ## Where a project runs
 

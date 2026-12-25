@@ -12,13 +12,13 @@ const INDICATORS = {
   'needs-sign-in': { Icon: DangerTriangle, tone: 'text-warning', meaning: 'a server needs you to sign in' },
 };
 
-// The Skills page's two tabs, across the top of its list, as the user picked from a design
-// review: Skills, and MCP servers, with an indicator after its name while a server of
-// yours needs a look (attention). They go in the page's Radix Tabs, whose value is skills
-// or servers.
+// The Skills page's three tabs, across the top of its list, as the user picked from a
+// design review: Skills; MCP servers, with an indicator after its name while a server of
+// yours needs a look (attention); and Plugins. They go in the page's Radix Tabs, whose
+// value is skills, servers or plugins.
 //
 // Its look: the app's tabs across the top (see TabStyles), as the Performance page has
-// them, both as wide as the wider name, 12px in, starting where the title does; the
+// them, all as wide as the widest name, 12px in, starting where the title does; the
 // indicator 14px, 6px after the name. Where a skill's or a server's details
 // leave the list too narrow for them, they narrow with it, each name on one line,
 // truncated with an ellipsis.
@@ -30,7 +30,7 @@ export function SkillsPageTabs({ attention }: SkillsPageTabsProps) {
   const indicator = attention ? INDICATORS[attention] : undefined;
 
   return (
-    <Tabs.List aria-label="What the page lists" className={`w-fit grid-cols-2 ${TabStyles.LIST}`}>
+    <Tabs.List aria-label="What the page lists" className={`w-fit grid-cols-3 ${TabStyles.LIST}`}>
       <Tabs.Trigger value="skills" className={`min-w-0 px-3 ${TabStyles.TAB}`}>
         <span className="block truncate">Skills</span>
       </Tabs.Trigger>
@@ -39,6 +39,9 @@ export function SkillsPageTabs({ attention }: SkillsPageTabsProps) {
           <span className="truncate">MCP servers</span>
           {indicator && <indicator.Icon size={14} aria-hidden="true" className={`shrink-0 ${indicator.tone}`} />}
         </span>
+      </Tabs.Trigger>
+      <Tabs.Trigger value="plugins" className={`min-w-0 px-3 ${TabStyles.TAB}`}>
+        <span className="block truncate">Plugins</span>
       </Tabs.Trigger>
     </Tabs.List>
   );
