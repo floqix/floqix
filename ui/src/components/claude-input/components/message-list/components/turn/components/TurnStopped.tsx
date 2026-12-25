@@ -4,7 +4,7 @@
 // fork buttons, or the row empty when the turn can be neither rolled back nor forked.
 
 import { StopCircle } from '@mynaui/icons-react';
-import { ReplyActions } from '@/components/claude-input/components/message-list/components/reply-actions/ReplyActions';
+import { ReplyActions } from '@/components/claude-input/components/message-list/components/turn/components/reply-actions/ReplyActions';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 
 // What a turn shows when you stopped Claude before it answered (see stop in

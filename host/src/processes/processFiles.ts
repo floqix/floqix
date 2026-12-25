@@ -1,0 +1,79 @@
+// The files the host server keeps its processes in, in its data folder: for each, its name
+// with .json, how it was started, and with .jsonl, its events (see EventLog).
+import fs from 'node:fs';
+import path from 'node:path';
+import type { Exit } from '../interfaces/Exit.ts';
+import type { StartInfo } from './interfaces/StartInfo.ts';
+import { Protocol, type ProcessEvent } from '../protocol.ts';
+import { EventLog } from './event-log/eventLog.ts';
+
+export class ProcessFiles {
+  private readonly dataDir: string;
+
+  // The files in the folder dataDir, made if it isn't there.
+  constructor(dataDir: string) {
+    this.dataDir = dataDir;
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+
+  // Each .json file there (entry), with the process's name and how it was started, or
+  // undefined for that when the file isn't a process's.
+  fromBefore() {
+    return fs.readdirSync(this.dataDir).filter((entry) => entry.endsWith('.json')).map((entry) => {
+      const name = entry.slice(0, -'.json'.length);
+      const started = Protocol.PROCESS_NAME.test(name) ? ProcessFiles.startedOf(path.join(this.dataDir, entry)) : undefined;
+      return { entry, name, started };
+    });
+  }
+
+  // The events of the process named name, in its .jsonl.
+  eventsOf(name: string) {
+    return new EventLog(this.fileOf(name, '.jsonl'));
+  }
+
+  // Writes how the process named name was started (started) to its .json file, and
+  // deletes any events in its .jsonl, which a process of the same name left, one that was
+  // forgotten, or that the server was starting as it stopped.
+  writeStarted(name: string, started: StartInfo) {
+    fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
+    fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
+  }
+
+  // Deletes the files of the process named name. Its .json goes first, so if the server
+  // stops in between, what's left isn't taken for a process.
+  delete(name: string) {
+    fs.rmSync(this.fileOf(name, '.json'), { force: true });
+    fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
+  }
+
+  // How a process ended, from the line of its last event, or undefined when that event
+  // isn't its end.
+  static endOf(line: string): Exit | undefined {
+    try {
+      // The server wrote the line itself (see Processes.record).
+      const { params } = JSON.parse(line) as { params: ProcessEvent };
+      if (params.type !== 'exit') return undefined;
+      return { code: params.code, signal: params.signal, ...(params.lost ? { lost: true } : {}) };
+    } catch {
+      return undefined;
+    }
+  }
+
+  // How a process was started, from its .json file, or undefined when that isn't one.
+  private static startedOf(file: string): StartInfo | undefined {
+    try {
+      // Checked field by field below, as the file could be anything.
+      const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<StartInfo>;
+      const { args, cwd, startedAt } = started;
+      const fine =
+        Array.isArray(args) && args.every((arg) => typeof arg === 'string') && typeof cwd === 'string' && typeof startedAt === 'string';
+      return fine ? { args, cwd, startedAt } : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private fileOf(name: string, extension: '.json' | '.jsonl') {
+    return path.join(this.dataDir, `${name}${extension}`);
+  }
+}

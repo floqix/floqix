@@ -35,7 +35,7 @@ const NOTES: Record<Exclude<Holdback, undefined>, string> = {
 // folder picked (folder) and says so, then lists the skills found in it, one row for
 // each, with a checkbox, and Add, which hands the ones checked to onAdd. The line under
 // the title says how many skill folders the search left out, as made for other tools or
-// in tests (see SkillFolders.searchForSkills). A skill found in several folders, each
+// in tests (see SkillFinder.search). A skill found in several folders, each
 // with a SKILL.md that gives its name, adds one of these copies: Claude Code's, in a
 // .claude folder, or else the first, and its copies button lists them all, to pick
 // another (see FoundRow). A skill already in the list (added) shows disabled, saying

@@ -12,7 +12,7 @@ export class DataFolder {
 
   // The app's data folder in appData, the system's folder for apps' data (%APPDATA% on
   // Windows): named name, the app's, or name-instance for a copy started with
-  // --instance=<instance> (see main.ts). When it doesn't exist yet but the old name's
+  // --instance=<instance> (see AppInstance). When it doesn't exist yet but the old name's
   // does, such as agentic-ide or agentic-ide-canary, that one is moved over first. A move
   // that fails, such as while a copy of the app from before the rename still runs and
   // holds its files open, leaves the data where it is: the app runs on the old folder

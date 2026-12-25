@@ -1,5 +1,5 @@
 // The limit on how many folders a search for skills looks in (see SEARCH_LIMIT in
-// skillFolders.main.ts), which keeps count of those it has looked in: it hands the search
+// skillFinder.main.ts), which keeps count of those it has looked in: it hands the search
 // the folders it may still look in, and says when it has had to leave some out.
 export class SearchLimit {
   // How many more folders the search may look in.

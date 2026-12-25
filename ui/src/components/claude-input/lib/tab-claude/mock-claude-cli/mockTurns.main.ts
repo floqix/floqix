@@ -1,7 +1,7 @@
 // Runs in the main process (see the top of main.ts): the turns a mock claude answers its
 // messages with (see MockClaudeCli in mockClaudeCli.main.ts), one for each message, in
 // order. It needs nothing of Electron's, so the tests beside it can load it.
-import type { MockMessage } from './interfaces/MockMessage.main.ts';
+import type { MockMessage } from '../interfaces/MockMessage.main.ts';
 
 export class MockTurns {
   private readonly turns: MockMessage[][];

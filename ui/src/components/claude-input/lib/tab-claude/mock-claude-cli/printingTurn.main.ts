@@ -4,7 +4,7 @@
 // tool, holds the lines after it until the app answers it, as claude waits on the answer,
 // and each then comes as long after the answer as it came after the request. It needs
 // nothing of Electron's, so the tests beside it can load it.
-import type { MockMessage } from './interfaces/MockMessage.main.ts';
+import type { MockMessage } from '../interfaces/MockMessage.main.ts';
 
 export class PrintingTurn {
   // The turn's lines, each a line of claude's stream-json, with when it comes and
