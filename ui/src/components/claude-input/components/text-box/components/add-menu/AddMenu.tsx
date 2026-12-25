@@ -9,7 +9,6 @@ import { SkillList } from './components/skill-list/SkillList';
 import { SkillsItem } from './components/SkillsItem';
 import { SkillsPill } from './components/SkillsPill';
 import { MenuPlacement } from './lib/menuPlacement';
-import type { Placement } from './lib/Placement';
 import { RecentSkills } from './lib/recentSkills';
 import { SkillLibrary } from './lib/skillLibrary';
 
@@ -32,12 +31,12 @@ import { SkillLibrary } from './lib/skillLibrary';
 // session in the project, as the Skills page does.
 //
 // The menu sits on the text box, 6px above its top edge, as wide as it and lined up
-// with its left edge, measured as it opens: a white panel with 10px corners, a faint
-// edge and a soft shadow, 4px of padding and 1px between rows, headed "Add" in 10px
-// widely spaced grey. It grows in from 98% and fades in over 150ms, and fades out over
-// 100ms. Up and Down move between rows, Enter or a click chooses one, and Escape or a
-// click outside closes it, as with any menu; in the list, Escape goes back to the rows
-// first (see SkillList).
+// with its left edge, whatever width the window takes while it's open (see
+// MenuPlacement): a white panel with 10px corners, a faint edge and a soft shadow, 4px of
+// padding and 1px between rows, headed "Add" in 10px widely spaced grey. It grows in from
+// 98% and fades in over 150ms, and fades out over 100ms. Up and Down move between rows,
+// Enter or a click chooses one, and Escape or a click outside closes it, as with any menu;
+// in the list, Escape goes back to the rows first (see SkillList).
 interface AddMenuProps {
   folder: string | undefined;
   host: Host | undefined;
@@ -50,11 +49,11 @@ interface AddMenuProps {
 export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpenSkills }: AddMenuProps) {
   const pickerRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  // Where the panel goes, from the + to the text box around it.
-  const [placement, setPlacement] = useState<Placement>();
   const [open, setOpen] = useState(false);
   // The menu's first rows, or the list of skills in their place.
   const [view, setView] = useState<'menu' | 'skills'>('menu');
+  // Where the panel goes, from the + to the text box around it.
+  const placement = MenuPlacement.useMenuPlacement(triggerRef, open);
   // The skills on the Skills page (see SkillLibrary).
   const library = SkillLibrary.useSkillLibrary(folder, host !== undefined);
   const syncs = SkillSyncs.useSkillSyncs();
@@ -65,11 +64,8 @@ export function AddMenu({ folder, host, skills, onAttach, onSkillsChange, onOpen
   const picked = target ? syncs.skillsIn(target.host.id, target.folder) : skills;
   const had = syncStateOf ? picked.filter((path) => syncStateOf(path) === 'synced').length : skills.length;
 
-  // Opens the menu, on its first rows or on the list, on the text box as it is now, with
-  // the skills read again.
+  // Opens the menu, on its first rows or on the list, with the skills read again.
   function openOn(next: 'menu' | 'skills') {
-    const placed = MenuPlacement.onTextBox(triggerRef.current);
-    if (placed) setPlacement(placed);
     library.read();
     setView(next);
     setOpen(true);

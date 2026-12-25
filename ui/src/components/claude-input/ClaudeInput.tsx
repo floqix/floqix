@@ -22,7 +22,6 @@ import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { ForkedChat } from './lib/forkedChat';
 import { GivenAnswers } from './lib/givenAnswers';
-import { KeysOutsideChat } from './lib/keysOutsideChat';
 import { KeptSidePanel } from './lib/kept-side-panel/keptSidePanel';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
@@ -61,9 +60,11 @@ import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
+import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/services/session-store/sessionStore';
+import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.
@@ -90,7 +91,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // the button in the chat's top right corner, or Ctrl+Shift+B anywhere in the chat, opens
 // and closes (ChatSidePanel). Each chat's starts closed, opens by itself as Claude reports
 // a new commit, pull request or preview in it, until you close it, and stays as you leave
-// it until the app closes (see KeptSidePanel).
+// it until the app closes (see KeptSidePanel). In a window too narrow for both, it opens
+// in the chat's place, and only when you open it (see toggleSidePanel).
 //
 // Where Claude Code would ask you before Claude acts, such as before it edits a file
 // that an ask rule in the project's settings protects, Claude waits on you: what it
@@ -315,6 +317,14 @@ export function ClaudeInput({
   // see QueuedMessage). A chat that starts over has them still, and so does one the app
   // reopens on, which saved them with its conversation.
   const [queue, setQueue] = useState(() => sessionStore.kept(tabId, 'queue') ?? opening?.queue ?? []);
+  // The row the chat and its side panel are in, whether it's too narrow for both, and
+  // whether you've opened the side panel in the chat's place there, which lasts until
+  // there's room for both again: then it's open or closed as sidePanel says.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const tooNarrow = SidePanelRoom.useTooNarrow(rowRef);
+  const [inPlace, setInPlace] = useState(false);
+  if (inPlace && !tooNarrow) setInPlace(false);
+  const sidePanelCovers = tooNarrow && inPlace;
   // The ID of the queued message being edited in the text box, or null.
   const [editingId, setEditingId] = useState<string | null>(null);
   // What you're dictating into the text box, which the chat keeps for its Escape (see
@@ -735,6 +745,13 @@ export function ClaudeInput({
   // So is whether the side panel at the chat's right is open, and its tab.
   const sidePanel = KeptSidePanel.useKeptSidePanel(tabId);
 
+  // Opens the side panel or closes it: beside the chat, or where there isn't room for both,
+  // in the chat's place, which covers the chat only when you ask it to, never by itself.
+  function toggleSidePanel() {
+    if (tooNarrow) setInPlace(!inPlace);
+    else sidePanel.toggle();
+  }
+
   // Whether the session may run now, with a message, or with your answer to what Claude
   // asked (answered), rather than wait its turn (see onRunOrWait above).
   function mayRun(answered: boolean) {
@@ -871,24 +888,30 @@ export function ClaudeInput({
   }
 
   // Escape stops Claude while it works, from anywhere in the chat, as in the Claude Code
-  // extension for VS Code, or with the focus outside it (see KeysOutsideChat), and so does Ctrl+C with nothing selected, as in a terminal (see
-  // StopKeys.isStopKey). Not a key that something in the chat has taken for itself
-  // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
-  // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
-  // denies what Claude asks for (see PermissionPrompt), nor one that's still held down from
-  // that (repeat). While you dictate into the text box, such an Escape cancels that
-  // instead, so it takes another to stop Claude. While what you sent waits for the
-  // session's turn to run, they take it back (see stopWaiting).
+  // extension for VS Code, or with the focus outside it (see KeysPressedOutside), and so
+  // does Ctrl+C with nothing selected, as in a terminal (see StopKeys.isStopKey). Not a key
+  // that something in the chat has taken for itself (defaultPrevented), such as an Escape
+  // that closes a menu, ends the edit of a queued message or puts back a queued message
+  // you're dragging, or an Escape or Ctrl+C that denies what Claude asks for (see
+  // PermissionPrompt), nor one that's still held down from that (repeat). While the side
+  // panel covers the chat, such an Escape closes the panel instead, and while you dictate
+  // into the text box, it cancels that, so it takes another to stop Claude. While what you
+  // sent waits for the session's turn to run, they take it back (see stopWaiting).
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
   function handleKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
-      sidePanel.toggle();
+      toggleSidePanel();
       return;
     }
     if (event.repeat) return;
+    if (event.key === 'Escape' && sidePanelCovers) {
+      event.preventDefault();
+      toggleSidePanel();
+      return;
+    }
     if (event.key === 'Escape' && dictation.isOn()) {
       event.preventDefault();
       dictation.cancel();
@@ -900,7 +923,7 @@ export function ClaudeInput({
     else stopWaiting();
   }
 
-  const chatRef = KeysOutsideChat.useKeysOutsideChat(active, handleKeyDown);
+  const chatRef = KeysPressedOutside.useKeysPressedOutside<HTMLDivElement>(active, handleKeyDown);
 
   // A message from the text box: sent now, or queued while Claude works or while
   // messages wait their turn, or while the chat is still taking up its runs. Messages
@@ -1069,13 +1092,14 @@ export function ClaudeInput({
             edge, or 44px to its right. As the user asked, that keeps room at the right
             for the conversation's scrollbar (see TurnMinimap), 24px wide, 4px in from
             the edge and 16px clear of the text, so when the side panel narrows the chat,
-            the column narrows and the scrollbar stays. */}
+            the column narrows and the scrollbar stays. Where the side panel covers the
+            chat, the chat is out of reach. */}
         <div ref={chatRef} onKeyDown={(event) => handleKeyDown(event.nativeEvent)} className="flex h-full flex-col bg-background">
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
-          <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <div ref={ColumnArea.ref} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
+          <div ref={rowRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+            <div ref={ColumnArea.ref} inert={sidePanelCovers} className="flex min-h-0 min-w-0 flex-1 flex-col pr-11 pl-4">
               {/* The conversation starts 44px down, under the side panel's button in the
                   top right corner, and a bar that keeps your last message in view. */}
               {started && (
@@ -1128,6 +1152,7 @@ export function ClaudeInput({
                     takenBack={takenBack}
                     permissions={permissionRequests}
                     signingIn={signInHost !== undefined}
+                    covered={sidePanelCovers}
                     dictation={dictation}
                     context={context}
                     agents={agents}
@@ -1152,13 +1177,14 @@ export function ClaudeInput({
             </div>
             <ChatSidePanel
               tabId={tabId}
-              open={sidePanel.isOpen()}
+              open={tooNarrow ? inPlace : sidePanel.isOpen()}
+              covering={tooNarrow}
               active={active}
               tab={sidePanel.tab()}
               artifacts={artifacts}
               cwd={cwd}
               host={host}
-              onToggle={sidePanel.toggle}
+              onToggle={toggleSidePanel}
               onTabChange={sidePanel.showTab}
             />
           </div>

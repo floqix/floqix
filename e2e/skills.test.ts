@@ -4,17 +4,23 @@
 // and Remove; its MCP servers tab, which lists the servers Claude Code has, as the mock
 // claude has them, with those that come with Floqix folded away, a server's details, and
 // removing a server; where a skill is synced, of the containers and hosts there are, in its
-// row and its details; and the + menu under a chat's text box, which installs a skill from
+// row and its details; the page in the narrowest window, where the details cover the list
+// until you close them; and the + menu under a chat's text box, which installs a skill from
 // the page in the chat's session (see ui/src/components/skills-page/ and
 // ui/src/components/claude-input/components/text-box/components/add-menu/).
+import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { App } from './lib/app/app.ts';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { HeldEvents } from './lib/heldEvents.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 const TIMEOUT = 300_000;
+
+// The width of a window with room for the details beside the list, which the app's default
+// one, 800 wide, hasn't: there, they cover the list.
+const BESIDE = 1100;
 
 // What shows a folder's absolute path, which holds the test's temporary folder, so it
 // changes from one run to the next, and would show this machine's: a skill's folder in
@@ -204,6 +210,7 @@ test("a skill already on the page is disabled the next time Add skills finds it"
 test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
+  await app.resize(BESIDE, 600);
   await addLibrary(app);
 
   // When
@@ -212,6 +219,64 @@ test("a skill's row opens its details beside the list", { timeout: TIMEOUT }, as
 
   // Then
   Screenshots.check({ 'skills-details': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("in a window too narrow for both, a skill's details cover the list", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await app.resize(App.NARROWEST, 600);
+  await addLibrary(app);
+
+  // When
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.find('Instructions (SKILL.md)');
+
+  // Then
+  Screenshots.check({ 'skills-details-narrow': await app.screenshot({ mask: [PATHS] }) });
+});
+
+test("Escape closes a skill's details that cover the list, with the focus back on the skill's row", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.find('Instructions (SKILL.md)');
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone('Instructions (SKILL.md)');
+
+  // Then
+  const { focused } = await app.find({ selector: 'button', name: /^compost/ });
+  assert.equal(focused, true);
+});
+
+test("Escape closes details that cover the list with the focus outside them too, as on the sidebar's Skills row", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.find('Instructions (SKILL.md)');
+  await app.click({ selector: 'nav button', name: 'Skills' });
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone('Instructions (SKILL.md)');
+
+  // Then
+  Screenshots.check({ 'skills-added': await app.screenshot() });
+});
+
+test('in the narrowest window, what the page says of its skills goes under its search and Add skills', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+
+  // Then
+  Screenshots.check({ 'skills-page-narrow': await app.screenshot() });
 });
 
 test("the search finds the skills whose name or what they're for has the words typed", { timeout: TIMEOUT }, async (t) => {
@@ -231,6 +296,7 @@ test("the search finds the skills whose name or what they're for has the words t
 test("a skill's Remove asks first, saying its folder stays where it is", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);
+  await app.resize(BESIDE, 600);
   await addLibrary(app);
   await app.click({ selector: 'button', name: /^compost/ });
 
@@ -260,6 +326,7 @@ test('Remove takes the skill off the page', { timeout: TIMEOUT }, async (t) => {
 test("with a container and a host, a skill's row says it's only on the local machine, and its details list where it can be synced", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPageWithHosts(t);
+  await app.resize(BESIDE, 600);
 
   // When
   await app.click({ selector: 'button', name: /^compost/ });
@@ -272,6 +339,7 @@ test("with a container and a host, a skill's row says it's only on the local mac
 test("a skill turned on for a container that's offline waits for it, and its row says so", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPageWithHosts(t);
+  await app.resize(BESIDE, 600);
   await app.click({ selector: 'button', name: /^compost/ });
 
   // When
@@ -311,6 +379,7 @@ test('the MCP servers tab lists the servers Claude Code has, each with its tools
 test("an MCP server's row opens its details, with Check again for one that failed to connect", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
+  await app.resize(BESIDE, 600);
 
   // When
   await app.click({ selector: 'button', name: /^notes-db/ });
@@ -336,6 +405,7 @@ test("an MCP server's Remove asks first, saying what removing a claude.ai connec
 test('a claude.ai connector removed folds away under a line after your MCP servers, where its details have Put back', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
+  await app.resize(BESIDE, 600);
   await app.click({ selector: 'button', name: /^claude\.ai Linear/ });
   await app.click({ selector: 'button', name: 'Remove' });
   await app.click({ selector: 'button', name: 'Remove', within: { selector: '[role="alertdialog"], [role="dialog"]' } });
@@ -353,6 +423,7 @@ test('a claude.ai connector removed folds away under a line after your MCP serve
 test("the line under your MCP servers unfolds those that come with Floqix, and floqix's details say what it's for", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await mcpServersTab(t);
+  await app.resize(BESIDE, 600);
   await app.click({ selector: 'button', name: /system MCP servers?$/ });
 
   // When

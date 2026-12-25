@@ -186,7 +186,7 @@ export function SkillList({ library, failed, installed, recent, syncStateOf, onT
         <p className="px-2 py-6 text-center text-control text-muted-foreground">No skills match “{query.trim()}”.</p>
       )}
       <div className="mt-1 flex items-center gap-2 border-t border-border px-2 pt-1.5 pb-0.5">
-        <span className="min-w-0 flex-1 truncate text-small text-passive">
+        <span className="min-w-0 flex-1 text-small text-pretty text-passive">
           {library ? `${skillCount(library.length)} on the Skills page · Click to ${syncStateOf ? 'sync or stop syncing' : 'install or uninstall'}` : ''}
         </span>
         <button

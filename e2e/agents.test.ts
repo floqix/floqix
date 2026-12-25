@@ -41,6 +41,48 @@ function agents(ending: boolean) {
 }
 const AGENTS = agents(true);
 
+// What a subagent is asked, and a page it fetches, whose URL is as long as they get.
+const ROTA_PROMPT = 'Check the hose rota against the list of beds, and put right what is wrong in it. Leave the weekends as they are.';
+const GUIDE = 'https://example.com/guides/watering/raised-beds/how-often-to-water-in-a-dry-summer-and-when-to-stop';
+
+// A turn in which a subagent takes a step of each kind that its timeline draws in a way of
+// its own: its todos, a command, a page it fetches, a search for files, an edit, a search
+// of the web, which shows as any other tool does, and an MCP server's tool, which fails.
+const EVERY_STEP = new Turn()
+  .call('agent-1', 'Agent', { description: 'Put the hose rota right', prompt: ROTA_PROMPT, subagent_type: 'general-purpose' })
+  .system('task_started', { task_id: 'task-1', tool_use_id: 'agent-1', subagent_type: 'general-purpose', is_backgrounded: false, description: 'Put the hose rota right' })
+  .prompt(ROTA_PROMPT, 'agent-1')
+  .call(
+    'a1-todos',
+    'TodoWrite',
+    {
+      todos: [
+        { content: 'Compare the rota with the list of beds', status: 'completed' },
+        { content: 'Put the beds that are missing from the rota on it, on the days that have the fewest', status: 'in_progress' },
+        { content: 'Tell the committee', status: 'pending' },
+      ],
+    },
+    'agent-1',
+  )
+  .result('a1-todos', 'Todos have been modified successfully.', { parent: 'agent-1' })
+  .call('a1-bash', 'Bash', { command: 'npx csv-compare beds.csv rota.csv --key bed --ignore "notes,last watered" --format text' }, 'agent-1')
+  .result('a1-bash', 'In beds.csv but not in rota.csv:\nbed 7, Okafor\nbed 19, Lindqvist', { parent: 'agent-1' })
+  .call('a1-fetch', 'WebFetch', { url: GUIDE, prompt: 'How often?' }, 'agent-1')
+  .result('a1-fetch', 'Twice a week.', { parent: 'agent-1' })
+  .call('a1-glob', 'Glob', { pattern: '**/*rota*' }, 'agent-1')
+  .result('a1-glob', 'rota.csv\narchive/rota-2025.csv', { parent: 'agent-1' })
+  .call('a1-edit', 'Edit', { file_path: 'rota.csv', old_string: 'Tuesday,3', new_string: 'Tuesday,3\nTuesday,7' }, 'agent-1')
+  .result('a1-edit', 'The file rota.csv has been updated.', {
+    parent: 'agent-1',
+    details: { filePath: 'rota.csv', structuredPatch: [{ oldStart: 4, oldLines: 2, newStart: 4, newLines: 3, lines: [' Tuesday,3', '+Tuesday,7', ' Wednesday,4'] }] },
+  })
+  .call('a1-search', 'WebSearch', { query: 'hose timer for two taps that runs without a mains supply', allowed_domains: ['example.com'] }, 'agent-1')
+  .result('a1-search', 'Three timers run on batteries: https://example.com/shop/watering/timers/battery/two-taps', { parent: 'agent-1' })
+  .call('a1-event', 'mcp__garden_calendar__create_event', { title: 'Water bed 7' }, 'agent-1')
+  .result('a1-event', 'Error: the calendar "Elm Street garden" is shared with you to read only, so nothing can be added to it.', { isError: true, parent: 'agent-1' })
+  .result('agent-1', [{ type: 'text', text: 'Bed 7 is on the rota.' }], { details: { totalTokens: 21_300, totalToolUseCount: 7 } })
+  .reply('Bed 7 was missing from the rota, and is on it now.').lines;
+
 // An app in which Claude has answered with its subagents' work (see AGENTS), and its
 // subagent in the background has ended since.
 async function agentsDone(t: TestContext) {
@@ -62,6 +104,21 @@ test('a subagent shows on a timeline, with its prompt and its calls, and one in 
 
   // Then
   Screenshots.check({ 'agents-timeline': await app.screenshot() });
+});
+
+test('each kind of step a subagent takes shows on its timeline with what came of it', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await AppFolders.make(t).startApp({ claude: [EVERY_STEP] });
+  // As high as the whole timeline.
+  await app.resize(800, 1400);
+
+  // When
+  await app.send('Is every bed on the hose rota?');
+  await app.find(/^Bed 7 was missing/);
+  await app.find({ name: /^Worked for \d+s$/ });
+
+  // Then
+  Screenshots.check({ 'agents-steps': await app.screenshot() });
 });
 
 test('a subagent at work in the background says what it does, and the agents pill counts it', { timeout: TIMEOUT }, async (t) => {
@@ -99,6 +156,19 @@ test("a subagent's row opens its card over the agent map", { timeout: TIMEOUT },
 
   // Then
   Screenshots.check({ 'agents-card': await app.screenshot() });
+});
+
+test("the session's row opens its card over the agent map, with how many subagents are in each state", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await agentsDone(t);
+  await app.click({ name: /^0 agents · / });
+
+  // When
+  await app.click({ name: 'How many beds are there, and is the rota right?', within: { selector: '[role="dialog"]' } });
+  await app.find('2 finished');
+
+  // Then
+  Screenshots.check({ 'agents-session-card': await app.screenshot() });
 });
 
 test("Open transcript shows a subagent's steps, as the conversation draws them", { timeout: TIMEOUT }, async (t) => {

@@ -7,6 +7,10 @@ import { PanelWidth } from './lib/panel-width/panelWidth';
 // opens and closes, kept whole for Tailwind to find.
 const CONTENT = { left: 'left-0', right: 'right-0' };
 
+// Where the panel sits over what's beside it (covering): against its parent's side across
+// from its edge, so that it slides out past that side, as it does when it's beside it.
+const COVERING = { left: 'absolute inset-y-0 right-0 z-20', right: 'absolute inset-y-0 left-0 z-20' };
+
 // How it opens and closes, or takes another sizing's width: over 300ms on a spring curve,
 // its widest with it, which the room it leaves beside it sets, kept whole for Tailwind to
 // find. With reduced motion it opens and closes at once.
@@ -32,6 +36,11 @@ const SLIDE =
 // a preview: each sizing has a storageKey of its own, under which its own width is
 // remembered, and the panel slides to the new sizing's width as it takes it, as it does
 // when it opens.
+//
+// With covering, as where there isn't room for a side panel and what's beside it (see
+// SidePanelRoom), it takes its parent's whole width, over what's beside it, rather than
+// some of its room, and has no edge to drag. It slides in and out as before. The parent
+// has a position, and leaves what's covered out of reach.
 interface ResizablePanelProps {
   edge?: 'left' | 'right';
   open?: boolean;
@@ -39,6 +48,7 @@ interface ResizablePanelProps {
   minWidth: number;
   maxWidth: number;
   roomBeside?: number;
+  covering?: boolean;
   storageKey: string;
   children: ReactNode;
 }
@@ -50,13 +60,15 @@ export function ResizablePanel({
   minWidth,
   maxWidth,
   roomBeside,
+  covering = false,
   storageKey,
   children,
 }: ResizablePanelProps) {
   const sliding = PanelSlide.useSliding(open, storageKey);
   const panel = useRef<HTMLDivElement>(null);
-  const width = PanelWidth.usePanelWidth(panel, { edge, defaultWidth, minWidth, maxWidth, roomBeside, storageKey });
+  const width = PanelWidth.usePanelWidth(panel, { edge, defaultWidth, minWidth, maxWidth, roomBeside, covering, storageKey });
   const shown = width.shown();
+  const openWidth = covering ? '100%' : shown;
 
   function handleResizeStart(event: PointerEvent<HTMLElement>) {
     width.startDrag(event);
@@ -77,17 +89,17 @@ export function ResizablePanel({
   return (
     <div
       ref={panel}
-      className={`relative shrink-0 ${sliding ? SLIDE : ''}`}
+      className={`${covering ? COVERING[edge] : 'relative shrink-0'} ${sliding ? SLIDE : ''}`}
       style={{
-        width: open ? shown : 0,
-        maxWidth: roomBeside === undefined ? undefined : `max(${minWidth}px, calc(100% - ${roomBeside}px))`,
+        width: open ? openWidth : 0,
+        maxWidth: covering || roomBeside === undefined ? undefined : `max(${minWidth}px, calc(100% - ${roomBeside}px))`,
       }}
     >
       {/* What's in it keeps the width it shows at as it slides. */}
       <div inert={!open} className={`absolute inset-y-0 ${CONTENT[edge]}`} style={{ width: shown }}>
         {children}
       </div>
-      {open && (
+      {open && !covering && (
         <ResizeHandle
           edge={edge}
           resizing={width.resizing()}

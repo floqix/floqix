@@ -52,6 +52,17 @@ test('in a table narrower than 30rem, Priority is hidden', () => {
   assert.deepEqual(widthsIn(layout), { id: 0, name: 175, project: 96, status: 64, priority: 0, session: 80 });
 });
 
+test("in a table narrower than 28rem, Project defaults to room for a project's name without its folder", () => {
+  // Given
+  const table = 374;
+
+  // When
+  const layout = ColumnLayout.fitting(table, {});
+
+  // Then
+  assert.deepEqual(widthsIn(layout), { id: 0, name: 90, project: 76, status: 64, priority: 0, session: 80 });
+});
+
 test("a column is as wide as you chose, but for one that's hidden", () => {
   // Given
   const chosen = { id: 90, project: 150, status: 80 };

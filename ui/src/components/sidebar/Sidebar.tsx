@@ -44,12 +44,15 @@ export type Page = 'chat' | 'skills' | 'performance' | 'settings' | 'tasks' | 't
 // 7% when selected (interactive-active). Tailwind only finds class names written out in
 // full, so don't build them from variables.
 
-// The width in px: 240 by default, and from 200 to 420 by dragging the edge.
-// It's remembered between runs under WIDTH_KEY. The panel beside the sidebar keeps its
-// content where it would be with the sidebar at its default width (see CentrePanel).
+// The width in px: 240 by default, and from 200 to 420 by dragging the edge, but in a
+// narrow window, no wider than leaves the panel beside it 440, its margin and all, so the
+// sidebar narrows before the panel does. It's remembered between runs under WIDTH_KEY. The
+// panel beside the sidebar keeps its content where it would be with the sidebar at its
+// default width (see CentrePanel).
 export const DEFAULT_WIDTH = 240;
 const MIN_WIDTH = 200;
 const MAX_WIDTH = 420;
+const ROOM_BESIDE = 440;
 const WIDTH_KEY = 'sidebar-width';
 
 // What Projects takes, but for all the tabs, and a new session's project, or null for
@@ -82,6 +85,7 @@ export function Sidebar({
       defaultWidth={DEFAULT_WIDTH}
       minWidth={MIN_WIDTH}
       maxWidth={MAX_WIDTH}
+      roomBeside={ROOM_BESIDE}
       storageKey={WIDTH_KEY}
     >
       <nav aria-label="Sidebar" className="flex h-full flex-col bg-sidebar">
