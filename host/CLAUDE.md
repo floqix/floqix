@@ -28,7 +28,14 @@ The host server runs claude for the app, each claude a process the app names, an
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
-- `main.ts`: the `host-server` command. `host-server` serves, `host-server connect` joins its input and output to the server, `host-server setup` sets a host up, `host-server authorize` authorizes an app's key, as setup runs it in the container, `host-server open-link` hands the server a page that claude opens in a browser, and `host-server run` runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `main.ts`: the `host-server` command, which picks what to run, each in a file of its own:
+  - `serveCommand.ts`: `host-server`, which serves.
+  - `connectCommand.ts`: `host-server connect`, which joins its input and output to the server.
+  - `setup/`: `host-server setup`, which sets a host up (see below).
+  - `authorizeCommand.ts`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
+  - `openedLink.ts`: `host-server open-link`, which hands the server a page that claude opens in a browser.
+  - `runCommand.ts`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
 - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
 - `server/`: the socket, and the requests each connection sends (`server.ts`), with the classes only it uses:
   - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in, as `server.ts` takes its requests.
@@ -41,11 +48,11 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `refusal.ts`: the error a request is rejected with, saying why, which `server.ts` and `processes.ts` throw.
-- `openedLink.ts`: a page that claude opens in a browser, handed to the server, which `main.ts` does for `host-server open-link`.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
 - `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the class only it uses:
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
-- `ssh.ts`: the container's SSH server, and the keys it authorizes.
+- `ssh.ts`: the container's SSH server, as the host server runs it.
+- `sshKeys.ts`: that server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup/`: `host-server setup`, which runs Docker through its socket (`setup.ts`), with the classes only it uses:
@@ -84,7 +91,7 @@ It's one line, which bash, zsh, PowerShell and cmd all take as it is. On Linux, 
 - `FLOQIX_CONTAINER` and `FLOQIX_PORT` name the container and its port on the host in place of `floqix` and 2222, as `scripts/check.ts` sets them, and `FLOQIX_PORT=0` takes any free port.
 - In a cloud, such as on AWS, the app reaches the host only once its firewall allows inbound connections on the port, as an AWS security group does.
 
-The SSH server (`sshd_config`, `src/ssh.ts`):
+The SSH server (`sshd_config`, `src/ssh.ts`, `src/sshKeys.ts`):
 
 - It runs as `claude`, so no one can log in there as anyone else, and the host server starts it only once a key is authorized: until then, the container accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.

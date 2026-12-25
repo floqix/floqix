@@ -28,6 +28,7 @@ import type { Container } from './Container.ts';
 import { Pairing } from '../pairing.ts';
 import { SetupProblem } from '../setupProblem.ts';
 import { Ssh } from '../ssh.ts';
+import { SshKeys } from '../sshKeys.ts';
 
 export class Setup {
   // The container's volumes, after its name, and where each goes in it, as the docker run
@@ -267,7 +268,7 @@ export class Setup {
   // Sets this host up for the app whose public key text is, with the pairing code the
   // command piped it (piped), if any (see the top of this file).
   static async run(text: string, env: NodeJS.ProcessEnv = process.env, piped = '') {
-    const key = Ssh.appKey(text);
+    const key = SshKeys.appKey(text);
     if (!key) throw new SetupProblem('Give the app\'s key, as its command does: host-server setup "ssh-ed25519 AAAA… floqix-app".');
     const code = Setup.codeOf(piped);
     const name = Setup.containerNameOf(env.FLOQIX_CONTAINER);
