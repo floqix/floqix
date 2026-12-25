@@ -1,6 +1,6 @@
 # Sidebar
 
-The left sidebar, with its two sections, Sessions and Projects, the Tasks row under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it. In a narrow window, the sidebar narrows, down to 200px, before the panel beside it does.
+The left sidebar, with its two sections, Sessions and Projects, the Tasks and Hosts rows under them, and the Skills, Performance and Settings rows at its foot. A heading's chevron folds its list away, and a + ends it. In a narrow window, the sidebar narrows, down to 200px, before the panel beside it does.
 
 ## TasksRow
 
@@ -11,6 +11,10 @@ The Tasks row, under Projects: the word alone, which opens the Tasks page in the
 - It looks like the Performance row, 8px under Projects, as a heading is.
 - As the user asked, it never scrolls out of sight: when there are more sessions than fit, they scroll above it, and it stays just over the Skills row.
 - Before the Tasks page, a Tasks section here listed each task by its name, under a heading whose + made one, as the user picked from a design review, in the commit that added it, `6e44ccf0`. An earlier review, of how a task and the sessions Claude works on it in could fit together, came before that, with no pick made, in `d8a3ca45`.
+
+## HostsRow
+
+The Hosts row, under Tasks, which opens the Hosts page in the chat's place (see `src/components/hosts-page/CLAUDE.md`), and is selected while it's open. It looks like the Tasks row, stays in view as that one does, and shows only while Containers and hosts is turned on in Settings' In development tab.
 
 ## PerformanceRow
 

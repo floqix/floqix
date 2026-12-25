@@ -5,13 +5,13 @@ import { PartNames } from './partNames.ts';
 
 test('the sidebar and the pages are named for what they are', () => {
   // Given
-  const ids = ['sidebar', 'performance', 'skills', 'settings', 'tasks', 'task', 'new-task'];
+  const ids = ['sidebar', 'performance', 'skills', 'settings', 'tasks', 'task', 'new-task', 'hosts'];
 
   // When
   const names = ids.map((id) => PartNames.partName(id, []));
 
   // Then
-  const expected = ['Sidebar', 'This page', 'Skills page', 'Settings page', 'Tasks page', "A task's page", 'New task page'];
+  const expected = ['Sidebar', 'This page', 'Skills page', 'Settings page', 'Tasks page', "A task's page", 'New task page', 'Hosts page'];
   assert.deepEqual(names, expected);
 });
 

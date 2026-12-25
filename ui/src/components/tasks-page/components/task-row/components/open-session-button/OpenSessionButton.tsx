@@ -5,7 +5,7 @@ import { StatusIndicator } from '@/components/status-indicator/StatusIndicator';
 import type { Tab } from '@/lib/bridge';
 import { SessionStates } from '@/lib/sessionStates';
 import { SessionSummary } from './components/SessionSummary';
-import { SessionWords } from './lib/sessionWords';
+import { SessionWords } from '@/lib/sessionWords';
 
 // The button in a task's row that opens the session Claude picked the task up in (session),
 // as a click on the session's row in the sidebar does (onOpen, with its ID). As the user

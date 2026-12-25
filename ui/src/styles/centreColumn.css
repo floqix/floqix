@@ -22,7 +22,8 @@
  * right, which on a page that scrolls is 34px and its scrollbar's 10px gutter.
  *
  * In this repo: ClaudeInput.tsx and MessageList.tsx, for the chat; TasksPage.tsx;
- * TaskEditor.tsx; SkillsPage.tsx; PerformanceMonitor.tsx; SettingsPage.tsx.
+ * TaskEditor.tsx; SkillsPage.tsx; PerformanceMonitor.tsx; SettingsPage.tsx;
+ * HostsPage.tsx.
  */
 @utility centre-column {
   /* Where its place starts, from its container's left edge, and how wide it is there. */

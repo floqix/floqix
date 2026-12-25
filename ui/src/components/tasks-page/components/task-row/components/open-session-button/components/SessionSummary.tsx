@@ -1,6 +1,6 @@
 import type { Tab } from '@/lib/bridge';
 import { TimeAgo } from '@/lib/timeAgo';
-import { SessionWords } from '../lib/sessionWords';
+import { SessionWords } from '@/lib/sessionWords';
 
 // What the tooltip of the button that opens a task's session says (OpenSessionButton): what
 // Claude is doing in the session, or where it is in line while it waits its turn (inLine),
