@@ -311,8 +311,8 @@ export class ClaudePermissions {
   // this session" or "Always allow Bash(npm test:*) in this project"; undefined for one
   // this app doesn't know, or one that doesn't allow more. Never a switch to Bypass
   // Permissions, which only the permission mode picker makes, as the Claude Code extension
-  // for VS Code leaves it out: the chat's claude can switch to it (see TabClaude's args, in
-  // lib/tab-claude/tabClaude.main.ts).
+  // for VS Code leaves it out: the chat's claude can switch to it (see ClaudeStart.args, in
+  // lib/tab-claude/claudeStart.main.ts).
   private static updateLabel(update: PermissionUpdate) {
     const scope = ClaudePermissions.scopeOf(update.destination);
     if (!scope) return undefined;

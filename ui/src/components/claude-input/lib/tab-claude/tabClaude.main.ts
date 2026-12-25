@@ -91,15 +91,15 @@
 // model and effort level it works with, which go to the page as a 'claude:settings'
 // event, so it shows them as they are.
 //
-// A chat whose session is on a host works with a claude there (HostClaudeCli), through the
-// app's connection to the host (host), which runs as one here does, but for what needs
-// the local machine's files: it starts without the app's plugin, the skills installed in
-// the session and the folders of the attached files, and isn't asked to link the files it
-// names, which the chat can't open (see args); and isn't asked for the model it works
-// with, as the text box shows the local machine's (see begin). When it says it isn't signed
-// in, its answer is marked (signIn), for the chat to sign it in there (see problemIn). It
-// reads its sign-in afresh for each message, so the same claude answers the next one after
-// that.
+// A chat whose session is on a host works with a claude there (HostClaudeCli), through
+// the app's connection to the host (host), which runs as one here does, but for what
+// needs the local machine's files: it starts without the app's plugin, the skills
+// installed in the session and the folders of the attached files, and isn't asked to link
+// the files it names, which the chat can't open (see ClaudeStart); and isn't asked for
+// the model it works with, as the text box shows the local machine's (see begin). When it
+// says it isn't signed in, its answer is marked (signIn), for the chat to sign it in
+// there (see problemIn). It reads its sign-in afresh for each message, so the same claude
+// answers the next one after that.
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -107,31 +107,24 @@ import { app, type WebContents } from 'electron';
 import type { AnswerContent, Artifact, ForkPoint, ModelPick, PermissionDecision, PermissionMode, PermissionRequest, Step, TaskOutput } from '../../../../lib/bridge.ts';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.ts';
-import { AppPlugin } from '../../../../lib/appPlugin.main.ts';
 import type { ClaudeCli } from '../../../../lib/claudeCli.main.ts';
-import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostSignIns } from '../../../../lib/host-sign-ins/hostSignIns.main.ts';
-import { MockHosts } from '../../../../lib/mockHosts.main.ts';
 import { SessionStore } from '../../../../lib/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
-import { Attachments, type MessageContent } from '../attachments/attachments.main.ts';
+import type { MessageContent } from '../attachments/attachments.main.ts';
 import { ClaudePermissions } from '../../claudePermissions.main.ts';
-import { ClaudeSession } from '../../claudeSession.main.ts';
 import { ClaudeSteps } from '../../claudeSteps.main.ts';
+import { ClaudeStart } from './claudeStart.main.ts';
 import { ForkPoints } from './forkPoints.main.ts';
 import { ModelSettings } from '../../modelSettings.main.ts';
-import { FileLinks } from '../../components/message-list/components/reply-markdown/fileLinks.main.ts';
 import { contextOf } from '../../components/text-box/components/context-meter/ContextMeter.main.ts';
 import type { QuestionsReply } from '../askedQuestions.main.ts';
 import { ClaudeRuns } from '../claudeRuns.main.ts';
 import { CommandOutput } from '../commandOutput.main.ts';
 import { ControlRequests } from '../controlRequests.main.ts';
 import { JsonLines } from '../../../../lib/jsonLines.main.ts';
-import { MockClaudeCli } from './mock-claude-cli/mockClaudeCli.main.ts';
-import { ModelPicks } from '../modelPicks.main.ts';
 import { ModelReplies } from '../modelReplies.main.ts';
-import { RealClaudeCli } from './realClaudeCli.main.ts';
 import { ReportedArtifacts } from '../reportedArtifacts.main.ts';
 import { SessionSkills } from '../session-skills/sessionSkills.main.ts';
 import { SignedOutNotice } from './signedOutNotice.main.ts';
@@ -179,21 +172,6 @@ export class TabClaude {
   // doesn't allow as root, on a host where it runs as root.
   private static readonly NO_BYPASS_AS_ROOT = "Claude Code doesn't allow Bypass Permissions as root, which it runs as on this host. Pick another permission mode, then send the message again.";
 
-  // --mock-claude has each chat work with a mock claude that calls no model
-  // (MockClaudeCli, in mockClaudeCli.main.ts) in place of the claude that's installed, so
-  // the chat can be tried and checked at no cost: it answers every message with the same
-  // fixed messages, at the pace claude printed them. Only the chat's claude is mocked:
-  // the models the text box offers to pick from, and a rollback, still ask the claude
-  // that's installed (see modelSettings.main.ts and rewindFiles.main.ts).
-  private static readonly MOCK_CLAUDE = app.commandLine.hasSwitch('mock-claude');
-
-  // --mock-claude=<file> has the mock answer with the turns in file instead, a turn for
-  // each message, and give what the commands in them printed (see
-  // MockClaudeCli.scriptFrom), as the e2e tests give it, to have Claude ask before an
-  // edit, start subagents or run a command in the background. A file it can't read leaves
-  // it answering as without one, and says why.
-  private static readonly MOCK_SCRIPT = TabClaude.mockScript();
-
   // The claude each tab's chat works with, by the tab's ID, while it's there.
   private static readonly claudes = new Map<number, TabClaude>();
 
@@ -219,10 +197,10 @@ export class TabClaude {
   private readonly host: HostConnection | undefined;
   // What you've allowed for the tab's session (see grants above).
   private readonly tabGrants: ClaudePermissions;
-  // The app's own MCP server, which this claude starts with (see args).
+  // The app's own MCP server, which this claude starts with (see ClaudeStart).
   private readonly appServer: AppMcpServer;
   // The claude that's installed, the one on the session's host, or the mock (see
-  // MOCK_CLAUDE above).
+  // ClaudeStart).
   private readonly cli: ClaudeCli;
   // The control requests the app makes of it, and what's done with claude's answer to
   // each.
@@ -311,7 +289,18 @@ export class TabClaude {
       task: SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus),
       onHost: this.onHost(),
     });
-    this.cli = this.startCli(this.args(permissionMode, pick, sessionId, forkFrom));
+    this.cli = ClaudeStart.start({
+      tabId,
+      cwd,
+      host,
+      permissionMode,
+      pick,
+      sessionId,
+      forkFrom,
+      grants: this.tabGrants,
+      appServer: this.appServer,
+      skillsFolder: TabClaude.skillsFolderOf(tabId),
+    });
     this.requests = new ControlRequests(this.cli);
     this.page = sender;
     this.session = sessionId ?? undefined;
@@ -373,19 +362,6 @@ export class TabClaude {
       TabClaude.grants.set(tabId, tabGrants);
     }
     return tabGrants;
-  }
-
-  // The turns that the mock claude answers with, from the file --mock-claude names
-  // (see MOCK_SCRIPT), or undefined when it names none or the file can't be read.
-  private static mockScript() {
-    const file = app.commandLine.getSwitchValue('mock-claude');
-    if (!file) return undefined;
-    try {
-      return MockClaudeCli.scriptFrom(file);
-    } catch (error) {
-      console.error(`Not answering with the turns in ${file}: ${error instanceof Error ? error.message : error}`);
-      return undefined;
-    }
   }
 
   // A message for claude to read on stdin, as a line of stream-json: its content is its
@@ -512,85 +488,6 @@ export class TabClaude {
   async exit() {
     this.end();
     return Promise.race([this.closed.then(() => true), sleep(TabClaude.EXIT_MS, false)]);
-  }
-
-  // The arguments claude starts with. stream-json needs --verbose in print mode. Messages
-  // go in as stream-json too, so stdin stays open for the chat's next ones, and for
-  // steered ones. Claude is asked to write each file or folder it names as a link the chat
-  // opens (see FileLinks.PROMPT). claude keeps the system prompt a conversation started
-  // with and sends it again on --resume, until the conversation is compacted, so one
-  // started before it was asked goes without it till then. --permission-prompt-tool stdio
-  // has claude ask the app what it would ask you, rather than deny it (see Asking you
-  // above), and claude starts with the rules and folders you've allowed for the tab's
-  // session. --allow-dangerously-skip-permissions lets the chat switch it to Bypass
-  // Permissions for a later message (see switchMode), which claude allows only when it was
-  // started so; it doesn't start in that mode unless the message's is that. As root, claude
-  // refuses to start with it, so it's left out on a host where it runs as root. It starts with
-  // the model and effort level picked for the message, when either is (see
-  // ModelPicks.args), which holds for a session it resumes too, as claude would otherwise
-  // resume it on the model it was saved on. Every claude starts with the app's own MCP
-  // server, whose tools Claude reports what it made with, such as a commit, for the chat's
-  // side panel, and reads the task its session works on and sets its status with, when it
-  // works on one, allowed without asking you (see AppMcpServer in appMcpServer.main.ts).
-  // The app answers it through claude's own input and output, so a claude on a host has it
-  // too. claude on the local machine also starts with the folders it may read without
-  // asking and the rest that depends on the local machine's files (see localArgs), and one
-  // on a host without it (see hostArgs).
-  private args(permissionMode: PermissionMode, pick: ModelPick, sessionId: string | null, forkFrom: ForkPoint | null) {
-    return [
-      '-p',
-      '--input-format', 'stream-json',
-      '--output-format', 'stream-json',
-      '--verbose',
-      '--replay-user-messages',
-      '--permission-mode', permissionMode,
-      ...ModelPicks.args(pick),
-      ...(this.host?.runsAsRoot() ? [] : ['--allow-dangerously-skip-permissions']),
-      '--permission-prompt-tool', 'stdio',
-      ...this.appServer.args(),
-      ...(this.host ? this.hostArgs() : this.localArgs()),
-      ...ClaudeSession.args(sessionId, forkFrom),
-    ];
-  }
-
-  // What claude on the local machine starts with, besides what every claude does (see
-  // args): the folders it may read without asking, the folder of the files attached to
-  // messages, the chat's skills folder, which it loads the skills installed in the chat's
-  // session from, and the folders you've allowed for the session; the rules you've
-  // allowed; those skills' own folders to read (see SessionSkills in
-  // sessionSkills.main.ts); the app's own plugin, so every session has the skills that
-  // come with the app (see AppPlugin in src/lib/appPlugin.main.ts); and the ask to write
-  // each file or folder it names as a link the chat opens (see FileLinks.PROMPT).
-  private localArgs() {
-    const skills = SessionSkills.prepare(TabClaude.skillsFolderOf(this.tabId));
-    return [
-      '--add-dir', Attachments.FOLDER, skills, ...this.tabGrants.grantedFolders(),
-      ...this.tabGrants.grantArgs(),
-      ...SessionSkills.settingsArgs(SessionSkills.linked(skills)),
-      ...AppPlugin.args(AppPlugin.folder(app.getAppPath())),
-      '--append-system-prompt', FileLinks.PROMPT,
-    ];
-  }
-
-  // What claude on a host starts with, besides what every claude does (see args): the
-  // folders and rules you've allowed for the session, which claude there asked for. What
-  // the rest of localArgs gives is on the local machine, where claude can't reach it.
-  private hostArgs() {
-    const folders = this.tabGrants.grantedFolders();
-    return [...(folders.length > 0 ? ['--add-dir', ...folders] : []), ...this.tabGrants.grantArgs()];
-  }
-
-  // Starts the claude the chat works with, with args (see args): the mock claude in an app
-  // started with --mock-claude, which on a mock host answers only once Claude is signed in
-  // there; for a session on a host, claude there, as a process with a name of the tab's; or
-  // else the claude installed here. A session on a host is always in a project there, whose
-  // folder claude starts in (cwd).
-  private startCli(args: string[]): ClaudeCli {
-    const reach = MockHosts.ON ? this.host?.host.reach : undefined;
-    const isSignedIn = () => reach === undefined || MockHosts.isSignedIn(reach);
-    if (TabClaude.MOCK_CLAUDE) return new MockClaudeCli(args, this.cwd, TabClaude.MOCK_SCRIPT, isSignedIn);
-    if (this.host) return new HostClaudeCli(this.host, this.host.newProcessName(`tab${this.tabId}`), args, this.cwd ?? '');
-    return new RealClaudeCli(args, this.cwd);
   }
 
   // Follows what claude prints, each message as it comes (see read), and how it ends.
