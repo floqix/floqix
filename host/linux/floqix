@@ -1,6 +1,6 @@
 #!/bin/sh
 # Floqix's host server on an SSH host, which install.sh puts at ~/.floqix/bin/floqix, with a
-# Node.js of its own (see "On a Linux host" in host/CLAUDE.md, in Floqix's repository). It
+# Node.js of its own (see "On an SSH host" in host/CLAUDE.md, in Floqix's repository). It
 # takes the commands that host-server does in the container (see src/main.ts):
 #
 #   floqix                  runs the server, as the systemd service floqix does

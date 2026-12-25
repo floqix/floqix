@@ -1,4 +1,4 @@
-// The environment that a terminal of the user's has on a Linux host (see "On a Linux host" in
+// The environment that a terminal of the user's has on a Linux host (see "On an SSH host" in
 // CLAUDE.md, beside src/). The host server runs there as a systemd service, which starts with
 // next to none of it, so it asks the user's shell what a login sets, and takes that on
 // (enter). claude, and the commands, MCP servers and hooks it runs, then find what they do in
