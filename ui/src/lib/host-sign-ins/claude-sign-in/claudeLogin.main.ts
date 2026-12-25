@@ -42,7 +42,9 @@ export class ClaudeLogin {
     this.claude.on('noLinks', () => this.forBrowser.resolve(undefined));
     this.claude.on('stdout', (text) => this.readPrinted(text));
     this.claude.on('stderr', (text) => this.readError(text));
-    this.claude.on('error', (error) => this.result.resolve(error.message));
+    // Where Claude Code isn't installed, there's nothing to say of the sign-in: claude, asked
+    // next whether it's signed in, turns out not to be there (see AuthStatus).
+    this.claude.on('error', (error: NodeJS.ErrnoException) => this.result.resolve(error.code === 'ENOENT' ? undefined : error.message));
     this.claude.on('close', (code) => this.result.resolve(code === 0 ? undefined : this.lastError || "Claude's sign-in there ended before it had finished."));
   }
 

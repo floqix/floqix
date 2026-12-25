@@ -4,6 +4,15 @@
 import type { Host } from './bridge.ts';
 
 export class HostUpdateWords {
+  // That host's host server is too old for action, such as 'fork a session', and how to
+  // update it. A container's is as old as the image the container was created from, and an
+  // SSH host's as old as the app that set the host up last, unless Claude was at work there
+  // then.
+  static tooOld(host: Host, action: string) {
+    const what = host.linux ? `The host server on ${host.name}` : `The container ${host.name}`;
+    return `${what} is too old to ${action}. ${HostUpdateWords.steps(host)}`;
+  }
+
   // What to do, as a sentence. A container has its image's host server. An SSH host has
   // that of the app which set it up last, so this app installs its own as Add a host sets
   // the host up again. That takes the port the host was added on as well as its address, as
