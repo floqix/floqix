@@ -12,8 +12,8 @@ import type { Host, SignInState } from '../../bridge.ts';
 import { HostConnection } from '../../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../../hostProcessNames.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
-import type { MockHost } from '../../mock-host-server/interfaces/MockHost.main.ts';
-import { MockAccount } from '../../mock-host-server/mockAccount.main.ts';
+import type { MockHost } from '../../interfaces/MockHost.main.ts';
+import { MockAccount } from '../../mockAccount.main.ts';
 import { MockHostServer } from '../../mock-host-server/mockHostServer.main.ts';
 import { ClaudeSignIn } from './claudeSignIn.main.ts';
 

@@ -48,6 +48,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser (`openedLink.ts`).
   - `run/`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
   - `serverSettings.ts`: where the server listens and what it runs with, from its environment.
+  - `ssh.ts`: the container's SSH server, as the host server runs it.
   - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
 - `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
@@ -58,11 +59,11 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
+  - `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
   - `processFiles.ts`: the files each process is kept in: how it was started, and its events.
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
-- `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
 - `wrongHostKind.ts`: what the server says to an app that expected the other kind of host.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handlers and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
@@ -73,7 +74,6 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `synced-skills/`: the skills synced to a project here (`syncedSkills.ts`, see "Synced skills"), with the class only it uses:
   - `gitExclude.ts`: keeping the sync folder out of the project's Git status.
 - `skillHash.ts`: the hash of a skill's files, which the app and the server each work out, to compare them.
-- `ssh.ts`: the container's SSH server, as the host server runs it.
 - `sshKeys.ts`: that server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
@@ -115,7 +115,7 @@ It's one line, which bash, zsh, PowerShell and cmd all take as it is. On Linux, 
 - `FLOQIX_CONTAINER` and `FLOQIX_PORT` name the container and its port on the host in place of `floqix` and 2222, as `scripts/check.ts` sets them, and `FLOQIX_PORT=0` takes any free port.
 - In a cloud, such as on AWS, the app reaches the host only once its firewall allows inbound connections on the port, as an AWS security group does.
 
-The SSH server (`sshd_config`, `src/ssh.ts`, `src/sshKeys.ts`):
+The SSH server (`sshd_config`, `src/command-handlers/ssh.ts`, `src/sshKeys.ts`):
 
 - As the user asked, the app logs in as `floqix`, as it does on an SSH host (`Ssh.USER` in the app). In the container that's a second name for the `claude` user, with the same user ID, as the server runs as `claude`, not root, so it can log in no one else. It takes `claude` too, which apps from before that log in as, and which the lines of the containers they added have. The host server starts it only once a key is authorized: until then, the container accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.

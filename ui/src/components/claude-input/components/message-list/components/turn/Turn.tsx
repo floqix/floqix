@@ -2,7 +2,7 @@ import { memo } from 'react';
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import type { Transition } from 'motion/react';
-import { TurnItems, type TextOrThinking, type TurnItem } from '@/components/claude-input/components/message-list/lib/turnItems';
+import { TurnItems, type TextOrThinking, type TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
 import type { ChatMessage, Host } from '@/lib/bridge';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import { ReplyMarkdown } from '../reply-markdown/ReplyMarkdown';

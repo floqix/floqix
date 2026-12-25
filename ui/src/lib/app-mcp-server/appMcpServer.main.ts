@@ -21,14 +21,14 @@
 // mcp__floqix__report_artifact.
 //
 // Every session's claude starts with one (see args, among ClaudeStart's in
-// src/components/claude-input/lib/tab-claude/claudeStart.main.ts), and TabClaude hands it
+// src/components/claude-input/lib/tab-claude/claude-start/claudeStart.main.ts), and TabClaude hands it
 // each of its messages (see handles and answer). The Skills page lists the server as one
 // that comes with the app, with what it's for (see DESCRIPTION), which is why it's here
 // rather than with TabClaude.
 import type { Artifact, McpTool } from '../bridge.ts';
-import type { McpMessageRequest } from '../interfaces/McpMessageRequest.main.ts';
+import type { McpMessageRequest } from './interfaces/McpMessageRequest.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
-import type { AppMcpTool } from './AppMcpTool.main.ts';
+import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { GetTaskTool } from './getTaskTool.main.ts';
 import { McpErrorOutput } from './mcp-message-handlers/mcpErrorOutput.main.ts';
 import { McpMessageHandlers } from './mcp-message-handlers/mcpMessageHandlers.main.ts';

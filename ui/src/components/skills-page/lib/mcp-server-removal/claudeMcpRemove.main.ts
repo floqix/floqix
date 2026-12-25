@@ -6,7 +6,7 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import os from 'node:os';
 import type { McpConfigScope, McpServerChange } from '../../../../lib/bridge.ts';
-import { ClaudeCommand } from '../../../claude-input/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../../lib/claudeCommand.main.ts';
 
 export class ClaudeMcpRemove {
   // How long claude may take, which it does only when something's wrong: it reads its

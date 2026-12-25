@@ -12,7 +12,7 @@ import type { Host } from '../../../../lib/bridge.ts';
 import { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../../../../lib/hostProcessNames.main.ts';
 import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
-import { MockAccount } from '../../../../lib/mock-host-server/mockAccount.main.ts';
+import { MockAccount } from '../../../../lib/mockAccount.main.ts';
 import { MockHostServer } from '../../../../lib/mock-host-server/mockHostServer.main.ts';
 import { TestHostServer } from '../../../../lib/testHostServer.main.ts';
 import { HostWorktrees } from './hostWorktrees.main.ts';

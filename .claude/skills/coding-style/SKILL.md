@@ -11,7 +11,7 @@ The app (`ui/`), the host server (`host/`) and the end-to-end tests (`e2e/`) are
 
 ## Classes
 
-As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`), and each file that belongs there but hasn't moved yet. These files aren't classes:
+As the user asked, each TypeScript file is a class with public and private members, rather than functions and constants loose in the file. In the app, that's each file in `lib/` and `services/` (see "Where files go" in `ui/CLAUDE.md`). These files aren't classes:
 
 - A component's own files, which take its name: its `.tsx`, and its `.main.ts`, the part of it that runs in the app's main process (see "Naming files and folders").
 - An entry point, which a program starts from or a tool reads: the app's `ui/main.ts`, `ui/preload.ts`, `ui/src/renderer.tsx` and `ui/src/reviewRenderer.ts`; the host server's command, `host/src/main.ts`; `mockClaudeProgram.ts`, in `host/src/claude-cli/mock-claude-cli/`, which the mock claude of the host server's tests runs, and which holds a class all the same, and a last line that runs it (see "Mocks"); a script that npm runs, such as those at the top of `ui/scripts/` and `host/scripts/check.ts`; and a tool's config, such as `ui/vite.config.ts` and `ui/electron-builder.ts`.

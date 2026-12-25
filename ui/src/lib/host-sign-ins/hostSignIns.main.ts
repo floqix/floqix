@@ -19,7 +19,7 @@ import { Bridge } from '../bridge/bridge.main.ts';
 import { ExternalLinks } from '../externalLinks.main.ts';
 import { HostConnections } from '../host-connections/hostConnections.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
-import { SessionStore } from '../sessionStore.main.ts';
+import { SessionStore } from '../../services/sessionStore.main.ts';
 import { ClaudeSignIn } from './claude-sign-in/claudeSignIn.main.ts';
 import { MockBrowser } from './mockBrowser.main.ts';
 

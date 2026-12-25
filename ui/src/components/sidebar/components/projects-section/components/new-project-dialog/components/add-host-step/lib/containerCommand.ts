@@ -22,7 +22,7 @@ export type CommandSystem = 'linux' | 'desktop';
 // as many terminals stop to ask before they paste one (see AddHostStep's CLAUDE.md).
 export class ContainerCommand {
   // The port the container's SSH server is published on unless you give another, which a
-  // firewall must allow inbound connections on (see host/src/ssh.ts).
+  // firewall must allow inbound connections on (see host/src/command-handlers/ssh.ts).
   static readonly PORT = 2222;
 
   // The systems, in the order they're offered, as they're called there.

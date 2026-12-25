@@ -1,7 +1,7 @@
 import { ChevronDown, Folder, FolderOff } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 import type { Project } from '@/lib/bridge';
 
 // A row of the menu that's a project to pick: the app's menu row (MenuStyles.ROW), with

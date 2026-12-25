@@ -22,7 +22,7 @@ import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostReach } from './hostReach.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
-import { SessionStore } from '../sessionStore.main.ts';
+import { SessionStore } from '../../services/sessionStore.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.
 type ReachableHost = Host & { reach: string };

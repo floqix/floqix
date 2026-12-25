@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Artifact } from '../bridge.ts';
-import { ClaudeCommand } from '../../components/claude-input/claudeCommand.main.ts';
-import type { JsonRpcMessage } from '../interfaces/JsonRpcMessage.main.ts';
+import { ClaudeCommand } from '../claudeCommand.main.ts';
+import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';

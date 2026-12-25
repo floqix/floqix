@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { Box, ChevronRight, Monitor, Plus, Servers } from '@mynaui/icons-react';
 import type { Host } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 
 // A row, drawn as a row of the Background commands dialog, which opens what you click too
 // (see CommandsDialog): a 1px grey edge with 8px corners, filling 4% while pointed at and

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import { test } from 'node:test';
-import { ClaudeCommand } from '../../claude-input/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../lib/claudeCommand.main.ts';
 import { McpStatusCheck, type McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
 // How long a test waits for claude: it connects to a server on the local machine in a

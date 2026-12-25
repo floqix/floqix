@@ -5,7 +5,7 @@
 // you, without your opening the session.
 import { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
-import type { AppMcpTool } from './AppMcpTool.main.ts';
+import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 
 export class SetTaskStatusTool implements AppMcpTool {
   // The tool, as the server names it.

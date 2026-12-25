@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ChevronRight } from '@mynaui/icons-react';
-import { MapText } from '@/components/claude-input/components/agent-map/mapText';
+import { MapText } from '@/components/claude-input/lib/mapText';
 import { CommandCard } from '@/components/claude-input/components/command-card/CommandCard';
 import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';

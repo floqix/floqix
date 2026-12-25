@@ -11,7 +11,7 @@
 // Claude when to report (see plugin/CLAUDE.md in the app's folder).
 import path from 'node:path';
 import type { Artifact } from '../bridge.ts';
-import type { AppMcpTool } from './AppMcpTool.main.ts';
+import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 
 export class ReportArtifactTool implements AppMcpTool {
   // The tool, as the server names it.

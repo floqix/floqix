@@ -1,6 +1,6 @@
 // Adapted from the reference design's opened command step; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: written for the steps this app keeps (see
-// src/components/claude-input/claudeSteps.main.ts), without the line above the command
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), without the line above the command
 // that says why it ran, which the row's own label already says here, what Claude typed
 // into the command, or fetching the whole of a long output.
 

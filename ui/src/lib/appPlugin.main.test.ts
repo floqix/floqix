@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ClaudeCommand } from '../components/claude-input/claudeCommand.main.ts';
+import { ClaudeCommand } from './claudeCommand.main.ts';
 import { AppPlugin } from './appPlugin.main.ts';
 
 // The app's folder, which the app runs from when it's run from source.

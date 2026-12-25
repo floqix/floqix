@@ -110,7 +110,7 @@ import type { ForkResult } from '@/lib/interfaces/ForkResult';
 import type { Chat, Host, PermissionRequest, Project, SavedSessions, Tab, Task, TaskDraft } from '@/lib/bridge';
 import { HostLine } from '@/lib/hostLine';
 import { IdSource } from '@/lib/idSource';
-import { SessionStore } from '@/lib/sessionStore';
+import { SessionStore } from '@/services/sessionStore';
 import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';

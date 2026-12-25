@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, WheelEvent } from 'react';
-import type { Minimap } from '@/components/claude-input/components/message-list/minimap';
+import type { Minimap } from '@/components/claude-input/components/message-list/lib/minimap';
 import type { ChatMessage } from '@/lib/bridge';
 import { TurnPreview } from './components/TurnPreview';
 import type { Drag } from './lib/Drag';

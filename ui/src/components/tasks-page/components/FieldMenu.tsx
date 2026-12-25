@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { DropdownMenu } from 'radix-ui';
-import { MenuStyles } from '@/components/common/menuStyles';
+import { MenuStyles } from '@/components/common/lib/menuStyles';
 
 // The colours of a row of the menu, a value to pick: the app's menu row's, with the 7% fill
 // of what's picked on the one picked, as New project's Machine has it.

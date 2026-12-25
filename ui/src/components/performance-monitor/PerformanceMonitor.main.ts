@@ -9,7 +9,7 @@ import os from 'node:os';
 import { app } from 'electron';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { BusyMeasures } from '../../lib/busy-measures/busyMeasures.main.ts';
-import { ClaudeCommand } from '../claude-input/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../lib/claudeCommand.main.ts';
 
 // Command-line switches that cost the app speed, when it was started with them: copying
 // the page's console to the terminal (enable-logging), a port that a debugger, or a

@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
 import { JsonLines } from '../jsonLines.main.ts';
-import type { MockHost } from './interfaces/MockHost.main.ts';
+import type { MockHost } from '../interfaces/MockHost.main.ts';
 import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockRequestHandlers } from './mock-request-handlers/mockRequestHandlers.main.ts';
 import type { MockClaudeAuth } from './mockClaudeAuth.main.ts';

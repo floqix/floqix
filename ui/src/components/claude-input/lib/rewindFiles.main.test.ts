@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ClaudeCommand } from '../claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../lib/claudeCommand.main.ts';
 import { RewindFiles } from './rewindFiles.main.ts';
 
 // Whether claude is installed: whether it starts, as it does here only to say its version.

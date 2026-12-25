@@ -1,20 +1,19 @@
 // Where the process has got to. The connection starts following it just after this has been
 // sent, so its events come after the answer.
 import type { Requests } from '../../../../interfaces/Requests.ts';
-import type { ListenerAttachment } from '../../../../listenerAttachment.ts';
 import { RequestOutput } from '../requestOutput.ts';
 
 export class AttachRequestOutput extends RequestOutput {
   readonly result: Requests['attach']['result'];
-  private readonly attachment: ListenerAttachment;
+  private readonly follow: () => void;
 
-  constructor(attachment: ListenerAttachment) {
+  constructor(result: Requests['attach']['result'], follow: () => void) {
     super();
-    this.result = attachment.result;
-    this.attachment = attachment;
+    this.result = result;
+    this.follow = follow;
   }
 
   override afterReply() {
-    this.attachment.follow();
+    this.follow();
   }
 }

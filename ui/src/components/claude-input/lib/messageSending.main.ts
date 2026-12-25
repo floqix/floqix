@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import type { WebContents } from 'electron';
 import type { ForkPoint, ModelPick, PermissionMode, SendResult } from '../../../lib/bridge.ts';
 import type { HostConnection } from '../../../lib/host-connection/hostConnection.main.ts';
-import { ClaudeSession } from '../claudeSession.main.ts';
+import { ClaudeSession } from './claudeSession.main.ts';
 import { Attachments, type MessageContent } from './attachments/attachments.main.ts';
 import { ChatRuns } from './chatRuns.main.ts';
 import { ClaudeRuns } from './claudeRuns.main.ts';

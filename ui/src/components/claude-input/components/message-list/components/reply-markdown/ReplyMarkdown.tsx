@@ -1,7 +1,7 @@
 import { memo, type MouseEvent } from 'react';
 import { Markdown, defaultUrlTransform, type Components, type PluginConfig } from '@pierre/words/react';
-import { CodeHighlighter } from './codeHighlighter';
-import { DiffRenderer } from './diffRenderer';
+import { CodeHighlighter } from './lib/codeHighlighter';
+import { DiffRenderer } from './lib/diffRenderer';
 
 // Words' hooks take and return HTML. This one puts each table in a frame that scrolls
 // sideways when the table is too wide, so the table itself can fill the frame's width.

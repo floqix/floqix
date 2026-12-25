@@ -3,7 +3,7 @@
 import { Pairing } from '../../pairing.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../serverSettings.ts';
-import { Ssh } from '../../ssh.ts';
+import { Ssh } from '../ssh.ts';
 import { SshKeys } from '../../sshKeys.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';

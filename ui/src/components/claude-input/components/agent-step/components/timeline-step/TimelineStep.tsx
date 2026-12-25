@@ -5,8 +5,8 @@
 import { memo, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion, type BezierDefinition } from 'motion/react';
 import { Diff } from '@/components/claude-input/components/Diff';
-import { Subagents } from '@/components/claude-input/subagents';
-import { ToolTitle } from '@/components/claude-input/toolTitle';
+import { Subagents } from '@/components/claude-input/lib/subagents';
+import { ToolTitle } from '@/components/claude-input/lib/tool-title/toolTitle';
 import { TimelineEnd } from '@/components/claude-input/components/agent-step/lib/timelineEnd';
 import type { Step, TextStep, ThinkingStep, ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
@@ -40,7 +40,7 @@ function dotState(step: Step, live: boolean) {
 // animation, so it keeps off the page's main thread (see LoopAnimation.useLoopAnimation).
 const BLINK: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }];
 
-// One entry (step, see src/components/claude-input/claudeSteps.main.ts): the call that
+// One entry (step, see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts): the call that
 // started the subagent, or a step the subagent took. A tool call has its title (see
 // ToolTitle.of) on a 20px row, as a step's row in the conversation has it, then what came
 // of it under it, as the extension shows each tool (see Body), and then footer, when
@@ -127,7 +127,7 @@ function commandOutput(step: ToolStep) {
 }
 
 // A tool's input or answer that was too big to keep (see payload in
-// src/components/claude-input/claudeSteps.main.ts), in words: what it was and how big.
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), in words: what it was and how big.
 function cutNote(what: string, size: number) {
   const kb = size < 1024 ? `${size} B` : `${Math.round(size / 1024)} KB`;
   return `This ${what} (${kb}) was larger than the app keeps, so it wasn't kept.`;

@@ -2,7 +2,7 @@ import { Activity, Profiler, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { motion, MotionConfig } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { AgentMap } from './components/agent-map/AgentMap';
-import { MapText } from './components/agent-map/mapText';
+import { MapText } from './lib/mapText';
 import { ChatSidePanel } from './components/chat-side-panel/ChatSidePanel';
 import { CommandCard } from './components/command-card/CommandCard';
 import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
@@ -35,8 +35,8 @@ import { WorkReport } from './lib/workReport';
 import { SidePanelOpening } from './lib/sidePanelOpening';
 import { SidePanelShortcut } from './lib/sidePanelShortcut';
 import { SlashCommand } from './lib/slashCommand';
-import { StopKeys } from './stopKeys';
-import { Subagents } from './subagents';
+import { StopKeys } from './lib/stopKeys';
+import { Subagents } from './lib/subagents';
 import { AccountUsage } from '@/services/accountUsage';
 import { HostSignIns } from '@/services/hostSignIns';
 import type {
@@ -56,14 +56,14 @@ import type {
   Step,
   ToolStep,
 } from '@/lib/bridge';
-import { HostStatuses } from '@/lib/hostStatuses';
+import { HostStatuses } from '@/services/hostStatuses';
 import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
-import { SessionStore } from '@/lib/sessionStore';
+import { SessionStore } from '@/services/sessionStore';
 import { ColumnArea } from '@/lib/columnArea';
 
 // How the text box glides from the middle of the chat to the bottom on the first send.

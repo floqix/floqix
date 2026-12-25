@@ -7,7 +7,7 @@ import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
 import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
 import { SessionGrants } from './lib/sessionGrants.main.ts';
-import { ClaudeSession } from './claudeSession.main.ts';
+import { ClaudeSession } from './lib/claudeSession.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { ChatRuns } from './lib/chatRuns.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
@@ -18,7 +18,7 @@ import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
 import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
-import { SessionStore } from '../../lib/sessionStore.main.ts';
+import { SessionStore } from '../../services/sessionStore.main.ts';
 
 // A run forgets the answers its chat's conversation is saved with (see ChatRuns).
 SessionStore.onChatSaved(ChatRuns.forgetSaved);

@@ -1,12 +1,12 @@
 // Adapted from the reference design's opened tool call; see THIRD_PARTY_NOTICES.md.
 // Modified from the original: written for the steps this app keeps (see
-// src/components/claude-input/claudeSteps.main.ts), with what a tool was called with in
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with what a tool was called with in
 // one colour rather than coloured as code, and a tool's answer always shown as text.
 
 import type { ToolStep } from '@/lib/bridge';
 
 // A tool's input or answer that was too big to keep (see payload in
-// src/components/claude-input/claudeSteps.main.ts), in words: what it was and how big.
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), in words: what it was and how big.
 function cutNote(what: string, size: number) {
   const kb = size < 1024 ? `${size} B` : `${Math.round(size / 1024)} KB`;
   return `This ${what} (${kb}) was larger than the app keeps, so it wasn't kept.`;

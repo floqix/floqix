@@ -13,10 +13,10 @@ import { HostConnections } from '../host-connections/hostConnections.main.ts';
 import type { Host } from '../interfaces/Host.ts';
 import type { Project } from '../interfaces/Project.ts';
 import { JsonFile } from '../jsonFile.main.ts';
-import { SessionStore } from '../sessionStore.main.ts';
+import { SessionStore } from '../../services/sessionStore.main.ts';
 import { SyncTargets } from '../syncTargets.ts';
 import type { SyncRecord } from './interfaces/SyncRecord.main.ts';
-import { SkillSyncList } from './skillSyncList.main.ts';
+import { SkillSyncList } from './skill-sync-list/skillSyncList.main.ts';
 
 export class SkillSyncs {
   private static readonly syncedListeners: ((hostId: number, folder: string) => void)[] = [];

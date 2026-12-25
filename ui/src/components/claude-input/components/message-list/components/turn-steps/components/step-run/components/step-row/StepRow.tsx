@@ -1,6 +1,6 @@
 // Adapted from the reference design's row for one of an agent's steps; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps this app
-// keeps (see src/components/claude-input/claudeSteps.main.ts), with icons from our set.
+// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set.
 
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -18,8 +18,8 @@ import {
   Wrench,
   type Icon as MynaIcon,
 } from '@mynaui/icons-react';
-import type { StepIcon } from '@/components/claude-input/components/message-list/lib/step-label-handlers/stepLabel';
-import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
+import type { StepIcon } from '@/components/claude-input/components/message-list/lib/step-labels/step-label-handlers/stepLabel';
+import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { CommandBody } from './components/command-body/CommandBody';
@@ -52,7 +52,7 @@ function hasBody(step: ToolStep) {
 }
 
 // One step Claude took, a tool call (step, see
-// src/components/claude-input/claudeSteps.main.ts), on one line: a 12px icon for what
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), on one line: a 12px icon for what
 // it did, what it did in the chat's grey ("Read"), and what it did it to after 4px
 // ("a.ts", a little darker), then how it went: a spinner while it runs, and once it's
 // over, "exit 1" for a command that exited non-zero, "failed" in red for a call that

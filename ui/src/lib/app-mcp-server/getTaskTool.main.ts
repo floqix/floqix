@@ -4,7 +4,7 @@
 // with, so it knows where the task stands, and what it asks, as you last changed them.
 import { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
-import type { AppMcpTool } from './AppMcpTool.main.ts';
+import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 
 export class GetTaskTool implements AppMcpTool {
   // The tool, as the server names it.

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ClaudeCommand } from '../../../claude-input/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../../lib/claudeCommand.main.ts';
 import { ClaudeMcpRemove } from './claudeMcpRemove.main.ts';
 
 const TIMEOUT = 60_000;

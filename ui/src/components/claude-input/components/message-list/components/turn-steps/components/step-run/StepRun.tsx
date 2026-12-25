@@ -1,14 +1,14 @@
 // Adapted from the reference design's run of tool calls, and how it sums one up; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for Claude Code's own
 // tools and the steps this app keeps (see
-// src/components/claude-input/claudeSteps.main.ts), with icons from our set, and
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set, and
 // without the groups of similar calls inside an open run, subagents' steps, or repeated
 // commands drawn as one row.
 
 import { memo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type BezierDefinition } from 'motion/react';
 import { ChevronRight, Spinner } from '@mynaui/icons-react';
-import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
+import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { StepRow } from './components/step-row/StepRow';

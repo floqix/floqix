@@ -8,7 +8,7 @@
 // it's ended, and what it said last is the answer.
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { JsonLines } from '../../../lib/jsonLines.main.ts';
-import { ClaudeCommand } from '../../claude-input/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../lib/claudeCommand.main.ts';
 import { ControlRequests } from '../../claude-input/lib/controlRequests.main.ts';
 import type { McpStatusLine } from './interfaces/McpStatusLine.main.ts';
 
