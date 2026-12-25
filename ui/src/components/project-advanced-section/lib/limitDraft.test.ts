@@ -1,5 +1,5 @@
 // Tests for a project's limit on its concurrent sessions as you set it in the project's
-// settings (limitDraft.ts). npm test runs them.
+// settings or New project (limitDraft.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LimitDraft } from './limitDraft.ts';

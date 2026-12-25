@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { BookOpen } from '@mynaui/icons-react';
 import { Tabs } from 'radix-ui';
 import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
-import type { Host, McpServer, Project, Skill } from '@/lib/bridge';
+import type { Host, McpServer, Plugin, Project, Skill } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
 import { IdSource } from '@/lib/idSource';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
@@ -11,13 +11,17 @@ import { SkillSyncs } from '@/services/skillSyncs';
 import { AddSkillsDialog } from './components/add-skills-dialog/AddSkillsDialog';
 import { McpServerDetails } from './components/McpServerDetails';
 import { McpServerList } from './components/McpServerList';
+import { PluginDetails } from './components/PluginDetails';
+import { PluginList } from './components/PluginList';
 import { RemoveMcpServerDialog } from './components/RemoveMcpServerDialog';
 import { SkillDetails } from './components/SkillDetails';
 import { SkillRow } from './components/SkillRow';
 import { SkillsPageTabs } from './components/SkillsPageTabs';
 import { SystemSkills } from './components/SystemSkills';
+import { UninstallPluginDialog } from './components/UninstallPluginDialog';
 import { ToolbarSearch } from '@/components/common/ToolbarSearch';
 import { McpServerLists } from './lib/mcpServerLists';
+import { PluginLists } from './lib/pluginLists';
 import { SkillLists } from './lib/skillLists';
 import { PageButtons } from '@/components/common/lib/pageButtons';
 
@@ -31,6 +35,10 @@ const TABS = {
     line: 'MCP servers Claude has in every session, from your Claude Code settings and your claude.ai account.',
     search: 'Search MCP servers',
   },
+  plugins: {
+    line: 'Plugins installed in Claude Code, each bringing Claude skills, commands, subagents, hooks or MCP servers.',
+    search: 'Search plugins',
+  },
 };
 
 // What removing skill does, for the dialog that asks first: it's deleted wherever it's
@@ -41,8 +49,8 @@ function removalWords(skill: Skill, synced: boolean) {
 }
 
 // The Skills page, which the sidebar's Skills row opens in the panel, in the chat's
-// place, with two tabs across the top of its list, as the user picked from a design
-// review (SkillsPageTabs): Skills, which it opens on, and MCP servers. Each tab says what
+// place, with tabs across the top of its list, as the user picked from a design review
+// (SkillsPageTabs): Skills, which it opens on, MCP servers and Plugins. Each tab says what
 // it lists under the page's title, and has its own search (ToolbarSearch), which keeps its
 // words from one tab to the other.
 //
@@ -71,6 +79,14 @@ function removalWords(skill: Skill, synced: boolean) {
 // every session; a removed one's Put back has Claude Code load it again. Those that come
 // with the app can't be removed.
 //
+// Plugins: the plugins installed in Claude Code, which claude says as the page opens, each
+// enabled or disabled (PluginList, see PluginLists), with those built into Claude Code
+// folded away as the system skills are. A click on one opens its details beside the list
+// (PluginDetails), whose Disable or Enable has Claude Code load it or not from now on, and
+// whose Uninstall asks first (UninstallPluginDialog), and then uninstalls it from Claude
+// Code. One built in can't be uninstalled, and one your organization manages can't be
+// changed.
+//
 // Its look: with no skills yet, a faint icon over a grey line and a grey button, under a
 // hairline. The title is as the app's Performance page has it, in 21px semibold, with a
 // line in 13px grey under it, and the search and Add skills at the right end, at the
@@ -93,15 +109,19 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const system = lists.system();
   // The MCP servers, which claude says as the page opens.
   const mcp = McpServerLists.useMcpServerLists();
+  // The plugins, which claude says as the page opens.
+  const plugins = PluginLists.usePluginLists();
   const [tab, setTab] = useState<keyof typeof TABS>('skills');
   // Whether the system skills, the removed MCP servers and the system MCP servers are
   // unfolded: folded each time the page opens, until you ask for them.
   const [systemOpen, setSystemOpen] = useState(false);
   const [removedServersOpen, setRemovedServersOpen] = useState(false);
   const [systemServersOpen, setSystemServersOpen] = useState(false);
+  const [builtInPluginsOpen, setBuiltInPluginsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [selectedServerKey, setSelectedServerKey] = useState<string | null>(null);
+  const [selectedPluginId, setSelectedPluginId] = useState<string | null>(null);
   // The folder being searched, with an ID of its own, so each search starts afresh
   // (searchIdSource), and whether its dialog is open.
   const searchIdSource = IdSource.useIdSource();
@@ -113,6 +133,8 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   const [confirming, setConfirming] = useState(false);
   const [removingServer, setRemovingServer] = useState<McpServer | null>(null);
   const [confirmingServer, setConfirmingServer] = useState(false);
+  const [uninstallingPlugin, setUninstallingPlugin] = useState<Plugin | null>(null);
+  const [confirmingPlugin, setConfirmingPlugin] = useState(false);
   // The page, and whether it's too narrow for the details beside the list.
   const pageRef = useRef<HTMLDivElement>(null);
   const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
@@ -134,6 +156,10 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
           (server) => McpServerLists.keyOf(server) === selectedServerKey,
         )
       : undefined;
+  const pluginsShown = PluginLists.matching(plugins.yours() ?? [], query);
+  const builtInPluginsShown = PluginLists.matching(plugins.builtIn(), query);
+  const selectedPlugin =
+    tab === 'plugins' ? [...pluginsShown, ...(builtInPluginsOpen ? builtInPluginsShown : [])].find((plugin) => plugin.id === selectedPluginId) : undefined;
 
   async function chooseFolder() {
     const folder = await window.skills.chooseFolder();
@@ -143,7 +169,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
   }
 
   function handleTabChange(value: string) {
-    if (value === 'skills' || value === 'servers') setTab(value);
+    if (value === 'skills' || value === 'servers' || value === 'plugins') setTab(value);
   }
 
   function handleAddClick() {
@@ -197,6 +223,27 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
     return mcp.putBack(server);
   }
 
+  function handleSelectPlugin(plugin: Plugin) {
+    setSelectedPluginId(plugin.id === selectedPlugin?.id ? null : plugin.id);
+  }
+
+  function handlePluginEnabledChange(plugin: Plugin, enabled: boolean) {
+    return plugins.setEnabled(plugin, enabled);
+  }
+
+  function handleUninstallPluginClick(plugin: Plugin) {
+    setUninstallingPlugin(plugin);
+    setConfirmingPlugin(true);
+  }
+
+  // Uninstalls plugin, once the dialog's Uninstall is clicked, closing its details once
+  // it's done.
+  async function handleUninstallPlugin(plugin: Plugin) {
+    const change = await plugins.uninstall(plugin);
+    if (!change.problem) setSelectedPluginId(null);
+    return change;
+  }
+
   function handleClearSearch() {
     setQuery('');
   }
@@ -207,7 +254,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
           beside it open, close or change width (see ColumnArea.ref). */}
       <div
         ref={ColumnArea.ref}
-        inert={tooNarrow && (selected !== undefined || selectedServer !== undefined)}
+        inert={tooNarrow && (selected !== undefined || selectedServer !== undefined || selectedPlugin !== undefined)}
         className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
         <div className="centre-column flex flex-col gap-6 pt-6 pb-8">
@@ -215,7 +262,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
               <h1 className="text-heading text-foreground">Skills</h1>
               <div className="flex items-center gap-1 @md:row-span-2">
-                {(tab === 'servers' || list.length > 0 || system.length > 0) && (
+                {(tab !== 'skills' || list.length > 0 || system.length > 0) && (
                   <ToolbarSearch label={TABS[tab].search} query={query} onQueryChange={setQuery} />
                 )}
                 {tab === 'skills' && (
@@ -288,6 +335,19 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
                 onClearSearch={handleClearSearch}
               />
             </Tabs.Content>
+            <Tabs.Content value="plugins" className="flex flex-col gap-6 outline-none">
+              <PluginList
+                plugins={plugins.yours()}
+                builtIn={plugins.builtIn()}
+                problem={plugins.problem()}
+                query={query}
+                selectedId={selectedPlugin?.id}
+                builtInOpen={builtInPluginsOpen}
+                onBuiltInOpenChange={setBuiltInPluginsOpen}
+                onSelect={handleSelectPlugin}
+                onClearSearch={handleClearSearch}
+              />
+            </Tabs.Content>
           </div>
         </div>
       </div>
@@ -313,6 +373,16 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
           onClose={() => setSelectedServerKey(null)}
         />
       )}
+      {selectedPlugin && (
+        <PluginDetails
+          key={selectedPlugin.id}
+          plugin={selectedPlugin}
+          covering={tooNarrow}
+          onEnabledChange={(enabled) => handlePluginEnabledChange(selectedPlugin, enabled)}
+          onUninstall={() => handleUninstallPluginClick(selectedPlugin)}
+          onClose={() => setSelectedPluginId(null)}
+        />
+      )}
       {folderSearch && (
         <AddSkillsDialog
           key={folderSearch.id}
@@ -333,6 +403,7 @@ export function SkillsPage({ hosts, projects }: SkillsPageProps) {
         onConfirm={handleConfirmRemove}
       />
       <RemoveMcpServerDialog server={removingServer} open={confirmingServer} onOpenChange={setConfirmingServer} onRemove={handleRemoveServer} />
+      <UninstallPluginDialog plugin={uninstallingPlugin} open={confirmingPlugin} onOpenChange={setConfirmingPlugin} onUninstall={handleUninstallPlugin} />
     </Tabs.Root>
   );
 }
