@@ -223,7 +223,7 @@ export function CentrePanel({
         )}
         {/* Once the Tasks page has been open, React keeps it but shows none of it while a
             chat or another page shows in its place, so coming back finds it as you left it,
-            sorted, grouped, searched and scrolled. */}
+            sorted, grouped, filtered, searched and scrolled. */}
         {tasksOpened && (
           <Activity mode={page === 'tasks' ? 'visible' : 'hidden'}>
             <ErrorBoundary fallback={(tryAgain, error) => <CrashPanel onTryAgain={tryAgain} error={error} />}>

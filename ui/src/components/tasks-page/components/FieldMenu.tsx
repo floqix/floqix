@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { MenuStyles } from '@/components/common/menuStyles';
+import { ToolbarButton } from '@/components/tasks-page/lib/toolbarButton';
 
 // The colours of a row of the menu, a value to pick: the app's menu row's, with the 7% fill
 // of what's picked on the one picked, as New project's Machine has it.
@@ -11,8 +12,7 @@ const PICK_COLOURS = `${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive
 // the end of a split button, whose fill it shares, an arrow in 20px that darkens on its own.
 const LOOKS = {
   cell: 'flex h-7 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-small text-foreground outline-none hover:bg-interactive-hover focus-visible:bg-interactive-hover data-[state=open]:bg-interactive-active',
-  toolbar:
-    'flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-secondary px-2.5 text-small text-foreground outline-none hover:bg-interactive-active focus-visible:bg-interactive-active data-[state=open]:bg-interactive-active',
+  toolbar: ToolbarButton.LOOK,
   split:
     'flex h-6 w-5 shrink-0 cursor-pointer items-center justify-center rounded-r-md text-muted-foreground outline-none hover:bg-interactive-active hover:text-foreground focus-visible:bg-interactive-active data-[state=open]:bg-interactive-active data-[state=open]:text-foreground',
 };

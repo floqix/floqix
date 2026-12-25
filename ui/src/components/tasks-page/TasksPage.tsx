@@ -1,6 +1,5 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown } from '@mynaui/icons-react';
-import { PageButtons } from '@/components/common/lib/pageButtons';
 import { ReorderList } from '@/components/common/reorder-list/ReorderList';
 import type { Project, Tab, Task } from '@/lib/bridge';
 import { ColumnArea } from '@/lib/columnArea';
@@ -10,9 +9,12 @@ import { ColumnHeaders } from './components/column-headers/ColumnHeaders';
 import { CreateTaskRow } from './components/CreateTaskRow';
 import { FieldMenu } from './components/FieldMenu';
 import { GroupHeadingRow } from './components/GroupHeadingRow';
+import { NoTasksRow } from './components/NoTasksRow';
 import { SelectionBar } from './components/SelectionBar';
+import { StatusFilterMenu } from './components/StatusFilterMenu';
 import { TaskRow } from './components/task-row/TaskRow';
 import { TasksHeader } from './components/TasksHeader';
+import { StatusFilter } from './lib/statusFilter';
 import { TaskColumns } from './lib/taskColumns';
 import { TaskRows, type Grouping, type SortColumn, type TaskSort } from './lib/taskRows';
 
@@ -36,14 +38,15 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // column header sorts them by it instead, and dragging the edge between two resizes their
 // columns (ColumnHeaders); Group by puts the rows under their status or their project
 // (GroupHeadingRow), each group with an order of its own, so a row is dragged only among
-// those under its heading. While a column sorts the rows, they can't be dragged, as the
+// those under its heading. Show leaves out the tasks at the statuses you clear in its menu,
+// Done at first (StatusFilterMenu). While a column sorts the rows, they can't be dragged, as the
 // column says what order they're in, until a third click on it puts them back in yours.
 // The line over the table says so. A click on a row selects it alone, and a Shift-click on
 // another then selects every row between the two. Selecting rows brings up a bar that
 // starts, changes or deletes them all at once (SelectionBar), and the last row creates
 // tasks by name, one after another (CreateTaskRow, onCreateTask). New task opens a page to
 // write one on (onNewTask), and the search keeps the rows its words find (see TasksHeader).
-// How the rows are sorted, grouped and searched, which are selected and how far the table
+// How the rows are sorted, grouped, filtered and searched, which are selected and how far the table
 // is scrolled last until the app closes, so coming back to the page, such as from a session
 // or a task's own page, finds the table as you left it (see CentrePanel).
 //
@@ -84,13 +87,16 @@ export function TasksPage({
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<TaskSort | null>(null);
   const [grouping, setGrouping] = useState<Grouping>('none');
+  const [statuses, setStatuses] = useState(StatusFilter.DEFAULT);
   const [selected, setSelected] = useState<number[]>([]);
   // The task whose row was last clicked, checked or unchecked, which a Shift-click selects from.
   const [anchorId, setAnchorId] = useState<number | null>(null);
   const found = TaskRows.found(tasks, query);
-  const shown = sort ? TaskRows.sorted(found, sort, projects, sessionOf) : found;
+  const filtered = statuses.shown(found);
+  const shown = sort ? TaskRows.sorted(filtered, sort, projects, sessionOf) : filtered;
   const groups = TaskRows.grouped(shown, grouping, projects);
-  // The tasks whose rows are selected, of those shown, as the search may hide some.
+  // The tasks whose rows are selected, of those shown, as the search and Show may hide
+  // some.
   const selectedTasks = shown.filter((task) => selected.includes(task.id));
   const selectedIds = selectedTasks.map((task) => task.id);
   // Those of them that have Start in their rows.
@@ -154,16 +160,24 @@ export function TasksPage({
     setQuery('');
   }
 
+  function handleShowAll() {
+    setStatuses(StatusFilter.ALL);
+  }
+
   // The search goes as you start a new task: it might not find what you name it, and the
-  // task you had just written would be missing from the table when you go back.
+  // task you had just written would be missing from the table when you go back. For the same
+  // reason, the two statuses it may be created at show again.
   function handleNewTask() {
     setQuery('');
+    setStatuses(statuses.with('none', 'todo'));
     onNewTask();
   }
 
-  // A search that wouldn't find a task just added by name goes too.
+  // A search that wouldn't find a task just added by name goes too, and No status, which it
+  // has, shows.
   function handleCreateTask(name: string) {
     if (TaskRows.found([{ name, description: '' }], query).length === 0) setQuery('');
+    setStatuses(statuses.with('none'));
     onCreateTask(name);
   }
 
@@ -181,6 +195,7 @@ export function TasksPage({
             {GROUPINGS.find((each) => each.value === grouping)?.label}
             <ChevronDown size={14} aria-hidden="true" className="opacity-50" />
           </FieldMenu>
+          <StatusFilterMenu filter={statuses} tasks={tasks} onChange={setStatuses} />
           <span className="ml-auto truncate text-caption text-passive">
             {sort
               ? `Sorted by ${TaskColumns.labelOf(sort.column)}. To drag tasks, click ${TaskColumns.labelOf(sort.column)} until its arrow is gone.`
@@ -227,17 +242,8 @@ export function TasksPage({
               </Fragment>
             ))}
             <tbody>
-              {query.trim() !== '' && shown.length === 0 && (
-                <tr>
-                  <td colSpan={TaskColumns.SPAN}>
-                    <div className="flex flex-col items-center gap-1 py-12 text-center">
-                      <p className="text-control font-medium text-foreground">No tasks match.</p>
-                      <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
-                        Clear search
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+              {shown.length === 0 && (query.trim() !== '' || tasks.length > 0) && (
+                <NoTasksRow hiddenByStatus={found.length > 0} onClearSearch={handleClearSearch} onShowAll={handleShowAll} />
               )}
               <CreateTaskRow onCreate={handleCreateTask} />
             </tbody>
