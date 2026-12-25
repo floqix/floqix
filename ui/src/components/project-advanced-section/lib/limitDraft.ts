@@ -1,7 +1,7 @@
-// A project's limit on its concurrent sessions, as the project's settings have it until you
-// save them (see ProjectSettingsForm): whether there is one (limited), and the number in the
-// field for it (digits), which stays while there's none, so it's back if you want a limit
-// after all. Each change makes a new one.
+// A project's limit on its concurrent sessions, as New project or the project's settings
+// have it until you create the project or save them (see ProjectAdvancedSection): whether
+// there is one (limited), and the number in the field for it (digits), which stays while
+// there's none, so it's back if you want a limit after all. Each change makes a new one.
 export class LimitDraft {
   // The numbers the field takes, and the one it starts at in a project with no limit.
   private static readonly LOWEST = 1;

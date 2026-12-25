@@ -90,6 +90,7 @@ As the user asked, the pull request a change merges through (see "Worktrees" in 
    ```
 
 - A change that shows nothing new, such as a refactor or a change to the main process alone, takes no screenshot. Nor does a design review, which goes before the merge: the change that builds the pick does.
+- As the user asked, when the change builds an option the user picked from a design review (see "Design reviews" in `src/pages/CLAUDE.md`), its pull request shows every option the review offered, not just the pick, so whoever reads it sees what was weighed. Under a "Design options" heading, give each option its letter, name and a screenshot of its demo, in the review's order, and mark the one built as "(chosen)", with a line on why the user picked it. Then show the built change as usual, so the chosen option's demo and what shipped can be compared. Take the options' screenshots the same way as the rest, from the review run hidden (`npm run dev -- --review=<Name>`), each demo in the same state, before you delete the review's folder, or from its built file in `.artifacts/`, which outlasts the folder.
 - The first screen's screenshots for the e2e tests are another matter (see above): a change to the first screen takes both.
 - `--attach` is new to the GitHub CLI: 2.106.0 has it. If `gh pr create --help` doesn't list it, tell the user that `gh` needs updating, rather than keep the screenshots anywhere else.
 
