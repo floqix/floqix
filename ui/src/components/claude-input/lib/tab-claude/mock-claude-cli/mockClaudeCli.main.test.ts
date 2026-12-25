@@ -4,12 +4,10 @@
 // claude would (setImmediate), happens for real once a test lets it (see settle):
 // Node's mock clock runs a timer twice when it starts one due at the same moment.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { MockMessage } from './interfaces/MockMessage.main.ts';
+import type { MockMessage } from '../interfaces/MockMessage.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
+import { RecordedTurns } from './recordedTurns.main.ts';
 import { RecordingMockClaudeCli } from './recordingMockClaudeCli.main.ts';
 
 const FIRST = '0b5e7a52-61a4-4b8e-9d3b-0d8f4a3e2c11';
@@ -18,8 +16,8 @@ const SESSION = 'c4d8e2f6-1a3b-4c5d-9e7f-2b4d6f8a0c33';
 
 // When the last of a turn's lines comes, the turn's result, and how many lines a turn
 // prints in all: its start, its echo of the message, and the messages.
-const TURN_ENDS_AT = Math.max(...MockClaudeCli.MESSAGES.map((message) => message.at));
-const TURN_LINES = 2 + MockClaudeCli.MESSAGES.length;
+const TURN_ENDS_AT = Math.max(...RecordedTurns.MESSAGES.map((message) => message.at));
+const TURN_LINES = 2 + RecordedTurns.MESSAGES.length;
 
 // What the app writes for a message (see messageLine in tabClaude.main.ts).
 function messageLine(uuid: string, content: string) {
@@ -77,7 +75,7 @@ test('each line of a turn comes at its time', (t) => {
   // Date too, as then Date.now() says how far the mock clock has moved on, from 0.
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   const cli = new RecordingMockClaudeCli(['--permission-mode', 'acceptEdits']);
-  const times = [MockClaudeCli.INIT_AT, MockClaudeCli.ECHO_AT, ...MockClaudeCli.MESSAGES.map((message) => message.at)];
+  const times = [MockClaudeCli.INIT_AT, MockClaudeCli.ECHO_AT, ...RecordedTurns.MESSAGES.map((message) => message.at)];
 
   // When
   // How many lines have come a millisecond before each line's time, and at it.
@@ -123,7 +121,7 @@ test('a turn opens in the folder, model and permission mode it was started with,
   // Then
   // The session's ID changes from run to run, so only its type is checked.
   const [opening] = cli.printed;
-  const expected = { type: 'system', subtype: 'init', cwd: '/project', model: MockClaudeCli.MODEL, permissionMode: 'acceptEdits', session: 'string' };
+  const expected = { type: 'system', subtype: 'init', cwd: '/project', model: RecordedTurns.MODEL, permissionMode: 'acceptEdits', session: 'string' };
   assert.deepEqual({ ...withoutIds(opening), session: typeof opening.session_id }, expected);
 });
 
@@ -162,7 +160,7 @@ test('a message is answered with the messages, after the turn opens', (t) => {
   const [, , ...messages] = cli.printed;
   assert.deepEqual(
     messages.map(withoutIds),
-    MockClaudeCli.MESSAGES.map((message) => JSON.parse(message.line)),
+    RecordedTurns.MESSAGES.map((message) => JSON.parse(message.line)),
   );
 });
 
@@ -221,7 +219,7 @@ test("the app's control requests are answered as claude answers them", async (t)
 
   // Then
   assert.deepEqual(cli.printed.map(withoutIds), [
-    { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { applied: { model: MockClaudeCli.MODEL, effort: MockClaudeCli.EFFORT } } } },
+    { type: 'control_response', response: { subtype: 'success', request_id: 'settings', response: { applied: { model: RecordedTurns.MODEL, effort: MockClaudeCli.EFFORT } } } },
     { type: 'control_response', response: { subtype: 'success', request_id: 'mode-1', response: { mode: 'acceptEdits' } } },
     { type: 'system', subtype: 'status', status: null, permissionMode: 'acceptEdits' },
     { type: 'control_response', response: { subtype: 'success', request_id: 'stop-1', response: {} } },
@@ -435,7 +433,7 @@ function replies(printed: Record<string, unknown>[]) {
 }
 
 // The app's answer to claude's request with the ID id, as a line on claude's stdin (see
-// answerLine in claudePermissions.main.ts).
+// PermissionAnswers in permissionAnswers.main.ts).
 function answerLine(id: string, response: object) {
   return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } })}\n`;
 }
@@ -625,79 +623,4 @@ test("what a command in the background printed is given as claude gives it, when
   // Then
   const answers = cli.printed.map((line) => (line.response as Record<string, unknown>).response);
   assert.deepEqual(answers, [{ output: 'Listening on port 3000\n', total_bytes: 23, truncated: false }, {}]);
-});
-
-// A file in a folder of its own, deleted once the test t ends, holding script, as JSON
-// when it's an object.
-function scriptFile(t: TestContext, script: unknown) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mock-claude-'));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
-  const file = path.join(folder, 'turns.json');
-  fs.writeFileSync(file, JSON.stringify(script));
-  return file;
-}
-
-// A turn's line, its reply, as scriptFrom takes it.
-const REPLY = { type: 'result', subtype: 'success', is_error: false, result: 'Hi.' };
-
-test("scriptFrom reads a file's turns, each line given as an object, and its outputs", (t) => {
-  // Given
-  const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], outputs: { b1: 'ok\n' } });
-
-  // When
-  const script = MockClaudeCli.scriptFrom(file);
-
-  // Then
-  assert.deepEqual(script, { turns: [[{ at: 2000, line: JSON.stringify(REPLY) }]], outputs: { b1: 'ok\n' } });
-});
-
-test('scriptFrom takes a file without outputs for one with none', (t) => {
-  // Given
-  const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]] });
-
-  // When
-  const script = MockClaudeCli.scriptFrom(file);
-
-  // Then
-  assert.deepEqual(script.outputs, {});
-});
-
-test("scriptFrom throws at a file that holds no turns, or turns that aren't lists of { at, line }", (t) => {
-  // Given
-  const files = [{}, { turns: [] }, { turns: [[{ at: 'soon', line: REPLY }]] }, { turns: [[{ at: 2000, line: 'text' }]] }].map((script) => scriptFile(t, script));
-
-  // When
-  const errors = files.map((file) => {
-    try {
-      MockClaudeCli.scriptFrom(file);
-      return undefined;
-    } catch (error) {
-      return error instanceof Error && /doesn't hold \{ turns \}/.test(error.message);
-    }
-  });
-
-  // Then
-  assert.deepEqual(errors, [true, true, true, true]);
-});
-
-test("scriptFrom throws at outputs that aren't each a command's text", (t) => {
-  // Given
-  const file = scriptFile(t, { turns: [[{ at: 2000, line: REPLY }]], outputs: { b1: 3 } });
-
-  // When
-  const reading = () => MockClaudeCli.scriptFrom(file);
-
-  // Then
-  assert.throws(reading, /outputs/);
-});
-
-test("scriptFrom throws at a file that isn't there", (t) => {
-  // Given
-  const file = path.join(path.dirname(scriptFile(t, {})), 'missing.json');
-
-  // When
-  const reading = () => MockClaudeCli.scriptFrom(file);
-
-  // Then
-  assert.throws(reading, /ENOENT/);
 });

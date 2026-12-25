@@ -1,5 +1,5 @@
 // The signals that tell the host server to stop, docker stop's SIGTERM and Ctrl+C's SIGINT,
-// and what it does on them (see serve, in main.ts): it stops once, on the first, and ends
+// and what it does on them (see ServeCommand): it stops once, on the first, and ends
 // when it has stopped.
 export class StopSignals {
   private readonly stop: (signal: NodeJS.Signals) => Promise<void>;

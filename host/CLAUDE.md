@@ -28,28 +28,43 @@ The host server runs claude for the app, each claude a process the app names, an
 
 Its files, in `src/`, where a class's folder holds the classes only it uses (see "A class's folder" in the `coding-style` skill):
 
-- `main.ts`: the `host-server` command. `host-server` serves, `host-server connect` joins its input and output to the server, `host-server setup` sets a host up, `host-server authorize` authorizes an app's key, as setup runs it in the container, `host-server open-link` hands the server a page that claude opens in a browser, and `host-server run` runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `main.ts`: the `host-server` command, which picks what to run, each in a file of its own:
+  - `serveCommand.ts`: `host-server`, which serves.
+  - `connectCommand.ts`: `host-server connect`, which joins its input and output to the server.
+  - `setup/`: `host-server setup`, which sets a host up (see below).
+  - `authorizeCommand.ts`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
+  - `openedLink.ts`: `host-server open-link`, which hands the server a page that claude opens in a browser.
+  - `runCommand.ts`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
+- `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
 - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
-- `server/`: the socket, and the requests each connection sends (`server.ts`), with the classes only it uses:
-  - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in, as `server.ts` takes its requests.
-  - `previewPages.ts`: the pages Claude makes on the host for the user to look at, read from their files for `server.ts`.
+- `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
+  - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
+    - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
+    - `request-handler/`: carrying out each request (`requestHandler.ts`), with the hello that has to come first (`handshake.ts`), a request's params, checked as they're read (`requestParams.ts`), and the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
   - `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
+  - `processFiles.ts`: the files each process is kept in: how it was started, and its events.
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
-- `refusal.ts`: the error a request is rejected with, saying why, which `server.ts` and `processes.ts` throw.
-- `openedLink.ts`: a page that claude opens in a browser, handed to the server, which `main.ts` does for `host-server open-link`.
+- `refusal.ts`: the error a request is rejected with, saying why, which the request handler and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
-- `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the class only it uses:
+- `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
+  - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
+  - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
-- `ssh.ts`: the container's SSH server, and the keys it authorizes.
+- `ssh.ts`: the container's SSH server, as the host server runs it.
+- `sshKeys.ts`: that server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup/`: `host-server setup`, which runs Docker through its socket (`setup.ts`), with the classes only it uses:
+  - `setupInput.ts`: what the app's command gives it, checked.
+  - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
+  - `hostLine.ts`: the line it prints for an app from before pairing.
   - `docker/`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
+    - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
     - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
     - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
   - `Container.ts`: the parts of what Docker says of a container that setup reads.
@@ -59,7 +74,7 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 ## Forks' worktrees
 
-As the user asked, the app forks a session by one rule wherever it runs: when the session's folder is in a git repository, the fork gets a git worktree of its own, and otherwise it only forks the conversation, and works in the same folder. `Worktrees`, in `src/worktrees/`, is where that rule is, and where the worktrees are made and removed. What a fork gets is in `ui/src/components/claude-input/components/message-list/components/reply-actions/CLAUDE.md`.
+As the user asked, the app forks a session by one rule wherever it runs: when the session's folder is in a git repository, the fork gets a git worktree of its own, and otherwise it only forks the conversation, and works in the same folder. `Worktrees`, in `src/worktrees/`, is where that rule is, and where the worktrees are made and removed. What a fork gets is in `ui/src/components/claude-input/components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
 
 - The host server makes and removes the worktrees of sessions on its host, as the app asks it to (`makeWorktree` and `removeWorktree`), and answers once git is done, going on with other requests meanwhile. A server from before that has neither method, so `Protocol.VERSION` didn't change for them, and the app then says in Fork's tooltip how to update it (see `HostWorktrees` in the app's `src/components/sidebar/lib/forks/`).
 - The app runs the same code itself for sessions on the local machine (see `forks.main.ts` there), from this folder, or from the copy of it that its installers carry. So it has to work on Windows and macOS as well, and its messages, which Fork's tooltip shows, don't say where the session runs.
@@ -84,7 +99,7 @@ It's one line, which bash, zsh, PowerShell and cmd all take as it is. On Linux, 
 - `FLOQIX_CONTAINER` and `FLOQIX_PORT` name the container and its port on the host in place of `floqix` and 2222, as `scripts/check.ts` sets them, and `FLOQIX_PORT=0` takes any free port.
 - In a cloud, such as on AWS, the app reaches the host only once its firewall allows inbound connections on the port, as an AWS security group does.
 
-The SSH server (`sshd_config`, `src/ssh.ts`):
+The SSH server (`sshd_config`, `src/ssh.ts`, `src/sshKeys.ts`):
 
 - It runs as `claude`, so no one can log in there as anyone else, and the host server starts it only once a key is authorized: until then, the container accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.
@@ -108,7 +123,7 @@ How it differs from the container:
 - The server listens at `/run/user/<uid>/floqix.sock`, in a folder only that user can open.
 - A systemd service starts with almost none of the user's environment, so the server first asks their shell what a login sets, and takes that on (`LoginEnvironment`), for claude to find the same programs and variables as in their terminal. It asks once, as it starts, so a change to their startup files reaches Claude once `systemctl --user restart floqix` has run.
 - `~/.floqix/bin/floqix connect` joins the app to the server. The line that authorizes the app's key runs it (see `site/host.sh`), on every host set up so far, so it has to stay there and keep working.
-- The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
+- The server is updated only when Add a host sets the host up again, which compares the hash of its files. It then restarts, unless a claude is running on it, which that would stop: the new files wait for its next start, or for the host to be set up again, which restarts a server that started before its files were installed. So a change to `Protocol.VERSION` leaves the app unable to use each Linux host until the user adds it again, at the same address and port, which keeps its projects, and restarts the server, as it doesn't answer the app. Tell the user when you merge one.
 
 The scripts in `linux/`:
 
@@ -181,7 +196,7 @@ docker exec -it floqix claude
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is recreated.
 - What Claude installs with `sudo` is in none of these volumes, so it's lost when the container is recreated (see "The container").
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
-- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `Setup.settings` in `src/setup/setup.ts` too.
+- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `AppContainer.settings` in `src/setup/appContainer.ts` too.
 - A container started this way accepts no SSH connections, as no key has been authorized, and nor does it publish the port: that's for `setup`.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 

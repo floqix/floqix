@@ -18,6 +18,6 @@ From a design review, the user picked how setup shows from ten designs, each a p
 
 ## In New project
 
-New project goes on to it from SSH host, in Add a container or host (see `../../CLAUDE.md`), and its Back and back arrow go back there.
+New project goes on to it from SSH host, in Add a container or host (see `../../CLAUDE.md`), and its Back and back arrow go back there. Once you've pressed Connect, Stop or Back, the back arrow and Escape all go back to the address and the command, as they were, and stop the setup.
 
 - Fix with Claude shows only once New project gives it somewhere to go (`onFixWithClaude`), a chat on the local machine that works on the step, still to be designed. Until then a step that fails offers Try again alone.
