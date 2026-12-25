@@ -17,7 +17,9 @@ const LABEL = 'text-control font-semibold text-foreground';
 // project is: its name; the folder it works in, on the host it's on, if it's on one (host),
 // which can't change; and, below a line, Advanced (AdvancedToggle), collapsed unless it
 // starts expanded (startsOnLimit), with the limit on its concurrent sessions
-// (LimitRadioGroup). numberRef is for the limit's number field, which the dialog may focus.
+// (LimitRadioGroup), which is disabled for a project on the local machine, as only one in a
+// container or on an SSH host can have a limit. numberRef is for the limit's number field,
+// which the dialog may focus.
 //
 // Save, or Enter in a field, hands the name and the limit to onSave. While either can't be
 // saved, it says how to fix it instead, in red, with the cursor in the first of them and
@@ -31,8 +33,9 @@ interface ProjectSettingsFormProps {
 }
 
 export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, onSave }: ProjectSettingsFormProps) {
+  const onHost = host !== undefined;
   const [name, setName] = useState(project.name);
-  const [limit, setLimit] = useState(() => LimitDraft.of(project.maxConcurrentSessions));
+  const [limit, setLimit] = useState(() => LimitDraft.of(onHost ? project.maxConcurrentSessions : undefined));
   const [advancedOpen, setAdvancedOpen] = useState(startsOnLimit);
   // What Save found it couldn't save, until it changes.
   const [nameMissing, setNameMissing] = useState(false);
@@ -107,7 +110,7 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
           {/* In line with the word above, past the chevron. */}
           {advancedOpen && (
             <div className="animate-in pb-1 pl-[22px] duration-150 fade-in-0 motion-reduce:animate-none">
-              <LimitRadioGroup draft={limit} wrong={limitWrong} numberRef={numberRef} onChange={handleLimitChange} />
+              <LimitRadioGroup draft={limit} wrong={limitWrong} disabled={!onHost} numberRef={numberRef} onChange={handleLimitChange} />
             </div>
           )}
         </div>

@@ -8,19 +8,21 @@ import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent, Ref } from 're
 //
 // Its look: New project's field (see NewProjectDialog), 32px tall and 56px wide, with a red
 // edge while its number can't be saved. The number is near-black, or grey while the radio
-// button it belongs to isn't selected (quiet).
+// button it belongs to isn't selected (quiet), and fades to 60%, as the radio buttons do,
+// while the limit can't be set (disabled).
 interface NumberFieldProps {
   ref: Ref<HTMLInputElement>;
   noteId: string;
   value: string;
   quiet: boolean;
   wrong: boolean;
+  disabled: boolean;
   onPress: () => void;
   onType: (typed: string) => void;
   onStep: (by: 1 | -1) => void;
 }
 
-export function NumberField({ ref, noteId, value, quiet, wrong, onPress, onType, onStep }: NumberFieldProps) {
+export function NumberField({ ref, noteId, value, quiet, wrong, disabled, onPress, onType, onStep }: NumberFieldProps) {
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     onType(event.target.value);
   }
@@ -48,6 +50,7 @@ export function NumberField({ ref, noteId, value, quiet, wrong, onPress, onType,
     <input
       ref={ref}
       value={value}
+      disabled={disabled}
       onChange={handleChange}
       onFocus={handleFocus}
       onKeyDown={handleKeyDown}
@@ -58,7 +61,7 @@ export function NumberField({ ref, noteId, value, quiet, wrong, onPress, onType,
       aria-label="Max concurrent sessions"
       aria-invalid={wrong || undefined}
       aria-describedby={noteId}
-      className={`h-8 w-14 rounded-md border border-transparent bg-field px-3 py-1 text-label tabular-nums outline-none aria-invalid:border-destructive ${quiet ? 'text-muted-foreground' : 'text-foreground'}`}
+      className={`h-8 w-14 rounded-md border border-transparent bg-field px-3 py-1 text-label tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive ${quiet ? 'text-muted-foreground' : 'text-foreground'}`}
     />
   );
 }

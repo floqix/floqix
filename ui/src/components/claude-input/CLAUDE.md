@@ -24,7 +24,7 @@ As the user asked, whenever a session's work is cut off for a reason you didn't 
 
 ## While a session waits its turn
 
-As the user asked, a project can have a limit on its concurrent sessions (see `src/components/project-settings-dialog/CLAUDE.md`). While as many of its sessions run as that allows, a session you send a message in waits its turn, and starts by itself once there's room, whether you've opened it or not. As the user asked, only a session that runs counts: one that's done, ran into a problem, or waits on you to allow something or to answer its questions, makes room. One whose command or subagent works on in the background still runs.
+As the user asked, a project in a container or on an SSH host can have a limit on its concurrent sessions (see `src/components/project-settings-dialog/CLAUDE.md`). While as many of its sessions run as that allows, a session you send a message in waits its turn, and starts by itself once there's room, whether you've opened it or not. As the user asked, only a session that runs counts: one that's done, ran into a problem, or waits on you to allow something or to answer its questions, makes room. One whose command or subagent works on in the background still runs.
 
 - What you sent shows in the conversation as if Claude had it, over a row that says where the session is in line (see "WaitingRow" in `components/message-list/CLAUDE.md`). What you send after it is queued.
 - The line is first come, first served, but a session you've answered goes ahead of those with a message, as Claude is in the middle of its turn there. So your answer, such as Allow once, may wait too, and shows as given meanwhile. A denial goes at once, as it stops Claude.

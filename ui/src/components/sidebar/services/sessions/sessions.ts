@@ -43,12 +43,12 @@
 // while you're away from the app, a notification from the system says so (see
 // notifications), and clicking it opens the tab, as a click on its row does.
 //
-// A project can have a limit on its concurrent sessions, as the user asked (see Project),
-// which you set in its settings (saveProjectSettings). So before a chat sends a message, or
-// your answer to what Claude asked, it asks whether its session may run (runOrWait). While
-// the project runs as many sessions as it may, the session waits its turn in line instead
-// (waiting; see ConcurrencyLimit), and its chat sends what waits once it may
-// (positionInLineOf).
+// A project in a container or on an SSH host can have a limit on its concurrent sessions, as
+// the user asked (see Project), which you set in its settings (saveProjectSettings). So
+// before a chat sends a message, or your answer to what Claude asked, it asks whether its
+// session may run (runOrWait). While the project runs as many sessions as it may, the
+// session waits its turn in line instead (waiting; see ConcurrencyLimit), and its chat sends
+// what waits once it may (positionInLineOf).
 //
 // The Skills and Performance rows at the sidebar's foot open the Skills page and the
 // Performance page in the panel, in the chat's place (page), with no tab selected in the
@@ -742,7 +742,7 @@ export class Sessions {
   private concurrencyLimitOf(tab: Tab) {
     const project = this.projectOf(tab);
     const tabs = project ? this.now.tabs.filter((each) => each.projectId === project.id) : [tab];
-    return new ConcurrencyLimit(tabs, project?.maxConcurrentSessions);
+    return new ConcurrencyLimit(tabs, ConcurrencyLimit.limitOf(project));
   }
 
   // The tasks, once event has happened in the tab whose ID is id (see TaskProgress).

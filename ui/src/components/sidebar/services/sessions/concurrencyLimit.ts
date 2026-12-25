@@ -1,4 +1,4 @@
-import type { Tab } from '../../../../lib/bridge.ts';
+import type { Project, Tab } from '../../../../lib/bridge.ts';
 import type { PositionInLine } from '../../../../lib/interfaces/PositionInLine.ts';
 
 // A project's limit on its concurrent sessions (limit, undefined for none), as the user
@@ -14,6 +14,8 @@ import type { PositionInLine } from '../../../../lib/interfaces/PositionInLine.t
 // - A session that runs goes straight on from one queued message to the next. It waits its
 //   turn between two only while the project is past its limit, as when you've lowered it,
 //   which stops no session that runs.
+// - Only a project in a container or on an SSH host can have a limit, as the user asked (see
+//   limitOf). One on the local machine runs any number.
 //
 // It reads the tabs as they were when it was made, so it's made again for each question.
 // Its tests run it in Node, which finds our files by their paths, with .ts.
@@ -27,6 +29,12 @@ export class ConcurrencyLimit {
     this.limit = limit;
     this.running = tabs.filter(ConcurrencyLimit.isRunning);
     this.waiting = tabs.filter((tab) => tab.waiting).sort(ConcurrencyLimit.inOrder);
+  }
+
+  // The limit that holds for project, or for a session in no project (undefined): none, unless
+  // the project is on a host.
+  static limitOf(project: Pick<Project, 'hostId' | 'maxConcurrentSessions'> | undefined) {
+    return project?.hostId === undefined ? undefined : project.maxConcurrentSessions;
   }
 
   // Whether the session of tab, one of tabs, may run now, with a message, or with your

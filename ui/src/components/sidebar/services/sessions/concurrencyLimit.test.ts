@@ -192,3 +192,25 @@ test('a session in line has its position, when it joined, what it waits with, th
   // Then
   assert.deepEqual(position, { position: 2, since: 200, answered: false, limit: 2, mayRun: false });
 });
+
+test("a project on a host has the limit it's set to", () => {
+  // Given
+  const project = { hostId: 1, maxConcurrentSessions: 2 };
+
+  // When
+  const limit = ConcurrencyLimit.limitOf(project);
+
+  // Then
+  assert.equal(limit, 2);
+});
+
+test('a project on the local machine has no limit, even with one saved', () => {
+  // Given
+  const project = { maxConcurrentSessions: 2 };
+
+  // When
+  const limit = ConcurrencyLimit.limitOf(project);
+
+  // Then
+  assert.equal(limit, undefined);
+});
