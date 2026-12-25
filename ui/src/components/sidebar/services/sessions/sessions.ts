@@ -84,6 +84,8 @@
 // typed into the Tasks page's last row creates a task there at once (createTaskNamed), in no
 // project, and leaves the draft alone.
 //
+// The Hosts row, under Tasks, opens the Hosts page in the chat's place too (page 'hosts').
+//
 // Setting a task to To do has Claude pick it up, as the user asked: it gets a tab of its
 // own, in its project, named after it, whose chat asks Claude to work on it (taskId,
 // taskPromptOf), while you stay on the page you're on. The task's row on the Tasks page

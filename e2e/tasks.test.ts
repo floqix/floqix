@@ -4,20 +4,21 @@
 // order, and which fits in the narrowest window; the column headers, which sort the rows
 // instead until a third click, and the resize handles between them, which resize the
 // columns; a row's cells, which change a task's status from a menu, and the ⋮ at its end,
-// whose menu edits the task, marks it as done or deletes it; Group by; the bar that comes
-// up for the rows selected, which changes or deletes them; the last row, which adds tasks
-// by name; New task, which opens a page to write a task on, where nothing is a task until
-// Create task, which asks for a name first, and what you've written stays until you
-// create it or cancel; a task's page, which opens ready to type on at the end of its
-// description, keeps what you type and goes back to the Tasks page, as you left it, as
-// you do from a session; the images you paste, drop or pick on either page, which go to
-// Claude with the task; and a task set to To do, from that menu or with Start, which its
-// row, its page and the bar have while it has no status, or created there with Create and
-// start, which Claude picks up in a session of its own, setting its status as it goes,
-// and which Open, in the task's row, and Open session, on its page, open (see
-// ui/src/components/tasks-page/, ui/src/components/task-page/ and NewTaskPage in
-// ui/src/components/, and their notes). Tasks is a feature in development, off until it's
-// turned on in Settings' In development tab, as a user does (see FeaturesInDevelopment in
+// whose menu edits the task, marks it as done or deletes it; Group by; Show, which picks
+// the statuses shown, all but Done at first; the bar that comes up for the rows selected,
+// which changes or deletes them; the last row, which adds tasks by name; New task, which
+// opens a page to write a task on, where nothing is a task until Create task, which asks
+// for a name first, and what you've written stays until you create it or cancel; a task's
+// page, which opens ready to type on at the end of its description, keeps what you type and
+// goes back to the Tasks page, as you left it, as you do from a session; the images you
+// paste, drop or pick on either page, which go to Claude with the task; and a task set to
+// To do, from that menu or with Start, which its row, its page and the bar have while it
+// has no status, or created there with Create and start, which Claude picks up in a session
+// of its own, setting its status as it goes, and which Open, in the task's row, and Open
+// session, on its page, open (see ui/src/components/tasks-page/,
+// ui/src/components/task-page/ and NewTaskPage in ui/src/components/, and their notes).
+// Tasks is a feature in development, off until it's turned on in Settings' In development
+// tab, as a user does (see FeaturesInDevelopment in
 // ui/src/services/features-in-development/). So every other test's sidebar ends with
 // Projects.
 import assert from 'node:assert/strict';
@@ -82,6 +83,13 @@ const NAME_HEADER = { selector: 'th button', name: 'Name' };
 const ROW_MENU = { selector: 'button', name: 'Actions for T-1' };
 function menuItem(name: string) {
   return { selector: '[role="menuitem"]', name };
+}
+
+// Show, over the table, and one of the statuses in the menu it opens, whose name goes on to
+// say how many tasks are at it.
+const SHOW = { selector: 'button', name: /^Show statuses:/ };
+function shownStatus(name: string) {
+  return { selector: '[role="menuitemcheckbox"]', name: new RegExp(`^${name}`) };
 }
 
 // A task's name in its row, which opens its page.
@@ -162,7 +170,7 @@ const GARDEN_TASKS = [
     priority: 'medium',
     createdAt: daysBefore(4),
   },
-  { id: 3, name: "Fix the shed's door", description: '', projectId: 1, status: 'done', priority: 'low', createdAt: daysBefore(2) },
+  { id: 3, name: "Fix the shed's door", description: '', projectId: 1, status: 'review', priority: 'low', createdAt: daysBefore(2) },
 ];
 
 // The session Claude picked T-3 up in, whose last message you sent three hours before the
@@ -427,8 +435,8 @@ test("picking a status in a task's menu changes it", { timeout: TIMEOUT }, async
   await app.click({ selector: 'button', name: /^Status of T-1:/ });
 
   // When
-  await app.click({ selector: '[role="menuitemradio"]', name: 'Done' });
-  await app.find({ selector: 'button', name: 'Status of T-1: Done' });
+  await app.click({ selector: '[role="menuitemradio"]', name: 'Blocked' });
+  await app.find({ selector: 'button', name: 'Status of T-1: Blocked' });
   await app.waitUntilGone({ selector: '[role="menu"]' });
 
   // Then
@@ -447,19 +455,51 @@ test("a task's ⋮ opens a menu that edits it, marks it as done or deletes it", 
   Screenshots.check({ 'tasks-row-menu': await app.screenshot() });
 });
 
-test("Mark as done in a task's menu puts it at Done", { timeout: TIMEOUT }, async (t) => {
+test("Mark as done in a task's menu takes it out of the table, which hides Done at first", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await app.click(ROW_MENU);
 
   // When
   await app.click(menuItem('Mark as done'));
-  await app.find({ selector: 'button', name: 'Status of T-1: Done' });
+  await app.waitUntilGone(taskRow('Water the new beds'));
   await app.waitUntilGone({ selector: '[role="menu"]' });
 
   // Then
-  // The page looks as it does once Done is picked in the status's own menu.
-  Screenshots.check({ 'tasks-status-changed': await app.screenshot() });
+  Screenshots.check({ 'tasks-done-hidden': await app.screenshot() });
+});
+
+test('checking Done in Show brings the tasks that are done back, and leaves the menu open', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(ROW_MENU);
+  await app.click(menuItem('Mark as done'));
+  await app.waitUntilGone(taskRow('Water the new beds'));
+
+  // When
+  await app.click(SHOW);
+  await app.click(shownStatus('Done'));
+  await app.find({ selector: 'button', name: 'Status of T-1: Done' });
+
+  // Then
+  Screenshots.check({ 'tasks-done-shown': await app.screenshot() });
+});
+
+test('with every task hidden by its status, the table says so and offers to show them all', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await app.click(SHOW);
+
+  // When
+  await app.click(shownStatus('No status'));
+  await app.click(shownStatus('In progress'));
+  await app.click(shownStatus('Review'));
+  await app.press('Escape');
+  await app.waitUntilGone({ selector: '[role="menu"]' });
+  await app.find('Show all statuses');
+
+  // Then
+  Screenshots.check({ 'tasks-all-hidden': await app.screenshot() });
 });
 
 test("Delete task in a task's menu asks before it deletes the task", { timeout: TIMEOUT }, async (t) => {
