@@ -26,6 +26,7 @@ export class LoginEnvironment {
     'HOST_SERVER_SOCKET',
     'HOST_SERVER_DATA',
     'HOST_SERVER_BROWSER',
+    'HOST_SERVER_KIND',
     'HOST_SERVER_LOGIN',
     'HOST_SERVER_UPDATE_CLAUDE',
   ];
