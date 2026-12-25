@@ -50,3 +50,16 @@ test('knows the keys it trusts, each at its own address alone', async (t) => {
   // Then
   assert.deepEqual(trusted, [true, false, false]);
 });
+
+test('knows a host it has a key for, whichever key that is', async (t) => {
+  // Given
+  const folder = dataFolder(t);
+  await KnownHosts.pin(folder, target(`floqix@build-box ${KEY}`));
+  const hosts = [`floqix@build-box ${KEY}`, `floqix@build-box ${OTHER}`, `floqix@build-box:2222 ${KEY}`].map(target);
+
+  // When
+  const known = await Promise.all(hosts.map((host) => KnownHosts.knows(folder, host)));
+
+  // Then
+  assert.deepEqual(known, [true, true, false]);
+});

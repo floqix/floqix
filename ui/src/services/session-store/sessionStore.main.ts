@@ -64,10 +64,9 @@ export class SessionStore {
     return JsonFile.read(SessionStore.tabsFile()) as SavedTabs | undefined;
   }
 
-  // Sets the status of the task whose ID is taskId, as Claude does for the task its session
-  // works on (see SetTaskStatusTool in app-mcp-server/): in the saved tasks, so a page
-  // that's reloading meanwhile opens with it, and in the page, which shows it, and saves it
-  // with the rest from then on.
+  // Sets the status of the task whose ID is taskId, as Claude does (see SetTaskStatusTool
+  // in app-mcp-server/): in the saved tasks, so a page that's reloading meanwhile opens
+  // with it, and in the page, which shows it, and saves it with the rest from then on.
   static setTaskStatus(taskId: number, status: Task['status']) {
     const saved = SessionStore.savedTabs();
     if (!saved?.tasks) return;

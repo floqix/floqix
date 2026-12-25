@@ -6,6 +6,7 @@ import type { Artifact } from '../bridge.ts';
 import { ClaudeCommand } from '../claudeCommand.main.ts';
 import type { JsonRpcMessage } from './interfaces/JsonRpcMessage.main.ts';
 import { MockSavedTabs } from '../mockSavedTabs.main.ts';
+import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { AppMcpServer } from './appMcpServer.main.ts';
 
@@ -40,17 +41,31 @@ type Printed = {
   };
 };
 
-// The answer to message, sent under the name server, from the server of a session that
-// works on task, or on none, as claude would read it, with the artifacts it handed on.
-function send(message: JsonRpcMessage, { server = AppMcpServer.NAME, task, onHost }: { server?: string; task?: SessionTask; onHost?: boolean } = {}) {
+// What a session has of the tasks: all of them, in one that works on none (anyTask), and
+// the one it works on too, in one that works on a task (onTask).
+function anyTask() {
+  return { tasks: new MockSavedTabs().savedTasks() };
+}
+function onTask() {
+  const sessions = new MockSavedTabs();
+  return { tasks: sessions.savedTasks(), task: sessions.sessionTask() };
+}
+
+// The answer to message, sent under the name server, from the server of a session that has
+// the tasks (tasks) and works on task, or has none, as claude would read it, with the
+// artifacts it handed on.
+function send(
+  message: JsonRpcMessage,
+  { server = AppMcpServer.NAME, ...options }: { server?: string; tasks?: SavedTasks; task?: SessionTask; onHost?: boolean } = {},
+) {
   const reported: Artifact[] = [];
-  const line = new AppMcpServer((artifact) => reported.push(artifact), { task, onHost }).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
+  const line = new AppMcpServer((artifact) => reported.push(artifact), options).answer('request-1', { subtype: 'mcp_message', server_name: server, message });
   // The app's own line, which the test only reads.
   const answer = JSON.parse(line) as { response?: { response?: { mcp_response?: Reply } } };
   return { reply: answer.response?.response?.mcp_response, reported };
 }
 
-test('claude starts with the server declared as one the app runs, and its tool allowed', () => {
+test('claude starts with the server declared as one the app runs, and its tool allowed, with no task written down', () => {
   // Given
   const server = new AppMcpServer(() => {});
 
@@ -61,15 +76,16 @@ test('claude starts with the server declared as one the app runs, and its tool a
   assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
 });
 
-test('the tools for a task are allowed too, in a session that works on one', () => {
+test('the tools for the tasks are allowed too, once there are tasks', () => {
   // Given
-  const server = new AppMcpServer(() => {}, { task: new MockSavedTabs().sessionTask() });
+  const server = new AppMcpServer(() => {}, anyTask());
 
   // When
   const args = server.args();
 
   // Then
-  assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', 'mcp__floqix__report_artifact', 'mcp__floqix__get_task', 'mcp__floqix__set_task_status']);
+  const allowed = ['mcp__floqix__report_artifact', 'mcp__floqix__list_tasks', 'mcp__floqix__get_task', 'mcp__floqix__set_task_status'];
+  assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', ...allowed]);
 });
 
 test('only an MCP message is for the server', () => {
@@ -131,7 +147,7 @@ test('it speaks a version of MCP of its own when claude names none', () => {
   assert.equal(reply?.result?.protocolVersion, '2025-06-18');
 });
 
-test('it lists its tool, loaded from the start', () => {
+test('it lists its tool, loaded from the start, with no task written down', () => {
   // Given
   const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
 
@@ -143,10 +159,10 @@ test('it lists its tool, loaded from the start', () => {
   assert.deepEqual(tools, [{ name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } }]);
 });
 
-test('it lists the tools for a task too, loaded from the start, in a session that works on one', () => {
+test('it lists the tools for the tasks too, loaded from the start, once there are tasks', () => {
   // Given
   const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' };
-  const session = { task: new MockSavedTabs().sessionTask() };
+  const session = anyTask();
 
   // When
   const { reply } = send(list, session);
@@ -156,6 +172,7 @@ test('it lists the tools for a task too, loaded from the start, in a session tha
   const meta = { 'anthropic/alwaysLoad': true };
   assert.deepEqual(tools, [
     { name: 'report_artifact', meta },
+    { name: 'list_tasks', meta },
     { name: 'get_task', meta },
     { name: 'set_task_status', meta },
   ]);
@@ -175,7 +192,7 @@ test("every session's Claude is told from the start to ask you with a question w
 test("the Claude of a session on a task is told that it works on one too, and to keep the task's status true", () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
-  const session = { task: new MockSavedTabs().sessionTask() };
+  const session = onTask();
 
   // When
   const { reply } = send(initialize, session);
@@ -199,7 +216,7 @@ test('the Claude of a session on a host is told to run commands itself, as you m
 test('a session on a host that works on a task is told of both', () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
-  const session = { task: new MockSavedTabs().sessionTask(), onHost: true };
+  const session = { ...onTask(), onHost: true };
 
   // When
   const { reply } = send(initialize, session);
@@ -211,7 +228,7 @@ test('a session on a host that works on a task is told of both', () => {
 test("what Claude is told fits in the 2,048 characters claude takes of a server's instructions", () => {
   // Given
   const initialize = { jsonrpc: '2.0', id: 0, method: 'initialize' };
-  const session = { task: new MockSavedTabs().sessionTask(), onHost: true };
+  const session = { ...onTask(), onHost: true };
 
   // When
   const { reply } = send(initialize, session);
@@ -244,6 +261,18 @@ test('a call of a tool goes to the tool, and Claude is told what it says', () =>
     reported: [{ kind: 'commit', sha: '3f2a9c1' }],
   };
   assert.deepEqual({ reply, reported }, expected);
+});
+
+test('a session on a host reads the tasks as one on the local machine does', () => {
+  // Given
+  const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'list_tasks', arguments: {} } };
+
+  // When
+  const { reply } = send(call, { ...anyTask(), onHost: true });
+
+  // Then
+  const text = 'ID: name | status | priority | project\nT-12: Water the tomatoes | In progress | High | Garden';
+  assert.deepEqual(reply?.result, { content: [{ type: 'text', text }] });
 });
 
 test("what a tool can't do is an error to Claude, with what the tool says of it", () => {
@@ -293,7 +322,7 @@ test("a message for a server the app doesn't run is an error, and calls no tool"
 
 test('claude connects to the server and lists its tools, without calling the model', { timeout: 90_000 }, async (t) => {
   // Given
-  const server = new AppMcpServer(() => {}, { task: new MockSavedTabs().sessionTask() });
+  const server = new AppMcpServer(() => {}, onTask());
   // --strict-mcp-config keeps claude from starting the MCP servers in this
   // machine's own settings, which the test has no business with.
   const child = ClaudeCommand.spawn([
@@ -362,5 +391,5 @@ test('claude connects to the server and lists its tools, without calling the mod
   const connected = (await status).response?.response?.mcpServers?.find((each) => each.name === AppMcpServer.NAME);
 
   // Then
-  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'get_task', 'set_task_status'] });
+  assert.deepEqual({ status: connected?.status, tools: connected?.tools?.map((tool) => tool.name) }, { status: 'connected', tools: ['report_artifact', 'list_tasks', 'get_task', 'set_task_status'] });
 });

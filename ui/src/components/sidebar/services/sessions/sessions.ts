@@ -178,9 +178,9 @@ export class Sessions {
     Notifications.onOpen((id) => {
       if (this.now.tabs.some((tab) => tab.id === id)) this.selectTab(id);
     });
-    // The status Claude sets for the task its session works on (see SetTaskStatusTool in
-    // src/lib/app-mcp-server/) is the task's from then on, unless you've just set the task
-    // to To do.
+    // The status Claude sets for a task, the one its session works on or another (see
+    // SetTaskStatusTool in src/lib/app-mcp-server/), is the task's from then on, unless
+    // you've just set the task to To do.
     store.onTaskStatus((id, status) => {
       if (this.now.tasks.some((task) => task.id === id && task.status !== 'todo')) this.changeTasks([id], { status });
     });

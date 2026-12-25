@@ -1,4 +1,4 @@
-// Tests for how Add a host checks its fields before Connect (connectionDetails.ts).
+// Tests for how Add a host checks its fields before it connects (connectionDetails.ts).
 // npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

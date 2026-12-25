@@ -119,6 +119,7 @@ import { AppMcpServer } from '../../../../lib/app-mcp-server/appMcpServer.main.t
 import type { ClaudeCli } from '../../../../lib/claude-cli/claudeCli.main.ts';
 import { HostClaudeCli } from '../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { SavedTasks } from '../../../../lib/savedTasks.main.ts';
 import { SessionStore } from '../../../../services/session-store/sessionStore.main.ts';
 import { SessionTask } from '../../../../lib/sessionTask.main.ts';
 import { SkillSyncs } from '../../../../lib/skill-syncs/skillSyncs.main.ts';
@@ -312,8 +313,10 @@ export class TabClaude implements StreamMessageListener {
     this.host = host;
     this.keepRun = keepRun;
     this.tabGrants = SessionGrants.of(tabId);
+    const tasks = SavedTasks.of(SessionStore.savedTabs, SessionStore.setTaskStatus);
     this.appServer = new AppMcpServer(this.reportArtifact, {
-      task: SessionTask.of(tabId, SessionStore.savedTabs, SessionStore.setTaskStatus),
+      tasks,
+      task: tasks && SessionTask.of(tabId, tasks),
       onHost: this.onHost(),
     });
     this.cli =
