@@ -1,9 +1,9 @@
 // Escape while Claude works, which stops Claude and sends the queued messages, wherever the
 // keyboard focus is: in the text box, on the session's row in the sidebar, or on nothing, as
-// after a click on a queued message (see
-// ui/src/components/claude-input/lib/keysOutsideChat.ts). And what takes Escape for itself,
-// so that Claude works on: a session's name as you edit it, a session you're dragging, and
-// a commit open in the side panel. Stop, which sends the queue too, is in queue.test.ts.
+// after a click on a queued message (see ui/src/lib/keysPressedOutside.ts). And what takes
+// Escape for itself, so that Claude works on: a session's name as you edit it, a session
+// you're dragging, a commit open in the side panel, and the side panel where it covers the
+// chat. Stop, which sends the queue too, is in queue.test.ts.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { App } from './lib/app/app.ts';
@@ -150,6 +150,20 @@ test('Escape after a click on the text of an open commit goes back to the artifa
   // When
   await app.press('Escape');
   await app.waitUntilGone({ name: 'Back to the artifacts' });
+
+  // Then
+  assert.equal(await isStopped(app), false);
+});
+
+test("Escape with the focus on the session's row closes a side panel that covers the chat, and Claude works on", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await working(t);
+  await app.click('Open side panel');
+  await app.click(SESSION_ROW);
+
+  // When
+  await app.press('Escape');
+  await app.find('Open side panel');
 
   // Then
   assert.equal(await isStopped(app), false);

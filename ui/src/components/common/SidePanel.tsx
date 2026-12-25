@@ -1,8 +1,9 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { X } from '@mynaui/icons-react';
 import { IconButton } from '@/components/common/IconButton';
 import { ResizablePanel } from '@/components/common/resizable-panel/ResizablePanel';
 import { FocusUnderPanel } from '@/lib/focusUnderPanel';
+import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 
 // The width in px: 400 to start with, and from 340 to 640 by dragging the left edge,
 // always leaving what's beside the panel at least 480.
@@ -34,16 +35,16 @@ interface SidePanelProps {
 }
 
 export function SidePanel({ title, subtitle, actions, storageKey, covering, onClose, children }: SidePanelProps) {
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = KeysPressedOutside.useKeysPressedOutside<HTMLElement>(covering, handleKeyDown);
   FocusUnderPanel.useFocusUnderPanel(covering, panelRef);
 
   function handleClose() {
     onClose();
   }
 
-  // Escape goes back to what the panel covers, unless something in the panel took it first,
-  // such as a tooltip closing.
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+  // Escape goes back to what the panel covers, with the focus in the panel or outside it
+  // (see KeysPressedOutside), unless something took it first, such as a tooltip closing.
+  function handleKeyDown(event: KeyboardEvent) {
     if (!covering || event.key !== 'Escape' || event.defaultPrevented) return;
     event.preventDefault();
     onClose();
@@ -63,7 +64,7 @@ export function SidePanel({ title, subtitle, actions, storageKey, covering, onCl
         ref={panelRef}
         tabIndex={covering ? -1 : undefined}
         aria-label={title}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(event) => handleKeyDown(event.nativeEvent)}
         className={`flex h-full flex-col border-border bg-background outline-none ${covering ? '' : 'border-l'}`}
       >
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">

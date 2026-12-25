@@ -214,6 +214,22 @@ test("Escape closes a skill's details that cover the list, with the focus back o
   assert.equal(focused, true);
 });
 
+test("Escape closes details that cover the list with the focus outside them too, as on the sidebar's Skills row", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await skillsPage(t);
+  await addLibrary(app);
+  await app.click({ selector: 'button', name: /^compost/ });
+  await app.find('Instructions (SKILL.md)');
+  await app.click({ selector: 'nav button', name: 'Skills' });
+
+  // When
+  await app.press('Escape');
+  await app.waitUntilGone('Instructions (SKILL.md)');
+
+  // Then
+  Screenshots.check({ 'skills-added': await app.screenshot() });
+});
+
 test('in the narrowest window, what the page says of its skills goes under its search and Add skills', { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await skillsPage(t);

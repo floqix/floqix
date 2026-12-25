@@ -22,7 +22,6 @@ import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { GivenAnswers } from './lib/givenAnswers';
-import { KeysOutsideChat } from './lib/keysOutsideChat';
 import { LatestAsk } from './lib/latestAsk';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
@@ -61,6 +60,7 @@ import { IdSource } from '@/lib/idSource';
 import type { HeldAnswer } from '@/lib/interfaces/HeldAnswer';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
+import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { RestoredChats } from '@/lib/restoredChats';
 import { SessionStore } from '@/lib/sessionStore';
@@ -912,11 +912,11 @@ export function ClaudeInput({
   }
 
   // Escape stops Claude while it works, from anywhere in the chat, as in the Claude Code
-  // extension for VS Code, or with the focus outside it (see KeysOutsideChat), and so does
-  // Ctrl+C with nothing selected, as in a terminal (see StopKeys.isStopKey). Not a key that
-  // something in the chat has taken for itself (defaultPrevented), such as an Escape that
-  // closes a menu, ends the edit of a queued message or puts back a queued message you're
-  // dragging, or an Escape or Ctrl+C that denies what Claude asks for (see
+  // extension for VS Code, or with the focus outside it (see KeysPressedOutside), and so
+  // does Ctrl+C with nothing selected, as in a terminal (see StopKeys.isStopKey). Not a key
+  // that something in the chat has taken for itself (defaultPrevented), such as an Escape
+  // that closes a menu, ends the edit of a queued message or puts back a queued message
+  // you're dragging, or an Escape or Ctrl+C that denies what Claude asks for (see
   // PermissionPrompt), nor one that's still held down from that (repeat). While the side
   // panel covers the chat, such an Escape closes the panel instead, and while you dictate
   // into the text box, it cancels that, so it takes another to stop Claude. While what you
@@ -947,7 +947,7 @@ export function ClaudeInput({
     else stopWaiting();
   }
 
-  const chatRef = KeysOutsideChat.useKeysOutsideChat(active, handleKeyDown);
+  const chatRef = KeysPressedOutside.useKeysPressedOutside<HTMLDivElement>(active, handleKeyDown);
 
   // A message from the text box: sent now, or queued while Claude works or while
   // messages wait their turn, or while the chat is still taking up its runs. Messages
