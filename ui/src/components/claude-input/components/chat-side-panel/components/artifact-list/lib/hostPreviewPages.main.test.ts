@@ -17,7 +17,7 @@ import { HostPreviewPages } from './hostPreviewPages.main.ts';
 // The app's connection to a host that command joins it to, once it has connected.
 async function connectedTo(t: TestContext, command: () => Promise<ConnectCommand>) {
   const host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
-  const connection = new HostConnection(host, async () => HostServerConnection.open(await command()), new HostProcessNames('0123abcd'));
+  const connection = new HostConnection(host, async () => HostServerConnection.open(await command(), 'container'), new HostProcessNames('0123abcd'));
   t.after(() => connection.close());
   connection.connect();
   await Testing.waitFor(() => connection.status() === 'connected');

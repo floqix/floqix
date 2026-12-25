@@ -45,7 +45,7 @@ class StartingProcess implements HostProcess {
 async function hostConnection(t: TestContext) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), OWN);
+  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), OWN);
   t.after(() => connection.close());
   const told: HostStatus[] = [];
   connection.onStatus((status) => told.push(status));

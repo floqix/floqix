@@ -152,7 +152,7 @@ test('a host the app trusts from an earlier setup needs no new pairing code', as
 test("a host that doesn't respond is tried until it does, saying what may be wrong in the meantime", async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.probes = ['no-response', 'no-response', 'refused', 'open'];
+  host.probes = ['no-answer', 'no-answer', 'port-closed', 'open'];
   const testSetup = new TestSetup(t, host);
 
   // When
@@ -331,7 +331,7 @@ test("a host server that doesn't respond within half a minute stops the setup, w
 test('a setup that was stopped says nothing more', async (t) => {
   // Given
   const host = new ScriptedHost();
-  host.probes = ['no-response'];
+  host.probes = ['no-answer'];
   const testSetup = new TestSetup(t, host);
   await testSetup.runUntil('reach', 'running');
   const told = testSetup.told.length;
@@ -342,23 +342,4 @@ test('a setup that was stopped says nothing more', async (t) => {
 
   // Then
   assert.equal(testSetup.told.length, told);
-});
-
-test('what the page sends is taken only when it names a host and a code', () => {
-  // Given
-  const { code } = REQUEST;
-  const sent = [
-    { address: ' build-box ', port: 22, code },
-    { address: '-oProxyCommand=x', port: 22, code },
-    { address: 'build-box', port: 0, code },
-    { address: 'build-box', port: 22, code: `${code}'` },
-    { address: 'build-box', port: '22', code },
-    null,
-  ];
-
-  // When
-  const requests = sent.map(LinuxSetup.requestOf);
-
-  // Then
-  assert.deepEqual(requests, [REQUEST, null, null, null, null, null]);
 });

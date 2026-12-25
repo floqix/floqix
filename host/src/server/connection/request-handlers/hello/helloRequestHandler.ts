@@ -21,6 +21,6 @@ export class HelloRequestHandler extends RequestHandler {
 
   handle(given: RequestInput) {
     const input = new HelloRequestInput(given);
-    return new HelloRequestOutput(this.handshake.hello(input.protocol));
+    return new HelloRequestOutput(this.handshake.hello(input.protocol, input.kind));
   }
 }
