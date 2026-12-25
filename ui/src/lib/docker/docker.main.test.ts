@@ -1,10 +1,10 @@
 // Tests for how the app creates its container on the local machine (docker.main.ts): the
-// same as a host's setup creates it (host/src/setup/setup.ts), so that a container keeps
+// same as a host's setup creates it (host/src/setup/appContainer.ts), so that a container keeps
 // the same things whichever of the two created it. npm test runs them. They run no
 // docker, which a machine that runs them may not have.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Setup } from '../../../../host/src/setup/setup.ts';
+import { AppContainer } from '../../../../host/src/setup/appContainer.ts';
 import { ContainerImage } from '../containerImage.ts';
 import { Docker } from './docker.main.ts';
 
@@ -15,7 +15,7 @@ function valuesOf(args: string[], name: string) {
 
 test("keeps the container's files in the volumes a host's setup does", () => {
   // Given
-  const { HostConfig } = Setup.settings('floqix', ContainerImage.NAME, 2222);
+  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, 2222);
 
   // When
   const args = new Docker().createArgs();
@@ -26,7 +26,7 @@ test("keeps the container's files in the volumes a host's setup does", () => {
 
 test("restarts the container, and keeps its log, as a host's setup does", () => {
   // Given
-  const { HostConfig } = Setup.settings('floqix', ContainerImage.NAME, 2222);
+  const { HostConfig } = AppContainer.settings('floqix', ContainerImage.NAME, 2222);
 
   // When
   const args = new Docker().createArgs();
