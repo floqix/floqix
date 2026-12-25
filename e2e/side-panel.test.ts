@@ -1,11 +1,12 @@
 // The chat's side panel, which its button in the chat's top right corner and Ctrl+Shift+B
 // open and close, which opens by itself as Claude reports a new commit until you close
 // it, whose tabs, beside its button, switch between Artifacts and Performance, the
-// session's CPU and memory usage, whose left edge resizes it, which opens a commit in a
-// view of its own, and which shows the pages Claude makes for you to look at, widening for
-// one, and which lists what Claude made by day (see ui/src/components/claude-input/components/chat-side-panel/). What the
-// Performance tab shows is what it measures as the test runs, so its test checks what it's
-// made of rather than a screenshot.
+// session's CPU and memory usage, whose left edge resizes it, which lists what Claude made
+// by day, which opens a commit in a view of its own, and which shows the pages Claude makes
+// for you to look at, widening for one (see
+// ui/src/components/claude-input/components/chat-side-panel/). What the Performance tab
+// shows is what it measures as the test runs, so its test checks what it's made of rather
+// than a screenshot.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';

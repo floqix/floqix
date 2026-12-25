@@ -26,9 +26,9 @@ function counted(count: number, noun: string) {
 // user picked from a design review: a preview, a page Claude made for you to look at, on
 // a card with a thumbnail of its page (see PreviewCard), a pull request on a card (see
 // PullRequestCard), and a commit on a line, as git log lists them (see CommitRow). Over
-// them, the panel's title, Artifacts, with how many of each
-// there are; and before there are any, what will show here. What arrives while the chat is
-// open lights up, and what it opened with doesn't (see NewArrivals).
+// them, the panel's title, Artifacts, with how many of each there are; and before there
+// are any, what will show here. What arrives while the chat is open lights up, and what it
+// opened with doesn't (see NewArrivals).
 //
 // A click on a commit's line opens the commit's own view in the list's place, as the user
 // picked from a design review (see CommitView), whose arrows step to the newer and older
@@ -49,10 +49,10 @@ function counted(count: number, noun: string) {
 // Its look: the title as a side panel's (see SidePanel), 15px semibold over a 12px grey
 // line, 16px in and clear of the panel's tabs and button in its top right corner (see
 // SidePanelCorner); each day under a 12px medium grey caption, as a side panel's sections
-// have, which stays at the top while its day scrolls by, the days 16px apart; the list scrolling on its own under the title, with a thin scrollbar.
-// Before there's anything, a 20px light grey commit icon over 13px grey words, in the
-// middle. While a commit's or a preview's view is open, the list stays where it is under
-// it, unseen.
+// have, which stays at the top while its day scrolls by, the days 16px apart; the list
+// scrolling on its own under the title, with a thin scrollbar. Before there's anything, a
+// 20px light grey commit icon over 13px grey words, in the middle. While a commit's or a
+// preview's view is open, the list stays where it is under it, unseen.
 interface ArtifactListProps {
   artifacts: ReportedArtifact[];
   cwd: string | undefined;
