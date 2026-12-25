@@ -1,11 +1,13 @@
 // Runs in the main process (see the top of main.ts): a mock Linux host, in an app started
 // with --mock-hosts, which connects to none and runs no ssh (see MockHosts), for Add a
-// host's setup (LinuxSetup). Whatever its address, it's a new host where the app's command
-// has run: every step has something to do, takes a moment, and prints what it would on
-// Ubuntu. Where setting a host up fails (see MockHosts.fails), Node.js doesn't download.
+// host's setup (LinuxSetup). Whatever its address, it's a new host, where the app's
+// command runs a few seconds after the app first looks for it (see MockEvents): every
+// step has something to do, takes a moment, and prints what it would on Ubuntu. Where
+// setting a host up fails (see MockHosts.fails), Node.js doesn't download.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
+import { MockEvents } from '../../../../../../../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 import type { SetupHost } from './interfaces/SetupHost.main.ts';
@@ -19,15 +21,19 @@ export class MockSshHost implements SetupHost {
   private static readonly PROBE_MS = 1200;
   private static readonly LINE_MS = 250;
 
+  // How long the command takes to run there, from when the app first looks, in ms.
+  private static readonly COMMAND_MS = 6000;
+
   // The user the app's command ran as there, and the host key.
   private static readonly USER = 'me';
   private static readonly HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockHostKeyOfALinuxHostWithMockHosts';
 
   private readonly request: PairingRequest;
+  private readonly madeAt = Date.now();
   // Whether its host server runs.
   private serverRuns = false;
 
-  // The host at request's address and port, where the app's command has run with its code.
+  // The host at request's address and port, where the app's command runs with its code.
   constructor(request: PairingRequest) {
     this.request = request;
   }
@@ -38,6 +44,7 @@ export class MockSshHost implements SetupHost {
   }
 
   async run(script: SetupScript, output: ScriptOutput, signal: AbortSignal) {
+    if (!this.commandHasRun()) throw new SetupFailure(`${this.request.address} refused the app's SSH key.`, 'not-authorized');
     for (const line of this.printedBy(script)) {
       await sleep(MockSshHost.LINE_MS, undefined, { signal });
       // curl prints its progress bar to stderr, and what went wrong.
@@ -47,6 +54,12 @@ export class MockSshHost implements SetupHost {
     output.end();
     if (output.lastError()) throw new SetupFailure(output.lastError());
     if (script.name === 'service') this.serverRuns = true;
+  }
+
+  // One where the command ran before the app looked, as a test can have it, takes the app's
+  // key at once, as a host the app has set up before does.
+  async isKnown() {
+    return this.commandHasRun();
   }
 
   async isHostKeyTrusted() {
@@ -62,6 +75,10 @@ export class MockSshHost implements SetupHost {
 
   async runningClaudes() {
     return this.serverRuns ? 0 : null;
+  }
+
+  private commandHasRun() {
+    return MockEvents.hasHappened('command-ran', this.madeAt, MockSshHost.COMMAND_MS);
   }
 
   // What script prints there, a line each, as the scripts in host/linux/ do.
