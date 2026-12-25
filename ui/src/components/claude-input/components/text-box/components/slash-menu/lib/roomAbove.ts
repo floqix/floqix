@@ -13,7 +13,7 @@ export class RoomAbove {
     const [room, setRoom] = useState<number>();
 
     useLayoutEffect(() => {
-      const box = menu.current?.parentElement;
+      const box = menu.current?.closest('form');
       const chat = box?.closest('[data-chat]');
       if (!box || !chat) return;
       const measure = () => setRoom(Math.max(0, box.getBoundingClientRect().top - chat.getBoundingClientRect().top - RoomAbove.GAP));

@@ -502,8 +502,10 @@ export function TextBox({
         onDrop={handleDrop}
         onBlur={() => setModifierHeld(false)}
         data-dragging={dragging || undefined}
-        className="relative cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
+        className="cursor-text rounded-2xl border bg-card data-dragging:bg-drop-target"
       >
+        {/* The menu sits on a line of no height at the box's top, there only while it's open, so
+            the box itself isn't positioned, which would change how Chromium draws its text. */}
         {slashMenuOpen && (
           <SlashMenu
             view={slashView}
