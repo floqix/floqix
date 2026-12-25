@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react';
+import { PageButtons } from '@/components/common/lib/pageButtons';
+import { ToolbarSearch } from '@/components/common/ToolbarSearch';
+import type { Host, Project, Tab } from '@/lib/bridge';
+import { ColumnArea } from '@/lib/columnArea';
+import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
+import { SidePanelRoom } from '@/lib/sidePanelRoom';
+import { HostSignIns } from '@/services/hostSignIns';
+import { HostStatuses } from '@/services/hostStatuses';
+import { NewProjectOpener } from '@/services/newProjectOpener';
+import { HostPanel } from './components/HostPanel';
+import { HostTableRow } from './components/HostTableRow';
+import type { HostListing } from './lib/HostListing';
+import { HostListings } from './lib/hostListings';
+
+// The Hosts page, which the sidebar's Hosts row opens in the chat's place, as the user
+// picked from a design review: the local machine and every host the app has (hosts) in a
+// table, a row to each (HostTableRow), with its name, whether Claude can work there, and
+// the sessions on it (from projects and tabs). A click on a name opens a panel beside the
+// table (HostPanel) with the host's sessions, which open with a click (onOpenSession), and
+// its projects; a second click, or the panel's ✕, closes it.
+//
+// Status holds what puts a problem right: Retry, on a host the app can't reach; Install, where
+// Claude Code isn't installed; and Sign in, where Claude is signed out, which opens Claude's
+// page in your browser. Those two open the panel too, which goes on with them. As the page opens, and as a host connects, claude there is
+// asked whether it's signed in, unless it's known to be.
+//
+// At the top, over the table, are the page's heading with a line under it that says how many
+// hosts there are and what needs you, the search, once there's more than one, and Add, which
+// opens New project's Add a container or host (see NewProjectOpener). A row's ⋮ starts a
+// project there, and removes the host, after asking (onRemoveHost).
+//
+// Its look is the Tasks page's: the heading, the search and the button as TasksHeader has
+// them, over a table with 36px column headers in 12px grey over a hairline, each as wide as
+// the panel's column (centre-column). In a narrow table, Sessions is hidden, as the names
+// and Status matter most, and in a window too narrow for both, the panel covers the table
+// until you close it (see SidePanelRoom).
+interface HostsPageProps {
+  hosts: Host[];
+  projects: Project[];
+  tabs: Tab[];
+  positionInLineOf: (tab: Tab) => PositionInLine | undefined;
+  onOpenSession: (id: number) => void;
+  onRemoveHost: (id: number) => void;
+}
+
+export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSession, onRemoveHost }: HostsPageProps) {
+  const statuses = HostStatuses.useHostStatuses();
+  const signIns = HostSignIns.useHostSignIns();
+  const newProject = NewProjectOpener.useNewProjectOpener();
+  const [query, setQuery] = useState('');
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  // The page, and whether it's too narrow for the panel beside the table.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
+  const listings = HostListings.of(
+    { hosts, projects, tabs },
+    (id) => statuses.statusOf(id),
+    (id) => signIns.stateOf(id),
+  );
+  const shown = HostListings.matching(listings, query);
+  const open = shown.find((each) => each.key === openKey);
+  const connected = hosts.filter((host) => !HostStatuses.neverSetUp(host) && statuses.statusOf(host.id) === 'connected').map((host) => host.id);
+
+  // Claude Code may have been installed, or Claude signed in, from a terminal there since.
+  useEffect(() => {
+    for (const id of connected) {
+      const step = signIns.stateOf(id)?.step;
+      if (step === undefined || step === 'not-installed' || step === 'signed-out') signIns.check(id);
+    }
+  }, [connected.join()]);
+
+  function handleAdd() {
+    newProject.openToAddHost();
+  }
+
+  function handleNewProject({ host }: HostListing) {
+    newProject.openOn(host?.id);
+  }
+
+  function handleToggle({ key }: HostListing) {
+    setOpenKey(key === openKey ? null : key);
+  }
+
+  function handleRetry({ host }: HostListing) {
+    if (host) statuses.retry(host.id);
+  }
+
+  function handleInstall({ host, key }: HostListing) {
+    if (!host) return;
+    setOpenKey(key);
+    signIns.install(host.id);
+  }
+
+  function handleSignIn({ host, key }: HostListing) {
+    if (!host) return;
+    setOpenKey(key);
+    signIns.signIn(host.id, 'browser');
+  }
+
+  function handleRemove({ host }: HostListing) {
+    if (host) onRemoveHost(host.id);
+  }
+
+  function handleClose() {
+    setOpenKey(null);
+  }
+
+  function handleClearSearch() {
+    setQuery('');
+  }
+
+  return (
+    <div ref={pageRef} className="relative flex h-full min-h-0">
+      <section
+        aria-label="Hosts"
+        ref={ColumnArea.ref}
+        inert={tooNarrow && open !== undefined}
+        className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+      >
+        <div className="centre-column pt-6 pb-3">
+          <header className="@container">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
+              <h1 className="text-heading text-foreground">Hosts</h1>
+              <div className="flex items-center gap-1 @md:row-span-2">
+                {listings.length > 1 && <ToolbarSearch label="Search hosts" query={query} onQueryChange={setQuery} />}
+                <button type="button" aria-label="Add a container or host" onClick={handleAdd} className={PageButtons.PRIMARY_SM}>
+                  Add
+                </button>
+              </div>
+              <p className="text-control text-pretty text-muted-foreground @max-md:col-span-2">{HostListings.summary(listings)}</p>
+            </div>
+          </header>
+        </div>
+        <div className="centre-column @container pb-8">
+          <table className="w-full table-fixed border-collapse text-left">
+            <colgroup>
+              <col />
+              <col className="w-40" />
+              <col className="w-32 @max-md:w-0" />
+              <col className="w-8" />
+            </colgroup>
+            <thead className="sticky top-0 z-10 bg-background">
+              <tr className="h-9 border-b border-border text-small text-muted-foreground">
+                <th className="pl-1.5 font-normal">Name</th>
+                <th className="pl-1.5 font-normal">Status</th>
+                <th className="overflow-hidden pl-1.5 font-normal @max-md:invisible">Sessions</th>
+                <th className="font-normal">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((listing) => (
+                <HostTableRow
+                  key={listing.key}
+                  listing={listing}
+                  open={listing === open}
+                  onToggle={() => handleToggle(listing)}
+                  onRetry={() => handleRetry(listing)}
+                  onInstall={() => handleInstall(listing)}
+                  onSignIn={() => handleSignIn(listing)}
+                  onNewProject={() => handleNewProject(listing)}
+                  onRemove={() => handleRemove(listing)}
+                />
+              ))}
+            </tbody>
+          </table>
+          {shown.length === 0 && (
+            <div className="flex flex-col items-center gap-1 py-12 text-center">
+              <p className="text-control font-medium text-foreground">No hosts match.</p>
+              <button type="button" onClick={handleClearSearch} className={PageButtons.QUIET_SM}>
+                Clear search
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+      {open && (
+        <HostPanel
+          key={open.key}
+          listing={open}
+          covering={tooNarrow}
+          positionInLineOf={positionInLineOf}
+          onOpenSession={onOpenSession}
+          onNewProject={() => handleNewProject(open)}
+          onRetry={() => handleRetry(open)}
+          onClose={handleClose}
+        />
+      )}
+    </div>
+  );
+}

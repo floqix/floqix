@@ -18,12 +18,13 @@ export class FeaturesInDevelopment {
   // an SSH host, which a project's sessions run on, both behind one switch, as the user
   // asked: until it's on, New project's Add a container or host, on its first step, is
   // disabled, and New project skips that step while neither has been added (see
-  // NewProjectDialog). Those already added stay either way. Its id keeps the name the
+  // NewProjectDialog), and the sidebar has no Hosts row, which opens the Hosts page (see
+  // HostsRow). Those already added stay either way. Its id keeps the name the
   // code gives both, hosts, so a switch turned on before stays on.
   static readonly HOSTS: FeatureInDevelopment = {
     id: 'hosts',
     name: 'Containers and hosts',
-    what: "Add a container or an SSH host from New project, to run a project's sessions in the app's container or directly on a Linux host.",
+    what: "Add a container or an SSH host from New project, to run a project's sessions in the app's container or directly on a Linux host, and show Hosts in the sidebar.",
   };
 
   // Tasks, tickets you write for Claude, as the user asked: until it's on, the sidebar has

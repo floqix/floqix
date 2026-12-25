@@ -8,6 +8,7 @@ import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { HostSignIns } from '@/services/hostSignIns';
+import { NewProjectOpener } from '@/services/newProjectOpener';
 import { SkillSyncs } from '@/services/skillSyncs';
 import { SessionStore } from '@/services/session-store/sessionStore';
 import { ReviewPage } from '@/pages/ReviewPage';
@@ -31,6 +32,7 @@ const skillSyncs = new SkillSyncs();
 const accountUsage = new AccountUsage();
 const claudeModels = new ClaudeModels();
 const sessionStore = new SessionStore();
+const newProjectOpener = new NewProjectOpener();
 const featuresInDevelopment = new FeaturesInDevelopment();
 
 // The element in index.html that the page is drawn in.
@@ -51,7 +53,9 @@ function draw(page: ReactNode) {
               <ClaudeModels.Context value={claudeModels}>
                 <SessionStore.Context value={sessionStore}>
                   <FeaturesInDevelopment.Context value={featuresInDevelopment}>
-                    <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                    <NewProjectOpener.Context value={newProjectOpener}>
+                      <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                    </NewProjectOpener.Context>
                   </FeaturesInDevelopment.Context>
                 </SessionStore.Context>
               </ClaudeModels.Context>
