@@ -148,7 +148,7 @@ The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a
 The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way on any machine with Docker:
 
 ```sh
-docker compose -f toolbox/compose.yaml run --rm toolbox test
+docker compose -f host/toolbox/compose.yaml run --rm toolbox test
 ```
 
 How each part of the app works, and why, is in the `CLAUDE.md` file in its folder, which Claude Code reads as it works there. Start with [`CLAUDE.md`](CLAUDE.md) and [`ui/CLAUDE.md`](ui/CLAUDE.md).
@@ -156,8 +156,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 ## Repository layout
 
 - [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
-- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and the scripts that install the host server on an SSH host.
-- [`toolbox/`](toolbox/): a container with Node and the Docker CLI, for testing, building and checking the repository the same way on any machine.
+- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and the scripts that install the host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.

@@ -9,14 +9,14 @@
 name: Host image
 
 on:
-  # Each merge that changes the host, but not one that changes only notes (*.md), or what
-  # the app installs on a Linux host (linux/), which aren't in the image: a new image has the
-  # app's command recreate a host's container the next time it runs there, which ends the
-  # claude processes running in it. Nor one that changes only this workflow, so that changing
-  # how images are published doesn't publish one.
+  # Each merge that changes the host, but not one that changes only notes (*.md), what the
+  # app installs on a Linux host (linux/), or the toolbox (toolbox/), which aren't in the
+  # image: a new image has the app's command recreate a host's container the next time it
+  # runs there, which ends the claude processes running in it. Nor one that changes only
+  # this workflow, so that changing how images are published doesn't publish one.
   push:
     branches: [main]
-    paths: ['host/**', '!host/**/*.md', '!host/linux/**']
+    paths: ['host/**', '!host/**/*.md', '!host/linux/**', '!host/toolbox/**']
   # A release of the container alone, started by hand on main, from the workflow's Actions
   # page or with gh workflow run host-image.yml --ref main, when the user asks for one.
   workflow_dispatch:
@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 jobs:
-  # It checks the image first, in the toolbox, as on any machine (see toolbox/CLAUDE.md),
+  # It checks the image first, in the toolbox, as on any machine (see host/toolbox/CLAUDE.md),
   # and publishes nothing if that fails. Then it builds the image for both CPU
   # architectures a host may have, x86 (amd64) and ARM (arm64), and pushes it, tagged with
   # its version, its major and minor version, its major version, and latest, such as
@@ -55,7 +55,7 @@ jobs:
       # Builds the image under a name of its own, checks it end to end, and runs the host
       # server's tests in it (see "Checking a change" in host/CLAUDE.md).
       - name: Check the image
-        run: docker compose -f toolbox/compose.yaml run --rm toolbox check
+        run: docker compose -f host/toolbox/compose.yaml run --rm toolbox check
 
       # QEMU runs the ARM build on GitHub's x86 runner, and Buildx builds for both at once.
       - uses: docker/setup-qemu-action@v4
