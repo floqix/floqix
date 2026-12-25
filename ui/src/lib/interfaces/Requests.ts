@@ -24,6 +24,7 @@ import type { PerformanceReading } from './PerformanceReading.ts';
 import type { ChannelTraffic } from './ChannelTraffic.ts';
 import type { SessionResourceUsage } from './SessionResourceUsage.ts';
 import type { UpdateStatus } from './UpdateStatus.ts';
+import type { SlashCommand } from './SlashCommand.ts';
 
 // What the page can ask the main process, by channel: each request's arguments, and what
 // the main process answers with, which the page gets as a promise.
@@ -41,6 +42,7 @@ export interface Requests {
   'claude:replay-runs': (tabId: number) => void;
   'claude:running-tabs': () => number[];
   'claude:settings': () => ModelOptions | undefined;
+  'claude:slash-commands': (tabId: number, folder: string | undefined, hostId: number | null) => SlashCommand[];
   'sessions:load': () => SavedSessions | undefined;
   'sessions:save-tabs': (tabs: SavedTabs) => void;
   'sessions:save-chat': (id: number, chat: Chat) => void;

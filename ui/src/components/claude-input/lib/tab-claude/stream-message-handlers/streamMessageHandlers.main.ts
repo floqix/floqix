@@ -10,6 +10,7 @@ import { ControlResponseMessageHandler } from './control-response/controlRespons
 import { MessageEchoMessageHandler } from './message-echo/messageEchoMessageHandler.main.ts';
 import { PermissionModeMessageHandler } from './permission-mode/permissionModeMessageHandler.main.ts';
 import { RateLimitMessageHandler } from './rate-limit/rateLimitMessageHandler.main.ts';
+import { CommandsChangedMessageHandler } from './commands-changed/commandsChangedMessageHandler.main.ts';
 import { SessionTitleMessageHandler } from './session-title/sessionTitleMessageHandler.main.ts';
 import { TurnEndMessageHandler } from './turn-end/turnEndMessageHandler.main.ts';
 import { TurnStartMessageHandler } from './turn-start/turnStartMessageHandler.main.ts';
@@ -26,6 +27,7 @@ export class StreamMessageHandlers {
       new PermissionModeMessageHandler(listener),
       new BackgroundTasksMessageHandler(listener),
       new SessionTitleMessageHandler(listener),
+      new CommandsChangedMessageHandler(listener),
       new RateLimitMessageHandler(listener),
       new ControlResponseMessageHandler(listener),
       new ControlRequestMessageHandler(listener),

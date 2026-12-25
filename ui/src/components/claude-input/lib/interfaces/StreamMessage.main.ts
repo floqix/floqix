@@ -21,7 +21,8 @@ export type ContentBlock =
 // - 'system': 'init' as it starts a turn, with the model and the permission mode;
 //   'status' as its permission mode changes (permissionMode); 'background_tasks_changed'
 //   with the commands and subagents it runs in the background (tasks), each time they
-//   change; 'session_title_changed' with the session's title. Then what claude says of
+//   change; 'session_title_changed' with the session's title; 'commands_changed' with
+//   every slash command it has now (commands), as when it finds a skill. Then what claude says of
 //   a task, a subagent or a command in the background (task_id, with its run, run_id),
 //   as it works: 'task_started' as it starts, with the ID of the call that started it
 //   (tool_use_id), its type (subagent_type) and whether it runs in the background;
@@ -71,6 +72,7 @@ export interface StreamMessage {
   permissionMode?: string;
   tasks?: unknown[];
   title?: string;
+  commands?: unknown;
   message?: { content?: string | ContentBlock[]; model?: string };
   tool_use_result?: ToolUseResult;
   rate_limit_info?: RateLimitInfo;

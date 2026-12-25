@@ -13,6 +13,7 @@ export interface StreamMessageListener {
   // The commands and subagents claude runs in the background have changed.
   backgroundTasksChanged(): void;
   titleChanged(title: string | undefined): void;
+  commandsChanged(commands: unknown): void;
   // claude has said how much of your plan is used.
   usageReported(info: RateLimitInfo | undefined): void;
   usageReportedEarlier(info: RateLimitInfo | undefined): void;

@@ -52,6 +52,8 @@ expose('claude', {
   runningTabs: invoke('claude:running-tabs'),
   settings: invoke('claude:settings'),
   onSettings: subscribe('claude:settings'),
+  slashCommands: invoke('claude:slash-commands'),
+  onSlashCommands: subscribe('claude:slash-commands'),
 });
 
 expose('sessions', {

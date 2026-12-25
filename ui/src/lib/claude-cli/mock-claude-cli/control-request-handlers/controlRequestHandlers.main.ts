@@ -5,6 +5,7 @@ import type { ControlRequestInput } from './controlRequestInput.main.ts';
 import { ControlRequestOutput } from './controlRequestOutput.main.ts';
 import { GetSettingsControlRequestHandler } from './get-settings/getSettingsControlRequestHandler.main.ts';
 import { GetTaskOutputControlRequestHandler } from './get-task-output/getTaskOutputControlRequestHandler.main.ts';
+import { InitializeControlRequestHandler } from './initialize/initializeControlRequestHandler.main.ts';
 import { InterruptControlRequestHandler } from './interrupt/interruptControlRequestHandler.main.ts';
 import { SetPermissionModeControlRequestHandler } from './set-permission-mode/setPermissionModeControlRequestHandler.main.ts';
 
@@ -23,6 +24,7 @@ export class ControlRequestHandlers {
     this.handlers = [
       new InterruptControlRequestHandler(stop),
       new GetSettingsControlRequestHandler(effort),
+      new InitializeControlRequestHandler(),
       new GetTaskOutputControlRequestHandler(outputs),
       new SetPermissionModeControlRequestHandler(setMode),
     ];

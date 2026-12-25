@@ -363,6 +363,7 @@ export type { Skill } from './interfaces/Skill.ts';
 export type { FoundSkill } from './interfaces/FoundSkill.ts';
 export type { SkillSearch } from './interfaces/SkillSearch.ts';
 export type { SessionSkill } from './interfaces/SessionSkill.ts';
+export type { SlashCommand } from './interfaces/SlashCommand.ts';
 
 // How a skill stands in a folder on a host it's synced to (see SkillSync): copied there
 // (synced); being copied (syncing); waiting for the app to reach the host (waiting); or
