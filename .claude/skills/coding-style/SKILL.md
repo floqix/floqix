@@ -87,10 +87,10 @@ host/src/command-handlers/
 
 - `isMatch` takes the base input and only reads it. Exactly one handler matches each case, so their order in the list doesn't matter. What happens when none does is the list's own, after the loop.
 - `handle` takes the base input too, and makes its own from it, `const input = new RunCommandInput(given);`, so reading and checking a case's parameters is its input's job, and the handler reads as what it does.
-- A handler with no parameters of its own takes the base input as it is, and one with nothing of its own to return returns the base output, rather than each having an empty class. An output that several handlers return, such as `EmptyRequestOutput`, goes beside the base classes.
+- A handler with no parameters of its own takes the base input as it is, and one with nothing of its own to return returns the base output, rather than each having an empty class. An output that several handlers return, such as `EmptyRequestOutput`, goes beside the base classes. Handlers whose list only has effects, with nothing to hand back, as those of an event, return nothing, and have no output class.
 - Name them for the case and then the base class: `RunCommandHandler`, `RunCommandInput`, `RunCommandOutput`. The case's folder is named for the case alone, `run/`, and what only that handler uses goes in it too.
 - What a handler works with, such as the processes, comes through its constructor, so the list is made where that is known: once, in a static field, when it's nothing, or for each connection, as `RequestHandlers`, in `host/src/server/connection/request-handlers/`, does.
-- When the cases are a union type's, the base class takes the case's type and its `isMatch` is a type predicate (`given is Case`), so `handle` gets the case already narrowed, without an assertion.
+- When the cases are a union type's, the base class takes the case's type and its `isMatch` is a type predicate (`given is Case`), so `handle` gets the case already narrowed, without an assertion. The case is then the handler's input as it is, as each event is in `ui/src/components/claude-input/lib/run-event-handlers/`.
 - To add a case, write its handler and put it in the list. Don't add an `if` beside the loop.
 
 It's for four cases or more that each do or work out something of their own. These stay as they are:
