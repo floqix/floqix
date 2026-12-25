@@ -30,9 +30,10 @@ import { HostListings } from './lib/hostListings';
 // project there, and removes the host, after asking (onRemoveHost).
 //
 // Its look is the Tasks page's: the heading, the search and the button as TasksHeader has
-// them, over a table with 36px column headers in 12px grey over a hairline. In a narrow
-// table, Sessions is hidden, as the names and Status matter most, and in a very narrow one,
-// such as beside the panel in a small window, Status too, as each name then has it under it.
+// them, over a table with 36px column headers in 12px grey over a hairline, each as wide as
+// the panel's column (centre-column). In a narrow table, Sessions is hidden, as the names
+// and Status matter most, and in a very narrow one, such as beside the panel in a small
+// window, Status too, as each name then has it under it.
 interface HostsPageProps {
   hosts: Host[];
   projects: Project[];
@@ -104,10 +105,10 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
       <section
         aria-label="Hosts"
         ref={ColumnArea.ref}
-        className="min-w-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+        className="min-w-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
       >
-        <div className="centre-column px-4 pt-6 pb-3">
-          <header className="flex items-start justify-between gap-4 px-2">
+        <div className="centre-column pt-6 pb-3">
+          <header className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1">
               <h1 className="text-heading text-foreground">Hosts</h1>
               <p className="text-control text-pretty text-muted-foreground">{HostListings.summary(listings)}</p>
@@ -120,7 +121,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
             </div>
           </header>
         </div>
-        <div className="centre-column @container px-6 pb-8">
+        <div className="centre-column @container pb-8">
           <table className="w-full table-fixed border-collapse text-left">
             <colgroup>
               <col />
