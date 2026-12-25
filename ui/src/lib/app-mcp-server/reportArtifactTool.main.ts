@@ -20,9 +20,11 @@ export class ReportArtifactTool implements AppMcpTool {
   // What Claude reads of when and how to call the tool, which the Skills page shows too:
   // the standard way, which what you prefer comes before (see "What the app tells Claude"
   // in CLAUDE.md in the app's folder). A session on a host has it without the harness
-  // skill, so it says so itself.
+  // skill, so it says so itself. It has Claude keep its pages where you can still open
+  // them when all else is done (see "What Claude made: artifacts" in claude-input's
+  // CLAUDE.md).
   static readonly DESCRIPTION =
-    "Shows the user something you made in this session, in the side panel beside the chat: a git commit, a pull request, or a preview, a page you made as an HTML file for them to look at, such as a mockup of a design. It's the standard way to show these in Floqix, the app you run in: the user opens a page from the panel when they're ready, so there's no need to open it in a browser or a window. When they prefer another way, do it their way. Report each as soon as git or gh has printed its hash or URL, or you've written the page; reporting it again updates what the panel shows. It changes nothing in the repository, on GitHub or in the file.";
+    "Shows the user something you made in this session, in the side panel beside the chat: a git commit, a pull request, or a preview, a page you made as an HTML file for them to look at, such as a mockup of a design. It's the standard way to show these in Floqix, the app you run in: the user opens a page from the panel when they're ready, so there's no need to open it in a browser or a window. It's for them to review your work when all else is done, so a page has to outlast the code, the branch and the worktree you made it in: keep it in an artifacts folder at the root of the project, out of git, with a name that says what it shows and tells it from the others there. When they prefer another way, do it their way. Report each as soon as git or gh has printed its hash or URL, or you've written the page; reporting it again updates what the panel shows. It changes nothing in the repository, on GitHub or in the file.";
 
   // The tool, as the server gives it to claude: its name, what Claude reads of when and
   // how to call it (description), and what it takes (inputSchema), in JSON Schema. Only
@@ -56,7 +58,7 @@ export class ReportArtifactTool implements AppMcpTool {
         file: {
           type: 'string',
           description:
-            "For a preview: the page's HTML file, as an absolute path, such as /home/me/project/mockups/pricing.html. The panel shows that file alone, not the files beside it, so keep its styles, scripts and images in it, or take them from the web.",
+            "For a preview: the page's HTML file, as an absolute path, such as /home/me/project/artifacts/pricing-page-three-layouts.html. In a git worktree, copy the page to the main checkout's artifacts folder with a shell command and give the copy, as the worktree goes once its work is merged. The panel shows that file alone, not the files beside it, so keep its styles, scripts and images in it, or take them from the web.",
         },
         title: {
           type: 'string',
@@ -76,7 +78,8 @@ export class ReportArtifactTool implements AppMcpTool {
         },
         folder: {
           type: 'string',
-          description: "For a commit or a pull request: the repository's folder, as an absolute path, when it isn't the folder you work in.",
+          description:
+            "For a commit or a pull request: the repository's folder, as an absolute path, when it isn't the folder you work in. In a git worktree, give the main checkout, which has the commit too and outlasts the worktree.",
         },
       },
       required: ['kind'],
@@ -95,7 +98,7 @@ export class ReportArtifactTool implements AppMcpTool {
   private static readonly NO_URL =
     'A pull request needs its url, as gh printed it, such as https://github.com/owner/repo/pull/42.';
   private static readonly NO_FILE =
-    "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/mockups/pricing.html.";
+    "A preview needs its file: the page's HTML file, ending in .html or .htm, as an absolute path, such as /home/me/project/artifacts/pricing-page-three-layouts.html.";
   private static readonly NOT_A_FOLDER = "folder must be the repository's folder as an absolute path, such as /home/me/project.";
 
   // The end of a page's file's name: .html or .htm, in any case.

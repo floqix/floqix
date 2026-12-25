@@ -1,17 +1,13 @@
-// What the tests share: the mock claude that their processes run, folders and
-// socket paths of their own, ways to wait for a process's events and read them, and a way
-// to check many calls that are to fail in one assertion. EventRecorder and RecordingListener, beside
-// this file, record a process's events as they come.
+// What the tests share: folders and socket paths of their own, ways to wait for a process's
+// events and read them, and a way to check many calls that are to fail in one assertion.
+// EventRecorder and RecordingListener, beside this file, record a process's events as they
+// come.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { ProcessEvent } from './protocol.ts';
 
 export class Testing {
-  // The mock claude, which the tests' processes run with Node (see mockClaude.ts).
-  static readonly MOCK_CLAUDE = fileURLToPath(new URL('./mockClaude.ts', import.meta.url));
-
   private static sockets = 0;
 
   static tempFolder() {
