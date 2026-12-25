@@ -74,4 +74,4 @@ Before you show it, open the built page and use it as they will: try each demo w
 - Tell the user the options in a line each, by letter, with your recommendation, and ask which they want. Ask separately about anything the pick doesn't settle.
 - Then stop. Don't build an option in the app or merge the review, even if one seems obvious.
 - If they want changes, change the review and report it again.
-- Once they pick, build it in the app, checking every state again. Record what they picked and what they turned down in the component's `CLAUDE.md`, and take the review's code out, as `ui/src/pages/CLAUDE.md` says.
+- Once they pick, build it in the app, checking every state again. Record what they picked and what they turned down in the component's `CLAUDE.md`, and take the review's code out, as `ui/src/pages/CLAUDE.md` says. Its pull request shows a screenshot of every option, the pick marked, as "Screenshots of what changes on screen" in `ui/CLAUDE.md` says.
