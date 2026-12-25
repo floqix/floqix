@@ -45,19 +45,26 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
   - `browserLinks.ts`: the pages a process opens in a browser, for the app to open, and taking the process their OAuth callback.
   - `listenerAttachment.ts`: a connection attached to a process, as `processes.ts` answers `attach`: where the process has got to, and the start of the connection following it.
+  - `processFiles.ts`: the files each process is kept in: how it was started, and its events.
   - `event-log/`: a process's events, in its file (`eventLog.ts`), with how it reads the file: where each line ends (`lineReader.ts`), and the text from one place in it to another (`fileRange.ts`).
   - `recordingListener.ts`: the listener `processes.test.ts` hands a process, which records the events it sends.
   - `interfaces/`: the interfaces only these use, such as `Process`.
 - `refusal.ts`: the error a request is rejected with, saying why, which the request handler and `processes.ts`, among others, throw.
 - `protocol.ts`: the messages, which the app is to import too. Their interfaces, such as `Requests`, are in `interfaces/`.
-- `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the class only it uses:
+- `worktrees/`: the git worktrees of forked sessions (`worktrees.ts`, see "Forks' worktrees"), with the classes only it uses:
+  - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
+  - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
 - `ssh.ts`: the container's SSH server, as the host server runs it.
 - `sshKeys.ts`: that server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
 - `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
 - `setup/`: `host-server setup`, which runs Docker through its socket (`setup.ts`), with the classes only it uses:
+  - `setupInput.ts`: what the app's command gives it, checked.
+  - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
+  - `hostLine.ts`: the line it prints for an app from before pairing.
   - `docker/`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
+    - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
     - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
     - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
   - `Container.ts`: the parts of what Docker says of a container that setup reads.
@@ -189,7 +196,7 @@ docker exec -it floqix claude
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is recreated.
 - What Claude installs with `sudo` is in none of these volumes, so it's lost when the container is recreated (see "The container").
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
-- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `Setup.settings` in `src/setup/setup.ts` too.
+- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `AppContainer.settings` in `src/setup/appContainer.ts` too.
 - A container started this way accepts no SSH connections, as no key has been authorized, and nor does it publish the port: that's for `setup`.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 
