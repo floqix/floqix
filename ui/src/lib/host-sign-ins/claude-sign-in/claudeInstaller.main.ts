@@ -4,10 +4,10 @@
 // host server downloads and runs there (see RealClaudeInstaller in host/src/), so neither
 // the app nor the container's image has Claude Code in it. The host server runs it
 // as it runs a claude, so it goes on while the app's connection to the host is down.
-import type { Host } from '../../bridge.ts';
 import { HostClaudeCli } from '../../host-claude-cli/hostClaudeCli.main.ts';
 import type { HostConnection } from '../../host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../hostServerConnection.main.ts';
+import { HostUpdateWords } from '../../hostUpdateWords.ts';
 
 // How an install came out: undefined when Claude Code is installed, or else what went wrong,
 // in words for you.
@@ -29,7 +29,7 @@ export class ClaudeInstaller extends HostClaudeCli {
     this.on('stdout', (text) => (this.printed += text));
     this.on('stderr', (text) => (this.errors += text));
     this.on('error', (error) => {
-      this.result.resolve(HostServerConnection.lacksMethod(error) ? ClaudeInstaller.tooOld(connection.host) : ClaudeInstaller.problemOf(error.message));
+      this.result.resolve(HostServerConnection.lacksMethod(error) ? HostUpdateWords.tooOld(connection.host, 'install Claude Code') : ClaudeInstaller.problemOf(error.message));
     });
     this.on('close', (code) => this.result.resolve(code === 0 ? undefined : ClaudeInstaller.problemOf(this.why())));
   }
@@ -54,13 +54,5 @@ export class ClaudeInstaller extends HostClaudeCli {
 
   private static problemOf(why: string) {
     return `Couldn't install Claude Code there: ${why}`;
-  }
-
-  // Why the app can't install Claude Code on host, whose host server is from before it could,
-  // and how to update it. Adding an SSH host again also installs Claude Code there.
-  private static tooOld({ name, linux }: Host) {
-    return linux
-      ? `The host server on ${name} is too old to install Claude Code. To update it, add the host again from New project, at the same address.`
-      : `The container ${name} is too old to install Claude Code. To update it, recreate it from the latest image.`;
   }
 }

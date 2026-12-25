@@ -14,7 +14,7 @@ import { TestHostServer } from '../../testHostServer.main.ts';
 import { ClaudeInstaller } from './claudeInstaller.main.ts';
 
 const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'localhost' };
-const SSH_HOST: Host = { ...CONTAINER, linux: { user: 'dev', port: 22 } };
+const SSH_HOST: Host = { ...CONTAINER, linux: { user: 'dev', port: 2201 } };
 
 // What the installer prints on stdout before it installs Claude Code.
 const SETTING_UP = 'Setting up Claude Code...\n\nChecking installation…\nInstalling Claude Code native build stable…\n';
@@ -94,7 +94,7 @@ test('an SSH host whose host server is too old to install Claude Code says how t
   const problem = await installOnOutdated(t, host);
 
   // Then
-  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. To update it, add the host again from New project, at the same address.');
+  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. To update it, wait until Claude is done there, restart Floqix, then add the host again from New project, at the same address, on port 2201.');
 });
 
 test('a container too old to install Claude Code says how to update it', async (t) => {
@@ -105,5 +105,5 @@ test('a container too old to install Claude Code says how to update it', async (
   const problem = await installOnOutdated(t, host);
 
   // Then
-  assert.equal(problem, 'The container build-box is too old to install Claude Code. To update it, recreate it from the latest image.');
+  assert.equal(problem, 'The container build-box is too old to install Claude Code. To update it, recreate the container from the latest image.');
 });

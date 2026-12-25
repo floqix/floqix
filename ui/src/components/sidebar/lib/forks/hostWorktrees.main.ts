@@ -3,7 +3,6 @@
 // makes and removes as the app asks it to, through the app's connection to the host, by the
 // code that the app runs itself for the local machine (see Worktrees in
 // host/src/worktrees/worktrees.ts).
-import type { Host } from '../../../../lib/bridge.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
 import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
 import { HostUpdateWords } from '../../../../lib/hostUpdateWords.ts';
@@ -18,7 +17,7 @@ export class HostWorktrees {
       return await connection.request('makeWorktree', { folder });
     } catch (error) {
       if (!HostServerConnection.lacksMethod(error)) throw error;
-      throw new Error(HostWorktrees.tooOld(connection.host), { cause: error });
+      throw new Error(HostUpdateWords.tooOld(connection.host, 'fork a session'), { cause: error });
     }
   }
 
@@ -28,14 +27,5 @@ export class HostWorktrees {
   static async remove(connection: HostConnection, folder: string) {
     await connection.untilConnected();
     await connection.request('removeWorktree', { folder });
-  }
-
-  // Why the app can't fork a session on host, whose host server is too old for it, and what
-  // to do about it. A container's is as old as the image the container was created from,
-  // and an SSH host's as old as the app that set the host up last, unless Claude was at work
-  // there then (see "On a Linux host" in host/CLAUDE.md).
-  private static tooOld(host: Host) {
-    const what = host.linux ? `The host server on ${host.name}` : `The container ${host.name}`;
-    return `${what} is too old to fork a session. ${HostUpdateWords.steps(host)}`;
   }
 }
