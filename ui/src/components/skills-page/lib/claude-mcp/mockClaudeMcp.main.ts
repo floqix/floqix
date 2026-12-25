@@ -1,8 +1,8 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: the MCP servers that the mock claude has (see --mock-claude in
-// SkillsPage.main.ts), so the Skills page's MCP servers can be tried and checked at no
-// cost, as each chat works with a mock claude (see MockClaudeCli in claude-input's
-// lib/tab-claude/mock-claude-cli/mockClaudeCli.main.ts). Its answer is as claude gives
+// Electron: the mock of ClaudeMcp, with the MCP servers that the mock claude has (see
+// --mock-claude in SkillsPage.main.ts), so the Skills page's MCP servers can be tried and
+// checked at no cost, as each chat works with a mock claude (see MockClaudeCli in
+// src/lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts). Its answer is as claude gives
 // one (see McpStatusCheck in mcpStatusCheck.main.ts), with a server in each state and of
 // each kind: one on the web, connected, one waiting for you to sign in, a program that
 // failed, and a connector on your claude.ai account. They're few enough that the system
@@ -12,11 +12,12 @@
 // Its servers can be removed and put back as Claude Code's can (see McpServerRemoval), in
 // the mock alone, for the app's run, touching no settings: one in its settings is gone,
 // and its connector is blocked, to put back. The app makes one for its run.
-import type { McpServer, McpServerChange } from '../../../lib/bridge.ts';
+import type { McpServer, McpServerChange } from '../../../../lib/bridge.ts';
+import { ClaudeMcp } from './claudeMcp.main.ts';
 import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 
-export class MockMcpServers {
+export class MockClaudeMcp extends ClaudeMcp {
   // The mock's servers, as claude reports each.
   private static readonly SERVERS: (ClaudeMcpServer & { name: string })[] = [
     {
@@ -52,16 +53,9 @@ export class MockMcpServers {
   private readonly gone = new Set<string>();
   private readonly blocked = new Set<string>();
 
-  // What the mock answers when asked which servers it has, as claude answers: all its
-  // servers but those removed.
-  answer(): McpStatusAnswer {
-    const servers = MockMcpServers.SERVERS.filter((server) => !this.gone.has(server.name) && !this.blocked.has(server.name));
-    return { kind: 'answered', settled: true, servers };
-  }
-
   // Removes server, as McpServerRemoval does: out of the mock's settings, for one in
   // them, or else blocked, to put back. One that comes with Floqix isn't removed.
-  remove(server: McpServer): McpServerChange {
+  async remove(server: McpServer): Promise<McpServerChange> {
     if (server.scope === 'system') return { problem: "It comes with Floqix, so it can't be removed." };
     (server.configScope ? this.gone : this.blocked).add(server.name);
     return {};
@@ -73,8 +67,14 @@ export class MockMcpServers {
     return {};
   }
 
-  // The names of the servers the mock blocks.
-  removed() {
+  // What the mock answers when asked which servers it has, as claude answers: all its
+  // servers but those removed.
+  protected async ask(): Promise<McpStatusAnswer> {
+    const servers = MockClaudeMcp.SERVERS.filter((server) => !this.gone.has(server.name) && !this.blocked.has(server.name));
+    return { kind: 'answered', settled: true, servers };
+  }
+
+  protected blockedNames() {
     return [...this.blocked];
   }
 }

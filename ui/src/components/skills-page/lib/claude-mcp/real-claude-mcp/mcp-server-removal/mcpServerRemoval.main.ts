@@ -9,9 +9,10 @@
 // Code settings instead (see DeniedMcpServers), and stays where it comes from, so putting
 // it back is only to stop blocking it. A server that comes with Floqix is never removed,
 // nor is one by the name of one, which blocking would block too.
-import type { McpServer, McpServerChange } from '../../../../lib/bridge.ts';
-import { SystemMcpServers } from '../systemMcpServers.main.ts';
+import type { McpServer, McpServerChange } from '../../../../../../lib/bridge.ts';
+import { SystemMcpServers } from '../../../systemMcpServers.main.ts';
 import { ClaudeMcpRemove } from './claudeMcpRemove.main.ts';
+import { ClaudeSettingsFile } from './claudeSettingsFile.main.ts';
 import { DeniedMcpServers } from './deniedMcpServers.main.ts';
 
 export class McpServerRemoval {
@@ -24,7 +25,7 @@ export class McpServerRemoval {
   // Removes server from Claude Code: out of the settings it's in, or, for one that isn't
   // in them, blocked in your own settings (settingsFile), and resolves with what came of
   // it.
-  static async remove(server: McpServer, settingsFile = DeniedMcpServers.settingsFile()): Promise<McpServerChange> {
+  static async remove(server: McpServer, settingsFile = ClaudeSettingsFile.path()): Promise<McpServerChange> {
     if (McpServerRemoval.comesWithFloqix(server)) return { problem: McpServerRemoval.COMES_WITH_FLOQIX };
     const configScope = McpServerRemoval.configScopeOf(server);
     if (configScope) return ClaudeMcpRemove.run(server.name, configScope);
@@ -33,13 +34,13 @@ export class McpServerRemoval {
 
   // Has Claude Code load the removed server named name again, as your own settings
   // (settingsFile) stop blocking it, and says what came of it.
-  static putBack(name: string, settingsFile = DeniedMcpServers.settingsFile()): McpServerChange {
+  static putBack(name: string, settingsFile = ClaudeSettingsFile.path()): McpServerChange {
     return McpServerRemoval.changed(() => DeniedMcpServers.remove(settingsFile, name));
   }
 
   // The names of the servers your own settings (settingsFile) block, each removed here or
   // in them by hand, to list them as removed.
-  static removed(settingsFile = DeniedMcpServers.settingsFile()) {
+  static removed(settingsFile = ClaudeSettingsFile.path()) {
     return DeniedMcpServers.names(settingsFile);
   }
 

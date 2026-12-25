@@ -5,7 +5,7 @@
 // connects to it, where it comes from, what it runs and its tools, in the page's words,
 // A to Z; or, when claude couldn't say, why not. And the servers removed on the page that
 // Claude Code's settings now block, which claude doesn't report, by their names.
-import type { McpCheck, McpConfigScope, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../lib/bridge.ts';
+import type { McpCheck, McpConfigScope, McpServer, McpServerScope, McpServerStatus, McpTransport } from '../../../../lib/bridge.ts';
 import type { ClaudeMcpServer } from './interfaces/ClaudeMcpServer.main.ts';
 import type { McpStatusAnswer } from './mcpStatusCheck.main.ts';
 

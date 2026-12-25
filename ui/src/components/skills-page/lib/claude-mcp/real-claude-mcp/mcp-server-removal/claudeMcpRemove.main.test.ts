@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import { ClaudeCommand } from '../../../../lib/claudeCommand.main.ts';
+import { ClaudeCommand } from '../../../../../../lib/claudeCommand.main.ts';
 import { ClaudeMcpRemove } from './claudeMcpRemove.main.ts';
 
 const TIMEOUT = 60_000;
@@ -49,8 +49,11 @@ function addServer(name: string, cwd: string) {
 }
 
 test('claude is asked to remove the server from the settings by its name, after --, so a name starting with a dash is a name', () => {
+  // Given
+  const name = '-notes';
+
   // When
-  const args = ClaudeMcpRemove.args('-notes', 'local');
+  const args = ClaudeMcpRemove.args(name, 'local');
 
   // Then
   assert.deepEqual(args, ['mcp', 'remove', '--scope', 'local', '--', '-notes']);

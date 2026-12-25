@@ -78,17 +78,6 @@ test('putting a server back keeps the entries for other servers, and those namin
   assert.deepEqual(settingsIn(file), { deniedMcpServers: [{ serverUrl: 'https://mcp.example.com/*' }, { serverName: 'claude.ai Linear' }] });
 });
 
-test("settings that aren't a JSON object aren't changed, saying why", (t) => {
-  // Given
-  const file = settingsFile(t, '{ "model": "opus", }');
-
-  // When
-  const adding = () => DeniedMcpServers.add(file, 'claude.ai Gmail');
-
-  // Then
-  assert.throws(adding, /aren't the JSON object Claude Code reads, so Floqix left them as they are/);
-});
-
 test("settings whose list isn't a list aren't changed, saying why", (t) => {
   // Given
   const file = settingsFile(t, JSON.stringify({ deniedMcpServers: 'claude.ai Gmail' }));
@@ -121,16 +110,4 @@ test("no names are blocked when the settings can't be read", (t) => {
 
   // Then
   assert.deepEqual(names, []);
-});
-
-test("your settings are in ~/.claude, or in the folder CLAUDE_CONFIG_DIR names", () => {
-  // Given
-  const home = path.join(os.tmpdir(), 'home');
-  const config = path.join(os.tmpdir(), 'claude-config');
-
-  // When
-  const files = [DeniedMcpServers.settingsFile({}, home), DeniedMcpServers.settingsFile({ CLAUDE_CONFIG_DIR: config }, home)];
-
-  // Then
-  assert.deepEqual(files, [path.join(home, '.claude', 'settings.json'), path.join(config, 'settings.json')]);
 });
