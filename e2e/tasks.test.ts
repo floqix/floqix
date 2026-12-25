@@ -511,11 +511,27 @@ test('selecting rows brings up a bar, whose Priority changes them all', { timeou
   Screenshots.check({ 'tasks-selected': await app.screenshot() });
 });
 
-test('a click on a row and a Shift-click on another select the rows from one to the other', { timeout: TIMEOUT }, async (t) => {
+test("a click on the empty space in a task's row opens its page, as its name does", { timeout: TIMEOUT }, async (t) => {
   // Given
   const app = await gardenTasks(t);
   await showEveryColumn(app);
+
+  // When
   await app.click(taskId('T-1'));
+  await app.find(DESCRIPTION);
+  await app.find(BACK);
+  await app.resize(800, 600);
+
+  // Then
+  // The page looks as it does when the task's name opens it.
+  Screenshots.check({ 'tasks-opened': await app.screenshot() });
+});
+
+test('a Ctrl-click on a row and a Shift-click on another select the rows from one to the other', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await gardenTasks(t);
+  await showEveryColumn(app);
+  await app.click(taskId('T-1'), { modifiers: { ctrl: true } });
 
   // When
   await app.click(taskName('Find a compost supplier'), { modifiers: { shift: true } });

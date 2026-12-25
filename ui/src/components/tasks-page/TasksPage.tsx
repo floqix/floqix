@@ -41,8 +41,9 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // those under its heading. Show leaves out the tasks at the statuses you clear in its menu,
 // Done at first (StatusFilterMenu). While a column sorts the rows, they can't be dragged, as the
 // column says what order they're in, until a third click on it puts them back in yours.
-// The line over the table says so. A click on a row selects it alone, and a Shift-click on
-// another then selects every row between the two. Selecting rows brings up a bar that
+// The line over the table says so. A click on a row opens its task, a Ctrl- or Cmd-click
+// checks or unchecks it, and a Shift-click on another then selects every row between the
+// two. Selecting rows brings up a bar that
 // starts, changes or deletes them all at once (SelectionBar), and the last row creates
 // tasks by name, one after another (CreateTaskRow, onCreateTask). New task opens a page to
 // write one on (onNewTask), and the search keeps the rows its words find (see TasksHeader).
@@ -91,7 +92,8 @@ export function TasksPage({
   const [grouping, setGrouping] = useState<Grouping>('none');
   const [statuses, setStatuses] = useState(StatusFilter.DEFAULT);
   const [selected, setSelected] = useState<number[]>([]);
-  // The task whose row was last clicked, checked or unchecked, which a Shift-click selects from.
+  // The task whose row was last checked or unchecked, by its checkbox or a Ctrl- or
+  // Cmd-click, which a Shift-click selects from.
   const [anchorId, setAnchorId] = useState<number | null>(null);
   const found = TaskRows.found(tasks, query);
   const filtered = statuses.shown(found);
@@ -121,11 +123,6 @@ export function TasksPage({
 
   function handleSelect(id: number, on: boolean) {
     setSelected(on ? [...selected, id] : selected.filter((each) => each !== id));
-    setAnchorId(id);
-  }
-
-  function handleSelectOnly(id: number) {
-    setSelected([id]);
     setAnchorId(id);
   }
 
@@ -235,7 +232,6 @@ export function TasksPage({
                           positionInLine={session && positionInLineOf(session)}
                           selected={selectedIds.includes(task.id)}
                           onSelect={handleSelect}
-                          onSelectOnly={handleSelectOnly}
                           onSelectRange={handleSelectRange}
                           onOpen={onOpenTask}
                           onOpenSession={onOpenSession}
