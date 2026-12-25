@@ -69,12 +69,11 @@ export class HostConnections {
     return HostConnections.connections.get(id);
   }
 
-  // The connection to the host server on the local machine.
+  // The connection to the host server on the local machine, which is started now, unless it
+  // runs already.
   static local() {
-    if (!HostConnections.localConnection) {
-      HostConnections.localConnection = new HostConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal, HostConnections.names());
-      HostConnections.localConnection.connect();
-    }
+    HostConnections.localConnection ??= new HostConnection(HostConnection.LOCAL_MACHINE, HostConnections.openLocal, HostConnections.names());
+    HostConnections.localConnection.connect();
     return HostConnections.localConnection;
   }
 
