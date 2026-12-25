@@ -3,7 +3,9 @@ import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
 import type { ProcessState } from './ProcessState.ts';
+import type { SkillFile } from './SkillFile.ts';
 import type { StartedProcess } from './StartedProcess.ts';
+import type { SyncedSkill } from './SyncedSkill.ts';
 
 // Each request, by its method: what it takes (params) and what it answers (result).
 export interface Requests {
@@ -56,6 +58,14 @@ export interface Requests {
   // Removes the worktree of the fork that worked in folder, an absolute path, as its session
   // is deleted (see Worktrees.remove). Answers once git is done.
   removeWorktree: { params: { folder: string }; result: Empty };
+  // The skills in the sync folder of the project in folder, an absolute path (see
+  // SyncedSkills), each with the hash of its files there now.
+  syncedSkills: { params: { folder: string }; result: { skills: SyncedSkill[] } };
+  // Puts the skill called name, with files, in the sync folder of the project in folder, in
+  // place of any by that name.
+  syncSkill: { params: { folder: string; name: string; files: SkillFile[] }; result: Empty };
+  // Deletes the skill called name from the sync folder of the project in folder.
+  removeSyncedSkill: { params: { folder: string; name: string }; result: Empty };
   // Every process the server has a record of, running or ended, the oldest first.
   list: { params: Empty; result: { processes: ProcessInfo[] } };
   // Deletes the record of a process that has ended.
