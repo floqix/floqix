@@ -9,10 +9,12 @@ import { IncomingLines } from './incomingLines.ts';
 import { PreviewPages } from './previewPages.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Requests } from '../interfaces/Requests.ts';
+import type { SkillFile } from '../interfaces/SkillFile.ts';
 import type { Pairing } from '../pairing.ts';
 import type { Processes } from '../processes/processes.ts';
 import { Protocol, type Method, type Response } from '../protocol.ts';
 import { Refusal } from '../refusal.ts';
+import { SyncedSkills } from '../synced-skills/syncedSkills.ts';
 import { Worktrees } from '../worktrees/worktrees.ts';
 
 type Id = number | string | null;
@@ -87,7 +89,7 @@ class Connection implements Listener {
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
   // come (see protocol.ts for those that take longer), about processes, about forks'
-  // worktrees, and proving pairing codes (pairing), where there are any. It has to say
+  // worktrees, about synced skills, and proving pairing codes (pairing), where there are any. It has to say
   // hello, with the server's protocol, before anything else.
   constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined) {
     this.socket = socket;
@@ -164,6 +166,16 @@ class Connection implements Listener {
     const folder = Connection.text(params, 'folder');
     if (!path.isAbsolute(folder)) throw new Refusal('folder has to be an absolute path.');
     return folder;
+  }
+
+  // The files of the skill a request brings.
+  private static skillFiles(params: Params): SkillFile[] {
+    const { files } = params;
+    if (!Array.isArray(files)) throw new Refusal('files has to be an array.');
+    return files.map((file: unknown) => {
+      if (!Connection.isObject(file)) throw new Refusal('Each of files has a path, data and executable.');
+      return { path: Connection.text(file, 'path'), data: Connection.text(file, 'data'), executable: Connection.flag(file, 'executable') };
+    });
   }
 
   private static signal(params: Params) {
@@ -259,6 +271,14 @@ class Connection implements Listener {
         return this.replyLater(id, method, Worktrees.make(Connection.folder(params)));
       case 'removeWorktree':
         return this.replyLater(id, method, Worktrees.remove(Connection.folder(params)).then(() => ({})));
+      case 'syncedSkills':
+        return this.replyLater(id, method, SyncedSkills.list(Connection.folder(params)).then((skills) => ({ skills })));
+      case 'syncSkill': {
+        const written = SyncedSkills.write(Connection.folder(params), Connection.text(params, 'name'), Connection.skillFiles(params));
+        return this.replyLater(id, method, written.then(() => ({})));
+      }
+      case 'removeSyncedSkill':
+        return this.replyLater(id, method, SyncedSkills.remove(Connection.folder(params), Connection.text(params, 'name')).then(() => ({})));
       case 'list':
         return this.reply({ id, result: { processes: processes.list() } });
       case 'forget':
