@@ -46,8 +46,8 @@
 //   with when, which is kept for a chat that starts over too (see ReportedArtifacts in
 //   reportedArtifacts.main.ts).
 //
-// Until it answers, more messages can be steered into a run (see steerClaude in
-// ClaudeInput.main.ts). claude takes one in while it works, at its next step, and answers
+// Until it answers, more messages can be steered into a run (see steer in
+// MessageSending). claude takes one in while it works, at its next step, and answers
 // it with the rest. One that comes as claude is already writing its answer gets an answer
 // of its own right after: then the earlier answer isn't final, and also has untaken, the
 // IDs of the messages it came before, and the run goes on. The run ends with the answer
@@ -692,7 +692,8 @@ export class TabClaude {
   }
 
   // Lets claude end, as closing its stdin does, once it has done what it was told; the
-  // chat's next message starts another (see askClaude in ClaudeInput.main.ts).
+  // chat's next message starts another (see MessageSending in
+  // messageSending.main.ts).
   private readonly close = () => {
     if (this.ending) return;
     this.ending = true;
