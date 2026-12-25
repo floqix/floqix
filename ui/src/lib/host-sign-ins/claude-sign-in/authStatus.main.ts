@@ -8,11 +8,13 @@ import type { HostConnection } from '../../host-connection/hostConnection.main.t
 export class AuthStatus {
   // Whether Claude is signed in on the host connection reaches, as a sign-in's state, once
   // the app can reach it: with the account's email address when claude names one, which it
-  // doesn't for a token or an API key, or with why it couldn't be asked.
+  // doesn't for a token or an API key, or with why it couldn't be asked; or that Claude Code
+  // isn't installed there, so there's no claude to ask.
   static async on(connection: HostConnection): Promise<SignInState> {
     try {
       return AuthStatus.stateIn(await AuthStatus.printed(connection));
     } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return { step: 'not-installed' };
       return { step: 'signed-out', problem: `Couldn't ask claude there whether it's signed in: ${error instanceof Error ? error.message : String(error)}` };
     }
   }

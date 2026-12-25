@@ -1,13 +1,17 @@
 // The claude processes the host server runs (see CLAUDE.md, beside src/), each started
 // for the app under a name it gives, and kept running whether the app is connected or
-// not. Each event of a process gets a sequence number and is kept on disk (see
+// not; and Claude Code's installer, which is run in the same way where there's no claude
+// yet (see install). Each event of a process gets a sequence number and is kept on disk (see
 // ProcessFiles), so the app can catch up on what it missed, and each input the app writes
 // has a sequence number, so it's written once however often the app sends it.
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
+import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
@@ -19,20 +23,29 @@ import { ListenerAttachment } from './listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
 import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
+import { RealClaudeInstaller } from '../claude-installer/realClaudeInstaller.ts';
 import { Refusal } from '../refusal.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();
   private readonly files: ProcessFiles;
   private readonly claude: ClaudeCli;
+  private readonly claudeInstaller: ClaudeInstaller;
   private readonly browser: string;
   private readonly log: (message: string) => void;
 
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
-  constructor({ dataDir, claude = new RealClaudeCli(), browser = '/usr/local/bin/host-server-browser', log = () => {} }: ProcessesOptions) {
+  constructor({
+    dataDir,
+    claude = new RealClaudeCli(),
+    claudeInstaller = new RealClaudeInstaller(),
+    browser = '/usr/local/bin/host-server-browser',
+    log = () => {},
+  }: ProcessesOptions) {
     this.files = new ProcessFiles(dataDir);
     this.claude = claude;
+    this.claudeInstaller = claudeInstaller;
     this.browser = browser;
     this.log = log;
     this.addFromBefore();
@@ -113,6 +126,26 @@ export class Processes {
   // browser. Refused for a name that can't name a process, or names one already, and for a
   // folder that isn't there.
   start(name: string, args: string[], cwd: string, listener: Listener, { links = false } = {}): StartedProcess {
+    const proc = this.add(name, args, cwd, listener);
+    if (links) proc.links = new BrowserLinks();
+    this.run(proc, this.claude.start(args, cwd, this.environmentOf(proc)));
+    return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
+  }
+
+  // Installs Claude Code for the user the server runs as, with Anthropic's own installer
+  // (see RealClaudeInstaller), as the process named name, which listener follows from its
+  // first event: what the installer prints, and how it ends, with code 0 once claude can
+  // start. It takes no input. Refused for a name that start would refuse.
+  install(name: string, listener: Listener): ProcessState {
+    const proc = this.add(name, [], os.homedir(), listener);
+    this.run(proc, this.claudeInstaller.start(proc.cwd, this.environmentOf(proc)));
+    this.end(name, 1);
+    return Processes.stateOf(proc);
+  }
+
+  // Adds the process named name, which is to run with args in the folder cwd, and which
+  // listener follows from its first event. Refused as start says.
+  private add(name: string, args: string[], cwd: string, listener: Listener) {
     if (!Protocol.PROCESS_NAME.test(name)) {
       throw new Refusal(`"${name}" can't name a process: use letters, digits, dots, dashes and underscores.`);
     }
@@ -121,17 +154,14 @@ export class Processes {
     const started = { args, cwd, startedAt: new Date().toISOString() };
     this.files.writeStarted(name, started);
     const proc = this.newProcess(name, started);
-    if (links) proc.links = new BrowserLinks();
     proc.listeners.add(listener);
     this.processes.set(name, proc);
-    this.run(proc);
-    return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
+    return proc;
   }
 
-  // Runs claude for proc, with its arguments in its folder, and records what it does as
-  // the process's events: its output, its errors, and its end.
-  private run(proc: Process) {
-    const child = this.claude.start(proc.args, proc.cwd, this.environmentOf(proc));
+  // Takes child, claude or its installer, just started, as what runs for proc, and records
+  // what it does as the process's events: its output, its errors, and its end.
+  private run(proc: Process, child: ChildProcessWithoutNullStreams) {
     proc.child = child;
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');

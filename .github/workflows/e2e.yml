@@ -191,10 +191,12 @@ jobs:
 
   # Opens an issue when the tests fail on main, on any system, as the user asked for macOS,
   # with the tests that failed on each and a link to the run, or comments on the one that's
-  # still open. Not when GitHub had no macOS runner, which mac-shortage-retry.yml sees to.
+  # still open. Not when GitHub had no macOS runner, which mac-shortage-retry.yml sees to,
+  # nor when the run was cancelled, as a newer one does, which says nothing of the tests. A
+  # job that times out counts as cancelled too, but its run doesn't.
   issue:
     needs: [e2e, macos]
-    if: ${{ always() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # Enough to read the jobs' logs, and to open an issue.
@@ -238,7 +240,9 @@ jobs:
             echo "If a screenshot differs, the new one is in the run's artifact for that system, such as \`e2e-macOS\`, with a diff image."
           } > report.md
 
-          open=$(gh issue list --state open --author app/github-actions --limit 100 --json number,title \
+          # GitHub's API knows the author as github-actions[bot]. Asked for the name that gh
+          # shows, app/github-actions, it finds no issue.
+          open=$(gh api --method GET "repos/$GH_REPO/issues" -f state=open -f creator='github-actions[bot]' -F per_page=100 \
             --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
           if [ -n "$open" ]; then
             gh issue comment "$open" --body-file report.md

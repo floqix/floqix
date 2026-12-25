@@ -1,12 +1,12 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: a mock of the host server on a host, joined to the app as docker exec or ssh
 // would join it (see ConnectCommand), for an app started with --mock-hosts (see MockHosts),
-// and for the tests of signing Claude in on a host. It answers hello, and runs a claude
-// that's asked about its sign-in (see MockClaudeAuth), and refuses to run any other: a chat
-// on a mock host works with the mock claude (--mock-claude), which needs no host. Any page
-// Claude previews there is the same one, and none of its folders is in a git
-// repository, so a fork there gets no worktree. Each request it answers has a handler (see
-// MockRequestHandlers).
+// and for the tests of signing Claude in on a host. It answers hello, installs Claude Code
+// where the host has none yet (see MockClaudeInstaller), and runs a claude that's asked
+// about its sign-in (see MockClaudeAuth). It refuses to run any other: a chat on a mock host
+// works with the mock claude (--mock-claude), which needs no host. Any page Claude previews
+// there is the same one, and none of its folders is in a git repository, so a fork there
+// gets no worktree. Each request it answers has a handler (see MockRequestHandlers).
 import { setTimeout as sleep } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -15,6 +15,7 @@ import type { MockHost } from './interfaces/MockHost.main.ts';
 import type { MockRequest } from './interfaces/MockRequest.main.ts';
 import { MockRequestHandlers } from './mock-request-handlers/mockRequestHandlers.main.ts';
 import type { MockClaudeAuth } from './mockClaudeAuth.main.ts';
+import type { MockClaudeInstaller } from './mockClaudeInstaller.main.ts';
 
 export class MockHostServer {
   // Where the app writes its requests, where the answers come back, and the errors, as a
@@ -25,14 +26,15 @@ export class MockHostServer {
   // The requests that come in, a line each, as the app writes them.
   private readonly requests = new JsonLines<MockRequest>();
   private readonly host: MockHost;
-  // The claudes running, by the names the app gave them.
+  // The claudes and the installers running, by the names the app gave them.
   private readonly claudes = new Map<string, MockClaudeAuth>();
+  private readonly installers = new Map<string, MockClaudeInstaller>();
   private readonly handlers: MockRequestHandlers;
 
   // The host server on host.
   constructor(host: MockHost) {
     this.host = host;
-    this.handlers = new MockRequestHandlers(host, this.claudes, (event) => this.tell(event));
+    this.handlers = new MockRequestHandlers(host, this.claudes, this.installers, (event) => this.tell(event));
     this.stdin.setEncoding('utf8');
     this.stdin.on('data', (chunk: string) => {
       for (const request of this.requests.read(chunk)) void this.take(request);
@@ -60,9 +62,12 @@ export class MockHostServer {
     output.afterReply();
   }
 
-  // Sends the app what a claude did.
+  // Sends the app what a claude, or an installer, did.
   private tell(event: ProcessEvent) {
-    if (event.type === 'exit') this.claudes.delete(event.process);
+    if (event.type === 'exit') {
+      this.claudes.delete(event.process);
+      this.installers.delete(event.process);
+    }
     this.send({ method: 'event', params: event });
   }
 
