@@ -11,13 +11,8 @@ export class AccessCommand {
   private static readonly SCRIPT = 'https://floqix.com/host.sh';
 
   // The command, for the app's public key (appKey, as AppKey gives it: "ssh-ed25519 AAAA…
-  // floqix-app") and a pairing code (see newCode).
+  // floqix-app") and a pairing code (see PairingCode).
   static of(appKey: string, code: string) {
     return `echo ${code} | sudo sh -c "$(curl -fsSL ${AccessCommand.SCRIPT})" floqix '${appKey}'`;
-  }
-
-  // A new pairing code for a command: 16 random bytes, in hex.
-  static newCode() {
-    return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
   }
 }

@@ -135,7 +135,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
     const began = Date.now();
     for (;;) {
       try {
-        const connection = await HostServerConnection.open(await this.docker.connect());
+        const connection = await HostServerConnection.open(await this.docker.connect(), 'container');
         connection.close();
         return;
       } catch (error) {

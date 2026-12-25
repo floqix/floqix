@@ -3,6 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { HostsBridge } from '../../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
+import { PairingCode } from '../../../../lib/pairingCode.ts';
 import { ContainerCommand } from '../containerCommand.ts';
 import type { ContainerHostView } from '../ContainerHostView.ts';
 
@@ -29,7 +30,7 @@ export class ContainerSetupRun {
 
   // The pairing code in the command, the same for as long as Add a container is open, so
   // that a command you copied stays the right one.
-  readonly code = ContainerCommand.newCode();
+  readonly code = PairingCode.create();
 
   private readonly bridge: SetupBridge;
   // The host as it is now, and what to tell when that changes.

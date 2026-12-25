@@ -9,6 +9,7 @@ import type { LinuxHost } from '@/components/sidebar/components/projects-section
 import type { SetupStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/lib/interfaces/SetupStep';
 import { NumberedStep } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/NumberedStep';
 import { AppKey } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/appKey';
+import { PairingCode } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/pairingCode';
 import type { Host } from '@/lib/bridge';
 import { HostSignIns } from '@/services/hostSignIns';
 import { ConnectionFields } from './components/ConnectionFields';
@@ -32,9 +33,10 @@ function noSubscription() {
 // SSH, as the user picked in a design review (see CLAUDE.md beside it). First, two numbered
 // steps, as Add a container has for a remote host: the host's address (ConnectionFields), and
 // the command to run there (AccessCommand), which authorizes the app to run commands as the
-// user who runs it. Connect checks the fields and starts the setup (HostSetupRun), and the
-// step then shows it in three chapters (SetupChapters), with the line beside the buttons
-// saying where it is, which a screen reader hears.
+// user who runs it. Connect checks the fields, starts the setup (HostSetupRun) and says so
+// (onConnect), and the step then shows it, while settingUp is set, in three chapters
+// (SetupChapters), with the line beside the buttons saying where it is, which a screen
+// reader hears.
 //
 // The host is added (onAdd), as the app keeps hosts, named by its address, with how the app
 // reaches it, the user Claude runs as there and its SSH port, as soon as the app can run
@@ -44,29 +46,34 @@ function noSubscription() {
 // works on it from the local machine, once there's somewhere for it to go; until then the
 // step offers Try again alone.
 //
-// Back, before Connect, goes back a step (onBack). Stop, while the setup runs, or Back, once
-// a step has failed, goes back to the fields, as they were. Once the host is added there's
-// nothing to go back from, and Sign in later goes on to a project there (onContinue) without
-// signing Claude in, which a chat there asks for when it needs it. Once Claude is signed in,
-// New project on the host takes its place, and the focus.
+// Back goes back a step (onBack), as New project's back arrow does: before Connect, to which
+// kind of host to add; and after it, where it says Stop while the setup runs, to the address
+// and the command, as they were, which stops the setup as settingUp goes. Once the host is
+// added there's nothing to go back from, and Sign in later goes on to a project there
+// (onContinue) without signing Claude in, which a chat there asks for when it needs it. Once
+// Claude is signed in, New project on the host takes its place, and the focus.
 interface AddLinuxHostStepProps {
   addressRef?: Ref<HTMLInputElement>;
+  settingUp: boolean;
+  onConnect: () => void;
   onBack: () => void;
   onAdd: (host: Pick<Host, 'name' | 'address' | 'reach' | 'linux'>) => Host;
   onFixWithClaude?: (host: LinuxHost, step: SetupStep) => void;
   onContinue: () => void;
 }
 
-export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
+export function AddLinuxHostStep({ addressRef, settingUp, onConnect, onBack, onAdd, onFixWithClaude, onContinue }: AddLinuxHostStepProps) {
   const appKey = AppKey.useAppKey();
   const signIns = HostSignIns.useHostSignIns();
   // The pairing code in the command, made once for each time the step opens.
-  const [code] = useState(AccessCommand.newCode);
+  const [code] = useState(PairingCode.create);
   const [address, setAddress] = useState('');
   const [port, setPort] = useState('22');
   const [problem, setProblem] = useState<ConnectionProblem | undefined>(undefined);
-  // The setup under way, from Connect until Stop or Back.
-  const [setup, setSetup] = useState<{ host: LinuxHost; run: HostSetupRun } | null>(null);
+  // The setup Connect started last, and the one to show, which is none once Stop or Back has
+  // gone back from it.
+  const [started, setStarted] = useState<{ host: LinuxHost; run: HostSetupRun } | null>(null);
+  const setup = settingUp ? started : null;
   const ran = useSyncExternalStore(setup ? setup.run.subscribe : noSubscription, setup ? setup.run.steps : noSteps);
   // How the app reaches the host, and who it runs Claude as there, once it can.
   const reached = setup?.run.host() ?? null;
@@ -106,11 +113,8 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
       return;
     }
     setProblem(undefined);
-    setSetup({ host: checked.host, run: new HostSetupRun({ ...checked.host, code }) });
-  }
-
-  function handleStop() {
-    setSetup(null);
+    setStarted({ host: checked.host, run: new HostSetupRun({ ...checked.host, code }) });
+    onConnect();
   }
 
   function handleRetry() {
@@ -178,7 +182,7 @@ export function AddLinuxHostStep({ addressRef, onBack, onAdd, onFixWithClaude, o
             </>
           )}
           {setup && hostId === undefined && (
-            <button type="button" onClick={handleStop} className={DIALOG_BUTTONS.secondary}>
+            <button type="button" onClick={onBack} className={DIALOG_BUTTONS.secondary}>
               {failed ? 'Back' : 'Stop'}
             </button>
           )}
