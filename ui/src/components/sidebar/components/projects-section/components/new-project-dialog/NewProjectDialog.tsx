@@ -1,9 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import { Dialog, DIALOG_BUTTONS } from '@/components/common/dialog/Dialog';
-import type { Host, Project } from '@/lib/bridge';
+import type { Host, HostKind, Project } from '@/lib/bridge';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
 import { AddHostStep } from './components/add-host-step/AddHostStep';
-import { AddLinuxHostStep } from './components/add-linux-host-step/AddLinuxHostStep';
 import { HostKindList } from './components/host-kind-list/HostKindList';
 import { MachineList } from './components/MachineList';
 import { HostFolder } from './lib/hostFolder';
@@ -45,22 +44,23 @@ const STEP = 'flex min-h-0 flex-col';
 const STEP_FADING_IN = 'flex min-h-0 flex-col animate-in fade-in-0 duration-150 motion-reduce:animate-none';
 
 // Where the dialog is: where the project's sessions run (machine), which kind of host to
-// add for them (kind), adding a container (container), a Linux host's address and the
-// command to run there (linux-host), setting that host up (linux-host-setup), or the
-// project's name and, on the local machine or a Linux host, its folder (project).
-type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'linux-host-setup' | 'project';
+// add for them (kind), adding a host of that kind (container or ssh-host), or the project's
+// name and, on the local machine or an SSH host, its folder (project).
+type Step = 'machine' | 'kind' | HostKind | 'project';
+
+// The kinds of host it can add.
+const HOST_KINDS: readonly HostKind[] = ['container', 'ssh-host'];
 
 // The dialog the Projects heading's + opens, while open is set, to add a project, in steps,
 // as the user picked in design reviews. It starts with where the project's sessions run
 // (MachineList): Local machine, one of the hosts (hosts), or Add a container or host, which
-// asks which kind to add (HostKindList): a container, which goes straight on to setting it
-// up at the address you give, the local machine's or a remote host's, as the user asked
-// (AddHostStep); or an SSH host, which goes on to setting a Linux host up
-// (AddLinuxHostStep). Once either has reached the host and added it, it's picked, and the
-// step goes on to the project there. Picking a machine goes on to the project's name, and on
-// the local machine or a Linux host the folder it's in. While there's nowhere to run it but
-// the local machine, as no host has been added and Containers and hosts is off (see
-// FeaturesInDevelopment.HOSTS), it opens straight on the name and folder, as it asks nothing
+// asks which kind to add (HostKindList), a container or an SSH host, either of which goes
+// straight on to setting it up at the address you give, as the user asked (AddHostStep). Once
+// that has reached the host and added it, it's picked, and the step goes on to the project
+// there. Picking a machine goes on to the project's name, and on the local machine or an SSH
+// host the folder it's in. While there's nowhere to run it but the local machine, as no host
+// has been added and Containers and hosts is off (see FeaturesInDevelopment.HOSTS), it opens
+// straight on the name and folder, as it asks nothing
 // of the machine. It opens on the name on the host whose ID is initialHostId when it opens
 // from that host's row.
 //
@@ -79,8 +79,8 @@ type Step = 'machine' | 'kind' | 'container' | 'linux-host' | 'linux-host-setup'
 // hostId the host's ID, or none for the local machine; otherwise it says under the field
 // what's wrong, until that field changes. A step after where it runs has a back arrow
 // before its title, as a dialog over another has (see Dialog), which goes back to the step
-// you came from, as you left it, as Escape and a click outside do, and Back or Stop in Add
-// a container or Add a host. Opened on the name from a host's row, it goes back to where
+// you came from, as you left it, as Escape and a click outside do, and Back in Add a
+// container or Add a host. Opened on the name from a host's row, it goes back to where
 // the project runs. Once Add a container or Add a host has added one, that step has nothing
 // to go back to, so its arrow goes, and Escape closes the dialog; the project's step after
 // it still goes back to it. Cancel, the ✕, and Escape or a click outside on the first step
@@ -132,7 +132,6 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   const firstMachineRef = useRef<HTMLButtonElement>(null);
   const firstKindRef = useRef<HTMLButtonElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
-  const linuxAddressRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
   const folderId = useId();
@@ -161,14 +160,12 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   }, [step]);
 
   // The first row, tile or field of the step it's on: Local machine, Container, the address
-  // of the container's host or of a Linux host, which has gone while the host is set up, or
-  // the name.
+  // of the host being added, or the name.
   function firstOfStep(): RefObject<HTMLElement | null> {
     if (step === 'machine') return firstMachineRef;
     if (step === 'kind') return firstKindRef;
-    if (step === 'container') return addressRef;
-    if (step === 'linux-host' || step === 'linux-host-setup') return linuxAddressRef;
-    return nameRef;
+    if (step === 'project') return nameRef;
+    return addressRef;
   }
 
   // Whether it's on the step given, or came through it to the one it's on, and so can go
@@ -224,11 +221,7 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   }
 
   function handleAddSshHost() {
-    goTo('linux-host');
-  }
-
-  function handleConnect() {
-    goTo('linux-host-setup');
+    goTo('ssh-host');
   }
 
   function handleBack() {
@@ -306,10 +299,12 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
   } else if (step === 'container') {
     title = 'Add a container';
     description = 'For your local machine, enter localhost. On a remote host, you run one command.';
-  } else if (step === 'linux-host' || step === 'linux-host-setup') {
+  } else if (step === 'ssh-host') {
     title = 'Add a host';
-    description = 'A Linux host you reach over SSH, where Claude runs as you, with its own tools and files.';
+    description = 'A Linux host, where Claude runs directly, as you, with its tools and files.';
   }
+  // The kind of host being added, or just added, if any.
+  const adding = HOST_KINDS.find(isOpen);
   const stepLook = stepped ? STEP_FADING_IN : STEP;
 
   return (
@@ -338,21 +333,9 @@ export function NewProjectDialog({ open, hosts, initialHostId, focusOnHostAdded,
       )}
       {/* Adding a container or host stays, hidden, while the project's step after it shows, so
           going back finds it as you left it. */}
-      {isOpen('container') && (
-        <div key="container" hidden={step !== 'container'} className={stepLook}>
-          <AddHostStep addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
-        </div>
-      )}
-      {isOpen('linux-host') && (
-        <div key="linux-host" hidden={step === 'project'} className={stepLook}>
-          <AddLinuxHostStep
-            addressRef={linuxAddressRef}
-            settingUp={isOpen('linux-host-setup')}
-            onConnect={handleConnect}
-            onBack={handleBack}
-            onAdd={handleHostAdded}
-            onContinue={handleHostContinue}
-          />
+      {adding && (
+        <div key={adding} hidden={step !== adding} className={stepLook}>
+          <AddHostStep kind={adding} addressRef={addressRef} onBack={handleBack} onAdd={handleHostAdded} onContinue={handleHostContinue} />
         </div>
       )}
       {step === 'project' && (

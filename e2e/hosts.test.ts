@@ -7,12 +7,12 @@
 // project goes on to; a chat in a container, which installs Claude Code and signs Claude in
 // when they aren't yet, and a fork of it; a project in a container the app can't reach, in
 // the sidebar and in its chat; a skill synced to the container, from the + menu there and on
-// the Skills page; and Add a host, from the SSH host tile, which sets a Linux host up, signs
-// Claude in there and goes on to a project there (see
+// the Skills page; and Add a host, from the SSH host tile, the same page as Add a container's
+// for a Linux host, and the project there that it goes on to (see
 // ui/src/components/sidebar/components/projects-section/ and the notes in its folders).
 // Docker, the remote host, the host server and the browser are mocks (--mock-hosts), and a
 // test can hold back what happens in them, to check what the app shows until it does
-// (HeldEvents). So is the Linux host, a new one, which Add a host sets up a step at a time.
+// (HeldEvents).
 // A chat in a container works with the mock claude, as any chat in the tests does. Adding
 // containers and hosts is a feature in development, off until it's turned on in Settings'
 // In development tab, which the tests that add one turn it on in, as a user does (see
@@ -35,8 +35,7 @@ const ADD_HOST_ROW = { selector: 'button', name: /^Add a container or host/ };
 const CONTAINER_TILE = { selector: 'button', name: /^Container The app's container/ };
 const SSH_HOST_TILE = { selector: 'button', name: /^SSH host A Linux host/ };
 
-// The field for the host's address in Add a container, and for an SSH host's in Add a host;
-// and the command to run there, in each, which holds the app's own key and a one-time
+// The field for the host's address in Add a container and in Add a host; and the command to run there, in each, which holds the app's own key and a one-time
 // pairing code, both generated afresh in each test.
 const ADDRESS_FIELD = { selector: 'input', name: 'Hostname or IP address' };
 const COMMAND = { selector: 'code' };
@@ -53,17 +52,14 @@ const INSTALL_PROBLEM = 'curl: (6) Could not resolve host: claude.ai';
 // The arrow before New project's title, which goes back a step.
 const BACK_ARROW = { selector: '[role="dialog"] button', name: 'Back' };
 
-// Add a host's button once build-box is ready, which goes on to a project there. The host's
-// row in the sidebar, under the dialog, says the same.
-const LINUX_HOST_READY = { selector: '[role="dialog"] button', name: 'New project on build-box' };
+// Add a host's button that goes on to a project on build-box, once Claude is signed in there.
+// The host's row in the sidebar, under the dialog, says the same.
+const LINUX_HOST_READY = { selector: '[role="dialog"] button:enabled', name: 'New project on build-box' };
 
 // A skill's SKILL.md, and what shows the path of the test's temporary folder that it's in,
 // which changes from one run to the next.
 const COMPOST = "---\nname: compost\ndescription: Turn the garden's scraps into compost.\n---\n\n# Compost\n";
 const TEST_PATHS = { selector: 'p', name: /floqix-e2e-/ };
-
-// How long each part of Add a host's setup took, which changes from one run to the next.
-const SETUP_TIME = { selector: '[role="dialog"] section .tabular-nums' };
 
 // What New project says of a project in the container on the local machine.
 const LOCAL_PROJECT = 'Its sessions run in the container on localhost, in /workspace.';
@@ -145,8 +141,7 @@ async function enterLinuxHost(app: App) {
 }
 
 // Sets that host up, up to where it waits for Claude to be signed in there. The app's
-// command has run there already, unless a test holds that back, so it connects at once, and
-// the setup takes about 10 seconds.
+// command has run there already, unless a test holds that back, so it connects at once.
 async function setUpLinuxHost(app: App) {
   await enterLinuxHost(app);
   await app.find(SIGN_IN_BUTTON);
@@ -463,7 +458,7 @@ test("a container's row opens New project in it, with the way back to where the 
 
 test('Add a container looks for a remote host as soon as it has its address, and waits for the container there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app } = await addingContainer(t, { held: ['container-up'] });
+  const { app } = await addingContainer(t, { held: ['command-ran'] });
 
   // When
   await enterAddress(app, 'build-box');
@@ -475,11 +470,11 @@ test('Add a container looks for a remote host as soon as it has its address, and
 
 test('Add a container connects to the container on a remote host by itself, once the command has run there', { timeout: TIMEOUT }, async (t) => {
   // Given
-  const { app, events } = await remoteAddress(t, { held: ['container-up'] });
+  const { app, events } = await remoteAddress(t, { held: ['command-ran'] });
   await app.find('Found');
 
   // When
-  events.happen('container-up');
+  events.happen('command-ran');
   await app.find(SIGN_IN_BUTTON);
 
   // Then
@@ -506,38 +501,27 @@ test('Add a host looks for the Linux host as soon as it has its address, and wai
 
   // When
   await enterLinuxHost(app);
-  await app.find('Waiting for the command to run');
+  await app.find('Found');
 
   // Then
   Screenshots.check({ 'hosts-ssh-waiting': await app.screenshot({ mask: [COMMAND] }) });
 });
 
-test("Add a host connects to the Linux host by itself, once you've copied the command and it has run there", { timeout: TIMEOUT }, async (t) => {
+test('Add a host connects to the Linux host by itself, once the command has run there, installs Claude Code and goes on to signing Claude in', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app, events } = await hostsOn(t, { held: ['command-ran'] });
   await enterLinuxHost(app);
-  await app.find('Waiting for the command to run');
+  await app.find('Found');
 
   // When
-  await app.click({ selector: 'button', name: 'Copy the command' });
   events.happen('command-ran');
+  await app.find(SIGN_IN_BUTTON);
 
   // Then
-  assert.ok(await app.find(SIGN_IN_BUTTON));
+  Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [COMMAND] }) });
 });
 
-test('Add a host sets the Linux host up by itself, and goes on to signing Claude in there', { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await hostsOn(t);
-
-  // When
-  await setUpLinuxHost(app);
-
-  // Then
-  Screenshots.check({ 'hosts-ssh-sign-in': await app.screenshot({ mask: [SETUP_TIME] }) });
-});
-
-test("Add a host says what each part of the setup achieved, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
+test("Add a host ticks its last step off by itself, once you've signed in on Claude's page", { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
   await setUpLinuxHost(app);
@@ -547,7 +531,7 @@ test("Add a host says what each part of the setup achieved, once you've signed i
   await app.find(LINUX_HOST_READY);
 
   // Then
-  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [SETUP_TIME] }) });
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [COMMAND] }) });
 });
 
 test("a host that Add a host has set up goes on to a project there, which asks for its folder's absolute path", { timeout: TIMEOUT }, async (t) => {
@@ -564,21 +548,7 @@ test("a host that Add a host has set up goes on to a project there, which asks f
   Screenshots.check({ 'hosts-ssh-project': await app.screenshot() });
 });
 
-test("the back arrow, once Add a host sets the host up, goes back to the command, with the address you typed, and stops", { timeout: TIMEOUT }, async (t) => {
-  // Given
-  const { app } = await hostsOn(t);
-  await enterLinuxHost(app);
-  await app.find({ selector: 'button', name: 'Stop' });
-
-  // When
-  await app.click(BACK_ARROW);
-  await app.find('Stopped setting up build-box');
-
-  // Then
-  Screenshots.check({ 'hosts-ssh-back': await app.screenshot({ mask: [COMMAND] }) });
-});
-
-test('the back arrow, on the project on a host that Add a host has just set up, goes back to the setup, as it ended', { timeout: TIMEOUT }, async (t) => {
+test('the back arrow, on the project on a host that Add a host has just set up, goes back to Add a host, as you left it', { timeout: TIMEOUT }, async (t) => {
   // Given
   const { app } = await hostsOn(t);
   await setUpLinuxHost(app);
@@ -592,7 +562,7 @@ test('the back arrow, on the project on a host that Add a host has just set up, 
 
   // Then
   // It looks as it did before you went on.
-  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [SETUP_TIME] }) });
+  Screenshots.check({ 'hosts-ssh-ready': await app.screenshot({ mask: [COMMAND] }) });
 });
 
 test('a project on a host that was never set up says so in its chat, and to add the host again', { timeout: TIMEOUT }, async (t) => {

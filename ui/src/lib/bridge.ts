@@ -258,16 +258,19 @@ export type RollbackPreview = { files: string[]; unavailable?: undefined } | { u
 // dialog.
 export type FolderCheck = { path: string; error?: undefined } | { error: string; path?: undefined };
 
-// What keeps Add a container from going on (see ContainerProblems in
-// containerProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
+// What keeps Add a container or Add a host from going on (see SetupProblems in
+// setupProblems.main.ts): what went wrong, in a sentence, and what to do about it, in
 // another.
 export type HostProblem = { what: string; fix: string };
 
-// A host that New project pairs with: the address and port of its SSH server, as they were
-// given, which is the container's in Add a container (see RemoteSetup in
-// remoteSetup.main.ts) and the host's own in Add a host (see LinuxSetup in
-// linuxSetup.main.ts), and the one-time pairing code in the command to run there.
-export type PairingRequest = { address: string; port: number; code: string };
+// The kinds of host, as the host server names them (HostKind in host/src/protocol.ts): the
+// app's container, and an SSH host, where Claude runs directly, as one of its users.
+export type HostKind = 'container' | 'ssh-host';
+
+// A host that New project pairs with (see RemoteSetup in remoteSetup.main.ts): its kind; the
+// address and port of the SSH server that the app's command starts there, as they were given;
+// and the one-time pairing code in that command.
+export type PairingRequest = { kind: HostKind; address: string; port: number; code: string };
 
 // Where getting the container running on the local machine has got to (see LocalSetup in
 // localSetup.main.ts):
@@ -290,41 +293,24 @@ export type LocalSetupState =
   | { step: 'connected'; reach: string; size?: number }
   | { step: 'failed'; at: 'download' | 'start'; problem: HostProblem; size?: number };
 
-// Where waiting for the container on a remote host has got to (see RemoteSetup in
-// remoteSetup.main.ts):
+// Where waiting for a remote host's host server has got to, which the app's command starts, in
+// a container or on an SSH host (see RemoteSetup in remoteSetup.main.ts):
 // - 'look': the app is looking for it at the address and port, with what it found there
 //   last (found): nothing yet, as it's still looking ('looking'); no answer ('no-answer');
 //   that the hostname doesn't resolve ('unresolved'); the host, with nothing listening on
 //   the port ('port-closed'); something on the port that hasn't authorized the app's key, as
-//   nothing has until the command has run there ('unauthorized'); or the container, whose
+//   nothing has until the command has run there ('unauthorized'); or the host server, whose
 //   code from the command has expired, so the command has to run again ('code-expired').
-// - 'pair': something accepts connections there, and the app is checking that it's the
-//   container the command started.
-// - 'connected': it is, and the app reaches it by the line reach (see HostLine).
+// - 'pair': something accepts connections there, and the app is checking that it's what the
+//   command started.
+// - 'connected': it is, and the app reaches it by the line reach (see HostLine). Claude runs
+//   there as user, which a container from before it said so leaves out.
 // - 'failed': something keeps the app from ever connecting (problem).
 export type RemoteSetupState =
   | { step: 'look'; found: 'looking' | 'no-answer' | 'unresolved' | 'port-closed' | 'unauthorized' | 'code-expired' }
   | { step: 'pair' }
-  | { step: 'connected'; reach: string }
+  | { step: 'connected'; reach: string; user?: string }
   | { step: 'failed'; problem: HostProblem };
-
-// When the app's command may have run on a Linux host: soon, as the user has just copied it,
-// or by now, as they have come back to the app's window since.
-export type CommandTiming = 'soon' | 'now';
-
-// The steps of setting up a Linux host, in the order they run (see LinuxSetup in
-// add-linux-host-step's lib/linux-setup/): reaching the host; verifying that the app's
-// command ran on it; checking its operating system; installing Node.js, the host server and
-// Claude Code; and starting the host server as a service.
-export type LinuxSetupStepId = 'reach' | 'verify' | 'system' | 'node' | 'server' | 'claude' | 'service';
-
-// Where such a step has got to: not started; under way; done, or found already there, which
-// needed nothing done; or stopped on a problem.
-export type LinuxSetupStepState = 'pending' | 'running' | 'done' | 'found' | 'failed';
-
-export type { LinuxSetupOutputLine } from './interfaces/LinuxSetupOutputLine.ts';
-export type { LinuxSetupStep } from './interfaces/LinuxSetupStep.ts';
-export type { LinuxSetupState } from './interfaces/LinuxSetupState.ts';
 
 // Whether the app can reach a host (see HostConnection in hostConnection.main.ts):
 // connected while it can; connecting while it tries because you asked, as with Retry; and

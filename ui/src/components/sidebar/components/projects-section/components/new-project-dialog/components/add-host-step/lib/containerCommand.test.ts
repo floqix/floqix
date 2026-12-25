@@ -4,6 +4,7 @@
 // itself, as the command does.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { ContainerCommand } from './containerCommand.ts';
 
 // An app key, as AppKey gives it, and a pairing code, as PairingCode makes them.
@@ -12,7 +13,7 @@ const CODE = '3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5';
 
 test("on macOS and Windows, one command pipes the code to setup, from the latest image, as root with Docker's socket", () => {
   // Given
-  const port = ContainerCommand.PORT;
+  const port = HostLine.DEFAULT_PORT;
 
   // When
   const command = ContainerCommand.of('desktop', KEY, CODE, port);
@@ -23,7 +24,7 @@ test("on macOS and Windows, one command pipes the code to setup, from the latest
 
 test('on Linux, it installs Docker first when it is missing, and runs it with sudo', () => {
   // Given
-  const port = ContainerCommand.PORT;
+  const port = HostLine.DEFAULT_PORT;
 
   // When
   const command = ContainerCommand.of('linux', KEY, CODE, port);
@@ -35,7 +36,7 @@ test('on Linux, it installs Docker first when it is missing, and runs it with su
 
 test("it says the port only when it isn't 2222, which setup publishes the container on unless told another", () => {
   // Given
-  const ports = [ContainerCommand.PORT, 2223];
+  const ports = [HostLine.DEFAULT_PORT, 2223];
 
   // When
   const said = ports.map((port) => /-e FLOQIX_PORT=\d+/.exec(ContainerCommand.of('desktop', KEY, CODE, port))?.[0]);
@@ -60,7 +61,7 @@ test("neither changes the host's own system: no SSH server, keys or rules of its
   const systems = ContainerCommand.SYSTEMS.map((system) => system.value);
 
   // When
-  const commands = systems.map((system) => ContainerCommand.of(system, KEY, CODE, ContainerCommand.PORT));
+  const commands = systems.map((system) => ContainerCommand.of(system, KEY, CODE, HostLine.DEFAULT_PORT));
 
   // Then
   assert.doesNotMatch(commands.join(' '), /authorized_keys|sudoers|\.ssh|usermod|Add-WindowsCapability|Start-Service|icacls|ProgramData/);

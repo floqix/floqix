@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/StepStatusIcon';
-import { SetupStepStyles, type SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/lib/setupStepStyles';
+import { StepStatusIcon } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/StepStatusIcon';
+import { SetupStepStyles, type SetupStepState } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/setupStepStyles';
 
-// Something the app does by itself in setting a container up, as a step of Add a host's
-// setup looks (SetupStepRow): its icon (StepStatusIcon), its line in 13px (title), in the
+// Something the app does by itself in setting a host up: its icon (StepStatusIcon), its line in 13px (title), in the
 // look of where it has got to (SetupStepStyles), with what came of it after it in 12px grey
 // (detail). Under it goes what it shows or asks of you while it's there (children), such
 // as a download's progress bar, or Try again.

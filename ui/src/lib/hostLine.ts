@@ -10,17 +10,22 @@ export type HostTarget =
 // The text that says how to reach a host, which the app keeps as the host's reach, read
 // into a HostTarget: localhost (or 127.0.0.1, or ::1) for the app's container on the local
 // machine; or a line with the user to log in as and the host's addresses, then the host key
-// of the container's SSH server: "claude@my-pc:2222 ssh-ed25519 AAAA…". The app writes such
-// a line (lineOf) for a container it paired with, with the address and port it was given
-// and the host key the container proved (see RemoteHost). An older version of the app had
+// of the app's SSH server there: "floqix@my-pc:2222 ssh-ed25519 AAAA…". The app writes such
+// a line (lineOf) for a container or an SSH host it paired with, with the address and port it
+// was given and the host key it proved (see RemoteHost). An older version of the app had
 // you paste one that the container printed, with the host's hostname first, and its public
 // IP address after it: "claude@my-pc:2222,203.0.113.7:2222 ssh-ed25519 AAAA…". Each address
-// has the port the container's SSH server is published on after a colon, or [fe80::1]:2222
+// has the port of that SSH server after a colon, or [fe80::1]:2222
 // for an IPv6 address; one without a port is on SSH's own. The main process reads the line
 // again when it reaches the host, as it can't trust what the page sends.
 export class HostLine {
   // SSH's port.
   private static readonly SSH_PORT = 22;
+
+  // The port that the app's own SSH server listens on, in a container and on an SSH host,
+  // unless you give another, which a firewall must allow inbound connections on (see
+  // host/src/command-handlers/ssh.ts).
+  static readonly DEFAULT_PORT = 2222;
 
   // What says to reach the app's container on the local machine, and what else has named
   // it.

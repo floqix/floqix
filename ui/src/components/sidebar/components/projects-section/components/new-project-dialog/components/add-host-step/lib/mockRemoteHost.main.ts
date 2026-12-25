@@ -1,10 +1,10 @@
 // Runs in the main process (see the top of main.ts): a mock of a remote host, in an app
 // started with --mock-hosts, which reaches none and runs no ssh (see MockHosts), for Add a
-// container's wait for the container there (RemoteSetup). The host is reachable, whatever
-// its address, and the command runs on it after a moment, or once container-up has
-// happened, when a test holds that back (see MockEvents): the container then pairs. An
-// address that never answers, and a hostname that never resolves, do here what they do
-// outside: 192.0.2.1 to 192.0.2.254, which RFC 5737 keeps for examples, and what ends in
+// container's and Add a host's wait for the host server there (RemoteSetup). The host is
+// reachable, whatever its address, and the command runs on it after a moment, or once
+// command-ran has happened, when a test holds that back (see MockEvents): the host server then
+// pairs. An address that never answers, and a hostname that never resolves, do here what they
+// do outside: 192.0.2.1 to 192.0.2.254, which RFC 5737 keeps for examples, and what ends in
 // .invalid, which RFC 2606 keeps for this.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
@@ -12,7 +12,7 @@ import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../../../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
-import type { PortAnswer } from '../../../lib/portProbe.main.ts';
+import type { PortAnswer } from './portProbe.main.ts';
 import type { RemotePairing } from './remote-setup/remoteHost.main.ts';
 
 export class MockRemoteHost {
@@ -22,8 +22,9 @@ export class MockRemoteHost {
   private static readonly PAIR_MS = 900;
   private static readonly COMMAND_MS = 6000;
 
-  // The host key it pairs with.
+  // The host key it pairs with, and the user Claude runs as there.
   private static readonly KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMockedHostKeyOfAContainerPairedWithIt';
+  private static readonly USER = 'me';
 
   private readonly request: PairingRequest;
   // When the app started to look for it, as Date.now() had it.
@@ -38,14 +39,14 @@ export class MockRemoteHost {
     await sleep(MockRemoteHost.LOOK_MS, undefined, { signal });
     if (this.request.address.endsWith('.invalid')) return 'unresolved';
     if (this.request.address.startsWith('192.0.2.')) return 'no-answer';
-    return MockEvents.hasHappened('container-up', this.began, MockRemoteHost.COMMAND_MS) ? 'open' : 'port-closed';
+    return MockEvents.hasHappened('command-ran', this.began, MockRemoteHost.COMMAND_MS) ? 'open' : 'port-closed';
   }
 
   async pair(signal: AbortSignal): Promise<RemotePairing> {
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
     const { address, port } = this.request;
     const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
-    MockHosts.reachedContainer(reach);
-    return { kind: 'paired', reach };
+    MockHosts.reached(reach);
+    return { kind: 'paired', reach, user: MockRemoteHost.USER };
   }
 }

@@ -1,0 +1,19 @@
+// Runs in the main process (see the top of main.ts), and in the tests, as it needs no
+// Electron: reading the host to set up, as the page sends it for Add a container and Add a
+// host, which can't be trusted.
+import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
+import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
+import { PairingCode } from './pairingCode.ts';
+
+export class PairingRequests {
+  // value as a pairing request: a kind of host, an address the app takes, a port, and a pairing
+  // code; or null when it isn't one.
+  static read(value: unknown): PairingRequest | null {
+    if (!value || typeof value !== 'object' || !('kind' in value) || !('address' in value) || !('port' in value) || !('code' in value)) return null;
+    const { kind, address, port, code } = value;
+    if (kind !== 'container' && kind !== 'ssh-host') return null;
+    if (typeof address !== 'string' || typeof port !== 'number' || typeof code !== 'string') return null;
+    const host = HostLine.hostOf(address);
+    return host && HostLine.portOf(String(port)) === port && PairingCode.isCode(code) ? { kind, address: host, port, code } : null;
+  }
+}

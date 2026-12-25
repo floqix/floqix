@@ -1,8 +1,7 @@
-// Tests for an attempt at pairing with a container on a remote host
-// (pairingAttempt.main.ts): checking the proof of the pairing code against the host key ssh
+// Tests for an attempt at pairing with a remote host (pairingAttempt.main.ts): checking the proof of the pairing code against the host key ssh
 // was shown, and what each answer that isn't a proof means. npm test runs them. They run no
-// ssh, which would need a container to log in to: host/scripts/check.ts pairs with one over
-// SSH, as the app does.
+// ssh, which would need a container to log in to: host/scripts/check.ts and
+// checkSshHost.ts pair with one over SSH, as the app does.
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { test } from 'node:test';
@@ -14,7 +13,7 @@ const NONCE = '00112233445566778899aabbccddeeff';
 const HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGpUuZ1uGq7pXb8Zr3n0fWm4qWbB1Fi8D3k2mP0cWz9X';
 const OTHER_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBhR7mWz0kYp4vN2cT8qLs5dJx1aE9fG3oU6iP2rQyZb';
 
-test('takes a proof made with the code, for its nonce and the key ssh was shown, as the container makes it', () => {
+test('takes a proof made with the code, for its nonce and the key ssh was shown, as the host server makes it', () => {
   // Given
   const proof = crypto.createHmac('sha256', CODE).update(`${NONCE}\n${HOST_KEY}`).digest('hex');
 
@@ -98,8 +97,8 @@ test('takes an answer that the code has expired as that, and any other without a
   // Given
   // What the host server answers pair with, now and before it could pair.
   const answers = [
-    '{"id":2,"error":{"message":"The pairing code has expired: run the command from Add a container again."}}',
-    '{"id":2,"error":{"message":"No pairing code is kept for this key: run the command from Add a container again."}}',
+    '{"id":2,"error":{"message":"The pairing code has expired: run the command that the app shows again."}}',
+    '{"id":2,"error":{"message":"No pairing code is kept for this key: run the command that the app shows again."}}',
     '{"id":2,"error":{"message":"There\'s no request called pair."}}',
     'Welcome to Ubuntu',
   ];
@@ -111,7 +110,18 @@ test('takes an answer that the code has expired as that, and any other without a
   assert.deepEqual(outcomes, ['code-expired', 'refused', 'refused', 'refused']);
 });
 
-test('logs in the first time trusting the host key the container shows, in a known_hosts file of its own, and adds no other', () => {
+test('reads the user Claude runs as beside the proof, which a container from before it said so leaves out', () => {
+  // Given
+  const answers = ['{"id":2,"result":{"proof":"ab12","user":"dev"}}', '{"id":2,"result":{"proof":"ab12"}}', '{"id":2,"error":{"message":"No."}}', 'Welcome to Ubuntu'];
+
+  // When
+  const read = answers.map((answer) => PairingAttempt.answerIn(answer));
+
+  // Then
+  assert.deepEqual(read, [{ proof: 'ab12', user: 'dev' }, { proof: 'ab12' }, {}, {}]);
+});
+
+test("logs in the first time trusting the host key it's shown, in a known_hosts file of its own, and adds no other", () => {
   // Given
   const knownHosts = 'C:\\Users\\me\\AppData\\Roaming\\floqix\\ssh\\known_hosts.pairing-1';
 
