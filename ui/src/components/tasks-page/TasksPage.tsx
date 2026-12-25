@@ -48,7 +48,8 @@ const GROUPINGS: { value: Grouping; label: string }[] = [
 // or a task's own page, finds the table as you left it (see CentrePanel).
 //
 // Its look: the header, then the toolbar, then the table, in the panel's column
-// (centre-column), which stays put as the panels beside it change (see ColumnArea.ref);
+// (centre-column), whose whole width each takes, as a chat does, and which stays put as
+// the panels beside it change (see ColumnArea.ref);
 // the table scrolls on its own, with a thin scrollbar, its column headers staying put as
 // it does. All that's in the table lines up on its columns (see TaskColumns), and its
 // edges with the header's: "Tasks" at its left and New task at its right. The bar floats
@@ -168,14 +169,14 @@ export function TasksPage({
   }
 
   return (
-    <div ref={ColumnArea.ref} className="relative flex h-full min-h-0 flex-col">
+    <div className="relative flex h-full min-h-0 flex-col">
       {/* Keeps room for a scrollbar at its right, as the table under it does, so both end at
           the same place in a window too narrow for the whole column. */}
-      <div className="shrink-0 overflow-hidden [scrollbar-gutter:stable] [scrollbar-width:thin]">
-        <div className="centre-column px-4 pt-6 pb-3">
+      <div ref={ColumnArea.ref} className="shrink-0 overflow-hidden pr-8.5 pl-4 [scrollbar-gutter:stable] [scrollbar-width:thin]">
+        <div className="centre-column pt-6 pb-3">
           <TasksHeader count={tasks.length} query={query} onQueryChange={setQuery} onNewTask={handleNewTask} />
         </div>
-        <div className="centre-column flex items-center gap-2 px-6 pb-2">
+        <div className="centre-column flex items-center gap-2 pb-2">
           <FieldMenu<Grouping> label="Group by" value={grouping} look="toolbar" options={GROUPINGS} onChange={setGrouping}>
             <span className="text-muted-foreground">Group by</span>
             {GROUPINGS.find((each) => each.value === grouping)?.label}
@@ -188,8 +189,11 @@ export function TasksPage({
           </span>
         </div>
       </div>
-      <div className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]">
-        <div className="centre-column @container px-6 pb-20">
+      <div
+        ref={ColumnArea.ref}
+        className="min-h-0 flex-1 scroll-pt-9 scroll-pb-16 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+      >
+        <div className="centre-column @container pb-20">
           <table className="w-full table-fixed border-collapse text-left">
             <ColumnHeaders shown={shown.length} selected={selectedIds.length} sort={sort} onSelectAll={handleSelectAll} onSort={handleSort} />
             {/* The rows of a group are in a tbody of their own, which they're dragged within. */}

@@ -25,7 +25,7 @@ export function TasksHeader({ count, query, onQueryChange, onNewTask }: TasksHea
   }
 
   return (
-    <header className="@container px-2">
+    <header className="@container">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
         <h1 className="text-heading text-foreground">Tasks</h1>
         <div className="flex items-center gap-1 @md:row-span-2">
