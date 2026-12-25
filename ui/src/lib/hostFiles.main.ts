@@ -1,6 +1,7 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
-// Electron: what the app copies to a Linux host and runs there as it sets it up (see
-// LinuxSetup), from the repository's host folder, which its installers carry too (see
+// Electron: what the app runs from the repository's host folder: the host server, as its
+// local backend (see LocalBackend), and what it copies to a Linux host and runs there as it
+// sets it up (see LinuxSetup), which its installers carry too (see
 // extraResources in electron-builder.ts): the scripts in linux/, each run there as one
 // command, and the host server itself, which one of them reads on its stdin (see "On a
 // Linux host" in host/CLAUDE.md, at the repository's root). A checkout on Windows has
@@ -47,9 +48,27 @@ export class HostFiles {
   // The script that installs the host server there, with its files: the text of each, by its
   // path. A hash of them all identifies them, so it can tell whether they're there already.
   serverScript(): SetupScript {
-    const files = Object.fromEntries(HostFiles.SERVER.flatMap((name) => this.filesAt(name)).map((name) => [name, this.read(name)]));
-    const input = JSON.stringify(files);
-    return this.script('server', { build: crypto.createHash('sha256').update(input).digest('hex') }, input);
+    const input = this.server();
+    return this.script('server', { build: HostFiles.hashOf(input) }, input);
+  }
+
+  // The file that runs the host server (see host/src/main.ts).
+  program() {
+    return path.join(this.folder, 'src', 'main.ts');
+  }
+
+  // A hash that identifies the host server's files, as they are now.
+  build() {
+    return HostFiles.hashOf(this.server());
+  }
+
+  // The host server's files: the text of each, by its path, as JSON.
+  private server() {
+    return JSON.stringify(Object.fromEntries(HostFiles.SERVER.flatMap((name) => this.filesAt(name)).map((name) => [name, this.read(name)])));
+  }
+
+  private static hashOf(text: string) {
+    return crypto.createHash('sha256').update(text).digest('hex');
   }
 
   // The file at name, or when it's a folder, those in it, but for the tests, each by its

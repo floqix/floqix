@@ -24,7 +24,7 @@ import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 import { WrongHostKind } from '../../../../../../../../../lib/wrongHostKind.main.ts';
 import { PortProbe, type PortAnswer } from '../../../lib/portProbe.main.ts';
 import type { SetupHost } from './interfaces/SetupHost.main.ts';
-import type { SetupScript } from './interfaces/SetupScript.main.ts';
+import type { SetupScript } from '../../../../../../../../../lib/interfaces/SetupScript.main.ts';
 import type { ScriptOutput } from './script-output/scriptOutput.main.ts';
 import { SetupFailure } from './setupFailure.main.ts';
 

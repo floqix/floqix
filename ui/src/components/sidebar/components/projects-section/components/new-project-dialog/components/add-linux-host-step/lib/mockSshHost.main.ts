@@ -9,7 +9,7 @@ import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
 import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
 import type { SetupHost } from './interfaces/SetupHost.main.ts';
-import type { SetupScript } from './interfaces/SetupScript.main.ts';
+import type { SetupScript } from '../../../../../../../../../lib/interfaces/SetupScript.main.ts';
 import type { ScriptOutput } from './script-output/scriptOutput.main.ts';
 import type { PortAnswer } from '../../../lib/portProbe.main.ts';
 

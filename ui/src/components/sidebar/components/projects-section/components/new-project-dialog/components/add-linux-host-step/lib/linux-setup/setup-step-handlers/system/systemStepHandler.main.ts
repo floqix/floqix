@@ -1,5 +1,5 @@
 // Checks that the host's operating system can run Claude Code.
-import type { HostFiles } from '../../../hostFiles.main.ts';
+import type { HostFiles } from '../../../../../../../../../../../../lib/hostFiles.main.ts';
 import { NodeRelease } from '../../nodeRelease.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
 import type { SetupProgress } from '../../setupProgress.main.ts';

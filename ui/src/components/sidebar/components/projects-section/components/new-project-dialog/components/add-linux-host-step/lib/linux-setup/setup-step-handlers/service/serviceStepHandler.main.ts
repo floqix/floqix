@@ -1,7 +1,7 @@
 // Has the user's systemd run the host server, and waits until it responds. One that's
 // running already stays as it is, unless it started before its files were installed, when
 // it restarts with them, except while a claude runs on it, which the restart would stop.
-import type { HostFiles } from '../../../hostFiles.main.ts';
+import type { HostFiles } from '../../../../../../../../../../../../lib/hostFiles.main.ts';
 import { SetupFailure } from '../../../setupFailure.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
 import { SetupStepHandler } from '../setupStepHandler.main.ts';

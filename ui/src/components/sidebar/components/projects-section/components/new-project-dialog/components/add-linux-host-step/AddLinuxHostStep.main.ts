@@ -8,7 +8,7 @@ import { app } from 'electron';
 import { Bridge } from '../../../../../../../../lib/bridge/bridge.main.ts';
 import { MockHosts } from '../../../../../../../../lib/mockHosts.main.ts';
 import { PairingRequests } from '../../lib/pairingRequests.main.ts';
-import { HostFiles } from './lib/hostFiles.main.ts';
+import { HostFiles } from '../../../../../../../../lib/hostFiles.main.ts';
 import { LinuxSetup } from './lib/linux-setup/linuxSetup.main.ts';
 import { MockSshHost } from './lib/mockSshHost.main.ts';
 import { SshHost } from './lib/sshHost.main.ts';

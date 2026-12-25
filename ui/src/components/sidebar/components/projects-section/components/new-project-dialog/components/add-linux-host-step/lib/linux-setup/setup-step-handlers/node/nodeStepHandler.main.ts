@@ -1,5 +1,5 @@
 // Installs the Node.js that runs the host server (see NodeRelease).
-import type { HostFiles } from '../../../hostFiles.main.ts';
+import type { HostFiles } from '../../../../../../../../../../../../lib/hostFiles.main.ts';
 import { SetupFailure } from '../../../setupFailure.main.ts';
 import { NodeRelease } from '../../nodeRelease.main.ts';
 import type { SetupConnection } from '../../setupConnection.main.ts';
