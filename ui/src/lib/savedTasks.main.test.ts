@@ -1,5 +1,5 @@
-// Tests for the tasks on the Tasks page, as any session's Claude reads them
-// (savedTasks.main.ts). npm test runs them.
+// Tests for the tasks on the Tasks page, as any session's Claude reads them and sets
+// their statuses (savedTasks.main.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MockSavedTabs } from './mockSavedTabs.main.ts';
@@ -69,8 +69,36 @@ test('a session has the tasks only once you have written one down', () => {
   const savedTabs = [undefined, { ...saved, tasks: undefined }, { ...saved, tasks: [] }, saved];
 
   // When
-  const has = savedTabs.map((each) => SavedTasks.of(() => each) !== undefined);
+  const has = savedTabs.map((each) => SavedTasks.of(() => each, () => {}) !== undefined);
 
   // Then
   assert.deepEqual(has, [false, false, false, true]);
+});
+
+test("setting a task's status saves it, and leaves the others as they are", () => {
+  // Given
+  const sessions = new MockSavedTabs({ status: 'doing' });
+  sessions.addTask({ id: 13, name: 'Mulch the beds', status: 'blocked' });
+  const tasks = sessions.savedTasks();
+  const [task] = tasks.all();
+
+  // When
+  tasks.setStatus(task, 'review');
+
+  // Then
+  assert.deepEqual(sessions.statuses(), ['review', 'blocked']);
+});
+
+test('setting the status a task has already saves nothing', () => {
+  // Given
+  const sessions = new MockSavedTabs({ status: 'doing' });
+  const before = sessions.saved;
+  const tasks = sessions.savedTasks();
+  const [task] = tasks.all();
+
+  // When
+  tasks.setStatus(task, 'doing');
+
+  // Then
+  assert.equal(sessions.saved, before);
 });

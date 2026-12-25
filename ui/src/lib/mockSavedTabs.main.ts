@@ -1,7 +1,7 @@
-// What the tests give a SessionTask and SavedTasks in place of the sessions the app has
-// saved, which only SessionStore can read, as it needs Electron: two sessions, kept in
-// memory, the first on no task (ON_NO_TASK) and the second on T-12 (ON_TASK), which is the
-// only task until a test adds others.
+// What the tests give SavedTasks in place of the sessions the app has saved, which only
+// SessionStore can read, as it needs Electron: two sessions, kept in memory, the first on
+// no task (ON_NO_TASK) and the second on T-12 (ON_TASK), which is the only task until a
+// test adds others.
 import type { SavedTabs, SavedTask, Task } from './bridge.ts';
 import { SavedTasks } from './savedTasks.main.ts';
 import { SessionTask } from './sessionTask.main.ts';
@@ -40,12 +40,12 @@ export class MockSavedTabs {
 
   // Every task, as any session has them.
   savedTasks() {
-    return new SavedTasks(() => this.saved);
+    return new SavedTasks(() => this.saved, this.saveStatus);
   }
 
   // The task that the session whose ID is tabId works on, or undefined for none.
   taskOf(tabId: number) {
-    return SessionTask.of(tabId, () => this.saved, this.saveStatus);
+    return SessionTask.of(tabId, this.savedTasks());
   }
 
   // T-12, as the session on it has it.

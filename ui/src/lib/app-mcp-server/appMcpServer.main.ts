@@ -1,14 +1,13 @@
 // Runs in the main process (see the top of main.ts), and in the tests, as it needs no
 // Electron: the app's own MCP server, one for each session's claude, which gives Claude a
 // tool to report what it has made in the session, for the side panel to show (see
-// ReportArtifactTool in reportArtifactTool.main.ts); once you've written down a task,
-// tools to list the tasks on the Tasks page and to read one (see ListTasksTool and
-// GetTaskTool, beside it); and in a session that works on a task, a tool to set its
-// status, for that page to show (see SetTaskStatusTool). Its instructions, which claude
-// tells Claude from the start, say how to reach you while something runs in the background
-// (see ATTENTION_INSTRUCTIONS), in a session on a host, that you may have no terminal there
-// (see HOST_INSTRUCTIONS), and in one on a task, to keep its status true (see
-// TASK_INSTRUCTIONS).
+// ReportArtifactTool in reportArtifactTool.main.ts), and once you've written down a task,
+// tools to list the tasks on the Tasks page, to read one, and to set its status, for that
+// page to show (see ListTasksTool, GetTaskTool and SetTaskStatusTool, beside it). Its
+// instructions, which claude tells Claude from the start, say how to reach you while
+// something runs in the background (see ATTENTION_INSTRUCTIONS), in a session on a host,
+// that you may have no terminal there (see HOST_INSTRUCTIONS), and in one on a task, to
+// keep its status true (see TASK_INSTRUCTIONS).
 //
 // The server runs in the app rather than as a program of its own, as the Claude Agent SDK
 // runs the tools an app gives Claude (its createSdkMcpServer): claude is started with the
@@ -84,17 +83,17 @@ export class AppMcpServer {
   private readonly messages: McpMessageHandlers;
 
   // The server for a session, which hands report each artifact Claude reports in it, and
-  // gives Claude the tools that read the tasks on the Tasks page (tasks), when there are
-  // any, the tool and the instructions for the one the session works on (task), when it
-  // works on one, and the instructions for a session on a host, when it's on one (onHost).
+  // gives Claude the tools for the tasks on the Tasks page (tasks), when there are any,
+  // which are for the one the session works on (task) unless Claude names another, and the
+  // instructions for that one, when it works on one, and for a session on a host, when it's
+  // on one (onHost).
   constructor(
     report: (artifact: Artifact) => void,
     { tasks, task, onHost = false }: { tasks?: SavedTasks; task?: SessionTask; onHost?: boolean } = {},
   ) {
     this.tools = [
       new ReportArtifactTool(report),
-      ...(tasks ? [new ListTasksTool(tasks), new GetTaskTool(tasks, task)] : []),
-      ...(task ? [new SetTaskStatusTool(task)] : []),
+      ...(tasks ? [new ListTasksTool(tasks), new GetTaskTool(tasks, task), new SetTaskStatusTool(tasks, task)] : []),
     ];
     const instructions = [
       AppMcpServer.ATTENTION_INSTRUCTIONS,

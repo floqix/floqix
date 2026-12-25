@@ -76,21 +76,9 @@ test('claude starts with the server declared as one the app runs, and its tool a
   assert.deepEqual(args, ['--mcp-config', '{"mcpServers":{"floqix":{"type":"sdk","name":"floqix"}}}', '--allowedTools', 'mcp__floqix__report_artifact']);
 });
 
-test('the tools that read the tasks are allowed too, once there are tasks', () => {
+test('the tools for the tasks are allowed too, once there are tasks', () => {
   // Given
   const server = new AppMcpServer(() => {}, anyTask());
-
-  // When
-  const args = server.args();
-
-  // Then
-  const allowed = ['mcp__floqix__report_artifact', 'mcp__floqix__list_tasks', 'mcp__floqix__get_task'];
-  assert.deepEqual(args.slice(args.indexOf('--allowedTools')), ['--allowedTools', ...allowed]);
-});
-
-test("the tool that sets a task's status is allowed too, in a session that works on one", () => {
-  // Given
-  const server = new AppMcpServer(() => {}, onTask());
 
   // When
   const args = server.args();
@@ -162,23 +150,9 @@ test('it lists its tool, loaded from the start, with no task written down', () =
   assert.deepEqual(tools, [{ name: 'report_artifact', meta: { 'anthropic/alwaysLoad': true } }]);
 });
 
-test('it lists the tools that read the tasks too, loaded from the start, once there are tasks', () => {
+test('it lists the tools for the tasks too, loaded from the start, once there are tasks', () => {
   // When
   const { reply } = send({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, anyTask());
-
-  // Then
-  const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
-  const meta = { 'anthropic/alwaysLoad': true };
-  assert.deepEqual(tools, [
-    { name: 'report_artifact', meta },
-    { name: 'list_tasks', meta },
-    { name: 'get_task', meta },
-  ]);
-});
-
-test("it lists the tool that sets a task's status too, loaded from the start, in a session that works on one", () => {
-  // When
-  const { reply } = send({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, onTask());
 
   // Then
   const tools = (reply?.result?.tools ?? []).map((tool) => ({ name: tool.name, meta: tool._meta }));
