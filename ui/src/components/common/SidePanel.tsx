@@ -6,7 +6,7 @@ import { FocusUnderPanel } from '@/lib/focusUnderPanel';
 import { KeysPressedOutside } from '@/lib/keysPressedOutside';
 
 // The width in px: 400 to start with, and from 340 to 640 by dragging the left edge,
-// always leaving what's beside the panel at least 480.
+// leaving what's beside the panel 480 where the page has them.
 const DEFAULT_WIDTH = 400;
 const MIN_WIDTH = 340;
 const MAX_WIDTH = 640;
