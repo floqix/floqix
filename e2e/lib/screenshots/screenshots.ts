@@ -45,8 +45,11 @@ export class Screenshots {
   // Whether two screenshots, PNGs, look the same, as check compares them: every pixel
   // within TOLERANCE, but for STRAY. A page can redraw the edge of a shape a shade
   // lighter or darker from one frame to the next, such as while a timer near it counts,
-  // or the corner of a button, by more.
+  // or the corner of a button, by more. A page that has stopped changing mostly gives the
+  // same file, byte for byte, which is quick to tell, where comparing its pixels takes a
+  // good part of a second.
   static same(one: Buffer, other: Buffer) {
+    if (one.equals(other)) return true;
     const first = Png.decode(one);
     const second = Png.decode(other);
     if (first.width !== second.width || first.height !== second.height) return false;
