@@ -104,7 +104,10 @@ export class DevServer {
   // through the page's hot channel, which this sends each reload through.
   private holdBackReloads(server: ViteDevServer) {
     const hot = server.environments.client.hot;
+    // send takes a payload, or an event's name and its data. Both pass through here as they
+    // came, so what they are doesn't matter.
     const send = hot.send.bind(hot) as (...args: unknown[]) => void;
+    // It takes what send takes, and hands it on, so it stands in for each form of it.
     hot.send = ((...args: unknown[]) => {
       if (!DevServer.isFullReload(args[0])) {
         send(...args);
@@ -143,6 +146,7 @@ export class DevServer {
   }
 
   private static isFullReload(payload: unknown) {
+    // Vite's own payload, or an event's name, which has no type, as a string has none.
     return (payload as HotPayload | undefined)?.type === 'full-reload';
   }
 }
