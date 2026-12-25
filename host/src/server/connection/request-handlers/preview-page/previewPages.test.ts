@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { Testing } from '../../../testing.ts';
+import { Testing } from '../../../../testing.ts';
 import { PreviewPages } from './previewPages.ts';
 
 const PAGE = '<!doctype html>\n<h1>Pricing: 10 €</h1>\n';
