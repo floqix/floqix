@@ -99,7 +99,8 @@
 // the model it works with, as the text box shows the local machine's (see begin). When it
 // says it isn't signed in, its answer is marked (signIn), for the chat to sign it in
 // there (see problemIn). It reads its sign-in afresh for each message, so the same claude
-// answers the next one after that.
+// answers the next one after that. The run's answer is marked in the same way where Claude
+// Code isn't installed, for the chat to install it first (see problemStarting).
 //
 // A claude at work on a host runs on when the app quits, as the host server keeps it
 // running, so as the user asked, its session isn't cut off. While it's at work, the app
@@ -555,8 +556,8 @@ export class TabClaude implements StreamMessageListener {
       this.stderr = (this.stderr + chunk).slice(-TabClaude.MAX_STDERR);
     });
     this.cli.on('error', (error) => {
-      const why = error.code === 'ENOENT' ? 'Could not find the claude command. Is Claude Code installed?' : error.message;
-      this.gone(why, why);
+      const problem = this.problemStarting(error);
+      this.gone(problem, problem.error);
     });
     // Ended without answering, claude says why on stderr, if anything; how it ended says
     // the rest, such as when it exits at once, printing nothing.
@@ -564,7 +565,7 @@ export class TabClaude implements StreamMessageListener {
       for (const message of this.printed.end()) this.read(message);
       const how = code === null ? `was terminated by ${signal}` : `exited with code ${code}`;
       const said = this.stderr.trim();
-      this.gone(said || `claude ${how} without replying.`, said || `claude ${how}.`);
+      this.gone({ error: said || `claude ${how} without replying.` }, said || `claude ${how}.`);
       this.whenClosed.resolve();
     });
   }
@@ -930,8 +931,20 @@ export class TabClaude implements StreamMessageListener {
     if (TabClaude.claudes.get(this.tabId) === this) TabClaude.claudes.delete(this.tabId);
   }
 
+  // Why claude couldn't start (error), or go on. On a host without Claude Code, as a
+  // container that has been recreated can be, the error is marked for the chat to install it
+  // there (signIn), and whatever shows the sign-in on the host hears of it, as when Claude
+  // isn't signed in there (see problemIn).
+  private problemStarting(error: NodeJS.ErrnoException): { error: string; signIn?: true } {
+    if (error.code !== 'ENOENT') return { error: error.message };
+    if (!this.host) return { error: 'Could not find the claude command. Is Claude Code installed?' };
+    const { id, name } = this.host.host;
+    HostSignIns.notInstalled(id);
+    return { error: `Claude Code isn't installed on ${name}.`, signIn: true };
+  }
+
   // claude has ended, or never started: the run it worked on ends with what went wrong
-  // (error), unless you'd stopped it, which has stopped all the same, and so do the runs
+  // (problem), unless you'd stopped it, which has stopped all the same, and so do the runs
   // waiting for it, and the commands and subagents it ran in the background. When it
   // ended by itself between runs, rather than as the app closed it, while work went on in
   // the background (see busy), that work has ended with it, which a run of its own says,
@@ -940,7 +953,7 @@ export class TabClaude implements StreamMessageListener {
   // chat's claude, the page is told nothing more, so the chat still has Claude at work
   // when it was last saved, and reopens saying the app was closed on it (see
   // SessionStore.load).
-  private gone(error: string, why: string) {
+  private gone(problem: { error: string; signIn?: true }, why: string) {
     if (this.exited) return;
     const cutOff = !this.ending && !this.current && this.busy();
     this.exited = true;
@@ -955,7 +968,7 @@ export class TabClaude implements StreamMessageListener {
     const now = this.current;
     if (now) {
       const usage = UsageLimits.reading(this.rateLimit, this.rateLimitAt);
-      this.finishRun(now.run.stopping ? { stopped: true, usage, title: this.title, steps: this.steps.take() } : { error, usage, title: this.title, steps: this.steps.take() });
+      this.finishRun(now.run.stopping ? { stopped: true, usage, title: this.title, steps: this.steps.take() } : { ...problem, usage, title: this.title, steps: this.steps.take() });
     } else if (cutOff) this.cutOff(why);
     else this.next();
     this.steps.end();

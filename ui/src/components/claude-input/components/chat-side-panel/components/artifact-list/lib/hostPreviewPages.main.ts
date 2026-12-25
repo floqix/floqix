@@ -5,12 +5,9 @@
 // it has been handed on. PreviewPages reads one on the local machine.
 import type { PreviewPage } from '../../../../../../../lib/bridge.ts';
 import type { HostConnection } from '../../../../../../../lib/host-connection/hostConnection.main.ts';
+import { HostServerConnection } from '../../../../../../../lib/hostServerConnection.main.ts';
 
 export class HostPreviewPages {
-  // What a host server from before it could read pages says of the request for one, as it
-  // says of any method it doesn't have, which has been worded in two ways.
-  private static readonly OUTDATED = /has no (?:method|request) called/;
-
   // The page in file on the host that connection reaches, or why it can't be shown. The
   // host server says itself what's wrong with a file, so a request that fails means the
   // server is outdated, or that the app can't reach it, as when the connection drops
@@ -20,7 +17,7 @@ export class HostPreviewPages {
     try {
       return await connection.request('previewPage', { file });
     } catch (error) {
-      return { unavailable: error instanceof Error && HostPreviewPages.OUTDATED.test(error.message) ? 'outdated' : 'offline' };
+      return { unavailable: HostServerConnection.lacksMethod(error) ? 'outdated' : 'offline' };
     }
   }
 }
