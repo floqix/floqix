@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ChangeEvent, type FormEvent, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { DIALOG_BUTTONS, DialogClose } from '@/components/common/dialog/Dialog';
+import { FormStyles } from '@/components/common/lib/formStyles';
 import type { Project } from '@/lib/bridge';
 import { ProjectAdvancedSection } from '@/components/project-advanced-section/ProjectAdvancedSection';
 import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft';
@@ -8,9 +9,6 @@ import { LimitDraft } from '@/components/project-advanced-section/lib/limitDraft
 // The longest name you can type, in characters, as long as a project's is (see
 // ItemName.from).
 const MAX_NAME = 100;
-
-// The label of a field, as New project's are (see NewProjectDialog).
-const LABEL = 'text-control font-semibold text-foreground';
 
 // A project's settings in its dialog (project; see ProjectSettingsDialog), laid out as New
 // project is: its name; the folder it works in, on the host it's on, if it's on one (host),
@@ -76,7 +74,7 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
     <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
       <div className="flex min-h-0 flex-col gap-5 overflow-y-auto px-5 pt-1 pb-2">
         <div className="flex flex-col gap-2">
-          <label htmlFor={nameId} className={LABEL}>
+          <label htmlFor={nameId} className={FormStyles.LABEL}>
             Name
           </label>
           <input
@@ -87,18 +85,19 @@ export function ProjectSettingsForm({ project, host, startsOnLimit, numberRef, o
             maxLength={MAX_NAME}
             autoComplete="off"
             spellCheck={false}
+            placeholder="My project"
             aria-invalid={nameMissing || undefined}
             aria-describedby={nameMissing ? `${nameId}-problem` : undefined}
-            className="h-8 w-full min-w-0 rounded-md border border-transparent bg-field px-3 py-1 text-label text-foreground outline-none aria-invalid:border-destructive"
+            className={FormStyles.FIELD}
           />
           {nameMissing && (
-            <p id={`${nameId}-problem`} className="text-small-relaxed text-destructive">
+            <p id={`${nameId}-problem`} className={FormStyles.PROBLEM}>
               Give the project a name.
             </p>
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <p className={LABEL}>Folder</p>
+          <p className={FormStyles.LABEL}>Folder</p>
           <p className="text-label break-words text-muted-foreground">{host ? `${project.path} on ${host}` : project.path}</p>
         </div>
         <ProjectAdvancedSection
