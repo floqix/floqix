@@ -113,7 +113,7 @@ function pages(events: ProcessEvent[]) {
 }
 
 // The app's container on a host, as host-server setup creates it from the app's command
-// (see src/setup/setup.ts), and one from before, as the docker run in CLAUDE.md creates
+// (see src/command-handlers/setup/setup/setup.ts), and one from before, as the docker run in CLAUDE.md creates
 // it, for setup to recreate, each named after this run's. The check's own container logs
 // in to them over SSH, with keys it generates, as the app does from another machine.
 const SETUP_CONTAINER = `${NAME}-ssh`;

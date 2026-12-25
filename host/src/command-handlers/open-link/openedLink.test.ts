@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { MockClaudeCli } from './claude-cli/mock-claude-cli/mockClaudeCli.ts';
+import { MockClaudeCli } from '../../claude-cli/mock-claude-cli/mockClaudeCli.ts';
 import { OpenedLink } from './openedLink.ts';
-import { Processes } from './processes/processes.ts';
-import { RecordingListener } from './processes/recordingListener.ts';
-import { Server } from './server/server.ts';
-import { Testing } from './testing.ts';
+import { Processes } from '../../processes/processes.ts';
+import { RecordingListener } from '../../processes/recordingListener.ts';
+import { Server } from '../../server/server.ts';
+import { Testing } from '../../testing.ts';
 
 const LINK = 'https://example.com/sign-in?redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback';
 

@@ -1,7 +1,7 @@
 // Where the host server listens and what it runs with, from its environment, which the tests
 // and linux/floqix set. The container leaves all but UPDATE_CLAUDE to the defaults, here and
 // in Processes.
-import type { HostKind } from './protocol.ts';
+import type { HostKind } from '../protocol.ts';
 
 export class ServerSettings {
   // The socket the server listens at.

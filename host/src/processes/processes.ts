@@ -19,7 +19,7 @@ import type { ProcessInfo } from '../interfaces/ProcessInfo.ts';
 import type { ProcessState } from '../interfaces/ProcessState.ts';
 import type { StartedProcess } from '../interfaces/StartedProcess.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
-import { ListenerAttachment } from './listenerAttachment.ts';
+import { ListenerAttachment } from '../listenerAttachment.ts';
 import { ProcessFiles } from './processFiles.ts';
 import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';

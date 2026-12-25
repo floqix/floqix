@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SetupInput } from './setupInput.ts';
-import { SetupProblem } from '../setupProblem.ts';
-import { Testing } from '../testing.ts';
+import { SetupProblem } from '../../../setupProblem.ts';
+import { Testing } from '../../../testing.ts';
 
 test('names the container floqix unless it’s told a name Docker would take, which goes in its volumes’ names', () => {
   // Given

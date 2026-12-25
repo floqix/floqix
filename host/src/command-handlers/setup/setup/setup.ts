@@ -25,8 +25,8 @@ import { AppContainer } from './appContainer.ts';
 import { Docker } from './docker/docker.ts';
 import { HostLine } from './hostLine.ts';
 import { SetupInput } from './setupInput.ts';
-import { SetupProblem } from '../setupProblem.ts';
-import { SshKeys } from '../sshKeys.ts';
+import { SetupProblem } from '../../../setupProblem.ts';
+import { SshKeys } from '../../../sshKeys.ts';
 
 export class Setup {
   // This container's ID, in the paths of the files Docker mounts in each, such as

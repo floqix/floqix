@@ -3,8 +3,8 @@
 // stay as it is.
 import type { Container } from './Container.ts';
 import { Docker } from './docker/docker.ts';
-import { SetupProblem } from '../setupProblem.ts';
-import { Ssh } from '../ssh.ts';
+import { SetupProblem } from '../../../setupProblem.ts';
+import { Ssh } from '../../../ssh.ts';
 
 export class AppContainer {
   // The container's volumes, after its name, and where each goes in it, as the docker run

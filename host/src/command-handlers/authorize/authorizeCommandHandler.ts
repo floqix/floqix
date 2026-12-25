@@ -2,7 +2,7 @@
 // setup runs it in the container, and prints the server's host key.
 import { Pairing } from '../../pairing.ts';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../../serverSettings.ts';
+import { ServerSettings } from '../serverSettings.ts';
 import { Ssh } from '../../ssh.ts';
 import { SshKeys } from '../../sshKeys.ts';
 import { CommandHandler } from '../commandHandler.ts';

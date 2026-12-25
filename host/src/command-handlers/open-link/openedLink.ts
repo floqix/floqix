@@ -4,8 +4,8 @@
 // host), and this hands the link to the server, which sends it to the app (see openLink in
 // Requests).
 import net from 'node:net';
-import { Protocol, type Method, type Response } from './protocol.ts';
-import type { Requests } from './interfaces/Requests.ts';
+import { Protocol, type Method, type Response } from '../../protocol.ts';
+import type { Requests } from '../../interfaces/Requests.ts';
 
 export class OpenedLink {
   // Hands the server at socketPath the link url, which the process named process opens.

@@ -1,8 +1,8 @@
 // What the app's command gives host-server setup, in environment variables and on its stdin,
 // each checked as it's read. What isn't right is said for the person who ran it.
-import { Pairing } from '../pairing.ts';
-import { SetupProblem } from '../setupProblem.ts';
-import { Ssh } from '../ssh.ts';
+import { Pairing } from '../../../pairing.ts';
+import { SetupProblem } from '../../../setupProblem.ts';
+import { Ssh } from '../../../ssh.ts';
 
 export class SetupInput {
   // The container's name, from FLOQIX_CONTAINER (text): floqix unless it's given, and one
