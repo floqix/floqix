@@ -1,17 +1,19 @@
 // The host-server command (see CLAUDE.md, beside src/), which the container has. It runs
 // the command it's given, each of which has a handler (see CommandHandlers):
 //
-//   host-server                 runs the server, as the container's main program, and the
-//                               container's SSH server once an app's key is authorized
+//   host-server                 runs the server, as the container's main program, or as a
+//                               systemd service on an SSH host, and its own SSH server once
+//                               an app's key is authorized
 //   host-server connect         joins its own input and output to the server, for the app,
 //                               which runs it through ssh and docker exec -i
 //   host-server stdio           runs the server for one app alone, over its own input and
 //                               output, as a child process of the app's on the local machine
-//   host-server setup <key>     starts the container on a host and authorizes the app's
-//                               key, from the app's command (see setup.ts), which pipes
-//                               it the app's pairing code
+//   host-server setup <key>     gets the server running on a host, in the container or as a
+//                               service, and authorizes the app's key, from the app's
+//                               command (see setup.ts), which pipes it the app's pairing
+//                               code
 //   host-server authorize <key> authorizes an app's key on the SSH server, which setup
-//                               runs in the container, keeps the pairing code setup hands
+//                               runs where the server does, keeps the pairing code setup hands
 //                               it in FLOQIX_PAIRING, if any (see pairing.ts), and prints
 //                               the server's host key
 //   host-server open-link <url> hands the server a page that claude opens in a browser,
@@ -21,8 +23,8 @@
 //   host-server run <program>   runs a program, with its arguments, in this one's place, with
 //                               the environment a terminal of the user's has
 //
-// On a Linux host, which runs the server itself rather than in the container, the command is
-// linux/floqix, which serves, connects, hands over a page and runs programs as above.
+// On an SSH host, which runs the server itself rather than in the container, the command is
+// linux/floqix, which takes the same commands.
 import { CommandHandlers } from './command-handlers/commandHandlers.ts';
 import { CommandInput } from './command-handlers/commandInput.ts';
 import { ServerLog } from './serverLog.ts';

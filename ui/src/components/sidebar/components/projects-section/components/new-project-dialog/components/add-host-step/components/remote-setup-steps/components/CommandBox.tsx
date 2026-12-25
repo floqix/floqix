@@ -5,7 +5,9 @@ import { CollapseChevron } from '@/components/common/CollapseChevron';
 import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { CopiedCheck } from '@/components/common/lib/copiedCheck';
 import { ContainerCommand, type CommandSystem } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/containerCommand';
-import type { AppKeyResult } from '@/lib/bridge';
+import { HostKindWords } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/hostKindWords';
+import { SshHostCommand } from '@/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/lib/sshHostCommand';
+import type { AppKeyResult, HostKind } from '@/lib/bridge';
 
 // Where to get Docker Desktop, for a Mac or a PC that doesn't have it.
 const DOCKER_DESKTOP = 'https://www.docker.com/products/docker-desktop/';
@@ -18,14 +20,15 @@ const DOCKER_DESKTOP = 'https://www.docker.com/products/docker-desktop/';
 const CHIP =
   'h-6 cursor-pointer rounded-md px-2 text-small font-medium whitespace-nowrap outline-none transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none data-[state=checked]:bg-card data-[state=checked]:text-foreground data-[state=checked]:shadow-elevation-sm data-[state=unchecked]:text-muted-foreground data-[state=unchecked]:hover:text-foreground';
 
-// The command to run on a remote host, which starts the container there, with its SSH
-// server published on port, and authorizes the app's key in it (see ContainerCommand). It's
-// drawn as a reply's code block draws code: a white box with a 1px edge and 8px corners,
-// headed by a grey band with the systems the command can be for (SystemChips) and Copy. The
-// command, in 12px mono, shows its first two lines, as it's there to copy rather than to
-// read, and the chevron at its end, or a click on it, shows the rest. What you select in it
-// copies as one line, as Copy does. Under the box, in 12px grey, is what that system needs
-// first.
+// The command to run on a remote host, which starts the app's host server there, in a container
+// (see ContainerCommand) or on an SSH host itself (see SshHostCommand), by which kind of host
+// it is (kind), with its SSH server on port, and authorizes the app's key on it. It's drawn as
+// a reply's code block draws code: a white box with a 1px edge and 8px corners, headed by a
+// grey band with the systems the command can be for (SystemChips), or the one an SSH host
+// runs, Linux, in 12px grey, and Copy. The command, in 12px mono, shows its first two lines, as
+// it's there to copy rather than to read, and the chevron at its end, or a click on it, shows
+// the rest. What you select in it copies as one line, as Copy does. Under the box, in 12px
+// grey, is what it needs there, and how much it downloads.
 //
 // The command holds the app's own public key (appKey) and the one-time pairing code
 // (code), so it shows once the main process has the key, which takes a moment the first
@@ -33,19 +36,24 @@ const CHIP =
 // to onCopy. A change of system or port makes it another command, which hasn't been copied
 // yet.
 interface CommandBoxProps {
+  kind: HostKind;
   appKey: AppKeyResult | undefined;
   code: string;
   port: number;
   onCopy: () => void;
 }
 
-export function CommandBox({ appKey, code, port, onCopy }: CommandBoxProps) {
+export function CommandBox({ kind, appKey, code, port, onCopy }: CommandBoxProps) {
   const commandId = useId();
   const [system, setSystem] = useState<CommandSystem>('linux');
   const [whole, setWhole] = useState(false);
   // The command as it was copied last.
   const [copied, setCopied] = useState<string | undefined>(undefined);
-  const command = appKey?.key === undefined ? undefined : ContainerCommand.of(system, appKey.key, code, port);
+  const command = appKey?.key === undefined ? undefined : commandFor(appKey.key);
+
+  function commandFor(key: string) {
+    return kind === 'ssh-host' ? SshHostCommand.of(key, code, port) : ContainerCommand.of(system, key, code, port);
+  }
 
   function handleToggle() {
     setWhole(!whole);
@@ -66,7 +74,7 @@ export function CommandBox({ appKey, code, port, onCopy }: CommandBoxProps) {
     <div className="flex flex-col gap-1.5">
       <div className="overflow-hidden rounded-lg border border-border bg-card">
         <div className="flex h-9 items-center justify-between gap-2 border-b border-border bg-block-header pr-1 pl-1.5">
-          <SystemChips value={system} onChange={setSystem} />
+          {kind === 'ssh-host' ? <span className="pl-1.5 text-small text-muted-foreground">Linux</span> : <SystemChips value={system} onChange={setSystem} />}
           <CopyCommandButton command={command} copied={command !== undefined && command === copied} onCopy={handleCopy} />
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_24px] items-start gap-1 py-2 pr-1.5 pl-3">
@@ -90,9 +98,9 @@ export function CommandBox({ appKey, code, port, onCopy }: CommandBoxProps) {
         </div>
       </div>
       <p className="text-small text-muted-foreground">
-        {system === 'linux' ? (
-          "Installs Docker first if it isn't installed."
-        ) : (
+        {kind === 'ssh-host' && 'Run it as the user Claude is to run as.'}
+        {kind === 'container' && system === 'linux' && "Installs Docker first if it isn't installed."}
+        {kind === 'container' && system === 'desktop' && (
           <>
             Needs{' '}
             <a
@@ -104,7 +112,7 @@ export function CommandBox({ appKey, code, port, onCopy }: CommandBoxProps) {
             running there.
           </>
         )}{' '}
-        The first time, it downloads about 130 MB.
+        The first time, it downloads {HostKindWords.of(kind).download}.
       </p>
     </div>
   );

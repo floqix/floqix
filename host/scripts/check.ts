@@ -25,6 +25,7 @@ import { Protocol, type ProcessEvent } from '../src/protocol.ts';
 import { Testing } from '../src/testing.ts';
 import { CheckContainer } from './check-container/checkContainer.ts';
 import { CheckResources } from './checkResources.ts';
+import { CheckStep } from './checkStep.ts';
 import { DockerCli } from './dockerCli.ts';
 import { ProcessOutput } from './process-output/processOutput.ts';
 import { SetupCommand } from './setupCommand.ts';
@@ -51,31 +52,19 @@ function publishedPort(container: string) {
   return DockerCli.run(['port', container, '2222/tcp']).split('\n')[0]?.split(':').pop()?.trim() ?? '';
 }
 
-// Runs one check (run), and says how it went.
-async function check(name: string, run: () => unknown) {
-  const started = Date.now();
-  try {
-    await run();
-  } catch (error) {
-    console.log(`✖ ${name}`);
-    throw error;
-  }
-  console.log(`✔ ${name} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
-}
-
 async function main() {
   const container = new CheckContainer(NAME);
   const client = new SshClient(NAME);
   // The events of the process the first connection followed, which a later one gets too.
   let first: ProcessEvent[] = [];
 
-  await check('builds the image', () => {
+  await CheckStep.run('builds the image', () => {
     const build = spawnSync('docker', ['build', '--label', CheckResources.labelOf(NAME), '-t', NAME, HOST_FOLDER], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
     if (build.error) throw new Error(`Couldn't run docker: ${build.error.message}`);
     if (build.status !== 0) throw new Error(`docker build failed:\n${`${build.stdout}${build.stderr}`.trim().split('\n').slice(-30).join('\n')}`);
   });
 
-  await check('starts the host server as the container’s main program, as the claude user', async () => {
+  await CheckStep.run('starts the host server as the container’s main program, as the claude user', async () => {
     container.createVolumes();
     await container.start();
     assert.equal(DockerCli.run(['exec', NAME, 'cat', '/proc/1/cmdline']).split('\0').join(' ').trim(), 'tini -- host-server');
@@ -84,7 +73,7 @@ async function main() {
     DockerCli.run(['exec', NAME, 'git', 'config', '--global', 'user.name', 'Check']);
   });
 
-  await check('has no Claude Code, which a claude it’s asked to start says', async () => {
+  await CheckStep.run('has no Claude Code, which a claude it’s asked to start says', async () => {
     assert.equal(DockerCli.run(['exec', NAME, 'sh', '-c', 'command -v claude || echo none']).trim(), 'none');
     const app = await container.connect();
     await app.request('start', { process: 'missing', args: ['--version'] });
@@ -95,7 +84,7 @@ async function main() {
     await app.close();
   });
 
-  await check('installs Claude Code with Anthropic’s installer when the app asks', async () => {
+  await CheckStep.run('installs Claude Code with Anthropic’s installer when the app asks', async () => {
     const app = await container.connect();
     await app.request('install', { process: 'installing' });
     await app.until(Testing.ended, 300000);
@@ -105,7 +94,7 @@ async function main() {
     await app.close();
   });
 
-  await check('has Claude Code then, which says it isn’t signed in', () => {
+  await CheckStep.run('has Claude Code then, which says it isn’t signed in', () => {
     assert.match(DockerCli.run(['exec', NAME, 'claude', '--version']), /\d+\.\d+\.\d+ \(Claude Code\)/);
     assert.equal(DockerCli.run(['exec', NAME, 'id', '-un']).trim(), 'claude');
     const asked = spawnSync('docker', ['exec', NAME, 'claude', '-p', 'hi'], { encoding: 'utf8' });
@@ -113,17 +102,17 @@ async function main() {
     assert.match(asked.stdout, /Not logged in/);
   });
 
-  await check('lets the claude user install a package, as root with sudo, without a password', () => {
+  await CheckStep.run('lets the claude user install a package, as root with sudo, without a password', () => {
     DockerCli.run(['exec', NAME, 'sh', '-c', 'sudo -n apt-get update && sudo -n apt-get install -y tree']);
     assert.match(DockerCli.run(['exec', NAME, 'tree', '--version']), /^tree v\d/);
   });
 
-  await check('shows claude’s screen in a terminal', () => {
+  await CheckStep.run('shows claude’s screen in a terminal', () => {
     const screen = DockerCli.run(['exec', '-e', 'TERM=xterm-256color', NAME, 'script', '-qc', 'timeout --foreground 10 claude', '/dev/null'], { mayFail: true });
     assert.match(screen.replace(/\x1b\[[0-9;?<>=]*[a-zA-Z~]/g, '').replace(/\s+/g, ''), /WelcometoClaudeCode/);
   });
 
-  await check('runs claude for a connection, and sends what it does', async () => {
+  await CheckStep.run('runs claude for a connection, and sends what it does', async () => {
     const app = await container.connect();
     assert.deepEqual(await app.request('start', { process: 'once', args: ['-p', 'hi'], cwd: '/workspace' }), { seq: 0, input: 0, running: true });
     await app.request('end', { process: 'once', input: 1 });
@@ -135,7 +124,7 @@ async function main() {
     await app.close();
   });
 
-  await check('sends another connection those events again', async () => {
+  await CheckStep.run('sends another connection those events again', async () => {
     const again = await container.connect();
     await again.request('attach', { process: 'once', after: 0 });
     await again.until((events) => events.length === first.length, 10000);
@@ -143,7 +132,7 @@ async function main() {
     await again.close();
   });
 
-  await check('keeps claude running through a dropped connection, and catches the next one up', async () => {
+  await CheckStep.run('keeps claude running through a dropped connection, and catches the next one up', async () => {
     const dropped = await container.connect();
     await dropped.request('start', { process: 'chat', args: APP_ARGS, cwd: '/workspace' });
     await dropped.drop();
@@ -164,7 +153,7 @@ async function main() {
     await app.close();
   });
 
-  await check('has the app open claude’s sign-in page, and brings the browser back to claude', async () => {
+  await CheckStep.run('has the app open claude’s sign-in page, and brings the browser back to claude', async () => {
     const app = await container.connect();
     const started = await app.request('start', { process: 'signing-in', args: ['auth', 'login'], cwd: '/workspace', links: true });
     assert.equal(started.links, true);
@@ -184,7 +173,7 @@ async function main() {
     await app.close();
   });
 
-  await check('passes the host server’s tests in the container', () => {
+  await CheckStep.run('passes the host server’s tests in the container', () => {
     DockerCli.run(['exec', NAME, 'sh', '-c', 'cd /opt/host-server && node --test "src/**/*.test.ts"']);
   });
 
@@ -193,7 +182,7 @@ async function main() {
   let keyA = '';
   let keyB = '';
 
-  await check('sets a host up with host-server setup, as the app’s command does', () => {
+  await CheckStep.run('sets a host up with host-server setup, as the app’s command does', () => {
     keyA = client.generateAppKey('/tmp/app_a');
     keyB = client.generateAppKey('/tmp/app_b');
     const ran = SetupCommand.run(NAME, keyA, SETUP_CONTAINER);
@@ -209,7 +198,7 @@ async function main() {
     assert.equal(DockerCli.run(['exec', SETUP_CONTAINER, 'sudo', '-n', 'id', '-u']).trim(), '0');
   });
 
-  await check('logs the app in over SSH with its key, to the host server alone', () => {
+  await CheckStep.run('logs the app in over SSH with its key, to the host server alone', () => {
     const hello = client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a');
     assert.equal(hello.status, 0, hello.stderr);
     assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION } });
@@ -225,7 +214,7 @@ async function main() {
     assert.match(client.logIn(SETUP_CONTAINER, hostKey, '/tmp/app_a', { user: 'root' }).stderr, /Permission denied/);
   });
 
-  await check('keeps the container when setup runs again, and authorizes a second app’s key', () => {
+  await CheckStep.run('keeps the container when setup runs again, and authorizes a second app’s key', () => {
     const id = DockerCli.run(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim();
     for (const key of [keyA, keyB]) assert.equal(SetupCommand.run(NAME, key, SETUP_CONTAINER).status, 0);
     assert.equal(DockerCli.run(['inspect', '-f', '{{.Id}}', SETUP_CONTAINER]).trim(), id);
@@ -233,21 +222,21 @@ async function main() {
     for (const file of ['/tmp/app_a', '/tmp/app_b']) assert.equal(client.logIn(SETUP_CONTAINER, hostKey, file).status, 0, file);
   });
 
-  await check('pairs with an app whose command pipes setup a one-time pairing code, which the host proves once', () => {
+  await CheckStep.run('pairs with an app whose command pipes setup a one-time pairing code, which the host proves once', () => {
     const keyC = client.generateAppKey('/tmp/app_c');
     const code = randomBytes(16).toString('hex');
     const ran = SetupCommand.run(NAME, keyC, SETUP_CONTAINER, '0', code);
     assert.equal(ran.status, 0, ran.printed);
-    assert.match(ran.printed, /container is ready\. The app connects to the Floqix server in it on port \d+/);
+    assert.match(ran.printed, /container is ready\. The app connects to the Floqix server on port \d+/);
     assert.doesNotMatch(ran.printed, /claude@/);
     const paired = client.pair(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.equal(paired.shown, hostKey);
-    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey) } });
+    assert.deepEqual(paired.answer, { id: 2, result: { proof: Pairing.proofOf(code, paired.nonce, hostKey), user: 'claude' } });
     const again = client.pair(SETUP_CONTAINER, '/tmp/app_c', keyC);
     assert.match(JSON.stringify(again.answer), /No pairing code is kept for this key/);
   });
 
-  await check('recreates a container from before, with its volumes and environment variables, or leaves it as it was when the port is already in use', () => {
+  await CheckStep.run('recreates a container from before, with its volumes and environment variables, or leaves it as it was when the port is already in use', () => {
     DockerCli.run(['run', '-d', '--name', OLD_CONTAINER, '--restart', 'unless-stopped', '-e', 'CLAUDE_CODE_OAUTH_TOKEN=check-token', '-v', `${OLD_CONTAINER}-workspace:/workspace`, NAME]);
     DockerCli.run(['exec', OLD_CONTAINER, 'sh', '-c', 'echo kept > /workspace/marker']);
     const old = DockerCli.run(['inspect', '-f', '{{.Id}}', OLD_CONTAINER]).trim();
@@ -265,7 +254,7 @@ async function main() {
     assert.equal(DockerCli.run(['exec', OLD_CONTAINER, 'sh', '-c', 'echo "$CLAUDE_CODE_OAUTH_TOKEN"']).trim(), 'check-token');
   });
 
-  await check('ends each claude when the container stops', async () => {
+  await CheckStep.run('ends each claude when the container stops', async () => {
     const app = await container.connect();
     await app.request('start', { process: 'waiting', args: APP_ARGS, cwd: '/workspace' });
     await app.close();
@@ -278,7 +267,7 @@ async function main() {
     assert.match(log, /waiting ended/);
   });
 
-  await check('keeps its records, Claude’s sign-in and the home folder, with Claude Code, when the container is recreated', async () => {
+  await CheckStep.run('keeps its records, Claude’s sign-in and the home folder, with Claude Code, when the container is recreated', async () => {
     DockerCli.run(['rm', NAME]);
     await container.start();
     DockerCli.run(['exec', NAME, 'test', '-f', '/home/claude/.claude/.claude.json']);
@@ -291,7 +280,7 @@ async function main() {
     await app.close();
   });
 
-  await check('updates Claude Code as the container starts', async () => {
+  await CheckStep.run('updates Claude Code as the container starts', async () => {
     await Testing.waitFor(() => DockerCli.run(['logs', NAME]).includes('claude update:'), 120000);
     assert.match(DockerCli.run(['logs', NAME]), /Claude Code is up to date|Successfully updated/);
   });

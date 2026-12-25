@@ -154,12 +154,9 @@
      src/components/claude-input/components/chat-side-panel/components/chat-performance/components/:
      SystemUsageBar.tsx (what each colour of a bar is, with its figure, with
      tabular-nums), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
-     AddLinuxHostStep.tsx (the number on each of its steps, semibold, with
-     tabular-nums), components/HostCommand.tsx (where to run a command), and
-     components/setup-chapters/SetupChapters.tsx
-     and components/SetupStepRow.tsx (how long a chapter or a step took, with
-     tabular-nums). */
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
+     NumberedStep.tsx (the number on each step, semibold, with tabular-nums) and
+     AddressFields.tsx (what the app found of the host, at its address's end). */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
 
@@ -335,10 +332,10 @@
      ChatPerformance.tsx (how many processes the session runs, under the Performance
      tab's title, with tabular-nums) and components/SystemUsageBar.tsx (CPU and Memory
      over their bars, font-medium, and what's free, with tabular-nums), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/:
-     SetupChapters.tsx (what a chapter holds, or found already there, and
-     which of its steps it's on, or Needs you or Failed, font-medium) and
-     components/SetupStepRow.tsx (what a step found, did or is doing, after its line). */
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
+     StepLine.tsx (what came of a step, after its line) and
+     remote-setup-steps/components/CommandBox.tsx (the systems the command is for, and
+     what it needs there). */
   --text-small: 12px;
   --text-small--line-height: 16px;
 
@@ -385,12 +382,10 @@
      components/choice-list/components/ChoiceRow.tsx (what an option means) and
      src/components/skills-page/components/SkillDetails.tsx
      (a skill's instructions, in font-mono, as a code block in a reply), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
-     AddLinuxHostStep.tsx (the line beside its buttons, and what it says under the command
-     to run), components/ConnectionFields.tsx (its fields' description, or the problem with
-     one), components/HostCommand.tsx (a command to run, in font-mono) and
-     components/setup-chapters/components/SetupStepRow.tsx
-     (what a step ran on the host, in font-mono). */
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
+     AddressFields.tsx (the problem with one), and in remote-setup-steps/components/,
+     CommandBox.tsx (the command to run, in font-mono) and WaitingLine.tsx (what the app
+     waits for). */
   --text-small-relaxed: 12px;
   --text-small-relaxed--line-height: 1.6;
 
@@ -480,12 +475,9 @@
      commit's title, and a pull request's, font-medium), and in its Performance tab,
      src/components/claude-input/components/chat-side-panel/components/chat-performance/ChatPerformance.tsx
      (why the session isn't measured), and in
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/:
-     AddLinuxHostStep.tsx (each of its steps' titles, semibold),
-     components/ConnectionFields.tsx (a field's label, semibold), and
-     components/setup-chapters/SetupChapters.tsx
-     and components/SetupStepRow.tsx (what a finished chapter achieved, and a step's
-     line). */
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/:
+     NumberedStep.tsx (a step's title, semibold), AddressFields.tsx (a field's label,
+     semibold), and StepLine.tsx (a line for what the app does by itself). */
   --text-control: 13px;
   --text-control--line-height: 20px;
 
@@ -560,8 +552,8 @@
      SettingsCardRow.tsx (a row's words), and updates-tab/UpdatesTab.tsx and
      in-development-tab/InDevelopmentTab.tsx (a tab's heading, medium), and the
      sidebar's Settings row,
-     src/components/sidebar/components/SettingsRow.tsx (medium), and Add a host's fields,
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/ConnectionFields.tsx
+     src/components/sidebar/components/SettingsRow.tsx (medium), and Add a container's and Add a host's fields,
+     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-host-step/components/AddressFields.tsx
      (what you type in them). */
   --text-label: 14px;
   --text-label--line-height: 20px;
@@ -612,8 +604,6 @@
      (a reply's second- and third-level headings) and
      src/components/claude-input/components/message-list/components/turn-minimap/components/TurnPreview.tsx
      (your message on a turn's card, in font-medium), and
-     src/components/sidebar/components/projects-section/components/new-project-dialog/components/add-linux-host-step/components/setup-chapters/SetupChapters.tsx
-     (the heading of a chapter of a host's setup), and
      src/components/claude-input/components/message-list/components/turn/components/SignInCard.tsx
      (the title of the card that signs Claude in on a chat's container). */
   --text-title: 14px;

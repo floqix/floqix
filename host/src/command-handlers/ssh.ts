@@ -1,25 +1,27 @@
-// The container's own SSH server (see CLAUDE.md, beside src/, and sshd_config beside it),
-// through which the app reaches the host server from another machine, with a key of the
-// app's own that runs host-server connect and nothing else. It runs as claude, as the
-// host server does, so no one can log in as anyone else, and nothing on the host's own
-// system changes for it. It starts only once a key has been authorized (see SshKeys), so
-// until then the container accepts no SSH connections.
+// The host server's own SSH server (see CLAUDE.md, beside src/, and sshd_config beside it),
+// in the container and on an SSH host alike, through which the app reaches the host server
+// from another machine, with a key of the app's own that runs host-server connect and
+// nothing else. It runs as the user the host server does, so no one can log in as anyone
+// else, and the host's own SSH server, if it has one, has no part in it. It starts only once
+// a key has been authorized (see SshKeys), so until then it accepts no connections.
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
 import { SshKeys } from '../sshKeys.ts';
+import { ServerSettings } from './serverSettings.ts';
 
 export class Ssh {
-  // The port the server listens on in the container, which setup publishes on the host.
-  static readonly PORT = 2222;
+  // Where a system has OpenSSH's server: sshd runs only when it's started by its path.
+  private static readonly PROGRAMS = ['/usr/sbin/sshd', '/usr/bin/sshd'];
 
-  // The server's config, in the image.
-  private static readonly SSHD_CONFIG = '/etc/floqix/sshd_config';
+  // The directory that Debian's sshd needs when it runs as root, which only the host's own
+  // SSH server's service creates.
+  private static readonly ROOT_DIRECTORY = '/run/sshd';
 
   // How long acceptsConnections waits for the server, in ms.
   private static readonly START_MS = 20_000;
 
-  private readonly hostKey: string;
+  private readonly dataDir: string;
   private readonly log: (message: string) => void;
   private child: ChildProcess | undefined;
   private timer: NodeJS.Timeout | undefined;
@@ -27,14 +29,14 @@ export class Ssh {
 
   // Runs the server for as long as the host server runs, once its host key is there (see
   // SshKeys.authorize), restarting it a second after it ends, as when it crashes. What it says
-  // goes to the container's output, as docker logs shows it. Gives undefined where there's
-  // no SSH server to run, as when the tests run the host server outside the container.
+  // goes to the host server's output, as docker logs or journalctl shows it. Gives undefined
+  // where there's no SSH server to run, as when the tests run the host server.
   static start(dataDir: string, log: (message: string) => void) {
-    return fs.existsSync(Ssh.SSHD_CONFIG) ? new Ssh(dataDir, log) : undefined;
+    return fs.existsSync(ServerSettings.SSHD_CONFIG) ? new Ssh(dataDir, log) : undefined;
   }
 
   private constructor(dataDir: string, log: (message: string) => void) {
-    this.hostKey = SshKeys.hostKeyFile(dataDir);
+    this.dataDir = dataDir;
     this.log = log;
     this.run();
   }
@@ -50,11 +52,12 @@ export class Ssh {
   // is.
   private readonly run = () => {
     if (this.stopped) return;
-    if (!fs.existsSync(this.hostKey)) {
+    if (!fs.existsSync(SshKeys.hostKeyFile(this.dataDir))) {
       this.timer = setTimeout(this.run, 1000);
       return;
     }
-    const child = spawn('/usr/sbin/sshd', ['-D', '-e', '-f', Ssh.SSHD_CONFIG], { stdio: ['ignore', 'inherit', 'inherit'] });
+    if (process.getuid?.() === 0) fs.mkdirSync(Ssh.ROOT_DIRECTORY, { recursive: true, mode: 0o755 });
+    const child = spawn(Ssh.program(), Ssh.args(this.dataDir), { stdio: ['ignore', 'inherit', 'inherit'] });
     this.child = child;
     child.once('error', (error) => this.log(`sshd didn't start: ${error.message}`));
     child.once('exit', (code, signal) => {
@@ -64,6 +67,32 @@ export class Ssh {
       this.timer = setTimeout(this.run, 1000);
     });
   };
+
+  // OpenSSH's server here, by its path.
+  private static program() {
+    return Ssh.PROGRAMS.find((program) => fs.existsSync(program)) ?? Ssh.PROGRAMS[0];
+  }
+
+  // What sshd is started with: its config, and what differs from one host to the next, which
+  // the config leaves out: its port, its keys, which are in dataDir, and the one command it
+  // runs, by its path.
+  private static args(dataDir: string) {
+    const authorizedKeys = SshKeys.authorizedKeysFile(dataDir).replaceAll('%', '%%');
+    return [
+      '-D',
+      '-e',
+      '-f',
+      ServerSettings.SSHD_CONFIG,
+      '-p',
+      String(ServerSettings.SSH_PORT),
+      '-h',
+      SshKeys.hostKeyFile(dataDir),
+      '-o',
+      `AuthorizedKeysFile="${authorizedKeys}"`,
+      '-o',
+      `ForceCommand=${ServerSettings.CONNECT}`,
+    ];
+  }
 
   // Resolves with whether the server accepts connections here within 20 seconds, as it
   // does once it has started.
@@ -79,7 +108,7 @@ export class Ssh {
   // Whether the server answers on its port now.
   private static answers() {
     return new Promise<boolean>((resolve) => {
-      const socket = net.connect({ host: '127.0.0.1', port: Ssh.PORT });
+      const socket = net.connect({ host: '127.0.0.1', port: ServerSettings.SSH_PORT });
       socket.once('connect', () => {
         socket.destroy();
         resolve(true);

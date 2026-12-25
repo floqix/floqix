@@ -6,7 +6,7 @@ import { HostListings } from './hostListings.ts';
 
 const KEY = 'ssh-ed25519 AAAA';
 const CONTAINER: Host = { id: 1, name: 'build-box', address: 'build-box', reach: `claude@build-box:2222 ${KEY}` };
-const SSH_HOST: Host = { id: 2, name: 'gpu-01', address: '10.0.4.12', reach: `floqix@10.0.4.12:22 ${KEY}`, linux: { user: 'dev', port: 22 } };
+const SSH_HOST: Host = { id: 2, name: 'gpu-01', address: '10.0.4.12', reach: `floqix@10.0.4.12:2222 ${KEY}`, linux: { user: 'dev', port: 2222 } };
 const PROJECTS: Project[] = [
   { id: 1, name: 'Website', path: '/website', open: true },
   { id: 2, name: 'API', path: '/workspace', open: true, hostId: 1 },

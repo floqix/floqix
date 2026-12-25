@@ -1,5 +1,5 @@
-// host-server authorize <key>: authorizes an app's key on the container's SSH server, as
-// setup runs it in the container, and prints the server's host key.
+// host-server authorize <key>: authorizes an app's key on the host server's own SSH server, as
+// setup runs it, in the container or on an SSH host, and prints the server's host key.
 import { Pairing } from '../../pairing.ts';
 import { ServerLog } from '../../serverLog.ts';
 import { ServerSettings } from '../serverSettings.ts';
@@ -33,9 +33,9 @@ export class AuthorizeCommandHandler extends CommandHandler {
       }
       new Pairing(ServerSettings.DATA).offer(key, valid);
     }
-    const hostKey = SshKeys.authorize(ServerSettings.DATA, key);
+    const hostKey = SshKeys.authorize(ServerSettings.DATA, key, ServerSettings.CONNECT);
     if (!(await Ssh.acceptsConnections())) {
-      ServerLog.write("the SSH server didn't start: docker logs says why");
+      ServerLog.write("the SSH server didn't start: its log says why");
       return new CommandOutput(1);
     }
     console.log(hostKey);

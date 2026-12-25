@@ -107,7 +107,7 @@ Setting a container up is one page of steps that tick themselves off, and starts
 
 The app keeps a connection to each container, and reconnects by itself whenever it drops. A project in a container asks for no folder: its sessions run there, in `/workspace`, and when the app reconnects, the chat catches up on what Claude did meanwhile, even after you've closed Floqix and opened it again. The pages Claude makes there for you to look at open in the side panel, or in your browser, with no copy saved on your local machine. Claude has `sudo` there, so it can install what a project needs, such as a package with apt. The container keeps `/workspace`, Claude's sign-in and history, and its home folder, with Claude Code, in Docker volumes, so none of them is lost when it's recreated from a newer image. What Claude installed with `sudo` is, and has to be installed again. Claude Code updates to its latest stable version each time the container starts.
 
-An SSH host is a Linux host where Claude runs directly rather than in a container, as you, with the host's own tools and files, and can use all of it. You give the app its address and run one command there, which asks for `sudo`, as it creates a user on the host for the app: the app logs in as that user with an SSH key of its own, so it needs neither your username nor your password, and everything it runs there runs as you. It checks with a one-time pairing code in the command that it reached that host before it trusts it, and then installs what's missing over SSH: the host server, with a Node.js of its own, in `~/.floqix`, and Claude Code, unless you have it there. If Claude isn't signed in there, you sign it in on Claude's own page, in your browser, as in a container. The host needs systemd and an SSH server, and Git to fork a session in a Git repository. Its sessions go on while your laptop sleeps or goes offline, as a container's do.
+An SSH host is a Linux host where Claude runs directly rather than in a container, as you, with the host's own tools and files, and can use all of it. It's set up as a container on a remote host is, with the same steps: you give the app its address and run one command there, which installs the same host server, with a Node.js of its own, in `~/.floqix`, and starts it with an SSH server of its own, on port 2222 unless you pick another. The app's key can do nothing there but connect, and the host's own SSH server stays as it is. The command asks for `sudo` to give you a second username there, `floqix`, which the app logs in as, so it needs neither your username nor your password, and to keep the server running while you're logged out. The app then connects by itself, checks the one-time pairing code, installs Claude Code unless you have it there, and if Claude isn't signed in, you sign it in on Claude's own page. The host needs systemd and OpenSSH's server, and Git to fork a session in a Git repository. Its sessions go on while your laptop sleeps or goes offline, as a container's do.
 
 ## Getting started
 
@@ -155,7 +155,7 @@ Started with `--mock-claude`, as in `npm start -- --mock-claude`, every session 
 
 The end-to-end tests in `e2e/` start the app built in `ui/dist/` and use it as a user would, with a mock claude that calls no model, and compare each screen they reach with a reference screenshot for each system: run `npm install` and `npm run build` in `ui/`, then `npm test` in `e2e/`. GitHub runs them on Windows and Linux for each pull request, and on macOS too once a day. `npm run coverage` in `e2e/`, after `npm install` there, runs them and also reports how much of the app's code they ran, which the three e2e coverage badges above show from the daily run on each system.
 
-The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end. The toolbox runs these in a Linux container, the same way on any machine with Docker:
+The host server has tests of its own in `host/` (`npm install`, then `npm test`), and `npm run check` there builds its Docker image and checks it end to end, as `npm run check:ssh-host` does setting an SSH host up. The toolbox runs these in a Linux container, the same way on any machine with Docker:
 
 ```sh
 docker compose -f host/toolbox/compose.yaml run --rm toolbox test
@@ -166,7 +166,7 @@ How each part of the app works, and why, is in the `CLAUDE.md` file in its folde
 ## Repository layout
 
 - [`ui/`](ui/): the desktop app, in Electron, React and TypeScript.
-- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and the scripts that install the host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine.
+- [`host/`](host/): what runs on a host: the app's container, which is a Docker image with the host server, and what installs the same host server on an SSH host, with the toolbox, a container for testing, building and checking them the same way on any machine.
 - [`e2e/`](e2e/): the end-to-end tests, which start the whole app and check it from outside.
 - [`site/`](site/): the website, [floqix.com](https://floqix.com), in plain HTML, CSS and JavaScript.
 - [`docs/images/`](docs/images/): the screenshots in this README.

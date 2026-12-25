@@ -26,7 +26,7 @@ export class RealHostReach extends HostReach {
   // the host's addresses answering, or no docker or ssh on the local machine. A host with
   // one address, as Add a host and Add a container give it, gets one connection, ssh's own,
   // which fails when nothing answers: finding out first would take another, and a firewall
-  // may limit how many one machine makes (see LinuxSetup).
+  // may limit how many one machine makes.
   async command(line: string, folder: string): Promise<ConnectCommand> {
     const target = HostLine.read(line);
     if ('problem' in target) throw new Error(target.problem);

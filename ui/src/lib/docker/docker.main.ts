@@ -6,7 +6,7 @@
 // installed, found on the PATH, which Docker Desktop puts there on Windows and macOS, and
 // Docker Engine's packages on Linux. Where there's none, it fails to start with ENOENT.
 // It's the same command on each, and says the same, but for how it says Docker isn't
-// running, which ContainerProblems puts in words.
+// running, which SetupProblems puts in words.
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { ContainerImage } from '../containerImage.ts';

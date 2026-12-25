@@ -94,7 +94,7 @@ test('an SSH host whose host server is too old to install Claude Code says how t
   const problem = await installOnOutdated(t, host);
 
   // Then
-  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. To update it, wait until Claude is done there, restart Floqix, then add the host again from New project, at the same address, on port 2201.');
+  assert.equal(problem, 'The host server on build-box is too old to install Claude Code. To update it, wait until Claude is done there, then add the host again from New project, at the same address, on port 2201.');
 });
 
 test('a container too old to install Claude Code says how to update it', async (t) => {

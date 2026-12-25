@@ -1,19 +1,26 @@
 #!/bin/sh
-# Floqix's host server on a Linux host, which the app installs as ~/.floqix/bin/floqix, with
-# a Node.js of its own (see "On a Linux host" in host/CLAUDE.md, in Floqix's repository):
+# Floqix's host server on an SSH host, which install.sh puts at ~/.floqix/bin/floqix, with a
+# Node.js of its own (see "On an SSH host" in host/CLAUDE.md, in Floqix's repository). It
+# takes the commands that host-server does in the container (see src/main.ts):
 #
 #   floqix                  runs the server, as the systemd service floqix does
 #   floqix connect          connects its input and output to the server, for the app
+#   floqix setup <key>      starts that service, and authorizes the app's key
+#   floqix authorize <key>  authorizes the app's key, for setup
 #   floqix open-link <url>  hands the server a page for the app to open, for floqix-browser,
 #                           beside this
 #   floqix run <program>    runs a program with the environment of your own terminal
 #
-# The app overwrites this file when it updates the server.
+# Setting the host up again overwrites this file.
 floqix=$HOME/.floqix
 HOST_SERVER_SOCKET=/run/user/$(id -u)/floqix.sock
 HOST_SERVER_DATA=$floqix/data
 HOST_SERVER_BROWSER=$floqix/bin/floqix-browser
+HOST_SERVER_COMMAND=$floqix/bin/floqix
+HOST_SERVER_SSHD_CONFIG=$floqix/server/sshd_config
+HOST_SERVER_BUILD=$(cat "$floqix/server/build")
 HOST_SERVER_KIND=ssh-host
 HOST_SERVER_LOGIN=1
-export HOST_SERVER_SOCKET HOST_SERVER_DATA HOST_SERVER_BROWSER HOST_SERVER_KIND HOST_SERVER_LOGIN
+export HOST_SERVER_SOCKET HOST_SERVER_DATA HOST_SERVER_BROWSER HOST_SERVER_COMMAND \
+  HOST_SERVER_SSHD_CONFIG HOST_SERVER_BUILD HOST_SERVER_KIND HOST_SERVER_LOGIN
 exec "$floqix/node/bin/node" "$floqix/server/src/main.ts" "$@"

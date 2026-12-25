@@ -7,10 +7,6 @@ import { SessionStates } from '../../../lib/sessionStates.ts';
 import type { HostListing } from './HostListing.ts';
 
 export class HostListings {
-  // The port the app's container has its SSH server on, unless you gave it another (see Ssh
-  // in host/src/ssh.ts).
-  private static readonly CONTAINER_PORT = 2222;
-
   // What a sign-in that's under way is at.
   private static readonly SIGNING_IN: SignInState['step'][] = ['opening', 'browser', 'code', 'finishing'];
 
@@ -84,15 +80,16 @@ export class HostListings {
 
   // What tells host from the others beside its name: its kind, and for an SSH host the user
   // Claude runs as and its address. A container is named by its address already, so that
-  // comes only when its name is another, or its port isn't the usual one.
+  // comes only when its name is another. The port of either's SSH server comes only when it
+  // isn't the usual one.
   private static whereOf(host: Host) {
     if (host.linux) {
-      const port = host.linux.port === HostLine.SSH_PORT ? '' : `:${host.linux.port}`;
+      const port = host.linux.port === HostLine.DEFAULT_PORT ? '' : `:${host.linux.port}`;
       return `SSH host · ${host.linux.user}@${host.address}${port}`;
     }
     const target = host.reach === undefined ? undefined : HostLine.read(host.reach);
     const port = target && 'addresses' in target ? target.addresses[0]?.port : undefined;
-    const suffix = port === undefined || port === HostListings.CONTAINER_PORT ? '' : `:${port}`;
+    const suffix = port === undefined || port === HostLine.DEFAULT_PORT ? '' : `:${port}`;
     return host.name === host.address && !suffix ? 'Container' : `Container · ${host.address}${suffix}`;
   }
 }

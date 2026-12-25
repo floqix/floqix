@@ -1,14 +1,14 @@
-// Tests for what Add a container says of its container's host, and while it waits for the
-// container on a remote one (waitingWords.ts). npm test runs them.
+// Tests for what Add a container and Add a host say of the host, and while the app waits for
+// what the command starts there (waitingWords.ts). npm test runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ContainerHostView } from './ContainerHostView.ts';
+import type { HostSetupView } from './HostSetupView.ts';
 import { WaitingWords } from './waitingWords.ts';
 
 // A host at an address the app looks for its container at, where it has found found, with
 // the command copied long enough ago to be overdue, or not.
-function hostWith(found: Extract<ContainerHostView['remoteSetup'], { step: 'look' }>['found'], overdue = false): ContainerHostView {
-  return { address: '192.168.1.20', port: '2222', remoteSetup: { step: 'look', found }, overdue };
+function hostWith(found: Extract<HostSetupView['remoteSetup'], { step: 'look' }>['found'], overdue = false): HostSetupView {
+  return { kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup: { step: 'look', found }, overdue };
 }
 
 test("the host is called by its address, without the brackets of an IPv6 one, or the host while there isn't one yet", () => {
@@ -16,7 +16,7 @@ test("the host is called by its address, without the brackets of an IPv6 one, or
   const addresses = [' 192.168.1.20 ', '[fe80::1]', 'build box', ''];
 
   // When
-  const names = addresses.map((address) => WaitingWords.nameOf({ address, port: '2222', overdue: false }));
+  const names = addresses.map((address) => WaitingWords.nameOf({ kind: 'container', address, port: '2222', overdue: false }));
 
   // Then
   assert.deepEqual(names, ['192.168.1.20', 'fe80::1', 'the host', 'the host']);
@@ -27,7 +27,7 @@ test('the local machine is called localhost, as its container is, whichever of i
   const addresses = ['localhost', '127.0.0.1', '[::1]'];
 
   // When
-  const names = addresses.map((address) => WaitingWords.nameOf({ address, port: '2222', localSetup: { step: 'docker' }, overdue: false }));
+  const names = addresses.map((address) => WaitingWords.nameOf({ kind: 'container', address, port: '2222', localSetup: { step: 'docker' }, overdue: false }));
 
   // Then
   assert.deepEqual(names, ['localhost', 'localhost', 'localhost']);
@@ -38,7 +38,7 @@ test('the local machine is found from the start, and stays found when something 
   const setups = [{ step: 'docker' }, { step: 'failed', at: 'start', problem: { what: '', fix: '' } }] as const;
 
   // When
-  const said = setups.map((localSetup) => WaitingWords.lookup({ address: 'localhost', port: '2222', localSetup, overdue: false }));
+  const said = setups.map((localSetup) => WaitingWords.lookup({ kind: 'container', address: 'localhost', port: '2222', localSetup, overdue: false }));
 
   // Then
   assert.deepEqual(said, ['found', 'found']);
@@ -60,7 +60,7 @@ test('the host is found while the app pairs with its container, and once it has,
   const setups = [{ step: 'pair' }, { step: 'connected', reach: 'floqix@192.168.1.20:2222 ssh-ed25519 AAAA' }, { step: 'failed', problem: { what: '', fix: '' } }] as const;
 
   // When
-  const said = setups.map((remoteSetup) => WaitingWords.lookup({ address: '192.168.1.20', port: '2222', remoteSetup, overdue: false }));
+  const said = setups.map((remoteSetup) => WaitingWords.lookup({ kind: 'container', address: '192.168.1.20', port: '2222', remoteSetup, overdue: false }));
 
   // Then
   assert.deepEqual(said, ['found', 'found', undefined]);
@@ -68,7 +68,7 @@ test('the host is found while the app pairs with its container, and once it has,
 
 test('without an address, it asks for one', () => {
   // Given
-  const empty = { address: '', port: '2222', overdue: false };
+  const empty: HostSetupView = { kind: 'container', address: '', port: '2222', overdue: false };
 
   // When
   const line = WaitingWords.line(empty);
@@ -79,7 +79,7 @@ test('without an address, it asks for one', () => {
 
 test('with an address or a port that cannot be one, it waits for that to be put right', () => {
   // Given
-  const wrong: ContainerHostView = { address: 'build box', port: '2222', problem: { field: 'address', text: "build box isn't a valid hostname or IP address." }, overdue: false };
+  const wrong: HostSetupView = { kind: 'container', address: 'build box', port: '2222', problem: { field: 'address', text: "build box isn't a valid hostname or IP address." }, overdue: false };
 
   // When
   const line = WaitingWords.line(wrong);
@@ -102,7 +102,7 @@ test('while the command may not have run yet, it says that the app connects by i
 
 test('a hostname that does not resolve is said at once, as waiting will not change it', () => {
   // Given
-  const unresolved: ContainerHostView = { address: 'build-box', port: '2222', remoteSetup: { step: 'look', found: 'unresolved' }, overdue: false };
+  const unresolved: HostSetupView = { kind: 'container', address: 'build-box', port: '2222', remoteSetup: { step: 'look', found: 'unresolved' }, overdue: false };
 
   // When
   const line = WaitingWords.line(unresolved);
@@ -175,4 +175,15 @@ test('once it is overdue on a host that is reachable, how the command ended is w
     'If the command is still running there, give it time: the first time, it downloads about 130 MB.',
     'If it has finished, check that it ended without an error.',
   ]);
+});
+
+test("on an SSH host, it waits for the host server, which is what the command starts there", () => {
+  // Given
+  const hosts: HostSetupView[] = [{ kind: 'ssh-host', address: '', port: '2222', overdue: false }, { ...hostWith('port-closed'), kind: 'ssh-host' }];
+
+  // When
+  const lines = hosts.map((each) => WaitingWords.line(each));
+
+  // Then
+  assert.deepEqual(lines, ["Enter the host's address, and the app starts looking for the host server.", "Waiting for the host server. The app connects by itself once it's running."]);
 });

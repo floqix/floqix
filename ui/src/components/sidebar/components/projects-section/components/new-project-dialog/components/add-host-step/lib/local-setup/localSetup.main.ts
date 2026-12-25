@@ -10,8 +10,8 @@ import type { HostProblem, LocalSetupState } from '../../../../../../../../../..
 import type { ContainerState, Docker } from '../../../../../../../../../../lib/docker/docker.main.ts';
 import { HostLine } from '../../../../../../../../../../lib/hostLine.ts';
 import { HostServerConnection, type ConnectCommand } from '../../../../../../../../../../lib/hostServerConnection.main.ts';
-import { ContainerProblems } from '../containerProblems.main.ts';
-import { ContainerSetup } from '../containerSetup.main.ts';
+import { SetupProblems } from '../setupProblems.main.ts';
+import { HostSetup } from '../hostSetup.main.ts';
 import { DownloadProgress } from './downloadProgress.main.ts';
 
 // What a setup asks of the local machine's Docker, or of a mock of it (see MockDocker).
@@ -27,7 +27,7 @@ class SetupFailure extends Error {
   }
 }
 
-export class LocalSetup extends ContainerSetup<LocalSetupState> {
+export class LocalSetup extends HostSetup<LocalSetupState> {
   // How often it looks for Docker while it isn't there, in ms.
   private static readonly LOOK_MS = 2000;
 
@@ -61,7 +61,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
   }
 
   protected failed(error: unknown): LocalSetupState {
-    return error instanceof SetupFailure ? error.state : { step: 'failed', at: 'start', problem: ContainerProblems.ofStart(error) };
+    return error instanceof SetupFailure ? error.state : { step: 'failed', at: 'start', problem: SetupProblems.ofStart(error) };
   }
 
   // Whether the container is there, once Docker answers, however long that takes, saying
@@ -72,7 +72,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
       try {
         return await this.docker.find(this.signal());
       } catch (error) {
-        this.say({ step: 'docker', problem: ContainerProblems.ofDocker(error) });
+        this.say({ step: 'docker', problem: SetupProblems.ofDocker(error) });
       }
       await this.wait(LocalSetup.LOOK_MS);
     }
@@ -88,7 +88,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
       await this.docker.create(this.signal());
     } catch (error) {
       if (undownloaded) throw new SetupFailure({ at: 'download', problem: undownloaded });
-      throw new SetupFailure({ at: 'start', problem: ContainerProblems.ofStart(error), ...this.downloaded });
+      throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error), ...this.downloaded });
     }
   }
 
@@ -106,7 +106,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
       this.downloaded = LocalSetup.sizeOf(progress);
       return null;
     } catch (error) {
-      return ContainerProblems.ofDownload(error);
+      return SetupProblems.ofDownload(error);
     } finally {
       clearInterval(telling);
     }
@@ -124,7 +124,7 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
     try {
       await this.docker.start(this.signal());
     } catch (error) {
-      throw new SetupFailure({ at: 'start', problem: ContainerProblems.ofStart(error) });
+      throw new SetupFailure({ at: 'start', problem: SetupProblems.ofStart(error) });
     }
   }
 
@@ -140,8 +140,8 @@ export class LocalSetup extends ContainerSetup<LocalSetupState> {
         return;
       } catch (error) {
         const late = Date.now() - began >= LocalSetup.ANSWER_MS;
-        if (late || ContainerProblems.isAnotherVersion(error)) {
-          throw new SetupFailure({ at: 'start', problem: ContainerProblems.ofConnection(error), ...this.downloaded });
+        if (late || SetupProblems.isAnotherVersion(error)) {
+          throw new SetupFailure({ at: 'start', problem: SetupProblems.ofConnection(error), ...this.downloaded });
         }
       }
       await this.wait(LocalSetup.RETRY_MS);
