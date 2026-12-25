@@ -5,12 +5,9 @@
 // host/src/worktrees/worktrees.ts).
 import type { Host } from '../../../../lib/bridge.ts';
 import type { HostConnection } from '../../../../lib/host-connection/hostConnection.main.ts';
+import { HostServerConnection } from '../../../../lib/hostServerConnection.main.ts';
 
 export class HostWorktrees {
-  // What a host server from before it made worktrees answers, which has been worded in two
-  // ways.
-  private static readonly NO_SUCH_METHOD = /^The host server has no (?:method|request) called /;
-
   // Has the host server that connection is to make a worktree for a fork of the session
   // that works in folder there, and resolves with what came of it (see Worktrees.make), or
   // rejects with why it couldn't, such as that the host is offline, or that its host server
@@ -19,7 +16,7 @@ export class HostWorktrees {
     try {
       return await connection.request('makeWorktree', { folder });
     } catch (error) {
-      if (!(error instanceof Error && HostWorktrees.NO_SUCH_METHOD.test(error.message))) throw error;
+      if (!HostServerConnection.lacksMethod(error)) throw error;
       throw new Error(HostWorktrees.tooOld(connection.host), { cause: error });
     }
   }

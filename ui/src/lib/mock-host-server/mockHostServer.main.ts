@@ -21,6 +21,9 @@ export class MockHostServer {
   // The page it answers with, whatever file is asked for.
   static readonly PAGE = '<!doctype html><title>Mock page</title><h1>A page on a mock host</h1>';
 
+  // The methods that a host server from before them doesn't have (see old in MockHost).
+  private static readonly ADDED_METHODS = ['install', 'previewPage', 'makeWorktree'];
+
   // Where the app writes its requests, where the answers come back, and the errors, as a
   // command's input, output and errors are.
   readonly stdin = new PassThrough();
@@ -60,7 +63,8 @@ export class MockHostServer {
   private answer({ id, method, params }: MockRequest) {
     const claude = this.claudes.get(params.process ?? '');
     const running = claude ?? this.installers.get(params.process ?? '');
-    if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION } });
+    if (this.host.old && MockHostServer.ADDED_METHODS.includes(method)) this.send({ id, error: { message: `The host server has no method called ${method}.` } });
+    else if (method === 'hello') this.send({ id, result: { protocol: HostServerConnection.PROTOCOL_VERSION } });
     else if (method === 'list') this.send({ id, result: { processes: [] } });
     else if (method === 'install') this.install(id, params);
     else if (method === 'start' && this.host.install) this.failToStart(id, params);
@@ -72,8 +76,6 @@ export class MockHostServer {
     } else if (method === 'kill' && running) {
       this.send({ id, result: {} });
       running.kill();
-    } else if ((method === 'previewPage' || method === 'makeWorktree') && this.host.old) {
-      this.send({ id, error: { message: `The host server has no method called ${method}.` } });
     } else if (method === 'previewPage') this.send({ id, result: { html: MockHostServer.PAGE } });
     else if (method === 'forget' || method === 'makeWorktree' || method === 'removeWorktree') this.send({ id, result: {} });
     else {

@@ -38,6 +38,9 @@ export class HostServerConnection {
   // connection ended.
   private static readonly MAX_ERRORS = 4096;
 
+  // What a host server says of a method it doesn't have, which has been worded in two ways.
+  private static readonly NO_SUCH_METHOD = /^The host server has no (?:method|request) called /;
+
   private readonly command: ConnectCommand;
   // What the server sends: the answers to requests, and the events of the processes the
   // connection follows, a line each.
@@ -97,6 +100,12 @@ export class HostServerConnection {
     this.command.stdin.write(`${JSON.stringify({ id, method, params })}\n`);
     // The server answers each request with the result Requests gives its method.
     return answer.promise as Promise<Requests[M]['result']>;
+  }
+
+  // Whether error, which a request was rejected with, says that the host server doesn't
+  // have the request's method, as one from before the method was added.
+  static lacksMethod(error: unknown) {
+    return error instanceof Error && HostServerConnection.NO_SUCH_METHOD.test(error.message);
   }
 
   // Calls listener with each event of a process the connection follows, as it comes.

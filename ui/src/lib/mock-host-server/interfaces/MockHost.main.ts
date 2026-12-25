@@ -6,9 +6,9 @@ import type { MockAccount } from '../mockAccount.main.ts';
 // why it couldn't be (install); the port that claude there waits at for the browser to come
 // back from its page, when a test picks it, rather than claude as it opens the page (port);
 // the page it opens in a browser, unless it's claude's own (page); how long it takes to
-// answer a request, in ms (paceMs); and whether its container is from before the host
-// server could hand on the pages claude opens, read those Claude makes, or give a fork its
-// worktree (old).
+// answer a request, in ms (paceMs); and whether its host server is from before it could
+// hand on the pages claude opens, read those Claude makes, give a fork its worktree, or
+// install Claude Code (old).
 export interface MockHost {
   account: MockAccount;
   install?: () => Promise<void>;
