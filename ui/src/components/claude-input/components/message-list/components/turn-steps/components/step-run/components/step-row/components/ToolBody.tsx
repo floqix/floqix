@@ -3,14 +3,8 @@
 // src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with what a tool was called with in
 // one colour rather than coloured as code, and a tool's answer always shown as text.
 
+import { CutPayloadNote } from '@/components/claude-input/lib/cutPayloadNote';
 import type { ToolStep } from '@/lib/bridge';
-
-// A tool's input or answer that was too big to keep (see payload in
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), in words: what it was and how big.
-function cutNote(what: string, size: number) {
-  const kb = size < 1024 ? `${size} B` : `${Math.round(size / 1024)} KB`;
-  return `This ${what} (${kb}) was larger than the app keeps, so it wasn't kept.`;
-}
 
 // The text of a cut payload's note: 11px on relaxed lines in the chat's grey, in a
 // bordered box.
@@ -42,7 +36,7 @@ export function ToolBody({ step }: ToolBodyProps) {
         <div className="flex flex-col gap-1">
           <span className="text-caption text-chat-muted">Arguments</span>
           {cut && typeof size === 'number' ? (
-            <p className={NOTE}>{cutNote('input', size)}</p>
+            <p className={NOTE}>{CutPayloadNote.of('input', size)}</p>
           ) : (
             <pre className="max-h-56 overflow-auto rounded-lg border border-border bg-background px-2.5 py-1.5">
               <code className="font-mono text-small-code text-foreground">{JSON.stringify(fields, null, 2)}</code>
@@ -50,7 +44,7 @@ export function ToolBody({ step }: ToolBodyProps) {
           )}
         </div>
       ) : null}
-      {!failed && typeof result !== 'string' && result?.cut ? <p className={NOTE}>{cutNote('answer', result.size)}</p> : null}
+      {!failed && typeof result !== 'string' && result?.cut ? <p className={NOTE}>{CutPayloadNote.of('answer', result.size)}</p> : null}
       {!failed && typeof result === 'string' && result.trim() ? (
         <pre className="max-h-64 overflow-auto rounded-lg border border-border bg-background px-2.5 py-1.5 whitespace-pre">
           <code className="block font-mono text-small-relaxed whitespace-pre text-chat-muted">{result.replace(/\r\n?/g, '\n')}</code>

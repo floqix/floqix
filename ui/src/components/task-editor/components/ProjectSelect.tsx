@@ -4,10 +4,6 @@ import { DIALOG_BUTTONS_SMALL } from '@/components/common/dialog/Dialog';
 import { MenuStyles } from '@/components/common/lib/menuStyles';
 import type { Project } from '@/lib/bridge';
 
-// A row of the menu that's a project to pick: the app's menu row (MenuStyles.ROW), with
-// the 7% fill of what's picked on the one picked.
-const PICK_ROW = `${MenuStyles.ROW} ${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
-
 // The project a task is for, picked from a dropdown: No project (projectId null), which
 // leaves the task for a session under Sessions, or one of the projects (projects), whose
 // number goes to onChange. A task whose project has gone shows No project. id names the
@@ -54,13 +50,13 @@ export function ProjectSelect({ id, projects, projectId, onChange }: ProjectSele
           className="z-50 flex w-max max-w-80 min-w-(--radix-dropdown-menu-trigger-width) origin-(--radix-dropdown-menu-content-transform-origin) flex-col gap-px overflow-hidden rounded-lg border border-border-overlay bg-popover p-1 text-foreground shadow-popover outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-98 data-[state=closed]:duration-100 data-[state=closed]:ease-[cubic-bezier(0.4,0,1,1)] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98 data-[state=open]:duration-150 data-[state=open]:ease-[cubic-bezier(0.23,1,0.32,1)]"
         >
           <DropdownMenu.RadioGroup value={project ? String(project.id) : 'none'} onValueChange={handleValueChange} className="flex flex-col gap-px">
-            <DropdownMenu.RadioItem value="none" className={PICK_ROW}>
+            <DropdownMenu.RadioItem value="none" className={`${MenuStyles.ROW} ${MenuStyles.ROW_PICK}`}>
               <FolderOff size={15} aria-hidden="true" />
               No project
             </DropdownMenu.RadioItem>
             {projects.length > 0 && <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />}
             {projects.map((each) => (
-              <DropdownMenu.RadioItem key={each.id} value={String(each.id)} className={PICK_ROW}>
+              <DropdownMenu.RadioItem key={each.id} value={String(each.id)} className={`${MenuStyles.ROW} ${MenuStyles.ROW_PICK}`}>
                 <Folder size={15} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{each.name}</span>
               </DropdownMenu.RadioItem>

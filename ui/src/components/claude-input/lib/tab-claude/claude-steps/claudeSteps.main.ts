@@ -73,8 +73,8 @@ type ToolResultBlock = Extract<ContentBlock, { type: 'tool_result' }>;
 // how it runs (see readCommand): its step gets background, its task's ID and its state,
 // until claude says it has ended, and how, with its exit code. What it prints doesn't
 // come by itself: commandsToRead() names those running, to read the end of their output,
-// and output(taskId, text) keeps the last line of what was read (see readOutputs in
-// lib/tab-claude/tabClaude.main.ts).
+// and output(taskId, text) keeps the last line of what was read (see
+// CommandOutputReader, in lib/tab-claude/commandOutputReader.main.ts).
 export class ClaudeSteps {
   private readonly onBackground: (call: ToolStep) => void;
   private steps: Step[] = [];

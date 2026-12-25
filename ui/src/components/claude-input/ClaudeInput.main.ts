@@ -2,20 +2,21 @@
 // (ClaudeInput.tsx) asks for through window.claude (see preload.ts), the messages it steers
 // into them, and stopping them, which the claude the chat works with from one message to
 // the next answers (see TabClaude, in lib/tab-claude/tabClaude.main.ts).
-import path from 'node:path';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { HostConnections } from '../../lib/host-connections/hostConnections.main.ts';
 import { PermissionAnswers } from './lib/permissionAnswers.main.ts';
 import { SessionGrants } from './lib/sessionGrants.main.ts';
-import { ClaudeSession } from './lib/claudeSession.main.ts';
+import { SessionFolder } from './lib/sessionFolder.main.ts';
+import { AskRequestCheck } from './lib/askRequestCheck.main.ts';
 import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { ChatRuns } from './lib/chatRuns.main.ts';
 import { ClaudeRuns } from './lib/claudeRuns.main.ts';
-import { MessageSending } from './lib/messageSending.main.ts';
+import { MessageSending } from './lib/message-sending/messageSending.main.ts';
 import { ModelPicks } from './lib/modelPicks.main.ts';
 import { PageIds } from './lib/pageIds.main.ts';
 import { ReportedArtifacts } from './lib/reportedArtifacts.main.ts';
 import { RewindFiles } from './lib/rewindFiles.main.ts';
+import { RewindPreview } from './lib/rewindPreview.main.ts';
 import { SessionSkills } from './lib/session-skills/sessionSkills.main.ts';
 import { TabClaude } from './lib/tab-claude/tabClaude.main.ts';
 import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
@@ -46,7 +47,8 @@ SessionStore.onChatDeleted((tabId) => {
   void (claude?.closed ?? Promise.resolve()).then(() => SessionSkills.remove(TabClaude.skillsFolderOf(tabId)));
 });
 
-// Starts a run (see MessageSending.ask) and resolves with {} once it's on its way, or with
+// Starts a run (see MessageSending.ask), once the request is checked (see AskRequestCheck),
+// and resolves with {} once it's on its way, or with
 // { error } when the page asked for it in a way that can't be one. cwd is null from a
 // session that isn't in a project: then claude starts where the app did. forkFrom is
 // null, or missing, from a session that isn't a fork waiting for its first message, and
@@ -54,20 +56,12 @@ SessionStore.onChatDeleted((tabId) => {
 // hostId is the ID of the host the session is on, and null, or missing, from one on
 // the local machine. pick is missing from a page that doesn't know of picking a model,
 // which leaves both to Claude Code's settings.
-Bridge.handle('claude:ask', (event, { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId }) => {
-  if (!PageIds.isId(runId) || ChatRuns.get(runId)) return { error: "The app couldn't tell which run this is." };
-  if (!SessionStore.isTabId(tabId)) return { error: "The app couldn't tell which session the message is in." };
-  if (forkFrom != null && !PageIds.isForkPoint(forkFrom)) return { error: "The app couldn't tell where the session was forked from." };
-  const picked = pick ?? ModelPicks.NONE;
-  const unknownPick = ModelPicks.problemWith(picked);
-  if (unknownPick) return { error: unknownPick };
-  const former = formerFolders ?? [];
-  if (!Array.isArray(former) || !former.every((folder) => typeof folder === 'string' && path.isAbsolute(folder))) {
-    return { error: "The app couldn't tell which folders the session was forked from." };
-  }
+Bridge.handle('claude:ask', (event, request) => {
+  const problem = AskRequestCheck.problemWith(request);
+  if (problem) return { error: problem };
+  const { runId, tabId, prompt, sessionId, forkFrom, permissionMode, pick, files, cwd, formerFolders, hostId } = request;
   const host = hostId == null ? undefined : HostConnections.of(hostId);
-  if (hostId != null && !host) return { error: "The app can't reach the container or host this session is on." };
-  void MessageSending.ask(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, picked, files, cwd ?? undefined, former, host);
+  void MessageSending.ask(event.sender, runId, tabId, prompt, sessionId, forkFrom ?? null, permissionMode, pick ?? ModelPicks.NONE, files, cwd ?? undefined, formerFolders ?? [], host);
   return {};
 });
 Bridge.handle('claude:steer', (_event, { runId, messageId, prompt, files }) => MessageSending.steer(runId, messageId, prompt, files));
@@ -148,9 +142,9 @@ Bridge.handle('claude:stop-task', (_event, { tabId, taskId }) => {
 // RewindFiles.rewind in lib/rewindFiles.main.ts), which changes nothing. cwd is null
 // for a session in no project, whose claude worked where the app started.
 Bridge.handle('claude:preview-rollback', async (_event, { sessionId, messageId, cwd }) => {
-  if (cwd !== null && (await ClaudeSession.folderProblem(cwd))) return { unavailable: "the session's folder isn't there any more" };
+  if (cwd !== null && (await SessionFolder.problemWith(cwd))) return { unavailable: "the session's folder isn't there any more" };
   const rewind = await RewindFiles.rewind({ sessionId, messageId, cwd: cwd ?? undefined, dryRun: true });
-  return RewindFiles.previewOf(rewind, cwd ?? process.cwd());
+  return RewindPreview.of(rewind, cwd ?? process.cwd());
 });
 
 // Rolls the chat of the tab with the ID tabId back (see RollbackRequest in
@@ -169,7 +163,7 @@ Bridge.handle('claude:rollback', async (_event, { tabId, sessionId, messageId, c
   }
   if (restoreFiles) {
     if (typeof sessionId !== 'string') return { error: "The app couldn't tell which session's files to restore." };
-    const problem = cwd === null ? undefined : await ClaudeSession.folderProblem(cwd);
+    const problem = cwd === null ? undefined : await SessionFolder.problemWith(cwd);
     if (problem) return { error: problem };
   }
   const claude = TabClaude.of(tabId);

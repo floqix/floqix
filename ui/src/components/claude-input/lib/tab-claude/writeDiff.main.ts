@@ -49,6 +49,7 @@ export class WriteDiff {
   // permissionRequests.main.ts).
   static callPatchLines(call: Record<string, unknown> = {}) {
     const edit = (each: unknown) => {
+      // An object from claude's JSON, each of whose fields is checked before use.
       const fields = each && typeof each === 'object' ? (each as Record<string, unknown>) : {};
       return [...WriteDiff.diffLines(fields.old_string, '-'), ...WriteDiff.diffLines(fields.new_string, '+')];
     };

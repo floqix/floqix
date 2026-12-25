@@ -1,9 +1,8 @@
-// Adapted from the reference design's run of tool calls, and how it sums one up; see
-// THIRD_PARTY_NOTICES.md. Modified from the original: written for Claude Code's own
-// tools and the steps this app keeps (see
-// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set, and
-// without the groups of similar calls inside an open run, subagents' steps, or repeated
-// commands drawn as one row.
+// Adapted from the reference design's run of tool calls; see THIRD_PARTY_NOTICES.md.
+// Modified from the original: written for Claude Code's own tools and the steps this app
+// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts),
+// with icons from our set, and without the groups of similar calls inside an open run,
+// subagents' steps, or repeated commands drawn as one row.
 
 import { memo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type BezierDefinition } from 'motion/react';
@@ -12,96 +11,12 @@ import { StepLabels } from '@/components/claude-input/components/message-list/li
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
 import { StepRow } from './components/step-row/StepRow';
+import { RunSummary } from './lib/runSummary';
 
 const EASE: BezierDefinition = [0.22, 1, 0.36, 1]; // ease-out-quint
 
 // The chat's grey: 64% of near-black.
 const MUTED = 'text-chat-muted';
-
-// A tool call that only looks at things: a read, a search, a fetch. A run made only of
-// these says "Explored".
-const EXPLORING_TOOLS = new Set(['Read', 'Grep', 'Glob', 'LS', 'WebSearch', 'WebFetch']);
-
-// How a run of exploring calls sums itself up, by what each did: "Read 3 files ·
-// Searched for 2 patterns". Undefined when one of them is something else.
-function explorationSummary(steps: ToolStep[]) {
-  // What each call did, in order.
-  const kinds: string[] = [];
-  for (const step of steps) {
-    const label = step.kind === 'tool' ? StepLabels.stepLabel(step) : undefined;
-    let kind;
-    switch (label?.done) {
-      case 'Read':
-      case 'Read file':
-        kind = 'read';
-        break;
-      case 'Listed':
-      case 'Listed files':
-        kind = 'list';
-        break;
-      case 'Searched for':
-        kind = 'search-pattern';
-        break;
-      case 'Searched files':
-        kind = 'search';
-        break;
-      case 'Found files':
-        kind = label.target ? 'find-pattern' : 'find';
-        break;
-      case 'Searched the web':
-      case 'Searched the web for':
-        kind = 'web-search';
-        break;
-      case 'Fetched':
-        kind = 'fetch';
-        break;
-      default:
-        return undefined;
-    }
-    kinds.push(kind);
-  }
-  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-  return [...new Set(kinds)]
-    .map((kind) => {
-      const count = kinds.filter((each) => each === kind).length;
-      switch (kind) {
-        case 'read':
-          return `Read ${plural(count, 'file', 'files')}`;
-        case 'list':
-          return count === 1 ? 'Listed files' : `Listed files ${count} times`;
-        case 'search-pattern':
-          return `Searched for ${plural(count, 'pattern', 'patterns')}`;
-        case 'search':
-          return count === 1 ? 'Searched files' : `Searched files ${count} times`;
-        case 'find-pattern':
-          return `Found files matching ${plural(count, 'pattern', 'patterns')}`;
-        case 'find':
-          return count === 1 ? 'Found files' : `Found files ${count} times`;
-        case 'web-search':
-          return count === 1 ? 'Searched the web' : `Searched the web ${count} times`;
-        default:
-          return `Fetched ${plural(count, 'page', 'pages')}`;
-      }
-    })
-    .join(' · ');
-}
-
-// How a run of tool calls sums itself up on its one line: by what each did when they
-// all only looked at things ("Read 3 files · Searched for 2 patterns"), or else by how
-// many there were ("Explored 4 tool calls", "Ran 5 tool calls"), with "updated todos"
-// when Claude updated its todos among them.
-function runSummary(steps: ToolStep[]) {
-  const calls = steps.filter((step) => step.tool !== 'TodoWrite');
-  const updatedTodos = calls.length < steps.length;
-  if (calls.length === 0) return 'Updated todos';
-  if (!updatedTodos) {
-    const exploration = explorationSummary(calls);
-    if (exploration) return exploration;
-  }
-  const exploring = calls.every((step) => EXPLORING_TOOLS.has(step.tool));
-  const label = `${exploring ? 'Explored' : 'Ran'} ${calls.length} ${calls.length === 1 ? 'tool call' : 'tool calls'}`;
-  return updatedTodos ? `${label} · updated todos` : label;
-}
 
 // Back-to-back tool calls Claude made (steps), folded to one line that sums them up:
 // "Read 3 files · Searched for 2 patterns", or "Ran 5 tool calls", then how many exited
@@ -158,7 +73,7 @@ export const StepRun = memo(function StepRun({ steps, enter = false }: StepRunPr
         aria-expanded={open}
         className="flex w-full cursor-pointer items-center gap-2 py-0.5 pr-1 text-left outline-none select-none"
       >
-        <span className={`text-small ${MUTED}`}>{runSummary(steps)}</span>
+        <span className={`text-small ${MUTED}`}>{RunSummary.of(steps)}</span>
         {exited > 0 ? <span className={`text-caption ${MUTED}`}>{exited} exited</span> : null}
         {failed > 0 ? <span className={`text-small ${MUTED}`}>{failed} failed</span> : null}
         {stopped > 0 ? <span className={`text-caption ${MUTED}`}>{stopped} stopped</span> : null}

@@ -40,6 +40,10 @@ export class MenuStyles {
   static readonly ROW_WITH_NOTE = `${MenuStyles.ROW_SHAPE} items-start`;
   static readonly ROW_GREY =
     'text-muted-foreground focus:text-foreground [&_svg]:text-muted-foreground focus:[&_svg]:text-foreground';
+
+  // The grey of a row that picks a value in a menu of them (Radix's RadioItem), near-black
+  // on the 7% fill of what's picked while it's the one picked.
+  static readonly ROW_PICK = `${MenuStyles.ROW_GREY} data-[state=checked]:bg-interactive-active data-[state=checked]:text-foreground data-[state=checked]:[&_svg]:text-foreground`;
   static readonly ROW_RED = 'text-destructive focus:text-destructive [&_svg]:text-destructive focus:[&_svg]:text-destructive';
 
   // Light grey, icon and all, for a row that can't be chosen yet, which the keyboard

@@ -3,10 +3,18 @@
 // disk, through window.files (see preload.ts), and transcribing what you dictate, through
 // window.speech.
 import path from 'node:path';
+import { app } from 'electron';
 import { Bridge } from '../../../../lib/bridge/bridge.main.ts';
 import { Attachments } from '../../lib/attachments/attachments.main.ts';
-import { SpeechModel } from './lib/speech-model/speechModel.main.ts';
-import { SpeechProcess } from './lib/speech-process/speechProcess.main.ts';
+import { MockSpeechRecognizer } from './lib/speech-recognizer/mockSpeechRecognizer.main.ts';
+import { RealSpeechRecognizer } from './lib/speech-recognizer/real-speech-recognizer/realSpeechRecognizer.main.ts';
+import type { SpeechRecognizer } from './lib/speech-recognizer/speechRecognizer.main.ts';
+
+// What transcribes what you dictate, or a mock of it, in a copy of the app started with
+// --mock-speech=<words>.
+const speechRecognizer: SpeechRecognizer = app.commandLine.hasSwitch('mock-speech')
+  ? new MockSpeechRecognizer(app.commandLine.getSwitchValue('mock-speech'))
+  : new RealSpeechRecognizer();
 
 // Saves an image pasted into the text box, from its type and its bytes (see
 // Attachments.savePastedImage), and resolves with { path, name }, where it was saved and
@@ -16,16 +24,16 @@ Bridge.handle('files:save-pasted', async (_event, type, bytes) => {
     const saved = await Attachments.savePastedImage(type, bytes);
     return { path: saved, name: path.basename(saved) };
   } catch (error) {
-    return { error: (error as Error).message };
+    return { error: error instanceof Error ? error.message : String(error) };
   }
 });
 
 // The speech model, which the page downloads once you ask for it, and is told of as it comes
 // (see SpeechModel).
-Bridge.handle('speech:model-status', () => SpeechModel.status());
-Bridge.handle('speech:download-model', () => SpeechModel.download());
-Bridge.handle('speech:cancel-download', () => SpeechModel.cancelDownload());
+Bridge.handle('speech:model-status', () => speechRecognizer.modelStatus());
+Bridge.handle('speech:download-model', () => speechRecognizer.downloadModel());
+Bridge.handle('speech:cancel-download', () => speechRecognizer.cancelDownload());
 
-// What you say, transcribed (see SpeechProcess).
-Bridge.handle('speech:prepare', () => SpeechProcess.prepare());
-Bridge.handle('speech:transcribe', (_event, samples) => SpeechProcess.transcribe(samples));
+// What you say, transcribed (see SpeechRecognizer).
+Bridge.handle('speech:prepare', () => speechRecognizer.prepare());
+Bridge.handle('speech:transcribe', (_event, samples) => speechRecognizer.transcribe(samples));

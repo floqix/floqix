@@ -15,6 +15,36 @@ export class UsageLimits {
   // plan's limits.
   private static readonly CREDITS_WINDOW = 'overage';
 
+  // The last report claude made, and when it came (a Date.now() time).
+  private info: RateLimitInfo | undefined;
+  private at = 0;
+
+  // claude has just reported info.
+  reported(info: RateLimitInfo | undefined) {
+    this.info = info;
+    this.at = Date.now();
+  }
+
+  // claude reported info before the app last quit, at a time the app gives once it has read
+  // again all of what claude printed then (see setReportedAt).
+  reportedEarlier(info: RateLimitInfo | undefined) {
+    this.info = info;
+  }
+
+  setReportedAt(at: number) {
+    this.at = at;
+  }
+
+  // When the last report came.
+  reportedAt() {
+    return this.at;
+  }
+
+  // How much of your plan is used, by the last report (see reading).
+  latest() {
+    return UsageLimits.reading(this.info, this.at);
+  }
+
   // How much of your plan is used, from the last report of it claude made during a turn
   // (info, its rate_limit_info), which came at readAt (a Date.now() time): each limit it
   // names, with how much of it is used, when it resets and its state (see PlanLimit),

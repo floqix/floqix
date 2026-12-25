@@ -7,7 +7,7 @@ import type { ClaudeCli } from '../../../../../lib/claude-cli/claudeCli.main.ts'
 import { HostClaudeCli } from '../../../../../lib/host-claude-cli/hostClaudeCli.main.ts';
 import { MockHosts } from '../../../../../lib/mockHosts.main.ts';
 import { SyncTargets } from '../../../../../lib/syncTargets.ts';
-import { ClaudeSession } from '../../claudeSession.main.ts';
+import { ClaudeSession } from './claudeSession.main.ts';
 import { FileLinks } from '../../fileLinks.main.ts';
 import { Attachments } from '../../attachments/attachments.main.ts';
 import { ModelPicks } from '../../modelPicks.main.ts';
@@ -54,7 +54,7 @@ export class ClaudeStart {
   // stdio has claude ask the app what it would ask you, rather than deny it (see "Asking
   // you" at the top of tabClaude.main.ts), and claude starts with the rules and folders
   // you've allowed for the tab's session. --allow-dangerously-skip-permissions lets the
-  // chat switch it to Bypass Permissions for a later message (see TabClaude.switchMode),
+  // chat switch it to Bypass Permissions for a later message (see SettingsSwitcher.switchMode),
   // which claude allows only when it was started so; it doesn't start in that mode unless
   // the message's is that. As root, claude refuses to start with it, so it's left out on
   // a host where it runs as root. It starts with the model and effort level picked for
