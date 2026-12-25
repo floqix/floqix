@@ -46,7 +46,7 @@ export class AnswerSheet {
   }
 
   // Where the answers are, which changes only when they do.
-  readonly state = () => this.now;
+  private readonly state = () => this.now;
 
   // Whether the option labelled label is picked for the question at index question.
   isPicked(question: number, label: string) {

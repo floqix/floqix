@@ -19,6 +19,7 @@ async function dockerThat(t: TestContext, answer: RequestListener) {
     server.closeAllConnections();
     server.close();
   });
+  // A server that listens at a port has an address object, never a path or null.
   const { port } = server.address() as AddressInfo;
   return net.connect(port, '127.0.0.1');
 }

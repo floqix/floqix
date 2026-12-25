@@ -11,48 +11,66 @@ const TASK: Task = { id: 3, name: 'Water the beds', description: '', projectId: 
 const SESSION: Tab = { id: 7, title: 'Water the beds', projectId: 1, taskId: 3, lastMessageAt: 1000 };
 
 test('a task with no session has Claude start on it in a new one', () => {
+  // Given
+  const session = undefined;
+
   // When
-  const note = ToDoNote.of(TASK, undefined);
+  const note = ToDoNote.of(TASK, session);
 
   // Then
   assert.equal(note, 'Claude starts on it in a new session');
 });
 
 test('a task Claude has worked on is picked up again in its session', () => {
+  // Given
+  const session = SESSION;
+
   // When
-  const note = ToDoNote.of(TASK, SESSION);
+  const note = ToDoNote.of(TASK, session);
 
   // Then
   assert.equal(note, 'Claude picks it up again in its session');
 });
 
 test('a task whose session Claude never got to is started on there', () => {
+  // Given
+  const session = { ...SESSION, lastMessageAt: undefined };
+
   // When
-  const note = ToDoNote.of(TASK, { ...SESSION, lastMessageAt: undefined });
+  const note = ToDoNote.of(TASK, session);
 
   // Then
   assert.equal(note, 'Claude starts on it in its session');
 });
 
 test('a task put in another project since has Claude start on it in a new session', () => {
+  // Given
+  const moved = { ...TASK, projectId: null };
+
   // When
-  const note = ToDoNote.of({ ...TASK, projectId: null }, SESSION);
+  const note = ToDoNote.of(moved, SESSION);
 
   // Then
   assert.equal(note, 'Claude starts on it in a new session');
 });
 
 test('several tasks at once each have a session', () => {
+  // Given
+  const tasks = [TASK, { ...TASK, id: 4 }];
+
   // When
-  const note = ToDoNote.ofAll([TASK, { ...TASK, id: 4 }], () => undefined);
+  const note = ToDoNote.ofAll(tasks, () => undefined);
 
   // Then
   assert.equal(note, 'Claude starts on each in its own session');
 });
 
 test('one task selected has the note it has on its own', () => {
+  // Given
+  const tasks = [TASK];
+
   // When
-  const note = ToDoNote.ofAll([TASK], () => SESSION);
+  const note = ToDoNote.ofAll(tasks, () => SESSION);
 
   // Then
   assert.equal(note, 'Claude picks it up again in its session');

@@ -15,15 +15,15 @@
 // The app reads some of its code only as it starts: the main process's, and
 // vite.config.ts, which is read here. Once any of it changes, the open app takes in no
 // more changes, and stays as it was until you restart it (see lib/dev-server/devServer.ts).
-// preload.ts is built as the app starts (see build-preload.ts), so a restart takes in its
+// preload.ts is built as the app starts (see lib/preload.ts), so a restart takes in its
 // changes too.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import viteConfig from '../vite.config.ts';
-import { buildPreload } from './build-preload.ts';
 import { DevServer } from './lib/dev-server/devServer.ts';
+import { Preload } from './lib/preload.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -34,7 +34,7 @@ const page = server.resolvedUrls?.local[0];
 if (!page) throw new Error("Vite's dev server didn't say where it's listening.");
 
 // The preload the app starts with (see the top of this file).
-await buildPreload();
+await Preload.build();
 
 // The electron package names Electron's executable for this system.
 const electron: string = createRequire(import.meta.url)('electron');

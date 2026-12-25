@@ -22,13 +22,14 @@ import { app, BrowserWindow } from 'electron';
 import type { Host, HostStatus } from '../bridge.ts';
 import { Bridge } from '../bridge/bridge.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
-import { HostLine } from '../hostLine.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
-import { HostReach } from './hostReach.main.ts';
+import type { HostReach } from './host-reach/hostReach.main.ts';
+import { MockHostReach } from './host-reach/mockHostReach.main.ts';
+import { RealHostReach } from './host-reach/realHostReach.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';
 import { LocalHostServer } from './localHostServer.main.ts';
 import { MockHosts } from '../mockHosts.main.ts';
-import { SessionStore } from '../sessionStore.main.ts';
+import { SessionStore } from '../../services/session-store/sessionStore.main.ts';
 
 // A host as the page saved it, with the line that says how to reach it.
 type ReachableHost = Host & { reach: string };
@@ -36,6 +37,9 @@ type ReachableHost = Host & { reach: string };
 export class HostConnections {
   // How long the app waits, as it quits, for its processes on hosts to end, in ms.
   private static readonly QUIT_MS = 2000;
+
+  // How the app joins each host's server: a mock of it in an app started with --mock-hosts.
+  private static readonly hostReach: HostReach = MockHosts.ON ? new MockHostReach() : new RealHostReach();
 
   private static readonly connections = new Map<number, HostConnection>();
   // The connection to the host server on the local machine, once a chat has needed it, and
@@ -110,13 +114,10 @@ export class HostConnections {
     return connection;
   }
 
-  // Opens a connection to the host server on host, or a mock of it (see MockHosts).
+  // Opens a connection to the host server on host.
   private static async open({ reach, linux }: ReachableHost) {
-    const kind = linux ? 'ssh-host' : 'container';
-    if (MockHosts.ON) return HostServerConnection.open(await MockHosts.command(reach), kind);
-    const target = HostLine.read(reach);
-    if ('problem' in target) throw new Error(target.problem);
-    return HostServerConnection.open(await HostReach.command(target, app.getPath('userData')), kind);
+    const command = await HostConnections.hostReach.command(reach, app.getPath('userData'));
+    return HostServerConnection.open(command, linux ? 'ssh-host' : 'container');
   }
 
   // Starts the host server on the local machine, from the host folder, which is beside the

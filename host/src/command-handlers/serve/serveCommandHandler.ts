@@ -2,14 +2,14 @@
 // with SIGTERM. Then it ends every process it runs, which records how each ended, before it
 // goes. In the container, it runs the SSH server too, once a key has been authorized, proves
 // the pairing codes that apps' commands left, and updates Claude Code.
-import { LoginEnvironment } from '../../loginEnvironment.ts';
+import { LoginEnvironment } from '../loginEnvironment.ts';
 import { Pairing } from '../../pairing.ts';
 import { Processes } from '../../processes/processes.ts';
 import { Server } from '../../server/server.ts';
 import { ServerLog } from '../../serverLog.ts';
-import { ServerSettings } from '../../serverSettings.ts';
-import { Ssh } from '../../ssh.ts';
-import { StopSignals } from '../../stopSignals.ts';
+import { ServerSettings } from '../serverSettings.ts';
+import { Ssh } from '../ssh.ts';
+import { StopSignals } from '../stopSignals.ts';
 import { CommandHandler } from '../commandHandler.ts';
 import type { CommandInput } from '../commandInput.ts';
 import { ClaudeUpdate } from './claudeUpdate.ts';

@@ -3,8 +3,8 @@
 // claude that --mock-claude runs inside the app (see MockClaudeCli in ui/), given this
 // program's input and output, which answers with the turns in the file its first argument
 // names. It's an entry point: Node runs this file, and nothing imports it.
-import { MockClaudeCli } from '../../ui/src/components/claude-input/lib/tab-claude/mock-claude-cli/mockClaudeCli.main.ts';
-import { MockScriptFile } from '../../ui/src/components/claude-input/lib/tab-claude/mockScriptFile.main.ts';
+import { MockClaudeCli } from '../../ui/src/lib/claude-cli/mock-claude-cli/mockClaudeCli.main.ts';
+import { MockScriptFile } from '../../ui/src/components/claude-input/lib/tab-claude/claude-start/mockScriptFile.main.ts';
 
 class ClaudeProgram {
   run() {

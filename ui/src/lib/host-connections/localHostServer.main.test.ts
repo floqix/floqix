@@ -66,6 +66,17 @@ test('a claude on the local machine has the ID of its process, for the app to me
   assert.doesNotThrow(signal);
 });
 
+test("a claude on the local machine can't outlive the app", async (t) => {
+  // Given
+  const { claude } = await chatClaude(t);
+
+  // When
+  const canOutlive = claude.canOutliveApp();
+
+  // Then
+  assert.equal(canOutlive, false);
+});
+
 test('a claude on the local machine ends once the app closes its host server', async (t) => {
   // Given
   const { claude, servers } = await chatClaude(t);

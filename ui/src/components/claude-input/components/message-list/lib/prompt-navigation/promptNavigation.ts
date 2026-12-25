@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { FollowEnd } from '../../followEnd';
+import { FollowEnd } from '../followEnd';
 import type { TurnPlaces } from '../turnPlaces';
 import { NearestTurn } from './nearestTurn';
 

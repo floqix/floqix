@@ -1,5 +1,5 @@
 // Reads the page of a preview, which is the same one whatever file is asked for.
-import type { MockHost } from '../../interfaces/MockHost.main.ts';
+import type { MockHost } from '../../../interfaces/MockHost.main.ts';
 import { MockRequestHandler } from '../mockRequestHandler.main.ts';
 import type { MockRequestInput } from '../mockRequestInput.main.ts';
 import { MockRequestOutput } from '../mockRequestOutput.main.ts';

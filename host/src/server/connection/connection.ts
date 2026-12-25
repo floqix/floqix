@@ -10,9 +10,9 @@ import type { Processes } from '../../processes/processes.ts';
 import type { HostKind, Method, Response } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
 import { IncomingLines } from './incomingLines.ts';
+import { IncomingRequest } from './incomingRequest.ts';
+import { InvalidRequest } from './invalidRequest.ts';
 import { RequestHandlers } from './request-handlers/requestHandlers.ts';
-
-type Id = number | string | null;
 
 export class Connection implements Listener {
   // The longest request a connection may send, in characters. A message to claude can carry
@@ -64,10 +64,6 @@ export class Connection implements Listener {
     if (this.output.writable) this.output.write(text);
   }
 
-  private static isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-  }
-
   private reply(response: Response) {
     this.send(`${JSON.stringify(response)}\n`);
   }
@@ -88,20 +84,20 @@ export class Connection implements Listener {
     );
   }
 
+  // Answers the request in line, or says why line isn't one.
   private handle(line: string) {
-    let request: unknown;
     try {
-      request = JSON.parse(line);
-    } catch {
-      return this.reply({ id: null, error: { message: "A request wasn't JSON." } });
+      this.carryOut(IncomingRequest.read(line));
+    } catch (error) {
+      if (!(error instanceof InvalidRequest)) throw error;
+      this.reply({ id: error.id, error: { message: error.message } });
     }
-    const id: Id = Connection.isObject(request) && (typeof request.id === 'number' || typeof request.id === 'string') ? request.id : null;
-    if (!Connection.isObject(request) || id === null || typeof request.method !== 'string') {
-      return this.reply({ id, error: { message: 'A request has an id, a method and its params.' } });
-    }
-    const { method } = request;
+  }
+
+  // Has request carried out, and answers it with what came of it.
+  private carryOut({ id, method, params }: IncomingRequest) {
     try {
-      const output = this.requests.handle(method, Connection.isObject(request.params) ? request.params : {});
+      const output = this.requests.handle(method, params);
       if (output.result instanceof Promise) this.replyLater(id, method, output.result);
       else this.reply({ id, result: output.result });
       output.afterReply();

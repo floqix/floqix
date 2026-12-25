@@ -8,7 +8,7 @@ import type { Task } from '../bridge.ts';
 import type { SavedTasks } from '../savedTasks.main.ts';
 import type { SessionTask } from '../sessionTask.main.ts';
 import { TaskFields } from '../taskFields.ts';
-import type { AppMcpTool } from './AppMcpTool.main.ts';
+import type { AppMcpTool } from './interfaces/AppMcpTool.main.ts';
 import { TaskFinder } from './taskFinder.main.ts';
 
 export class SetTaskStatusTool implements AppMcpTool {

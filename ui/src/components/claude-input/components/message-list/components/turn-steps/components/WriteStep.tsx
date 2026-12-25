@@ -1,6 +1,6 @@
 // Adapted from the reference design's row for a file an agent changed; see
 // THIRD_PARTY_NOTICES.md. Modified from the original: written for the steps this app
-// keeps (see src/components/claude-input/claudeSteps.main.ts), with icons from our set;
+// keeps (see src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), with icons from our set;
 // shown on its own with its diff open, never folded away, as the Claude Code extension
 // for VS Code shows a change, as the user asked; and, as the user asked, the file named
 // by its path, wrapped onto more lines at any character, as that extension wraps a
@@ -9,7 +9,7 @@
 import { memo } from 'react';
 import { Edit, FilePlus, Spinner } from '@mynaui/icons-react';
 import { FilePaths } from '@/components/claude-input/components/message-list/lib/filePaths';
-import { StepLabels } from '@/components/claude-input/components/message-list/stepLabels';
+import { StepLabels } from '@/components/claude-input/components/message-list/lib/step-labels/stepLabels';
 import { Diff } from '@/components/claude-input/components/Diff';
 import type { ToolStep } from '@/lib/bridge';
 import { LoopAnimation } from '@/lib/loopAnimation';
@@ -25,7 +25,7 @@ const FOLDERS = 'text-chat-passive';
 const NAME = 'text-path-name';
 
 // A file Claude changed (step, a write, see
-// src/components/claude-input/claudeSteps.main.ts), on a line of its own: a 12px mark,
+// src/components/claude-input/lib/tab-claude/claude-steps/claudeSteps.main.ts), on a line of its own: a 12px mark,
 // "Edited" or "Created" in the chat's grey, the file, then how many lines it added in
 // green and took away in red, in 10px figures. While Claude writes it, the line says
 // "Editing" with a spinner; when the write failed, "failed" in red; and when you stopped

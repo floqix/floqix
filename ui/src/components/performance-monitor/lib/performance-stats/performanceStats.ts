@@ -11,6 +11,7 @@ import type { Frame } from './interfaces/Frame.ts';
 import type { Render } from './interfaces/Render.ts';
 import type { KeySummary } from './interfaces/KeySummary.ts';
 import type { ChannelRow } from '../interfaces/ChannelRow.ts';
+import type { ScriptSummary } from '../interfaces/ScriptSummary.ts';
 import { ScriptTotal } from './scriptTotal.ts';
 
 export class PerformanceStats {
@@ -75,7 +76,7 @@ export class PerformanceStats {
   // (source, its name fn in its file), what called it the most (invoker), its time in
   // all, the number of frames it ran in, and its time on style and layout it forced, in
   // ms.
-  static topScripts(frames: Frame[]) {
+  static topScripts(frames: Frame[]): ScriptSummary[] {
     const bySource = new Map<string, ScriptTotal>();
     for (const frame of frames) {
       for (const script of frame.scripts) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { QueuedMessage } from '@/lib/interfaces/QueuedMessage';
-import { SteerMessage } from '../steerMessage';
+import { SteerMessage } from '@/components/claude-input/components/text-box/lib/steerMessage';
 
 // The queued messages on their way into Claude's turn, by ID, and why steering one
 // failed.

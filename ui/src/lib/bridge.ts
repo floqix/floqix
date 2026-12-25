@@ -385,13 +385,13 @@ export type SkillSyncState = 'synced' | 'syncing' | 'waiting' | 'failed';
 export type { SkillSync } from './interfaces/SkillSync.ts';
 export type { SyncTarget } from './interfaces/SyncTarget.ts';
 
-// ---- MCP servers, on the Skills page (see skills-page/lib/mcpServers.main.ts) ----------
+// ---- MCP servers, on the Skills page (see skills-page/lib/claude-mcp/) ----------
 
 // Whether Claude Code connects to an MCP server, as claude last said: connected; waiting
 // for you to sign in; failed; still connecting when the app stopped waiting for it; or
 // disabled in Claude Code's settings. Or, for one removed on the Skills page that Claude
 // Code's settings now block, such as a claude.ai connector, removed (see McpServerRemoval
-// in skills-page/lib/mcp-server-removal/mcpServerRemoval.main.ts).
+// in skills-page/lib/claude-mcp/real-claude-mcp/mcp-server-removal/).
 export type McpServerStatus = 'connected' | 'needs-sign-in' | 'failed' | 'connecting' | 'disabled' | 'removed';
 
 // Which of Claude Code's settings an MCP server of yours is in, as claude mcp remove takes
