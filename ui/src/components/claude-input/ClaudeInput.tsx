@@ -138,9 +138,8 @@ type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
 // In a session that works on a task, the chat asks Claude to pick the task up while it's
 // at To do, as the user asked, with a message it sends by itself (taskPrompt, undefined
 // while there's none to send; see Sessions.taskPromptOf), and the task's images with it
-// (taskImages): once Claude isn't working and no
-// queued message goes first, whether you've opened the chat or not. onTaskPromptSent() says
-// it has gone.
+// (taskImages): once Claude isn't working and no queued message goes first, whether you've
+// opened the chat or not. onTaskPromptSent() says it has gone.
 //
 // onMessage(text) says what you said to Claude as you send it, or as it goes again (see
 // sendAgain), but not a slash command, so the sidebar can name the session after it, and

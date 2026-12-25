@@ -59,8 +59,8 @@
 //
 // The Tasks row, under Projects, opens the Tasks page in the chat's place as they do
 // (page 'tasks'), a row to each task, each written down for Claude, as a ticket is for a
-// teammate: { id, name, description, images, projectId, status, priority, createdAt }, projectId
-// being the project it's for, or null for none, status where it stands (see Task), none
+// teammate: { id, name, description, images, projectId, status, priority, createdAt },
+// projectId being the project it's for, or null for none, status where it stands (see Task), none
 // for a new one, priority how much it matters, and createdAt when it was created. A click
 // on a task's name opens the task's page in the page's place (page 'task', openTaskId),
 // whose back button goes back to the Tasks page. Either stays open through a reload. What
