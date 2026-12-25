@@ -85,16 +85,20 @@ export const TaskMenu = memo(function TaskMenu({ task, onOpen, onChange, onDelet
           >
             <DropdownMenu.Item onSelect={handleEdit} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
               <Pencil size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-              Edit
+              <span className="min-w-0 truncate">Edit</span>
             </DropdownMenu.Item>
             <DropdownMenu.Item onSelect={handleToggleDone} className={`${MenuStyles.ROW} ${MenuStyles.ROW_GREY}`}>
-              {done ? <CircleDashed size={15} aria-hidden="true" /> : <CheckCircle size={15} aria-hidden="true" />}
-              {done ? 'Mark as not done' : 'Mark as done'}
+              {done ? (
+                <CircleDashed size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
+              ) : (
+                <CheckCircle size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
+              )}
+              <span className="min-w-0 truncate">{done ? 'Mark as not done' : 'Mark as done'}</span>
             </DropdownMenu.Item>
             <DropdownMenu.Separator className={MenuStyles.SEPARATOR} />
             <DropdownMenu.Item onSelect={handleDeleteRequest} className={`${MenuStyles.ROW} ${MenuStyles.ROW_RED}`}>
               <Trash size={15} viewBox="1.2 1.2 21.6 21.6" stroke={1.35} aria-hidden="true" />
-              Delete task
+              <span className="min-w-0 truncate">Delete task</span>
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
