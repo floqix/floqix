@@ -18,14 +18,11 @@ import { ClaudeCli } from '../../../../../lib/claudeCli.main.ts';
 import { JsonLines } from '../../../../../lib/jsonLines.main.ts';
 import type { MockMessage } from '../interfaces/MockMessage.main.ts';
 import type { MockScript } from '../interfaces/MockScript.main.ts';
+import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
+import { ControlRequestInput, type ControlRequest } from './control-request-handlers/controlRequestInput.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
 import { PrintingTurn } from './printingTurn.main.ts';
 import { RecordedTurns } from './recordedTurns.main.ts';
-
-// What one of the app's control requests asks, by its subtype, such as get_settings,
-// set_permission_mode (with mode), interrupt (with cancel_queued) or get_task_output
-// (with task_id).
-type ControlRequest = { subtype?: string; mode?: string; cancel_queued?: boolean; task_id?: string };
 
 // The app's answer to a request of claude's (see answered): the request's ID, and for one
 // to use a tool, whether the call may go ahead (behavior 'allow' or 'deny'), and for a
@@ -65,7 +62,7 @@ export class MockClaudeCli extends ClaudeCli {
 
   private readonly turns: MockTurns;
   private readonly isSignedIn: () => boolean;
-  private readonly outputs: Record<string, string>;
+  private readonly requests: ControlRequestHandlers;
   private readonly cwd: string;
   private readonly session: string;
   // Its permission mode, as claude names it.
@@ -94,7 +91,12 @@ export class MockClaudeCli extends ClaudeCli {
     super();
     this.turns = new MockTurns(script.turns);
     this.isSignedIn = isSignedIn;
-    this.outputs = script.outputs;
+    this.requests = new ControlRequestHandlers(
+      MockClaudeCli.EFFORT,
+      script.outputs,
+      (id, cancelQueued) => this.stop(id, cancelQueued),
+      (mode) => (this.mode = mode ?? this.mode),
+    );
     this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
@@ -177,35 +179,11 @@ export class MockClaudeCli extends ClaudeCli {
     this.printSoon(lines, () => this.next());
   }
 
-  // Answers the app's control request with the ID id (request), as claude does: with the
-  // settings it applies; with what a command in the background printed, when its script
-  // says (see MockScript); by switching permission modes, and saying so; by stopping the
-  // turn under way (see stop); or else by saying it did as asked.
+  // Answers the app's control request with the ID id (request), as claude does (see
+  // ControlRequestHandlers).
   private answer(id: string, request: ControlRequest) {
-    if (request.subtype === 'interrupt') {
-      this.stop(id, request.cancel_queued === true);
-      return;
-    }
-    const lines: object[] = [];
-    const output = this.outputOf(request.task_id);
-    if (request.subtype === 'get_settings') {
-      lines.push(MockClaudeCli.success(id, { applied: { model: RecordedTurns.MODEL, effort: MockClaudeCli.EFFORT } }));
-    } else if (request.subtype === 'get_task_output' && output !== undefined) {
-      lines.push(MockClaudeCli.success(id, { output, total_bytes: Buffer.byteLength(output), truncated: false }));
-    } else if (request.subtype === 'set_permission_mode') {
-      this.mode = request.mode ?? this.mode;
-      lines.push(
-        MockClaudeCli.success(id, { mode: this.mode }),
-        this.ofSession({ type: 'system', subtype: 'status', status: null, permissionMode: this.mode }),
-      );
-    } else lines.push(MockClaudeCli.success(id, {}));
-    this.printSoon(lines);
-  }
-
-  // What the command in the background with the task ID taskId printed, when its script
-  // says (see MockScript), or undefined.
-  private outputOf(taskId: string | undefined) {
-    return taskId !== undefined && Object.hasOwn(this.outputs, taskId) ? this.outputs[taskId] : undefined;
+    const { response, messages } = this.requests.handle(new ControlRequestInput(id, request));
+    if (response) this.printSoon([MockClaudeCli.success(id, response), ...messages.map((message) => this.ofSession(message))]);
   }
 
   // Stops the turn under way, as claude does when the app asks it to (see interrupt in

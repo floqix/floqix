@@ -41,7 +41,7 @@ All colour comes from the palette in `styles/colors.css`, and nothing else write
 
 ## Design reviews
 
-When you have different UI or UX options to present to the user, or the user wants to see the alternatives for a piece of UI before choosing, show them as a design review: a page in `pages/`, drawn with the app's own components, which you build into one HTML file and report as a preview, so the user opens it in the side panel of your chat rather than in a window of its own. `pages/CLAUDE.md` says how.
+When you have different UI or UX options to present to the user, or the user wants to see the alternatives for a piece of UI before choosing, show them as a design review: a page in `pages/`, drawn with the app's own components, which you build into one HTML file and report as a preview, so the user opens it in the side panel of your chat rather than in a window of its own. `pages/CLAUDE.md` says how. The `ui_ux_design` skill (`.claude/skills/ui_ux_design/SKILL.md`, at the repository's root) takes a design from research to the user's pick, so follow it whenever you make one.
 
 ## index.css comes from shadcn/ui
 

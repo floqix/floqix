@@ -11,7 +11,8 @@
 //   'question' for the one that asks you questions (see AskedQuestions), and 'tool' for
 //   the rest. status is 'running' until its result comes, then 'done', or 'failed' when
 //   claude says the call failed, or 'stopped' when you stopped Claude while it ran (see
-//   stop). input is what Claude called it with, truncated (see StepPayloads.inputOf). Once it's done:
+//   stop). input is what Claude called it with, truncated (see ToolCallHandlers). Once
+//   it's done:
 //   - a command has output, what it printed, and exitCode when it exited non-zero
 //     (see StepPayloads.commandResult);
 //   - a write has file: { path, added, additions, deletions, patch, patchCut }, the
@@ -31,13 +32,16 @@ import type { BackgroundCommand, Step, ToolStep } from '../../lib/bridge.ts';
 import type { CallTimes } from './lib/interfaces/CallTimes.main.ts';
 import type { ContentBlock, StreamMessage } from './lib/interfaces/StreamMessage.main.ts';
 import type { ToolUseResult } from './lib/interfaces/ToolUseResult.main.ts';
-import { AskedQuestions } from './lib/askedQuestions.main.ts';
 import { CommandOutput } from './lib/commandOutput.main.ts';
 import { StepPayloads } from './lib/stepPayloads.main.ts';
+import { SubagentTaskHandlers } from './lib/subagent-task-handlers/subagentTaskHandlers.main.ts';
+import { SubagentTaskInput } from './lib/subagent-task-handlers/subagentTaskInput.main.ts';
 import { SubagentDetails } from './lib/subagentDetails.main.ts';
 import { TaskStates } from './lib/taskStates.main.ts';
+import { ToolCallHandlers } from './lib/tool-call-handlers/toolCallHandlers.main.ts';
+import { ToolResultHandlers } from './lib/tool-result-handlers/toolResultHandlers.main.ts';
+import { ToolResultInput } from './lib/tool-result-handlers/toolResultInput.main.ts';
 import { ToolKinds } from './lib/toolKinds.main.ts';
-import { WriteDiff } from './lib/writeDiff.main.ts';
 import { ModelName } from './modelName.main.ts';
 
 // A tool's result, in a message claude sends back to Claude.
@@ -294,32 +298,17 @@ export class ClaudeSteps {
     }
     const text = StepPayloads.resultText(block.content);
     step.status = block.is_error === true ? 'failed' : 'done';
-    if (step.kind === 'command') {
-      Object.assign(step, StepPayloads.commandResult(text));
-      // A command that went on in the background, from the start or as it moved there.
-      const taskId = details?.backgroundTaskId;
-      if (typeof taskId === 'string' && taskId) {
-        this.tasks.set(taskId, step.id);
-        step.background = { startedAt: Date.now(), state: 'running', ...step.background, taskId };
-      }
-    } else if (step.kind === 'write') {
-      Object.assign(
-        step,
-        step.status === 'failed'
-          ? { error: text.slice(0, StepPayloads.MAX_PAYLOAD) }
-          : WriteDiff.of(details, step.input, this.writes.get(step.id)),
-      );
-      this.writes.delete(step.id);
-    } else if (step.kind === 'question') {
-      if (step.status === 'done') Object.assign(step, AskedQuestions.answered(details));
-    } else step.result = StepPayloads.of(text);
+    const { changes, taskId } = ToolResultHandlers.handle(new ToolResultInput(step, text, details, this.writes.get(step.id)));
+    Object.assign(step, changes);
+    if (taskId !== undefined) this.tasks.set(taskId, step.id);
+    this.writes.delete(step.id);
     if (step.agent) step.agent = SubagentDetails.atEnd(step, details, this.background.has(step.id));
     return { ...step };
   }
 
   // What claude says of a subagent's task as it works (message, see StreamMessage), on
-  // the details of the agent call that started it (see AgentDetails): the task's ID, its
-  // type and whether it runs in the background as it starts; its tokens, tool calls and
+  // the details of the agent call that started it (see SubagentTaskHandlers): the task's
+  // ID, its type and whether it runs in the background as it starts; its tokens, tool calls and
   // what it's doing as it goes; and how it ended, and when. Returns the call as it is
   // now, or nothing when it isn't one of this answer's: one of an answer already taken,
   // whose subagent works on in the background, goes to onBackground instead, and is
@@ -330,38 +319,19 @@ export class ClaudeSteps {
     const call = id === undefined ? undefined : (this.calls.get(id) ?? earlier);
     if (call?.kind === 'command') return this.readCommand(message, call, earlier);
     if (!call?.agent) return [];
-    const agent = { ...call.agent };
+    const output = SubagentTaskHandlers.handle(new SubagentTaskInput(message, call.agent));
+    if (!output) return [];
+    const { changes, ended } = output;
+    if (changes.taskId) this.tasks.set(changes.taskId, call.id);
+    if (changes.background) this.background.add(call.id);
+    const agent = { ...call.agent, ...changes };
     const usage = message.usage;
-    if (message.subtype === 'task_started') {
-      if (message.task_id) {
-        this.tasks.set(message.task_id, call.id);
-        agent.taskId = message.task_id;
-      }
-      agent.type ??= message.subagent_type;
-      if (message.is_backgrounded === true) {
-        this.background.add(call.id);
-        agent.background = true;
-      }
-      agent.state = 'working';
-    } else if (message.subtype === 'task_progress') {
-      if (message.description) agent.activity = message.description;
-    } else if (message.subtype === 'task_updated') {
-      agent.state = TaskStates.ofSubagent(message.patch?.status) ?? agent.state;
-      if (typeof message.patch?.end_time === 'number') agent.endedAt = message.patch.end_time;
-      if (message.patch?.is_backgrounded === true) {
-        this.background.add(call.id);
-        agent.background = true;
-      }
-    } else if (message.subtype === 'task_notification') {
-      agent.state = TaskStates.ofSubagent(message.status) ?? agent.state;
-      agent.endedAt ??= Date.now();
-    } else return [];
     if (typeof usage?.total_tokens === 'number') agent.tokens = usage.total_tokens;
     if (typeof usage?.tool_uses === 'number') agent.toolUses = usage.tool_uses;
     if (agent.state !== 'working') delete agent.activity;
     call.agent = agent;
     if (!earlier) return [{ ...call }];
-    if (message.subtype === 'task_notification') {
+    if (ended) {
       this.later.delete(call.id);
       if (agent.taskId) this.tasks.delete(agent.taskId);
     }
@@ -427,7 +397,7 @@ export class ClaudeSteps {
       if (block.type === 'thinking' && block.thinking?.trim()) return [{ id, type: 'thinking', text: block.thinking, ...from }];
       if (block.type !== 'tool_use') return [];
       const kind = ToolKinds.of(block.name);
-      const step: ToolStep = { id: block.id, type: 'tool', tool: block.name, kind, status: 'running', input: StepPayloads.inputOf(kind, block.input), ...from };
+      const step: ToolStep = { id: block.id, type: 'tool', tool: block.name, kind, status: 'running', input: ToolCallHandlers.handle(kind, block.input).input, ...from };
       if (kind === 'agent') step.agent = SubagentDetails.atStart(block.input);
       return [step];
     });
