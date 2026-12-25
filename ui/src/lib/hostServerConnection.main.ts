@@ -2,7 +2,8 @@
 // Electron: a connection to the host server in the app's container on a host (see
 // host/CLAUDE.md, at the repository's root), through the command that joins the two
 // (ConnectCommand): docker exec on the local machine, or ssh to a remote host, running
-// host-server connect there (see HostReach). It speaks the host server's protocol
+// host-server connect there (see HostReach); or a connection to the app's local backend
+// (see BackendSocket). It speaks the host server's protocol
 // (host/src/protocol.ts), a line of JSON each way: it sends the app's requests and
 // resolves each with its answer (request), and hands on the events of the processes the
 // connection follows as they come (onEvent). open says hello first, as the server takes
@@ -48,6 +49,8 @@ export class HostServerConnection {
   private readonly closeListeners = new Set<() => void>();
   // The end of what the command has said on stderr.
   private errors = '';
+  // Which build of the server answered, when it's the app's local backend.
+  private serverBuild: string | undefined;
   // Why the connection ended, once it has.
   private endedBecause: string | undefined;
 
@@ -76,7 +79,8 @@ export class HostServerConnection {
     const connection = new HostServerConnection(command);
     const late = setTimeout(() => connection.endWith("The container didn't answer."), HostServerConnection.HELLO_MS);
     try {
-      await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
+      const hello = await connection.request('hello', { protocol: HostServerConnection.PROTOCOL_VERSION, kind });
+      connection.serverBuild = hello.build;
       return connection;
     } catch (error) {
       connection.close();
@@ -107,6 +111,12 @@ export class HostServerConnection {
   // Calls listener once the connection has ended.
   onClose(listener: () => void) {
     this.closeListeners.add(listener);
+  }
+
+  // Which build of the host server answers, as the app that started it as its local backend
+  // named it (see LocalBackend), or undefined for any other.
+  get build() {
+    return this.serverBuild;
   }
 
   // Whether the connection has ended.

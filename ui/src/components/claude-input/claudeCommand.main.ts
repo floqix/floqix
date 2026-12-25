@@ -1,12 +1,13 @@
 // Runs in the main process (see the top of main.ts): how the app starts claude, for the
-// files that run it, in lib/: RealClaudeCli, the claude a chat works with, and
-// OneOffClaude, one started for a single request. It keeps track of the claude processes
+// files that run it, in lib/: ClaudeStart, which has the local backend run the claude a chat
+// works with, and OneOffClaude, one the app runs itself for a single request. It keeps track of the claude processes
 // it started that still run, for the Performance page to measure (see
 // PerformanceMonitor.main.ts).
 import { spawn as spawnProcess, type ChildProcess, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
 
 export class ClaudeCommand {
   // Claude Code's installer puts claude in ~/.local/bin, which isn't always on PATH.
@@ -60,6 +61,13 @@ export class ClaudeCommand {
     child.on('exit', () => ClaudeCommand.started.delete(child));
     child.on('error', () => ClaudeCommand.started.delete(child));
     return child;
+  }
+
+  // The claude that's installed, for the app's local backend to run (see LocalBackend), in the
+  // environment the app's own would run in (see environment).
+  static forBackend(): ClaudeProgram {
+    const env = Object.fromEntries(Object.entries(ClaudeCommand.environment()).filter((each): each is [string, string] => each[1] !== undefined));
+    return { program: ClaudeCommand.CLAUDE, env };
   }
 
   // The process IDs of the claude processes it started that are still running.

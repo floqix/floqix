@@ -207,7 +207,7 @@ Bridge.handle('claude:replay-runs', (event, tabId) => {
 // TabClaude.busy): the chats Claude still works on, which a page that reloads takes up
 // rather than says the app was closed on (see SessionStore.load). The first time a page
 // asks, as the app opens, just after it has read its sessions, the claudes that the app left
-// at work on hosts are taken up first (see TabClaude.takeUpLeft), so their chats are among
+// at work are taken up first (see TabClaude.takeUpLeft), so their chats are among
 // them.
 Bridge.handle('claude:running-tabs', (event) => {
   TabClaude.takeUpLeft(event.sender, HostConnections.of, ChatRuns.keep);

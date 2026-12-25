@@ -35,6 +35,9 @@ export class UpdateInstaller {
   // What to tell each time the version on its way, or how far it has come, changes.
   private static readonly listeners = new Set<() => void>();
 
+  // What to do before the app restarts to install a version (see beforeRestart).
+  private static readonly preparations: (() => Promise<void>)[] = [];
+
   // Hears when installing fails from the moment main.ts imports this file.
   static {
     UpdateInstaller.updater?.onError(UpdateInstaller.failReady);
@@ -75,9 +78,17 @@ export class UpdateInstaller {
       });
   }
 
+  // Has prepare done before the app restarts to install a version, which waits for it, as
+  // for the local backend to stop, whose program the installer replaces.
+  static beforeRestart(prepare: () => Promise<void>) {
+    UpdateInstaller.preparations.push(prepare);
+  }
+
   // Quits the app, installs the version on its way and starts the app again, once that
   // version is ready.
-  static restart() {
+  static async restart() {
+    if (UpdateInstaller.current?.state !== 'ready') return;
+    await Promise.all(UpdateInstaller.preparations.map((prepare) => prepare()));
     if (UpdateInstaller.current?.state === 'ready') UpdateInstaller.updater?.restart();
   }
 

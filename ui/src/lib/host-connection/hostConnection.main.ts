@@ -22,6 +22,10 @@ import type { HostProcess } from '../interfaces/HostProcess.main.ts';
 import { ReconnectDelay } from './reconnectDelay.main.ts';
 
 export class HostConnection {
+  // The local machine, as the host of the app's local backend (see LocalBackend), which the
+  // page has none for.
+  static readonly LOCAL_MACHINE: Host = { id: 0, name: 'your local machine', address: 'localhost' };
+
   // The host, as the page keeps it (see Host).
   readonly host: Host;
   // Opens a connection to the host's server, or rejects with what kept it from opening.
@@ -57,6 +61,16 @@ export class HostConnection {
   status(): HostStatus {
     if (this.server) return 'connected';
     return this.trying && this.asked ? 'connecting' : 'offline';
+  }
+
+  // Whether it's to the app's local backend.
+  isLocal() {
+    return this.host === HostConnection.LOCAL_MACHINE;
+  }
+
+  // Whether any of the app's processes there runs on as the app quits.
+  hasOutliving() {
+    return [...this.processes.values()].some((process) => process.outlivesApp());
   }
 
   // Whether claude runs as root there, as on an SSH host that was set up as root.
@@ -154,7 +168,9 @@ export class HostConnection {
       if (this.closed) server.close();
       else this.connected(server);
     } catch (error) {
-      if (this.asked) console.error(`Couldn't reach ${this.host.name}: ${error instanceof Error ? error.message : String(error)}`);
+      const why = error instanceof Error ? error.message : String(error);
+      if (this.asked) console.error(`Couldn't reach ${this.host.name}: ${why}`);
+      for (const process of [...this.processes.values()]) process.unreached?.(why);
       this.retryLater();
     } finally {
       this.trying = false;

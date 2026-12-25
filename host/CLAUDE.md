@@ -1,6 +1,6 @@
 # host
 
-What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, the app installs the same host server without the container, with the scripts in `linux/` (see "On a Linux host"), so a message that both send names neither.
+What runs on a host, a machine that a project's sessions run on (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`): `Dockerfile` builds the container's image, and `src/` is the host server, its main program. A command the app shows runs `host-server setup` on a remote host, which starts the container there and authorizes the app's key in it (see "Setting a host up"), and the app reaches the host server through the container's own SSH server, with a key of its own, or through docker itself when the container is on the local machine, the one the app runs on. The Dockerfile's comments say why each part is there. As the user asked, what the app shows calls all this the container, never a host, so the server's messages that reach the app do too. On an SSH host, a Linux host where Claude runs directly, as one of its users, the app installs the same host server without the container, with the scripts in `linux/` (see "On a Linux host"), so a message that both send names neither. And the app runs it on the local machine too, as its local backend, for the sessions there (see "On the local machine").
 
 ## The container
 
@@ -130,9 +130,18 @@ How it differs from the container:
 
 What the two share, as the user asked: the host server, the same code on each, and in the app, the user it logs in as, the pairing code, the probe of the port (`PortProbe`) and reading what the page sends (`PairingRequests`, in the New project dialog's `lib/`). The SSH servers themselves stay apart: an SSH host's is its own, set up by its administrator, and the container brings one. So does authorizing the key, as `site/host.sh` runs before anything of ours is on the host, and has to let the app run the setup's scripts there.
 
+## On the local machine
+
+The app runs the host server on the local machine as its local backend, for the sessions there to go on while the app is closed, as the user asked (see "Sessions on the local machine" in `ui/src/components/claude-input/CLAUDE.md`). It's a program the app starts on its own Electron, run as plain Node, so it has to run on that version of Node, and on Windows and macOS too, where the rest of this folder never runs. So keep what depends on Linux out of what `host-server` with no command does.
+
+- The app gives it its kind, `local-machine`, its socket, its folder and its build, which it answers `hello` with, for an app of another version to replace it (see `LocalBackend` in the app's `src/lib/local-backend/`).
+- Each `start` says which claude to run and its whole environment (`claude`), as the backend outlives the app that started it, whose environment may have changed since. On a host, the server finds claude itself.
+- `stop` ends every claude and then the server, as SIGTERM does, which Windows has none of.
+- `list` and `start` give each claude's process ID, for the app to measure its CPU and memory.
+
 ## Which kind of host it is
 
-As the user asked, the host server knows whether it runs in the container or on an SSH host (`HOST_SERVER_KIND`, which `linux/floqix` sets), and rejects an app that expected the other, for the app to say so.
+As the user asked, the host server knows whether it runs in the container, on an SSH host or on the local machine (`HOST_SERVER_KIND`, which `linux/floqix` sets on an SSH host, and the app on the local machine), and rejects an app that expected the other, for the app to say so.
 
 - The app says which it expects in `hello` (`kind`). A server from before that ignores it, and an app from before that leaves it out, so `Protocol.VERSION` didn't change.
 - Add a host runs scripts before it says hello, which the container's SSH server never runs: it runs `host-server connect` instead, which then says that it's the container.

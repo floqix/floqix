@@ -2,11 +2,12 @@
 // Electron: a claude on a host, as a ClaudeCli (claudeCli.main.ts): a process that the host
 // server there runs (see host/CLAUDE.md, at the repository's root), through the app's
 // connection to the host (HostConnection). A chat whose session is on a host works with one
-// (see TabClaude in tabClaude.main.ts), and another signs Claude in there (see
-// ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
+// (see TabClaude in tabClaude.main.ts), and so does one on the local machine, whose host
+// server is the app's local backend (see LocalBackend), and another signs Claude in on a
+// host (see ClaudeSignIn). It starts claude with args in the folder cwd on the host, or in the home
 // folder there when there's none, as the process named name, writes it what it's given, and
-// tells what claude prints and how it ends, as RealClaudeCli does for the claude on the
-// local machine.
+// tells what claude prints and how it ends. The local backend is also told which claude to
+// run (claude), as the app finds it.
 //
 // With links, the app also opens the pages claude opens in a browser, as a container has
 // none: each comes as an event (link), and the page can redirect that browser back to
@@ -24,6 +25,7 @@
 // it up. It tells everything claude has printed since it started, so what the app knew of
 // it can be worked out again, then that it has caughtUp with what the app had read, and then
 // what claude printed while the app was closed, and goes on.
+import type { ClaudeProgram } from '../../../../host/src/interfaces/ClaudeProgram.ts';
 import type { Exit } from '../../../../host/src/interfaces/Exit.ts';
 import type { PageResponse } from '../../../../host/src/interfaces/PageResponse.ts';
 import type { ProcessEvent } from '../../../../host/src/protocol.ts';
@@ -45,6 +47,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private readonly args: string[];
   private readonly cwd: string | undefined;
   private readonly links: boolean;
+  private readonly claude: ClaudeProgram | undefined;
   private readonly inputs: HostInputs;
   private readonly events = new ProcessEventHandlers(this, (exit) => this.ended(exit));
   // How far the app that ran before had got with claude, when that app started it.
@@ -55,6 +58,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private endsEarly = false;
   // Whether it runs on as the app quits.
   private runsOn = false;
+  // The ID of the process claude runs in, when the local backend runs it, while it does.
+  private processId: number | undefined;
   // The connection the app has to the host, which claude was last started or taken up on.
   private server: HostServerConnection | undefined;
   // Whether the app has asked the host server to start claude, and whether the server has
@@ -70,7 +75,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // Starts claude with args, in the folder cwd on the host connection reaches, or in the
   // home folder there, as the process named name, as soon as the app can reach the host;
-  // with links, for the app to open the pages it opens in a browser (see above).
+  // with links, for the app to open the pages it opens in a browser (see above), and claude,
+  // for the local backend, the claude to run.
   // Given how far the app that ran before had got with it (left), it's running already (see
   // takeUp).
   constructor(
@@ -78,7 +84,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     name: string,
     args: string[],
     cwd: string | undefined,
-    { links = false, left }: { links?: boolean; left?: HostClaudeProgress } = {},
+    { links = false, claude, left }: { links?: boolean; claude?: ClaudeProgram; left?: HostClaudeProgress } = {},
   ) {
     super();
     this.connection = connection;
@@ -86,6 +92,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.args = args;
     this.cwd = cwd;
     this.links = links;
+    this.claude = claude;
     this.left = left;
     this.inputs = new HostInputs(left?.inputs, left?.unconfirmed);
     this.startAsked = left !== undefined;
@@ -186,6 +193,16 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     if (event.seq === this.left?.seq) this.emit('caughtUp');
   }
 
+  // The app tried to reach the host and couldn't (why). A host may be back later, but the
+  // local backend is only unreachable when it can't start, so claude can't either.
+  unreached(why: string) {
+    if (this.connection.isLocal() && !this.over) this.fail(`Floqix's local backend isn't running: ${why}`);
+  }
+
+  override pid() {
+    return this.over ? undefined : this.processId;
+  }
+
   // Asks the host server to start claude, and sends it what's been written to it once it
   // has. When the connection drops before the server answers, the next takes it up. A
   // server from before links leaves them out of its answer, so none will come.
@@ -193,13 +210,14 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     this.startAsked = true;
     let started;
     try {
-      const { name, args, cwd, links } = this;
-      started = await server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}) });
+      const { name, args, cwd, links, claude } = this;
+      started = await server.request('start', { process: name, args, ...(cwd === undefined ? {} : { cwd }), ...(links ? { links } : {}), ...(claude ? { claude } : {}) });
     } catch (error) {
       if (!server.isClosed()) this.fail(HostClaudeCli.messageOf(error));
       return;
     }
     this.started = true;
+    this.processId = started.pid;
     if (this.links && !started.links) this.emit('noLinks');
     this.sendInputs();
   }
@@ -220,6 +238,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
     }
     const first = !this.started;
     this.started = true;
+    this.processId = state.pid;
     if (this.stopping) this.kill();
     this.inputs.confirm(state.input);
     if (first) this.addEarly();
@@ -272,7 +291,7 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
   private ended(exit: Exit) {
     this.over = true;
     this.connection.drop(this);
-    if (exit.lost) this.emit('error', new Error(`claude exited as ${this.whatRanIt()} on ${this.connection.host.name} stopped.`));
+    if (exit.lost) this.emit('error', new Error(`claude exited as ${this.whatRanIt()} stopped.`));
     // The host server names the signal as Node names it there.
     this.emit('close', exit.code, exit.signal as NodeJS.Signals | null);
     void this.server?.request('forget', { process: this.name }).catch(() => {});
@@ -280,7 +299,8 @@ export class HostClaudeCli extends ClaudeCli implements HostProcess {
 
   // What ran claude on the host, by the kind of host it is (see Host).
   private whatRanIt() {
-    return this.connection.host.linux ? "Floqix's host server" : "the app's container";
+    if (this.connection.isLocal()) return "Floqix's local backend";
+    return `${this.connection.host.linux ? "Floqix's host server" : "the app's container"} on ${this.connection.host.name}`;
   }
 
   // claude couldn't start, or the host has no record of it any more (why): the chat is told

@@ -4,9 +4,10 @@ import type { MessageContent } from '../attachments/attachments.main.ts';
 import type { CallTimes } from './CallTimes.main.ts';
 import type { KeptGrants } from './KeptGrants.main.ts';
 
-// What the app keeps of a claude at work on a host, to take it up when it opens again (see
+// What the app keeps of a claude at work, on a host or on the local machine, to take it up when it opens again (see
 // HostClaudeRecords, and TabClaude.takeUp), beyond what claude's own messages say, which
-// the app reads again then: the tab whose chat it works for (tabId), the host (hostId), the
+// the app reads again then: the tab whose chat it works for (tabId), the host (hostId), or
+// none on the local machine, the
 // session's folder there (cwd), and how far the app had got with it (progress); the session
 // it works in, its permission mode as claude names it (mode), and the model and effort level
 // picked (pick); the run it works on (run), with when claude started on what it's answering
@@ -18,7 +19,7 @@ import type { KeptGrants } from './KeptGrants.main.ts';
 // (times); and when its last report of your plan's usage came (rateLimitAt).
 export interface HostClaudeRecord {
   tabId: number;
-  hostId: number;
+  hostId: number | undefined;
   cwd: string | undefined;
   progress: HostClaudeProgress;
   session: string | undefined;
