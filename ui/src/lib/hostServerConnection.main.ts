@@ -119,8 +119,11 @@ export class HostServerConnection {
     this.endWith('The connection to the container was closed.');
   }
 
-  // Ends the connection because of why, and the command with it.
+  // Ends the connection because of why, and the command with it. Once the command's output has
+  // closed, it's ending by itself, and stays to its end: killed then, ssh exits as it does when
+  // it couldn't connect, rather than with its command's exit code, which SshHost reads.
   private endWith(why: string) {
+    if (this.endedBecause !== undefined) return;
     this.end(why);
     this.command.kill();
   }

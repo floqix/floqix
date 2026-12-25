@@ -48,6 +48,21 @@ test("open rejects with what the connect command said when it couldn't reach the
   await assert.rejects(opening, /can't reach the server/);
 });
 
+test("open leaves a connect command that couldn't reach the server to end by itself, with its own exit code", async () => {
+  // Given
+  // It ends a moment after its output has closed, as ssh does.
+  const program = "require('node:fs').closeSync(1); setTimeout(() => process.exit(7), 300)";
+  const command = spawn(process.execPath, ['-e', program]);
+  await once(command, 'spawn');
+  const ended = once(command, 'close');
+
+  // When
+  await HostServerConnection.open(command, 'container').catch(() => {});
+
+  // Then
+  assert.deepEqual(await ended, [7, null]);
+});
+
 test('open rejects when the host server runs on another kind of host than expected', async (t) => {
   // Given
   const server = await TestHostServer.start();
