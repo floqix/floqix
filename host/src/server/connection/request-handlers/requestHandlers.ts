@@ -42,7 +42,7 @@ export class RequestHandlers {
     this.handshake = new Handshake(kind);
     this.handlers = [
       new HelloRequestHandler(this.handshake),
-      new StartRequestHandler(processes, listener),
+      new StartRequestHandler(processes, listener, kind === 'local-machine'),
       new InstallRequestHandler(processes, listener),
       new AttachRequestHandler(processes, listener),
       new DetachRequestHandler(processes, listener),

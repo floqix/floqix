@@ -30,7 +30,8 @@ export class OpeningSessions {
   // One saved before tasks had a status, a priority and a time they were created has
   // neither a status nor a priority, and was created now. One at To do that no tab works
   // on, from before that had Claude pick it up, has no status either, so Claude doesn't
-  // start on it as the app opens. A task whose tab was cut short is left as an error in
+  // start on it as the app opens, unless its session was deleted, which leaves it at To do
+  // (see DeletedSessions). A task whose tab was cut short is left as an error in
   // the tab leaves it (see TaskProgress).
   static from(saved: SavedSessions | undefined): OpenTabs {
     const hosts = (saved?.hosts ?? []).filter(OpeningSessions.isHost);
@@ -60,7 +61,7 @@ export class OpeningSessions {
         (task): Task => ({
           ...task,
           projectId: projectIdOf(task),
-          status: task.status === undefined || (task.status === 'todo' && !withTab.has(task.id)) ? 'none' : task.status,
+          status: task.status === undefined || (task.status === 'todo' && !withTab.has(task.id) && !task.sessionDeleted) ? 'none' : task.status,
           priority: task.priority ?? 'none',
           createdAt: task.createdAt ?? now,
         }),

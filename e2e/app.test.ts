@@ -1,16 +1,25 @@
 // The app as a whole: it starts as a user would the first time, looking as it does in the
 // reference screenshot for this operating system (see lib/screenshots/screenshots.ts),
-// and quits when its window closes, from the page, as its close button does, or from
-// that button, where the page draws it. GitHub runs these on Windows, macOS and Linux
-// (see .github/workflows/e2e.yml).
+// goes on when a part of it crashes, which says so in its place (see
+// ui/src/components/common/error-boundary/), and quits when its window closes, from the
+// page, as its close button does, or from that button, where the page draws it. GitHub
+// runs these on Windows, macOS and Linux (see .github/workflows/e2e.yml).
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
 
 // Each step that waits times out first, with a message that names it (see
 // lib/app/app.ts), so a test's own time limit is only a backstop.
 const TIMEOUT = 300_000;
+
+// An app that opens with one session, whose saved title and messages are as given, such as
+// something that isn't text, which the part of the app that draws them crashes on.
+async function openedWith(t: TestContext, title: unknown, messages: object[]) {
+  const folders = AppFolders.make(t);
+  folders.sessions({ tabs: [{ id: 1, title }], selectedId: 1, nextId: 2, projects: [], nextProjectId: 1 }, { 1: { messages } });
+  return folders.startApp();
+}
 
 test('the app starts as on a new machine, looking as it did', { timeout: TIMEOUT }, async (t) => {
   // Given
@@ -21,6 +30,28 @@ test('the app starts as on a new machine, looking as it did', { timeout: TIMEOUT
 
   // Then
   Screenshots.check({ app: await app.screenshot() });
+});
+
+test('a chat that crashes says so in its place, with the error, and the sidebar goes on', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await openedWith(t, 'Plant the beds', [{ role: 'user', text: null, at: 0 }]);
+
+  // When
+  await app.find('The app hit an unexpected error.');
+
+  // Then
+  Screenshots.check({ 'app-chat-crashed': await app.screenshot() });
+});
+
+test('a sidebar that crashes says so in its place, with the error, and the chat goes on', { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await openedWith(t, { text: 'Plant the beds' }, []);
+
+  // When
+  await app.find('The app hit an unexpected error.');
+
+  // Then
+  Screenshots.check({ 'app-sidebar-crashed': await app.screenshot() });
 });
 
 test('the app quits, with code 0, when its window closes', { timeout: TIMEOUT }, async (t) => {

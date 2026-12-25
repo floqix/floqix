@@ -13,7 +13,9 @@ import type { TaskImage } from './TaskImage.ts';
 // go on; input, when it needs you to answer or decide something; review, when the work is
 // finished and waits for you to look it over; or done. You set it on the Tasks page, Claude
 // sets it as it works (see SetTaskStatusTool in src/lib/app-mcp-server/), and the app moves
-// it on as the session does (see TaskProgress in src/components/sidebar/services/sessions/).
+// it on as the session does (see TaskProgress in src/components/sidebar/services/sessions/). sessionDeleted
+// is true once you've deleted the session that worked on it, which leaves the status as it
+// was, until Claude starts on it in another (see DeletedSessions, in the same folder).
 export interface Task {
   id: number;
   name: string;
@@ -23,4 +25,5 @@ export interface Task {
   status: 'none' | 'todo' | 'doing' | 'blocked' | 'input' | 'review' | 'done';
   priority: 'urgent' | 'high' | 'medium' | 'low' | 'none';
   createdAt: number;
+  sessionDeleted?: boolean;
 }

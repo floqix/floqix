@@ -41,7 +41,7 @@ export class TaskRows {
   // The tasks sorted as sort says: for the Project column by the projects' names
   // (projects), with the tasks in no project after them; for Priority from the most urgent
   // down; and for Session by the state of the session that works on each (sessionOf), with
-  // the tasks that none does after them; the other way round when it's not ascending. Tasks
+  // the tasks whose session was deleted after them, and then those that never had one; the other way round when it's not ascending. Tasks
   // alike there keep their order.
   static sorted(tasks: Task[], sort: TaskSort, projects: Project[], sessionOf: SessionOf) {
     const sign = sort.ascending ? 1 : -1;
@@ -100,14 +100,17 @@ export class TaskRows {
       case 'priority':
         return TaskRows.place(TaskFields.PRIORITIES, a.priority) - TaskRows.place(TaskFields.PRIORITIES, b.priority);
       case 'session':
-        return TaskRows.sessionPlace(sessionOf(a)) - TaskRows.sessionPlace(sessionOf(b));
+        return TaskRows.sessionPlace(a, sessionOf) - TaskRows.sessionPlace(b, sessionOf);
     }
   }
 
   // Where a task comes when the table is sorted by session: where its session's state does
-  // in SESSION_STATES, or after them all while no session works on it.
-  private static sessionPlace(session: Tab | undefined) {
-    return session ? TaskRows.SESSION_STATES.indexOf(SessionStates.of(session)) : TaskRows.SESSION_STATES.length;
+  // in SESSION_STATES, or after them all while no session works on it, one whose session was
+  // deleted before one that never had any.
+  private static sessionPlace(task: Task, sessionOf: SessionOf) {
+    const session = sessionOf(task);
+    if (session) return TaskRows.SESSION_STATES.indexOf(SessionStates.of(session));
+    return TaskRows.SESSION_STATES.length + (task.sessionDeleted ? 0 : 1);
   }
 
   // Where value comes in options, as its menu lists them.

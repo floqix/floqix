@@ -12,6 +12,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
 import type { ClaudeInstaller } from '../claude-installer/claudeInstaller.ts';
+import type { ClaudeProgram } from '../interfaces/ClaudeProgram.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
@@ -80,8 +81,10 @@ export class Processes {
   // the server, as Node runs it. The claude that Anthropic's package installs isn't Node,
   // but reads it all the same, and given an option it doesn't know, exits at once (see the
   // app's claudeCommand.main.ts). When the app opens its links, it has a browser too, which
-  // hands them to the server, and the process's name, for that to say whose they are.
+  // hands them to the server, and the process's name, for that to say whose they are. A claude
+  // that the app gave runs in the environment it gave with it.
   private environmentOf(proc: Process) {
+    if (proc.claude) return proc.claude.env;
     const servers = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_OPTIONS'));
     return proc.links ? { ...servers, BROWSER: this.browser, HOST_SERVER_PROCESS: proc.name } : servers;
   }
@@ -118,17 +121,20 @@ export class Processes {
   }
 
   private static stateOf(proc: Process): ProcessState {
-    return { seq: proc.events.count(), input: proc.input, running: proc.child !== undefined };
+    const pid = proc.claude && proc.child?.pid;
+    return { seq: proc.events.count(), input: proc.input, running: proc.child !== undefined, ...(pid === undefined ? {} : { pid }) };
   }
 
   // Starts claude with args in the folder cwd, as the process named name, which listener
   // follows from its first event. With links, the app opens the pages it opens in a
-  // browser. Refused for a name that can't name a process, or names one already, and for a
-  // folder that isn't there.
-  start(name: string, args: string[], cwd: string, listener: Listener, { links = false } = {}): StartedProcess {
+  // browser. The claude is the server's own, unless another is given (claude). Refused for a
+  // name that can't name a process, or names one already, and for a folder that isn't there.
+  start(name: string, args: string[], cwd: string, listener: Listener, { links = false, claude }: { links?: boolean; claude?: ClaudeProgram } = {}): StartedProcess {
     const proc = this.add(name, args, cwd, listener);
     if (links) proc.links = new BrowserLinks();
-    this.run(proc, this.claude.start(args, cwd, this.environmentOf(proc)));
+    if (claude) proc.claude = claude;
+    const cli = claude ? new RealClaudeCli(claude.program) : this.claude;
+    this.run(proc, cli.start(args, cwd, this.environmentOf(proc)));
     return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
   }
 

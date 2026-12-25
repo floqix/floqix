@@ -6,8 +6,9 @@ import type { Tab, Task } from '../../../../lib/bridge.ts';
 // message, or one goes again once Claude is signed in on its host (message); it's at work,
 // as once you've answered what it asked, or as it goes on by itself (working); it waits on
 // you to allow something or to answer its questions (asking); it's done, and waits for you
-// (done); its work ended in an error (failed); or you delete the session (deleted).
-export type TaskEvent = 'picked-up' | 'stopped-waiting' | 'message' | 'working' | 'asking' | 'done' | 'failed' | 'deleted';
+// (done); or its work ended in an error (failed). Deleting the session isn't one, as it
+// leaves the status as it was (see DeletedSessions).
+export type TaskEvent = 'picked-up' | 'stopped-waiting' | 'message' | 'working' | 'asking' | 'done' | 'failed';
 
 // How a task's status follows the session that works on it, so the Tasks page tells you
 // whether Claude works on the task or waits on you. Claude sets the status itself, with its
@@ -19,8 +20,8 @@ export type TaskEvent = 'picked-up' | 'stopped-waiting' | 'message' | 'working' 
 // Node, which finds our files by their paths, with .ts.
 export class TaskProgress {
   // What each event moves a task's status to, by the status it's at. It leaves any other as
-  // it is: a task leaves To do only as Claude picks it up, or as you stop or delete the
-  // session that would have; and none but Claude or you move one off No status or Done.
+  // it is: a task leaves To do only as Claude picks it up, or as you stop the session that
+  // would have; and none but Claude or you move one off No status or Done.
   private static readonly MOVES: Record<TaskEvent, Partial<Record<Task['status'], Task['status']>>> = {
     'picked-up': { todo: 'doing' },
     'stopped-waiting': { todo: 'none' },
@@ -29,7 +30,6 @@ export class TaskProgress {
     asking: { doing: 'input' },
     done: { doing: 'input' },
     failed: { doing: 'blocked', input: 'blocked' },
-    deleted: { todo: 'none', doing: 'none', input: 'none' },
   };
 
   // The tasks (tasks), once event has happened in each of the sessions in tabs, with those

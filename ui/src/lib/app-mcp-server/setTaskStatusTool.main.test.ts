@@ -149,6 +149,18 @@ test("another session's task at To do stays there, for that session to pick up, 
   assert.deepEqual({ answer, statuses: sessions.statuses() }, { answer: { text }, statuses: ['doing', 'todo'] });
 });
 
+test('a task at To do whose session was deleted takes the status Claude sets, as no session is to pick it up', () => {
+  // Given
+  const sessions = new MockSavedTabs();
+  sessions.addTask({ id: 13, name: 'Mulch the beds', status: 'todo', sessionDeleted: true });
+
+  // When
+  toolOnTask(sessions).call({ id: 'T-13', status: 'Done' });
+
+  // Then
+  assert.deepEqual(sessions.statuses(), ['doing', 'done']);
+});
+
 test('in a session that works on no task, Claude has to say which one to set, and nothing is set until it does', () => {
   // Given
   const sessions = new MockSavedTabs();

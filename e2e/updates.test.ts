@@ -1,14 +1,16 @@
-// Updates: Settings' Updates tab, which the sidebar's Settings row opens, with the version
-// the app runs and Check now, which looks on GitHub for the latest release, and the
-// recent versions, with Go back to an earlier one; the banner that offers the latest
-// version, with What's new, Update, and its ✕, which hides it for good; and installing a
-// version in place of the one running, through a mock of electron-updater, as an
-// installed copy does where its release carries the update files that takes (see
-// ui/src/components/settings-page/, ui/src/components/update-banner/ and
-// ui/src/components/UpdateButton.tsx). GitHub's latest release and its releases are the
-// mocks' (see lib/mocks.cts): RELEASE or the latest of RELEASES, with RELEASES, or none.
+// Updates: Settings' Updates tab, which the sidebar's Settings row opens, with the
+// version the app runs and Check now, which looks on GitHub for the latest release, and
+// the recent versions, with Go back to an earlier one; the banner that offers the latest
+// version, with What's new, Update, and its ✕, which hides it for good; Settings in the
+// narrowest window; and installing a version in place of the one running, through a mock
+// of electron-updater, as an installed copy does where its release carries the update
+// files that takes (see ui/src/components/settings-page/,
+// ui/src/components/update-banner/ and ui/src/components/UpdateButton.tsx). GitHub's
+// latest release and its releases are the mocks' (see lib/mocks.cts): RELEASE or the
+// latest of RELEASES, with RELEASES, or none.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { App } from './lib/app/app.ts';
 import { AppFolders } from './lib/app-folders/appFolders.ts';
 import type { TurnLine } from './lib/interfaces/TurnLine.ts';
 import { Screenshots } from './lib/screenshots/screenshots.ts';
@@ -161,6 +163,17 @@ test("the sidebar's Settings row opens Settings, on its Updates tab, with the ve
 
   // Then
   Screenshots.check({ 'updates-settings': await app.screenshot() });
+});
+
+test("in the narrowest window, Settings' open tab goes under the list of tabs", { timeout: TIMEOUT }, async (t) => {
+  // Given
+  const app = await settings(t);
+
+  // When
+  await app.resize(App.NARROWEST, 600);
+
+  // Then
+  Screenshots.check({ 'updates-settings-narrow': await app.screenshot() });
 });
 
 test('Check now says the app is up to date while GitHub has no other version', { timeout: TIMEOUT }, async (t) => {

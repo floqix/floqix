@@ -1,12 +1,11 @@
 // Runs in the main process (see the top of main.ts): a claude the app runs, as what runs
 // it talks to it. The app writes to its stdin, and it tells the app, as events, what it
 // prints on stdout and stderr and how it ends, as a process does. A chat works with one,
-// writing it stream-json (see TabClaude in tabClaude.main.ts): RealClaudeCli
-// (realClaudeCli.main.ts) runs the claude that's installed; MockClaudeCli
-// (mockClaudeCli.main.ts) mocks it, calling no model, in an app started with
-// --mock-claude; and HostClaudeCli (hostClaudeCli.main.ts) runs one on a host, for a chat
-// there and to sign Claude in there. It needs nothing of Electron's, so the tests can load
-// it.
+// writing it stream-json (see TabClaude in tabClaude.main.ts): HostClaudeCli
+// (hostClaudeCli.main.ts) runs one through a host server, the one the app runs for a chat on
+// the local machine, or a host's for a chat there and to sign Claude in there; and
+// MockClaudeCli (mockClaudeCli.main.ts) mocks it, calling no model, in an app started with
+// --mock-claude. It needs nothing of Electron's, so the tests can load it.
 import { EventEmitter } from 'node:events';
 import type { HostClaudeProgress } from '../interfaces/HostClaudeProgress.main.ts';
 

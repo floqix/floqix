@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { DeletedSessionNote } from '@/components/DeletedSessionNote';
 import { ArrivalGlow } from '@/components/common/ArrivalGlow';
 import { Checkbox } from '@/components/common/Checkbox';
 import { ItemReorder } from '@/components/common/lib/itemReorder';
@@ -21,8 +22,9 @@ const NEW_FOR_MS = 1200;
 // opens its page (onOpen), its other fields, which you change in their cells (FieldCells,
 // from projects, onChange), then, once Claude has picked the task up in a session (session),
 // a button that opens that session (OpenSessionButton, onOpenSession), which says where it
-// is in line while it waits its turn (positionInLine), and a ⋮ whose menu edits the task,
-// marks it as done or deletes it (TaskMenu, onDelete). What you do is reported with the
+// is in line while it waits its turn (positionInLine), or that the session was deleted
+// (DeletedSessionNote), and a ⋮ whose menu edits the task, marks it as done or deletes it
+// (TaskMenu, onDelete). What you do is reported with the
 // task's ID, or the session's.
 //
 // A click on the row itself, rather than on one of its buttons, selects it alone
@@ -43,12 +45,14 @@ const NEW_FOR_MS = 1200;
 // Its look: a 40px row with a hairline under it, the checkbox showing while you point at
 // the row, while it has the keyboard's focus or once it's selected; the ID in 12px grey,
 // the name in 13px medium near-black, underlined while you point at it, and the ⋮ always
-// showing. Each starts where its column header does (see TaskColumns). A selected row keeps
-// a 7% tint; pointing at another tints it 4%. While the row can be dragged, the pointer over
-// it is an open hand, closing while pressed; while it's dragged, it's over the others at
-// 60%, keeps the look of a row you point at, and has the grip icon (ReorderGrip) in place
-// of the ⋮, as a session in the sidebar does. Where the table is narrower than 42rem, the
-// ID hides, its column narrowed to nothing (see ColumnLayout).
+// showing. Each starts where its column header does (see TaskColumns). A name too long for
+// its column is truncated, on one line, or where the column leaves it less than 8rem, on
+// two, which make the row taller. A selected row keeps a 7% tint; pointing at another tints
+// it 4%. While the row can be dragged, the pointer over it is an open hand, closing while
+// pressed; while it's dragged, it's over the others at 60%, keeps the look of a row you
+// point at, and has the grip icon (ReorderGrip) in place of the ⋮, as a session in the
+// sidebar does. Where the table is narrower than 42rem, the ID hides, its column narrowed
+// to nothing (see ColumnLayout).
 interface TaskRowProps {
   task: Task;
   projects: Project[];
@@ -177,20 +181,22 @@ export function TaskRow({
           {displayId}
         </span>
       </td>
-      <td className="pr-3 pl-1.5">
-        <button
-          ref={setNameRef}
-          type="button"
-          {...dragProps}
-          onClick={handleOpen}
-          className="block max-w-full cursor-pointer truncate text-left text-control font-medium text-foreground decoration-link-underline underline-offset-2 outline-none hover:underline focus-visible:underline"
-        >
-          {task.name.trim() || 'New task'}
-        </button>
+      <td className="py-1.5 pr-3 pl-1.5">
+        <div className="@container">
+          <button
+            ref={setNameRef}
+            type="button"
+            {...dragProps}
+            onClick={handleOpen}
+            className="max-w-full cursor-pointer text-left text-control font-medium text-foreground decoration-link-underline underline-offset-2 outline-none hover:underline focus-visible:underline @min-[8rem]:block @min-[8rem]:truncate @max-[8rem]:line-clamp-2 @max-[8rem]:wrap-anywhere"
+          >
+            {task.name.trim() || 'New task'}
+          </button>
+        </div>
       </td>
       <FieldCells task={task} toDoNote={ToDoNote.of(task, session)} projects={projects} onChange={onChange} />
       <td className="pl-1.5">
-        {session && (
+        {session ? (
           <span className="flex">
             <OpenSessionButton
               displayId={displayId}
@@ -199,6 +205,8 @@ export function TaskRow({
               onOpen={onOpenSession}
             />
           </span>
+        ) : (
+          task.sessionDeleted && <DeletedSessionNote look="cell" />
         )}
       </td>
       <td>

@@ -92,7 +92,7 @@
 // it in another project since. As Claude starts on it, the task's row on the Tasks page
 // and its tab's in the sidebar light up together (taskStartedAt), so you see which session
 // has it. Its status then follows what happens in the tab (see TaskProgress), and Claude
-// sets it too.
+// sets it too. Deleting the tab leaves the status as it was (see DeletedSessions).
 //
 // The tabs, and each one's conversation with its claude session, are saved as they
 // change (see SessionStore), so the app opens with them as they were when it last
@@ -113,6 +113,7 @@ import type { OpenTabs } from '@/lib/interfaces/OpenTabs';
 import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import type { SettingsTab } from '@/components/settings-page/SettingsPage';
 import { ConcurrencyLimit } from './concurrencyLimit';
+import { DeletedSessions } from './deletedSessions';
 import { ForkWorktrees } from './forkWorktrees';
 import { HostList } from './hostList';
 import { ItemFactory } from './itemFactory';
@@ -180,9 +181,10 @@ export class Sessions {
     });
     // The status Claude sets for a task, the one its session works on or another (see
     // SetTaskStatusTool in src/lib/app-mcp-server/), is the task's from then on, unless
-    // you've just set the task to To do.
+    // you've just set the task to To do. One at To do whose session was deleted has none to
+    // pick it up, so it takes the status.
     store.onTaskStatus((id, status) => {
-      if (this.now.tasks.some((task) => task.id === id && task.status !== 'todo')) this.changeTasks([id], { status });
+      if (this.now.tasks.some((task) => task.id === id && (task.status !== 'todo' || task.sessionDeleted))) this.changeTasks([id], { status });
     });
   }
 
@@ -401,7 +403,8 @@ export class Sessions {
   readonly changeTasks = (ids: number[], changes: Partial<Omit<Task, 'id'>>) => {
     const before = this.now.tasks;
     const tasks = before.map((task) => (ids.includes(task.id) ? { ...task, ...changes } : task));
-    this.change({ tasks, tabs: TaskTabs.withStarted(this.now.tabs, TaskStarts.of(before, tasks), this.items) });
+    const started = TaskStarts.of(before, tasks, ids, changes);
+    this.change({ tasks: DeletedSessions.unmarked(tasks, started), tabs: TaskTabs.withStarted(this.now.tabs, started, this.items) });
   };
 
   // The task you dragged, the one with the ID id, to the position of the one with the ID
@@ -497,16 +500,17 @@ export class Sessions {
     });
   };
 
-  // The tab goes, with its chat. Deleting the tab you're in takes you to the one below
-  // it in its list, or above it when it was last, or else to the first tab there is;
-  // deleting the only tab opens a new one in its place, so there's always a chat to type
-  // into.
+  // The tab goes, with its chat, and the task it works on keeps its status, marked as
+  // having had its session deleted (see DeletedSessions). Deleting the tab you're in takes
+  // you to the one below it in its list, or above it when it was last, or else to the first
+  // tab there is; deleting the only tab opens a new one in its place, so there's always a
+  // chat to type into.
   readonly deleteTab = (id: number) => {
     this.store.deleteChat(id);
     const { tabs, selectedId } = this.now;
     const gone = tabs.find((tab) => tab.id === id);
     if (gone) ForkWorktrees.removeOf([gone], tabs, this.hostIdOf);
-    const tasks = this.tasksAfter('deleted', id);
+    const tasks = DeletedSessions.marked(this.now.tasks, gone ? [gone] : []);
     const rest = tabs.filter((tab) => tab.id !== id);
     if (rest.length === 0) {
       const tab = this.items.newTab(gone?.projectId ?? null);
@@ -726,7 +730,7 @@ export class Sessions {
     for (const tab of gone) this.store.deleteChat(tab.id);
     const kept = {
       projects: projects.filter((project) => !ids.includes(project.id)),
-      tasks: ProjectList.tasksWithout(TaskProgress.after('deleted', gone, this.now.tasks), ids),
+      tasks: ProjectList.tasksWithout(DeletedSessions.marked(this.now.tasks, gone), ids),
       taskDraft: ProjectList.tasksWithout([taskDraft], ids)[0],
     };
     if (rest.length === 0) {

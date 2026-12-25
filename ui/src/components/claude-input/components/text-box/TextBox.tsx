@@ -36,6 +36,7 @@ import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLim
 import { MessageFiles } from './lib/messageFiles';
 import { PermissionPromptFocus } from './lib/permissionPromptFocus';
 import { RecentSend } from './lib/recentSend';
+import { RowFit } from './lib/rowFit';
 import { SendKeys } from './lib/sendKeys';
 import { TextBoxContents } from './lib/textBoxContents';
 import { WordInsertion } from './lib/word-insertion/wordInsertion';
@@ -144,7 +145,9 @@ const DICTATION_HINTS = {
 // While the conversation ends in the card that signs Claude in on the chat's host
 // (signingIn; see SignInCard), the box stays as it is, and the cursor goes to it once the
 // card has gone, unless something else took the focus, as it does once the session no
-// longer waits its turn, whose row has buttons too (see WaitingRow).
+// longer waits its turn, whose row has buttons too (see WaitingRow), and once the chat's
+// side panel no longer covers the box (covered; see ChatSidePanel), which turns the
+// microphone off as it does.
 interface TextBoxProps {
   tabId: number;
   folder: string | undefined;
@@ -161,6 +164,7 @@ interface TextBoxProps {
   takenBack: TakenBackMessage | null;
   permissions: PermissionRequest[];
   signingIn: boolean;
+  covered: boolean;
   dictation: Dictation;
   context: ContextReading | undefined;
   agents: SubagentSummary | undefined;
@@ -197,6 +201,7 @@ export function TextBox({
   takenBack,
   permissions,
   signingIn,
+  covered,
   dictation,
   context,
   agents,
@@ -217,12 +222,17 @@ export function TextBox({
   onOpenUsage,
 }: TextBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // The row under the text, which leaves out what it hasn't room for (see RowFit).
+  const rowRef = useRef<HTMLDivElement>(null);
+  RowFit.useRowFit(rowRef, textareaRef);
   const asking = permissions.length > 0;
   // Once nothing waits on you, the box is back, and so is the cursor in it, as it is once
-  // the session no longer waits its turn (see PermissionPromptFocus). Apart, as an answer of
-  // yours can begin to wait its turn just as the card you gave it on goes.
+  // the session no longer waits its turn, or nothing covers the box (see
+  // PermissionPromptFocus). Apart, as an answer of yours can begin to wait its turn just as
+  // the card you gave it on goes.
   PermissionPromptFocus.useReturnToBox(asking || signingIn, textareaRef);
   PermissionPromptFocus.useReturnToBox(waiting !== undefined, textareaRef);
+  PermissionPromptFocus.useReturnToBox(covered, textareaRef);
   // What's in the box, as its chat last kept it, the text and files of a queued message
   // while you edit it, and those of a message you take back (see TextBoxContents). Each
   // puts the cursor in the box as it comes, and so does an edit ending.
@@ -244,14 +254,11 @@ export function TextBox({
   // Whether the box sent a message too lately for Ctrl/Cmd+Enter to steer the next one.
   const recentSend = RecentSend.useRecentSend();
   // What you dictate, which goes in the box once you finish.
-  Dictation.useSpokenWords(dictation, !asking, (words) => {
+  Dictation.useSpokenWords(dictation, !asking && !covered, (words) => {
     if (textareaRef.current) WordInsertion.insert(textareaRef.current, words);
   });
   const dictating = dictation.isOn();
   const dictationNote = dictation.note();
-  // Whether something in the row under the text takes some of its pickers' room: a pill, or
-  // the longest of the permission modes' names.
-  const crowded = skills.length > 0 || agents !== undefined || commands !== undefined || permissionMode === 'bypassPermissions';
   const text = draft.trim();
   const sendable = text !== '' || files.length > 0;
   // Whether what you send is queued, as Claude works, or something you sent already waits.
@@ -474,18 +481,19 @@ export function TextBox({
           className="mx-3 mt-3 block max-h-[calc(10lh+16px)] w-[calc(100%-24px)] resize-none bg-transparent px-4 py-2 text-prompt text-foreground outline-none field-sizing-content [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] placeholder:text-muted-foreground"
         />
         {/* The row under the text, 12px in from the box's corners: the message tools,
-            the + and 2px on the context meter, the model and effort pickers and the
-            usage-limit indicator, then the permission mode picker, the microphone and the
-            send button, 6px apart. It's a container, so the pickers take less room in a
-            narrow one (see PickerButton), as beside an open preview, where their names
-            fit only that way, and it says when something takes some of their room
-            (data-crowded). The send button stays disabled while there's nothing to send,
-            or while a steer is on its way; as Stop, while Claude is stopping. While you
-            dictate, it's hidden rather than left out, so its pickers keep all they hold,
-            but the microphone goes, and the focus with it (see RecordingBar). */}
+            the + and 2px on the context meter, the pills, the model and effort pickers and
+            the usage-limit indicator, then, at its end, the permission mode picker, the
+            microphone and the send button, 6px apart. As it runs out of room, it leaves
+            out what can best go (see RowFit), and when that isn't enough, its end wraps
+            onto a line of its own, 4px under the tools. It's a container, so what's in it
+            sits closer in a narrow one (see PickerButton). The send button stays disabled
+            while there's nothing to send, or while a steer is on its way; as Stop, while
+            Claude is stopping. While you dictate, it's hidden rather than left out, so its
+            pickers keep all they hold, but the microphone goes, and the focus with it (see
+            RecordingBar). */}
         {dictating && <RecordingBar dictation={dictation} onReturnToText={returnToText} />}
-        <div hidden={dictating} data-crowded={crowded || undefined} className="@container flex items-center gap-1.5 px-3 pb-3">
-          <div role="group" aria-label="Message tools" className="flex min-w-0 flex-1 items-center gap-0.5">
+        <div ref={rowRef} hidden={dictating} className="@container flex flex-wrap items-center gap-x-1.5 gap-y-1 px-3 pb-3">
+          <div role="group" aria-label="Message tools" className="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1">
             <AddMenu folder={folder} host={host} skills={skills} onAttach={attach} onSkillsChange={onSkillsChange} onOpenSkills={onOpenSkills} />
             <ContextMeter context={context} />
             <AgentsPill agents={agents} onOpen={onOpenAgentMap} />
@@ -494,16 +502,18 @@ export function TextBox({
             <EffortPicker model={pick.model} effort={pick.effort} onChange={contents.setEffort} />
             <UsageLimitIndicator onOpenUsage={onOpenUsage} />
           </div>
-          <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
-          {!dictating && <MicButton onDictate={handleDictate} />}
-          <SendButton
-            disabled={stops ? stopping : !sendable || steering || unavailable !== undefined}
-            steer={steers}
-            stop={stops}
-            stopping={stopping}
-            onStop={handleStop}
-            label={buttonLabel}
-          />
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
+            <PermissionModePicker mode={permissionMode} onChange={contents.setPermissionMode} />
+            {!dictating && <MicButton onDictate={handleDictate} />}
+            <SendButton
+              disabled={stops ? stopping : !sendable || steering || unavailable !== undefined}
+              steer={steers}
+              stop={stops}
+              stopping={stopping}
+              onStop={handleStop}
+              label={buttonLabel}
+            />
+          </div>
         </div>
       </form>
     </>

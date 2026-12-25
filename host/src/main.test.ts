@@ -164,6 +164,36 @@ test('the server on an SSH host rejects an app that expects the container', asyn
   assert.deepEqual(JSON.parse(app.output()), { id: 1, error: { message: "This is an SSH host, not Floqix's container." } });
 });
 
+test('host-server stdio answers the app over its own input and output', async (t) => {
+  // Given
+  const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
+  t.after(() => server.child.stdin.end());
+
+  // When
+  server.child.stdin.write(`${JSON.stringify({ id: 1, method: 'hello', params: { protocol: Protocol.VERSION, kind: 'local-machine' } })}\n`);
+  await Testing.waitFor(() => server.output().includes('\n'));
+
+  // Then
+  assert.deepEqual(JSON.parse(server.output()), { id: 1, result: { protocol: Protocol.VERSION } });
+});
+
+test('host-server stdio ends its claude, and then itself, once the app has gone', async () => {
+  // Given
+  const server = new HostServerCommand(['stdio'], place(), { HOST_SERVER_KIND: 'local-machine' });
+  const claude = { program: process.execPath, env: process.env };
+  const start = { process: 'chat', args: ['-e', 'setInterval(() => {}, 1000); console.log("started")'], claude };
+  server.child.stdin.write(`${JSON.stringify(REQUESTS[0])}\n${JSON.stringify({ id: 2, method: 'start', params: start })}\n`);
+  await Testing.waitFor(() => server.output().includes('started'));
+  const pid = Number(/"pid":(\d+)/.exec(server.output())?.[1]);
+
+  // When
+  server.child.stdin.end();
+  await server.ended();
+
+  // Then
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+});
+
 // The mock claude is a script, which Windows doesn't run as a program.
 test('host-server gives a claude whose links the app opens the browser it was told of', { skip: process.platform === 'win32' }, async (t) => {
   // Given

@@ -7,6 +7,7 @@ export class WrongHostKind {
   private static readonly MESSAGES: Record<HostKind, string> = {
     container: "This is Floqix's container, not an SSH host.",
     'ssh-host': "This is an SSH host, not Floqix's container.",
+    'local-machine': "This is the local machine, not a container or an SSH host.",
   };
 
   // What a host server that runs on kind says.
