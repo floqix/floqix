@@ -40,6 +40,8 @@ export class MockHosts {
   // The mock hosts reached since the app started, by the line that says how to reach each,
   // trimmed, as the app keeps it.
   private static readonly hosts = new Map<string, MockHost>();
+  // The connections to each mock host's host server, by its line, which recreating it ends.
+  private static readonly servers = new Map<string, Set<MockHostServer>>();
 
   // Whether Add a container or Add a host has set up the host line says how to reach.
   static has(line: string) {
@@ -56,10 +58,13 @@ export class MockHosts {
   }
 
   // The host line says how to reach has been recreated from the latest image, so it runs
-  // the latest version from now on.
+  // the latest version from now on, and its connections end, as removing a container ends
+  // them, for the app to connect again.
   static recreated(line: string) {
     const host = MockHosts.hosts.get(line.trim());
     if (host) host.version = MockHosts.LATEST_VERSION;
+    for (const server of MockHosts.servers.get(line.trim()) ?? []) server.kill();
+    MockHosts.servers.delete(line.trim());
   }
 
   // Whether Claude Code is installed on the host line says how to reach.
@@ -84,6 +89,8 @@ export class MockHosts {
     await sleep(MockHosts.CONNECT_MS);
     const host = MockHosts.hosts.get(line.trim());
     if (!host) throw new Error("A mock host doesn't answer until Add a container or Add a host has set it up.");
-    return new MockHostServer(host);
+    const server = new MockHostServer(host);
+    MockHosts.servers.set(line.trim(), (MockHosts.servers.get(line.trim()) ?? new Set()).add(server));
+    return server;
   }
 }

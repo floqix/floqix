@@ -107,3 +107,26 @@ test('with only the local machine, the summary says what adding a host is for', 
   // Then
   assert.equal(summary, 'Claude runs on your local machine. Add a container or an SSH host to run it there too.');
 });
+
+test('a host on an older version than the latest has an update to it', () => {
+  // Given
+  const versions = { versionOf: (id: number) => (id === CONTAINER.id ? '1.6.3' : '1.6.7'), latest: '1.6.7' };
+
+  // When
+  const updates = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: TABS }, () => 'connected', () => undefined, versions).map((each) => each.update);
+
+  // Then
+  assert.deepEqual(updates, [undefined, '1.6.7', undefined]);
+});
+
+test('the summary counts the hosts with an update', () => {
+  // Given
+  const versions = { versionOf: () => '1.6.3', latest: '1.6.7' };
+  const listings = HostListings.of({ hosts: [CONTAINER, SSH_HOST], projects: PROJECTS, tabs: [] }, () => 'connected', () => undefined, versions);
+
+  // When
+  const summary = HostListings.summary(listings);
+
+  // Then
+  assert.equal(summary, '3 hosts · 2 with an update available');
+});

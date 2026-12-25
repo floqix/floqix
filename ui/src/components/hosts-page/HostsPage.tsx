@@ -7,9 +7,11 @@ import type { PositionInLine } from '@/lib/interfaces/PositionInLine';
 import { SidePanelRoom } from '@/lib/sidePanelRoom';
 import { HostSignIns } from '@/services/hostSignIns';
 import { HostStatuses } from '@/services/hostStatuses';
+import { HostVersions } from '@/services/host-versions/hostVersions';
 import { NewProjectOpener } from '@/services/newProjectOpener';
 import { HostPanel } from './components/HostPanel';
 import { HostTableRow } from './components/HostTableRow';
+import { UpdateHostDialog } from './components/UpdateHostDialog';
 import type { HostListing } from './lib/HostListing';
 import { HostListings } from './lib/hostListings';
 
@@ -22,7 +24,9 @@ import { HostListings } from './lib/hostListings';
 //
 // Status holds what puts a problem right: Retry, on a host the app can't reach; Install, where
 // Claude Code isn't installed; and Sign in, where Claude is signed out, which opens Claude's
-// page in your browser. Those two open the panel too, which goes on with them. As the page opens, and as a host connects, claude there is
+// page in your browser. Those two open the panel too, which goes on with them. Version says
+// which version of the host server each host runs, and under one that isn't the latest, Update
+// to opens a dialog that updates it (UpdateHostDialog). As the page opens, and as a host connects, claude there is
 // asked whether it's signed in, unless it's known to be.
 //
 // At the top, over the table, are the page's heading with a line under it that says how many
@@ -47,9 +51,12 @@ interface HostsPageProps {
 export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSession, onRemoveHost }: HostsPageProps) {
   const statuses = HostStatuses.useHostStatuses();
   const signIns = HostSignIns.useHostSignIns();
+  const versions = HostVersions.useHostVersions();
   const newProject = NewProjectOpener.useNewProjectOpener();
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // The host whose Update to was pressed, while its dialog is open.
+  const [updatingKey, setUpdatingKey] = useState<string | null>(null);
   // The page, and whether it's too narrow for the panel beside the table.
   const pageRef = useRef<HTMLDivElement>(null);
   const tooNarrow = SidePanelRoom.useTooNarrow(pageRef);
@@ -57,9 +64,12 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
     { hosts, projects, tabs },
     (id) => statuses.statusOf(id),
     (id) => signIns.stateOf(id),
+    { versionOf: (id) => versions.versionOf(id), latest: versions.latest() },
   );
   const shown = HostListings.matching(listings, query);
   const open = shown.find((each) => each.key === openKey);
+  const updating = listings.find((each) => each.key === updatingKey);
+  const latest = versions.latest();
   const connected = hosts.filter((host) => !HostStatuses.neverSetUp(host) && statuses.statusOf(host.id) === 'connected').map((host) => host.id);
 
   // Claude Code may have been installed, or Claude signed in, from a terminal there since.
@@ -96,6 +106,14 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
     if (!host) return;
     setOpenKey(key);
     signIns.signIn(host.id, 'browser');
+  }
+
+  function handleUpdate({ key }: HostListing) {
+    setUpdatingKey(key);
+  }
+
+  function handleUpdateOpenChange(isOpen: boolean) {
+    if (!isOpen) setUpdatingKey(null);
   }
 
   function handleRemove({ host }: HostListing) {
@@ -136,15 +154,17 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
           <table className="w-full table-fixed border-collapse text-left">
             <colgroup>
               <col />
-              <col className="w-40" />
-              <col className="w-32 @max-md:w-0" />
+              <col className="w-40 @max-md:w-36" />
+              <col className="w-28 @max-md:w-24" />
+              <col className="w-32 @max-lg:w-0" />
               <col className="w-8" />
             </colgroup>
             <thead className="sticky top-0 z-10 bg-background">
               <tr className="h-9 border-b border-border text-small text-muted-foreground">
                 <th className="pl-1.5 font-normal">Name</th>
                 <th className="pl-1.5 font-normal">Status</th>
-                <th className="overflow-hidden pl-1.5 font-normal @max-md:invisible">Sessions</th>
+                <th className="pl-1.5 font-normal">Version</th>
+                <th className="overflow-hidden pl-1.5 font-normal @max-lg:invisible">Sessions</th>
                 <th className="font-normal">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -160,6 +180,7 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
                   onRetry={() => handleRetry(listing)}
                   onInstall={() => handleInstall(listing)}
                   onSignIn={() => handleSignIn(listing)}
+                  onUpdate={() => handleUpdate(listing)}
                   onNewProject={() => handleNewProject(listing)}
                   onRemove={() => handleRemove(listing)}
                 />
@@ -176,6 +197,9 @@ export function HostsPage({ hosts, projects, tabs, positionInLineOf, onOpenSessi
           )}
         </div>
       </section>
+      {updating?.host && latest !== null && (
+        <UpdateHostDialog key={updating.key} listing={{ ...updating, host: updating.host }} latest={latest} onOpenChange={handleUpdateOpenChange} />
+      )}
       {open && (
         <HostPanel
           key={open.key}

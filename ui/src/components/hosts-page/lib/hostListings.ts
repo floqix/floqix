@@ -1,20 +1,23 @@
 // The rows of the Hosts page's table (see HostListing), from what the app keeps of its hosts,
 // projects and sessions, and what the page says of them all. Its tests run it in Node, which
 // finds our files by their paths, with .ts.
-import type { Host, HostStatus, Project, SignInState, Tab } from '../../../lib/bridge.ts';
+import type { Host, HostStatus, HostVersion, Project, SignInState, Tab } from '../../../lib/bridge.ts';
 import { HostLine } from '../../../lib/hostLine.ts';
 import { SessionStates } from '../../../lib/sessionStates.ts';
+import { HostUpdate } from '../../../services/host-versions/hostUpdate.ts';
 import type { HostListing } from './HostListing.ts';
 
 export class HostListings {
   // What a sign-in that's under way is at.
   private static readonly SIGNING_IN: SignInState['step'][] = ['opening', 'browser', 'code', 'finishing'];
 
-  // The local machine, then each host in the order they were added, with what's on it.
+  // The local machine, then each host in the order they were added, with what's on it, and
+  // its version (versionOf) and whether it has an update to latest.
   static of(
     { hosts, projects, tabs }: { hosts: Host[]; projects: Project[]; tabs: Tab[] },
     statusOf: (id: number) => HostStatus,
     signInOf: (id: number) => SignInState | undefined,
+    { versionOf, latest }: { versionOf: (id: number) => HostVersion | undefined; latest: string | null } = { versionOf: () => undefined, latest: null },
   ): HostListing[] {
     const localProjects = projects.filter((project) => project.hostId === undefined);
     const local: HostListing = {
@@ -30,6 +33,7 @@ export class HostListings {
       local,
       ...hosts.map((host): HostListing => {
         const its = projects.filter((project) => project.hostId === host.id);
+        const version = versionOf(host.id);
         return {
           key: String(host.id),
           host,
@@ -37,6 +41,8 @@ export class HostListings {
           kind: host.linux ? 'ssh' : 'container',
           where: HostListings.whereOf(host),
           status: HostListings.statusOf(host, statusOf(host.id), signInOf(host.id)),
+          version,
+          update: latest !== null && HostUpdate.isAvailable(version, latest) ? latest : undefined,
           projects: its,
           sessions: tabs.filter((tab) => its.some((project) => project.id === tab.projectId)),
         };
@@ -54,6 +60,7 @@ export class HostListings {
   static summary(listings: HostListing[]) {
     if (listings.length === 1) return 'Claude runs on your local machine. Add a container or an SSH host to run it there too.';
     const count = (status: HostListing['status']) => listings.filter((each) => each.status === status).length;
+    const updates = listings.filter((each) => each.update).length;
     const asking = listings.flatMap((each) => each.sessions).filter((session) => SessionStates.of(session) === 'asking').length;
     return [
       `${listings.length} hosts`,
@@ -61,6 +68,7 @@ export class HostListings {
       count('not-set-up') ? `${count('not-set-up')} not set up` : '',
       count('not-installed') ? `${count('not-installed')} without Claude Code` : '',
       count('signed-out') ? `${count('signed-out')} signed out` : '',
+      updates ? `${updates} with an update available` : '',
       asking ? `${asking} ${asking === 1 ? 'session needs' : 'sessions need'} your input` : '',
     ]
       .filter(Boolean)

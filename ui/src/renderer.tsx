@@ -4,6 +4,7 @@ import { ErrorBoundary, CrashPage } from '@/components/common/error-boundary/Err
 import { ClaudeModels } from '@/components/claude-input/components/text-box/services/claudeModels';
 import { Sessions } from '@/components/sidebar/services/sessions/sessions';
 import { HostStatuses } from '@/services/hostStatuses';
+import { HostVersions } from '@/services/host-versions/hostVersions';
 import { AccountUsage } from '@/services/account-usage/accountUsage';
 import { PagePerformance } from '@/services/page-performance/pagePerformance';
 import { FeaturesInDevelopment } from '@/services/features-in-development/featuresInDevelopment';
@@ -27,6 +28,7 @@ import './styles/app.css';
 // page first draws.
 const pagePerformance = new PagePerformance();
 const hostStatuses = new HostStatuses();
+const hostVersions = new HostVersions();
 const hostSignIns = new HostSignIns();
 const skillSyncs = new SkillSyncs();
 const accountUsage = new AccountUsage();
@@ -47,21 +49,23 @@ function draw(page: ReactNode) {
   root.render(
     <PagePerformance.Context value={pagePerformance}>
       <HostStatuses.Context value={hostStatuses}>
-        <HostSignIns.Context value={hostSignIns}>
-          <SkillSyncs.Context value={skillSyncs}>
-            <AccountUsage.Context value={accountUsage}>
-              <ClaudeModels.Context value={claudeModels}>
-                <SessionStore.Context value={sessionStore}>
-                  <FeaturesInDevelopment.Context value={featuresInDevelopment}>
-                    <NewProjectOpener.Context value={newProjectOpener}>
-                      <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
-                    </NewProjectOpener.Context>
-                  </FeaturesInDevelopment.Context>
-                </SessionStore.Context>
-              </ClaudeModels.Context>
-            </AccountUsage.Context>
-          </SkillSyncs.Context>
-        </HostSignIns.Context>
+        <HostVersions.Context value={hostVersions}>
+          <HostSignIns.Context value={hostSignIns}>
+            <SkillSyncs.Context value={skillSyncs}>
+              <AccountUsage.Context value={accountUsage}>
+                <ClaudeModels.Context value={claudeModels}>
+                  <SessionStore.Context value={sessionStore}>
+                    <FeaturesInDevelopment.Context value={featuresInDevelopment}>
+                      <NewProjectOpener.Context value={newProjectOpener}>
+                        <ErrorBoundary fallback={(_tryAgain, error) => <CrashPage error={error} />}>{page}</ErrorBoundary>
+                      </NewProjectOpener.Context>
+                    </FeaturesInDevelopment.Context>
+                  </SessionStore.Context>
+                </ClaudeModels.Context>
+              </AccountUsage.Context>
+            </SkillSyncs.Context>
+          </HostSignIns.Context>
+        </HostVersions.Context>
       </HostStatuses.Context>
     </PagePerformance.Context>,
   );

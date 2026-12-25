@@ -116,7 +116,7 @@ export function Sidebar({
           />
         </div>
         <TasksRow selected={page === 'tasks' || page === 'task' || page === 'new-task'} onOpen={() => onOpenPage('tasks')} />
-        <HostsRow selected={page === 'hosts'} onOpen={() => onOpenPage('hosts')} />
+        <HostsRow hosts={hosts} selected={page === 'hosts'} onOpen={() => onOpenPage('hosts')} />
         <div className="mt-auto flex shrink-0 flex-col pt-2">
           <SkillsRow selected={page === 'skills'} onOpen={() => onOpenPage('skills')} />
           <PerformanceRow selected={page === 'performance'} onOpen={() => onOpenPage('performance')} />

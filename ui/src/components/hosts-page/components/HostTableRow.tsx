@@ -2,6 +2,7 @@ import { Box, Monitor, Servers } from '@mynaui/icons-react';
 import type { HostListing } from '../lib/HostListing';
 import { HostActionsMenu } from './HostActionsMenu';
 import { HostStatusCell } from './HostStatusCell';
+import { HostVersionCell } from './HostVersionCell';
 import { SessionCounts } from './SessionCounts';
 
 // The icon of each kind, as New project's rows have them.
@@ -9,7 +10,8 @@ const ICONS = { local: Monitor, container: Box, ssh: Servers };
 
 // A host's row in the Hosts page's table (listing): the icon of its kind, its name, which
 // opens and closes the panel beside the table (open, onToggle), its kind and address under
-// it, its status, with what puts a problem right (HostStatusCell), its sessions by what
+// it, its status, with what puts a problem right (HostStatusCell), the version of its host
+// server, with a link to its update when it has one (HostVersionCell, onUpdate), its sessions by what
 // Claude is doing in them (SessionCounts), but while the app can't reach it, as it can't tell
 // then, and a ⋮ (HostActionsMenu).
 //
@@ -23,11 +25,12 @@ interface HostTableRowProps {
   onRetry: () => void;
   onInstall: () => void;
   onSignIn: () => void;
+  onUpdate: () => void;
   onNewProject: () => void;
   onRemove: () => void;
 }
 
-export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSignIn, onNewProject, onRemove }: HostTableRowProps) {
+export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSignIn, onUpdate, onNewProject, onRemove }: HostTableRowProps) {
   const Icon = ICONS[listing.kind];
   const unreached = listing.status === 'offline' || listing.status === 'not-set-up';
 
@@ -56,7 +59,10 @@ export function HostTableRow({ listing, open, onToggle, onRetry, onInstall, onSi
       <td className="pl-1.5">
         <HostStatusCell name={listing.name} status={listing.status} onRetry={onRetry} onInstall={onInstall} onSignIn={onSignIn} />
       </td>
-      <td className="overflow-hidden pl-1.5 @max-md:invisible">
+      <td className="pl-1.5">
+        <HostVersionCell listing={listing} onUpdate={onUpdate} />
+      </td>
+      <td className="overflow-hidden pl-1.5 @max-lg:invisible">
         {unreached ? <span className="text-small text-passive">–</span> : <SessionCounts sessions={listing.sessions} />}
       </td>
       <td>
