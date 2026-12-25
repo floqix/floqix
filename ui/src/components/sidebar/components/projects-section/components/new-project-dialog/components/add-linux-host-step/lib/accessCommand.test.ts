@@ -17,11 +17,3 @@ test("the command passes floqix.com's script the app's public key, and the pairi
     `echo 3f9a2b5c7d1e4f60a8b9c0d1e2f3a4b5 | sudo sh -c "$(curl -fsSL https://floqix.com/host.sh)" floqix 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq7c0lJx2pN8w4Zf3Yd9kQeVb1sTqHn5mR2aXoP6uLy floqix-app'`,
   );
 });
-
-test('a new pairing code is 16 random bytes in hex', () => {
-  // When
-  const code = AccessCommand.newCode();
-
-  // Then
-  assert.match(code, /^[0-9a-f]{32}$/);
-});

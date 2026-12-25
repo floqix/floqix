@@ -11,8 +11,9 @@ import type { PairingRequest } from '../../../../../../../../../lib/bridge.ts';
 import { HostLine } from '../../../../../../../../../lib/hostLine.ts';
 import { MockEvents } from '../../../../../../../../../lib/mockEvents.main.ts';
 import { MockHosts } from '../../../../../../../../../lib/mockHosts.main.ts';
-import { PairingAttempt } from './remote-setup/pairingAttempt.main.ts';
-import type { PortAnswer, RemotePairing } from './remote-setup/remoteHost.main.ts';
+import { Ssh } from '../../../../../../../../../lib/ssh.main.ts';
+import type { PortAnswer } from '../../../lib/portProbe.main.ts';
+import type { RemotePairing } from './remote-setup/remoteHost.main.ts';
 
 export class MockRemoteHost {
   // How long a look and an attempt at pairing take, and how long the command takes to run,
@@ -43,7 +44,7 @@ export class MockRemoteHost {
   async pair(signal: AbortSignal): Promise<RemotePairing> {
     await sleep(MockRemoteHost.PAIR_MS, undefined, { signal });
     const { address, port } = this.request;
-    const reach = HostLine.lineOf({ kind: 'ssh', user: PairingAttempt.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
+    const reach = HostLine.lineOf({ kind: 'ssh', user: Ssh.USER, addresses: [{ host: address, port }], hostKey: MockRemoteHost.KEY });
     MockHosts.reachedContainer(reach);
     return { kind: 'paired', reach };
   }

@@ -21,10 +21,10 @@ export class ServeCommandHandler extends CommandHandler {
   }
 
   async handle() {
-    const { SOCKET, DATA, BROWSER, LOGIN, UPDATE_CLAUDE } = ServerSettings;
+    const { SOCKET, DATA, BROWSER, KIND, LOGIN, UPDATE_CLAUDE } = ServerSettings;
     if (LOGIN) await LoginEnvironment.enter();
     const processes = new Processes({ dataDir: DATA, browser: BROWSER, log: ServerLog.write });
-    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA));
+    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const ssh = Ssh.start(DATA, ServerLog.write);
     if (UPDATE_CLAUDE) ClaudeUpdate.start(ServerLog.write);

@@ -7,7 +7,7 @@ import type { Listener } from '../../interfaces/Listener.ts';
 import type { Requests } from '../../interfaces/Requests.ts';
 import type { Pairing } from '../../pairing.ts';
 import type { Processes } from '../../processes/processes.ts';
-import type { Method, Response } from '../../protocol.ts';
+import type { HostKind, Method, Response } from '../../protocol.ts';
 import { Refusal } from '../../refusal.ts';
 import { IncomingLines } from './incomingLines.ts';
 import { RequestHandlers } from './request-handlers/requestHandlers.ts';
@@ -30,11 +30,11 @@ export class Connection implements Listener {
   private readonly socket: net.Socket;
 
   // Serves one connection (socket): answers its requests, a line each, in the order they
-  // come (see protocol.ts for those that take longer).
-  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined) {
+  // come (see protocol.ts for those that take longer), on a server that runs on kind.
+  constructor(socket: net.Socket, processes: Processes, log: (message: string) => void, pairing: Pairing | undefined, kind: HostKind) {
     this.socket = socket;
     this.log = log;
-    this.requests = new RequestHandlers(processes, this, log, pairing);
+    this.requests = new RequestHandlers(processes, this, log, pairing, kind);
     log('a connection opened');
 
     socket.setEncoding('utf8');

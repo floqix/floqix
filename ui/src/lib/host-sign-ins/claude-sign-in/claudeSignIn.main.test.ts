@@ -47,7 +47,7 @@ async function signInOn(t: TestContext, options: Partial<MockHost> = {}) {
   const open = () => {
     const server = new MockHostServer(host);
     servers.push(server);
-    return HostServerConnection.open(server);
+    return HostServerConnection.open(server, 'container');
   };
   const connection = new HostConnection(HOST, open, NAMES);
   t.after(() => connection.close());

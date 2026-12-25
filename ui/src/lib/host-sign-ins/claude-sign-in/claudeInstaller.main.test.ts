@@ -32,12 +32,12 @@ function installOn(t: TestContext, host: Host, open: () => Promise<HostServerCon
 async function installWith(t: TestContext, installer: MockClaudeInstaller) {
   const server = await TestHostServer.start(installer);
   t.after(() => server.stop());
-  return installOn(t, CONTAINER, async () => HostServerConnection.open(await server.connectCommand()));
+  return installOn(t, CONTAINER, async () => HostServerConnection.open(await server.connectCommand(), 'container'));
 }
 
 // The same on host, whose host server is from before it could install Claude Code.
 function installOnOutdated(t: TestContext, host: Host) {
-  return installOn(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true })));
+  return installOn(t, host, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true }), host.linux ? 'ssh-host' : 'container'));
 }
 
 test('has no problem to tell once the installer has installed Claude Code', async (t) => {

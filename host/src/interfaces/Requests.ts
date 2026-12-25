@@ -1,4 +1,4 @@
-import type { Empty, PreviewPage, Signal } from '../protocol.ts';
+import type { Empty, HostKind, PreviewPage, Signal } from '../protocol.ts';
 import type { MadeWorktree } from '../worktrees/worktrees.ts';
 import type { PageResponse } from './PageResponse.ts';
 import type { ProcessInfo } from './ProcessInfo.ts';
@@ -7,9 +7,11 @@ import type { StartedProcess } from './StartedProcess.ts';
 
 // Each request, by its method: what it takes (params) and what it answers (result).
 export interface Requests {
-  // Says which protocol the app speaks (see Protocol.VERSION). It comes before any
-  // other request.
-  hello: { params: { protocol: number }; result: { protocol: number } };
+  // Says which protocol the app speaks (see Protocol.VERSION), and the kind of host it
+  // expects (kind), which the server rejects when it runs on the other. It comes before any
+  // other request. An app from before that leaves kind out, and a server from before that
+  // ignores it.
+  hello: { params: { protocol: number; kind?: HostKind }; result: { protocol: number } };
   // Starts claude with args in the folder cwd, or without one, in the home folder of the
   // user the server runs as, as a new process with the given name. The connection gets its
   // events from the first on, as if it had attached. With links, each page that claude
