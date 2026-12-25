@@ -13,10 +13,10 @@ import { StopSignals } from './stopSignals.ts';
 
 export class ServeCommand {
   static async run() {
-    const { SOCKET, DATA, BROWSER, LOGIN } = ServerSettings;
+    const { SOCKET, DATA, BROWSER, KIND, LOGIN } = ServerSettings;
     if (LOGIN) await LoginEnvironment.enter();
     const processes = new Processes({ dataDir: DATA, browser: BROWSER, log: ServerLog.write });
-    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA));
+    const server = await Server.listen(SOCKET, processes, ServerLog.write, new Pairing(DATA), KIND);
     ServerLog.write(`listening at ${SOCKET}, with its records in ${DATA}`);
     const ssh = Ssh.start(DATA, ServerLog.write);
     StopSignals.onStop(async (signal) => {

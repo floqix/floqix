@@ -1,14 +1,24 @@
 // The start of a connection: it has to say hello, with the server's version of the protocol,
-// before the server carries out any other request.
-import { Protocol } from '../../../protocol.ts';
+// and the kind of host it expects, before the server carries out any other request.
+import { Protocol, type HostKind } from '../../../protocol.ts';
 import { Refusal } from '../../../refusal.ts';
+import { WrongHostKind } from '../../../wrongHostKind.ts';
 
 export class Handshake {
+  private readonly kind: HostKind;
   private greeted = false;
 
+  // For a server that runs on kind.
+  constructor(kind: HostKind) {
+    this.kind = kind;
+  }
+
   // Takes the connection's hello, with the version of the protocol the app speaks
-  // (protocol). Rejected when that isn't the server's, saying which of the two to update.
-  hello(protocol: number) {
+  // (protocol), and the kind of host it expects (expected), if it says. Rejected when the
+  // server runs on the other kind, saying which, or when the protocol isn't the server's,
+  // saying which of the two to update.
+  hello(protocol: number, expected?: string) {
+    if (expected !== undefined && expected !== this.kind) throw new Refusal(WrongHostKind.messageOf(this.kind));
     if (protocol !== Protocol.VERSION) {
       const which = protocol < Protocol.VERSION ? 'the app' : 'the container';
       throw new Refusal(`The app speaks version ${protocol} of the container's protocol, and this container speaks ${Protocol.VERSION}: update ${which}.`);

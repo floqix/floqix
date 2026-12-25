@@ -164,7 +164,7 @@ function ssh(
   container: string,
   hostKey: string,
   file: string,
-  { user = 'claude', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
+  { user = 'floqix', extra = [], command = [], input = HELLO }: { user?: string; extra?: string[]; command?: string[]; input?: string } = {},
 ) {
   const ip = docker(['inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}', container]).trim();
   docker(['exec', NAME, 'sh', '-c', `echo "[${ip}]:2222 ${hostKey}" > /tmp/known_hosts`]);
@@ -188,7 +188,7 @@ function pairWith(container: string, file: string, key: string) {
   const nonce = randomBytes(16).toString('hex');
   const pair = `${JSON.stringify({ id: 2, method: 'pair', params: { key, nonce } })}\n`;
   const options = ['-F', 'none', '-T', '-i', file, '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=/tmp/known_hosts_pairing'];
-  const ran = spawnSync('docker', ['exec', '-i', NAME, 'ssh', ...options, '-o', 'ConnectTimeout=10', '-p', '2222', `claude@${ip}`], {
+  const ran = spawnSync('docker', ['exec', '-i', NAME, 'ssh', ...options, '-o', 'ConnectTimeout=10', '-p', '2222', `floqix@${ip}`], {
     encoding: 'utf8',
     input: `${HELLO}${pair}`,
     timeout: 30000,
@@ -339,6 +339,10 @@ async function main() {
     assert.deepEqual(JSON.parse(hello.stdout.split('\n')[0] ?? ''), { id: 1, result: { protocol: Protocol.VERSION } });
     const command = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { command: ['id'], input: '' });
     assert.doesNotMatch(command.stdout, /uid=/);
+    assert.match(command.stderr, /This is Floqix's container, not an SSH host/);
+    // Apps from before the container had the floqix user log in as claude.
+    const older = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { user: 'claude' });
+    assert.equal(older.status, 0, older.stderr);
     const forward = ssh(SETUP_CONTAINER, hostKey, '/tmp/app_a', { extra: ['-W', 'localhost:22'], input: '' });
     assert.equal(forward.status, 255, forward.stderr);
     assert.match(ssh(SETUP_CONTAINER, hostKey, '/tmp/app_b').stderr, /Permission denied \(publickey\)/);
