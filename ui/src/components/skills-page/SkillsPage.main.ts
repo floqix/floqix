@@ -17,6 +17,7 @@ import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
 import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
+import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
 import { McpServerRemoval } from './lib/mcp-server-removal/mcpServerRemoval.main.ts';
 import { McpServers } from './lib/mcpServers.main.ts';
 import { McpStatusCheck } from './lib/mcpStatusCheck.main.ts';
@@ -120,7 +121,7 @@ Bridge.handle('skills:choose-folder', (event) => {
 
 Bridge.handle('skills:search', (_event, folder) => {
   if (!isAbsolutePath(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
-  return SkillFolders.searchForSkills(path.resolve(folder), SkillFolders.personalSkillsFolder());
+  return SkillFinder.search(path.resolve(folder), SkillFolders.personalSkillsFolder());
 });
 
 // Asks claude which MCP servers Claude has in every session, and how each is, as the
