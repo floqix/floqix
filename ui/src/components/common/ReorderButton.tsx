@@ -11,7 +11,7 @@ import { GripVertical } from 'lucide-react';
 // Its look: lucide's 14px grip icon at Myna's 1.5 stroke, in the chat's grey (64% of
 // near-black), in a 28px button with no fill, which shows a grabbing hand. There is no
 // focus ring.
-interface ReorderButtonProps extends ComponentProps<'button'> {
+interface ReorderButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {
   label?: string;
 }
 

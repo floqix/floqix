@@ -12,6 +12,9 @@ const COLUMN_WIDTHS: Record<NonNullable<MonitorColumn<unknown>['width']>, string
   176: 'w-44',
 };
 
+// The room at the sides of a cell, more at the card's edges.
+const EDGES = 'px-3 first:pl-4 last:pr-4';
+
 // The least the column that takes the rest gets, in px: room for a process's name, with
 // the 28px around it, and no more than lets the Processes section's table fit the
 // narrowest window without scrolling.
@@ -34,8 +37,6 @@ interface MonitorTableProps<Row> {
   empty?: ReactNode;
 }
 
-const EDGES = 'px-3 first:pl-4 last:pr-4';
-
 export function MonitorTable<Row>({ label, columns, rows, rowKey, empty }: MonitorTableProps<Row>) {
   if (rows.length === 0 && empty) return <p className="px-4 py-2.5 text-control text-muted-foreground">{empty}</p>;
   const leastWidth = columns.reduce((sum, column) => sum + (column.width ?? REST_LEAST_WIDTH), 0);
@@ -44,7 +45,7 @@ export function MonitorTable<Row>({ label, columns, rows, rowKey, empty }: Monit
       <table aria-label={label} style={{ minWidth: leastWidth }} className="w-full table-fixed border-collapse text-small tabular-nums">
         <colgroup>
           {columns.map((column) => (
-            <col key={column.header} className={column.width && COLUMN_WIDTHS[column.width]} />
+            <col key={column.header} className={column.width ? COLUMN_WIDTHS[column.width] : undefined} />
           ))}
         </colgroup>
         <thead>

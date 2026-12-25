@@ -5,16 +5,22 @@ import { test } from 'node:test';
 import { LimitDraft } from './limitDraft.ts';
 
 test('a project without a limit starts unlimited, with 3 in the field for one', () => {
+  // Given
+  const maxConcurrentSessions = undefined;
+
   // When
-  const { limited, digits } = LimitDraft.of(undefined);
+  const { limited, digits } = LimitDraft.of(maxConcurrentSessions);
 
   // Then
   assert.deepEqual({ limited, digits }, { limited: false, digits: '3' });
 });
 
 test('a project with a limit starts with it', () => {
+  // Given
+  const maxConcurrentSessions = 5;
+
   // When
-  const { limited, digits } = LimitDraft.of(5);
+  const { limited, digits } = LimitDraft.of(maxConcurrentSessions);
 
   // Then
   assert.deepEqual({ limited, digits }, { limited: true, digits: '5' });

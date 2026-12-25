@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { AgentStep } from '@/components/claude-input/components/agent-step/AgentStep';
 import type { Asking } from '@/components/claude-input/components/message-list/lib/interfaces/Asking';
-import type { TextOrThinking, TurnItem } from '@/components/claude-input/components/message-list/lib/turnItems';
+import type { TextOrThinking, TurnItem } from '@/components/claude-input/components/message-list/lib/turn-items/turnItems';
 import type { ToolStep } from '@/lib/bridge';
 import { QuestionStep } from '../question-step/QuestionStep';
 import { BackgroundCommandStep } from './components/BackgroundCommandStep';

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { Testing } from '../../../../host/src/testing.ts';
 import type { Host } from '../bridge.ts';
-import type { ClaudeCli } from '../claudeCli.main.ts';
+import type { ClaudeCli } from '../claude-cli/claudeCli.main.ts';
 import { HostConnection } from '../host-connection/hostConnection.main.ts';
 import { HostProcessNames } from '../hostProcessNames.main.ts';
 import { HostServerConnection } from '../hostServerConnection.main.ts';

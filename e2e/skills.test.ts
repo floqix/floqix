@@ -99,8 +99,8 @@ async function skillsPageWithHosts(t: TestContext) {
 }
 
 // An app with the mock claude (--mock-claude), which has an MCP server in each
-// state (see ui/src/components/skills-page/lib/mockMcpServers.main.ts), with the Skills
-// page open on its MCP servers tab, once the tab lists them.
+// state (see ui/src/components/skills-page/lib/claude-mcp/mockClaudeMcp.main.ts), with the
+// Skills page open on its MCP servers tab, once the tab lists them.
 async function mcpServersTab(t: TestContext) {
   const app = await AppFolders.make(t).startApp({ claude: true });
   await app.click({ selector: 'button', name: 'Skills' });

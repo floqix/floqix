@@ -4,7 +4,7 @@ import path from 'node:path';
 import { AppEnvironment } from './appEnvironment.ts';
 import type { AppFolders } from '../../app-folders/appFolders.ts';
 import { DevTools } from '../dev-tools/devTools.ts';
-import { ElectronExecutable } from './electronExecutable.ts';
+import { ElectronExecutable } from './electron-executable/electronExecutable.ts';
 import type { AppOptions } from '../../interfaces/AppOptions.ts';
 import { TimeLimit } from '../timeLimit.ts';
 import { Wait } from '../wait.ts';

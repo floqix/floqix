@@ -31,19 +31,31 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
 
 - `main.ts`: the `host-server` command, which runs the command it's given.
 - `command-handlers/`: those commands (`commandHandlers.ts`), each with a handler in a folder of its own, with its input and output (see "Handlers" in the `coding-style` skill):
-  - `serve/`: `host-server`, which serves, with Claude Code's own update, which the server runs as it starts in the container (`claudeUpdate.ts`, see "Installing Claude Code").
+  - `serve/`: `host-server`, which serves, with Claude Code's own update, which the server runs as it starts in the container (`claudeUpdate.ts`, see "Installing Claude Code"), and the signals that tell it to stop, such as `docker stop`'s, on which it stops once (`stopSignals.ts`).
   - `connect/`: `host-server connect`, which joins its input and output to the server.
-  - `setup/`: `host-server setup`, which sets a host up, through `src/setup/` (see below).
+  - `setup/`: `host-server setup`, which sets a host up, with the classes only it uses:
+    - `setup/`: setting the host up, which runs Docker through its socket (`setup.ts`), with the classes only it uses:
+      - `setupInput.ts`: what the app's command gives it, checked.
+      - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
+      - `hostLine.ts`: the line it prints for an app from before pairing.
+      - `docker/`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
+        - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
+        - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
+        - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
+      - `Container.ts`: the parts of what Docker says of a container that setup reads.
+    - `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code.
   - `authorize/`: `host-server authorize`, which authorizes an app's key, as setup runs it in the container.
-  - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser, through `openedLink.ts`.
+  - `open-link/`: `host-server open-link`, which hands the server a page that claude opens in a browser (`openedLink.ts`).
   - `run/`: `host-server run`, which runs a program with the user's own environment, as the app's setup of a Linux host runs claude.
-- `openedLink.ts`: a page that claude opens in a browser, handed to the server.
-- `serverSettings.ts`: where the server listens and what it runs with, from its environment, and `serverLog.ts`: its log, on stderr.
-- `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
+  - `serverSettings.ts`: where the server listens and what it runs with, from its environment.
+  - `ssh.ts`: the container's SSH server, as the host server runs it.
+  - `loginEnvironment.ts`: the environment a terminal of the user's has, which the server takes on on a Linux host (see "On a Linux host").
+- `serverLog.ts`: the server's log, on stderr.
 - `claude-installer/`: Claude Code's installer, as the server runs it: Anthropic's own (`realClaudeInstaller.ts`), and the mock of it that the tests run, with the base class they share.
 - `server/`: the socket the server listens on (`server.ts`), with the classes only it uses:
   - `connection/`: one connection to it (`connection.ts`): it reads the requests that come in, and sends their answers. With it:
     - `incomingLines.ts`: the lines that come in on a connection, put together from the chunks they come in.
+    - `incomingRequest.ts`: a request, read from its line and checked to be one, or an `InvalidRequest` (`invalidRequest.ts`), which says why it isn't.
     - `request-handlers/`: carrying out each request (`requestHandlers.ts`), each with a handler in a folder of its own, with its input and output, such as `start/`, with the hello that has to come first (`handshake.ts`), and a request's params, checked as they're read (`requestParams.ts`). `preview-page/` has the pages Claude makes on the host for the user to look at, read from their files (`previewPages.ts`).
   - `recordingConnection.ts`: a connection to the server for `server.test.ts`, which keeps each request with its answer.
 - `processes/`: the claude processes, their events and their input (`processes.ts`), with the classes only it uses:
@@ -60,23 +72,13 @@ Its files, in `src/`, where a class's folder holds the classes only it uses (see
   - `git.ts`: running git, and what it says of a worktree, with its errors (`gitError.ts`).
   - `filesCommit.ts`: the commit that takes the files of a session's worktree to its fork's.
   - `forkNames.ts`: the names to try for a worktree, `fork-1`, `fork-2` and so on.
-- `synced-skills/`: the skills synced to a project here (`syncedSkills.ts`, see "Synced skills"), with the class only it uses:
+- `synced-skills/`: the skills synced to a project here (`syncedSkills.ts`, see "Synced skills"), with the classes only it uses:
+  - `syncFolder.ts`: a project's sync folder: where it is, whether it can be used, and removing it once it's empty.
+  - `skillPaths.ts`: the names and paths a synced skill may have, so nothing is written outside its folder.
   - `gitExclude.ts`: keeping the sync folder out of the project's Git status.
 - `skillHash.ts`: the hash of a skill's files, which the app and the server each work out, to compare them.
-- `ssh.ts`: the container's SSH server, as the host server runs it.
 - `sshKeys.ts`: that server's host key, and the apps' keys it authorizes.
 - `pairing.ts`: the one-time pairing codes that apps' commands leave, and the proof of one that `pair` answers with.
-- `stopSignals.ts`: the signals that tell the server to stop, such as `docker stop`'s, on which it stops once.
-- `setup/`: `host-server setup`, which runs Docker through its socket (`setup.ts`), with the classes only it uses:
-  - `setupInput.ts`: what the app's command gives it, checked.
-  - `appContainer.ts`: the app's container on the host, which it starts, or recreates from a newer image.
-  - `hostLine.ts`: the line it prints for an app from before pairing.
-  - `docker/`: the calls of Docker's API that `setup.ts` makes through the socket, each named for what it does, such as starting a container or running a command in one (`docker.ts`), with the classes only it uses:
-    - `dockerSocket.ts`: the requests themselves, through the socket, and reading what Docker answers.
-    - `dockerFrames.ts`: the frames Docker sends a command's output in, as `docker.ts` reads what `host-server authorize` prints in the container.
-    - `triesLeft.ts`: the attempts left at something retried until it works, as `docker.ts` asks Docker whether a command has ended.
-  - `Container.ts`: the parts of what Docker says of a container that setup reads.
-- `pipedInput.ts`: what was piped to a program, as the app's command pipes setup its pairing code, which its handler reads for it.
 - `setupProblem.ts`: what went wrong in `host-server setup`, said for the person who ran it.
 - `interfaces/`: the interfaces of these files, each in a file of its own.
 
@@ -128,7 +130,7 @@ It's one line, which bash, zsh, PowerShell and cmd all take as it is. On Linux, 
 - `FLOQIX_CONTAINER` and `FLOQIX_PORT` name the container and its port on the host in place of `floqix` and 2222, as `scripts/check.ts` sets them, and `FLOQIX_PORT=0` takes any free port.
 - In a cloud, such as on AWS, the app reaches the host only once its firewall allows inbound connections on the port, as an AWS security group does.
 
-The SSH server (`sshd_config`, `src/ssh.ts`, `src/sshKeys.ts`):
+The SSH server (`sshd_config`, `src/command-handlers/ssh.ts`, `src/sshKeys.ts`):
 
 - As the user asked, the app logs in as `floqix`, as it does on an SSH host (`Ssh.USER` in the app). In the container that's a second name for the `claude` user, with the same user ID, as the server runs as `claude`, not root, so it can log in no one else. It takes `claude` too, which apps from before that log in as, and which the lines of the containers they added have. The host server starts it only once a key is authorized: until then, the container accepts no SSH connections.
 - It accepts keys alone, and an authorized key runs `host-server connect` and nothing else, which the config says (`ForceCommand`) and so does each key's line in `authorized_keys` (`restrict` and a `command`): no shell, no other command, no terminal, no forwarding of any kind, no sftp.
@@ -212,7 +214,7 @@ In this folder, `npm install`, then `npm test` and `npm run typecheck`.
 
 - It's TypeScript, which Node runs as it is, with no build, as it runs the app's main process. Write it as the `coding-style` skill says (`.claude/skills/coding-style/SKILL.md`, at the repository's root): each file a class, each interface in a file of its own, and only TypeScript that can simply be removed.
 - It runs on Node's own modules and needs no packages, so the image has none. Keep it that way. `package.json`'s `"//"` key lists the packages that check it, with why each is there, as the app's does.
-- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and a mock of its installer, `MockClaudeInstaller`, in `src/claude-installer/` in the same way, and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`. `scripts/check.ts` connects to the server in its container through `scripts/containerConnection.ts`.
+- The tests run a mock claude, `MockClaudeCli`, in `src/claude-cli/` beside the real one and the base class they share (see "Mocks" in the `coding-style` skill), and a mock of its installer, `MockClaudeInstaller`, in `src/claude-installer/` in the same way, and share their helpers in `src/testing.ts`, with `src/eventRecorder.ts`, which records a process's events as they come, `src/idSource.ts`, which gives each request a connection sends its id, in the tests and in `scripts/check.ts`, and `src/hostServerCommand.ts`, which runs the `host-server` command for `main.test.ts`. A helper that only one class's test uses is in that class's folder, such as `src/processes/recordingListener.ts` and `src/server/recordingConnection.ts`. They go into the image with the server, so they can run in a container on a host too: `docker exec <name> sh -c 'cd /opt/host-server && node --test "src/**/*.test.ts"'`. `scripts/check.ts` says what to check, and hands how to the classes beside it: `check-container/` starts its container and connects to the server in it, `setupCommand.ts` runs `host-server setup`, `sshClient.ts` logs in to a container over SSH, `process-output/` reads what a process printed, `dockerCli.ts` runs docker, and `checkResources.ts` names what the check makes, and removes it.
 - The server runs on Linux only, in the container, but the tests run on Windows too, where sessions here work. There a server listens on a named pipe, as Node does on Windows for what is a Unix socket elsewhere (see `Testing.socketPath` in `src/testing.ts`), so the test of a socket file left behind is skipped, as is the one of the SSH server's files' modes, which Windows doesn't give a file. So run them on Linux as well, in the toolbox (see `host/toolbox/CLAUDE.md`): `docker compose -f host/toolbox/compose.yaml run --rm toolbox test`, from the repository's folder.
 
 ## Building and starting it
@@ -238,7 +240,7 @@ docker exec -it floqix claude
 - The volume `floqix-server` holds the host server's record of each claude it runs, so the app can catch up on what a claude did while it was away, even after the container is recreated.
 - What Claude installs with `sudo` is in none of these volumes, so it's lost when the container is recreated (see "The container").
 - `--restart unless-stopped` has Docker start the container again after a crash, and when the host restarts.
-- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `AppContainer.settings` in `src/setup/appContainer.ts` too.
+- What `docker run` is given after the image goes to `host-server`, as the image's entrypoint is `tini -- host-server`: given nothing, it serves, and `docker run --rm … floqix setup "<key>"` sets a host up (see "Setting a host up"), which creates the container as this `docker run` does, with port 2222 published, so a change here goes in `AppContainer.settings` in `src/command-handlers/setup/setup/appContainer.ts` too.
 - A container started this way accepts no SSH connections, as no key has been authorized, and nor does it publish the port: that's for `setup`.
 - In Git Bash, an argument that looks like a Linux path, such as the folder after a volume's name, is rewritten into a Windows one before Docker sees it, so put `MSYS_NO_PATHCONV=1` before such a `docker` command.
 

@@ -12,7 +12,7 @@ import { ChevronDown } from '@mynaui/icons-react';
 // shrink, so words too long for a whole line are truncated rather than overflowing. It
 // takes a ref and any other prop a button takes, so Radix's DropdownMenu.Trigger, with
 // asChild, can open its menu from it.
-interface PickerButtonProps extends ComponentProps<'button'> {}
+interface PickerButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'style'> {}
 
 export function PickerButton({ ref, children, ...props }: PickerButtonProps) {
   return (

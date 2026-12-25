@@ -28,7 +28,7 @@ import { ModelPicker } from './components/model-picker/ModelPicker';
 import { PermissionModePicker } from './components/permission-mode-picker/PermissionModePicker';
 import { PermissionPrompt } from './components/permission-prompt/PermissionPrompt';
 import { QueuedMessages } from './components/queued-messages/QueuedMessages';
-import { SteerMessage } from './components/queued-messages/steerMessage';
+import { SteerMessage } from './lib/steerMessage';
 import { RecordingBar } from './components/recording-bar/RecordingBar';
 import { SendButton } from './components/SendButton';
 import { UsageLimitIndicator } from './components/usage-limit-indicator/UsageLimitIndicator';

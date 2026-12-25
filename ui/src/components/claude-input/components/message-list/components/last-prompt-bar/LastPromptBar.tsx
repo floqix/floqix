@@ -5,10 +5,7 @@ import type { PromptNavigation } from '@/components/claude-input/components/mess
 import { IconButton } from '@/components/common/IconButton';
 import type { ChatMessage } from '@/lib/bridge';
 import { RollingPrompt } from './components/RollingPrompt';
-
-// The most of a message the bar holds, in characters: more than the line ever has room
-// for, and enough for its tooltip, as a message can be a long log you pasted.
-const TEXT_LIMIT = 600;
+import { PromptTexts } from './lib/promptTexts';
 
 // The bar over the conversation, which keeps your last message in view: the closest one
 // that has scrolled out of view above, on one line, a button that takes you to it. As you
@@ -38,7 +35,7 @@ interface LastPromptBarProps {
 export function LastPromptBar({ navigation, messages }: LastPromptBarProps) {
   const previous = useSyncExternalStore(navigation.subscribe, navigation.getPrevious);
   const furtherDown = useSyncExternalStore(navigation.subscribe, navigation.getFurtherDown);
-  const prompts = useMemo(() => promptTexts(messages), [messages]);
+  const prompts = useMemo(() => PromptTexts.of(messages), [messages]);
   // There's none either once a rollback takes it away, until the conversation is measured
   // again.
   const text = previous === -1 ? undefined : prompts[previous];
@@ -91,16 +88,4 @@ export function LastPromptBar({ navigation, messages }: LastPromptBarProps) {
       )}
     </div>
   );
-}
-
-// What the bar says for each message you sent, in order: its text, or for files sent alone
-// their names, up to TEXT_LIMIT characters.
-function promptTexts(messages: ChatMessage[]) {
-  const texts: string[] = [];
-  for (const message of messages) {
-    if (message.role !== 'user') continue;
-    const sent = message.text.trim() || (message.files ?? []).map((file) => file.name).join(', ');
-    texts.push(sent.length > TEXT_LIMIT ? `${sent.slice(0, TEXT_LIMIT).trimEnd()}…` : sent);
-  }
-  return texts;
 }

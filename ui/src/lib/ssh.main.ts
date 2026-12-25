@@ -10,6 +10,7 @@
 // OpenSSH, so it takes the same options everywhere and prints the same errors.
 import { spawn } from 'node:child_process';
 import { AppKey } from './appKey.main.ts';
+import { KnownHosts } from './knownHosts.main.ts';
 
 export class Ssh {
   // The user the app logs in as, on an SSH host, where site/host.sh creates it, and in its
@@ -30,7 +31,7 @@ export class Ssh {
   // Logs in to host on port as user with the app's own key, and nothing of the user's, as
   // the security review asked: it reads no ssh config (-F none), offers only the app's key
   // (-i, IdentitiesOnly), and none from an agent, forwards nothing, runs no local command,
-  // and trusts only the host keys the app has pinned (AppKey.pin), or given knownHosts,
+  // and trusts only the host keys the app has pinned (KnownHosts.pin), or given knownHosts,
   // those in that known_hosts file, never asking about one it doesn't know (BatchMode). It
   // asks for no terminal (-T) and no command: the key authorized there then runs the app's
   // connect command, which is all it can run in a container (see ContainerCommand), and on
@@ -59,7 +60,7 @@ export class Ssh {
   }
 
   // What connect hands ssh, for tests.
-  static args(folder: string, user: string, host: string, port: number, knownHosts = AppKey.knownHostsFile(folder)) {
+  static args(folder: string, user: string, host: string, port: number, knownHosts = KnownHosts.file(folder)) {
     return Ssh.argsTrusting(folder, knownHosts, ['StrictHostKeyChecking=yes'], user, host, port);
   }
 

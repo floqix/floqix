@@ -11,7 +11,7 @@ import { Switch as RadixSwitch } from 'radix-ui';
 // with an open tab's 1px shadow under it, which slides across. Pointing at it darkens its
 // edge while it's enabled; keyboard focus shows the app's grey outline 2px out. Its
 // colours and its thumb ease over 150ms. While disabled it fades to 60%.
-export function Switch(props: ComponentProps<typeof RadixSwitch.Root>) {
+export function Switch(props: Omit<ComponentProps<typeof RadixSwitch.Root>, 'className' | 'style'>) {
   return (
     <RadixSwitch.Root
       {...props}

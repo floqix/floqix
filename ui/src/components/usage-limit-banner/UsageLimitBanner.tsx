@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ClockCircle } from '@mynaui/icons-react';
 import { Banner } from '@/components/common/Banner';
 import { PlanLimitWords } from '@/lib/planLimitWords';
-import { AccountUsage } from '@/services/accountUsage';
+import { AccountUsage } from '@/services/account-usage/accountUsage';
 
 // The banner at the top of the centre panel once one of your plan's limits is reached, as
 // claude last reported it (see AccountUsage), over the chat or the page in its place, as

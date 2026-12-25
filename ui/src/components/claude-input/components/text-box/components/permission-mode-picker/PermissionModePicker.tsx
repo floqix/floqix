@@ -1,5 +1,6 @@
 import { ChevronDown } from '@mynaui/icons-react';
 import { DropdownMenu } from 'radix-ui';
+import { LastPermissionMode } from '@/components/claude-input/lib/lastPermissionMode';
 import type { PermissionMode } from '@/lib/bridge';
 import { ACCEPT_EDITS_MODE, AcceptEditsOption } from './components/AcceptEditsOption';
 import { AUTO_MODE, AutoOption } from './components/AutoOption';
@@ -12,20 +13,9 @@ import type { PermissionModeOption } from './lib/PermissionModeOption';
 // option's file has its own; ClaudeInput.main.ts refuses any mode it doesn't also list.
 const PERMISSION_MODES: PermissionModeOption[] = [AUTO_MODE, MANUAL_MODE, ACCEPT_EDITS_MODE, DONT_ASK_MODE, BYPASS_PERMISSIONS_MODE];
 
-// The mode last picked, in any chat, remembered between runs.
-const SAVED_MODE_KEY = 'permission-mode';
-
-// The mode a new chat starts in: the one last picked, even in an earlier run. Before
-// the first pick, or if the saved mode isn't one of ours, it's Claude Code's own
-// default mode, Manual.
-export function startingPermissionMode(): PermissionMode {
-  const saved = localStorage.getItem(SAVED_MODE_KEY);
-  return PERMISSION_MODES.find((option) => option.value === saved)?.value ?? MANUAL_MODE.value;
-}
-
 // The permission mode picker beside the send button: which mode Claude works in for
 // the next message. Picking a mode hands it to onChange, and the text box keeps it;
-// the pick is also saved, for the next chat to start in (see startingPermissionMode).
+// the pick is also saved, for the next chat to start in (see LastPermissionMode).
 // Each mode's row in the menu is a component of its own in components/, which also
 // says how this button shows that mode.
 //
@@ -60,7 +50,7 @@ export function PermissionModePicker({ mode, onChange }: PermissionModePickerPro
   function handleValueChange(value: string) {
     const picked = PERMISSION_MODES.find((option) => option.value === value);
     if (!picked) return;
-    localStorage.setItem(SAVED_MODE_KEY, picked.value);
+    LastPermissionMode.remember(picked.value);
     onChange(picked.value);
   }
 

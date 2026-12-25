@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Check } from '@mynaui/icons-react';
-import { StopKeys } from '@/components/claude-input/stopKeys';
+import { StopKeys } from '@/components/claude-input/lib/stopKeys';
 import type { AskedQuestion, PermissionAnswer, PermissionRequest, QuestionsAnswer, SendResult } from '@/lib/bridge';
 import { ChoiceList } from './components/choice-list/ChoiceList';
 import { AnswerSheet } from './lib/answerSheet';

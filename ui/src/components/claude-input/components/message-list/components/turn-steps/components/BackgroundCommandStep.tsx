@@ -1,4 +1,4 @@
-import { MapText } from '@/components/claude-input/components/agent-map/mapText';
+import { MapText } from '@/components/claude-input/lib/mapText';
 import { CommandIndicator } from '@/components/claude-input/components/CommandIndicator';
 import { BackgroundCommands, type BackgroundCommandCall } from '@/components/claude-input/lib/backgroundCommands';
 import { StepRow } from './step-run/components/step-row/StepRow';
