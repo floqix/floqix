@@ -1,6 +1,6 @@
 import { useRef, useState, type Ref } from 'react';
 import { Box, DangerTriangle, Folder, Servers } from '@mynaui/icons-react';
-import { ConfirmDialog } from '@/components/common/dialog/ConfirmDialog';
+import { RemoveHostDialog } from '@/components/RemoveHostDialog';
 import type { Host, HostStatus } from '@/lib/bridge';
 import { HostStatuses } from '@/services/hostStatuses';
 import { HostMenu } from './components/HostMenu';
@@ -23,8 +23,8 @@ import { HostMenu } from './components/HostMenu';
 // and then onGlowEnd. Under reduced motion it doesn't light up. ref is its button, which
 // the dialogs that added the host give focus to as they close.
 //
-// Its ⋮ (HostMenu) removes the host: it asks first (ConfirmDialog), saying its projects
-// go too when it has any (hasProjects), then calls onRemove. Nothing on the host changes.
+// Its ⋮ (HostMenu) removes the host: it asks first (RemoveHostDialog, which
+// says its projects go too when it has any, hasProjects), then calls onRemove.
 //
 // Its look: a 36px row, 10px in, of 14px grey text that darkens as you point at it, with
 // the 4% tint, a 14px icon 8px before the name, a warning triangle while it's offline or
@@ -128,17 +128,12 @@ export function HostRow({ ref, host, status, hasProjects, justAdded = false, onR
           <HostMenu name={host.name} kind={host.linux ? 'host' : 'container'} onRemove={handleRemoveRequest} />
         </span>
       </div>
-      <ConfirmDialog
+      <RemoveHostDialog
+        name={host.name}
+        hasProjects={hasProjects}
         open={confirmingRemove}
         onOpenChange={setConfirmingRemove}
-        title={`Remove ${host.name}?`}
-        description={
-          hasProjects
-            ? `This removes ${host.name} from Floqix, with its projects and their sessions. Nothing on ${host.name} changes.`
-            : `This removes ${host.name} from Floqix. Nothing on ${host.name} changes.`
-        }
-        confirmLabel="Remove"
-        onConfirm={handleRemoveConfirm}
+        onRemove={handleRemoveConfirm}
         returnFocusTo={rowRef}
       />
     </>

@@ -20,7 +20,7 @@ The standard way to show the user a page, such as a mockup of a design or a scre
 
 - Give it a title that says what it shows, such as "Pricing page, three layouts", and say in your answer that it's in the side panel.
 - Report it again once you change it, and the panel shows it as the file now is.
-- Keep it in the project's `artifacts/` folder, named for what it shows, so that the user can still open it when all else is done: the code has changed, another branch is checked out, the worktree is gone. A `.gitignore` of `*` in the folder keeps it out of git on every branch. Leave what's in it when you clean up, as the user may still want to review it.
+- Keep it in the project's `.artifacts/` folder, named for what it shows, so that the user can still open it when all else is done: the code has changed, another branch is checked out, the worktree is gone. A `.gitignore` of `*` in the folder keeps it out of git on every branch. Leave what's in it when you clean up, as the user may still want to review it.
 
 ## Getting the user's attention
 
