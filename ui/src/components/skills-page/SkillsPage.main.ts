@@ -17,13 +17,14 @@ import type { McpCheck, SessionSkill, Skill } from '../../lib/bridge.ts';
 import { Bridge } from '../../lib/bridge/bridge.main.ts';
 import { AppPlugin } from '../../lib/appPlugin.main.ts';
 import { FolderPicker } from '../../lib/folderPicker.main.ts';
-import { JsonFile } from '../../lib/jsonFile.main.ts';
 import { SkillFolders } from '../../lib/skill-folders/skillFolders.main.ts';
 import { SkillSyncs } from '../../lib/skill-syncs/skillSyncs.main.ts';
+import { SkillFinder } from './lib/skill-finder/skillFinder.main.ts';
 import { McpServerRemoval } from './lib/mcp-server-removal/mcpServerRemoval.main.ts';
 import { McpServers } from './lib/mcpServers.main.ts';
 import { McpStatusCheck } from './lib/mcpStatusCheck.main.ts';
 import { MockMcpServers } from './lib/mockMcpServers.main.ts';
+import { SavedSkills } from './lib/savedSkills.main.ts';
 import { SystemMcpServers } from './lib/systemMcpServers.main.ts';
 
 // What the Skills page calls where a system skill is, under its name in its details.
@@ -52,30 +53,10 @@ const MCP_CHECK_MS = 30_000;
 // than starting another claude.
 let mcpCheck: Promise<McpCheck> | undefined;
 
-// The list, kept in the app's data folder as skills.json: { skills }, the skills'
-// folders, in the order they were added.
-function listFile() {
-  return path.join(app.getPath('userData'), 'skills.json');
-}
-
-// Whether something the page sent, or the list file holds, is a folder's absolute path.
-function isAbsolutePath(value: unknown): value is string {
-  return typeof value === 'string' && path.isAbsolute(value);
-}
-
-// The skills' folders as the list was last saved, or none when it never was or can't be
-// read.
-function savedFolders(): string[] {
-  // The file holds what skills:save wrote, which is all that writes it; each entry is
-  // still checked.
-  const saved = JsonFile.read(listFile()) as { skills?: unknown } | undefined;
-  return Array.isArray(saved?.skills) ? saved.skills.filter(isAbsolutePath) : [];
-}
-
 Bridge.handle('skills:load', () => {
   SkillSyncs.checkAll();
   const personal = SkillFolders.personalSkillsFolder();
-  return Promise.all(savedFolders().map((folder) => SkillFolders.readSkill(folder, personal)));
+  return Promise.all(SavedSkills.folders().map((folder) => SkillFolders.readSkill(folder, personal)));
 });
 
 // The skills that come with the app, in its own plugin (see AppPlugin), which Claude has
@@ -95,8 +76,8 @@ Bridge.handle('skills:load-system-skills', async () => {
 // does, which it never does on a host (onHost), as the skills are on the local machine.
 Bridge.handle('skills:for-session', async (_event, folder, onHost) => {
   const personal = SkillFolders.personalSkillsFolder();
-  const sessionFolder = isAbsolutePath(folder) ? folder : process.cwd();
-  const skills = await Promise.all(savedFolders().map((each) => SkillFolders.readSkill(each, personal)));
+  const sessionFolder = SavedSkills.isFolder(folder) ? folder : process.cwd();
+  const skills = await Promise.all(SavedSkills.folders().map((each) => SkillFolders.readSkill(each, personal)));
   return skills
     .filter((skill) => !skill.missing)
     .map(({ path: skillPath, name, description }): SessionSkill => {
@@ -105,13 +86,10 @@ Bridge.handle('skills:for-session', async (_event, folder, onHost) => {
     });
 });
 
-// Writes the list whole, so the app closing mid-write never leaves half of it (see
-// JsonFile).
 Bridge.handle('skills:save', (_event, paths) => {
   if (!Array.isArray(paths)) return;
-  const skills = paths.filter(isAbsolutePath);
-  JsonFile.write(listFile(), { skills });
-  SkillSyncs.keepSkills(skills);
+  SavedSkills.save(paths);
+  SkillSyncs.keepSkills(SavedSkills.folders());
 });
 
 // Opens the system's folder picker over the window that asked, and resolves with the
@@ -125,8 +103,8 @@ Bridge.handle('skills:choose-folder', (event) => {
 });
 
 Bridge.handle('skills:search', (_event, folder) => {
-  if (!isAbsolutePath(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
-  return SkillFolders.searchForSkills(path.resolve(folder), SkillFolders.personalSkillsFolder());
+  if (!SavedSkills.isFolder(folder)) return { name: '', skills: [], leftOutForOtherTools: 0, leftOutAsTests: 0, stopped: false };
+  return SkillFinder.search(path.resolve(folder), SkillFolders.personalSkillsFolder());
 });
 
 // Asks claude which MCP servers Claude has in every session, and how each is, as the
@@ -170,7 +148,7 @@ Bridge.handle('skills:put-back-mcp-server', (_event, name) => {
 // Shows the skill's SKILL.md picked out in its folder, which is the system's file
 // manager's way to show a file.
 Bridge.handle('skills:show-in-folder', (_event, folder) => {
-  if (!isAbsolutePath(folder)) return;
+  if (!SavedSkills.isFolder(folder)) return;
   const file = path.join(folder, 'SKILL.md');
   if (HIDDEN) console.log(`Hidden, so not showing ${file}`);
   else shell.showItemInFolder(file);

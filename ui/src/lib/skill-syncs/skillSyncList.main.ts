@@ -9,6 +9,7 @@
 // next check, which comes once the app connects to it.
 import type { HostStatus, SkillSync } from '../bridge.ts';
 import type { HostConnection } from '../host-connection/hostConnection.main.ts';
+import { HostUpdateWords } from '../hostUpdateWords.ts';
 import type { SkillSyncListOptions } from './interfaces/SkillSyncListOptions.main.ts';
 import type { SyncRecord } from './interfaces/SyncRecord.main.ts';
 import { SkillCopy } from './skillCopy.main.ts';
@@ -197,10 +198,9 @@ export class SkillSyncList {
   }
 
   // Why nothing can be synced to the host connection is to, whose host server is too old
-  // for it, and what to do about it (see HostWorktrees, whose words these are).
-  private static tooOld({ host: { name, linux } }: HostConnection) {
-    return linux
-      ? `The host server on ${name} is too old to sync skills. To update it, restart Floqix, then add the host again from New project, at the same address.`
-      : `The container ${name} is too old to sync skills. To update it, recreate it from the latest image.`;
+  // for it, and what to do about it.
+  private static tooOld({ host }: HostConnection) {
+    const which = host.linux ? `The host server on ${host.name}` : `The container ${host.name}`;
+    return `${which} is too old to sync skills. ${HostUpdateWords.steps(host)}`;
   }
 }

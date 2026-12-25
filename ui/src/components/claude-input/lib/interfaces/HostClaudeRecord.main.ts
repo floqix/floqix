@@ -2,7 +2,7 @@ import type { HostClaudeProgress } from '../../../../lib/host-claude-cli/interfa
 import type { Answer, AnswerContent, ModelPick, PermissionMode } from '../../../../lib/bridge.ts';
 import type { MessageContent } from '../attachments/attachments.main.ts';
 import type { CallTimes } from './CallTimes.main.ts';
-import type { SessionGrants } from './SessionGrants.main.ts';
+import type { KeptGrants } from './KeptGrants.main.ts';
 
 // What the app keeps of a claude at work on a host, to take it up when it opens again (see
 // HostClaudeRecords, and TabClaude.takeUp), beyond what claude's own messages say, which
@@ -29,7 +29,7 @@ export interface HostClaudeRecord {
   waiting: { id: string; content: MessageContent; wanted: PermissionMode; pick: ModelPick }[];
   untaken: string[];
   asked: string[];
-  grants: SessionGrants;
+  grants: KeptGrants;
   times: Record<string, CallTimes>;
   rateLimitAt: number;
 }

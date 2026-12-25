@@ -25,7 +25,7 @@ const HOST: Host = { id: 1, name: 'build-box', address: 'build-box', reach: 'loc
 async function container(t: TestContext) {
   const server = await TestHostServer.start();
   t.after(() => server.stop());
-  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand()), new HostProcessNames('0123abcd'));
+  const connection = new HostConnection(HOST, async () => HostServerConnection.open(await server.connectCommand(), 'container'), new HostProcessNames('0123abcd'));
   t.after(() => connection.close());
   const folder = path.join(server.folder, 'pantry');
   fs.mkdirSync(folder);
@@ -222,7 +222,7 @@ test('syncs to a project that has gone from the app are forgotten', async (t) =>
 test('a container too old to sync skills says how to update it', async (t) => {
   // Given
   const { skill } = await container(t);
-  const connection = new HostConnection(HOST, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true })), new HostProcessNames('0123abcd'));
+  const connection = new HostConnection(HOST, () => HostServerConnection.open(new MockHostServer({ account: new MockAccount(), old: true }), 'container'), new HostProcessNames('0123abcd'));
   t.after(() => connection.close());
   connection.connect();
   await connection.untilConnected();
@@ -233,5 +233,5 @@ test('a container too old to sync skills says how to update it', async (t) => {
   await list.check(HOST.id, '/workspace');
 
   // Then
-  assert.equal(list.list()[0].problem, 'The container build-box is too old to sync skills. To update it, recreate it from the latest image.');
+  assert.equal(list.list()[0].problem, 'The container build-box is too old to sync skills. To update it, recreate the container from the latest image.');
 });

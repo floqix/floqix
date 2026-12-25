@@ -71,6 +71,7 @@ As the user asked, sessions in a container and on an SSH host work the same, and
 - Write it once, in what the two share, such as the host server, `HostConnection` and `HostClaudeCli`, rather than once for each. Where they have to differ, keep the difference in one small place, as `HostReach` keeps how the app connects to each.
 - They differ only where one can't do what the other does, or where the user chose so, such as how each is set up, the folder its projects are in, and what the app calls it (see "Projects in a container" in `ui/src/components/sidebar/components/projects-section/CLAUDE.md`). When you leave one out, tell the user which, and why.
 - Check a change on both, or say which you didn't check.
+- As the user asked, a pull request for any of this makes clear which it's for. Its title names them, "containers", "SSH hosts" or "containers and SSH hosts", never "hosts" alone, which could mean either. Its description starts with a line that says so, "Applies to: containers and SSH hosts", or "Applies to: SSH hosts only", with why the other is left out, and says which of them it was checked on, and how. Commit messages and what you tell the user name them the same way.
 
 ## Coding style
 

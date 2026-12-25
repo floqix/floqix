@@ -4,7 +4,7 @@ A chat with Claude: the conversation, and the text box under it, which sits in t
 
 - When Claude is done and waits for you, it says so, for the notifications noted in `src/components/sidebar/CLAUDE.md`.
 - In a session on a task, the chat asks Claude to pick the task up while it's at To do, as a message of yours that goes after those queued, whether you've opened the chat or not (see `src/components/tasks-page/CLAUDE.md`).
-- Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/reply-actions/CLAUDE.md`.
+- Forking the conversation at a reply, or where you stopped Claude, and rolling it back to before one, are noted in `components/message-list/components/turn/components/reply-actions/CLAUDE.md`.
 - Every session on the local machine has the skills that come with the app, noted in `plugin/CLAUDE.md` in the app's folder.
 
 ## One claude for the whole chat
@@ -51,7 +51,7 @@ A command Claude leaves running in the background, such as a dev server or a tes
 
 ## Stopping Claude while it works
 
-While Claude works and the text box is empty, the send button is Stop, and Escape or Ctrl+C anywhere in the chat stops Claude too, unless something in the chat takes Escape first, such as a menu, the edit of a queued message, a queued message's drag or the microphone while you dictate a prompt. Ctrl+C stops Claude only while no text is selected: with some selected, it copies it, as in a terminal. claude ends its turn and any command it's running, as it does for Esc in Claude Code, and the turn ends with "You stopped Claude", with "stopped" on a call it was in the middle of. The session is kept, so your next message carries on the conversation. Deleting a session ends its run the same way, and also drops the messages claude hasn't started on, so it doesn't go on to them for no one.
+While Claude works and the text box is empty, the send button is Stop, and Escape or Ctrl+C anywhere in the chat stops Claude too, and so does either with the focus outside the chat, as after a click on the session in the sidebar or on a queued message (see `lib/keysOutsideChat.ts`), unless you're typing in another field, or something takes Escape first, such as a menu, the edit of a queued message, a queued message's drag or the microphone while you dictate a prompt. Ctrl+C stops Claude only while no text is selected: with some selected, it copies it, as in a terminal. claude ends its turn and any command it's running, as it does for Esc in Claude Code, and the turn ends with "You stopped Claude", with "stopped" on a call it was in the middle of. The session is kept, so your next message carries on the conversation. Deleting a session ends its run the same way, and also drops the messages claude hasn't started on, so it doesn't go on to them for no one.
 
 - As the user asked, Stop works as it does in the Claude Code extension for VS Code: a message steered in that claude hasn't read yet is answered next. Stop has no tooltip, as the send button has none, and nothing offers to continue a stopped turn.
 - As the user asked, Escape releases the queue: once Claude has stopped, the messages waiting in it all go at once, as one message, their texts one after another with a blank line between, and all their files, rather than one at a time, each after Claude's answer to the one before. Stop, Ctrl+C and denying what Claude asks for do the same, as they stop Claude as Escape does. A slash command still goes on its own, and a message queued in another permission mode, or one you're editing, waits for the ones before it to be answered, then goes together with the released ones after it. Messages you queue once Claude has stopped go as usual.
@@ -104,6 +104,6 @@ The diff under each file Claude changes and under each edit a subagent makes, dr
 
 ## RollbackDialog: "Roll back to this point?"
 
-The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
+The dialog a Roll back button opens before the chat rolls back (see `components/message-list/components/turn/components/reply-actions/CLAUDE.md`): that Claude will forget the turn and everything after it, then the files it will restore, listed once the app has checked, or why none can be restored and that they're left as they are. Roll back waits until the check is done, and while the rollback is under way the dialog stays, its buttons disabled; when it can't happen, the dialog says why and nothing is rolled back.
 
 - It's drawn in the app's `ConfirmDialog`.

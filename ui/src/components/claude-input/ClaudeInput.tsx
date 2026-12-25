@@ -1,5 +1,4 @@
 import { Activity, Profiler, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import type { Transition } from 'motion/react';
 import { AgentMap } from './components/agent-map/AgentMap';
@@ -8,8 +7,9 @@ import { ChatSidePanel } from './components/chat-side-panel/ChatSidePanel';
 import { CommandCard } from './components/command-card/CommandCard';
 import { CommandsDialog } from './components/commands-dialog/CommandsDialog';
 import { HostOfflineBanner } from './components/HostOfflineBanner';
-import { MessageList, renderStepText } from './components/message-list/MessageList';
+import { MessageList } from './components/message-list/MessageList';
 import type { ForkResult } from '@/lib/interfaces/ForkResult';
+import { StepText } from './components/step-text/StepText';
 import { RollbackDialog } from './components/RollbackDialog';
 import { TextBox } from './components/text-box/TextBox';
 import { ProjectSettingsDialog } from '@/components/project-settings-dialog/ProjectSettingsDialog';
@@ -22,11 +22,13 @@ import { ChatArtifacts } from './lib/chatArtifacts';
 import { Conversation } from './lib/conversation';
 import { Dictation } from './lib/dictation/dictation';
 import { GivenAnswers } from './lib/givenAnswers';
+import { KeysOutsideChat } from './lib/keysOutsideChat';
 import { LatestAsk } from './lib/latestAsk';
 import { MessageToResend } from './lib/messageToResend';
 import { NextMessagePicks } from './lib/nextMessagePicks';
 import { QueueRelease } from './lib/queueRelease';
 import { Rollback } from './lib/rollback/rollback';
+import { RunEventHandlers } from './lib/run-event-handlers/runEventHandlers';
 import { RunEvents } from './lib/runEvents';
 import { SessionToResume } from './lib/sessionToResume';
 import { WorkReport } from './lib/workReport';
@@ -77,7 +79,6 @@ function withStep(steps: Step[], step: Step) {
 // A run of a chat's that the main process has, as it tells a chat that takes it up (see
 // takeUp below).
 type RunToTakeUp = Extract<RunEvent, { type: 'run' }>;
-
 
 // One chat with Claude: the box you type a message into (TextBox) and, above it, the
 // messages and Claude's replies so far (MessageList). Each ClaudeInput keeps its own
@@ -692,18 +693,18 @@ export function ClaudeInput({
   // same way, after anything already on its way: so the chat takes up a run Claude is
   // still working on, and any answer that came while there was no chat to take it. Only
   // then does it know whether Claude is working (caughtUp).
-  RunEvents.useRunEvents(tabId, (event) => {
-    if (event.type === 'step') {
-      if (event.runId === runIdNow.current) setSteps((list) => withStep(list, event.step));
-    } else if (event.type === 'permissions') {
-      if (event.runId === runIdNow.current) askFor(event.permissions);
-    } else if (event.type === 'answer') take(event.runId, event.answer);
-    else if (event.type === 'run') takeUp(event);
-    else if (event.type === 'background') updateBackgroundCall(event.call);
-    else if (event.type === 'busy') setClaudeBusy(event.busy);
-    else if (event.type === 'replayed') setCaughtUp(true);
-    else if (event.type === 'artifact') takeReport(event.artifact);
+  const runEvents = new RunEventHandlers({
+    isUnderWay: (id) => id === runIdNow.current,
+    showStep: (step) => setSteps((list) => withStep(list, step)),
+    askFor,
+    take,
+    takeUp,
+    updateBackgroundCall,
+    setClaudeBusy,
+    caughtUp: () => setCaughtUp(true),
+    takeReport,
   });
+  RunEvents.useRunEvents(tabId, (event) => runEvents.handle(event));
 
   // A commit, pull request or preview Claude reported (reported), taken into the chat's
   // artifacts.
@@ -898,7 +899,7 @@ export function ClaudeInput({
   }
 
   // Escape stops Claude while it works, from anywhere in the chat, as in the Claude Code
-  // extension for VS Code, and so does Ctrl+C with nothing selected, as in a terminal (see
+  // extension for VS Code, or with the focus outside it (see KeysOutsideChat), and so does Ctrl+C with nothing selected, as in a terminal (see
   // StopKeys.isStopKey). Not a key that something in the chat has taken for itself
   // (defaultPrevented), such as an Escape that closes a menu, ends the edit of a queued
   // message or puts back a queued message you're dragging, or an Escape or Ctrl+C that
@@ -908,7 +909,7 @@ export function ClaudeInput({
   // session's turn to run, they take it back (see stopWaiting).
   // Ctrl+Shift+B, or Cmd+Shift+B, opens and closes the side panel from anywhere in the chat
   // (see SidePanelShortcut).
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+  function handleKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
     if (SidePanelShortcut.matches(event)) {
       event.preventDefault();
@@ -926,6 +927,8 @@ export function ClaudeInput({
     if (working) stop();
     else stopWaiting();
   }
+
+  const chatRef = KeysOutsideChat.useKeysOutsideChat(active, handleKeyDown);
 
   // A message from the text box: sent now, or queued while Claude works or while
   // messages wait their turn, or while the chat is still taking up its runs. Messages
@@ -1131,7 +1134,7 @@ export function ClaudeInput({
             for the conversation's scrollbar (see TurnMinimap), 24px wide, 4px in from
             the edge and 16px clear of the text, so when the side panel narrows the chat,
             the column narrows and the scrollbar stays. */}
-        <div onKeyDown={handleKeyDown} className="flex h-full flex-col bg-background">
+        <div ref={chatRef} onKeyDown={(event) => handleKeyDown(event.nativeEvent)} className="flex h-full flex-col bg-background">
           {host && hostStatus !== 'connected' && (
             <HostOfflineBanner host={host} status={hostStatus} saved={started} onRetry={() => hostStatuses.retry(host.id)} />
           )}
@@ -1163,59 +1166,52 @@ export function ClaudeInput({
               )}
               {/* Centred until the first message, then docked at the bottom, 12px above the
                   panel's edge, in the panel's column (centre-column), which stays put as the
-                  panels beside it change. The move is a layout animation, and the box widens
-                  in the column over the same half second on an ease-out curve. */}
+                  panels beside it change. The box is as wide as the column from the start, as
+                  each page is, and the move is a layout animation. */}
               <motion.div
                 layout="position"
                 transition={{ layout: SETTLE }}
                 className={`centre-column ${started ? 'pb-3' : 'my-auto'}`}
               >
-                <div
-                  className={[
-                    'mx-auto transition-[max-width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
-                    started ? 'max-w-3xl' : 'max-w-2xl',
-                  ].join(' ')}
-                >
-                  <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
-                    <TextBox
-                      tabId={tabId}
-                      folder={cwd}
-                      host={host}
-                      skills={skills}
-                      placeholder={
-                        questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
-                      }
-                      unavailable={hostUnavailable}
-                      working={working}
-                      waiting={waits}
-                      stopping={stopping}
-                      runId={runId}
-                      queue={queued}
-                      editing={queue.find((message) => message.id === editingId) ?? null}
-                      takenBack={takenBack}
-                      permissions={permissionRequests}
-                      signingIn={signInHost !== undefined}
-                      dictation={dictation}
-                      context={context}
-                      agents={agents}
-                      onOpenAgentMap={() => setMapOpen(true)}
-                      commands={commandsSummary}
-                      onOpenCommands={() => setCommandsOpen(true)}
-                      onSend={send}
-                      onStop={messageWaits ? stopWaiting : stop}
-                      onAnswer={(given) => giveAnswer({ answer: given })}
-                      onSteered={addSteered}
-                      onEditQueued={setEditingId}
-                      onDeleteQueued={deleteQueued}
-                      onReorderQueue={reorderQueue}
-                      onSaveEdit={saveEdit}
-                      onCancelEdit={() => setEditingId(null)}
-                      onSkillsChange={setSkills}
-                      onOpenSkills={() => onOpenSkills?.()}
-                      onOpenUsage={() => onOpenUsage?.()}
-                    />
-                  </Profiler>
-                </div>
+                <Profiler id={`text-box:${tabId}`} onRender={recordRender}>
+                  <TextBox
+                    tabId={tabId}
+                    folder={cwd}
+                    host={host}
+                    skills={skills}
+                    placeholder={
+                      questionRequests.length > 0 ? 'Or answer in your own words' : started ? 'Message Claude' : 'Explain how this project is structured'
+                    }
+                    unavailable={hostUnavailable}
+                    working={working}
+                    waiting={waits}
+                    stopping={stopping}
+                    runId={runId}
+                    queue={queued}
+                    editing={queue.find((message) => message.id === editingId) ?? null}
+                    takenBack={takenBack}
+                    permissions={permissionRequests}
+                    signingIn={signInHost !== undefined}
+                    dictation={dictation}
+                    context={context}
+                    agents={agents}
+                    onOpenAgentMap={() => setMapOpen(true)}
+                    commands={commandsSummary}
+                    onOpenCommands={() => setCommandsOpen(true)}
+                    onSend={send}
+                    onStop={messageWaits ? stopWaiting : stop}
+                    onAnswer={(given) => giveAnswer({ answer: given })}
+                    onSteered={addSteered}
+                    onEditQueued={setEditingId}
+                    onDeleteQueued={deleteQueued}
+                    onReorderQueue={reorderQueue}
+                    onSaveEdit={saveEdit}
+                    onCancelEdit={() => setEditingId(null)}
+                    onSkillsChange={setSkills}
+                    onOpenSkills={() => onOpenSkills?.()}
+                    onOpenUsage={() => onOpenUsage?.()}
+                  />
+                </Profiler>
               </motion.div>
             </div>
             <ChatSidePanel
@@ -1240,7 +1236,7 @@ export function ClaudeInput({
           subagents={subagents}
           session={mapSession}
           runId={runId}
-          renderText={(step) => renderStepText(step, cwd)}
+          renderText={(step) => <StepText step={step} cwd={cwd} />}
         />
         <CommandsDialog open={commandsOpen && active} onOpenChange={setCommandsOpen} commands={commands} startedBy={startedBy} tabId={tabId} />
         {cardCommand && (

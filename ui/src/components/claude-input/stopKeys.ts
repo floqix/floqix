@@ -1,5 +1,3 @@
-import type { KeyboardEvent } from 'react';
-
 // The key presses that stop Claude while it works: Escape, as in Claude Code, or Ctrl+C,
 // as in a terminal, which the user asked for. The chat stops Claude with either (see
 // handleKeyDown in ClaudeInput.tsx), and the card that asks you before Claude acts
@@ -13,7 +11,7 @@ import type { KeyboardEvent } from 'react';
 export class StopKeys {
   // Whether a key press is one that stops Claude (see above).
   static isStopKey(event: KeyboardEvent): boolean {
-    if (event.nativeEvent.isComposing) return false;
+    if (event.isComposing) return false;
     if (event.key === 'Escape') return !event.altKey && !event.ctrlKey && !event.metaKey;
     if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return false;
     return StopKeys.isC(event) && !StopKeys.hasSelection(event.target);
@@ -29,7 +27,7 @@ export class StopKeys {
 
   // Whether text is selected where Ctrl+C would copy it from: in a field the key went to,
   // such as the text box, the field's own selection, and anywhere else, the page's.
-  private static hasSelection(target: EventTarget) {
+  private static hasSelection(target: EventTarget | null) {
     if ((target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) && target.selectionStart !== null) {
       return target.selectionStart !== target.selectionEnd;
     }

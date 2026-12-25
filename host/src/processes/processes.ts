@@ -1,17 +1,13 @@
 // The claude processes the host server runs (see CLAUDE.md, beside src/), each started
 // for the app under a name it gives, and kept running whether the app is connected or
 // not. Each event of a process gets a sequence number and is kept on disk (see
-// eventLog.ts), so the app can catch up on what it missed, and each input the app writes
-// has a sequence number, so it's written once however often the app sends it. A process's
-// files, in the server's data folder, are its name with .json, how it was started, and
-// with .jsonl, its events.
+// ProcessFiles), so the app can catch up on what it missed, and each input the app writes
+// has a sequence number, so it's written once however often the app sends it.
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BrowserLinks } from './browserLinks.ts';
 import type { ClaudeCli } from '../claude-cli/claudeCli.ts';
-import { EventLog } from './event-log/eventLog.ts';
-import type { Exit } from '../interfaces/Exit.ts';
 import type { Listener } from '../interfaces/Listener.ts';
 import type { Process } from './interfaces/Process.ts';
 import type { ProcessesOptions } from './interfaces/ProcessesOptions.ts';
@@ -20,13 +16,14 @@ import type { ProcessState } from '../interfaces/ProcessState.ts';
 import type { StartedProcess } from '../interfaces/StartedProcess.ts';
 import type { StartInfo } from './interfaces/StartInfo.ts';
 import { ListenerAttachment } from './listenerAttachment.ts';
-import { Protocol, type ProcessEvent, type ProcessEventBody, type Signal } from '../protocol.ts';
+import { ProcessFiles } from './processFiles.ts';
+import { Protocol, type ProcessEventBody, type Signal } from '../protocol.ts';
 import { RealClaudeCli } from '../claude-cli/realClaudeCli.ts';
 import { Refusal } from '../refusal.ts';
 
 export class Processes {
   private readonly processes = new Map<string, Process>();
-  private readonly dataDir: string;
+  private readonly files: ProcessFiles;
   private readonly claude: ClaudeCli;
   private readonly browser: string;
   private readonly log: (message: string) => void;
@@ -34,21 +31,17 @@ export class Processes {
   // The processes, kept in the folder dataDir: those from before the server last started,
   // from their files, and those started since.
   constructor({ dataDir, claude = new RealClaudeCli(), browser = '/usr/local/bin/host-server-browser', log = () => {} }: ProcessesOptions) {
-    this.dataDir = dataDir;
+    this.files = new ProcessFiles(dataDir);
     this.claude = claude;
     this.browser = browser;
     this.log = log;
-    fs.mkdirSync(dataDir, { recursive: true });
     this.addFromBefore();
   }
 
   // Adds the processes from before the server last started, from their files, each as it
   // ended (see endedBefore). A .json file that isn't a process's is skipped.
   private addFromBefore() {
-    for (const entry of fs.readdirSync(this.dataDir)) {
-      if (!entry.endsWith('.json')) continue;
-      const name = entry.slice(0, -'.json'.length);
-      const started = Protocol.PROCESS_NAME.test(name) ? Processes.startedOf(path.join(this.dataDir, entry)) : undefined;
+    for (const { entry, name, started } of this.files.fromBefore()) {
       if (started) this.processes.set(name, this.endedBefore(name, started));
       else this.log(`skipped ${entry}, which isn't a process's`);
     }
@@ -62,7 +55,7 @@ export class Processes {
     const proc = this.newProcess(name, started);
     proc.inputEnded = true;
     const last = proc.events.last();
-    const exit = last === undefined ? undefined : Processes.endOf(last);
+    const exit = last === undefined ? undefined : ProcessFiles.endOf(last);
     if (exit) proc.exit = exit;
     else this.record(proc, { type: 'exit', code: null, signal: null, lost: true });
     proc.events.close();
@@ -80,43 +73,12 @@ export class Processes {
     return proc.links ? { ...servers, BROWSER: this.browser, HOST_SERVER_PROCESS: proc.name } : servers;
   }
 
-  // How a process was started, from its .json file, or undefined when that isn't one.
-  private static startedOf(file: string): StartInfo | undefined {
-    try {
-      // Checked field by field below, as the file could be anything.
-      const started = JSON.parse(fs.readFileSync(file, 'utf8')) as Partial<StartInfo>;
-      const { args, cwd, startedAt } = started;
-      const fine =
-        Array.isArray(args) && args.every((arg) => typeof arg === 'string') && typeof cwd === 'string' && typeof startedAt === 'string';
-      return fine ? { args, cwd, startedAt } : undefined;
-    } catch {
-      return undefined;
-    }
-  }
-
-  // How a process ended, from the line of its last event, or undefined when that event
-  // isn't its end.
-  private static endOf(line: string): Exit | undefined {
-    try {
-      // The server wrote the line itself (see record).
-      const { params } = JSON.parse(line) as { params: ProcessEvent };
-      if (params.type !== 'exit') return undefined;
-      return { code: params.code, signal: params.signal, ...(params.lost ? { lost: true } : {}) };
-    } catch {
-      return undefined;
-    }
-  }
-
   private static isFolder(folder: string) {
     return path.isAbsolute(folder) && Boolean(fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory());
   }
 
-  private fileOf(name: string, extension: '.json' | '.jsonl') {
-    return path.join(this.dataDir, `${name}${extension}`);
-  }
-
   private newProcess(name: string, started: StartInfo): Process {
-    const events = new EventLog(this.fileOf(name, '.jsonl'));
+    const events = this.files.eventsOf(name);
     return { name, ...started, events, input: 0, inputEnded: false, listeners: new Set(), ended: Promise.withResolvers<void>() };
   }
 
@@ -157,21 +119,13 @@ export class Processes {
     if (this.processes.has(name)) throw new Refusal(`There's a process named ${name} already.`);
     if (!Processes.isFolder(cwd)) throw new Refusal(`There's no folder at ${cwd}.`);
     const started = { args, cwd, startedAt: new Date().toISOString() };
-    this.writeStarted(name, started);
+    this.files.writeStarted(name, started);
     const proc = this.newProcess(name, started);
     if (links) proc.links = new BrowserLinks();
     proc.listeners.add(listener);
     this.processes.set(name, proc);
     this.run(proc);
     return { ...Processes.stateOf(proc), ...(links ? { links: true } : {}) };
-  }
-
-  // Writes how the process named name was started (started) to its .json file, and
-  // deletes any events in its .jsonl, which a process of the same name left, one that was
-  // forgotten, or that the server was starting as it stopped.
-  private writeStarted(name: string, started: StartInfo) {
-    fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
-    fs.writeFileSync(this.fileOf(name, '.json'), JSON.stringify(started));
   }
 
   // Runs claude for proc, with its arguments in its folder, and records what it does as
@@ -289,14 +243,12 @@ export class Processes {
       }));
   }
 
-  // Deletes the record of the process named name, which has ended. Its .json goes first,
-  // so if the server stops in between, what's left isn't taken for a process.
+  // Deletes the record of the process named name, which has ended.
   forget(name: string) {
     const proc = this.known(name);
     if (proc.child) throw new Refusal(`${name} is still running.`);
     this.processes.delete(name);
-    fs.rmSync(this.fileOf(name, '.json'), { force: true });
-    fs.rmSync(this.fileOf(name, '.jsonl'), { force: true });
+    this.files.delete(name);
   }
 
   // Ends every process, as the server stops: SIGTERM first, then SIGKILL for any still

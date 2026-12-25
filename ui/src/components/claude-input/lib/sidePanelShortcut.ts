@@ -1,5 +1,3 @@
-import type { KeyboardEvent } from 'react';
-
 export class SidePanelShortcut {
   // The keys that open and close the chat's side panel (see ChatSidePanel):
   // Ctrl+Shift+B, or Cmd+Shift+B on a Mac, where Ctrl works too. Its button's tooltip

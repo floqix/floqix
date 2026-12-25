@@ -31,9 +31,9 @@ const NOT_BLANK = '.*\\S.*';
 // Its look: Tasks is a quiet button with a chevron before it, in a 40px bar across the
 // top, 8px in, with the note at its other end, 16px in. Under it, the page scrolls on its
 // own, with a thin scrollbar, in the panel's column (centre-column), which stays put as
-// the panels beside it change (see ColumnArea.ref), 40px in at the sides, 32px from the
-// bar and, without a foot, 48px from its end. The name is in the pages' 21px semibold
-// heading, with "Task name" in light grey while it's empty, 6px under the label; Project,
+// the panels beside it change (see ColumnArea.ref) and whose whole width it takes, as a
+// chat does, 32px from the bar and, without a foot, 48px from its end. The name is in the
+// pages' 21px semibold heading, with "Task name" in light grey while it's empty, 6px under the label; Project,
 // in 13px grey, sits 12px before its 28px button; and the description is in the 14px body
 // text, ten lines tall at least, with its placeholder in light grey. They're 20px apart,
 // with a hairline between the project and the description. The fields have no box, so the
@@ -105,10 +105,10 @@ export function TaskEditor({ label, text, projects, projectId, cursorIn, note, f
       </div>
       <div
         ref={ColumnArea.ref}
-        className={`min-h-0 flex-1 overflow-y-auto [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin] ${foot ? 'scroll-pb-16' : ''}`}
+        className={`min-h-0 flex-1 overflow-y-auto pr-8.5 pl-4 [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] ${foot ? 'scroll-pb-16' : ''}`}
       >
-        <div className="centre-column flex flex-col px-6 pt-8">
-          <div className="flex flex-col gap-5 px-4 last:pb-12">
+        <div className="centre-column flex flex-col pt-8">
+          <div className="flex flex-col gap-5 last:pb-12">
             <div className="flex flex-col gap-1.5">
               <p className="text-small font-medium text-muted-foreground">{label}</p>
               <input
@@ -152,7 +152,7 @@ export function TaskEditor({ label, text, projects, projectId, cursorIn, note, f
             />
           </div>
           {foot && (
-            <div className="sticky bottom-0 mx-4 mt-5 flex items-center justify-end gap-2 border-t border-divider bg-background py-3">
+            <div className="sticky bottom-0 mt-5 flex items-center justify-end gap-2 border-t border-divider bg-background py-3">
               {foot}
             </div>
           )}

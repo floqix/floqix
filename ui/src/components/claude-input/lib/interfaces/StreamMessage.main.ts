@@ -1,11 +1,19 @@
 import type { ToolPermissionAsk } from './ToolPermissionAsk.main.ts';
-import type { ContentBlock } from '../../ClaudeInput.main.ts';
 import type { ToolUseResult } from './ToolUseResult.main.ts';
 import type { RateLimitInfo } from './RateLimitInfo.main.ts';
 import type { ControlResponse } from './ControlResponse.main.ts';
 import type { TurnUsage } from './TurnUsage.main.ts';
 import type { ModelUsage } from './ModelUsage.main.ts';
 import type { TaskUsage } from './TaskUsage.main.ts';
+
+// A block of a message's content: what Claude wrote, a summary of its thinking or a tool
+// call, in one of Claude's messages, and a tool's result, in one claude sends back to it.
+export type ContentBlock =
+  | { type: 'text'; text?: string }
+  | { type: 'thinking'; thinking?: string }
+  | { type: 'tool_use'; id: string; name: string; input?: Record<string, unknown> }
+  | { type: 'tool_result'; tool_use_id: string; content?: string | ContentBlock[]; is_error?: boolean }
+  | { type: 'image' };
 
 // What claude prints as it works with --output-format stream-json, one message to a line,
 // with the fields the app reads. Which of them a message has depends on its type and
@@ -33,7 +41,7 @@ import type { TaskUsage } from './TaskUsage.main.ts';
 //   ControlResponse).
 // - 'control_request': a request claude makes of the app (request), by its ID
 //   (request_id), such as one to use a tool, which waits on you (see
-//   claudePermissions.main.ts); 'control_cancel_request': claude no longer needs the
+//   permissionRequests.main.ts); 'control_cancel_request': claude no longer needs the
 //   answer to the request with that ID.
 // - 'result': the end of an answer: its text (result), whether it's an error, what went
 //   wrong when claude couldn't start the turn (errors), such as a session to resume that

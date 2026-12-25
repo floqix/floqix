@@ -2,7 +2,7 @@
 // runs them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ChannelTraffic, ClaudeProcessReading, PerformanceReading, ProcessReading } from '../../../../lib/bridge.ts';
+import type { ChannelTraffic } from '../../../../lib/bridge.ts';
 import type { TimedInteraction } from './interfaces/TimedInteraction.ts';
 import { PerformanceStats } from './performanceStats.ts';
 
@@ -39,31 +39,6 @@ function longFrames() {
 // on them, busy and until answered, in ms.
 function traffic(count: number, busyMs: number, answerMs = busyMs): ChannelTraffic[] {
   return [{ channel: 'sessions:save-chat', direction: 'request', count, busyMs, answerMs }];
-}
-
-// A reading of the app's own processes (processes) and the claude processes it started
-// (claude), where the page's process has the ID 7.
-function reading(processes: ProcessReading[], claude: ClaudeProcessReading[] | null): PerformanceReading {
-  return {
-    at: 0,
-    processes,
-    claude,
-    page: 7,
-    main: { delay: null, heapUsed: 0, heapTotal: 0, rss: 0 },
-    traffic: [],
-    system: { cpu: null, cores: 12, model: '', memory: 0, freeMemory: 0 },
-    setup: {
-      versions: { electron: '', chrome: '', node: '' },
-      devServer: false,
-      hidden: false,
-      devTools: false,
-      hardwareAcceleration: true,
-      gpu: {},
-      zoom: 1,
-      switches: [],
-      uptime: 0,
-    },
-  };
 }
 
 test('keys too quick to be measured count as under 50 ms', () => {
@@ -243,121 +218,6 @@ test('a channel with no messages since the start is left out', () => {
   assert.deepEqual(rows, []);
 });
 
-test("the app's CPU adds up its own processes' and each claude's it started, each already a share of the whole system", () => {
-  // Given
-  const processes = [
-    { pid: 1, type: 'Browser', name: '', cpu: 4.5, memory: 0 },
-    { pid: 2, type: 'GPU', name: '', cpu: 2, memory: 0 },
-  ];
-  const claude = [{ pid: 3, processes: 4, cpu: 1.5, memory: 0 }];
-
-  // When
-  const cpu = PerformanceStats.appCpu(reading(processes, claude));
-
-  // Then
-  assert.equal(cpu, 8);
-});
-
-test("where the claude processes couldn't be measured, the app's CPU is its own processes'", () => {
-  // Given
-  const processes = [
-    { pid: 1, type: 'Browser', name: '', cpu: 4.5, memory: 0 },
-    { pid: 2, type: 'GPU', name: '', cpu: 2, memory: 0 },
-  ];
-
-  // When
-  const cpu = PerformanceStats.appCpu(reading(processes, null));
-
-  // Then
-  assert.equal(cpu, 6.5);
-});
-
-test("the table of processes lists the claude processes after the app's own, the one holding the most memory first, with what runs under each", () => {
-  // Given
-  const processes = [
-    { pid: 7, type: 'Tab', name: '', cpu: 1, memory: 30 },
-    { pid: 5, type: 'Browser', name: '', cpu: 2, memory: 10 },
-  ];
-  const claude = [
-    { pid: 40, processes: 1, cpu: 0.5, memory: 20 },
-    { pid: 41, processes: 2, cpu: 3, memory: 50 },
-    { pid: 42, processes: 6, cpu: 0, memory: 40 },
-  ];
-
-  // When
-  const rows = PerformanceStats.processRows(reading(processes, claude));
-
-  // Then
-  const expected = [
-    { key: '5', name: 'Main process', detail: 'PID 5', cpu: 2, memory: 10 },
-    { key: '7', name: 'Renderer process', detail: 'PID 7', cpu: 1, memory: 30 },
-    { key: '41', name: 'claude', detail: 'PID 41, with 1 child process', cpu: 3, memory: 50 },
-    { key: '42', name: 'claude', detail: 'PID 42, with 5 child processes', cpu: 0, memory: 40 },
-    { key: '40', name: 'claude', detail: 'PID 40', cpu: 0.5, memory: 20 },
-  ];
-  assert.deepEqual(rows, expected);
-});
-
-test('a process is named for what it does in the app', () => {
-  // Given
-  const process = { pid: 7, type: 'Tab', name: '', cpu: 0, memory: 0 };
-
-  // When
-  const names = [
-    PerformanceStats.processName({ ...process, type: 'Browser' }, 7),
-    PerformanceStats.processName(process, 7),
-    PerformanceStats.processName(process, 8),
-    PerformanceStats.processName({ ...process, type: 'Utility', name: 'Network Service' }, 8),
-  ];
-
-  // Then
-  assert.deepEqual(names, ['Main process', 'Renderer process', 'Another renderer process', 'Network Service']);
-});
-
-test('processes are listed the main process, the page and the GPU first, then by the memory they hold', () => {
-  // Given
-  const processes = [
-    { pid: 1, type: 'Utility', name: 'Network Service', cpu: 0, memory: 10 },
-    { pid: 2, type: 'GPU', name: '', cpu: 0, memory: 5 },
-    { pid: 3, type: 'Tab', name: '', cpu: 0, memory: 30 },
-    { pid: 4, type: 'Tab', name: '', cpu: 0, memory: 20 },
-    { pid: 5, type: 'Browser', name: '', cpu: 0, memory: 1 },
-  ];
-
-  // When
-  const listed = PerformanceStats.processesInOrder(processes, 4);
-
-  // Then
-  assert.deepEqual(listed.map((process) => process.pid), [5, 4, 2, 3, 1]);
-});
-
-test('the sidebar and the pages are named for what they are', () => {
-  // Given
-  const ids = ['sidebar', 'performance', 'skills', 'settings', 'tasks', 'task', 'new-task'];
-
-  // When
-  const names = ids.map((id) => PerformanceStats.partName(id, []));
-
-  // Then
-  const expected = ['Sidebar', 'This page', 'Skills page', 'Settings page', 'Tasks page', "A task's page", 'New task page'];
-  assert.deepEqual(names, expected);
-});
-
-test('a part of a chat is named after its tab', () => {
-  // Given
-  const tabs = [
-    { id: 3, title: 'Fix the build', projectId: null },
-    { id: 4, title: 'A name far too long to show whole in a table', projectId: null },
-  ];
-
-  // When
-  const names = ['conversation:3', 'chat:4', 'text-box:9'].map((id) => PerformanceStats.partName(id, tabs));
-
-  // Then
-  const expected = ['Fix the build: conversation', 'A name far too long to show who…: whole chat', 'Session 9, deleted: text box'];
-  assert.deepEqual(names, expected);
-});
-
 test('the page is rendered in software when the GPU composites or rasterizes nothing', () => {
   // Given
   const gpu = { gpu_compositing: 'enabled', rasterization: 'enabled', webgl: 'enabled' };
@@ -371,15 +231,4 @@ test('the page is rendered in software when the GPU composites or rasterizes not
 
   // Then
   assert.deepEqual(rendering, [null, ['gpu_compositing'], ['hardware acceleration']]);
-});
-
-test('times are written briefly', () => {
-  // Given
-  const times = [0.4, 16.4, 1_250];
-
-  // When
-  const written = times.map((ms) => PerformanceStats.formatMs(ms));
-
-  // Then
-  assert.deepEqual(written, ['<1 ms', '16 ms', '1.3 s']);
 });

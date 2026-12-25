@@ -1,7 +1,7 @@
 // For the tests of the mock claude (mockClaudeCli.main.test.ts): a MockClaudeCli
 // that works in the folder /project, and keeps what it prints, each line parsed, in the
 // order it came (printed), and how it ended, once it has (ended).
-import type { MockScript } from './interfaces/MockScript.main.ts';
+import type { MockScript } from '../interfaces/MockScript.main.ts';
 import { MockClaudeCli } from './mockClaudeCli.main.ts';
 
 export class RecordingMockClaudeCli extends MockClaudeCli {

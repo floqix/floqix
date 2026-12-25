@@ -195,6 +195,28 @@ test('rejects an app that speaks an older protocol, saying to update the app', a
   assert.ok(rejected(response, /update the app/), JSON.stringify(response));
 });
 
+test('rejects an app that expects an SSH host, in the container', async (t) => {
+  // Given
+  const app = await connectTo(t, await startServer(t));
+
+  // When
+  const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'ssh-host' });
+
+  // Then
+  assert.ok(rejected(response, /This is Floqix's container, not an SSH host\./), JSON.stringify(response));
+});
+
+test('answers an app that expects the container, in the container', async (t) => {
+  // Given
+  const app = await connectTo(t, await startServer(t));
+
+  // When
+  const response = await app.request('hello', { protocol: Protocol.VERSION, kind: 'container' });
+
+  // Then
+  assert.deepEqual(response, { id: response.id, result: { protocol: Protocol.VERSION } });
+});
+
 test('answers hello with the server’s protocol, after rejecting what came before it', async (t) => {
   // Given
   const app = await connectTo(t, await startServer(t));
@@ -586,7 +608,7 @@ test('rejects a skill whose files aren’t in an array', async (t) => {
   const response = await app.raw(JSON.stringify({ id: 90, method: 'syncSkill', params }), 90);
 
   // Then
-  assert.ok(rejected(response, /files has to be an array/), JSON.stringify(response));
+  assert.ok(rejected(response, /files has to be an array of objects/), JSON.stringify(response));
 });
 
 test('won’t listen where a server answers already', async (t) => {

@@ -24,7 +24,7 @@ export function TasksHeader({ count, query, onQueryChange, onNewTask }: TasksHea
   }
 
   return (
-    <header className="flex items-start justify-between gap-4 px-2">
+    <header className="flex items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1">
         <h1 className="text-heading text-foreground">Tasks</h1>
         <p className="text-control text-pretty text-muted-foreground">

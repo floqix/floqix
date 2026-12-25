@@ -1,31 +1,28 @@
-// Runs in the main process (see the top of main.ts): a mock claude that calls no
-// model, which each chat works with in an app started with --mock-claude (see TabClaude in
-// tabClaude.main.ts), so the chat can be tried and checked at no cost.
-// It reads what the app writes as claude does, and answers each message with a turn: it
-// opens the turn as claude does (see OPENING), then prints the turn's messages, each at
-// its time and as one whole line, as claude prints them. Its turns are MESSAGES, the same
+// Runs in the main process (see the top of main.ts): a mock claude that calls no model,
+// which each chat works with in an app started with --mock-claude (see ClaudeStart in
+// claudeStart.main.ts), so the chat can be tried and checked at no cost. It reads what
+// the app writes as claude does, and answers each message with a turn: it opens the turn
+// as claude does (see OPENING), then prints the turn's messages, each at its time and as
+// one whole line, as claude prints them. Its turns are RecordedTurns.MESSAGES, the same
 // for every message, unless it's given others, such as the e2e tests give it from a file
-// (see scriptFrom), and while Claude isn't signed in where it runs, each says so instead
-// (see SIGNED_OUT). It answers the app's control requests as claude does, and a stop ends
-// the turn under way as claude ends it. A request of its own to the app, such as to use a
-// tool, holds the rest of the turn until the app answers it, as claude waits on the
-// answer. A line of a turn of its own, { type: 'exit', code }, has it exit there with
-// code, printing nothing more, as claude does when it fails, such as while a command runs
-// in the background (see play). It needs nothing of Electron's, so the tests beside it can
-// load it.
+// (see MockScriptFile), and while Claude isn't signed in where it runs, each says so
+// instead (see RecordedTurns.SIGNED_OUT). It answers the app's control requests as claude
+// does, and a stop ends the turn under way as claude ends it. A request of its own to the
+// app, such as to use a tool, holds the rest of the turn until the app answers it, as
+// claude waits on the answer. A line of a turn of its own, { type: 'exit', code }, has it
+// exit there with code, printing nothing more, as claude does when it fails, such as
+// while a command runs in the background (see play). It needs nothing of Electron's, so
+// the tests beside it can load it.
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import { ClaudeCli } from '../../../../../lib/claudeCli.main.ts';
 import { JsonLines } from '../../../../../lib/jsonLines.main.ts';
-import type { MockMessage } from './interfaces/MockMessage.main.ts';
-import type { MockScript } from './interfaces/MockScript.main.ts';
+import type { MockMessage } from '../interfaces/MockMessage.main.ts';
+import type { MockScript } from '../interfaces/MockScript.main.ts';
+import { ControlRequestHandlers } from './control-request-handlers/controlRequestHandlers.main.ts';
+import { ControlRequestInput, type ControlRequest } from './control-request-handlers/controlRequestInput.main.ts';
 import { MockTurns } from './mockTurns.main.ts';
 import { PrintingTurn } from './printingTurn.main.ts';
-
-// What one of the app's control requests asks, by its subtype, such as get_settings,
-// set_permission_mode (with mode), interrupt (with cancel_queued) or get_task_output
-// (with task_id).
-type ControlRequest = { subtype?: string; mode?: string; cancel_queued?: boolean; task_id?: string };
+import { RecordedTurns } from './recordedTurns.main.ts';
 
 // The app's answer to a request of claude's (see answered): the request's ID, and for one
 // to use a tool, whether the call may go ahead (behavior 'allow' or 'deny'), and for a
@@ -51,12 +48,11 @@ type AppMessage = { uuid: string; content: unknown };
 export class MockClaudeCli extends ClaudeCli {
   // When it opens each turn, in milliseconds after it takes the turn's message in: its
   // start (system/init), and its echo of the message (--replay-user-messages), as claude
-  // printed them in the run MESSAGES comes from.
+  // printed them in the run RecordedTurns.MESSAGES comes from.
   static readonly INIT_AT = 735;
   static readonly ECHO_AT = 1683;
 
-  // The model and effort level it says it works with, as claude said then.
-  static readonly MODEL = 'claude-opus-5-5';
+  // The effort level it says it works with, as claude said then, with RecordedTurns.MODEL.
   static readonly EFFORT = 'max';
 
   // How many lines each turn opens with: its start and the echo. A turn stopped before it
@@ -64,199 +60,9 @@ export class MockClaudeCli extends ClaudeCli {
   // when it's stopped before it has started.
   private static readonly OPENING = 2;
 
-  // The file Claude reads in MESSAGES, notes.txt, and its reply.
-  private static readonly NOTES = [
-    'The community garden on Elm Street opened in April with twenty-four raised beds. Each',
-    'bed is rented for a season by a household from the neighbourhood, and the waiting list',
-    'already has thirty names on it. Volunteers built the beds from reclaimed timber donated',
-    'by a local builder, and the city paid for a water line and two rain barrels.',
-    '',
-    'The garden committee meets on the first Saturday of each month. This year it wants to',
-    'add a tool shed, a compost area shared by all the beds, and a small bed of herbs that',
-    'anyone may pick from. It also plans a harvest supper in September, where each household',
-    'brings a dish made from what it grew.',
-    '',
-    'Problems so far: slugs in the lettuce, one bed left untended since June, and arguments',
-    'over who may use the long hose on weekends. The committee has proposed a hose rota.',
-    '',
-  ].join('\n');
-  private static readonly REPLY = [
-    'The Elm Street community garden opened in April with twenty-four raised beds, rented seasonally by neighbourhood households; ' +
-      'thirty names are already on the waiting list. Volunteers built the beds from reclaimed timber donated by a local builder, ' +
-      'and the city paid for a water line and two rain barrels.',
-    '',
-    'The garden committee meets on the first Saturday of each month. This year it wants a tool shed, a shared compost area and ' +
-      'a small herb bed open to everyone, and plans a September harvest supper where households bring dishes made from their own produce.',
-    '',
-    'Problems so far are slugs in the lettuce, a bed untended since June, and weekend arguments over the long hose, ' +
-      'for which the committee has proposed a rota.',
-    '',
-    '*(122 words)*',
-  ].join('\n');
-
-  // The messages it answers every message with, for now: what claude printed in a run in
-  // December 2026, when asked to read notes.txt and sum it up, at the times it printed
-  // each, but with the 89 seconds it thought before its reply cut to 3.5. Each is one line
-  // of stream-json, without the session's ID or an ID of its own, which it gets as it's
-  // printed (see ofSession).
-  static readonly MESSAGES: MockMessage[] = [
-    {
-      at: 1695,
-      line: JSON.stringify({
-        type: 'assistant',
-        message: {
-          model: MockClaudeCli.MODEL,
-          id: 'msg_mock_1',
-          type: 'message',
-          role: 'assistant',
-          content: [{ type: 'thinking', thinking: '', signature: 'mock' }],
-          stop_reason: null,
-        },
-        parent_tool_use_id: null,
-      }),
-    },
-    {
-      at: 2133,
-      line: JSON.stringify({
-        type: 'assistant',
-        message: {
-          model: MockClaudeCli.MODEL,
-          id: 'msg_mock_1',
-          type: 'message',
-          role: 'assistant',
-          content: [{ type: 'tool_use', id: 'toolu_mock_1', name: 'Read', input: { file_path: 'notes.txt' } }],
-          stop_reason: null,
-        },
-        parent_tool_use_id: null,
-      }),
-    },
-    {
-      at: 2244,
-      line: JSON.stringify({
-        type: 'user',
-        message: {
-          role: 'user',
-          content: [
-            {
-              tool_use_id: 'toolu_mock_1',
-              type: 'tool_result',
-              content: MockClaudeCli.NOTES.split('\n')
-                .map((line, index) => `${index + 1}\t${line}`)
-                .join('\n'),
-            },
-          ],
-        },
-        parent_tool_use_id: null,
-        tool_use_result: {
-          type: 'text',
-          file: { filePath: 'notes.txt', content: MockClaudeCli.NOTES, numLines: 13, startLine: 1, totalLines: 13 },
-        },
-      }),
-    },
-    {
-      at: 5738,
-      line: JSON.stringify({
-        type: 'assistant',
-        message: {
-          model: MockClaudeCli.MODEL,
-          id: 'msg_mock_2',
-          type: 'message',
-          role: 'assistant',
-          content: [{ type: 'thinking', thinking: '', signature: 'mock' }],
-          stop_reason: null,
-        },
-        parent_tool_use_id: null,
-      }),
-    },
-    {
-      at: 5745,
-      line: JSON.stringify({
-        type: 'assistant',
-        message: {
-          model: MockClaudeCli.MODEL,
-          id: 'msg_mock_2',
-          type: 'message',
-          role: 'assistant',
-          content: [{ type: 'text', text: MockClaudeCli.REPLY }],
-          stop_reason: null,
-        },
-        parent_tool_use_id: null,
-      }),
-    },
-    {
-      at: 5763,
-      line: JSON.stringify({
-        type: 'result',
-        subtype: 'success',
-        is_error: false,
-        duration_ms: 5180,
-        duration_api_ms: 4793,
-        num_turns: 2,
-        result: MockClaudeCli.REPLY,
-        stop_reason: 'end_turn',
-        usage: {
-          input_tokens: 4,
-          cache_creation_input_tokens: 32178,
-          cache_read_input_tokens: 28253,
-          output_tokens: 12081,
-          iterations: [{ input_tokens: 2, output_tokens: 11956, cache_read_input_tokens: 28253, cache_creation_input_tokens: 3925, type: 'message' }],
-        },
-        modelUsage: {
-          [MockClaudeCli.MODEL]: {
-            inputTokens: 4,
-            outputTokens: 12081,
-            cacheReadInputTokens: 28253,
-            cacheCreationInputTokens: 32178,
-            contextWindow: 1_000_000,
-            maxOutputTokens: 128_000,
-          },
-        },
-        permission_denials: [],
-      }),
-    },
-  ];
-
-  // What it answers a message with while it isn't signed in, as claude 2.1.352 did in a
-  // container of the app's in December 2026: at once, without asking the model.
-  private static readonly SIGNED_OUT_TEXT = 'Not logged in · Please run /login';
-  static readonly SIGNED_OUT: MockMessage[] = [
-    {
-      at: 1684,
-      line: JSON.stringify({
-        type: 'assistant',
-        message: {
-          model: '<synthetic>',
-          id: 'msg_mock_signed_out',
-          type: 'message',
-          role: 'assistant',
-          content: [{ type: 'text', text: MockClaudeCli.SIGNED_OUT_TEXT }],
-          stop_reason: 'stop_sequence',
-        },
-        parent_tool_use_id: null,
-        error: 'authentication_failed',
-        api_error: 'no_credential',
-      }),
-    },
-    {
-      at: 1738,
-      line: JSON.stringify({
-        type: 'result',
-        subtype: 'success',
-        is_error: true,
-        api_error: 'no_credential',
-        duration_ms: 71,
-        duration_api_ms: 0,
-        num_turns: 1,
-        result: MockClaudeCli.SIGNED_OUT_TEXT,
-        stop_reason: 'stop_sequence',
-        permission_denials: [],
-      }),
-    },
-  ];
-
   private readonly turns: MockTurns;
   private readonly isSignedIn: () => boolean;
-  private readonly outputs: Record<string, string>;
+  private readonly requests: ControlRequestHandlers;
   private readonly cwd: string;
   private readonly session: string;
   // Its permission mode, as claude names it.
@@ -273,55 +79,27 @@ export class MockClaudeCli extends ClaudeCli {
 
   // A claude started with args, as TabClaude starts one, in the folder cwd, or where the
   // app was started when it's undefined, which does as script says: by default, it
-  // answers every message with MESSAGES. isSignedIn says whether Claude is signed in there
-  // now, which it asks for each message, as claude reads its sign-in for each: by default,
-  // it always is.
+  // answers every message with RecordedTurns.MESSAGES. isSignedIn says whether Claude is
+  // signed in there now, which it asks for each message, as claude reads its sign-in for
+  // each: by default, it always is.
   constructor(
     args: string[],
     cwd: string | undefined,
-    script: MockScript = { turns: [MockClaudeCli.MESSAGES], outputs: {} },
+    script: MockScript = { turns: [RecordedTurns.MESSAGES], outputs: {} },
     isSignedIn: () => boolean = () => true,
   ) {
     super();
     this.turns = new MockTurns(script.turns);
     this.isSignedIn = isSignedIn;
-    this.outputs = script.outputs;
+    this.requests = new ControlRequestHandlers(
+      MockClaudeCli.EFFORT,
+      script.outputs,
+      (id, cancelQueued) => this.stop(id, cancelQueued),
+      (mode) => (this.mode = mode ?? this.mode),
+    );
     this.cwd = cwd ?? process.cwd();
     this.session = MockClaudeCli.sessionOf(args);
     this.mode = MockClaudeCli.modeOf(args);
-  }
-
-  // What a mock claude does in place of its own turn (see MockScript), as the file at
-  // path says, as the e2e tests give an app started with --mock-claude=<file> (see
-  // TabClaude in tabClaude.main.ts): JSON of { turns, outputs }, each turn a list of { at, line }, as
-  // MockMessage has them, but for each line being one of claude's messages, as an object,
-  // rather than its line of JSON, and outputs, which may be left out, the text each
-  // command printed by its task's ID. Throws when the file can't be read or isn't that.
-  static scriptFrom(path: string): MockScript {
-    // Checked below, as the file is written by hand, or by a test.
-    const { turns, outputs = {} } = JSON.parse(fs.readFileSync(path, 'utf8')) as { turns?: unknown; outputs?: unknown };
-    if (!Array.isArray(turns) || turns.length === 0 || !turns.every(MockClaudeCli.isTurn)) {
-      throw new Error(`${path} doesn't hold { turns }, each a list of { at, line }.`);
-    }
-    if (typeof outputs !== 'object' || outputs === null || !Object.values(outputs).every((output) => typeof output === 'string')) {
-      throw new Error(`${path} has outputs that aren't each a command's text by its task's ID.`);
-    }
-    return {
-      turns: turns.map((turn) => turn.map(({ at, line }) => ({ at, line: JSON.stringify(line) }))),
-      // Each of its values was checked to be text above.
-      outputs: outputs as Record<string, string>,
-    };
-  }
-
-  // Whether value is a turn as scriptFrom reads it: a list of { at, line }, line an object.
-  private static isTurn(value: unknown): value is { at: number; line: object }[] {
-    return (
-      Array.isArray(value) &&
-      value.every((message: unknown) => {
-        if (typeof message !== 'object' || message === null || !('at' in message) || !('line' in message)) return false;
-        return typeof message.at === 'number' && typeof message.line === 'object' && message.line !== null;
-      })
-    );
   }
 
   write(text: string) {
@@ -401,35 +179,11 @@ export class MockClaudeCli extends ClaudeCli {
     this.printSoon(lines, () => this.next());
   }
 
-  // Answers the app's control request with the ID id (request), as claude does: with the
-  // settings it applies; with what a command in the background printed, when its script
-  // says (see MockScript); by switching permission modes, and saying so; by stopping the
-  // turn under way (see stop); or else by saying it did as asked.
+  // Answers the app's control request with the ID id (request), as claude does (see
+  // ControlRequestHandlers).
   private answer(id: string, request: ControlRequest) {
-    if (request.subtype === 'interrupt') {
-      this.stop(id, request.cancel_queued === true);
-      return;
-    }
-    const lines: object[] = [];
-    const output = this.outputOf(request.task_id);
-    if (request.subtype === 'get_settings') {
-      lines.push(MockClaudeCli.success(id, { applied: { model: MockClaudeCli.MODEL, effort: MockClaudeCli.EFFORT } }));
-    } else if (request.subtype === 'get_task_output' && output !== undefined) {
-      lines.push(MockClaudeCli.success(id, { output, total_bytes: Buffer.byteLength(output), truncated: false }));
-    } else if (request.subtype === 'set_permission_mode') {
-      this.mode = request.mode ?? this.mode;
-      lines.push(
-        MockClaudeCli.success(id, { mode: this.mode }),
-        this.ofSession({ type: 'system', subtype: 'status', status: null, permissionMode: this.mode }),
-      );
-    } else lines.push(MockClaudeCli.success(id, {}));
-    this.printSoon(lines);
-  }
-
-  // What the command in the background with the task ID taskId printed, when its script
-  // says (see MockScript), or undefined.
-  private outputOf(taskId: string | undefined) {
-    return taskId !== undefined && Object.hasOwn(this.outputs, taskId) ? this.outputs[taskId] : undefined;
+    const { response, messages } = this.requests.handle(new ControlRequestInput(id, request));
+    if (response) this.printSoon([MockClaudeCli.success(id, response), ...messages.map((message) => this.ofSession(message))]);
   }
 
   // Stops the turn under way, as claude does when the app asks it to (see interrupt in
@@ -472,7 +226,7 @@ export class MockClaudeCli extends ClaudeCli {
   private startTurn() {
     const message = this.queue.shift();
     if (!message) return;
-    const lines = [...this.opening(message), ...(this.isSignedIn() ? this.turns.next() : MockClaudeCli.SIGNED_OUT)];
+    const lines = [...this.opening(message), ...(this.isSignedIn() ? this.turns.next() : RecordedTurns.SIGNED_OUT)];
     this.turn = new PrintingTurn(lines, (line) => this.play(line), () => this.turnPrinted());
   }
 
@@ -501,7 +255,7 @@ export class MockClaudeCli extends ClaudeCli {
   // The lines a turn for message opens with, at the times claude printed them: its start,
   // and its echo of the message.
   private opening(message: AppMessage): MockMessage[] {
-    const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: MockClaudeCli.MODEL, permissionMode: this.mode };
+    const start = { type: 'system', subtype: 'init', cwd: this.cwd, model: RecordedTurns.MODEL, permissionMode: this.mode };
     const echo = { type: 'user', message: { role: 'user', content: message.content }, parent_tool_use_id: null, uuid: message.uuid, isReplay: true };
     return [
       { at: MockClaudeCli.INIT_AT, line: JSON.stringify(start) },
