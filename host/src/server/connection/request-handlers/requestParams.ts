@@ -59,6 +59,13 @@ export class RequestParams {
     return typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every((each) => typeof each === 'string');
   }
 
+  // The params of each object in the array called name.
+  each(name: string) {
+    const value = this.params[name];
+    if (!Array.isArray(value) || !value.every((each) => typeof each === 'object' && each !== null)) throw new Refusal(`${name} has to be an array of objects.`);
+    return value.map((each) => new RequestParams(each));
+  }
+
   // The folder a request names. A relative path would start from the folder that the server
   // runs in, which the app doesn't know.
   folder() {

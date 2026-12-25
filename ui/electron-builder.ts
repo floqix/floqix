@@ -67,7 +67,8 @@ export default {
   // license and the notices of what the app takes from other projects, which their
   // licenses ask any build of it to carry (see THIRD_PARTY_NOTICES.md). The main process
   // also runs the host server on the local machine, as its local backend (see LocalBackend),
-  // and some of its code itself, to give forks their worktrees (see forks.main.ts), so host has to be beside app.asar, as host/ is beside ui/, where its
+  // and some of its code itself, to give forks their worktrees (see forks.main.ts) and hash
+  // skills (see SkillCopy), so host has to be beside app.asar, as host/ is beside ui/, where its
   // import finds it.
   extraResources: [
     { from: 'plugin', to: 'plugin', filter: ['**/*', '!CLAUDE.md'] },
